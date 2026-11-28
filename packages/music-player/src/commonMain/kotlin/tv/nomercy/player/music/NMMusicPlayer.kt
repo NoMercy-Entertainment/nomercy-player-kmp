@@ -22,6 +22,7 @@ import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.TransitionBackend
+import tv.nomercy.player.music.cast.CastBackend
 
 // A music player.
 //
@@ -105,6 +106,8 @@ public open class NMMusicPlayer(
         // Refused rather than queued. By the time a running crossfade finishes,
         // a second request is about a track that is no longer the one coming up.
         if (transitioning) return refuse(ALREADY_TRANSITIONING)
+        // A receiver plays one stream: no local crossfade while casting.
+        if ((backend() as? CastBackend)?.casting() == true) return refuse(CASTING)
 
         rejectWhatCannotBeCrossfaded(next)
         transitioning = true
@@ -178,6 +181,23 @@ public open class NMMusicPlayer(
         return false
     }
 
+    // Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
+    internal fun wrapBackend(wrap: (MediaBackend) -> MediaBackend): () -> Unit {
+        val inner: MediaBackend = backend() ?: return {}
+        val outer: MediaBackend = wrap(inner)
+        bridge.detach(inner)
+        context.backend = outer
+        bridge.attach(outer)
+
+        return {
+            if (context.backend === outer) {
+                bridge.detach(outer)
+                context.backend = inner
+                bridge.attach(inner)
+            }
+        }
+    }
+
     public open fun announceBackend(kind: String) {
         emit(MusicEvents.BackendChanged, AudioBackendChange(kind))
     }
@@ -214,6 +234,8 @@ public open class NMMusicPlayer(
         private const val MILLIS_PER_SECOND = 1000.0
 
         private const val ALREADY_TRANSITIONING = "already-transitioning"
+
+        private const val CASTING = "casting"
 
         // The players the factory built, by id.
         //
