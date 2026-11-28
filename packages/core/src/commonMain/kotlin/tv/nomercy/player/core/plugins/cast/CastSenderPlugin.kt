@@ -31,6 +31,8 @@ import tv.nomercy.player.core.plugin.VolumeCommands
  * goes out once and nothing else happens. Playback is never blocked by a casting
  * scheme that could not run.
  */
+// One entry point per transport command plus the web's routing hooks; split, the two halves would share all state.
+@Suppress("TooManyFunctions")
 public open class CastSenderPlugin(
     private val commands: TransportCommands,
     private val volume: VolumeCommands,
@@ -253,7 +255,7 @@ public open class CastSenderPlugin(
             return
         }
 
-        launch { runCatching { attachRemote(receiver) }.onFailure(::report) }
+        this.launch { runCatching { attachRemote(receiver) }.onFailure(::report) }
     }
 
     private fun onRemoteState(event: CastSenderEvents.RemoteState) {

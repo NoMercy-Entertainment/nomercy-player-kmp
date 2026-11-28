@@ -5683,6 +5683,7 @@ public final class tv/nomercy/player/core/plugins/cast/CastMediaMetadata {
 
 public final class tv/nomercy/player/core/plugins/cast/CastPlaybackState : java/lang/Enum {
 	public static final field BUFFERING Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;
+	public static final field ENDED Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;
 	public static final field PAUSED Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;
 	public static final field PLAYING Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -5691,8 +5692,31 @@ public final class tv/nomercy/player/core/plugins/cast/CastPlaybackState : java/
 	public static fun values ()[Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;
 }
 
+public final class tv/nomercy/player/core/plugins/cast/CastRemoteChange : java/lang/Enum {
+	public static final field ENDED Ltv/nomercy/player/core/plugins/cast/CastRemoteChange;
+	public static final field PAUSED Ltv/nomercy/player/core/plugins/cast/CastRemoteChange;
+	public static final field TIME Ltv/nomercy/player/core/plugins/cast/CastRemoteChange;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastRemoteChange;
+	public static fun values ()[Ltv/nomercy/player/core/plugins/cast/CastRemoteChange;
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/CastRemoteSession {
+	public abstract fun currentTime ()D
+	public abstract fun isPaused ()Z
+	public abstract fun loadCurrentItem (DZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun onChange (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public abstract fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun playsCurrentItem ()Z
+	public abstract fun seek (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class tv/nomercy/player/core/plugins/cast/CastSenderEventKeys {
 	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/CastSenderEventKeys;
+	public final fun getAvailability ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getAvailabilityOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getConnected ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getConnectedOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getDisconnected ()Ltv/nomercy/player/core/events/EventKey;
@@ -5708,6 +5732,17 @@ public final class tv/nomercy/player/core/plugins/cast/CastSenderEventKeys {
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/CastSenderEvents {
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastSenderEvents$Availability : tv/nomercy/player/core/plugins/cast/CastSenderEvents {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ltv/nomercy/player/core/plugins/cast/CastSenderEvents$Availability;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastSenderEvents$Availability;ZILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastSenderEvents$Availability;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvailable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastSenderEvents$Connected : tv/nomercy/player/core/plugins/cast/CastSenderEvents {
@@ -5802,17 +5837,24 @@ public class tv/nomercy/player/core/plugins/cast/CastSenderPlugin : tv/nomercy/p
 	public static final field Manifest Ltv/nomercy/player/core/plugins/cast/CastSenderPlugin$Manifest;
 	public fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Ltv/nomercy/player/core/plugin/VolumeCommands;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Ltv/nomercy/player/core/plugin/VolumeCommands;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun cast (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun connect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun currentMediaInfo ()Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;
+	protected fun defaultContentType ()Ljava/lang/String;
+	protected fun detachRemote (Z)V
+	public final fun deviceName ()Ljava/lang/String;
 	public final fun disconnect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun dispose ()V
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
 	public synthetic fun getOptions ()Ljava/lang/Object;
 	public fun getOptions ()Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;
+	public final fun isAvailable ()Z
 	public final fun isConnected ()Z
 	public final fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun remotePosition ()D
+	protected fun routesPlayback ()Z
 	public final fun seekTo (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setVolume (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;

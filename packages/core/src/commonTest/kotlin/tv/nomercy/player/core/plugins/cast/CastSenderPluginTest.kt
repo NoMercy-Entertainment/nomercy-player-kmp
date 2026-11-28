@@ -10,7 +10,8 @@ package tv.nomercy.player.core.plugins.cast
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import kotlin.test.Test
@@ -255,7 +256,7 @@ class CastSenderPluginTest {
         assertFalse(sender.isAvailable())
         assertEquals(
             listOf(CastSenderEvents.Availability(true), CastSenderEvents.Availability(false)),
-            host.emitted.filter { it.first == "cast:availability" }.map { it.second },
+            host.emitted.filter { it.first.endsWith(":cast:availability") }.map { it.second },
         )
     }
 
@@ -304,6 +305,9 @@ class CastSenderPluginTest {
         assertEquals(listOf("pause", "seek:312000", "pause"), transport.calls)
     }
 
+    // The routing hand-off is launched; an eager dispatcher runs it inside report().
+    private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+
     private class RoutingSender(
         transport: RecordingTransport,
         session: CastSession,
@@ -334,11 +338,10 @@ class CastSenderPluginTest {
         val transport = RecordingTransport()
         val opts = CastSenderOptions(resumeLocalOnDisconnect = true)
         val sender = RoutingSender(transport, session, opts)
-        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(backgroundScope))
+        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(eager()))
         sender.use()
 
         session.report(CastSenderEvents.Connected("Living room"))
-        testScheduler.advanceUntilIdle()
         val remote = checkNotNull(sender.remote) { "attachRemote was not called" }
         session.report(CastSenderEvents.RemoteState(42.0, CastPlaybackState.PLAYING))
         session.report(CastSenderEvents.RemoteState(43.0, CastPlaybackState.PAUSED))
@@ -366,10 +369,9 @@ class CastSenderPluginTest {
         val session = FakeSession()
         val opts = CastSenderOptions()
         val sender = RoutingSender(RecordingTransport(), session, opts)
-        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(backgroundScope))
+        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(eager()))
         sender.use()
         session.report(CastSenderEvents.Connected("Living room"))
-        testScheduler.advanceUntilIdle()
 
         checkNotNull(sender.remote).loadCurrentItem(startTime = 15.0, autoplay = false)
 

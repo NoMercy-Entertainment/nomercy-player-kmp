@@ -61,7 +61,7 @@ public enum class CastRemoteChange(public val id: String) {
     ENDED("ended"),
 }
 
-/** One cast session, seen from the player; a routing subclass drives the receiver through it (web `CastRemoteSession`). */
+/** One cast session, seen from the player; a routing subclass drives the receiver through it. */
 public interface CastRemoteSession {
     /** The receiver's last reported position, in seconds. */
     public fun currentTime(): Double

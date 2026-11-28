@@ -612,6 +612,7 @@ final enum class tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy : kotlin
 
 final enum class tv.nomercy.player.core.plugins.cast/CastPlaybackState : kotlin/Enum<tv.nomercy.player.core.plugins.cast/CastPlaybackState> { // tv.nomercy.player.core.plugins.cast/CastPlaybackState|null[0]
     enum entry BUFFERING // tv.nomercy.player.core.plugins.cast/CastPlaybackState.BUFFERING|null[0]
+    enum entry ENDED // tv.nomercy.player.core.plugins.cast/CastPlaybackState.ENDED|null[0]
     enum entry PAUSED // tv.nomercy.player.core.plugins.cast/CastPlaybackState.PAUSED|null[0]
     enum entry PLAYING // tv.nomercy.player.core.plugins.cast/CastPlaybackState.PLAYING|null[0]
 
@@ -622,6 +623,20 @@ final enum class tv.nomercy.player.core.plugins.cast/CastPlaybackState : kotlin/
 
     final fun valueOf(kotlin/String): tv.nomercy.player.core.plugins.cast/CastPlaybackState // tv.nomercy.player.core.plugins.cast/CastPlaybackState.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<tv.nomercy.player.core.plugins.cast/CastPlaybackState> // tv.nomercy.player.core.plugins.cast/CastPlaybackState.values|values#static(){}[0]
+}
+
+final enum class tv.nomercy.player.core.plugins.cast/CastRemoteChange : kotlin/Enum<tv.nomercy.player.core.plugins.cast/CastRemoteChange> { // tv.nomercy.player.core.plugins.cast/CastRemoteChange|null[0]
+    enum entry ENDED // tv.nomercy.player.core.plugins.cast/CastRemoteChange.ENDED|null[0]
+    enum entry PAUSED // tv.nomercy.player.core.plugins.cast/CastRemoteChange.PAUSED|null[0]
+    enum entry TIME // tv.nomercy.player.core.plugins.cast/CastRemoteChange.TIME|null[0]
+
+    final val entries // tv.nomercy.player.core.plugins.cast/CastRemoteChange.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.core.plugins.cast/CastRemoteChange> // tv.nomercy.player.core.plugins.cast/CastRemoteChange.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val id // tv.nomercy.player.core.plugins.cast/CastRemoteChange.id|{}id[0]
+        final fun <get-id>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastRemoteChange.id.<get-id>|<get-id>(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.core.plugins.cast/CastRemoteChange // tv.nomercy.player.core.plugins.cast/CastRemoteChange.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.core.plugins.cast/CastRemoteChange> // tv.nomercy.player.core.plugins.cast/CastRemoteChange.values|values#static(){}[0]
 }
 
 final enum class tv.nomercy.player.core.plugins.cast/CastSenderTranslationKey : kotlin/Enum<tv.nomercy.player.core.plugins.cast/CastSenderTranslationKey> { // tv.nomercy.player.core.plugins.cast/CastSenderTranslationKey|null[0]
@@ -1361,6 +1376,17 @@ abstract interface tv.nomercy.player.core.plugin/VolumeCommands { // tv.nomercy.
     abstract fun volume(kotlin/Int) // tv.nomercy.player.core.plugin/VolumeCommands.volume|volume(kotlin.Int){}[0]
 }
 
+abstract interface tv.nomercy.player.core.plugins.cast/CastRemoteSession { // tv.nomercy.player.core.plugins.cast/CastRemoteSession|null[0]
+    abstract fun currentTime(): kotlin/Double // tv.nomercy.player.core.plugins.cast/CastRemoteSession.currentTime|currentTime(){}[0]
+    abstract fun isPaused(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastRemoteSession.isPaused|isPaused(){}[0]
+    abstract fun onChange(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastRemoteChange, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/CastRemoteSession.onChange|onChange(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastRemoteChange,kotlin.Unit>){}[0]
+    abstract fun playsCurrentItem(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastRemoteSession.playsCurrentItem|playsCurrentItem(){}[0]
+    abstract suspend fun loadCurrentItem(kotlin/Double, kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastRemoteSession.loadCurrentItem|loadCurrentItem(kotlin.Double;kotlin.Boolean){}[0]
+    abstract suspend fun pause() // tv.nomercy.player.core.plugins.cast/CastRemoteSession.pause|pause(){}[0]
+    abstract suspend fun play() // tv.nomercy.player.core.plugins.cast/CastRemoteSession.play|play(){}[0]
+    abstract suspend fun seek(kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastRemoteSession.seek|seek(kotlin.Double){}[0]
+}
+
 abstract interface tv.nomercy.player.core.plugins.cast/CastSession : tv.nomercy.player.core.plugins.cast/CastTransport { // tv.nomercy.player.core.plugins.cast/CastSession|null[0]
     abstract fun deviceName(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastSession.deviceName|deviceName(){}[0]
     abstract fun isConnected(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSession.isConnected|isConnected(){}[0]
@@ -2066,6 +2092,19 @@ sealed interface tv.nomercy.player.core.plugins.audio/VisualizationEvents { // t
 }
 
 sealed interface tv.nomercy.player.core.plugins.cast/CastSenderEvents { // tv.nomercy.player.core.plugins.cast/CastSenderEvents|null[0]
+    final class Availability : tv.nomercy.player.core.plugins.cast/CastSenderEvents { // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability|null[0]
+        constructor <init>(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val available // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.available|{}available[0]
+            final fun <get-available>(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.available.<get-available>|<get-available>(){}[0]
+
+        final fun component1(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability.toString|toString(){}[0]
+    }
+
     final class Connected : tv.nomercy.player.core.plugins.cast/CastSenderEvents { // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Connected|null[0]
         constructor <init>(kotlin/String) // tv.nomercy.player.core.plugins.cast/CastSenderEvents.Connected.<init>|<init>(kotlin.String){}[0]
 
@@ -8232,6 +8271,8 @@ open class tv.nomercy.player.core.plugins.cast/CastSenderPlugin : tv.nomercy.pla
     open val options // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.options|{}options[0]
         open fun <get-options>(): tv.nomercy.player.core.plugins.cast/CastSenderOptions // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.options.<get-options>|<get-options>(){}[0]
 
+    final fun deviceName(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.deviceName|deviceName(){}[0]
+    final fun isAvailable(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.isAvailable|isAvailable(){}[0]
     final fun isConnected(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.isConnected|isConnected(){}[0]
     final fun remotePosition(): kotlin/Double // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.remotePosition|remotePosition(){}[0]
     final suspend fun cast(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.cast|cast(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
@@ -8243,8 +8284,13 @@ open class tv.nomercy.player.core.plugins.cast/CastSenderPlugin : tv.nomercy.pla
     final suspend fun setMuted(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.setMuted|setMuted(kotlin.Boolean){}[0]
     final suspend fun setVolume(kotlin/Int) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.setVolume|setVolume(kotlin.Int){}[0]
     final suspend fun stop() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.stop|stop(){}[0]
+    open fun currentMediaInfo(): tv.nomercy.player.core.plugins.cast/CastMediaInfo? // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.currentMediaInfo|currentMediaInfo(){}[0]
+    open fun defaultContentType(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
+    open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
     open fun dispose() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.dispose|dispose(){}[0]
+    open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
     open fun use() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.use|use(){}[0]
+    open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
 
     final object Manifest : tv.nomercy.player.core.plugin/PluginManifest { // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.Manifest|null[0]
         final const val DEFAULT_CONTENT_TYPE // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.Manifest.DEFAULT_CONTENT_TYPE|{}DEFAULT_CONTENT_TYPE[0]
@@ -9159,6 +9205,10 @@ final object tv.nomercy.player.core.plugins.canvas/CanvasEvents { // tv.nomercy.
 }
 
 final object tv.nomercy.player.core.plugins.cast/CastSenderEventKeys { // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys|null[0]
+    final val Availability // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Availability|{}Availability[0]
+        final fun <get-Availability>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability> // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Availability.<get-Availability>|<get-Availability>(){}[0]
+    final val AvailabilityOnPlayer // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.AvailabilityOnPlayer|{}AvailabilityOnPlayer[0]
+        final fun <get-AvailabilityOnPlayer>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability> // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.AvailabilityOnPlayer.<get-AvailabilityOnPlayer>|<get-AvailabilityOnPlayer>(){}[0]
     final val Connected // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Connected|{}Connected[0]
         final fun <get-Connected>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.cast/CastSenderEvents.Connected> // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Connected.<get-Connected>|<get-Connected>(){}[0]
     final val ConnectedOnPlayer // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.ConnectedOnPlayer|{}ConnectedOnPlayer[0]
