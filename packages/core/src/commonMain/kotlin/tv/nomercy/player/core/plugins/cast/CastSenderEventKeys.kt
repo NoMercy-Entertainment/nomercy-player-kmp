@@ -20,6 +20,8 @@ import tv.nomercy.player.core.plugin.pluginEventKey
  */
 public object CastSenderEventKeys {
 
+    public val Availability: EventKey<CastSenderEvents.Availability> = EventKey("cast:availability")
+
     public val Connected: EventKey<CastSenderEvents.Connected> = EventKey("cast:connected")
 
     public val Disconnected: EventKey<Unit> = EventKey("cast:disconnected")
@@ -31,6 +33,9 @@ public object CastSenderEventKeys {
     public val MediaChanged: EventKey<CastSenderEvents.MediaChanged> = EventKey("cast:media-changed")
 
     public val Unsupported: EventKey<CastSenderEvents.Unsupported> = EventKey("unsupported")
+
+    public val AvailabilityOnPlayer: EventKey<CastSenderEvents.Availability> =
+        pluginEventKey(CastSenderPlugin.Manifest, "cast:availability")
 
     public val ConnectedOnPlayer: EventKey<CastSenderEvents.Connected> =
         pluginEventKey(CastSenderPlugin.Manifest, "cast:connected")

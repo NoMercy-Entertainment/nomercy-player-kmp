@@ -75,6 +75,86 @@ public open class CastSenderPlugin(
     /** Where the receiver is, in seconds. Zero before anything has been cast. */
     public fun remotePosition(): Double = remotePositionSeconds ?: 0.0
 
+    private var available: Boolean = false
+
+    private var device: String? = null
+
+    // Null until the receiver says; a hand back with no report plays, as before.
+    private var remotePaused: Boolean? = null
+
+    private var routed: Boolean = false
+
+    private val remoteListeners: MutableList<(CastRemoteChange) -> Unit> = mutableListOf()
+
+    /** Whether a cast device can be reached right now. */
+    public fun isAvailable(): Boolean = available
+
+    /** The connected device's name, or null when no session is active. */
+    public fun deviceName(): String? = device
+
+    /** `true`: the subclass takes playback over in [attachRemote], and the base leaves the local player alone. */
+    protected open fun routesPlayback(): Boolean = false
+
+    /** Move playback to the receiver. Called once per session when [routesPlayback] is true. */
+    protected open suspend fun attachRemote(remote: CastRemoteSession) {}
+
+    /** Bring playback back from the receiver; `resume` false on dispose or when the options say so. */
+    protected open fun detachRemote(resume: Boolean) {}
+
+    /** The content type sent when neither the item nor the options name one. */
+    protected open fun defaultContentType(): String = DEFAULT_CONTENT_TYPE
+
+    /** The player's current item, as the receiver should load it. */
+    protected open fun currentMediaInfo(): CastMediaInfo? = item()?.let { current ->
+        CastMediaInfo(
+            contentId = current.url,
+            contentType = "",
+            metadata = current.title?.let { title -> CastMediaMetadata(title = title) },
+        )
+    }
+
+    private val receiver: CastRemoteSession = object : CastRemoteSession {
+        override fun currentTime(): Double = remotePosition()
+
+        override fun isPaused(): Boolean = remotePaused ?: true
+
+        override fun playsCurrentItem(): Boolean {
+            val id: String = currentMediaInfo()?.contentId ?: return false
+            return id == lastSentContentId
+        }
+
+        override suspend fun play() = forward { it.play() }
+
+        override suspend fun pause() = forward { it.pause() }
+
+        override suspend fun seek(seconds: Double) = forward { it.seekTo(seconds) }
+
+        override suspend fun loadCurrentItem(startTime: Double, autoplay: Boolean) {
+            val media: CastMediaInfo = currentMediaInfo() ?: return
+            forward { session ->
+                session.load(media.withDefaults(), startTime)
+                lastSentContentId = media.contentId
+                if (!autoplay) session.pause()
+            }
+        }
+
+        override fun onChange(listener: (CastRemoteChange) -> Unit): () -> Unit {
+            remoteListeners += listener
+            return { remoteListeners -= listener }
+        }
+    }
+
+    private suspend fun forward(command: suspend (CastSession) -> Unit) {
+        val target: CastSession = session ?: return
+        runCatching { command(target) }.onFailure(::report)
+    }
+
+    private fun CastMediaInfo.withDefaults(): CastMediaInfo = withDefaultsFrom(opts, defaultContentType())
+
+    private fun notifyRemote(change: CastRemoteChange) {
+        for (listener in remoteListeners.toList()) listener(change)
+    }
+
     override fun use() {
         val remote: CastSession = session ?: run {
             emit(
@@ -89,6 +169,10 @@ public open class CastSenderPlugin(
     }
 
     override fun dispose() {
+        if (routed) {
+            routed = false
+            detachRemote(resume = false)
+        }
         stopObserving?.invoke()
         stopObserving = null
     }
@@ -116,7 +200,7 @@ public open class CastSenderPlugin(
         if (media.contentId == lastSentContentId) return
 
         runCatching {
-            remote.load(media.withDefaultsFrom(opts), positionSeconds)
+            remote.load(media.withDefaults(), positionSeconds)
             lastSentContentId = media.contentId
         }.onFailure(::report)
     }
@@ -130,20 +214,19 @@ public open class CastSenderPlugin(
      */
     private fun onRemote(event: CastSenderEvents) {
         when (event) {
-            is CastSenderEvents.Connected -> {
-                connected = true
-                remotePositionSeconds = null
-                emit(CastSenderEventKeys.Connected, event)
+            is CastSenderEvents.Availability -> {
+                if (event.available == available) return
+                available = event.available
+                emit(CastSenderEventKeys.Availability, event)
             }
+
+            is CastSenderEvents.Connected -> onConnected(event)
 
             is CastSenderEvents.Disconnected -> onDisconnected()
 
             is CastSenderEvents.Failed -> emit(CastSenderEventKeys.Failed, event)
 
-            is CastSenderEvents.RemoteState -> {
-                remotePositionSeconds = event.time
-                emit(CastSenderEventKeys.RemoteState, event)
-            }
+            is CastSenderEvents.RemoteState -> onRemoteState(event)
 
             is CastSenderEvents.MediaChanged -> {
                 lastSentContentId = event.contentId
@@ -154,25 +237,71 @@ public open class CastSenderPlugin(
         }
     }
 
+    // The receiver becomes the only output: a routing subclass takes playback
+    // over, otherwise the local player is paused here.
+    private fun onConnected(event: CastSenderEvents.Connected) {
+        if (routed) return
+        connected = true
+        device = event.deviceName
+        remotePositionSeconds = null
+        remotePaused = null
+        routed = routesPlayback()
+        emit(CastSenderEventKeys.Connected, event)
+
+        if (!routed) {
+            commands.pause()
+            return
+        }
+
+        launch { runCatching { attachRemote(receiver) }.onFailure(::report) }
+    }
+
+    private fun onRemoteState(event: CastSenderEvents.RemoteState) {
+        val moved: Boolean = event.time != remotePositionSeconds
+        remotePositionSeconds = event.time
+
+        val paused: Boolean? = when (event.state) {
+            CastPlaybackState.PLAYING -> false
+            CastPlaybackState.PAUSED, CastPlaybackState.ENDED -> true
+            CastPlaybackState.BUFFERING -> remotePaused
+        }
+        val flipped: Boolean = paused != remotePaused
+        remotePaused = paused
+        emit(CastSenderEventKeys.RemoteState, event)
+
+        if (moved) notifyRemote(CastRemoteChange.TIME)
+        if (flipped) notifyRemote(CastRemoteChange.PAUSED)
+        if (event.state == CastPlaybackState.ENDED) notifyRemote(CastRemoteChange.ENDED)
+    }
+
     /**
      * The receiver went away.
      *
-     * Resuming seeks to where the RECEIVER was rather than simply pressing play:
-     * the local player has been paused since the session started and its own
-     * position is the one the film was at when casting began, which is usually
-     * an hour wrong.
+     * Resuming seeks to where the RECEIVER was and keeps its play state: the
+     * local player was paused at connect, and its own position is where the
+     * film was when casting began.
      */
     private fun onDisconnected() {
+        if (!connected) return
         connected = false
+        device = null
         lastSentContentId = null
         val resumePosition = remotePositionSeconds
+        val wasPaused = remotePaused == true
         remotePositionSeconds = null
+        remotePaused = null
+        val wasRouted = routed
+        routed = false
+
+        // The routing subclass hands back from its own copy of the receiver state.
+        if (wasRouted) detachRemote(opts.resumeLocalOnDisconnect)
+        remoteListeners.clear()
         emit(CastSenderEventKeys.Disconnected, Unit)
 
-        if (!opts.resumeLocalOnDisconnect) return
+        if (wasRouted || !opts.resumeLocalOnDisconnect) return
 
         if (resumePosition != null) commands.seekTo((resumePosition * MILLIS_PER_SECOND).toLong())
-        commands.play()
+        if (wasPaused) commands.pause() else commands.play()
     }
 
     // Forwarded to the receiver while it is connected, and to the local player
@@ -242,9 +371,7 @@ private const val MILLIS_PER_SECOND: Double = 1000.0
  * content type sends a receiver a stream it will not recognise and the failure
  * arrives as a blank television.
  */
-private fun CastMediaInfo.withDefaultsFrom(opts: CastSenderOptions): CastMediaInfo = copy(
-    contentType = contentType.ifBlank {
-        opts.defaultContentType ?: CastSenderPlugin.DEFAULT_CONTENT_TYPE
-    },
+private fun CastMediaInfo.withDefaultsFrom(opts: CastSenderOptions, fallbackType: String): CastMediaInfo = copy(
+    contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
     streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
 )

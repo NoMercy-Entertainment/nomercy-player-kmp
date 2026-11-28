@@ -18,6 +18,9 @@ package tv.nomercy.player.core.plugins.cast
  */
 public sealed interface CastSenderEvents {
 
+    /** A cast device can be reached (show the cast button) or not (hide it). The web's `cast:availability`. */
+    public data class Availability(val available: Boolean) : CastSenderEvents
+
     public data class Connected(val deviceName: String) : CastSenderEvents
 
     public data object Disconnected : CastSenderEvents
@@ -46,4 +49,37 @@ public enum class CastPlaybackState(public val id: String) {
     PLAYING("playing"),
     PAUSED("paused"),
     BUFFERING("buffering"),
+
+    /** The receiver finished the item, so the player can move its queue on. */
+    ENDED("ended"),
+}
+
+/** What a receiver reports to a routing subclass: its clock moved, it paused or played, or the item ended. */
+public enum class CastRemoteChange(public val id: String) {
+    TIME("time"),
+    PAUSED("paused"),
+    ENDED("ended"),
+}
+
+/** One cast session, seen from the player; a routing subclass drives the receiver through it (web `CastRemoteSession`). */
+public interface CastRemoteSession {
+    /** The receiver's last reported position, in seconds. */
+    public fun currentTime(): Double
+
+    public fun isPaused(): Boolean
+
+    /** True when the receiver already plays the player's current item. */
+    public fun playsCurrentItem(): Boolean
+
+    public suspend fun play()
+
+    public suspend fun pause()
+
+    public suspend fun seek(seconds: Double)
+
+    /** Load the player's current item on the receiver. */
+    public suspend fun loadCurrentItem(startTime: Double, autoplay: Boolean)
+
+    /** Returns the unsubscribe call. */
+    public fun onChange(listener: (CastRemoteChange) -> Unit): () -> Unit
 }

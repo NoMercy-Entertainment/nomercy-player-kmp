@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugins.cast
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.advanceUntilIdle
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import kotlin.test.Test
@@ -122,7 +123,8 @@ class CastSenderPluginTest {
 
         assertTrue(sender.isConnected())
         assertEquals(listOf("play", "volume:0.5"), session.commands)
-        assertTrue(transport.calls.isEmpty(), "the local player was told as well: ${transport.calls}")
+        // Only the pause at connect, which keeps the local player silent.
+        assertEquals(listOf("pause"), transport.calls, "the local player was told as well")
     }
 
     /**
@@ -144,7 +146,7 @@ class CastSenderPluginTest {
         session.report(CastSenderEvents.Disconnected)
 
         assertFalse(sender.isConnected())
-        assertEquals(listOf("seek:1284000", "play"), transport.calls)
+        assertEquals(listOf("pause", "seek:1284000", "play"), transport.calls)
     }
 
     @Test
@@ -157,7 +159,7 @@ class CastSenderPluginTest {
         session.report(CastSenderEvents.Connected("Living room"))
         session.report(CastSenderEvents.Disconnected)
 
-        assertEquals(listOf("play"), transport.calls)
+        assertEquals(listOf("pause", "play"), transport.calls)
         assertEquals(0.0, sender.remotePosition())
     }
 
@@ -175,7 +177,7 @@ class CastSenderPluginTest {
         session.report(CastSenderEvents.Connected("Living room"))
         session.report(CastSenderEvents.Disconnected)
 
-        assertEquals(listOf("play"), transport.calls)
+        assertEquals(listOf("pause", "play"), transport.calls)
         assertEquals(0.0, sender.remotePosition())
     }
 
@@ -190,7 +192,7 @@ class CastSenderPluginTest {
         session.report(CastSenderEvents.RemoteState(600.0, CastPlaybackState.PLAYING))
         session.report(CastSenderEvents.Disconnected)
 
-        assertTrue(transport.calls.isEmpty(), "playback was resumed unasked: ${transport.calls}")
+        assertEquals(listOf("pause"), transport.calls, "playback was resumed unasked")
     }
 
     /**
@@ -233,6 +235,148 @@ class CastSenderPluginTest {
         sender.cast(item, positionSeconds = 0.0)
 
         assertEquals(CastStreamType.LIVE, session.loaded?.streamType)
+    }
+
+    // The web's cast:availability: a chrome shows the cast button only while a device can be reached.
+    @Test
+    fun availabilityIsAnnouncedOncePerChange() = runTest {
+        val session = FakeSession()
+        val host = FakePluginHost()
+        val sender = CastSenderPlugin(RecordingTransport(), RecordingVolume(), session)
+        sender.initialize(host, CastSenderOptions(), LifecycleRegistry(backgroundScope))
+        sender.use()
+
+        session.report(CastSenderEvents.Availability(true))
+        session.report(CastSenderEvents.Availability(true))
+        val whileReachable = sender.isAvailable()
+        session.report(CastSenderEvents.Availability(false))
+
+        assertTrue(whileReachable)
+        assertFalse(sender.isAvailable())
+        assertEquals(
+            listOf(CastSenderEvents.Availability(true), CastSenderEvents.Availability(false)),
+            host.emitted.filter { it.first == "cast:availability" }.map { it.second },
+        )
+    }
+
+    @Test
+    fun theConnectedDeviceNameIsKeptForTheSession() = runTest {
+        val session = FakeSession()
+        val sender = plugin(session)
+        sender.use()
+
+        val before = sender.deviceName()
+        session.report(CastSenderEvents.Connected("Bedroom TV"))
+        val during = sender.deviceName()
+        session.report(CastSenderEvents.Disconnected)
+
+        assertEquals(null, before)
+        assertEquals("Bedroom TV", during)
+        assertEquals(null, sender.deviceName())
+    }
+
+    // The receiver is the only output: the local player goes silent at connect.
+    @Test
+    fun connectingPausesTheLocalPlayer() = runTest {
+        val session = FakeSession()
+        val transport = RecordingTransport()
+        val sender = plugin(session, transport)
+        sender.use()
+
+        session.report(CastSenderEvents.Connected("Living room"))
+
+        assertEquals(listOf("pause"), transport.calls)
+    }
+
+    // Stop casting on a paused receiver: the viewer gets the film back paused, not playing.
+    @Test
+    fun handingBackFromAPausedReceiverStaysPaused() = runTest {
+        val session = FakeSession()
+        val transport = RecordingTransport()
+        val sender = plugin(session, transport, opts = CastSenderOptions(resumeLocalOnDisconnect = true))
+        sender.use()
+
+        session.report(CastSenderEvents.Connected("Living room"))
+        session.report(CastSenderEvents.RemoteState(300.0, CastPlaybackState.PLAYING))
+        session.report(CastSenderEvents.RemoteState(312.0, CastPlaybackState.PAUSED))
+        session.report(CastSenderEvents.Disconnected)
+
+        assertEquals(listOf("pause", "seek:312000", "pause"), transport.calls)
+    }
+
+    private class RoutingSender(
+        transport: RecordingTransport,
+        session: CastSession,
+        opts: CastSenderOptions,
+    ) : CastSenderPlugin(transport, RecordingVolume(), session, opts) {
+        var remote: CastRemoteSession? = null
+        val changes: MutableList<CastRemoteChange> = mutableListOf()
+        val detached: MutableList<Boolean> = mutableListOf()
+
+        override fun routesPlayback(): Boolean = true
+
+        override suspend fun attachRemote(remote: CastRemoteSession) {
+            this.remote = remote
+            remote.onChange { changes += it }
+        }
+
+        override fun detachRemote(resume: Boolean) {
+            detached += resume
+        }
+
+        override fun currentMediaInfo(): CastMediaInfo = CastMediaInfo(contentId = "ep-1", contentType = "")
+    }
+
+    // A routing subclass takes playback over; the base leaves the local player to it.
+    @Test
+    fun aRoutingSubclassGetsTheReceiverAndTheBaseLeavesTheLocalPlayerAlone() = runTest {
+        val session = FakeSession()
+        val transport = RecordingTransport()
+        val opts = CastSenderOptions(resumeLocalOnDisconnect = true)
+        val sender = RoutingSender(transport, session, opts)
+        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(backgroundScope))
+        sender.use()
+
+        session.report(CastSenderEvents.Connected("Living room"))
+        testScheduler.advanceUntilIdle()
+        val remote = checkNotNull(sender.remote) { "attachRemote was not called" }
+        session.report(CastSenderEvents.RemoteState(42.0, CastPlaybackState.PLAYING))
+        session.report(CastSenderEvents.RemoteState(43.0, CastPlaybackState.PAUSED))
+        session.report(CastSenderEvents.RemoteState(43.0, CastPlaybackState.ENDED))
+        val time = remote.currentTime()
+        remote.seek(90.0)
+        remote.play()
+        session.report(CastSenderEvents.Disconnected)
+
+        assertEquals(43.0, time)
+        assertEquals(
+            listOf(
+                CastRemoteChange.TIME, CastRemoteChange.PAUSED, CastRemoteChange.TIME,
+                CastRemoteChange.PAUSED, CastRemoteChange.ENDED,
+            ),
+            sender.changes,
+        )
+        assertEquals(listOf("seek:90.0", "play"), session.commands)
+        assertEquals(listOf(true), sender.detached)
+        assertTrue(transport.calls.isEmpty(), "the base drove the local player too: ${transport.calls}")
+    }
+
+    @Test
+    fun theReceiverLoadsTheCurrentItemPausedWhenAskedTo() = runTest {
+        val session = FakeSession()
+        val opts = CastSenderOptions()
+        val sender = RoutingSender(RecordingTransport(), session, opts)
+        sender.initialize(FakePluginHost(), opts, LifecycleRegistry(backgroundScope))
+        sender.use()
+        session.report(CastSenderEvents.Connected("Living room"))
+        testScheduler.advanceUntilIdle()
+
+        checkNotNull(sender.remote).loadCurrentItem(startTime = 15.0, autoplay = false)
+
+        assertEquals("ep-1", session.loaded?.contentId)
+        assertEquals(15.0, session.loadedAt)
+        assertEquals(listOf("pause"), session.commands)
+        assertTrue(checkNotNull(sender.remote).playsCurrentItem())
     }
 
     // Playback is never blocked by a casting scheme that could not run.
