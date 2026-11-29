@@ -26,11 +26,11 @@ let engine: Target = local
     )
     : .binaryTarget(
         name: "NoMercyVideoPlayer",
-        url: "https://github.com/NoMercy-Entertainment/nomercy-video-player-kmp/releases/download/v0.2.30/NoMercyVideoPlayer.xcframework.zip",
+        url: "https://github.com/NoMercy-Entertainment/nomercy-video-player-kmp/releases/download/v0.2.34/NoMercyVideoPlayer.xcframework.zip",
         // Filled by the release job from tools/package-xcframework.sh. Without a
         // real one a binaryTarget resolves whatever the URL serves, which is a
         // build that changes under a consumer who changed nothing.
-        checksum: "2f4c94e72032440a5a914dfc182551fe965ddf3ba88f0dfd7d45620dd1a92fa3"
+        checksum: "19de97d25eae2c46572444057534b93278a87cb2974f798cdc9384f93a937c60"
     )
 
 let package = Package(
