@@ -494,6 +494,15 @@ final class tv.nomercy.player.music/CrossfadePrevented { // tv.nomercy.player.mu
     final fun toString(): kotlin/String // tv.nomercy.player.music/CrossfadePrevented.toString|toString(){}[0]
 }
 
+open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.music.cast/CastSenderPlugin|null[0]
+    constructor <init>(tv.nomercy.player.music/NMMusicPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.music.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.music.NMMusicPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
+
+    open fun defaultContentType(): kotlin/String // tv.nomercy.player.music.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
+    open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.music.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
+    open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.music.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
+    open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.music.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
+}
+
 open class tv.nomercy.player.music.connect/MusicConnectPlugin : tv.nomercy.player.core.plugin/Plugin<kotlin/Unit> { // tv.nomercy.player.music.connect/MusicConnectPlugin|null[0]
     constructor <init>(tv.nomercy.player.core.controllers/ComposedPlayer, tv.nomercy.player.music.connect/MusicConnectChannel, kotlinx.coroutines/CoroutineScope) // tv.nomercy.player.music.connect/MusicConnectPlugin.<init>|<init>(tv.nomercy.player.core.controllers.ComposedPlayer;tv.nomercy.player.music.connect.MusicConnectChannel;kotlinx.coroutines.CoroutineScope){}[0]
 
