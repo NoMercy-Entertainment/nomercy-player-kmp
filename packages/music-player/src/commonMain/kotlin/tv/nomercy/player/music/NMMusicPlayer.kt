@@ -105,9 +105,13 @@ public open class NMMusicPlayer(
     public open suspend fun crossfadeTo(next: PlaylistItem, seconds: Double? = null): Boolean {
         // Refused rather than queued. By the time a running crossfade finishes,
         // a second request is about a track that is no longer the one coming up.
-        if (transitioning) return refuse(ALREADY_TRANSITIONING)
         // A receiver plays one stream: no local crossfade while casting.
-        if ((backend() as? CastBackend)?.casting() == true) return refuse(CASTING)
+        val early: String? = when {
+            transitioning -> ALREADY_TRANSITIONING
+            (backend() as? CastBackend)?.casting() == true -> CASTING
+            else -> null
+        }
+        if (early != null) return refuse(early)
 
         rejectWhatCannotBeCrossfaded(next)
         transitioning = true

@@ -92,7 +92,6 @@ public final class tv/nomercy/player/music/NMMusicPlayer$Companion {
 }
 
 public class tv/nomercy/player/music/cast/CastSenderPlugin : tv/nomercy/player/core/plugins/cast/CastSenderPlugin {
-	public static final field MUSIC_CONTENT_TYPE Ljava/lang/String;
 	public fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
 	public synthetic fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -52,8 +52,7 @@ public open class CastSenderPlugin(
     }
 
     override fun defaultContentType(): String = MUSIC_CONTENT_TYPE
-
-    private companion object {
-        const val MUSIC_CONTENT_TYPE: String = "audio/mpeg"
-    }
 }
+
+// Top level and private, so it stays out of the public JVM surface (a companion const becomes a static field).
+private const val MUSIC_CONTENT_TYPE: String = "audio/mpeg"
