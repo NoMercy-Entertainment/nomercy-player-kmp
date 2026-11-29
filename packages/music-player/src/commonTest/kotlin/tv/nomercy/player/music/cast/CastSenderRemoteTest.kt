@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The port of the web's cast-sender-remote.test.ts: while casting the TV is the only output and the player follows it. */
+/** Port of the web's cast-sender-remote.test.ts: while casting the TV is the only output, and the player follows it. */
 class CastSenderRemoteTest {
 
     private class FakeSession : CastSession {
@@ -88,7 +88,8 @@ class CastSenderRemoteTest {
 
     private suspend fun TestScope.castingAt(seconds: Double): Rig {
         val local = LocalBackend()
-        val player = NMMusicPlayer(local, scope = eager())
+        // backgroundScope: the player's own timers must not keep runTest from ending.
+        val player = NMMusicPlayer(local, scope = backgroundScope)
         player.setup()
         player.queue(listOf(Track("a"), Track("b")))
         player.play()
@@ -117,7 +118,9 @@ class CastSenderRemoteTest {
     fun thePlayersOwnTransportReachesTheReceiver() = runTest {
         val rig = castingAt(30.0)
         val localPlays = rig.local.playCount
-        rig.player.chapters(listOf(Chapter(startTime = 0.0, title = "Intro"), Chapter(startTime = 60.0, title = "Verse")))
+        rig.player.chapters(
+            listOf(Chapter(startTime = 0.0, title = "Intro"), Chapter(startTime = 60.0, title = "Verse")),
+        )
 
         rig.player.pause()
         rig.player.play()
