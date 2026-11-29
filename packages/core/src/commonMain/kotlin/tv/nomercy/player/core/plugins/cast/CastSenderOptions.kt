@@ -27,8 +27,8 @@ public data class CastSenderOptions(
     /** A private namespace for messages a stock receiver would not understand. */
     val customReceiverNamespace: String? = null,
 
-    /** Resume locally when the receiver goes away. */
-    val resumeLocalOnDisconnect: Boolean = false,
+    /** Resume locally when the receiver goes away. On by default, like web core 2.10.1. */
+    val resumeLocalOnDisconnect: Boolean = true,
 
     /** Content type sent when an item does not name one. */
     val defaultContentType: String? = null,

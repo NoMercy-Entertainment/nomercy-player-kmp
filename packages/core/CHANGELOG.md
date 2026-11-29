@@ -23,6 +23,9 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+### Changed
+- `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
+
 ### Added
 - `next()` skips an item that answers 404 or 410 (`itemSkipped` with `{ item, status }`), refreshes auth once on a 401, and raises a fatal error on a live-server 5xx. Android only for now.
 

@@ -150,6 +150,22 @@ class CastSenderPluginTest {
         assertEquals(listOf("pause", "seek:1284000", "play"), transport.calls)
     }
 
+    // Web core 2.10.1 resumes locally by default; the two references agree.
+    @Test
+    fun disconnectingResumesLocallyByDefault() = runTest {
+        val session = FakeSession()
+        val transport = RecordingTransport()
+        val sender = plugin(session, transport)
+        sender.use()
+
+        session.report(CastSenderEvents.Connected("Living room"))
+        session.report(CastSenderEvents.RemoteState(300.0, CastPlaybackState.PLAYING))
+        session.report(CastSenderEvents.Disconnected)
+
+        assertTrue(CastSenderOptions().resumeLocalOnDisconnect)
+        assertEquals(listOf("pause", "seek:300000", "play"), transport.calls)
+    }
+
     @Test
     fun disconnectWithoutReceiverStateKeepsTheLocalPosition() = runTest {
         val session = FakeSession()
@@ -183,10 +199,10 @@ class CastSenderPluginTest {
     }
 
     @Test
-    fun disconnectingLeavesPlaybackAloneWhenResumingWasNotAskedFor() = runTest {
+    fun disconnectingLeavesPlaybackAloneWhenResumingIsTurnedOff() = runTest {
         val session = FakeSession()
         val transport = RecordingTransport()
-        val sender = plugin(session, transport)
+        val sender = plugin(session, transport, opts = CastSenderOptions(resumeLocalOnDisconnect = false))
         sender.use()
 
         session.report(CastSenderEvents.Connected("Living room"))
