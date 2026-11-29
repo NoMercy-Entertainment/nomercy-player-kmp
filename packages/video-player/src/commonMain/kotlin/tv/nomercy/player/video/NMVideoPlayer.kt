@@ -222,6 +222,23 @@ public open class NMVideoPlayer(
     // must not have to care where a cue came from.
     private val sidecarCues: SidecarSubtitleCues = SidecarSubtitleCues(this, playerScope)
 
+    // Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
+    internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {
+        val inner: VideoBackend = context.backend as? VideoBackend ?: return {}
+        val outer: VideoBackend = wrap(inner)
+        bridge.detach(inner)
+        context.backend = outer
+        bridge.attach(outer)
+
+        return {
+            if (context.backend === outer) {
+                bridge.detach(outer)
+                context.backend = inner
+                bridge.attach(inner)
+            }
+        }
+    }
+
     init {
         register(this)
 

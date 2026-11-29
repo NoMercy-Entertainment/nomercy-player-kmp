@@ -2031,6 +2031,14 @@ final class tv.nomercy.player.video/ViewModeChange { // tv.nomercy.player.video/
     final fun toString(): kotlin/String // tv.nomercy.player.video/ViewModeChange.toString|toString(){}[0]
 }
 
+open class tv.nomercy.player.video.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.video.cast/CastSenderPlugin|null[0]
+    constructor <init>(tv.nomercy.player.video/NMVideoPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.video.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.video.NMVideoPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
+
+    open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.video.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
+    open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.video.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
+    open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.video.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
+}
+
 open class tv.nomercy.player.video.cast/KtorTvControlClient : tv.nomercy.player.video.cast/TvControlClient { // tv.nomercy.player.video.cast/KtorTvControlClient|null[0]
     constructor <init>(kotlin/String, kotlin/Int, io.ktor.client/HttpClient, kotlin.coroutines/SuspendFunction0<kotlin/String?> = ..., kotlinx.serialization.json/Json = ...) // tv.nomercy.player.video.cast/KtorTvControlClient.<init>|<init>(kotlin.String;kotlin.Int;io.ktor.client.HttpClient;kotlin.coroutines.SuspendFunction0<kotlin.String?>;kotlinx.serialization.json.Json){}[0]
 

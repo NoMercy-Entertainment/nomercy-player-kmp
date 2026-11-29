@@ -257,6 +257,14 @@ public final class tv/nomercy/player/video/cast/CastPlatform_jvmKt {
 	public static final fun defaultDeviceDiscovery ()Ltv/nomercy/player/video/cast/DeviceDiscovery;
 }
 
+public class tv/nomercy/player/video/cast/CastSenderPlugin : tv/nomercy/player/core/plugins/cast/CastSenderPlugin {
+	public fun <init> (Ltv/nomercy/player/video/NMVideoPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
+	public synthetic fun <init> (Ltv/nomercy/player/video/NMVideoPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun detachRemote (Z)V
+	protected fun routesPlayback ()Z
+}
+
 public final class tv/nomercy/player/video/cast/CastTranslations {
 	public static final field FALLBACK Ljava/lang/String;
 	public static final field INSTANCE Ltv/nomercy/player/video/cast/CastTranslations;
