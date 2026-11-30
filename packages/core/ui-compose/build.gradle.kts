@@ -88,6 +88,8 @@ tasks.withType<Test>().configureEach {
 
 // Its own coordinate, so an application drawing its own chrome can take the
 // engine and leave this.
+compose.resources { packageOfResClass = "nomercy_player_core_kmp.ui_compose.generated.resources" }
+
 mavenPublishing {
     publishToMavenCentral()
 

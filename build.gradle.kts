@@ -28,6 +28,11 @@ subprojects {
         val oldName: String = klibNameRoots.getValue(owner) + project.path.removePrefix(owner).let { rest ->
             if (rest.isEmpty()) "" else rest
         }
+        if (project.path == owner) {
+            project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+                project.extensions.configure<org.gradle.api.plugins.BasePluginExtension> { archivesName.set(oldName) }
+            }
+        }
         // Main compilations only: a test compilation carrying the same name collides with it.
         project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>().configureEach {
             if (name.startsWith("compileKotlin")) compilerOptions.moduleName.set(oldName)

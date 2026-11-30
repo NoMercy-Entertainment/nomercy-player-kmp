@@ -179,6 +179,8 @@ tasks.withType<Test>().configureEach {
 // view reachable only by checking the repository out. An application that
 // draws its own is meant to be able to take the engine and leave this, which
 // is the whole reason it is a second artifact and not a source set.
+compose.resources { packageOfResClass = "nomercy_video_player_kmp.ui_compose.generated.resources" }
+
 mavenPublishing {
     publishToMavenCentral()
 
