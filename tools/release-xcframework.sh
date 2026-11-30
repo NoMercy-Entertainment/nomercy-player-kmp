@@ -97,7 +97,8 @@ for manifest_path in paths:
         )
     if count != 1:
         raise SystemExit("expected one engine checksum in %s" % manifest_path)
-    text = re.sub(r"/download/v[^/]+/", "/download/%s/" % tag, text)
+    # Stops at '/', '"' or whitespace so it never runs across lines.
+    text = re.sub(r'/download/v[^/"\s]+', "/download/%s" % tag, text)
     if text != before:
         io.open(manifest_path, "w", encoding="utf-8", newline="").write(text)
         print("stamped %s into %s" % (checksum, manifest_path))
