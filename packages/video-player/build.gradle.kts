@@ -70,7 +70,16 @@ kotlin {
     // nomercy-video-player library already uses; core's state machine, ABR
     // and event contract stay authoritative above it.
     wasmJs {
-        browser()
+        browser {
+            // The old repo's own karma.config.d/no-sandbox.js sat next to this build; the
+            // monorepo's lives at the root, so Karma is pointed at it.
+            testTask {
+                useKarma {
+                    useChromeHeadlessNoSandbox()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
+            }
+        }
         binaries.executable()
     }
 
