@@ -1,0 +1,717 @@
+public final class tv/nomercy/player/music/AudioBackendChange {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltv/nomercy/player/music/AudioBackendChange;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/AudioBackendChange;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/music/AudioBackendChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/Crossfade {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/media/PlaylistItem;D)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component3 ()D
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/media/PlaylistItem;D)Ltv/nomercy/player/music/Crossfade;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/Crossfade;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/media/PlaylistItem;DILjava/lang/Object;)Ltv/nomercy/player/music/Crossfade;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration ()D
+	public final fun getFrom ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getTo ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/CrossfadeComplete {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/music/CrossfadeComplete;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/CrossfadeComplete;Ltv/nomercy/player/core/media/PlaylistItem;ILjava/lang/Object;)Ltv/nomercy/player/music/CrossfadeComplete;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/CrossfadePrevented {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Object;)Ltv/nomercy/player/music/CrossfadePrevented;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/CrossfadePrevented;Ljava/lang/String;Ljava/lang/Object;ILjava/lang/Object;)Ltv/nomercy/player/music/CrossfadePrevented;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Object;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/DefaultAudioBackend_jvmKt {
+	public static final fun defaultAudioBackend ()Ltv/nomercy/player/core/ports/AudioBackend;
+}
+
+public final class tv/nomercy/player/music/FactoryKt {
+	public static final fun nmMusicPlayer (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/music/NMMusicPlayer;
+	public static synthetic fun nmMusicPlayer$default (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;ILjava/lang/Object;)Ltv/nomercy/player/music/NMMusicPlayer;
+}
+
+public final class tv/nomercy/player/music/MusicEvents {
+	public static final field INSTANCE Ltv/nomercy/player/music/MusicEvents;
+	public final fun getAll ()Ljava/util/List;
+	public final fun getBackendChanged ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getBeforeCrossfade ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getCrossfadeComplete ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getCrossfadePrevented ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getCrossfadeStart ()Ltv/nomercy/player/core/events/EventKey;
+}
+
+public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/controllers/ComposedPlayer {
+	public static final field Companion Ltv/nomercy/player/music/NMMusicPlayer$Companion;
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun announceBackend (Ljava/lang/String;)V
+	public fun configureCrossfade (D)V
+	public fun crossfadeEnabled ()Z
+	public fun crossfadeTo (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun crossfadeTo$default (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun isTransitioning ()Z
+	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V
+	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/NMMusicPlayer$Companion {
+	public final fun byId (Ljava/lang/String;)Ltv/nomercy/player/music/NMMusicPlayer;
+	public final fun forget (Ljava/lang/String;)V
+	public final fun instances ()Ljava/util/List;
+}
+
+public class tv/nomercy/player/music/cast/CastSenderPlugin : tv/nomercy/player/core/plugins/cast/CastSenderPlugin {
+	public fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun defaultContentType ()Ljava/lang/String;
+	protected fun detachRemote (Z)V
+	protected fun routesPlayback ()Z
+}
+
+public final class tv/nomercy/player/music/connect/ConnectCommand {
+	public static final field INSTANCE Ltv/nomercy/player/music/connect/ConnectCommand;
+	public static final field NEXT Ljava/lang/String;
+	public static final field PAUSE Ljava/lang/String;
+	public static final field PLAY Ljava/lang/String;
+	public static final field PREVIOUS Ljava/lang/String;
+	public static final field SEEK Ljava/lang/String;
+	public static final field STOP Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/connect/ConnectMirror {
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;ZJJ)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;ZJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()Z
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;ZJJ)Ltv/nomercy/player/music/connect/ConnectMirror;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/connect/ConnectMirror;Ltv/nomercy/player/core/media/PlaylistItem;ZJJILjava/lang/Object;)Ltv/nomercy/player/music/connect/ConnectMirror;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationMs ()J
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getPositionMs ()J
+	public fun hashCode ()I
+	public final fun isPlaying ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/connect/DeviceRole : java/lang/Enum {
+	public static final field ACTIVE Ltv/nomercy/player/music/connect/DeviceRole;
+	public static final field NONE Ltv/nomercy/player/music/connect/DeviceRole;
+	public static final field PASSIVE Ltv/nomercy/player/music/connect/DeviceRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/music/connect/DeviceRole;
+	public static fun values ()[Ltv/nomercy/player/music/connect/DeviceRole;
+}
+
+public abstract interface class tv/nomercy/player/music/connect/MusicConnectChannel {
+	public abstract fun changeDevice (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getDeviceId ()Ljava/lang/String;
+	public abstract fun getFrames ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun playbackCommand (Ljava/lang/String;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun playbackCommand$default (Ltv/nomercy/player/music/connect/MusicConnectChannel;Ljava/lang/String;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun reportPosition (DLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun serverTimeMs (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun startPlayback (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/connect/MusicConnectChannel$DefaultImpls {
+	public static synthetic fun playbackCommand$default (Ltv/nomercy/player/music/connect/MusicConnectChannel;Ljava/lang/String;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/connect/MusicConnectKt {
+	public static final fun connectMusic (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/music/connect/MusicConnectChannel;Lkotlinx/coroutines/CoroutineScope;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun connectMusic$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/music/connect/MusicConnectChannel;Lkotlinx/coroutines/CoroutineScope;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public class tv/nomercy/player/music/connect/MusicConnectPlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field Manifest Ltv/nomercy/player/music/connect/MusicConnectPlugin$Manifest;
+	public fun <init> (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/music/connect/MusicConnectChannel;Lkotlinx/coroutines/CoroutineScope;)V
+	protected fun applyActiveFrame (Ltv/nomercy/player/music/connect/MusicPlayerState;Ltv/nomercy/player/core/media/PlaylistItem;ZLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun applyOwnVolume (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun applyPassiveFrame (Ltv/nomercy/player/music/connect/MusicPlayerState;Ltv/nomercy/player/core/media/PlaylistItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun applyServerFrame (Ltv/nomercy/player/music/connect/MusicPlayerState;)V
+	protected fun applyUniversalSettings (Ltv/nomercy/player/music/connect/MusicPlayerState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun dispose ()V
+	protected final fun getActiveDeviceId ()Ljava/lang/String;
+	protected final fun getLastAppliedSeq ()J
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public final fun getMirror ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getRemoteVolume ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getRole ()Ltv/nomercy/player/music/connect/DeviceRole;
+	public fun isActiveDevice ()Z
+	protected fun nowMs ()J
+	protected fun serverNowMs ()J
+	public final fun startPlayback (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun syncClock (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/music/connect/MusicConnectPlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/connect/MusicPlayerState {
+	public fun <init> (Ljava/lang/String;JLtv/nomercy/player/core/media/PlaylistItem;Ljava/util/List;ZJJJLjava/lang/Long;Ljava/lang/Long;ZILtv/nomercy/player/core/player/RepeatState;ZLjava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;JLtv/nomercy/player/core/media/PlaylistItem;Ljava/util/List;ZJJJLjava/lang/Long;Ljava/lang/Long;ZILtv/nomercy/player/core/player/RepeatState;ZLjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/Long;
+	public final fun component11 ()Z
+	public final fun component12 ()I
+	public final fun component13 ()Ltv/nomercy/player/core/player/RepeatState;
+	public final fun component14 ()Z
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/util/Map;
+	public final fun component2 ()J
+	public final fun component3 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun component9 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/String;JLtv/nomercy/player/core/media/PlaylistItem;Ljava/util/List;ZJJJLjava/lang/Long;Ljava/lang/Long;ZILtv/nomercy/player/core/player/RepeatState;ZLjava/lang/String;Ljava/util/Map;)Ltv/nomercy/player/music/connect/MusicPlayerState;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/connect/MusicPlayerState;Ljava/lang/String;JLtv/nomercy/player/core/media/PlaylistItem;Ljava/util/List;ZJJJLjava/lang/Long;Ljava/lang/Long;ZILtv/nomercy/player/core/player/RepeatState;ZLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ltv/nomercy/player/music/connect/MusicPlayerState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentList ()Ljava/lang/String;
+	public final fun getDeviceId ()Ljava/lang/String;
+	public final fun getDeviceVolumes ()Ljava/util/Map;
+	public final fun getDurationMs ()J
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getMutedState ()Z
+	public final fun getPlaylist ()Ljava/util/List;
+	public final fun getPositionCapturedAtMs ()Ljava/lang/Long;
+	public final fun getProgressMs ()J
+	public final fun getRepeatState ()Ltv/nomercy/player/core/player/RepeatState;
+	public final fun getSeq ()J
+	public final fun getServerTimeMs ()Ljava/lang/Long;
+	public final fun getShuffleState ()Z
+	public final fun getTimestamp ()J
+	public final fun getVolumePercentage ()I
+	public fun hashCode ()I
+	public final fun isPlaying ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/music/input/MusicCommands {
+	public abstract fun next ()V
+	public abstract fun previous ()V
+	public abstract fun repeatState ()Ltv/nomercy/player/core/player/RepeatState;
+	public abstract fun repeatState (Ltv/nomercy/player/core/player/RepeatState;)V
+	public abstract fun shuffleState ()Ltv/nomercy/player/core/player/ShuffleState;
+	public abstract fun shuffleState (Ltv/nomercy/player/core/player/ShuffleState;)V
+}
+
+public final class tv/nomercy/player/music/input/MusicCommandsOfKt {
+	public static final fun musicCommandsOf (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;)Ltv/nomercy/player/music/input/MusicCommands;
+}
+
+public final class tv/nomercy/player/music/input/MusicKeyAction : java/lang/Enum {
+	public static final field CYCLE_REPEAT Ltv/nomercy/player/music/input/MusicKeyAction;
+	public static final field NEXT Ltv/nomercy/player/music/input/MusicKeyAction;
+	public static final field PREVIOUS Ltv/nomercy/player/music/input/MusicKeyAction;
+	public static final field TOGGLE_SHUFFLE Ltv/nomercy/player/music/input/MusicKeyAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/music/input/MusicKeyAction;
+	public static fun values ()[Ltv/nomercy/player/music/input/MusicKeyAction;
+}
+
+public final class tv/nomercy/player/music/input/MusicKeyBinding {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/music/input/MusicKeyAction;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/music/input/MusicKeyAction;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/music/input/MusicKeyAction;)Ltv/nomercy/player/music/input/MusicKeyBinding;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/input/MusicKeyBinding;Ljava/lang/String;Ltv/nomercy/player/music/input/MusicKeyAction;ILjava/lang/Object;)Ltv/nomercy/player/music/input/MusicKeyBinding;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction ()Ltv/nomercy/player/music/input/MusicKeyAction;
+	public final fun getCombo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/input/MusicKeyBindingsKt {
+	public static final fun getMUSIC_KEY_BINDINGS ()Ljava/util/List;
+	public static final fun getMUSIC_KEY_COMBOS ()Ljava/util/Set;
+	public static final fun nextRepeatState (Ltv/nomercy/player/core/player/RepeatState;)Ltv/nomercy/player/core/player/RepeatState;
+	public static final fun nextShuffleState (Ltv/nomercy/player/core/player/ShuffleState;)Ltv/nomercy/player/core/player/ShuffleState;
+}
+
+public class tv/nomercy/player/music/input/MusicKeyHandlerPlugin : tv/nomercy/player/core/input/KeyHandlerPlugin {
+	public static final field Manifest Ltv/nomercy/player/music/input/MusicKeyHandlerPlugin$Manifest;
+	public fun <init> (Ltv/nomercy/player/music/input/MusicCommands;Lkotlin/jvm/functions/Function0;)V
+	protected fun addDefaults ()V
+	protected final fun getCommands ()Ltv/nomercy/player/music/input/MusicCommands;
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+}
+
+public final class tv/nomercy/player/music/input/MusicKeyHandlerPlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/item/MusicItem : tv/nomercy/player/music/item/MusicPlaylistItem {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/music/item/MusicItem;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/item/MusicItem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/music/item/MusicItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAlbum ()Ljava/lang/String;
+	public fun getArtist ()Ljava/lang/String;
+	public fun getCover ()Ljava/lang/String;
+	public fun getFavorite ()Z
+	public fun getId ()Ljava/lang/String;
+	public fun getImage ()Ljava/lang/String;
+	public fun getLink ()Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/music/item/MusicPlaylistItem : tv/nomercy/player/core/media/PlaylistItem {
+	public fun getAlbum ()Ljava/lang/String;
+	public fun getArtist ()Ljava/lang/String;
+	public fun getCover ()Ljava/lang/String;
+	public fun getFavorite ()Z
+	public fun getImage ()Ljava/lang/String;
+	public fun getLink ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/item/MusicPlaylistItem$DefaultImpls {
+	public static fun getAlbum (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getArtist (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getCover (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getFavorite (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
+	public static fun getImage (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getLink (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/keepalive/KeepAliveGate {
+	public static final field Companion Ltv/nomercy/player/music/keepalive/KeepAliveGate$Companion;
+	public static final field IDLE_THRESHOLD_MS J
+	public fun <init> (Ltv/nomercy/player/music/keepalive/KeepAliveTone;Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/keepalive/KeepAliveTone;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun attachPlayback (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/flow/StateFlow;)V
+	public final fun dispose ()V
+	public final fun getActive ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun setForegrounded (Z)V
+	public final fun setUserEnabled (Z)V
+	public final fun setVideoPlaying (Z)V
+}
+
+public final class tv/nomercy/player/music/keepalive/KeepAliveGate$Companion {
+}
+
+public final class tv/nomercy/player/music/keepalive/KeepAlivePlatform_jvmKt {
+	public static final fun defaultKeepAliveTone ()Ltv/nomercy/player/music/keepalive/KeepAliveTone;
+}
+
+public abstract interface class tv/nomercy/player/music/keepalive/KeepAliveTone {
+	public abstract fun isRunning ()Z
+	public abstract fun start ()V
+	public abstract fun stop ()V
+}
+
+public final class tv/nomercy/player/music/keepalive/NoKeepAliveTone : tv/nomercy/player/music/keepalive/KeepAliveTone {
+	public static final field INSTANCE Ltv/nomercy/player/music/keepalive/NoKeepAliveTone;
+	public fun isRunning ()Z
+	public fun start ()V
+	public fun stop ()V
+}
+
+public final class tv/nomercy/player/music/lyrics/LyricsErrorCodes {
+	public static final field FETCH_FAILED Ljava/lang/String;
+	public static final field INSTANCE Ltv/nomercy/player/music/lyrics/LyricsErrorCodes;
+	public static final field NO_PARSER Ljava/lang/String;
+	public final fun getAll ()Ljava/util/Set;
+}
+
+public final class tv/nomercy/player/music/lyrics/LyricsEvents {
+	public static final field INSTANCE Ltv/nomercy/player/music/lyrics/LyricsEvents;
+	public final fun getCleared ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getClearedOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLine ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLineEnter ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLineEnterOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLineExit ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLineExitOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLineOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLoaded ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLoadedOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getNoParser ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getNoParserOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getUnavailable ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getUnavailableOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
+}
+
+public final class tv/nomercy/player/music/lyrics/LyricsOptions {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Z)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Z
+	public final fun copy (Lkotlin/jvm/functions/Function1;Z)Ltv/nomercy/player/music/lyrics/LyricsOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/lyrics/LyricsOptions;Lkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Ltv/nomercy/player/music/lyrics/LyricsOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoFetch ()Z
+	public final fun getGetLyricsUrl ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class tv/nomercy/player/music/lyrics/LyricsPlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field Manifest Ltv/nomercy/player/music/lyrics/LyricsPlugin$Manifest;
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/music/lyrics/LyricsSource;Ltv/nomercy/player/music/lyrics/LyricsOptions;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/lyrics/LyricsSource;Ltv/nomercy/player/music/lyrics/LyricsOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun all ()Ljava/util/List;
+	public final fun attach (Ljava/util/List;)V
+	public final fun clear ()V
+	public final fun current ()Ltv/nomercy/player/core/cues/Cue;
+	public fun dispose ()V
+	public final fun fetchLyrics (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public synthetic fun getOptions ()Ljava/lang/Object;
+	public fun getOptions ()Ltv/nomercy/player/music/lyrics/LyricsOptions;
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/music/lyrics/LyricsPlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/music/lyrics/LyricsSource {
+	public abstract fun fetch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/lyrics/NoLyricsSource : tv/nomercy/player/music/lyrics/LyricsSource {
+	public static final field INSTANCE Ltv/nomercy/player/music/lyrics/NoLyricsSource;
+	public fun fetch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/queue/AutoAdvanceOptions {
+	public fun <init> ()V
+	public fun <init> (ZLtv/nomercy/player/music/queue/PlaylistGenerator;ZDZ)V
+	public synthetic fun <init> (ZLtv/nomercy/player/music/queue/PlaylistGenerator;ZDZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ltv/nomercy/player/music/queue/PlaylistGenerator;
+	public final fun component3 ()Z
+	public final fun component4 ()D
+	public final fun component5 ()Z
+	public final fun copy (ZLtv/nomercy/player/music/queue/PlaylistGenerator;ZDZ)Ltv/nomercy/player/music/queue/AutoAdvanceOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/queue/AutoAdvanceOptions;ZLtv/nomercy/player/music/queue/PlaylistGenerator;ZDZILjava/lang/Object;)Ltv/nomercy/player/music/queue/AutoAdvanceOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCrossfade ()Z
+	public final fun getCrossfadeDuration ()D
+	public final fun getEnabled ()Z
+	public final fun getGenerator ()Ltv/nomercy/player/music/queue/PlaylistGenerator;
+	public final fun getPreloadNextOnEnding ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class tv/nomercy/player/music/queue/AutoAdvancePlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field Manifest Ltv/nomercy/player/music/queue/AutoAdvancePlugin$Manifest;
+	public fun <init> (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/music/queue/AutoAdvanceOptions;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/music/queue/AutoAdvanceOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addCrossfadeHandler (Lkotlin/jvm/functions/Function3;)V
+	public final fun addEndedHandler (Lkotlin/jvm/functions/Function1;)V
+	public final fun addPreloadHandler (Lkotlin/jvm/functions/Function2;)V
+	public final fun advance (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public synthetic fun getOptions ()Ljava/lang/Object;
+	public fun getOptions ()Ltv/nomercy/player/music/queue/AutoAdvanceOptions;
+	public final fun onItemEndingSoon (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun peekNext ()Ljava/lang/Integer;
+	public final fun preloadNext (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/music/queue/AutoAdvancePlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/queue/LinearPlaylistGenerator : tv/nomercy/player/music/queue/PlaylistGenerator {
+	public fun <init> ()V
+	public fun getId ()Ljava/lang/String;
+	public fun next (II)Ljava/lang/Integer;
+	public fun next (Ljava/util/List;I)Ljava/lang/Integer;
+	public fun previous (II)Ljava/lang/Integer;
+	public fun previous (Ljava/util/List;I)Ljava/lang/Integer;
+}
+
+public final class tv/nomercy/player/music/queue/NonRepeatingShuffleGenerator : tv/nomercy/player/music/queue/PlaylistGenerator {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getId ()Ljava/lang/String;
+	public fun next (II)Ljava/lang/Integer;
+	public fun next (Ljava/util/List;I)Ljava/lang/Integer;
+	public fun previous (II)Ljava/lang/Integer;
+	public fun previous (Ljava/util/List;I)Ljava/lang/Integer;
+}
+
+public abstract interface class tv/nomercy/player/music/queue/PlaylistGenerator {
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun next (II)Ljava/lang/Integer;
+	public fun next (Ljava/util/List;I)Ljava/lang/Integer;
+	public abstract fun previous (II)Ljava/lang/Integer;
+	public fun previous (Ljava/util/List;I)Ljava/lang/Integer;
+}
+
+public final class tv/nomercy/player/music/queue/PlaylistGenerator$DefaultImpls {
+	public static fun next (Ltv/nomercy/player/music/queue/PlaylistGenerator;Ljava/util/List;I)Ljava/lang/Integer;
+	public static fun previous (Ltv/nomercy/player/music/queue/PlaylistGenerator;Ljava/util/List;I)Ljava/lang/Integer;
+}
+
+public abstract interface class tv/nomercy/player/music/queue/SimilarityEngine {
+	public abstract fun findSimilar (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun findSimilar$default (Ltv/nomercy/player/music/queue/SimilarityEngine;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/queue/SimilarityEngine$DefaultImpls {
+	public static synthetic fun findSimilar$default (Ltv/nomercy/player/music/queue/SimilarityEngine;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/queue/SimilarityQuery {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;)Ltv/nomercy/player/music/queue/SimilarityQuery;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/queue/SimilarityQuery;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;ILjava/lang/Object;)Ltv/nomercy/player/music/queue/SimilarityQuery;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExcludeIds ()Ljava/util/List;
+	public final fun getLimit ()Ljava/lang/Integer;
+	public final fun getMinScore ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/queue/SmartShuffleGenerator : tv/nomercy/player/music/queue/PlaylistGenerator {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getId ()Ljava/lang/String;
+	public fun next (II)Ljava/lang/Integer;
+	public fun next (Ljava/util/List;I)Ljava/lang/Integer;
+	public fun previous (II)Ljava/lang/Integer;
+	public fun previous (Ljava/util/List;I)Ljava/lang/Integer;
+}
+
+public abstract interface class tv/nomercy/player/music/queue/TaggedMusicItem : tv/nomercy/player/core/media/PlaylistItem {
+	public fun getDecade ()Ljava/lang/String;
+	public fun getGenres ()Ljava/util/List;
+}
+
+public final class tv/nomercy/player/music/queue/TaggedMusicItem$DefaultImpls {
+	public static fun getDecade (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
+	public static fun getGenres (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/util/List;
+}
+
+public final class tv/nomercy/player/music/scrobble/NoopScrobbler : tv/nomercy/player/music/scrobble/Scrobbler {
+	public static final field INSTANCE Ltv/nomercy/player/music/scrobble/NoopScrobbler;
+	public fun nowPlaying (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun scrobble (Ljava/lang/String;Ltv/nomercy/player/music/scrobble/ScrobbleContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/music/scrobble/NowPlayingReport {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltv/nomercy/player/music/scrobble/NowPlayingReport;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/NowPlayingReport;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/NowPlayingReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTrackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleContext {
+	public fun <init> (JDDLjava/lang/String;)V
+	public synthetic fun <init> (JDDLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JDDLjava/lang/String;)Ltv/nomercy/player/music/scrobble/ScrobbleContext;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/ScrobbleContext;JDDLjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/ScrobbleContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationSeconds ()D
+	public final fun getListenedSeconds ()D
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStartedAt ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleErrorCodes {
+	public static final field INSTANCE Ltv/nomercy/player/music/scrobble/ScrobbleErrorCodes;
+	public static final field NOW_PLAYING_FAILED Ljava/lang/String;
+	public static final field SCROBBLE_FAILED Ljava/lang/String;
+	public final fun getAll ()Ljava/util/Set;
+}
+
+public class tv/nomercy/player/music/scrobble/ScrobblePlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field Manifest Ltv/nomercy/player/music/scrobble/ScrobblePlugin$Manifest;
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/music/scrobble/Scrobbler;Ltv/nomercy/player/music/scrobble/ScrobbleRules;Ltv/nomercy/player/core/ports/Clock;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/scrobble/Scrobbler;Ltv/nomercy/player/music/scrobble/ScrobbleRules;Ltv/nomercy/player/core/ports/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun dispose ()V
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public synthetic fun getOptions ()Ljava/lang/Object;
+	public fun getOptions ()Ltv/nomercy/player/music/scrobble/ScrobbleRules;
+	public final fun isScrobbled ()Z
+	public final fun listened ()D
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobblePlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobblePluginKt {
+	public static final fun getNowPlaying ()Ltv/nomercy/player/core/events/EventKey;
+	public static final fun getScrobbled ()Ltv/nomercy/player/core/events/EventKey;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleReport {
+	public fun <init> (Ljava/lang/String;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()D
+	public final fun copy (Ljava/lang/String;D)Ltv/nomercy/player/music/scrobble/ScrobbleReport;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/ScrobbleReport;Ljava/lang/String;DILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/ScrobbleReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getListenedSeconds ()D
+	public final fun getTrackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleRules {
+	public fun <init> ()V
+	public fun <init> (DDD)V
+	public synthetic fun <init> (DDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (DDD)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/ScrobbleRules;DDDILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinDurationSeconds ()D
+	public final fun getThresholdRatio ()D
+	public final fun getThresholdSeconds ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleTracker {
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/music/scrobble/ScrobbleRules;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/scrobble/ScrobbleRules;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advanceTo (D)V
+	public final fun currentTrack ()Ljava/lang/String;
+	public final fun hasScrobbled ()Z
+	public final fun listenedSeconds ()D
+	public final fun reset ()V
+	public final fun shouldScrobble (D)Z
+	public final fun startTrack (Ljava/lang/String;)V
+}
+
+public final class tv/nomercy/player/music/scrobble/ScrobbleTrackerKt {
+	public static final field LASTFM_CAP_SECONDS D
+	public static final field LASTFM_FLOOR_SECONDS D
+	public static final field LASTFM_RATIO D
+	public static final field MAX_PLAUSIBLE_TICK_SECONDS D
+}
+
+public abstract interface class tv/nomercy/player/music/scrobble/Scrobbler {
+	public abstract fun nowPlaying (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun scrobble (Ljava/lang/String;Ltv/nomercy/player/music/scrobble/ScrobbleContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public class tv/nomercy/player/music/session/MusicMediaSessionPlugin : tv/nomercy/player/core/plugin/MediaSessionPlugin {
+	public fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun nowPlayingFor (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/ports/NowPlaying;
+}
+
