@@ -70,9 +70,7 @@ kotlin {
     // nomercy-video-player library already uses; core's state machine, ABR
     // and event contract stay authoritative above it.
     wasmJs {
-        browser {
-            testTask { useKarma { useConfigDirectory(rootProject.file("karma.config.d")) } }
-        }
+        browser()
         binaries.executable()
     }
 
