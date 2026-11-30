@@ -131,14 +131,27 @@ jobs:
       - name: CI passed on this commit
         env:
           GH_TOKEN: ${{ github.token }}
+        # A commit that changes only the files ci.yml ignores (publish.yml,
+        # portal.yml) gets no CI run; its first parent's run covers its code.
         run: |
-          green=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
-            --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
-          if [ "$green" = "0" ]; then
-            echo "no green CI run for $GITHUB_SHA: push it and let CI pass before tagging" >&2
-            exit 1
-          fi
-          echo "CI is green for $GITHUB_SHA"
+          sha="$GITHUB_SHA"
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            green=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" \
+              --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
+            if [ "$green" != "0" ]; then
+              echo "CI is green for $sha (tested code of $GITHUB_SHA)"
+              exit 0
+            fi
+            code=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha" --jq \
+              '[.files[].filename | select(. != ".github/workflows/publish.yml" and . != ".github/workflows/portal.yml")] | length')
+            if [ "$code" != "0" ]; then
+              echo "no green CI run for $sha: push it and let CI pass before tagging" >&2
+              exit 1
+            fi
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha" --jq '.parents[0].sha')
+          done
+          echo "no green CI run within 10 release-only commits of $GITHUB_SHA" >&2
+          exit 1
 
       # Three artifacts leave this repository, and a release missing one of
       # them is only noticed by the consumer who resolves it. The engine, the
