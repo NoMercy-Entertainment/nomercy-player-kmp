@@ -36,7 +36,7 @@ class CoreVersionPinTest {
             mine,
             KIT_VERSION,
             "this library is $mine but resolved core $KIT_VERSION — " +
-                "update nomercyPlayerCore in gradle/libs.versions.toml",
+                "regenerate core's KitVersion from VERSION_NAME",
         )
     }
 }

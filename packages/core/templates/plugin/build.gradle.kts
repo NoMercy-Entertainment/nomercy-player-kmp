@@ -57,20 +57,20 @@ kotlin {
             // A consumer writes `implementation("tv.nomercy:nomercy-player-core-kmp:<version>")`
             // here. Inside this repository the project path is the same library
             // before it is published.
-            api(project(":"))
+            api(project(":core"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             // The shipped fakes and harness:
             // testImplementation("tv.nomercy:nomercy-player-core-kmp-testing:<version>")
-            implementation(project(":testing"))
+            implementation(project(":core:testing"))
         }
     }
 }
 
 dependencies {
-    detektPlugins(project(":detekt-player"))
+    detektPlugins(project(":core:detekt-player"))
 }
 
 // The advisory pack, on the template.

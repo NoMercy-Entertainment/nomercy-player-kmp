@@ -50,7 +50,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":"))
+            api(project(":core"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
@@ -60,7 +60,7 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.compose.ui.test)
-            implementation(project(":testing"))
+            implementation(project(":core:testing"))
         }
         jvmTest.dependencies {
             // Skiko's native runtime, without which the desktop Compose test

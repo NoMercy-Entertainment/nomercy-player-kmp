@@ -6,14 +6,23 @@
 // --disable-dev-shm-usage for the same environment: a container's default
 // /dev/shm is 64 MB and Chrome crashes part-way through a run rather than
 // failing to launch, which is the harder version of this to read.
-//
-// Core hit both halves of this on 2026-09-10; this module has the same
-// wasmJs { browser() } target, so it gets the same config before it does.
 config.set({
+    // Concurrent builds on the capped fleet can delay the browser handshake.
+    // Keep all assertions enabled and allow the browser time to attach.
+    captureTimeout: 300000,
+    browserNoActivityTimeout: 300000,
+    browserDisconnectTimeout: 60000,
+    browserDisconnectTolerance: 2,
     customLaunchers: {
         ChromeHeadlessNoSandbox: {
             base: 'ChromeHeadless',
-            flags: ['--no-sandbox', '--disable-dev-shm-usage'],
+            // Port 0: several runners share a machine, and the stock launcher pins 9222.
+            flags: [
+                '--no-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-gpu',
+                '--remote-debugging-port=0',
+            ],
         },
     },
     browsers: ['ChromeHeadlessNoSandbox'],

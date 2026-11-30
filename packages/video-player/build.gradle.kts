@@ -70,7 +70,9 @@ kotlin {
     // nomercy-video-player library already uses; core's state machine, ABR
     // and event contract stay authoritative above it.
     wasmJs {
-        browser()
+        browser {
+            testTask { useKarma { useConfigDirectory(rootProject.file("karma.config.d")) } }
+        }
         binaries.executable()
     }
 
@@ -94,7 +96,7 @@ kotlin {
             //
             // Found by a tvOS view that could see TvChromeUi and not the key
             // type its own method takes.
-            export(libs.nomercy.player.core)
+            export(project(":core"))
 
             videoXcf.add(this)
         }
@@ -102,10 +104,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // By coordinate, not by project path. settings.gradle.kts
-            // substitutes the sibling checkout when there is one, so the same
-            // line works against a published core and against a local edit.
-            api(libs.nomercy.player.core)
+            // A project dependency: the published POM still names core at this version.
+            api(project(":core"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             // The television's control protocol is ordinary HTTP and an event
@@ -159,7 +159,7 @@ kotlin {
             // The shipped stand-ins rather than a private copy. The Apple
             // conformance runner needs a backend too, and a second fake written
             // in Swift would be two answers to what the engine does.
-            implementation(libs.nomercy.player.core.testing)
+            implementation(project(":core:testing"))
             // A transport tested without a socket: the mock engine hands back a
             // real byte channel, so the stream reader takes the same path it
             // takes against a television.
@@ -206,7 +206,7 @@ detekt {
         "ui-compose/src/jvmTest/kotlin",
         "ui-compose/src/androidDeviceTest/kotlin",
     )
-    config.setFrom("config/detekt/detekt.yml")
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
 }
 

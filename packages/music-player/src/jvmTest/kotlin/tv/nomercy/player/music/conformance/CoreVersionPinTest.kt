@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.music.conformance
 
-import java.io.File
 import tv.nomercy.player.core.KIT_VERSION
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,18 +28,6 @@ import kotlin.test.assertEquals
 class CoreVersionPinTest {
 
     @Test
-    fun ciChecksOutTheCoreVersionPinnedByThisLibrary() {
-        val version = Regex("nomercyPlayerCore = \"([^\"]+)\"")
-            .find(File("gradle/libs.versions.toml").readText())
-            ?.groupValues?.get(1) ?: error("core version is not pinned")
-        val workflow = File(".github/workflows/ci.yml").readText()
-        val coreCheckout = workflow.substringAfter("repository: NoMercy-Entertainment/nomercy-player-core-kmp")
-            .substringBefore("- uses:")
-
-        assertEquals("v$version", Regex("(?m)^\\s+ref: (\\S+)").find(coreCheckout)?.groupValues?.get(1))
-    }
-
-    @Test
     fun theResolvedCoreIsTheVersionThisLibraryShipsAs() {
         val mine: String = System.getProperty("nomercy.library.version")
             ?: error("the build did not pass nomercy.library.version")
@@ -49,7 +36,7 @@ class CoreVersionPinTest {
             mine,
             KIT_VERSION,
             "this library is $mine but resolved core $KIT_VERSION — " +
-                "update nomercyPlayerCore in gradle/libs.versions.toml",
+                "regenerate core's KitVersion from VERSION_NAME",
         )
     }
 }

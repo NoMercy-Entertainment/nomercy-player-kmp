@@ -554,6 +554,7 @@ kotlin {
         testTask {
             useKarma {
                 useChromeHeadlessNoSandbox()
+                useConfigDirectory(rootProject.file("karma.config.d"))
             }
         }
         }
@@ -671,7 +672,7 @@ kotlin {
             // test against the same stand-in. Keeping a private copy here would
             // make that two stand-ins immediately, and the published one would
             // be the untested of the pair.
-            implementation(project(":testing"))
+            implementation(project(":core:testing"))
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
@@ -697,7 +698,7 @@ skie {
 // consumer and a hard failure for us: we are the ones writing the examples
 // everybody else reads.
 dependencies {
-    detektPlugins(project(":detekt-player"))
+    detektPlugins(project(":core:detekt-player"))
 }
 
 detekt {
@@ -721,7 +722,7 @@ detekt {
         "ui-compose/src/commonMain/kotlin",
         "ui-compose/src/jvmTest/kotlin",
     )
-    config.setFrom("config/detekt/detekt.yml")
+    config.setFrom(rootProject.file("config/detekt/detekt-core.yml"))
     buildUponDefaultConfig = true
     // No baseline file, deliberately. A baseline is a list of violations that
     // are allowed to stay, and this repo has no history to grandfather in.

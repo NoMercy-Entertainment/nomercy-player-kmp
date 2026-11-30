@@ -66,6 +66,7 @@ kotlin {
         testTask {
             useKarma {
                 useChromeHeadlessNoSandbox()
+                useConfigDirectory(rootProject.file("karma.config.d"))
             }
         }
         }
@@ -94,7 +95,7 @@ kotlin {
             // The video framework has done this since a tvOS view could see one
             // of its own types and not the key type its method took. This one
             // never did, and the Swift surface gate is what finally said so.
-            export(libs.nomercy.player.core)
+            export(project(":core"))
 
             musicXcf.add(this)
         }
@@ -102,10 +103,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // By coordinate, not by project path. settings.gradle.kts
-            // substitutes the sibling checkout when there is one, so the same
-            // line works against a published core and against a local edit.
-            api(libs.nomercy.player.core)
+            // A project dependency: the published POM still names core at this version.
+            api(project(":core"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
         }
@@ -117,7 +116,7 @@ kotlin {
             // through its tracker, which is why scrobble and auto-advance had
             // rules under test and no proof either one was ever reachable
             // through addPlugin.
-            implementation(libs.nomercy.player.core.testing)
+            implementation(project(":core:testing"))
         }
         jvmTest.dependencies {
             // The surface gate asks the class what it exposes, which is the only
@@ -155,7 +154,7 @@ detekt {
         "ui-compose/src/androidHostTest/kotlin",
         "ui-compose/src/jvmTest/kotlin",
     )
-    config.setFrom("config/detekt/detekt.yml")
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
 }
 

@@ -57,24 +57,31 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "nomercy-player-core-kmp"
+rootProject.name = "nomercy-player-kmp"
 
-// The advisory rule pack. Its own JVM module because a detekt ruleset is a
-// plain jar detekt loads, not part of the multiplatform library it checks.
-include(":detekt-player")
+// One build for the three packages. Paths carry the package name so the three
+// ui-compose modules do not clash; Maven coordinates come from each module's gradle.properties.
+val modules: Map<String, String> = linkedMapOf(
+    ":core" to "packages/core",
+    // The advisory rule pack. A detekt ruleset is a plain jar detekt loads, not
+    // part of the multiplatform library it checks.
+    ":core:detekt-player" to "packages/core/detekt-player",
+    // The shipped fakes: a consumer shipping a player carries no stand-in backend.
+    ":core:testing" to "packages/core/testing",
+    // Compose surfaces that belong to the engine rather than to either player.
+    ":core:ui-compose" to "packages/core/ui-compose",
+    // The plugin a consumer copies. In the build so the scaffold keeps compiling;
+    // deliberately not published.
+    ":core:templates:plugin" to "packages/core/templates/plugin",
+    ":video-player" to "packages/video-player",
+    ":video-player:ui-compose" to "packages/video-player/ui-compose",
+    // A native subtitle library is a dependency a consumer can decline.
+    ":video-player:subtitles-libass" to "packages/video-player/subtitles-libass",
+    ":music-player" to "packages/music-player",
+    ":music-player:ui-compose" to "packages/music-player/ui-compose",
+)
 
-// The shipped fakes. Its own module because a consumer shipping a player should
-// not carry a stand-in backend into production, and its own artifact because
-// that is the line the web trio draws with ./testing.
-include(":testing")
-
-// The Compose surfaces that belong to the engine rather than to either player.
-// Its own module because the Compose toolchain has no business in the engine's
-// own build, and its own artifact because an application drawing its own chrome
-// should be able to take the engine and leave this.
-include(":ui-compose")
-
-// The plugin a consumer copies. In the build because a scaffold that does not
-// compile is a scaffold whose first act is to waste somebody's afternoon.
-// Deliberately not published: it is source to copy, not a dependency to add.
-include(":templates:plugin")
+modules.forEach { (path, dir) ->
+    include(path)
+    project(path).projectDir = file(dir)
+}

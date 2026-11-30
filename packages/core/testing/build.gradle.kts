@@ -56,6 +56,7 @@ kotlin {
         testTask {
             useKarma {
                 useChromeHeadlessNoSandbox()
+                useConfigDirectory(rootProject.file("karma.config.d"))
             }
         }
         }
@@ -79,14 +80,14 @@ kotlin {
             baseName = "NoMercyPlayerTesting"
             isStatic = true
             binaryOption("bundleId", "tv.nomercy.player.testing")
-            export(project(":"))
+            export(project(":core"))
             testingXcf.add(this)
         }
     }
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":"))
+            api(project(":core"))
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

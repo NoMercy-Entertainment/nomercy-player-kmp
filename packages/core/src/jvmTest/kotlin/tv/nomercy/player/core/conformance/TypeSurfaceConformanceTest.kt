@@ -215,8 +215,8 @@ class TypeSurfaceConformanceTest {
     private fun sources(): Sequence<File> {
         val roots: List<File> = listOf(
             File("src"),
-            File("../nomercy-video-player-kmp"),
-            File("../nomercy-music-player-kmp/src"),
+            File("../video-player"),
+            File("../music-player/src"),
         ).filter(File::isDirectory)
 
         return roots.asSequence()

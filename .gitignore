@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.xcframework
+.DS_Store
+.idea/
+node_modules/
+
+# Kotlin/Wasm regenerates this lock on every browser-test run; CI starts from nothing.
+kotlin-js-store/

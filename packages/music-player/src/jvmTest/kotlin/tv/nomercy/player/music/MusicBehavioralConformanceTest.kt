@@ -78,7 +78,7 @@ class MusicBehavioralConformanceTest {
         // has been updated and the other has not, and the suites have quietly
         // stopped measuring the same thing.
         val here = File("scenarios/scenarios.json")
-        val core = File("../nomercy-player-core-kmp/scenarios/scenarios.json")
+        val core = File("../core/scenarios/scenarios.json")
 
         if (!core.exists()) return
 

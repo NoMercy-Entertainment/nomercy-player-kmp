@@ -143,7 +143,7 @@ kotlin {
         }
 
         commonMain.dependencies {
-            api(project(":"))
+            api(project(":video-player"))
             // The portable filesystem the font cache writes through, so its
             // eviction and recovery rules are one implementation rather than
             // three.
@@ -151,11 +151,9 @@ kotlin {
             // Mutex. libass is not reentrant and the plugin is what orders the
             // calls into it.
             implementation(libs.kotlinx.coroutines.core)
-            // Core by coordinate as well as through the video library. The
-            // project dependency carries core to the platform compilations but
-            // not to the common metadata one, and without this the shared
-            // source set cannot see the Plugin it extends.
-            api(libs.nomercy.player.core)
+            // Core directly as well as through the video library: the project
+            // dependency does not reach the common metadata compilation.
+            api(project(":core"))
         }
         commonTest.dependencies {
             // A filesystem the tests own. Thirty-day eviction cannot be waited
