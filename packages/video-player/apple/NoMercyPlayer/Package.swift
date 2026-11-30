@@ -51,7 +51,7 @@ let package = Package(
         // artifact on the Maven side too.
         .binaryTarget(
             name: "NoMercyPlayerTesting",
-            path: "../../../nomercy-player-core-kmp/testing/build/XCFrameworks/release/NoMercyPlayerTesting.xcframework"
+            path: "../../../core/testing/build/XCFrameworks/release/NoMercyPlayerTesting.xcframework"
         ),
         .testTarget(
             name: "NoMercyPlayerTests",
