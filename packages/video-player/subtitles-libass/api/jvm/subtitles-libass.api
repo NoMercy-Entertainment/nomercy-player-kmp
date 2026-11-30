@@ -1,0 +1,160 @@
+public final class tv/nomercy/player/video/ass/AssPlatformContext {
+	public fun <init> ()V
+}
+
+public final class tv/nomercy/player/video/ass/AssRenderers {
+	public static final field INSTANCE Ltv/nomercy/player/video/ass/AssRenderers;
+	public final fun create (Ltv/nomercy/player/video/ass/AssPlatformContext;)Ltv/nomercy/player/video/subtitles/AssRenderer;
+	public final fun whyUnavailable ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/ass/AssRenderersKt {
+	public static final fun isAvailable (Ltv/nomercy/player/video/ass/AssRenderers;)Z
+}
+
+public final class tv/nomercy/player/video/ass/SubtitleOptions {
+	public fun <init> ()V
+}
+
+public final class tv/nomercy/player/video/ass/SubtitlePlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field FONTS_MANIFEST_FAILED Ljava/lang/String;
+	public static final field FONT_UNREADABLE Ljava/lang/String;
+	public static final field LOAD_FAILED Ljava/lang/String;
+	public static final field RENDER_ERROR Ljava/lang/String;
+	public fun <init> (Ltv/nomercy/player/video/subtitles/AssRenderer;Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;)V
+	public synthetic fun <init> (Ltv/nomercy/player/video/subtitles/AssRenderer;Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addFontLate (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun dispose ()V
+	public final fun fonts ()Ljava/util/List;
+	public final fun getLoadedFonts ()Ljava/util/List;
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public final fun load (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun renderer ()Ltv/nomercy/player/video/subtitles/AssRenderer;
+	public final fun subtitle ()Ljava/lang/String;
+	public final fun subtitle (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/video/ass/fonts/CachedFont {
+	public fun <init> (Ljava/util/List;[B)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()[B
+	public final fun copy (Ljava/util/List;[B)Ltv/nomercy/player/video/ass/fonts/CachedFont;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ass/fonts/CachedFont;Ljava/util/List;[BILjava/lang/Object;)Ltv/nomercy/player/video/ass/fonts/CachedFont;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()[B
+	public final fun getRegisterName ()Ljava/lang/String;
+	public final fun getRegisterNames ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/ass/fonts/TwoTierFontCache {
+	public fun <init> (Lokio/FileSystem;Lokio/Path;)V
+	public final fun adoptOrphans ()V
+	public final fun evictStale (JJ)V
+	public static synthetic fun evictStale$default (Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;JJILjava/lang/Object;)V
+	public final fun families ()Ljava/util/Set;
+	public final fun get (Ljava/lang/String;)Ltv/nomercy/player/video/ass/fonts/CachedFont;
+	public final fun put (Ljava/lang/String;[BLjava/lang/String;)V
+	public static synthetic fun put$default (Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;Ljava/lang/String;[BLjava/lang/String;ILjava/lang/Object;)V
+	public final fun registerInto (Ltv/nomercy/player/video/subtitles/AssRenderer;Ljava/util/Set;J)V
+	public final fun rendererChanged ()V
+}
+
+public final class tv/nomercy/player/video/ass/render/JvmFrameCompositor {
+	public fun <init> ()V
+	public final fun composite (Ljava/util/List;II)Ljava/awt/image/BufferedImage;
+}
+
+public final class tv/nomercy/player/video/ass/render/RenderGeometry {
+	public static final field INSTANCE Ltv/nomercy/player/video/ass/render/RenderGeometry;
+	public static final field SEEK_THRESHOLD_MS J
+	public final fun computeRenderTarget (III)Lkotlin/Pair;
+	public final fun computeVideoRect (IIF)Ltv/nomercy/player/video/ass/render/VideoRect;
+	public final fun fitWithin (IIII)Lkotlin/Pair;
+	public final fun isSeek (JJJ)Z
+	public static synthetic fun isSeek$default (Ltv/nomercy/player/video/ass/render/RenderGeometry;JJJILjava/lang/Object;)Z
+	public final fun primeStorageFromScript (II)Lkotlin/Pair;
+}
+
+public final class tv/nomercy/player/video/ass/render/VideoRect {
+	public fun <init> (IIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ltv/nomercy/player/video/ass/render/VideoRect;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ass/render/VideoRect;IIIIILjava/lang/Object;)Ltv/nomercy/player/video/ass/render/VideoRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getLeft ()I
+	public final fun getTop ()I
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/ass/timing/AssCue {
+	public fun <init> (IIJJLjava/lang/String;Z)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun copy (IIJJLjava/lang/String;Z)Ltv/nomercy/player/video/ass/timing/AssCue;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ass/timing/AssCue;IIJJLjava/lang/String;ZILjava/lang/Object;)Ltv/nomercy/player/video/ass/timing/AssCue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndMs ()J
+	public final fun getIndex ()I
+	public final fun getLayer ()I
+	public final fun getStartMs ()J
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isDynamic ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/ass/timing/AssStyle {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Ltv/nomercy/player/video/ass/timing/AssStyle;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ass/timing/AssStyle;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ltv/nomercy/player/video/ass/timing/AssStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlignment ()I
+	public final fun getFontName ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/ass/timing/AssTrackModel {
+	public static final field Companion Ltv/nomercy/player/video/ass/timing/AssTrackModel$Companion;
+	public synthetic fun <init> (IILjava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activeCuesAt (J)Ljava/util/List;
+	public final fun getCues ()Ljava/util/List;
+	public final fun getPlayResX ()I
+	public final fun getPlayResY ()I
+	public final fun getStyles ()Ljava/util/List;
+	public final fun nextBoundaryAfter (J)Ljava/lang/Long;
+}
+
+public final class tv/nomercy/player/video/ass/timing/AssTrackModel$Companion {
+	public final fun parse (Ljava/lang/String;)Ltv/nomercy/player/video/ass/timing/AssTrackModel;
+}
+
+public final class tv/nomercy/player/video/ass/timing/RenderScheduler {
+	public static final field DYNAMIC_INTERVAL_MS J
+	public static final field FALLBACK_INTERVAL_MS J
+	public static final field INSTANCE Ltv/nomercy/player/video/ass/timing/RenderScheduler;
+	public final fun fingerprintAt (Ltv/nomercy/player/video/ass/timing/AssTrackModel;J)Ljava/lang/String;
+	public final fun isRenderNeeded (Ltv/nomercy/player/video/ass/timing/AssTrackModel;JJLjava/lang/String;)Z
+	public final fun lookaheadBoundaries (Ltv/nomercy/player/video/ass/timing/AssTrackModel;JJI)Ljava/util/List;
+	public static synthetic fun lookaheadBoundaries$default (Ltv/nomercy/player/video/ass/timing/RenderScheduler;Ltv/nomercy/player/video/ass/timing/AssTrackModel;JJIILjava/lang/Object;)Ljava/util/List;
+	public final fun nextRenderTime (Ltv/nomercy/player/video/ass/timing/AssTrackModel;J)J
+}
+
