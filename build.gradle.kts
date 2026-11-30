@@ -32,7 +32,7 @@ subprojects {
             compilerOptions.moduleName.set(oldName)
         }
         project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile>().configureEach {
-            compilerOptions.moduleName.set(oldName)
+            compilerOptions.freeCompilerArgs.add("-Xir-module-name=$oldName")
         }
     }
 }
