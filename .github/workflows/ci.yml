@@ -181,8 +181,10 @@ jobs:
       - name: Link the xcframework
         run: ./gradlew :core:assembleNoMercyPlayerCoreXCFramework
 
+      # check.sh runs from its package root (it reads build/XCFrameworks there).
       - name: Swift surfaces build and their suites run
-        run: ./packages/core/check.sh
+        working-directory: packages/core
+        run: ./check.sh
 
   apple-video:
     needs: plan
@@ -224,8 +226,10 @@ jobs:
       - name: Apple subtitle gate
         run: ./gradlew :video-player:subtitles-libass:iosSimulatorArm64Test :video-player:subtitles-libass:tvosSimulatorArm64Test
 
+      # check.sh runs from its package root (it reads build/XCFrameworks there).
       - name: Apple views
-        run: ./packages/video-player/apple/NoMercyPlayer/check.sh
+        working-directory: packages/video-player
+        run: ./apple/NoMercyPlayer/check.sh
 
   desktop:
     needs: plan
