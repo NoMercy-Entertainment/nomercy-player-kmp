@@ -28,11 +28,12 @@ subprojects {
         val oldName: String = klibNameRoots.getValue(owner) + project.path.removePrefix(owner).let { rest ->
             if (rest.isEmpty()) "" else rest
         }
+        // Main compilations only: a test compilation carrying the same name collides with it.
         project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>().configureEach {
-            compilerOptions.moduleName.set(oldName)
+            if (name.startsWith("compileKotlin")) compilerOptions.moduleName.set(oldName)
         }
         project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile>().configureEach {
-            compilerOptions.freeCompilerArgs.add("-Xir-module-name=$oldName")
+            if (name.startsWith("compileKotlin")) compilerOptions.freeCompilerArgs.add("-Xir-module-name=$oldName")
         }
     }
 }
