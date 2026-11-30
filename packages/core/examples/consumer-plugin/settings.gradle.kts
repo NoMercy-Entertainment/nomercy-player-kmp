@@ -33,9 +33,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "consumer-plugin"
 
-includeBuild("../..") {
+includeBuild("../../../..") {
     dependencySubstitution {
-        substitute(module("tv.nomercy:nomercy-player-core-kmp")).using(project(":"))
-        substitute(module("tv.nomercy:nomercy-player-core-kmp-testing")).using(project(":testing"))
+        substitute(module("tv.nomercy:nomercy-player-core-kmp")).using(project(":core"))
+        substitute(module("tv.nomercy:nomercy-player-core-kmp-testing")).using(project(":core:testing"))
     }
 }
