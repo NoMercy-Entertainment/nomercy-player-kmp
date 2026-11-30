@@ -1,0 +1,266 @@
+name: ci
+
+on:
+  push:
+    branches: [master, dev]
+    # A release-workflow edit must not queue the Apple jobs (macOS runners are scarce).
+    paths-ignore:
+      - '.github/workflows/publish.yml'
+      - '.github/workflows/portal.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# gh reads release assets for the native payloads, and one of them lives in a private repository.
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.affected.outputs.matrix }}
+      any: ${{ steps.affected.outputs.any }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Select affected packages
+        id: affected
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
+        run: |
+          BASE=all
+          if [ "$EVENT" = "push" ]; then
+            if [ "$REF" = "refs/heads/master" ]; then
+              BASE="$BEFORE"
+            else
+              BASE=$(git merge-base origin/master HEAD 2>/dev/null || echo all)
+            fi
+          fi
+          node .github/scripts/affected.mjs "$BASE" HEAD
+
+  release-script:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - run: /bin/bash tools/test-release-maven.sh
+
+  # Everything that does not need Apple hardware: jvmTest, the Android host
+  # tests, wasm tests in Chrome, detekt and both API checks, per package.
+  jvm-android:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    name: ${{ matrix.short }}
+    timeout-minutes: 7200
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    # Video stays on GitHub-hosted: the self-hosted runners failed its libass and setup-android steps (#48).
+    runs-on: ${{ matrix.dir != 'video-player' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","beast-unit"]') || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: 'platform-tools'
+
+      # Kotlin/Wasm runs its tests in a real browser through karma.
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
+        id: setup-chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Point karma at that Chrome
+        run: echo "CHROME_BIN=${{ steps.setup-chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+
+      - name: Verify Chrome can launch headlessly
+        run: |
+          set -euo pipefail
+          "$CHROME_BIN" --version
+          "$CHROME_BIN" --headless --no-sandbox --disable-dev-shm-usage \
+            --dump-dom 'data:text/html,<title>nomercy-ci-browser</title>' \
+            > "$RUNNER_TEMP/nomercy-chrome-preflight.html"
+          grep '<title>nomercy-ci-browser</title>' "$RUNNER_TEMP/nomercy-chrome-preflight.html" > /dev/null
+
+      # Skiko dlopens libGL; the font packages keep screenshot comparisons honest.
+      # Installed only when missing: the self-hosted box is persistent.
+      - name: Install the libraries Skiko opens at runtime
+        run: |
+          set -e
+          if ! ldconfig -p | grep "libGL.so.1" > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y libgl1 libfontconfig1 fonts-liberation fonts-dejavu-core
+            sudo fc-cache -f
+          fi
+          ldconfig -p | grep -c "libGL.so.1"
+
+      - name: Install libass
+        if: matrix.dir == 'video-player'
+        run: |
+          set -e
+          if ! ldconfig -p | grep libass > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y libass9 fontconfig fonts-liberation fonts-dejavu-core
+            sudo fc-cache -f
+          fi
+
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
+      # First, on its own: drift from the ecosystem contract is the one failure whose cause is not in this diff.
+      - name: Conformance gate
+        env:
+          DIR: packages/${{ matrix.dir }}
+        run: ./gradlew -p "$DIR" parityConformance
+
+      - name: Build
+        env:
+          DIR: packages/${{ matrix.dir }}
+          NOMERCY_REQUIRE_LIBASS: ${{ matrix.dir == 'video-player' && '1' || '0' }}
+        run: ./gradlew -p "$DIR" build --stacktrace
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ matrix.short }}
+          path: |
+            packages/${{ matrix.dir }}/build/reports/
+            packages/${{ matrix.dir }}/build/test-results/
+            packages/${{ matrix.dir }}/*/build/reports/
+            packages/${{ matrix.dir }}/*/build/test-results/
+          retention-days: 7
+
+  # Executing Kotlin/Native tests on a simulator and linking the xcframework the Swift side consumes.
+  apple-core:
+    needs: plan
+    if: needs.plan.outputs.any == 'true' && contains(needs.plan.outputs.matrix, '"dir":"core"')
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: 'platform-tools'
+
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
+      # Every module with Apple targets: the testing kit and the plugin template compile for iOS and tvOS too.
+      - name: Run Apple unit tests
+        run: >-
+          ./gradlew :core:iosSimulatorArm64Test :core:tvosSimulatorArm64Test
+          :core:testing:iosSimulatorArm64Test :core:testing:tvosSimulatorArm64Test
+          :core:templates:plugin:compileKotlinIosArm64 :core:templates:plugin:compileKotlinTvosArm64
+
+      - name: Link the xcframework
+        run: ./gradlew :core:assembleNoMercyPlayerCoreXCFramework
+
+      - name: Swift surfaces build and their suites run
+        run: ./packages/core/check.sh
+
+  apple-video:
+    needs: plan
+    if: needs.plan.outputs.any == 'true' && contains(needs.plan.outputs.matrix, '"dir":"video-player"')
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
+      - name: Install mpv
+        run: |
+          brew=/opt/homebrew/bin/brew
+          $brew list mpv >/dev/null 2>&1 || $brew install mpv
+          $brew list gnu-tar >/dev/null 2>&1 || $brew install gnu-tar
+
+      - name: Cache the Kotlin/Native toolchain
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - name: Assemble the framework
+        run: ./gradlew :video-player:assembleNoMercyVideoPlayerXCFramework
+
+      - name: Assemble the testing framework
+        run: ./gradlew :core:testing:assembleNoMercyPlayerTestingXCFramework
+
+      - name: Apple API check
+        run: ./gradlew :video-player:subtitles-libass:klibApiCheck
+
+      - name: Apple subtitle gate
+        run: ./gradlew :video-player:subtitles-libass:iosSimulatorArm64Test :video-player:subtitles-libass:tvosSimulatorArm64Test
+
+      - name: Apple views
+        run: ./packages/video-player/apple/NoMercyPlayer/check.sh
+
+  desktop:
+    needs: plan
+    if: needs.plan.outputs.any == 'true' && contains(needs.plan.outputs.matrix, '"dir":"video-player"')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            runner: macos-15
+            install: "yes"
+            require: "1"
+          - name: windows
+            runner: windows-latest
+            install: ""
+            require: "0"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
+      - name: Install libass
+        if: matrix.install != ''
+        run: |
+          brew=/opt/homebrew/bin/brew
+          $brew list libass >/dev/null 2>&1 && $brew list mpv >/dev/null 2>&1 && $brew list gnu-tar >/dev/null 2>&1 || $brew install libass mpv gnu-tar
+
+      - name: Desktop subtitle gate
+        env:
+          NOMERCY_REQUIRE_LIBASS: ${{ matrix.require }}
+        run: ./gradlew :video-player:subtitles-libass:jvmTest --stacktrace
