@@ -32,10 +32,6 @@ subprojects {
             project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
                 project.extensions.configure<org.gradle.api.plugins.BasePluginExtension> { archivesName.set(oldName) }
             }
-            // The Apple klib archives are named from project.name, not archivesName.
-            project.tasks.withType<org.gradle.api.tasks.bundling.Zip>().configureEach {
-                if (archiveExtension.orNull == "klib") archiveBaseName.set(archiveBaseName.get().replaceFirst(project.name, oldName))
-            }
         }
         // Main compilations only: a test compilation carrying the same name collides with it.
         project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>().configureEach {
