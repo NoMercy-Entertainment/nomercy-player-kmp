@@ -126,13 +126,19 @@ jobs:
           fi
 
       # Gates first. A release that skips them is a release nothing checked.
-      # LC_NUMERIC=C: libmpv refuses to start under a non-C numeric locale
-      # ("Non-C locale detected") and mpv_create returns null, which failed
-      # LibMpvBindingTest on the hosted runner now that mpv is installed there.
-      - run: ./gradlew build
+      # The gates are the CI run on this exact commit: rerunning `gradlew build`
+      # here repeated every test on every target and took 3 hours (0.2.35).
+      - name: CI passed on this commit
         env:
-          GH_TOKEN: ${{ secrets.PAT || github.token }}
-          LC_NUMERIC: C
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          green=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
+          if [ "$green" = "0" ]; then
+            echo "no green CI run for $GITHUB_SHA: push it and let CI pass before tagging" >&2
+            exit 1
+          fi
+          echo "CI is green for $GITHUB_SHA"
 
       # Three artifacts leave this repository, and a release missing one of
       # them is only noticed by the consumer who resolves it. The engine, the
