@@ -58,6 +58,28 @@ class SubtitlePluginTest {
     }
 
     @Test
+    fun aFaceWithTwoNamesIsHandedToLibassOncePerFileAndASecondFileOfItNotAtAll(): TestResult {
+        return runTest {
+            val first = fontWithNames("Arial Unicode MS", "Arial Unicode MS Family")
+            val second = fontWithNames("Arial Unicode MS", "Arial Unicode MS Family", padding = 8)
+            val responses = mapOf(
+                SUBTITLE_URL to FetchResponse(status = OK, body = skeletonAss("Arial Unicode MS")),
+                MANIFEST_URL to FetchResponse(status = OK, body = """["ArialUnicodeMS.ttf","arialuni.ttf"]"""),
+                "https://media.example.test/show/1/fonts/ArialUnicodeMS.ttf" to FetchResponse(status = OK, bytes = first),
+                "https://media.example.test/show/1/fonts/arialuni.ttf" to FetchResponse(status = OK, bytes = second),
+            )
+            val renderer = RecordingRenderer()
+            val cache = TwoTierFontCache(FakeFileSystem(), "/cache".toPath())
+
+            val (p, _) = player(responses)
+            install(p, renderer, cache).load(SUBTITLE_URL, MANIFEST_URL)
+
+            assertEquals(1, renderer.calls.count { it.startsWith("addFont:") }, "calls were ${renderer.calls}")
+            assertTrue(first.contentEquals(renderer.fonts.values.single()), "libass got other bytes than the font")
+        }
+    }
+
+    @Test
     fun theSecondEpisodeRegistersFromCacheRatherThanDownloadingAgain(): TestResult {
         // A series attaches the same three fonts to every episode. Without a
         // cache that is the same download twelve times over a season, on a

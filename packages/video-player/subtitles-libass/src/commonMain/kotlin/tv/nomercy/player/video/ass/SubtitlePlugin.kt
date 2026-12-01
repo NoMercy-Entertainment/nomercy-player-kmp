@@ -417,7 +417,12 @@ public class SubtitlePlugin(
                 val fresh: List<String> = font.families.filter { seen.add(it.lowercase()) }
                 if (fresh.isEmpty()) continue
 
-                for (name in fresh) renderer.addFont(name, font.bytes)
+                // One call per file; libass reads the face's own names from
+                // the bytes, and every call is another native copy.
+                val data: ByteArray? = font.bytes ?: fontCache?.get(font.fileName)?.bytes
+                if (data == null) continue
+                renderer.addFont(fresh.first(), data)
+                font.bytes = null
                 // By file name, which is what loadedFonts has always meant and
                 // what a host pre-warming a cache matches against. The family is
                 // what libass is told; the file name is what the manifest said.
@@ -516,8 +521,13 @@ public class SubtitlePlugin(
             // The cache first. A series attaches the same fonts to every
             // episode, so after the first one this is a disk read rather than a
             // download — and after the first play in a session, nothing at all.
-            val cached: CachedFont? = fontCache?.get(fileName)
-            val bytes: ByteArray? = cached?.bytes ?: get(url)?.bytes
+            val cachedNames: List<String>? = fontCache?.namesOf(fileName)
+            if (cachedNames != null) {
+                resolved += ResolvedFont(fileName = fileName, families = cachedNames, bytes = null)
+                continue
+            }
+
+            val bytes: ByteArray? = get(url)?.bytes
             if (bytes == null) {
                 // Said out loud rather than skipped.
                 //
@@ -540,8 +550,10 @@ public class SubtitlePlugin(
             val families: List<String> =
                 TtfNameParser.extractFontNames(bytes, TtfNameParser.fallbackNameFor(fileName))
 
-            if (cached == null) fontCache?.put(fileName, bytes)
-            resolved += ResolvedFont(fileName = fileName, families = families, bytes = bytes)
+            // With a cache the bytes live on disk and are read back when they
+            // are registered; without one they are held until then.
+            fontCache?.put(fileName, bytes)
+            resolved += ResolvedFont(fileName, families, bytes.takeIf { fontCache == null })
         }
         return resolved
     }
@@ -563,7 +575,7 @@ public class SubtitlePlugin(
         // the track back is one operation to libass; split across another's,
         // the track is resolved against a font set still being written.
         nativeLock.withLock {
-            for (name in families) renderer.addFont(name, data)
+            renderer.addFont(families.first(), data)
             loadedFonts = loadedFonts + fileName
 
             // Only when there is a track to reload. Before one exists this is
@@ -648,7 +660,7 @@ public class SubtitlePlugin(
 private class ResolvedFont(
     val fileName: String,
     val families: List<String>,
-    val bytes: ByteArray,
+    var bytes: ByteArray?,
 )
 
 private class FetchedTrack(val bytes: ByteArray, val namesFonts: Boolean)

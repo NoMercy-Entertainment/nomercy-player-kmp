@@ -9,9 +9,11 @@
 package tv.nomercy.player.video.ass.fonts
 
 import tv.nomercy.player.video.subtitles.AssRenderer
-import okio.ByteString.Companion.toByteString
 import okio.FileSystem
+import okio.HashingSink
 import okio.Path
+import okio.blackholeSink
+import okio.buffer
 import tv.nomercy.player.video.subtitles.TtfNameParser
 
 // A font, and every name libass should be told to call it.
@@ -61,7 +63,7 @@ public class TwoTierFontCache(
     private val fontsDir: Path = cacheDir / FONTS_DIR
 
     // L1: the resolved family for a font already looked at this session.
-    private val memory: MutableMap<String, CachedFont> = mutableMapOf()
+    private val memory: MutableMap<String, List<String>> = mutableMapOf()
 
     // What is on disk, by normalised display name.
     private val index: MutableMap<String, IndexEntry> = mutableMapOf()
@@ -86,7 +88,7 @@ public class TwoTierFontCache(
 
         // The content, not the name. A font attached to twelve episodes under
         // twelve slightly different filenames is one file here.
-        val digest: String = bytes.toByteString().sha256().hex()
+        val digest: String = sha256Hex(bytes)
         val path: Path = fontsDir / (digest + extensionOf(displayName))
 
         fileSystem.createDirectories(fontsDir)
@@ -96,12 +98,25 @@ public class TwoTierFontCache(
 
         val key: String = normalise(displayName)
         index[key] = IndexEntry(path, assName, lastUsedMs = null)
-        memory[key] = CachedFont(canonicalFamilies(displayName, bytes, assName), bytes)
+        // Names only. The disk holds the bytes; a 23 MB face kept here as well
+        // is what filled a 190 MB TV heap.
+        memory[key] = canonicalFamilies(displayName, bytes, assName)
+    }
+
+    /** The names a cached file answers to, without keeping its bytes. */
+    internal fun namesOf(displayName: String): List<String>? {
+        val key: String = normalise(displayName)
+        val entry: IndexEntry = index[key] ?: return null
+        if (!fileSystem.exists(entry.path)) {
+            index.remove(key)
+            memory.remove(key)
+            return null
+        }
+        return memory[key] ?: get(displayName)?.registerNames
     }
 
     public fun get(displayName: String): CachedFont? {
         val key: String = normalise(displayName)
-        memory[key]?.let { return it }
 
         val entry: IndexEntry = index[key] ?: return null
         if (!fileSystem.exists(entry.path)) {
@@ -113,9 +128,23 @@ public class TwoTierFontCache(
         }
 
         val bytes: ByteArray = fileSystem.read(entry.path) { readByteArray() }
-        val font = CachedFont(canonicalFamilies(displayName, bytes, entry.assName), bytes)
-        memory[key] = font
-        return font
+        val names: List<String> = memory[key] ?: canonicalFamilies(displayName, bytes, entry.assName)
+        memory[key] = names
+        return CachedFont(names, bytes)
+    }
+
+    // Chunked, so hashing a large font costs no second copy of it.
+    private fun sha256Hex(bytes: ByteArray): String {
+        val hashing = HashingSink.sha256(blackholeSink())
+        hashing.buffer().use { sink ->
+            var offset = 0
+            while (offset < bytes.size) {
+                val count: Int = minOf(HASH_CHUNK_BYTES, bytes.size - offset)
+                sink.write(bytes, offset, count)
+                offset += count
+            }
+        }
+        return hashing.hash.hex()
     }
 
     // Hands the renderer every font it needs, once each, under the name a script
@@ -130,13 +159,14 @@ public class TwoTierFontCache(
     // by construction instead of by both reading a wall clock moments apart.
     public fun registerInto(renderer: AssRenderer, requiredFamilies: Set<String>, nowMs: Long) {
         for (name in index.keys.toList()) {
-            val font: CachedFont = get(name) ?: continue
+            var loaded: CachedFont? = null
+            val names: List<String> = memory[name] ?: (get(name)?.also { loaded = it } ?: continue).registerNames
 
             // Wanted if ANY of the names the face answers to was asked for. The
             // test used to run against one name, so a script asking for the
             // family of a font whose full name differs skipped the font it was
             // asking for.
-            val wanted: Boolean = requiredFamilies.isEmpty() || font.registerNames.any { candidate ->
+            val wanted: Boolean = requiredFamilies.isEmpty() || names.any { candidate ->
                 requiredFamilies.any { normalise(it) == normalise(candidate) }
             }
             if (!wanted) continue
@@ -145,10 +175,13 @@ public class TwoTierFontCache(
             // renderer already has every name and addFont has no work to do.
             index[name]?.lastUsedMs = nowMs
 
-            val fresh: List<String> = font.registerNames.filter { registered.add(normalise(it)) }
+            val fresh: List<String> = names.filter { registered.add(normalise(it)) }
             if (fresh.isEmpty()) continue
 
-            for (family in fresh) renderer.addFont(family, font.bytes)
+            // One call per file: libass indexes the face's own names from the
+            // bytes, and each call copies them again on the native heap.
+            val font: CachedFont = loaded ?: get(name) ?: continue
+            renderer.addFont(fresh.first(), font.bytes)
         }
     }
 
@@ -249,3 +282,4 @@ private const val DEFAULT_EXT = ".ttf"
 private const val SHA256_HEX_LENGTH = 64
 private const val THIRTY_DAYS_MS = 30L * 24 * 60 * 60 * 1000
 private const val HASH_FACTOR = 31
+private const val HASH_CHUNK_BYTES = 64 * 1024

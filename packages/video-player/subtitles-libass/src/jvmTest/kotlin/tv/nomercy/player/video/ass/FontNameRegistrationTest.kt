@@ -65,13 +65,11 @@ class FontNameRegistrationTest {
         // Read from the call log rather than the map: the map is what libass
         // holds NOW, and a reconcile arriving after the load would empty it
         // without saying that the registration never happened.
+        // One call: libass indexes the face's own names ($FAMILY, $FULL_NAME)
+        // from the bytes, so the label is not what a style matches.
         assertTrue(
-            renderer.calls.contains("addFont:$FAMILY"),
-            "the style asked for $FAMILY and the calls were ${renderer.calls}",
-        )
-        assertTrue(
-            renderer.calls.contains("addFont:$FULL_NAME"),
-            "the full name was lost: ${renderer.calls}",
+            renderer.calls.count { it.startsWith("addFont:") } == 1,
+            "the face went to libass once per file, calls were ${renderer.calls}",
         )
     }
 }

@@ -12,6 +12,7 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.TtfNameParser
+import tv.nomercy.player.video.ass.fontWithNames
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -99,6 +100,25 @@ class TwoTierFontCacheTest {
         cache.registerInto(renderer, requiredFamilies = emptySet(), nowMs = 1_000)
 
         assertEquals(listOf("Gandhi Sans"), renderer.added)
+    }
+
+    @Test
+    fun aFileWithTwoNamesIsHandedToTheRendererOnce() {
+        cache.put("face.ttf", fontWithNames("Face Bold", "Face Family"))
+        val renderer = RecordingRenderer()
+
+        cache.registerInto(renderer, requiredFamilies = emptySet(), nowMs = 1_000)
+
+        assertEquals(1, renderer.added.size, "one file went to libass as ${renderer.added}")
+    }
+
+    @Test
+    fun putKeepsNoFontBytesOnTheHeap() {
+        // The disk is the cache of the bytes; memory only remembers the names.
+        cache.put("heavy.ttf", bytes(3, size = 256), assName = "Heavy")
+        fs.deleteRecursively("/cache/fonts".toPath(), mustExist = false)
+
+        assertNull(cache.get("heavy.ttf"), "the bytes were still held in memory")
     }
 
     @Test
