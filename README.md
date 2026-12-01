@@ -18,7 +18,7 @@ Releases attach to the GitHub release and to `repo.nomercy.tv/maven`.
 
 ```kotlin
 dependencies {
-    implementation("tv.nomercy:nomercy-video-player-kmp:0.2.35")
+    implementation("tv.nomercy:nomercy-video-player-kmp:0.2.36")
 }
 ```
 
