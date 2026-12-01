@@ -11,13 +11,13 @@ package tv.nomercy.player.music
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
-import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.MediaBackend
@@ -102,7 +102,11 @@ public open class NMMusicPlayer(
     // Returns true when the crossfade ran. A refusal is not a failure — it means
     // something knew better — so the caller gets false and plays the next track
     // the ordinary way.
-    public open suspend fun crossfadeTo(next: PlaylistItem, seconds: Double? = null): Boolean {
+    public open suspend fun crossfadeTo(next: PlaylistItem, seconds: Double? = null): Boolean =
+        crossfadeTo(next, CrossfadeOptions(duration = seconds))
+
+    public open suspend fun crossfadeTo(next: PlaylistItem, opts: CrossfadeOptions): Boolean {
+        val seconds: Double? = opts.duration
         // Refused rather than queued. By the time a running crossfade finishes,
         // a second request is about a track that is no longer the one coming up.
         // A receiver plays one stream: no local crossfade while casting.
@@ -137,13 +141,17 @@ public open class NMMusicPlayer(
             }
             if (engine == null || refusal != null) return refuse(refusal)
 
+            val generation: Int = ++crossfadeGeneration
             emit(MusicEvents.CrossfadeStart, resolved)
-            engine.loadSecondary(resolved.to.url)
-            engine.primeSecondary()
-            engine.crossfade((resolved.duration * MILLIS_PER_SECOND).toLong(), CrossfadeCurve.EQUAL_POWER)
+            loadSecondaryAuthorized(engine, resolved.to.url)
+            engine.primeSecondary(opts.startAtMs)
+            val fadeMs: Long = (resolved.duration * MILLIS_PER_SECOND).toLong()
+            if (opts.at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, opts.at)
 
-            emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(resolved.to))
-            return true
+            // cancelCrossfade() ran while this waited: the secondary is gone, nothing moved.
+            val completed: Boolean = generation == crossfadeGeneration
+            if (completed) emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(resolved.to))
+            return completed
         } finally {
             // In a finally because an engine that throws mid-fade would
             // otherwise leave this player believing it is still transitioning,
@@ -151,6 +159,66 @@ public open class NMMusicPlayer(
             // session.
             transitioning = false
         }
+    }
+
+    private var crossfadeGeneration: Int = 0
+
+    /** Fades to [url], a non-item file: the cursor stays; [SOURCE_LATE] when not ready by [CrossfadeOptions.at]. */
+    public open suspend fun crossfadeToSource(url: String, opts: CrossfadeOptions) {
+        val engine: TransitionBackend = transitions
+            ?: throw stateError(CoreErrorCodes.CROSSFADE_UNSUPPORTED, "crossfadeToSource() needs a transition backend.")
+        val generation: Int = ++crossfadeGeneration
+
+        loadSecondaryAuthorized(engine, url)
+        engine.primeSecondary(opts.startAtMs)
+        if (generation != crossfadeGeneration) return
+
+        val at: Double? = opts.at
+        if (at != null) {
+            val clock: Double? = engine.audioClock()
+            if (clock == null || clock > at) {
+                engine.disposeSecondary()
+                throw stateError(
+                    SOURCE_LATE,
+                    "crossfadeToSource(): the source was not ready by the planned start.",
+                    mapOf("at" to at, "clock" to clock),
+                )
+            }
+        }
+
+        val fadeMs: Long = ((opts.duration ?: crossfadeSeconds) * MILLIS_PER_SECOND).toLong()
+        if (at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, at)
+        if (generation != crossfadeGeneration) return
+
+        // An id no item has: every position and the end of the file read as stale.
+        context.loadedItemId = SOURCE_MOUNT_ID
+    }
+
+    /** Drops a planned or running crossfade: the secondary is released and the cursor stays. */
+    public open fun cancelCrossfade() {
+        crossfadeGeneration += 1
+        transitioning = false
+        transitions?.disposeSecondary()
+    }
+
+    /** The clock [CrossfadeOptions.at] is read on, in seconds; null when the engine cannot plan a start. */
+    public open fun audioClock(): Double? = transitions?.audioClock()
+
+    // A crossfade into an item already on the engine: the cursor follows without a reload.
+    internal fun adoptCrossfaded(item: PlaylistItem) {
+        context.loadedItemId = item.id
+        if (context.queue.current()?.id == item.id) {
+            emit(CoreEvents.Item, ItemChange(item, context.queue.currentIndex()))
+        } else {
+            context.queue.setCurrent(item.id)
+        }
+    }
+
+    private suspend fun loadSecondaryAuthorized(engine: TransitionBackend, url: String) {
+        val auth = auth()
+        val resolved: String = auth?.transformUrl(url) ?: url
+        val headers: Map<String, String> = auth?.requestHeaders(resolved).orEmpty()
+        if (headers.isEmpty()) engine.loadSecondary(resolved) else engine.loadSecondary(resolved, headers)
     }
 
     /**
@@ -240,6 +308,11 @@ public open class NMMusicPlayer(
         private const val ALREADY_TRANSITIONING = "already-transitioning"
 
         private const val CASTING = "casting"
+
+        /** Error code of [crossfadeToSource] when the file was not ready by the planned start. */
+        public const val SOURCE_LATE: String = "core:player/source-late"
+
+        private const val SOURCE_MOUNT_ID = "nm:source"
 
         // The players the factory built, by id.
         //

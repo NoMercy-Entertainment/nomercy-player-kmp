@@ -11,6 +11,7 @@ package tv.nomercy.player.music
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.CrossfadeCurve
 
 // What a music player has that a video player does not: crossfade.
 //
@@ -33,6 +34,15 @@ public data class Crossfade(
 )
 
 public data class CrossfadeComplete(val item: PlaylistItem)
+
+// [duration] in seconds (null: the configured one); [at] is the fade start in
+// seconds on [NMMusicPlayer.audioClock] (null or past: now).
+public data class CrossfadeOptions(
+    val duration: Double? = null,
+    val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
+    val startAtMs: Long = 0L,
+    val at: Double? = null,
+)
 
 // Why a crossfade did not happen. Same shape as every other prevented event so
 // a consumer handles them the same way.

@@ -165,6 +165,8 @@ class MusicSurfaceConformanceTest {
             // Music-specific and native-shaped: announceBackend tells listeners
             // which engine took over, which the web infers from the DOM.
             "announceBackend", "crossfadeEnabled", "configureCrossfade",
+            // On web since ced1213d/9244cbb6 (nomercy-player-kmp#13); drop once the contract kit is re-vendored.
+            "crossfadeToSource", "cancelCrossfade", "audioClock",
             // The reference reaches AirPlay through transferTo(AIRPLAY) — see
             // core's MethodSurfaceConformanceTest for the full reasoning. An
             // AirPlay route has no item or position to hand over and must not

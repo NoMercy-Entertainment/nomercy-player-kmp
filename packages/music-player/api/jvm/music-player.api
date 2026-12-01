@@ -35,6 +35,25 @@ public final class tv/nomercy/player/music/CrossfadeComplete {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/music/CrossfadeOptions {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;)V
+	public synthetic fun <init> (Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Ltv/nomercy/player/core/ports/CrossfadeCurve;
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;)Ltv/nomercy/player/music/CrossfadeOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/CrossfadeOptions;Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;ILjava/lang/Object;)Ltv/nomercy/player/music/CrossfadeOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Ljava/lang/Double;
+	public final fun getCurve ()Ltv/nomercy/player/core/ports/CrossfadeCurve;
+	public final fun getDuration ()Ljava/lang/Double;
+	public final fun getStartAtMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/music/CrossfadePrevented {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -70,16 +89,21 @@ public final class tv/nomercy/player/music/MusicEvents {
 
 public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/controllers/ComposedPlayer {
 	public static final field Companion Ltv/nomercy/player/music/NMMusicPlayer$Companion;
+	public static final field SOURCE_LATE Ljava/lang/String;
 	public fun <init> ()V
 	public fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun announceBackend (Ljava/lang/String;)V
+	public fun audioClock ()Ljava/lang/Double;
+	public fun cancelCrossfade ()V
 	public fun configureCrossfade (D)V
 	public fun crossfadeEnabled ()Z
 	public fun crossfadeTo (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun crossfadeTo (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/CrossfadeOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun crossfadeTo$default (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun crossfadeToSource (Ljava/lang/String;Ltv/nomercy/player/music/CrossfadeOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isTransitioning ()Z
 	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V
 	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -713,5 +737,142 @@ public class tv/nomercy/player/music/session/MusicMediaSessionPlugin : tv/nomerc
 	public fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	protected fun nowPlayingFor (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/ports/NowPlaying;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionCancelReason : java/lang/Enum {
+	public static final field ITEM_CHANGED Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field LOAD_FAILED Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field NOT_READY Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field PAUSE Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field QUEUE_CHANGED Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field REPEAT_ONE Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field REPLACED Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field SEEK Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static final field SKIP Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getToken ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public static fun values ()[Ltv/nomercy/player/music/transition/TransitionCancelReason;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionCanceled {
+	public fun <init> (Ltv/nomercy/player/music/transition/TransitionCancelReason;J)V
+	public final fun component1 ()Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public final fun component2 ()J
+	public final fun copy (Ltv/nomercy/player/music/transition/TransitionCancelReason;J)Ltv/nomercy/player/music/transition/TransitionCanceled;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionCanceled;Ltv/nomercy/player/music/transition/TransitionCancelReason;JILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionCanceled;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPosition ()J
+	public final fun getReason ()Ltv/nomercy/player/music/transition/TransitionCancelReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionEnded {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;J)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()J
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;J)Ltv/nomercy/player/music/transition/TransitionEnded;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionEnded;Ltv/nomercy/player/core/media/PlaylistItem;JILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionEnded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getPosition ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionEvents {
+	public static final field INSTANCE Ltv/nomercy/player/music/transition/TransitionEvents;
+	public final fun getCanceled ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getEnded ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getPosition ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getStarted ()Ltv/nomercy/player/core/events/EventKey;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionOptions {
+	public fun <init> ()V
+	public fun <init> (JJJ)V
+	public synthetic fun <init> (JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun copy (JJJ)Ltv/nomercy/player/music/transition/TransitionOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionOptions;JJJILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFadeMs ()J
+	public final fun getPositionIntervalMs ()J
+	public final fun getWindowMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class tv/nomercy/player/music/transition/TransitionPlugin : tv/nomercy/player/core/plugin/Plugin {
+	public static final field Manifest Ltv/nomercy/player/music/transition/TransitionPlugin$Manifest;
+	public fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/music/transition/TransitionOptions;)V
+	public synthetic fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/music/transition/TransitionOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun dispose ()V
+	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public synthetic fun getOptions ()Ljava/lang/Object;
+	public fun getOptions ()Ltv/nomercy/player/music/transition/TransitionOptions;
+	public final fun position ()Ltv/nomercy/player/music/transition/TransitionPosition;
+	public final fun prepare (Ltv/nomercy/player/music/transition/TransitionRequest;)V
+	public fun use ()V
+}
+
+public final class tv/nomercy/player/music/transition/TransitionPlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMinCoreVersion ()Ljava/lang/String;
+	public fun getPriority ()I
+	public fun getReplaces ()Ljava/util/List;
+	public fun getRequires ()Ljava/util/List;
+	public fun getTranslations ()Ljava/util/Map;
+	public fun getVersion ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionPosition {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;J)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()J
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;J)Ltv/nomercy/player/music/transition/TransitionPosition;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionPosition;Ltv/nomercy/player/core/media/PlaylistItem;JILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionPosition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getPosition ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionRequest {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;JJJLjava/lang/Object;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;JJJLjava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/Object;
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;JJJLjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionRequest;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionRequest;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;JJJLjava/lang/Object;ILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/Object;
+	public final fun getDurationMs ()J
+	public final fun getIncomingResumeMs ()J
+	public final fun getNextItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getOutgoingStopMs ()J
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/music/transition/TransitionStarted {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ltv/nomercy/player/music/transition/TransitionStarted;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/transition/TransitionStarted;JILjava/lang/Object;)Ltv/nomercy/player/music/transition/TransitionStarted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 

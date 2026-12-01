@@ -32,6 +32,26 @@ final enum class tv.nomercy.player.music.input/MusicKeyAction : kotlin/Enum<tv.n
     final fun values(): kotlin/Array<tv.nomercy.player.music.input/MusicKeyAction> // tv.nomercy.player.music.input/MusicKeyAction.values|values#static(){}[0]
 }
 
+final enum class tv.nomercy.player.music.transition/TransitionCancelReason : kotlin/Enum<tv.nomercy.player.music.transition/TransitionCancelReason> { // tv.nomercy.player.music.transition/TransitionCancelReason|null[0]
+    enum entry ITEM_CHANGED // tv.nomercy.player.music.transition/TransitionCancelReason.ITEM_CHANGED|null[0]
+    enum entry LOAD_FAILED // tv.nomercy.player.music.transition/TransitionCancelReason.LOAD_FAILED|null[0]
+    enum entry NOT_READY // tv.nomercy.player.music.transition/TransitionCancelReason.NOT_READY|null[0]
+    enum entry PAUSE // tv.nomercy.player.music.transition/TransitionCancelReason.PAUSE|null[0]
+    enum entry QUEUE_CHANGED // tv.nomercy.player.music.transition/TransitionCancelReason.QUEUE_CHANGED|null[0]
+    enum entry REPEAT_ONE // tv.nomercy.player.music.transition/TransitionCancelReason.REPEAT_ONE|null[0]
+    enum entry REPLACED // tv.nomercy.player.music.transition/TransitionCancelReason.REPLACED|null[0]
+    enum entry SEEK // tv.nomercy.player.music.transition/TransitionCancelReason.SEEK|null[0]
+    enum entry SKIP // tv.nomercy.player.music.transition/TransitionCancelReason.SKIP|null[0]
+
+    final val entries // tv.nomercy.player.music.transition/TransitionCancelReason.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.music.transition/TransitionCancelReason> // tv.nomercy.player.music.transition/TransitionCancelReason.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val token // tv.nomercy.player.music.transition/TransitionCancelReason.token|{}token[0]
+        final fun <get-token>(): kotlin/String // tv.nomercy.player.music.transition/TransitionCancelReason.token.<get-token>|<get-token>(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.music.transition/TransitionCancelReason // tv.nomercy.player.music.transition/TransitionCancelReason.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.music.transition/TransitionCancelReason> // tv.nomercy.player.music.transition/TransitionCancelReason.values|values#static(){}[0]
+}
+
 abstract interface <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.music.queue/SimilarityEngine { // tv.nomercy.player.music.queue/SimilarityEngine|null[0]
     abstract val id // tv.nomercy.player.music.queue/SimilarityEngine.id|{}id[0]
         abstract fun <get-id>(): kotlin/String // tv.nomercy.player.music.queue/SimilarityEngine.id.<get-id>|<get-id>(){}[0]
@@ -433,6 +453,114 @@ final class tv.nomercy.player.music.scrobble/ScrobbleTracker { // tv.nomercy.pla
     final fun startTrack(kotlin/String) // tv.nomercy.player.music.scrobble/ScrobbleTracker.startTrack|startTrack(kotlin.String){}[0]
 }
 
+final class tv.nomercy.player.music.transition/TransitionCanceled { // tv.nomercy.player.music.transition/TransitionCanceled|null[0]
+    constructor <init>(tv.nomercy.player.music.transition/TransitionCancelReason, kotlin/Long) // tv.nomercy.player.music.transition/TransitionCanceled.<init>|<init>(tv.nomercy.player.music.transition.TransitionCancelReason;kotlin.Long){}[0]
+
+    final val position // tv.nomercy.player.music.transition/TransitionCanceled.position|{}position[0]
+        final fun <get-position>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionCanceled.position.<get-position>|<get-position>(){}[0]
+    final val reason // tv.nomercy.player.music.transition/TransitionCanceled.reason|{}reason[0]
+        final fun <get-reason>(): tv.nomercy.player.music.transition/TransitionCancelReason // tv.nomercy.player.music.transition/TransitionCanceled.reason.<get-reason>|<get-reason>(){}[0]
+
+    final fun component1(): tv.nomercy.player.music.transition/TransitionCancelReason // tv.nomercy.player.music.transition/TransitionCanceled.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // tv.nomercy.player.music.transition/TransitionCanceled.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.music.transition/TransitionCancelReason = ..., kotlin/Long = ...): tv.nomercy.player.music.transition/TransitionCanceled // tv.nomercy.player.music.transition/TransitionCanceled.copy|copy(tv.nomercy.player.music.transition.TransitionCancelReason;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionCanceled.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionCanceled.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionCanceled.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music.transition/TransitionEnded { // tv.nomercy.player.music.transition/TransitionEnded|null[0]
+    constructor <init>(tv.nomercy.player.core.media/PlaylistItem, kotlin/Long) // tv.nomercy.player.music.transition/TransitionEnded.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem;kotlin.Long){}[0]
+
+    final val item // tv.nomercy.player.music.transition/TransitionEnded.item|{}item[0]
+        final fun <get-item>(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionEnded.item.<get-item>|<get-item>(){}[0]
+    final val position // tv.nomercy.player.music.transition/TransitionEnded.position|{}position[0]
+        final fun <get-position>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionEnded.position.<get-position>|<get-position>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionEnded.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // tv.nomercy.player.music.transition/TransitionEnded.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.core.media/PlaylistItem = ..., kotlin/Long = ...): tv.nomercy.player.music.transition/TransitionEnded // tv.nomercy.player.music.transition/TransitionEnded.copy|copy(tv.nomercy.player.core.media.PlaylistItem;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionEnded.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionEnded.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionEnded.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music.transition/TransitionOptions { // tv.nomercy.player.music.transition/TransitionOptions|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...) // tv.nomercy.player.music.transition/TransitionOptions.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+
+    final val fadeMs // tv.nomercy.player.music.transition/TransitionOptions.fadeMs|{}fadeMs[0]
+        final fun <get-fadeMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.fadeMs.<get-fadeMs>|<get-fadeMs>(){}[0]
+    final val positionIntervalMs // tv.nomercy.player.music.transition/TransitionOptions.positionIntervalMs|{}positionIntervalMs[0]
+        final fun <get-positionIntervalMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.positionIntervalMs.<get-positionIntervalMs>|<get-positionIntervalMs>(){}[0]
+    final val windowMs // tv.nomercy.player.music.transition/TransitionOptions.windowMs|{}windowMs[0]
+        final fun <get-windowMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.windowMs.<get-windowMs>|<get-windowMs>(){}[0]
+
+    final fun component1(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // tv.nomercy.player.music.transition/TransitionOptions.component3|component3(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...): tv.nomercy.player.music.transition/TransitionOptions // tv.nomercy.player.music.transition/TransitionOptions.copy|copy(kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionOptions.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionOptions.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionOptions.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music.transition/TransitionPosition { // tv.nomercy.player.music.transition/TransitionPosition|null[0]
+    constructor <init>(tv.nomercy.player.core.media/PlaylistItem, kotlin/Long) // tv.nomercy.player.music.transition/TransitionPosition.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem;kotlin.Long){}[0]
+
+    final val item // tv.nomercy.player.music.transition/TransitionPosition.item|{}item[0]
+        final fun <get-item>(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionPosition.item.<get-item>|<get-item>(){}[0]
+    final val position // tv.nomercy.player.music.transition/TransitionPosition.position|{}position[0]
+        final fun <get-position>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionPosition.position.<get-position>|<get-position>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionPosition.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // tv.nomercy.player.music.transition/TransitionPosition.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.core.media/PlaylistItem = ..., kotlin/Long = ...): tv.nomercy.player.music.transition/TransitionPosition // tv.nomercy.player.music.transition/TransitionPosition.copy|copy(tv.nomercy.player.core.media.PlaylistItem;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionPosition.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionPosition.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionPosition.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music.transition/TransitionRequest { // tv.nomercy.player.music.transition/TransitionRequest|null[0]
+    constructor <init>(tv.nomercy.player.core.media/PlaylistItem, kotlin/String, kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Any? = ...) // tv.nomercy.player.music.transition/TransitionRequest.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem;kotlin.String;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Any?){}[0]
+
+    final val data // tv.nomercy.player.music.transition/TransitionRequest.data|{}data[0]
+        final fun <get-data>(): kotlin/Any? // tv.nomercy.player.music.transition/TransitionRequest.data.<get-data>|<get-data>(){}[0]
+    final val durationMs // tv.nomercy.player.music.transition/TransitionRequest.durationMs|{}durationMs[0]
+        final fun <get-durationMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.durationMs.<get-durationMs>|<get-durationMs>(){}[0]
+    final val incomingResumeMs // tv.nomercy.player.music.transition/TransitionRequest.incomingResumeMs|{}incomingResumeMs[0]
+        final fun <get-incomingResumeMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.incomingResumeMs.<get-incomingResumeMs>|<get-incomingResumeMs>(){}[0]
+    final val nextItem // tv.nomercy.player.music.transition/TransitionRequest.nextItem|{}nextItem[0]
+        final fun <get-nextItem>(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionRequest.nextItem.<get-nextItem>|<get-nextItem>(){}[0]
+    final val outgoingStopMs // tv.nomercy.player.music.transition/TransitionRequest.outgoingStopMs|{}outgoingStopMs[0]
+        final fun <get-outgoingStopMs>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.outgoingStopMs.<get-outgoingStopMs>|<get-outgoingStopMs>(){}[0]
+    final val url // tv.nomercy.player.music.transition/TransitionRequest.url|{}url[0]
+        final fun <get-url>(): kotlin/String // tv.nomercy.player.music.transition/TransitionRequest.url.<get-url>|<get-url>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.music.transition/TransitionRequest.component1|component1(){}[0]
+    final fun component2(): kotlin/String // tv.nomercy.player.music.transition/TransitionRequest.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // tv.nomercy.player.music.transition/TransitionRequest.component5|component5(){}[0]
+    final fun component6(): kotlin/Any? // tv.nomercy.player.music.transition/TransitionRequest.component6|component6(){}[0]
+    final fun copy(tv.nomercy.player.core.media/PlaylistItem = ..., kotlin/String = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Any? = ...): tv.nomercy.player.music.transition/TransitionRequest // tv.nomercy.player.music.transition/TransitionRequest.copy|copy(tv.nomercy.player.core.media.PlaylistItem;kotlin.String;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Any?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionRequest.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music.transition/TransitionStarted { // tv.nomercy.player.music.transition/TransitionStarted|null[0]
+    constructor <init>(kotlin/Long) // tv.nomercy.player.music.transition/TransitionStarted.<init>|<init>(kotlin.Long){}[0]
+
+    final val duration // tv.nomercy.player.music.transition/TransitionStarted.duration|{}duration[0]
+        final fun <get-duration>(): kotlin/Long // tv.nomercy.player.music.transition/TransitionStarted.duration.<get-duration>|<get-duration>(){}[0]
+
+    final fun component1(): kotlin/Long // tv.nomercy.player.music.transition/TransitionStarted.component1|component1(){}[0]
+    final fun copy(kotlin/Long = ...): tv.nomercy.player.music.transition/TransitionStarted // tv.nomercy.player.music.transition/TransitionStarted.copy|copy(kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.transition/TransitionStarted.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music.transition/TransitionStarted.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music.transition/TransitionStarted.toString|toString(){}[0]
+}
+
 final class tv.nomercy.player.music/AudioBackendChange { // tv.nomercy.player.music/AudioBackendChange|null[0]
     constructor <init>(kotlin/String) // tv.nomercy.player.music/AudioBackendChange.<init>|<init>(kotlin.String){}[0]
 
@@ -476,6 +604,28 @@ final class tv.nomercy.player.music/CrossfadeComplete { // tv.nomercy.player.mus
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music/CrossfadeComplete.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.music/CrossfadeComplete.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.music/CrossfadeComplete.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.music/CrossfadeOptions|null[0]
+    constructor <init>(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Long = ..., kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Long;kotlin.Double?){}[0]
+
+    final val at // tv.nomercy.player.music/CrossfadeOptions.at|{}at[0]
+        final fun <get-at>(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.at.<get-at>|<get-at>(){}[0]
+    final val curve // tv.nomercy.player.music/CrossfadeOptions.curve|{}curve[0]
+        final fun <get-curve>(): tv.nomercy.player.core.ports/CrossfadeCurve // tv.nomercy.player.music/CrossfadeOptions.curve.<get-curve>|<get-curve>(){}[0]
+    final val duration // tv.nomercy.player.music/CrossfadeOptions.duration|{}duration[0]
+        final fun <get-duration>(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.duration.<get-duration>|<get-duration>(){}[0]
+    final val startAtMs // tv.nomercy.player.music/CrossfadeOptions.startAtMs|{}startAtMs[0]
+        final fun <get-startAtMs>(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.startAtMs.<get-startAtMs>|<get-startAtMs>(){}[0]
+
+    final fun component1(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.component1|component1(){}[0]
+    final fun component2(): tv.nomercy.player.core.ports/CrossfadeCurve // tv.nomercy.player.music/CrossfadeOptions.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.component4|component4(){}[0]
+    final fun copy(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Long = ..., kotlin/Double? = ...): tv.nomercy.player.music/CrossfadeOptions // tv.nomercy.player.music/CrossfadeOptions.copy|copy(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Long;kotlin.Double?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music/CrossfadeOptions.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music/CrossfadeOptions.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music/CrossfadeOptions.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.music/CrossfadePrevented { // tv.nomercy.player.music/CrossfadePrevented|null[0]
@@ -636,19 +786,47 @@ open class tv.nomercy.player.music.session/MusicMediaSessionPlugin : tv.nomercy.
     open fun nowPlayingFor(tv.nomercy.player.core.media/PlaylistItem): tv.nomercy.player.core.ports/NowPlaying // tv.nomercy.player.music.session/MusicMediaSessionPlugin.nowPlayingFor|nowPlayingFor(tv.nomercy.player.core.media.PlaylistItem){}[0]
 }
 
+open class tv.nomercy.player.music.transition/TransitionPlugin : tv.nomercy.player.core.plugin/Plugin<tv.nomercy.player.music.transition/TransitionOptions> { // tv.nomercy.player.music.transition/TransitionPlugin|null[0]
+    constructor <init>(tv.nomercy.player.music/NMMusicPlayer, tv.nomercy.player.music.transition/TransitionOptions = ...) // tv.nomercy.player.music.transition/TransitionPlugin.<init>|<init>(tv.nomercy.player.music.NMMusicPlayer;tv.nomercy.player.music.transition.TransitionOptions){}[0]
+
+    open val manifest // tv.nomercy.player.music.transition/TransitionPlugin.manifest|{}manifest[0]
+        open fun <get-manifest>(): tv.nomercy.player.core.plugin/PluginManifest // tv.nomercy.player.music.transition/TransitionPlugin.manifest.<get-manifest>|<get-manifest>(){}[0]
+    open val options // tv.nomercy.player.music.transition/TransitionPlugin.options|{}options[0]
+        open fun <get-options>(): tv.nomercy.player.music.transition/TransitionOptions // tv.nomercy.player.music.transition/TransitionPlugin.options.<get-options>|<get-options>(){}[0]
+
+    final fun position(): tv.nomercy.player.music.transition/TransitionPosition? // tv.nomercy.player.music.transition/TransitionPlugin.position|position(){}[0]
+    final fun prepare(tv.nomercy.player.music.transition/TransitionRequest) // tv.nomercy.player.music.transition/TransitionPlugin.prepare|prepare(tv.nomercy.player.music.transition.TransitionRequest){}[0]
+    open fun dispose() // tv.nomercy.player.music.transition/TransitionPlugin.dispose|dispose(){}[0]
+    open fun use() // tv.nomercy.player.music.transition/TransitionPlugin.use|use(){}[0]
+
+    final object Manifest : tv.nomercy.player.core.plugin/PluginManifest { // tv.nomercy.player.music.transition/TransitionPlugin.Manifest|null[0]
+        final val id // tv.nomercy.player.music.transition/TransitionPlugin.Manifest.id|{}id[0]
+            final fun <get-id>(): kotlin/String // tv.nomercy.player.music.transition/TransitionPlugin.Manifest.id.<get-id>|<get-id>(){}[0]
+        final val version // tv.nomercy.player.music.transition/TransitionPlugin.Manifest.version|{}version[0]
+            final fun <get-version>(): kotlin/String // tv.nomercy.player.music.transition/TransitionPlugin.Manifest.version.<get-version>|<get-version>(){}[0]
+    }
+}
+
 open class tv.nomercy.player.music/NMMusicPlayer : tv.nomercy.player.core.controllers/ComposedPlayer { // tv.nomercy.player.music/NMMusicPlayer|null[0]
     constructor <init>(tv.nomercy.player.core.ports/AudioBackend, kotlin/String = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.AudioBackend;kotlin.String){}[0]
     constructor <init>(tv.nomercy.player.core.ports/MediaBackend? = ..., tv.nomercy.player.core.ports/TransitionBackend? = ..., kotlinx.coroutines/CoroutineScope? = ..., kotlin/String = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.MediaBackend?;tv.nomercy.player.core.ports.TransitionBackend?;kotlinx.coroutines.CoroutineScope?;kotlin.String){}[0]
 
     open fun announceBackend(kotlin/String) // tv.nomercy.player.music/NMMusicPlayer.announceBackend|announceBackend(kotlin.String){}[0]
+    open fun audioClock(): kotlin/Double? // tv.nomercy.player.music/NMMusicPlayer.audioClock|audioClock(){}[0]
+    open fun cancelCrossfade() // tv.nomercy.player.music/NMMusicPlayer.cancelCrossfade|cancelCrossfade(){}[0]
     open fun configureCrossfade(kotlin/Double) // tv.nomercy.player.music/NMMusicPlayer.configureCrossfade|configureCrossfade(kotlin.Double){}[0]
     open fun crossfadeEnabled(): kotlin/Boolean // tv.nomercy.player.music/NMMusicPlayer.crossfadeEnabled|crossfadeEnabled(){}[0]
     open fun isTransitioning(): kotlin/Boolean // tv.nomercy.player.music/NMMusicPlayer.isTransitioning|isTransitioning(){}[0]
     open fun setTransitionStrategy(tv.nomercy.player.core.ports/TransitionStrategy) // tv.nomercy.player.music/NMMusicPlayer.setTransitionStrategy|setTransitionStrategy(tv.nomercy.player.core.ports.TransitionStrategy){}[0]
     open suspend fun crossfadeTo(tv.nomercy.player.core.media/PlaylistItem, kotlin/Double? = ...): kotlin/Boolean // tv.nomercy.player.music/NMMusicPlayer.crossfadeTo|crossfadeTo(tv.nomercy.player.core.media.PlaylistItem;kotlin.Double?){}[0]
+    open suspend fun crossfadeTo(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.music/CrossfadeOptions): kotlin/Boolean // tv.nomercy.player.music/NMMusicPlayer.crossfadeTo|crossfadeTo(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.music.CrossfadeOptions){}[0]
+    open suspend fun crossfadeToSource(kotlin/String, tv.nomercy.player.music/CrossfadeOptions) // tv.nomercy.player.music/NMMusicPlayer.crossfadeToSource|crossfadeToSource(kotlin.String;tv.nomercy.player.music.CrossfadeOptions){}[0]
     open suspend fun setup(tv.nomercy.player.core.player/PlayerConfig) // tv.nomercy.player.music/NMMusicPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig){}[0]
 
     final object Companion { // tv.nomercy.player.music/NMMusicPlayer.Companion|null[0]
+        final const val SOURCE_LATE // tv.nomercy.player.music/NMMusicPlayer.Companion.SOURCE_LATE|{}SOURCE_LATE[0]
+            final fun <get-SOURCE_LATE>(): kotlin/String // tv.nomercy.player.music/NMMusicPlayer.Companion.SOURCE_LATE.<get-SOURCE_LATE>|<get-SOURCE_LATE>(){}[0]
+
         final fun byId(kotlin/String): tv.nomercy.player.music/NMMusicPlayer? // tv.nomercy.player.music/NMMusicPlayer.Companion.byId|byId(kotlin.String){}[0]
         final fun forget(kotlin/String) // tv.nomercy.player.music/NMMusicPlayer.Companion.forget|forget(kotlin.String){}[0]
         final fun instances(): kotlin.collections/List<tv.nomercy.player.music/NMMusicPlayer> // tv.nomercy.player.music/NMMusicPlayer.Companion.instances|instances(){}[0]
@@ -736,6 +914,17 @@ final object tv.nomercy.player.music.scrobble/ScrobbleErrorCodes { // tv.nomercy
 
     final val all // tv.nomercy.player.music.scrobble/ScrobbleErrorCodes.all|{}all[0]
         final fun <get-all>(): kotlin.collections/Set<kotlin/String> // tv.nomercy.player.music.scrobble/ScrobbleErrorCodes.all.<get-all>|<get-all>(){}[0]
+}
+
+final object tv.nomercy.player.music.transition/TransitionEvents { // tv.nomercy.player.music.transition/TransitionEvents|null[0]
+    final val Canceled // tv.nomercy.player.music.transition/TransitionEvents.Canceled|{}Canceled[0]
+        final fun <get-Canceled>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music.transition/TransitionCanceled> // tv.nomercy.player.music.transition/TransitionEvents.Canceled.<get-Canceled>|<get-Canceled>(){}[0]
+    final val Ended // tv.nomercy.player.music.transition/TransitionEvents.Ended|{}Ended[0]
+        final fun <get-Ended>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music.transition/TransitionEnded> // tv.nomercy.player.music.transition/TransitionEvents.Ended.<get-Ended>|<get-Ended>(){}[0]
+    final val Position // tv.nomercy.player.music.transition/TransitionEvents.Position|{}Position[0]
+        final fun <get-Position>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music.transition/TransitionPosition> // tv.nomercy.player.music.transition/TransitionEvents.Position.<get-Position>|<get-Position>(){}[0]
+    final val Started // tv.nomercy.player.music.transition/TransitionEvents.Started|{}Started[0]
+        final fun <get-Started>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music.transition/TransitionStarted> // tv.nomercy.player.music.transition/TransitionEvents.Started.<get-Started>|<get-Started>(){}[0]
 }
 
 final object tv.nomercy.player.music/MusicEvents { // tv.nomercy.player.music/MusicEvents|null[0]
