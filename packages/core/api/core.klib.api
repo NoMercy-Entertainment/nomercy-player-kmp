@@ -1673,6 +1673,9 @@ abstract interface tv.nomercy.player.core.ports/TransitionBackend { // tv.nomerc
     abstract suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve) // tv.nomercy.player.core.ports/TransitionBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve){}[0]
     abstract suspend fun loadSecondary(kotlin/String) // tv.nomercy.player.core.ports/TransitionBackend.loadSecondary|loadSecondary(kotlin.String){}[0]
     abstract suspend fun primeSecondary(kotlin/Long = ...) // tv.nomercy.player.core.ports/TransitionBackend.primeSecondary|primeSecondary(kotlin.Long){}[0]
+    open fun audioClock(): kotlin/Double? // tv.nomercy.player.core.ports/TransitionBackend.audioClock|audioClock(){}[0]
+    open suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve, kotlin/Double?) // tv.nomercy.player.core.ports/TransitionBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
+    open suspend fun loadSecondary(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // tv.nomercy.player.core.ports/TransitionBackend.loadSecondary|loadSecondary(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/TransitionStrategy { // tv.nomercy.player.core.ports/TransitionStrategy|null[0]
@@ -9586,6 +9589,7 @@ final class tv.nomercy.player.core.ports/AVAudioSessionFocusPort : tv.nomercy.pl
 final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.player.core.ports/AudioBackend { // tv.nomercy.player.core.ports/AVPlayerAudioBackend|null[0]
     constructor <init>() // tv.nomercy.player.core.ports/AVPlayerAudioBackend.<init>|<init>(){}[0]
 
+    final fun audioClock(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioClock|audioClock(){}[0]
     final fun audioGraph(): tv.nomercy.player.core.ports/AudioDspGraph // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioGraph|audioGraph(){}[0]
     final fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.buffered|buffered(){}[0]
     final fun currentTime(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.currentTime|currentTime(){}[0]
@@ -9608,8 +9612,10 @@ final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.playe
     final fun volume(): kotlin/Float // tv.nomercy.player.core.ports/AVPlayerAudioBackend.volume|volume(){}[0]
     final fun volume(kotlin/Float) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.volume|volume(kotlin.Float){}[0]
     final suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve){}[0]
+    final suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve, kotlin/Double?) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
     final suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     final suspend fun loadSecondary(kotlin/String) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.loadSecondary|loadSecondary(kotlin.String){}[0]
+    final suspend fun loadSecondary(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.loadSecondary|loadSecondary(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     final suspend fun play() // tv.nomercy.player.core.ports/AVPlayerAudioBackend.play|play(){}[0]
     final suspend fun primeSecondary(kotlin/Long) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.primeSecondary|primeSecondary(kotlin.Long){}[0]
 }
@@ -9731,6 +9737,7 @@ final class tv.nomercy.player.core.ports/AVPlayerExternalPlayback : tv.nomercy.p
 final class tv.nomercy.player.core.ports/Html5AudioBackend : tv.nomercy.player.core.ports/AudioBackend { // tv.nomercy.player.core.ports/Html5AudioBackend|null[0]
     constructor <init>() // tv.nomercy.player.core.ports/Html5AudioBackend.<init>|<init>(){}[0]
 
+    final fun audioClock(): kotlin/Double // tv.nomercy.player.core.ports/Html5AudioBackend.audioClock|audioClock(){}[0]
     final fun bandwidthEstimate(): kotlin/Int // tv.nomercy.player.core.ports/Html5AudioBackend.bandwidthEstimate|bandwidthEstimate(){}[0]
     final fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/Html5AudioBackend.buffered|buffered(){}[0]
     final fun bufferedRanges(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.ports/Html5AudioBackend.bufferedRanges|bufferedRanges(){}[0]
@@ -9755,6 +9762,7 @@ final class tv.nomercy.player.core.ports/Html5AudioBackend : tv.nomercy.player.c
     final fun volume(): kotlin/Float // tv.nomercy.player.core.ports/Html5AudioBackend.volume|volume(){}[0]
     final fun volume(kotlin/Float) // tv.nomercy.player.core.ports/Html5AudioBackend.volume|volume(kotlin.Float){}[0]
     final suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve) // tv.nomercy.player.core.ports/Html5AudioBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve){}[0]
+    final suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve, kotlin/Double?) // tv.nomercy.player.core.ports/Html5AudioBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
     final suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.core.ports/Html5AudioBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     final suspend fun loadSecondary(kotlin/String) // tv.nomercy.player.core.ports/Html5AudioBackend.loadSecondary|loadSecondary(kotlin.String){}[0]
     final suspend fun play() // tv.nomercy.player.core.ports/Html5AudioBackend.play|play(){}[0]

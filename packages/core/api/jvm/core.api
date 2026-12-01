@@ -6464,14 +6464,17 @@ public abstract interface class tv/nomercy/player/core/ports/AudioBackend : tv/n
 }
 
 public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
+	public static fun audioClock (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/lang/Double;
 	public static fun audioGraph (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/AudioDspGraph;
 	public static fun bandwidthEstimate (Ltv/nomercy/player/core/ports/AudioBackend;)I
 	public static fun buffered (Ltv/nomercy/player/core/ports/AudioBackend;)D
 	public static fun bufferedRanges (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/util/List;
+	public static fun crossfade (Ltv/nomercy/player/core/ports/AudioBackend;JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/AudioBackend;D)Z
 	public static fun isSourcePrerolled (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
+	public static fun loadSecondary (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/AudioBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
@@ -7593,10 +7596,12 @@ public final class tv/nomercy/player/core/ports/MinimalBackendEventPayload {
 public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/player/core/ports/AudioBackend {
 	public static final field MILLIS_PER_SECOND D
 	public fun <init> ()V
+	public fun audioClock ()Ljava/lang/Double;
 	public fun audioGraph ()Ltv/nomercy/player/core/ports/AudioDspGraph;
 	public fun bandwidthEstimate ()I
 	public fun buffered ()D
 	public fun bufferedRanges ()Ljava/util/List;
+	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun currentTime ()D
 	public fun currentTime (D)V
@@ -7607,6 +7612,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public fun load (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun loadSecondary (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun loadSecondary (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun mute ()V
 	public fun off (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -8531,8 +8537,11 @@ public final class tv/nomercy/player/core/ports/TracksKt {
 }
 
 public abstract interface class tv/nomercy/player/core/ports/TransitionBackend {
+	public fun audioClock ()Ljava/lang/Double;
+	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun disposeSecondary ()V
+	public fun loadSecondary (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun loadSecondary (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun primeSecondary (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun primeSecondary$default (Ltv/nomercy/player/core/ports/TransitionBackend;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -8542,6 +8551,9 @@ public abstract interface class tv/nomercy/player/core/ports/TransitionBackend {
 }
 
 public final class tv/nomercy/player/core/ports/TransitionBackend$DefaultImpls {
+	public static fun audioClock (Ltv/nomercy/player/core/ports/TransitionBackend;)Ljava/lang/Double;
+	public static fun crossfade (Ltv/nomercy/player/core/ports/TransitionBackend;JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun loadSecondary (Ltv/nomercy/player/core/ports/TransitionBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun primeSecondary$default (Ltv/nomercy/player/core/ports/TransitionBackend;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 

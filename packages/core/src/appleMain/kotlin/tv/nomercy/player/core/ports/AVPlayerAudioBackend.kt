@@ -46,6 +46,8 @@ public class AVPlayerAudioBackend : AudioBackend {
 
     private val crossfader = EqualPowerCrossfader()
 
+    private val plannedStart = PlannedStart()
+
     // Listeners follow the swap, or a chrome that subscribed once goes silent
     // at the first transition and reads as a player that died mid-queue.
     private val subscriptions: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
@@ -95,10 +97,19 @@ public class AVPlayerAudioBackend : AudioBackend {
     // claim to know. AVFoundation itself imposes no limit.
     override fun supportsCrossfade(): Boolean = true
 
-    override suspend fun loadSecondary(url: String) {
+    override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
+
+    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
         val next: AVPlayerVideoBackend = standby ?: withGraph(AVPlayerVideoBackend()).also { standby = it }
         next.volume(0f)
-        next.load(url)
+        next.load(url, LoadOptions(headers = headers))
+    }
+
+    override fun audioClock(): Double = plannedStart.now()
+
+    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+        if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
+        crossfade(durationMs, curve)
     }
 
     // An AVPlayerItem built from an unloaded asset is never ready and play()
@@ -130,6 +141,7 @@ public class AVPlayerAudioBackend : AudioBackend {
     }
 
     override fun disposeSecondary() {
+        plannedStart.cancel()
         val next: AVPlayerVideoBackend = standby ?: return
         standby = null
         next.release()

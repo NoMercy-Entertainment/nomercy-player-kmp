@@ -33,6 +33,8 @@ public class MpvAudioBackend internal constructor(
 
     private val crossfader = EqualPowerCrossfader()
 
+    private val plannedStart = PlannedStart()
+
     // Listeners follow the swap. Without this a chrome that subscribed once
     // stops hearing anything after the first transition.
     private val subscriptions: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
@@ -100,12 +102,21 @@ public class MpvAudioBackend internal constructor(
     // reason nobody wrote down is the expensive kind of difference.
     private var playingGain: Float? = null
 
-    override suspend fun loadSecondary(url: String) {
+    override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
+
+    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
         playingGain = current.volume()
         val next: MpvVideoBackend = standby ?: create().also { standby = it }
         next.volume(0f)
         if (muted) next.mute() else next.unmute()
-        next.load(url)
+        next.load(url, LoadOptions(headers = headers))
+    }
+
+    override fun audioClock(): Double = plannedStart.now()
+
+    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+        if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
+        crossfade(durationMs, curve)
     }
 
     // Silent, paused and decoded. A fade that begins with a track still opening
@@ -138,6 +149,7 @@ public class MpvAudioBackend internal constructor(
     }
 
     override fun disposeSecondary() {
+        plannedStart.cancel()
         val next: MpvVideoBackend = standby ?: return
         standby = null
         next.release()

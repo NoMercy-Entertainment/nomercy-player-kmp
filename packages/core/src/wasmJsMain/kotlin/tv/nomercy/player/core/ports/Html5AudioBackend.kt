@@ -36,6 +36,10 @@ public class Html5AudioBackend internal constructor(
 
     private val crossfader = EqualPowerCrossfader()
 
+    private val plannedStart = PlannedStart()
+
+    private var primedSeconds: Double = 0.0
+
     // The listeners a caller registered follow the swap. Without this, a chrome
     // that subscribed before the first transition stops hearing anything the
     // moment one happens, which looks like a player that died mid-queue.
@@ -101,10 +105,24 @@ public class Html5AudioBackend internal constructor(
     // rejects rather than being predictable here.
     override fun supportsCrossfade(): Boolean = true
 
+    // A browser element cannot carry request headers; the url's own signing has to cover it.
     override suspend fun loadSecondary(url: String) {
         val next: Html5MediaBackend = standby ?: make().also { standby = it }
         next.volume(0f)
         next.load(url)
+    }
+
+    override fun audioClock(): Double = plannedStart.now()
+
+    // The prime already started the standby; a planned start parks it at the primed spot until then.
+    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+        if (atSeconds != null) {
+            val incoming: Html5MediaBackend = standby ?: return
+            incoming.pause()
+            incoming.currentTime(primedSeconds)
+            if (!plannedStart.awaitStart(atSeconds)) return
+        }
+        crossfade(durationMs, curve)
     }
 
     // Decoding the first samples before the fade starts is what stops a
@@ -112,7 +130,8 @@ public class Html5AudioBackend internal constructor(
     // the same tick spends the first hundred milliseconds buffering.
     override suspend fun primeSecondary(seekMs: Long) {
         val next: Html5MediaBackend = standby ?: return
-        if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
+        primedSeconds = seekMs / MILLIS_PER_SECOND
+        if (seekMs > 0) next.currentTime(primedSeconds)
         next.play()
     }
 
@@ -145,6 +164,7 @@ public class Html5AudioBackend internal constructor(
     }
 
     override fun disposeSecondary() {
+        plannedStart.cancel()
         val next: Html5MediaBackend = standby ?: return
         standby = null
         next.release()

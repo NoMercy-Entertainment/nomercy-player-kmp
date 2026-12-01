@@ -1,6 +1,8 @@
 public class tv/nomercy/player/testing/FakeAudioBackend : tv/nomercy/player/testing/FakeMediaBackend, tv/nomercy/player/core/ports/AudioBackend {
 	public fun <init> ()V
+	public fun audioClock ()Ljava/lang/Double;
 	public fun audioGraph ()Ltv/nomercy/player/core/ports/AudioDspGraph;
+	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun disposeSecondary ()V
 	public final fun getCrossfadeSupported ()Z
@@ -8,6 +10,7 @@ public class tv/nomercy/player/testing/FakeAudioBackend : tv/nomercy/player/test
 	public final fun getSecondaryDisposals ()I
 	public final fun getSecondaryLoads ()Ljava/util/List;
 	public final fun getSecondaryPrimes ()Ljava/util/List;
+	public fun loadSecondary (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun loadSecondary (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun primeSecondary (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun secondaryGain ()F

@@ -53,6 +53,8 @@ public class ExoPlayerAudioBackend(
 
     private val crossfader = EqualPowerCrossfader()
 
+    private val plannedStart = PlannedStart()
+
     // The listeners a caller registered follow the swap. Without this, a chrome
     // that subscribed before the first transition stops hearing anything the
     // moment one happens — which looks like a player that died mid-queue.
@@ -129,7 +131,9 @@ public class ExoPlayerAudioBackend(
     // preparing fails, which is a better answer than a guess here.
     override fun supportsCrossfade(): Boolean = true
 
-    override suspend fun loadSecondary(url: String) {
+    override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
+
+    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
         val next: ExoPlayerVideoBackend = standby ?: ExoPlayerVideoBackend(
             context,
             scope,
@@ -142,7 +146,14 @@ public class ExoPlayerAudioBackend(
             standby = it
         }
         next.volume(0f)
-        next.load(url)
+        next.load(url, LoadOptions(headers = headers))
+    }
+
+    override fun audioClock(): Double = plannedStart.now()
+
+    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+        if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
+        crossfade(durationMs, curve)
     }
 
     // Decoding the first frames before the fade starts is what stops a
@@ -187,6 +198,7 @@ public class ExoPlayerAudioBackend(
     }
 
     override fun disposeSecondary() {
+        plannedStart.cancel()
         val next: ExoPlayerVideoBackend = standby ?: return
         standby = null
         standbyEqualiser = null
