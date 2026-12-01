@@ -136,13 +136,17 @@ public class TwoTierFontCache(
     // Chunked, so hashing a large font costs no second copy of it.
     private fun sha256Hex(bytes: ByteArray): String {
         val hashing = HashingSink.sha256(blackholeSink())
-        hashing.buffer().use { sink ->
+        // try/finally, not use(): okio's sink is AutoCloseable on the JVM only, so use() does not resolve on Kotlin/Native.
+        val sink = hashing.buffer()
+        try {
             var offset = 0
             while (offset < bytes.size) {
                 val count: Int = minOf(HASH_CHUNK_BYTES, bytes.size - offset)
                 sink.write(bytes, offset, count)
                 offset += count
             }
+        } finally {
+            sink.close()
         }
         return hashing.hash.hex()
     }
