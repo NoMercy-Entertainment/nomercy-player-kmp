@@ -105,20 +105,11 @@ for manifest_path in paths:
 PY
 
 if ! git diff --quiet -- "$manifest" Package.swift; then
-  # The runner holds no signing key: commit as the Actions bot, never as a person.
-  git config user.name "github-actions[bot]"
-  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-  git add "$manifest" Package.swift
-  git commit -m "build(dist): stamp the $tag XCFramework checksum into $manifest"
   # Onto the default branch rather than the detached tag checkout, or the commit
   # exists only in the runner and the next consumer resolves the placeholder.
-  # Master can move during the build (v0.2.27 lost its stamp that way), so a
-  # refused push rebases onto it and tries again.
-  branch="${GITHUB_DEFAULT_BRANCH:-master}"
-  for attempt in 1 2 3; do
-    if git push origin "HEAD:$branch"; then break; fi
-    if [ "$attempt" = 3 ]; then echo "stamp push refused 3 times" >&2; exit 1; fi
-    git fetch origin "$branch"
-    git rebase "origin/$branch"
-  done
+  # Through the GitHub API, so GitHub signs it (the runner holds no key). Only
+  # these two files change, so a commit that landed on master during the build
+  # is kept (v0.2.27 lost its stamp to a moved master).
+  bash "$(dirname "$0")/signed-commit.sh" "${GITHUB_REPOSITORY:?}" "${GITHUB_DEFAULT_BRANCH:-master}" \
+    "build(dist): stamp the $tag XCFramework checksum into $manifest" "$manifest" Package.swift
 fi

@@ -42,48 +42,46 @@ def git(cwd, *args):
     ).stdout.strip()
 
 
-class StampPushTest(unittest.TestCase):
-    """The stamp lands on master even when master moved during the build."""
+class SignedStampTest(unittest.TestCase):
+    """The stamp is committed through the GitHub API, so it is signed (Verified)."""
 
-    def test_push_survives_a_commit_that_landed_during_the_build(self):
+    def test_stamp_goes_through_signed_commit_and_never_git_push(self):
         source = SCRIPT.read_text(encoding="utf-8")
         block = re.search(r"\nif ! git diff --quiet -- .*?\nfi\n", source, re.S)
         self.assertIsNotNone(block)
+        self.assertIn("signed-commit.sh", block.group(0))
+        self.assertNotRegex(block.group(0), r"git (commit|push|config)")
+
+
+class ChangeDetectionTest(unittest.TestCase):
+    """signed-commit.sh skips the API call when the branch already holds the files."""
+
+    def test_unchanged_file_is_a_no_op_and_a_new_file_is_a_change(self):
         bash = shutil.which("bash")
-        self.assertIsNotNone(bash)
+        helper = SCRIPT.with_name("signed-commit.sh")
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            origin, runner, other = root / "origin.git", root / "runner", root / "other"
+            origin, work = root / "origin.git", root / "work"
             git(root, "init", "-q", "--bare", "-b", "master", str(origin))
-            git(root, "clone", "-q", str(origin), str(other))
-            for name in ("Package.swift", "notes.txt"):
-                (other / name).write_text("checksum: \"old\"\n", encoding="utf-8")
-            git(other, "add", ".")
-            git(other, "-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-qm", "tag")
-            git(other, "push", "-q", "origin", "HEAD:master")
-            git(root, "clone", "-q", str(origin), str(runner))
-            git(runner, "checkout", "-q", "--detach")
-            # Another fix lands on master while the framework builds.
-            (other / "notes.txt").write_text("a later fix\n", encoding="utf-8")
-            git(other, "-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-qam", "later fix")
-            git(other, "push", "-q", "origin", "HEAD:master")
-            (runner / "Package.swift").write_text("checksum: \"new\"\n", encoding="utf-8")
-            result = subprocess.run(
-                [bash, "-c", "set -euo pipefail\n" + block.group(0)],
-                cwd=runner,
-                env={**os.environ, "manifest": "Package.swift", "tag": "v9.9.9", "GITHUB_DEFAULT_BRANCH": "master"},
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            log = git(origin, "log", "--format=%s", "master")
-            self.assertIn("later fix", log)
-            self.assertIn("stamp the v9.9.9 XCFramework checksum", log)
-            # The runner cannot sign, so the stamp must not claim a person's identity.
-            author = git(origin, "log", "-1", "--format=%an <%ae>", "--grep=stamp the v9.9.9", "master")
-            self.assertEqual(
-                author, "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
-            )
+            git(root, "clone", "-q", str(origin), str(work))
+            (work / "Package.swift").write_text("same\n", encoding="utf-8")
+            git(work, "add", ".")
+            git(work, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "base")
+            git(work, "push", "-q", "origin", "HEAD:master")
+            # A gh that always fails comes first on PATH, so no test ever reaches the API.
+            fake = root / "bin"
+            fake.mkdir()
+            (fake / "gh").write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+            (fake / "gh").chmod(0o755)
+            env = {**os.environ, "PATH": str(fake) + os.pathsep + os.environ["PATH"]}
+            same = subprocess.run([bash, str(helper), "o/r", "master", "m", "Package.swift"],
+                                  cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual(same.returncode, 0, same.stderr)
+            self.assertIn("no changes", same.stderr)
+            (work / "new.txt").write_text("new\n", encoding="utf-8")
+            new = subprocess.run([bash, str(helper), "o/r", "master", "m", "new.txt"],
+                                 cwd=work, env=env, capture_output=True, text=True)
+            self.assertNotIn("no changes", new.stderr)
 
 
 if __name__ == "__main__":
