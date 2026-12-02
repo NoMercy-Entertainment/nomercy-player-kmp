@@ -174,7 +174,23 @@ public open class MediaSessionPlugin(
         val reopened: SystemTransport = openTransport()
         transport = reopened
         reopened.setActionHandlers(handlers())
+        replay(reopened)
         return reopened
+    }
+
+    // A fresh session starts empty and would stay so until the next item change.
+    private fun replay(target: SystemTransport) {
+        val shown: NowPlaying = announced ?: return
+        target.setNowPlaying(shown)
+        item()?.let { target.setCustomButtons(customButtonsFor(it)) }
+        target.setPlaybackState(lastState, positionMs, PLAYING_RATE)
+    }
+
+    /** Claims the system session again, for a host whose other session owner (a cast mirror) released it. */
+    public fun republish() {
+        val before: SystemTransport? = transport
+        val live: SystemTransport = liveTransport() ?: return
+        if (live === before) replay(live)
     }
 
     // What the system shows for this item.

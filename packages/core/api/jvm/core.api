@@ -4456,6 +4456,7 @@ public class tv/nomercy/player/core/plugin/MediaSessionPlugin : tv/nomercy/playe
 	protected final fun publishRemoteVolume (I)V
 	protected final fun publishRoutingControllerId (Ljava/lang/String;)V
 	protected final fun refreshCustomButtons ()V
+	public final fun republish ()V
 	public fun use ()V
 	protected fun volumeIsRemote ()Z
 	protected fun volumeSetHandler ()Lkotlin/jvm/functions/Function1;

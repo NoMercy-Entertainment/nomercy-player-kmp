@@ -171,6 +171,50 @@ class MediaSessionPluginTest {
     }
 
     @Test
+    fun aReopenedTransportGetsTheCurrentItemAndStateNotOnlyTheNextPush() = runTest {
+        val opened: MutableList<FakeSystemTransport> = mutableListOf()
+        val plugin = MediaSessionPlugin(
+            commands = RecordingTransportCommands(),
+            openTransport = { FakeSystemTransport().also { opened += it } },
+        )
+        val player = ComposedPlayer(backend = null)
+        player.setup(PlayerConfig())
+        player.addPlugin(plugin)
+        player.emit(CoreEvents.Item, ItemChange(item = DemoItem(), index = 0))
+        player.emit(CoreEvents.Play, PlaySource())
+
+        opened[0].release()
+        player.emit(CoreEvents.Pause, PlaySource())
+
+        val second: FakeSystemTransport = opened[1]
+        assertEquals("Blade Runner 2049", second.lastNowPlaying?.title, "the reopened session shows no item")
+        assertEquals(TransportPlaybackState.PAUSED, second.lastState)
+    }
+
+    @Test
+    fun republishClaimsTheSessionBackWithoutAnyPlayerEvent() = runTest {
+        // After a cast hand-back the cast mirror's transport is released and the
+        // local player is already playing: no Play event follows, so nothing pushes.
+        val opened: MutableList<FakeSystemTransport> = mutableListOf()
+        val plugin = MediaSessionPlugin(
+            commands = RecordingTransportCommands(),
+            openTransport = { FakeSystemTransport().also { opened += it } },
+        )
+        val player = ComposedPlayer(backend = null)
+        player.setup(PlayerConfig())
+        player.addPlugin(plugin)
+        player.emit(CoreEvents.Item, ItemChange(item = DemoItem(), index = 0))
+        player.emit(CoreEvents.Play, PlaySource())
+
+        opened[0].release()
+        plugin.republish()
+
+        assertEquals(2, opened.size, "republish did not reopen the superseded transport")
+        assertEquals("Blade Runner 2049", opened[1].lastNowPlaying?.title)
+        assertEquals(TransportPlaybackState.PLAYING, opened[1].lastState)
+    }
+
+    @Test
     fun stopClearsTheReopenedTransportAfterTakeover() = runTest {
         val opened = mutableListOf<FakeSystemTransport>()
         val player = ComposedPlayer(backend = null)

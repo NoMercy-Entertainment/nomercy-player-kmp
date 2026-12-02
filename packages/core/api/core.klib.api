@@ -8052,6 +8052,7 @@ open class tv.nomercy.player.core.plugin/MediaSessionPlugin : tv.nomercy.player.
     final fun publishRemoteVolume(kotlin/Int) // tv.nomercy.player.core.plugin/MediaSessionPlugin.publishRemoteVolume|publishRemoteVolume(kotlin.Int){}[0]
     final fun publishRoutingControllerId(kotlin/String?) // tv.nomercy.player.core.plugin/MediaSessionPlugin.publishRoutingControllerId|publishRoutingControllerId(kotlin.String?){}[0]
     final fun refreshCustomButtons() // tv.nomercy.player.core.plugin/MediaSessionPlugin.refreshCustomButtons|refreshCustomButtons(){}[0]
+    final fun republish() // tv.nomercy.player.core.plugin/MediaSessionPlugin.republish|republish(){}[0]
     open fun customButtonsFor(tv.nomercy.player.core.media/PlaylistItem): kotlin.collections/List<tv.nomercy.player.core.ports/CustomTransportButton> // tv.nomercy.player.core.plugin/MediaSessionPlugin.customButtonsFor|customButtonsFor(tv.nomercy.player.core.media.PlaylistItem){}[0]
     open fun dispose() // tv.nomercy.player.core.plugin/MediaSessionPlugin.dispose|dispose(){}[0]
     open fun isPassivelyMirroring(): kotlin/Boolean // tv.nomercy.player.core.plugin/MediaSessionPlugin.isPassivelyMirroring|isPassivelyMirroring(){}[0]
