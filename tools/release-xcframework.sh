@@ -105,8 +105,9 @@ for manifest_path in paths:
 PY
 
 if ! git diff --quiet -- "$manifest" Package.swift; then
-  git config user.name "Stoney_Eagle"
-  git config user.email "45034970+StoneyEagle@users.noreply.github.com"
+  # The runner holds no signing key: commit as the Actions bot, never as a person.
+  git config user.name "github-actions[bot]"
+  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   git add "$manifest" Package.swift
   git commit -m "build(dist): stamp the $tag XCFramework checksum into $manifest"
   # Onto the default branch rather than the detached tag checkout, or the commit

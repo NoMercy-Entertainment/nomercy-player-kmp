@@ -79,6 +79,11 @@ class StampPushTest(unittest.TestCase):
             log = git(origin, "log", "--format=%s", "master")
             self.assertIn("later fix", log)
             self.assertIn("stamp the v9.9.9 XCFramework checksum", log)
+            # The runner cannot sign, so the stamp must not claim a person's identity.
+            author = git(origin, "log", "-1", "--format=%an <%ae>", "--grep=stamp the v9.9.9", "master")
+            self.assertEqual(
+                author, "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+            )
 
 
 if __name__ == "__main__":
