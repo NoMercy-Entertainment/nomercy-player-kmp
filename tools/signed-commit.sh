@@ -33,7 +33,7 @@ request() {
 import base64, json, os, sys
 repo, branch, head, message, *paths = sys.argv[1:]
 additions, deletions = [], []
-for path in paths:
+for path in dict.fromkeys(paths):  # once each: the API refuses a repeated path
     if os.path.isfile(path):
         with open(path, "rb") as handle:
             additions.append({"path": path, "contents": base64.b64encode(handle.read()).decode()})

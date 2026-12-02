@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 import re
@@ -82,6 +83,35 @@ class ChangeDetectionTest(unittest.TestCase):
             new = subprocess.run([bash, str(helper), "o/r", "master", "m", "new.txt"],
                                  cwd=work, env=env, capture_output=True, text=True)
             self.assertNotIn("no changes", new.stderr)
+
+    def test_a_path_named_twice_is_sent_once(self):
+        # v0.2.38: the core stamp passed Package.swift twice and the API refused the commit.
+        bash = shutil.which("bash")
+        helper = SCRIPT.with_name("signed-commit.sh")
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            origin, work = root / "origin.git", root / "work"
+            git(root, "init", "-q", "--bare", "-b", "master", str(origin))
+            git(root, "clone", "-q", str(origin), str(work))
+            (work / "Package.swift").write_text("old\n", encoding="utf-8")
+            git(work, "add", ".")
+            git(work, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "base")
+            git(work, "push", "-q", "origin", "HEAD:master")
+            (work / "Package.swift").write_text("stamped\n", encoding="utf-8")
+            request = root / "request.json"
+            fake = root / "bin"
+            fake.mkdir()
+            (fake / "gh").write_text(
+                "#!/usr/bin/env bash\n"
+                'if [ "$2" = graphql ]; then cat > "$REQUEST"; echo oid1; else echo head1; fi\n',
+                encoding="utf-8")
+            (fake / "gh").chmod(0o755)
+            env = {**os.environ, "PATH": str(fake) + os.pathsep + os.environ["PATH"], "REQUEST": str(request)}
+            run = subprocess.run([bash, str(helper), "o/r", "master", "m", "Package.swift", "Package.swift"],
+                                 cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            changes = json.loads(request.read_text(encoding="utf-8"))["variables"]["input"]["fileChanges"]
+            self.assertEqual([a["path"] for a in changes["additions"]], ["Package.swift"])
 
 
 if __name__ == "__main__":
