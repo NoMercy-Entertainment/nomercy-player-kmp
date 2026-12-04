@@ -25,7 +25,8 @@ public sealed interface CastSenderEvents {
 
     public data object Disconnected : CastSenderEvents
 
-    public data class Failed(val error: Throwable) : CastSenderEvents
+    /** [reason] is set when the receiver itself reported the failure (a load or play error on the TV). */
+    public data class Failed(val error: Throwable, val reason: String? = null) : CastSenderEvents
 
     public data class RemoteState(
         val time: Double,

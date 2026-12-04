@@ -35,4 +35,10 @@ public data class CastSenderOptions(
 
     /** Whether the media is live, which changes the receiver's stream type. */
     val live: Boolean = false,
+
+    /** Ask the receiver for its screen right after the session starts: true on, false dark. Null sends nothing. */
+    val screen: Boolean? = null,
+
+    /** Branding the library receiver shows small, and the accent when no theme color is set. Sent with every load. */
+    val brand: CastBrand? = null,
 )

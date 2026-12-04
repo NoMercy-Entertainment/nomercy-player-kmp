@@ -32,62 +32,6 @@ import kotlin.test.assertTrue
  */
 class CastSenderPluginTest {
 
-    private class FakeSession : CastSession {
-        var connected: Boolean = false
-        var loaded: CastMediaInfo? = null
-        var loadedAt: Double = 0.0
-        var loads: Int = 0
-        val commands: MutableList<String> = mutableListOf()
-        val nowPlayingUpdates: MutableList<Pair<String, CastMediaMetadata>> = mutableListOf()
-        var updateFailure: Throwable? = null
-        private var listener: ((CastSenderEvents) -> Unit)? = null
-
-        override fun isConnected(): Boolean = connected
-        override fun deviceName(): String? = "Living room"
-        override suspend fun connect() { connected = true }
-        override suspend fun disconnect() { connected = false }
-
-        override suspend fun load(media: CastMediaInfo, positionSeconds: Double) {
-            loaded = media
-            loadedAt = positionSeconds
-            loads += 1
-        }
-
-        override suspend fun updateNowPlaying(contentId: String, metadata: CastMediaMetadata) {
-            updateFailure?.let { throw it }
-            nowPlayingUpdates += contentId to metadata
-        }
-
-        override suspend fun play() { commands += "play" }
-        override suspend fun pause() { commands += "pause" }
-        override suspend fun stop() { commands += "stop" }
-        override suspend fun seekTo(positionSeconds: Double) { commands += "seek:$positionSeconds" }
-        override suspend fun setVolume(level: Double) { commands += "volume:$level" }
-        override suspend fun setMuted(muted: Boolean) { commands += "muted:$muted" }
-
-        override fun observe(listener: (CastSenderEvents) -> Unit): () -> Unit {
-            this.listener = listener
-            return { this.listener = null }
-        }
-
-        fun report(event: CastSenderEvents) { listener?.invoke(event) }
-    }
-
-    private class RecordingTransport : tv.nomercy.player.core.plugin.TransportCommands {
-        val calls: MutableList<String> = mutableListOf()
-        override fun play() { calls += "play" }
-        override fun pause() { calls += "pause" }
-        override fun stop() { calls += "stop" }
-        override fun seekTo(positionMs: Long) { calls += "seek:$positionMs" }
-    }
-
-    private class RecordingVolume : tv.nomercy.player.core.plugin.VolumeCommands {
-        val calls: MutableList<String> = mutableListOf()
-        override fun volume(level: Int) { calls += "volume:$level" }
-        override fun mute() { calls += "mute" }
-        override fun unmute() { calls += "unmute" }
-    }
-
     // Registered the way the player registers one: a plugin reaching for its
     // logger before initialize() throws, which is the whole point of that guard.
     private fun TestScope.plugin(

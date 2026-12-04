@@ -42,6 +42,12 @@ public interface CastSession : CastTransport {
     /** Updates the playing item's title, artist, album and cover in place, with no reload. Default: no-op. */
     public suspend fun updateNowPlaying(contentId: String, metadata: CastMediaMetadata) {}
 
+    /** Sends [json] to the receiver on a custom [namespace]. Default: no-op, for a platform without custom messages. */
+    public suspend fun sendMessage(namespace: String, json: String) {}
+
+    /** Calls [listener] with each raw message the receiver sends on [namespace]; the result stops it. Default: none. */
+    public fun observeMessages(namespace: String, listener: (String) -> Unit): () -> Unit = {}
+
     /**
      * Everything the receiver reports back, including its position.
      *

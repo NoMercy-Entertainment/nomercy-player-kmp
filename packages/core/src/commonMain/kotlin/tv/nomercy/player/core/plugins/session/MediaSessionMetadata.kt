@@ -39,6 +39,12 @@ public data class MediaSessionMetadata(
      * sending one forces the OS to rescale for two of them.
      */
     val artwork: List<MediaImage> = emptyList(),
+
+    /** Backdrop image URL; the cast receiver shows it. The OS media session ignores it. */
+    val backdrop: String? = null,
+
+    /** CSS color the cast receiver uses as its accent. The OS media session ignores it. */
+    val themeColor: String? = null,
 )
 
 /**

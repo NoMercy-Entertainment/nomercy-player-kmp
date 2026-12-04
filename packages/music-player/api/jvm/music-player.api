@@ -336,12 +336,14 @@ public final class tv/nomercy/player/music/item/MusicItem : tv/nomercy/player/mu
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAlbum ()Ljava/lang/String;
 	public fun getArtist ()Ljava/lang/String;
+	public fun getBackdrop ()Ljava/lang/String;
 	public fun getCover ()Ljava/lang/String;
 	public fun getFavorite ()Z
 	public fun getId ()Ljava/lang/String;
 	public fun getImage ()Ljava/lang/String;
 	public fun getLink ()Ljava/lang/String;
 	public fun getName ()Ljava/lang/String;
+	public fun getThemeColor ()Ljava/lang/String;
 	public fun getTitle ()Ljava/lang/String;
 	public fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -361,10 +363,12 @@ public abstract interface class tv/nomercy/player/music/item/MusicPlaylistItem :
 public final class tv/nomercy/player/music/item/MusicPlaylistItem$DefaultImpls {
 	public static fun getAlbum (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getArtist (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getBackdrop (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getCover (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getFavorite (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
 	public static fun getImage (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getLink (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getThemeColor (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/music/keepalive/KeepAliveGate {
@@ -603,8 +607,10 @@ public abstract interface class tv/nomercy/player/music/queue/TaggedMusicItem : 
 }
 
 public final class tv/nomercy/player/music/queue/TaggedMusicItem$DefaultImpls {
+	public static fun getBackdrop (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getDecade (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getGenres (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/util/List;
+	public static fun getThemeColor (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/music/scrobble/NoopScrobbler : tv/nomercy/player/music/scrobble/Scrobbler {

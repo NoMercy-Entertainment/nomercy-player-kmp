@@ -114,7 +114,39 @@ public open class CastSenderPlugin(
             contentId = current.url,
             contentType = "",
             metadata = current.title?.let { title -> CastMediaMetadata(title = title) },
+            extras = buildMap {
+                receiverCustomData(current.backdrop, current.themeColor, brand = null)?.let { put(CUSTOM_DATA, it) }
+            },
         )
+    }
+
+    /** Ask the receiver for its screen (true) or dark (false). Nothing is sent without a connected session. */
+    public fun screen(on: Boolean) {
+        sendToReceiver(screenMessage(on))
+    }
+
+    /** Gives the receiver timed entries; it follows its own media clock, so titles change while this device sleeps. */
+    public fun feed(entries: List<CastFeedEntry>) {
+        sendToReceiver(feedMessage(entries))
+    }
+
+    /** Shows one entry on the receiver now, for a live stream whose metadata rotates. Needs a session. */
+    public fun pushLive(entry: CastFeedEntry) {
+        sendToReceiver(liveMessage(entry))
+    }
+
+    private fun sendToReceiver(json: String) {
+        val target: CastSession = session ?: return
+        if (!connected) return
+        val namespace: String = opts.customReceiverNamespace ?: CAST_RECEIVER_NAMESPACE
+
+        this.launch { runCatching { target.sendMessage(namespace, json) }.onFailure(::report) }
+    }
+
+    // A receiver error message on the library namespace becomes cast:error with its reason.
+    private fun onReceiverMessage(raw: String) {
+        val reason: String = receiverErrorReason(raw) ?: return
+        emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(IllegalStateException(reason), reason))
     }
 
     private val receiver: CastRemoteSession = object : CastRemoteSession {
@@ -168,7 +200,13 @@ public open class CastSenderPlugin(
             return
         }
 
-        stopObserving = remote.observe(::onRemote)
+        val stopEvents: () -> Unit = remote.observe(::onRemote)
+        val stopMessages: () -> Unit =
+            remote.observeMessages(opts.customReceiverNamespace ?: CAST_RECEIVER_NAMESPACE, ::onReceiverMessage)
+        stopObserving = {
+            stopEvents()
+            stopMessages()
+        }
         connected = remote.isConnected()
         on(MediaSessionEventKeys.MetadataOnPlayer, ::followNowPlaying)
     }
@@ -189,8 +227,15 @@ public open class CastSenderPlugin(
         if (!connected || contentId != currentMediaInfo()?.contentId) return
 
         this.launch {
-            runCatching { target.updateNowPlaying(contentId, nowPlayingMetadata(meta)) }.onFailure(::report)
+            runCatching { target.updateNowPlaying(contentId, nowPlayingMetadata(meta).withCustomData(meta)) }
+                .onFailure(::report)
         }
+    }
+
+    // Applied here, not in nowPlayingMetadata(), so a library override cannot drop what the receiver reads.
+    private fun CastMediaMetadata.withCustomData(meta: MediaSessionMetadata): CastMediaMetadata {
+        val data = receiverCustomData(meta.backdrop, meta.themeColor, opts.brand) ?: return this
+        return copy(extras = extras + (CUSTOM_DATA to data))
     }
 
     override fun dispose() {
@@ -272,6 +317,7 @@ public open class CastSenderPlugin(
         remotePaused = null
         routed = routesPlayback()
         emit(CastSenderEventKeys.Connected, event)
+        opts.screen?.let(::screen)
 
         if (!routed) {
             commands.pause()
@@ -399,4 +445,13 @@ private const val MILLIS_PER_SECOND: Double = 1000.0
 private fun CastMediaInfo.withDefaultsFrom(opts: CastSenderOptions, fallbackType: String): CastMediaInfo = copy(
     contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
     streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
+    extras = withReceiverData(opts.brand),
 )
+
+// The brand rides every load, next to whatever customData the item already carries.
+private fun CastMediaInfo.withReceiverData(brand: CastBrand?): Map<String, Any?> {
+    val data = receiverCustomData(backdrop = null, themeColor = null, brand = brand, existing = extras[CUSTOM_DATA])
+    return if (data == null) extras else extras + (CUSTOM_DATA to data)
+}
+
+private const val CUSTOM_DATA: String = "customData"

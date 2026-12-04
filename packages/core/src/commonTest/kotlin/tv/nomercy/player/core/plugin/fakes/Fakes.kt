@@ -95,6 +95,10 @@ class FakePluginHost(
 
     override fun report(error: PlayerError) { reported.add(error) }
 
+    var currentItem: tv.nomercy.player.core.media.PlaylistItem? = null
+
+    override fun item(): tv.nomercy.player.core.media.PlaylistItem? = currentItem
+
     override fun resolveCueParser(url: String, contentType: String?): CueParser<*>? =
         cueParserResolver(url, contentType)
 }

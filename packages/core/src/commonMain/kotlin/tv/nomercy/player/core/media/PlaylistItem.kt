@@ -18,4 +18,10 @@ public interface PlaylistItem {
     public val id: String
     public val url: String
     public val title: String?
+
+    /** Backdrop image URL. The cast sender passes it to the receiver. */
+    public val backdrop: String? get() = null
+
+    /** CSS color for the cast receiver's accent. */
+    public val themeColor: String? get() = null
 }
