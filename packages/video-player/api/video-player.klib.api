@@ -2421,6 +2421,7 @@ final object tv.nomercy.player.video.subtitles/AssFontNames { // tv.nomercy.play
 }
 
 final object tv.nomercy.player.video.subtitles/FontManifest { // tv.nomercy.player.video.subtitles/FontManifest|null[0]
+    final fun families(kotlin/String): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // tv.nomercy.player.video.subtitles/FontManifest.families|families(kotlin.String){}[0]
     final fun parse(kotlin/String, kotlin/String): kotlin.collections/Map<kotlin/String, kotlin/String> // tv.nomercy.player.video.subtitles/FontManifest.parse|parse(kotlin.String;kotlin.String){}[0]
 }
 

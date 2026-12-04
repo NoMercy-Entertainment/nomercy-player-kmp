@@ -47,6 +47,28 @@ public object FontManifest {
             .associate { path -> fileNameOf(path).lowercase() to resolve(path, base) }
     }
 
+    // Font file name, lowercased, to the family names its entry declares. Empty
+    // unless every font entry names its families: a partial list cannot tell
+    // which fonts a track needs, so the caller fetches them all.
+    public fun families(manifestJson: String): Map<String, List<String>> {
+        val entries: JsonArray = runCatching { lenient.parseToJsonElement(manifestJson) }.getOrNull() as? JsonArray
+            ?: return emptyMap()
+
+        val families: MutableMap<String, List<String>> = mutableMapOf()
+        for (entry in entries) {
+            val obj: JsonObject = entry as? JsonObject ?: return emptyMap()
+            val path: String = pathsInObject(obj).firstOrNull() ?: return emptyMap()
+            if (!looksLikeAFont(path)) continue
+
+            val names: List<String> = (obj["family"] as? JsonArray)
+                ?.mapNotNull { name -> (name as? JsonPrimitive)?.takeIf { it.isString }?.content }
+                .orEmpty()
+            if (names.isEmpty()) return emptyMap()
+            families[fileNameOf(path).lowercase()] = names
+        }
+        return families
+    }
+
     // Everything the manifest could reasonably be, flattened to paths.
     private fun pathsIn(element: JsonElement): List<String> = when (element) {
         is JsonPrimitive -> if (element.isString) listOf(element.content) else emptyList()

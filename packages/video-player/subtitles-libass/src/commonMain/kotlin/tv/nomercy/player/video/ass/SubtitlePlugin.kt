@@ -387,7 +387,7 @@ public class SubtitlePlugin(
         // that arrives after the renderer has drawn once is a font libass has
         // already decided not to use.
         val fonts: List<ResolvedFont> =
-            if (fontManifestUrl == null || !fetched.namesFonts) emptyList() else fetchFonts(fontManifestUrl)
+            if (fontManifestUrl == null || !fetched.namesFonts) emptyList() else fetchFonts(fontManifestUrl, fetched.fontNames)
 
         // One critical section for the whole sequence. Attaching and loading
         // are one operation from libass's point of view, and a late font
@@ -502,15 +502,16 @@ public class SubtitlePlugin(
     // network is slow and libass is exclusive, and holding the lock across a
     // download would make one slow font into a stalled episode.
     //
-    // Every font in the manifest rather than the ones whose names look like the
-    // families the cue asked for. A manifest is produced for one subtitle, so
-    // its contents are what that subtitle needs; attaching one it turns out not
-    // to use costs a download already paid for, and attaching none because a
-    // name did not match costs the wrong typeface for the whole film.
-    private suspend fun fetchFonts(manifestUrl: String): List<ResolvedFont> {
-        val manifest: Map<String, String> = get(manifestUrl)?.body
-            ?.let { FontManifest.parse(it, manifestUrl) }
-            .orEmpty()
+    // Only the fonts the track names when the manifest declares every font's
+    // families; otherwise every font, since a file-name guess could miss the face.
+    private suspend fun fetchFonts(manifestUrl: String, trackFonts: List<String>): List<ResolvedFont> {
+        val body: String? = get(manifestUrl)?.body
+        val all: Map<String, String> = body?.let { FontManifest.parse(it, manifestUrl) }.orEmpty()
+        val families: Map<String, List<String>> = body?.let(FontManifest::families).orEmpty()
+        val wanted: Set<String> = trackFonts.mapTo(mutableSetOf()) { it.lowercase() }
+        val manifest: Map<String, String> = if (families.isEmpty()) all else all.filterKeys { fileName ->
+            families[fileName].orEmpty().any { family -> family.lowercase() in wanted }
+        }
         if (manifest.isEmpty()) {
             reportFontsUnavailable(manifestUrl)
             return emptyList()
@@ -613,8 +614,8 @@ public class SubtitlePlugin(
     // track downloads as is gone before the fonts are fetched.
     private suspend fun fetchTrack(url: String, scanFonts: Boolean): FetchedTrack? {
         val text: String = get(url)?.body ?: return null
-        val namesFonts: Boolean = scanFonts && AssFontNames.parse(text).isNotEmpty()
-        return FetchedTrack(text.encodeToByteArray(), namesFonts)
+        val fontNames: List<String> = if (scanFonts) AssFontNames.parse(text) else emptyList()
+        return FetchedTrack(text.encodeToByteArray(), fontNames)
     }
 
     private fun handToRenderer(bytes: ByteArray) {
@@ -663,7 +664,9 @@ private class ResolvedFont(
     var bytes: ByteArray?,
 )
 
-private class FetchedTrack(val bytes: ByteArray, val namesFonts: Boolean)
+private class FetchedTrack(val bytes: ByteArray, val fontNames: List<String>) {
+    val namesFonts: Boolean get() = fontNames.isNotEmpty()
+}
 
 // A renderer that keeps the track as bytes takes them directly, instead of a
 // String the size of the whole script.
