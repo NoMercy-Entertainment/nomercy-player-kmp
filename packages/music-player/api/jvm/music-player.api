@@ -121,6 +121,7 @@ public class tv/nomercy/player/music/cast/CastSenderPlugin : tv/nomercy/player/c
 	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	protected fun defaultContentType ()Ljava/lang/String;
 	protected fun detachRemote (Z)V
+	protected fun nowPlayingMetadata (Ltv/nomercy/player/core/plugins/session/MediaSessionMetadata;)Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;
 	protected fun routesPlayback ()Z
 }
 

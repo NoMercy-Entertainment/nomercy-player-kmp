@@ -12,6 +12,8 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.TransportCommands
 import tv.nomercy.player.core.plugin.VolumeCommands
+import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
+import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 
 /**
  * Playing on something else in the room.
@@ -168,6 +170,27 @@ public open class CastSenderPlugin(
 
         stopObserving = remote.observe(::onRemote)
         connected = remote.isConnected()
+        on(MediaSessionEventKeys.MetadataOnPlayer, ::followNowPlaying)
+    }
+
+    /** Maps now-playing metadata to what the receiver shows; override per library. */
+    protected open fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = CastMediaMetadata(
+        title = meta.title.orEmpty(),
+        extras = buildMap {
+            meta.artist?.takeIf { it.isNotEmpty() }?.let { put("subtitle", it) }
+            if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
+        },
+    )
+
+    // Only while the receiver plays this player's own media; anything else is left alone.
+    private fun followNowPlaying(meta: MediaSessionMetadata) {
+        val target: CastSession = session ?: return
+        val contentId: String = lastSentContentId ?: return
+        if (!connected || contentId != currentMediaInfo()?.contentId) return
+
+        this.launch {
+            runCatching { target.updateNowPlaying(contentId, nowPlayingMetadata(meta)) }.onFailure(::report)
+        }
     }
 
     override fun dispose() {

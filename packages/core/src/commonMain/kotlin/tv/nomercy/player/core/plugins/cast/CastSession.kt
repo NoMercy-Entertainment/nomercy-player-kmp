@@ -39,6 +39,9 @@ public interface CastSession : CastTransport {
     /** Sends media to the receiver and starts it at [positionSeconds]. */
     public suspend fun load(media: CastMediaInfo, positionSeconds: Double)
 
+    /** Updates the playing item's title, artist, album and cover in place, with no reload. Default: no-op. */
+    public suspend fun updateNowPlaying(contentId: String, metadata: CastMediaMetadata) {}
+
     /**
      * Everything the receiver reports back, including its position.
      *

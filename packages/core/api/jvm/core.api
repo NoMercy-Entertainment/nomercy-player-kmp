@@ -5866,6 +5866,7 @@ public class tv/nomercy/player/core/plugins/cast/CastSenderPlugin : tv/nomercy/p
 	public fun getOptions ()Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;
 	public final fun isAvailable ()Z
 	public final fun isConnected ()Z
+	protected fun nowPlayingMetadata (Ltv/nomercy/player/core/plugins/session/MediaSessionMetadata;)Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;
 	public final fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun remotePosition ()D
@@ -5908,6 +5909,11 @@ public abstract interface class tv/nomercy/player/core/plugins/cast/CastSession 
 	public abstract fun isConnected ()Z
 	public abstract fun load (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun observe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun updateNowPlaying (Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastSession$DefaultImpls {
+	public static fun updateNowPlaying (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastStreamType : java/lang/Enum {
@@ -6408,6 +6414,12 @@ public final class tv/nomercy/player/core/plugins/session/MediaImage {
 	public final fun getType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/session/MediaSessionEventKeys {
+	public static final field INSTANCE Ltv/nomercy/player/core/plugins/session/MediaSessionEventKeys;
+	public final fun getMetadata ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getMetadataOnPlayer ()Ltv/nomercy/player/core/events/EventKey;
 }
 
 public final class tv/nomercy/player/core/plugins/session/MediaSessionMetadata {

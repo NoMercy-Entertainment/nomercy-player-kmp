@@ -14,6 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
 import tv.nomercy.player.core.plugin.LifecycleRegistry
+import tv.nomercy.player.core.plugins.session.MediaImage
+import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
+import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,6 +38,8 @@ class CastSenderPluginTest {
         var loadedAt: Double = 0.0
         var loads: Int = 0
         val commands: MutableList<String> = mutableListOf()
+        val nowPlayingUpdates: MutableList<Pair<String, CastMediaMetadata>> = mutableListOf()
+        var updateFailure: Throwable? = null
         private var listener: ((CastSenderEvents) -> Unit)? = null
 
         override fun isConnected(): Boolean = connected
@@ -46,6 +51,11 @@ class CastSenderPluginTest {
             loaded = media
             loadedAt = positionSeconds
             loads += 1
+        }
+
+        override suspend fun updateNowPlaying(contentId: String, metadata: CastMediaMetadata) {
+            updateFailure?.let { throw it }
+            nowPlayingUpdates += contentId to metadata
         }
 
         override suspend fun play() { commands += "play" }
@@ -408,5 +418,97 @@ class CastSenderPluginTest {
 
         assertFalse(sender.isConnected())
         assertEquals(listOf("play", "pause"), transport.calls)
+    }
+
+    private class OwnMediaSender(
+        session: CastSession,
+        opts: CastSenderOptions,
+    ) : CastSenderPlugin(RecordingTransport(), RecordingVolume(), session, opts) {
+        override fun currentMediaInfo(): CastMediaInfo = CastMediaInfo(contentId = "mix.mp3", contentType = "")
+
+        fun map(meta: MediaSessionMetadata): CastMediaMetadata = nowPlayingMetadata(meta)
+    }
+
+    private val nextTrack = MediaSessionMetadata(
+        title = "Next Title",
+        artist = "Next Artist",
+        album = "Mix",
+        artwork = listOf(MediaImage(src = "https://example.test/next.jpg")),
+    )
+
+    private suspend fun TestScope.castingOwnMedia(session: FakeSession, host: FakePluginHost): OwnMediaSender {
+        val opts = CastSenderOptions()
+        val sender = OwnMediaSender(session, opts)
+        sender.initialize(host, opts, LifecycleRegistry(eager()))
+        sender.use()
+        session.report(CastSenderEvents.Connected("Living room"))
+        sender.cast(CastMediaInfo(contentId = "mix.mp3", contentType = ""), positionSeconds = 0.0)
+        session.loads = 0
+        return sender
+    }
+
+    @Test
+    fun theCastItemFollowsTheNowPlayingMetadataWithoutAReload() = runTest {
+        val session = FakeSession()
+        val host = FakePluginHost()
+        castingOwnMedia(session, host)
+
+        host.bus.emit(MediaSessionEventKeys.MetadataOnPlayer, nextTrack)
+
+        assertEquals(0, session.loads, "a reload leaves a gap on the receiver")
+        assertEquals(1, session.nowPlayingUpdates.size)
+        val (contentId, metadata) = session.nowPlayingUpdates.single()
+        assertEquals("mix.mp3", contentId)
+        assertEquals("Next Title", metadata.title)
+        assertEquals("Next Artist", metadata.extras["subtitle"])
+        assertEquals(listOf(mapOf("url" to "https://example.test/next.jpg")), metadata.extras["images"])
+    }
+
+    @Test
+    fun nothingIsSentWhileNothingIsCast() = runTest {
+        val session = FakeSession()
+        val host = FakePluginHost()
+        val opts = CastSenderOptions()
+        OwnMediaSender(session, opts).also {
+            it.initialize(host, opts, LifecycleRegistry(eager()))
+            it.use()
+        }
+
+        host.bus.emit(MediaSessionEventKeys.MetadataOnPlayer, nextTrack)
+
+        assertTrue(session.nowPlayingUpdates.isEmpty())
+    }
+
+    @Test
+    fun nothingIsSentWhileTheSessionPlaysOtherMedia() = runTest {
+        val session = FakeSession()
+        val host = FakePluginHost()
+        castingOwnMedia(session, host)
+        session.report(CastSenderEvents.MediaChanged("someone-elses.mp3"))
+
+        host.bus.emit(MediaSessionEventKeys.MetadataOnPlayer, nextTrack)
+
+        assertTrue(session.nowPlayingUpdates.isEmpty())
+    }
+
+    @Test
+    fun aFailedUpdateGoesToTheCastErrorEvent() = runTest {
+        val session = FakeSession().apply { updateFailure = IllegalStateException("receiver refused") }
+        val host = FakePluginHost()
+        castingOwnMedia(session, host)
+
+        host.bus.emit(MediaSessionEventKeys.MetadataOnPlayer, nextTrack)
+
+        val failed = host.emitted.filter { it.first == "plugin:cast-sender:cast:error" }.map { it.second }
+        assertEquals(1, failed.size)
+        assertEquals("receiver refused", (failed.single() as CastSenderEvents.Failed).error.message)
+    }
+
+    @Test
+    fun theDefaultMappingIsGenericTitleSubtitleAndImages() = runTest {
+        val mapped = OwnMediaSender(FakeSession(), CastSenderOptions()).map(nextTrack)
+
+        assertEquals("Next Title", mapped.title)
+        assertEquals("Next Artist", mapped.extras["subtitle"])
     }
 }

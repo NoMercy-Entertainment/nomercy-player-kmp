@@ -1394,6 +1394,7 @@ abstract interface tv.nomercy.player.core.plugins.cast/CastSession : tv.nomercy.
     abstract suspend fun connect() // tv.nomercy.player.core.plugins.cast/CastSession.connect|connect(){}[0]
     abstract suspend fun disconnect() // tv.nomercy.player.core.plugins.cast/CastSession.disconnect|disconnect(){}[0]
     abstract suspend fun load(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSession.load|load(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
+    open suspend fun updateNowPlaying(kotlin/String, tv.nomercy.player.core.plugins.cast/CastMediaMetadata) // tv.nomercy.player.core.plugins.cast/CastSession.updateNowPlaying|updateNowPlaying(kotlin.String;tv.nomercy.player.core.plugins.cast.CastMediaMetadata){}[0]
 }
 
 abstract interface tv.nomercy.player.core.plugins.cast/CastTransport { // tv.nomercy.player.core.plugins.cast/CastTransport|null[0]
@@ -8308,6 +8309,7 @@ open class tv.nomercy.player.core.plugins.cast/CastSenderPlugin : tv.nomercy.pla
     open fun defaultContentType(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
     open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
     open fun dispose() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.dispose|dispose(){}[0]
+    open fun nowPlayingMetadata(tv.nomercy.player.core.plugins.session/MediaSessionMetadata): tv.nomercy.player.core.plugins.cast/CastMediaMetadata // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.nowPlayingMetadata|nowPlayingMetadata(tv.nomercy.player.core.plugins.session.MediaSessionMetadata){}[0]
     open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
     open fun use() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.use|use(){}[0]
     open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
@@ -9270,6 +9272,13 @@ final object tv.nomercy.player.core.plugins.leader/TabLeaderEvents { // tv.nomer
         final fun <get-Unsupported>(): tv.nomercy.player.core.events/EventKey<kotlin/Unit> // tv.nomercy.player.core.plugins.leader/TabLeaderEvents.Unsupported.<get-Unsupported>|<get-Unsupported>(){}[0]
     final val UnsupportedOnPlayer // tv.nomercy.player.core.plugins.leader/TabLeaderEvents.UnsupportedOnPlayer|{}UnsupportedOnPlayer[0]
         final fun <get-UnsupportedOnPlayer>(): tv.nomercy.player.core.events/EventKey<kotlin/Unit> // tv.nomercy.player.core.plugins.leader/TabLeaderEvents.UnsupportedOnPlayer.<get-UnsupportedOnPlayer>|<get-UnsupportedOnPlayer>(){}[0]
+}
+
+final object tv.nomercy.player.core.plugins.session/MediaSessionEventKeys { // tv.nomercy.player.core.plugins.session/MediaSessionEventKeys|null[0]
+    final val Metadata // tv.nomercy.player.core.plugins.session/MediaSessionEventKeys.Metadata|{}Metadata[0]
+        final fun <get-Metadata>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.session/MediaSessionMetadata> // tv.nomercy.player.core.plugins.session/MediaSessionEventKeys.Metadata.<get-Metadata>|<get-Metadata>(){}[0]
+    final val MetadataOnPlayer // tv.nomercy.player.core.plugins.session/MediaSessionEventKeys.MetadataOnPlayer|{}MetadataOnPlayer[0]
+        final fun <get-MetadataOnPlayer>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.session/MediaSessionMetadata> // tv.nomercy.player.core.plugins.session/MediaSessionEventKeys.MetadataOnPlayer.<get-MetadataOnPlayer>|<get-MetadataOnPlayer>(){}[0]
 }
 
 final object tv.nomercy.player.core.ports/AdaptiveLadder { // tv.nomercy.player.core.ports/AdaptiveLadder|null[0]

@@ -15,6 +15,18 @@ Scaffold. The build, the publishing pipeline, and the gates are in place and
 proven; the engine itself is being written on top of them. Nothing is published
 to Maven Central yet.
 
+## Cast: the item follows now-playing
+
+While a cast session plays this player's own media, the `cast-sender` plugin
+updates the cast item in place when `media-session` emits
+`plugin:media-session:metadata` (title, artist, album, cover). No reload, so no
+gap; same behaviour as web's `queueUpdateItems`. Override `nowPlayingMetadata()`
+to change the mapping. Errors go to `cast:error`.
+
+Platform caveat: the update runs through `CastSession.updateNowPlaying`. Only a
+session backed by the Android Cast framework implements it; every other
+platform keeps the default no-op.
+
 ## Targets
 
 | Target | Consumed by |

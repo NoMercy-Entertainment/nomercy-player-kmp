@@ -10,6 +10,9 @@ package tv.nomercy.player.core.plugin
 
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.plugins.session.MediaImage
+import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
+import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.core.ports.CustomTransportButton
 import tv.nomercy.player.core.ports.NowPlaying
 import tv.nomercy.player.core.ports.SystemTransport
@@ -295,6 +298,7 @@ public open class MediaSessionPlugin(
         val playing: NowPlaying = nowPlayingFor(item)
         announced = playing
         opened.setNowPlaying(playing)
+        emit(MediaSessionEventKeys.Metadata, playing.toSessionMetadata())
     }
 
     private fun push(state: TransportPlaybackState) {
@@ -426,6 +430,13 @@ public open class MediaSessionPlugin(
 // The core reports seconds and every one of these systems wants something else.
 // Converting once here means each actual converts from a known unit rather than
 // from whatever the last caller happened to have.
+private fun NowPlaying.toSessionMetadata(): MediaSessionMetadata = MediaSessionMetadata(
+    title = title,
+    artist = artist,
+    album = album,
+    artwork = listOfNotNull(artworkUrl?.let { MediaImage(src = it) }),
+)
+
 private fun toMillis(seconds: Double): Long =
     if (seconds.isFinite() && seconds > 0) (seconds * MILLIS_PER_SECOND).toLong() else 0
 

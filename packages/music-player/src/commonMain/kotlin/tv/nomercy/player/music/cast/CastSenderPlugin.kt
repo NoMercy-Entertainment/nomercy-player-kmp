@@ -12,8 +12,10 @@ import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.plugin.PlayerVolumeCommands
 import tv.nomercy.player.core.plugins.cast.CastRemoteSession
+import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
 import tv.nomercy.player.core.plugins.cast.CastSenderOptions
 import tv.nomercy.player.core.plugins.cast.CastSession
+import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.core.plugins.cast.CastSenderPlugin as BaseCastSenderPlugin
 
@@ -52,7 +54,19 @@ public open class CastSenderPlugin(
     }
 
     override fun defaultContentType(): String = MUSIC_CONTENT_TYPE
+
+    override fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = musicNowPlayingMetadata(meta)
 }
+
+/** The web's `MusicTrackMediaMetadata` fields: title, artist, albumName, images. */
+internal fun musicNowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = CastMediaMetadata(
+    title = meta.title.orEmpty(),
+    extras = buildMap {
+        meta.artist?.takeIf { it.isNotEmpty() }?.let { put("artist", it) }
+        meta.album?.takeIf { it.isNotEmpty() }?.let { put("albumName", it) }
+        if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
+    },
+)
 
 // Top level and private, so it stays out of the public JVM surface (a companion const becomes a static field).
 private const val MUSIC_CONTENT_TYPE: String = "audio/mpeg"

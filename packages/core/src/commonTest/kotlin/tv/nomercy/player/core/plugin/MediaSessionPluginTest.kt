@@ -18,6 +18,8 @@ import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.plugin.fakes.RecordingTransportCommands
+import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
+import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
 import kotlin.test.Test
@@ -474,6 +476,18 @@ class MediaSessionPluginTest {
             "the far side's real duration never reached the transport",
         )
         assertFalse(transport.lastNowPlaying?.isLive ?: true, "a known duration was drawn as a live/unknown one")
+    }
+
+    @Test
+    fun everyAnnouncedMetadataIsEmittedOnThePlayerBus() = runTest {
+        val wiring: Wiring = wire()
+        val seen: MutableList<MediaSessionMetadata> = mutableListOf()
+        wiring.player.on(MediaSessionEventKeys.MetadataOnPlayer) { seen += it }
+
+        wiring.player.emit(CoreEvents.Item, ItemChange(item = DemoItem(), index = 0))
+        wiring.player.emit(CoreEvents.Item, ItemChange(item = DemoItem(id = "2", title = "Other"), index = 1))
+
+        assertEquals(listOf("Blade Runner 2049", "Other"), seen.map { it.title })
     }
 
     @Test

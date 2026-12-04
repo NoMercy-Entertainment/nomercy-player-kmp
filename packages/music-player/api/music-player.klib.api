@@ -649,6 +649,7 @@ open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.cor
 
     open fun defaultContentType(): kotlin/String // tv.nomercy.player.music.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
     open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.music.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
+    open fun nowPlayingMetadata(tv.nomercy.player.core.plugins.session/MediaSessionMetadata): tv.nomercy.player.core.plugins.cast/CastMediaMetadata // tv.nomercy.player.music.cast/CastSenderPlugin.nowPlayingMetadata|nowPlayingMetadata(tv.nomercy.player.core.plugins.session.MediaSessionMetadata){}[0]
     open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.music.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
     open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.music.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
 }
