@@ -1,0 +1,237 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.controllers
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+// itemFailed fires once for every item that fails to start, as on the web trio:
+// a backend rejection, a missing url, a throw while resolving the url, and the
+// failures next() answers. A refreshed 401 and a replaced load stay silent.
+@OptIn(ExperimentalCoroutinesApi::class)
+class ItemFailedTest {
+
+    private companion object {
+        const val PUMPS: Int = 20
+    }
+
+    private class ScriptedBackend : FakeMediaBackend() {
+        val script: MutableMap<String, ArrayDeque<EngineFailure?>> = mutableMapOf()
+        var rejection: Throwable? = null
+
+        // Holds the load of item "a" until released, then rejects it.
+        var holdA: CompletableDeferred<Unit>? = null
+
+        override suspend fun load(url: String, opts: LoadOptions) {
+            if (url.endsWith("/a") && holdA != null) {
+                holdA?.await()
+                error("late failure")
+            }
+            rejection?.let { throw it }
+            val failure: EngineFailure? = script[url]?.removeFirstOrNull()
+            if (failure == null) {
+                super.load(url, opts)
+                return
+            }
+            loadedUrls += url
+            fire(CanonicalBackendEvent.ERROR, failure)
+        }
+    }
+
+    private class Rig(scope: TestScope, val backend: ScriptedBackend) {
+        val player: ComposedPlayer = ComposedPlayer(backend, scope = scope.backgroundScope)
+        val failed: MutableList<ItemFailed> = mutableListOf()
+        val skipped: MutableList<String> = mutableListOf()
+        val fatals: MutableList<String> = mutableListOf()
+
+        init {
+            player.on(CoreEvents.ItemFailed) { failed += it }
+            player.on(CoreEvents.ItemSkipped) { skipped += it.item.id }
+            player.on(CoreEvents.Fatal) { fatals += it.code }
+        }
+    }
+
+    private suspend fun TestScope.rig(vararg ids: String, auth: AuthController? = null): Rig {
+        val rig = Rig(this, ScriptedBackend())
+        auth?.let { rig.player.auth(it) }
+        rig.player.queue(ids.map { TestItem(it) })
+        rig.player.setup()
+        return rig
+    }
+
+    private fun TestScope.pump() {
+        repeat(PUMPS) {
+            runCurrent()
+            advanceTimeBy(1)
+        }
+    }
+
+    private fun url(id: String): String = "https://example.test/$id"
+
+    private fun ScriptedBackend.fail(id: String, vararg failures: EngineFailure) {
+        script[url(id)] = ArrayDeque(failures.toList())
+    }
+
+    private class RefreshingAuth : AuthController() {
+        override suspend fun refresh(): Boolean = true
+    }
+
+    @Test
+    fun aBackendRejectionCarriesItsPlayerError() = runTest {
+        val rig: Rig = rig("a")
+        val error = PlayerError(code = "stream:hls/fatal", scope = ErrorScope.core())
+        rig.backend.rejection = error
+
+        assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+
+        assertEquals(listOf("a"), rig.failed.map { it.item.id })
+        assertSame(error, rig.failed.single().error)
+    }
+
+    @Test
+    fun aCauseThatIsNoPlayerErrorIsWrappedAsLoadFailed() = runTest {
+        val rig: Rig = rig("a")
+        val cause = IllegalStateException("Format error")
+        rig.backend.rejection = cause
+
+        assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+
+        val error: PlayerError = rig.failed.single().error
+        assertEquals(CoreErrorCodes.LOAD_FAILED, error.code)
+        assertSame(cause, error.cause)
+        assertTrue(error.message?.contains("Format error") == true, "the cause's words reach the message")
+        assertEquals("a", error.context["id"])
+    }
+
+    @Test
+    fun anItemWithoutAUrlFails() = runTest {
+        val rig: Rig = rig("a")
+
+        assertFailsWith<PlayerError> { rig.player.load(TestItem("no-url", url = "")) }
+
+        assertEquals(listOf("no-url"), rig.failed.map { it.item.id })
+        assertEquals(CoreErrorCodes.MISSING_URL, rig.failed.single().error.code)
+    }
+
+    @Test
+    fun aThrowWhileResolvingTheUrlFails() = runTest {
+        val auth = object : AuthController() {
+            override fun transformUrl(url: String): String = error("signing key gone")
+        }
+        val rig: Rig = rig("a", auth = auth)
+
+        assertFailsWith<IllegalStateException> { rig.player.load(TestItem("a")) }
+
+        assertEquals(listOf("a"), rig.failed.map { it.item.id })
+        assertEquals(CoreErrorCodes.LOAD_FAILED, rig.failed.single().error.code)
+        assertTrue(rig.failed.single().error.message?.contains("signing key gone") == true)
+    }
+
+    @Test
+    fun aLoadThatSucceedsIsSilent() = runTest {
+        val rig: Rig = rig("a")
+
+        rig.player.load(TestItem("a"))
+
+        assertEquals(emptyList(), rig.failed)
+    }
+
+    @Test
+    fun aFailedLoadThatANewerLoadReplacedIsSilent() = runTest {
+        val rig: Rig = rig("a", "b")
+        val hold = CompletableDeferred<Unit>()
+        rig.backend.holdA = hold
+
+        val first = launch { runCatching { rig.player.load(TestItem("a")) } }
+        runCurrent()
+        val second = launch { rig.player.load(TestItem("b")) }
+        runCurrent()
+        hold.complete(Unit)
+        pump()
+        first.join()
+        second.join()
+
+        assertEquals(emptyList(), rig.failed)
+    }
+
+    @Test
+    fun aMissingItemFiresOnceBesideItemSkipped() = runTest {
+        val rig: Rig = rig("a", "b", "c")
+        rig.player.load(TestItem("a"))
+        rig.backend.fail("b", EngineFailure(CoreErrorCodes.MEDIA_ABSENT, 404))
+
+        rig.player.next()
+        pump()
+
+        assertEquals(listOf("b"), rig.skipped)
+        assertEquals(listOf("b"), rig.failed.map { it.item.id })
+        assertEquals(404, rig.failed.single().error.context["httpStatus"])
+    }
+
+    @Test
+    fun aServerErrorFiresOnceBesideFatal() = runTest {
+        val rig: Rig = rig("a", "b", "c")
+        rig.player.load(TestItem("a"))
+        rig.backend.fail("b", EngineFailure(CoreErrorCodes.SERVER_ERROR, 500))
+
+        rig.player.next()
+        pump()
+
+        assertEquals(listOf(CoreErrorCodes.SERVER_ERROR), rig.fatals)
+        assertEquals(listOf("b"), rig.failed.map { it.item.id })
+        assertEquals(500, rig.failed.single().error.context["httpStatus"])
+    }
+
+    @Test
+    fun aRefreshThatRepairsA401IsSilent() = runTest {
+        val rig: Rig = rig("a", "b", "c", auth = RefreshingAuth())
+        rig.player.load(TestItem("a"))
+        rig.backend.fail("b", EngineFailure(CoreErrorCodes.UNAUTHENTICATED, 401))
+
+        rig.player.next()
+        pump()
+
+        assertEquals(2, rig.backend.loadedUrls.count { it == url("b") })
+        assertEquals(emptyList(), rig.failed)
+    }
+
+    @Test
+    fun aStill401AfterTheRefreshFiresOnce() = runTest {
+        val rig: Rig = rig("a", "b", "c", auth = RefreshingAuth())
+        rig.player.load(TestItem("a"))
+        val unauthorized = EngineFailure(CoreErrorCodes.UNAUTHENTICATED, 401)
+        rig.backend.fail("b", unauthorized, unauthorized)
+
+        rig.player.next()
+        pump()
+
+        assertEquals(listOf("b"), rig.failed.map { it.item.id })
+        assertEquals(401, rig.failed.single().error.context["httpStatus"])
+    }
+}

@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.MediaFormatError
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.BeforeDispatchResult
@@ -23,6 +25,7 @@ import tv.nomercy.player.core.events.BeforeMutationPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventEmitter
 import tv.nomercy.player.core.events.EventKey
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.LoadPreventedPayload
 import tv.nomercy.player.core.events.MutationPreventedPayload
 import tv.nomercy.player.core.events.PhaseChange
@@ -334,6 +337,23 @@ public class PlayerContext(
         )
     }
 
+    // A load a newer one replaced is no failed start of its item.
+    private fun reportItemFailed(item: PlaylistItem, cause: Throwable, epoch: Int) {
+        if (epoch != loadEpoch) return
+        emitItemFailed(item, cause)
+    }
+
+    /** Emits itemFailed; a cause that is no PlayerError is wrapped as core:media/load-failed. */
+    internal fun emitItemFailed(item: PlaylistItem, cause: Throwable) {
+        val error: PlayerError = cause as? PlayerError ?: MediaFormatError(
+            code = CoreErrorCodes.LOAD_FAILED,
+            message = "${CoreErrorCodes.LOAD_FAILED}: ${cause.message ?: "The media failed to load."}",
+            cause = cause,
+            context = mapOf("id" to item.id),
+        )
+        emit(CoreEvents.ItemFailed, ItemFailed(item, error))
+    }
+
     private fun sourceFor(item: PlaylistItem, opts: LoadOptions): Pair<String, LoadOptions> {
         val effective: LoadOptions = effectiveLoadOptions(item, opts)
         val url: String = auth?.transformUrl(item.url) ?: item.url
@@ -370,7 +390,7 @@ public class PlayerContext(
     internal suspend fun loadQuietly(item: PlaylistItem, opts: LoadOptions = LoadOptions()): Boolean {
         val epoch: Int = ++loadEpoch
         return loadTurn.withLock {
-            if (epoch != loadEpoch) false else loadNow(item, opts)
+            if (epoch != loadEpoch) false else loadNow(item, opts, epoch)
         }
     }
 
@@ -383,7 +403,7 @@ public class PlayerContext(
     }
 
     @Suppress("ReturnCount")
-    private suspend fun loadNow(item: PlaylistItem, opts: LoadOptions): Boolean {
+    private suspend fun loadNow(item: PlaylistItem, opts: LoadOptions, epoch: Int): Boolean {
         // Announced before the engine sees anything, and refusable.
         //
         // CoreEvents.BeforeLoad was declared, catalogued and given a payload,
@@ -417,12 +437,41 @@ public class PlayerContext(
         @Suppress("NAME_SHADOWING")
         val item: PlaylistItem = decision.data.item
 
-        val engine: MediaBackend = engineFor(item)
+        startEngine(item, startingAt(opts, decision.data.startAt), epoch)
 
-        val (url: String, authorized: LoadOptions) = sourceFor(item, startingAt(opts, decision.data.startAt))
+        loadedItemId = item.id
+        loadedItem = item
+        itemEndingSoonEmitted = false
+        return true
+    }
 
+    // Every way an item can fail to start is announced here, once.
+    private suspend fun startEngine(item: PlaylistItem, opts: LoadOptions, epoch: Int) {
+        val engine: MediaBackend
+        val source: Pair<String, LoadOptions>
         try {
-            engine.load(url, authorized)
+            engine = engineFor(item)
+            source = sourceFor(item, opts)
+        }
+        catch (cause: CancellationException) {
+            throw cause
+        }
+        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+            reportItemFailed(item, cause, epoch)
+            throw cause
+        }
+        loadOnEngine(engine, source, item, epoch)
+    }
+
+    private suspend fun loadOnEngine(
+        engine: MediaBackend,
+        source: Pair<String, LoadOptions>,
+        item: PlaylistItem,
+        epoch: Int,
+    ) {
+        val url: String = source.first
+        try {
+            engine.load(url, source.second)
         }
         catch (cause: CancellationException) {
             throw cause
@@ -430,6 +479,7 @@ public class PlayerContext(
         // Any failure loading is the load failing; the shape of it is the
         // engine's business, not this bridge's.
         catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+            reportItemFailed(item, cause, epoch)
             // What the engine refused, said in the ecosystem's words. A raw
             // engine exception names a decoder nobody outside this platform has
             // heard of.
@@ -439,10 +489,5 @@ public class PlayerContext(
                 mapOf("id" to item.id),
             ).also { it.addSuppressed(cause) }
         }
-
-        loadedItemId = item.id
-        loadedItem = item
-        itemEndingSoonEmitted = false
-        return true
     }
 }

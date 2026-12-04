@@ -2030,6 +2030,7 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getInfo ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getItem ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getItemEndingSoon ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getItemFailed ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getItemSkipped ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getLanguage ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getLanguagePrevented ()Ltv/nomercy/player/core/events/EventKey;
@@ -2250,6 +2251,19 @@ public final class tv/nomercy/player/core/events/ItemEndingSoon {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun getRemaining ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/events/ItemFailed {
+	public fun <init> (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/errors/PlayerError;)V
+	public final fun component1 ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun component2 ()Ltv/nomercy/player/core/errors/PlayerError;
+	public final fun copy (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/errors/PlayerError;)Ltv/nomercy/player/core/events/ItemFailed;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/ItemFailed;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/errors/PlayerError;ILjava/lang/Object;)Ltv/nomercy/player/core/events/ItemFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ltv/nomercy/player/core/errors/PlayerError;
+	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

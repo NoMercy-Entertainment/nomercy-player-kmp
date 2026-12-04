@@ -85,6 +85,7 @@ public object CoreEvents {
     public val Info: EventKey<PlayerErrorEvent> = EventKey("info")
     public val Item: EventKey<ItemChange> = EventKey("item")
     public val ItemEndingSoon: EventKey<tv.nomercy.player.core.events.ItemEndingSoon> = EventKey("itemEndingSoon")
+    public val ItemFailed: EventKey<tv.nomercy.player.core.events.ItemFailed> = EventKey("itemFailed")
     public val ItemSkipped: EventKey<tv.nomercy.player.core.events.ItemSkipped> = EventKey("itemSkipped")
     public val Language: EventKey<LanguagePayload> = EventKey("language")
     public val LanguagePrevented: EventKey<LanguagePreventedPayload> = EventKey("languagePrevented")
@@ -242,6 +243,7 @@ public object CoreEvents {
         Info,
         Item,
         ItemEndingSoon,
+        ItemFailed,
         ItemSkipped,
         Language,
         LanguagePrevented,

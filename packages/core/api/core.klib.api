@@ -4329,6 +4329,22 @@ final class tv.nomercy.player.core.events/ItemEndingSoon { // tv.nomercy.player.
     final fun toString(): kotlin/String // tv.nomercy.player.core.events/ItemEndingSoon.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.core.events/ItemFailed { // tv.nomercy.player.core.events/ItemFailed|null[0]
+    constructor <init>(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.errors/PlayerError) // tv.nomercy.player.core.events/ItemFailed.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.errors.PlayerError){}[0]
+
+    final val error // tv.nomercy.player.core.events/ItemFailed.error|{}error[0]
+        final fun <get-error>(): tv.nomercy.player.core.errors/PlayerError // tv.nomercy.player.core.events/ItemFailed.error.<get-error>|<get-error>(){}[0]
+    final val item // tv.nomercy.player.core.events/ItemFailed.item|{}item[0]
+        final fun <get-item>(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.core.events/ItemFailed.item.<get-item>|<get-item>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.core.events/ItemFailed.component1|component1(){}[0]
+    final fun component2(): tv.nomercy.player.core.errors/PlayerError // tv.nomercy.player.core.events/ItemFailed.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.core.media/PlaylistItem = ..., tv.nomercy.player.core.errors/PlayerError = ...): tv.nomercy.player.core.events/ItemFailed // tv.nomercy.player.core.events/ItemFailed.copy|copy(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.errors.PlayerError){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.events/ItemFailed.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.events/ItemFailed.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.events/ItemFailed.toString|toString(){}[0]
+}
+
 final class tv.nomercy.player.core.events/ItemSkipped { // tv.nomercy.player.core.events/ItemSkipped|null[0]
     constructor <init>(tv.nomercy.player.core.media/PlaylistItem, kotlin/Int) // tv.nomercy.player.core.events/ItemSkipped.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem;kotlin.Int){}[0]
 
@@ -8878,6 +8894,8 @@ final object tv.nomercy.player.core.events/CoreEvents { // tv.nomercy.player.cor
         final fun <get-Item>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ItemChange> // tv.nomercy.player.core.events/CoreEvents.Item.<get-Item>|<get-Item>(){}[0]
     final val ItemEndingSoon // tv.nomercy.player.core.events/CoreEvents.ItemEndingSoon|{}ItemEndingSoon[0]
         final fun <get-ItemEndingSoon>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ItemEndingSoon> // tv.nomercy.player.core.events/CoreEvents.ItemEndingSoon.<get-ItemEndingSoon>|<get-ItemEndingSoon>(){}[0]
+    final val ItemFailed // tv.nomercy.player.core.events/CoreEvents.ItemFailed|{}ItemFailed[0]
+        final fun <get-ItemFailed>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ItemFailed> // tv.nomercy.player.core.events/CoreEvents.ItemFailed.<get-ItemFailed>|<get-ItemFailed>(){}[0]
     final val ItemSkipped // tv.nomercy.player.core.events/CoreEvents.ItemSkipped|{}ItemSkipped[0]
         final fun <get-ItemSkipped>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ItemSkipped> // tv.nomercy.player.core.events/CoreEvents.ItemSkipped.<get-ItemSkipped>|<get-ItemSkipped>(){}[0]
     final val Language // tv.nomercy.player.core.events/CoreEvents.Language|{}Language[0]

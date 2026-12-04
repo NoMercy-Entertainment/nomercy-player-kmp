@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CancellationException
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.ItemSkipped
 import tv.nomercy.player.core.events.PlayerErrorEvent
@@ -167,12 +168,26 @@ public class TransportController(
     // to be announced like any other.
     private suspend fun answer(run: Advance, failure: EngineFailure): Boolean {
         val item: PlaylistItem = ctx.queue.current() ?: return false
+        // A 401 the refresh repairs is no failure; every other outcome is one.
+        val retried: Boolean = failure.code == CoreErrorCodes.UNAUTHENTICATED && refreshAndRetry(run, item)
+        if (!retried) reportFailed(item, failure)
         return when (failure.code) {
             CoreErrorCodes.MEDIA_ABSENT -> skip(run, item, failure.httpStatus)
-            CoreErrorCodes.UNAUTHENTICATED -> refreshAndRetry(run, item)
             CoreErrorCodes.SERVER_ERROR -> raiseFatal(failure)
-            else -> false
+            else -> retried
         }
+    }
+
+    private fun reportFailed(item: PlaylistItem, failure: EngineFailure) {
+        ctx.emitItemFailed(
+            item,
+            PlayerError(
+                code = failure.code,
+                scope = ErrorScope.core(),
+                message = "The server answered ${failure.httpStatus} for the item.",
+                context = mapOf("httpStatus" to failure.httpStatus, "id" to item.id),
+            ),
+        )
     }
 
     private suspend fun skip(run: Advance, item: PlaylistItem, status: Int): Boolean {

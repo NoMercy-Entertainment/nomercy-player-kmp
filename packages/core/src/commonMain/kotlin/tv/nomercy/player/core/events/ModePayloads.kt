@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
@@ -34,4 +35,11 @@ public data class ItemEndingSoon(
 public data class ItemSkipped(
     val item: PlaylistItem,
     val status: Int,
+)
+
+// An item failed to start. [error] is always a PlayerError: another cause is
+// wrapped as core:media/load-failed. Same name and fields as the web itemFailed.
+public data class ItemFailed(
+    val item: PlaylistItem,
+    val error: PlayerError,
 )
