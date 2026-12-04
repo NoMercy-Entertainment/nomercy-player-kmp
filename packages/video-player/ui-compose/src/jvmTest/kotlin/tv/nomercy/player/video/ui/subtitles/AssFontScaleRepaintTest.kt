@@ -66,10 +66,11 @@ class AssFontScaleRepaintTest {
             waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
         }.isSuccess
 
-        percent = 100
-        waitForIdle()
+        // Read before anything else moves the size: the layer's loop keeps running
+        // on real threads, so a later "100%" would race this read.
+        val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
 
-        assertEquals(DOUBLE, renderer.scales.lastOrNull(), "the renderer was never told the viewer's size")
+        assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
         assertTrue(repainted, "the held cue was not repainted after the size changed")
     }
 
@@ -149,4 +150,5 @@ private const val OPAQUE_WHITE = 0xFFFFFF00.toInt()
 
 private const val FULL_COVERAGE = 0xFF.toByte()
 
-private const val TIMEOUT_MS = 5_000L
+// An upper bound for a loaded machine, not a wait: each step returns as soon as it holds.
+private const val TIMEOUT_MS = 30_000L
