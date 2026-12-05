@@ -363,11 +363,13 @@ public open class NMVideoPlayer(
         // clear-on-item, because the tracker repaints immediately after it.
         sidecarCues.dispose()
 
+        val previous: List<SubtitleTrack> = externalSubtitles
         externalSubtitles = (item() as? VideoPlaylistItem)
             ?.subtitles
             .orEmpty()
             .filter { !it.url.isNullOrBlank() }
             .distinctBy { it.url }
+        outgoingSidecarUrls = previous.mapNotNull { it.url }.toSet() - externalSubtitles.mapNotNull { it.url }.toSet()
 
         emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
     }
@@ -745,6 +747,10 @@ public open class NMVideoPlayer(
     // picture, so choosing a file turns the engine's own text off, and choosing
     // an engine track stops the file.
     override suspend fun subtitle(track: SubtitleTrack?) {
+        // A file of the outgoing item, chosen after the list moved on: it would
+        // start a tracker and announce index -1 over the next item.
+        if (track?.url != null && track.url in outgoingSidecarUrls) return
+
         val isSidecar: Boolean = sidecarCues.select(track)
         if (!isSidecar) {
             super.subtitle(track)
@@ -805,6 +811,9 @@ public open class NMVideoPlayer(
     private var subtitleChoice: AudioTrackState = AudioTrackState.DEFAULT
     private var cueStyle: SubtitleStyle = SubtitleStyle()
     private var externalSubtitles: List<SubtitleTrack> = emptyList()
+
+    // Files the last item change took out of the list.
+    private var outgoingSidecarUrls: Set<String> = emptySet()
 
     public open fun message(text: String, ms: Double? = null) {
         emit(VideoEvents.DisplayMessage, DisplayMessage(text, ms))

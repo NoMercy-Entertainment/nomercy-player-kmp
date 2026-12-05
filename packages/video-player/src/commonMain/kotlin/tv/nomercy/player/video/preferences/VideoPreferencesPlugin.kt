@@ -319,10 +319,17 @@ public open class VideoPreferencesPlugin(
     // exact variant, and a viewer is better served by the same language in a
     // different flavour than by no captions at all.
     private suspend fun restoreSubtitle(): Boolean {
+        val startedOn: String? = player.item()?.id
         val available: List<SubtitleTrack> = player.subtitles()
         if (available.isEmpty()) return false
         val current: SubtitleTrack? = player.subtitle()
-        val wanted: SubtitleTrack? = store.subtitle()
+        val saved: SavedSubtitle? = store.subtitle()
+
+        // The store read suspends. A cursor that moved meanwhile makes `available`
+        // the outgoing item's list, and its track would announce as index -1.
+        if (player.item()?.id != startedOn) return false
+
+        val wanted: SubtitleTrack? = saved
             ?.takeUnless { matches(current, it) }
             ?.let { bestSubtitleFor(available, it) }
             ?.takeUnless { it.id == current?.id }
@@ -330,7 +337,9 @@ public open class VideoPreferencesPlugin(
         if (wanted != null) {
             applySelection { player.subtitle(wanted) }
         }
-        return true
+        // The player drops a track the list no longer holds; the want is then
+        // still owed to the item that is loaded now.
+        return player.item()?.id == startedOn
     }
 
     // Three passes, loosening one field at a time: language, kind and format
