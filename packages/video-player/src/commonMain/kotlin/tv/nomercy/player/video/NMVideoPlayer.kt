@@ -775,7 +775,10 @@ public open class NMVideoPlayer(
         engineTrack(null)
         val index: Double = subtitles().indexOf(track).toDouble()
         if (itemEpoch != epoch) {
-            sidecarCues.dispose()
+            // Only this selection's own file comes off. A newer selection (the
+            // restore for the item now loaded) may already own the tracker, and
+            // disposing it would leave that item dark with nothing owed.
+            if (sidecarCues.active == track) sidecarCues.dispose()
             return
         }
         emit(CoreEvents.Subtitle, SubtitlePayload(index))

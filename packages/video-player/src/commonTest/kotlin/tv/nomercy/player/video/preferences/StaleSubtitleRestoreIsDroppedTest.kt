@@ -19,6 +19,7 @@ import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -68,6 +69,12 @@ class StaleSubtitleRestoreIsDroppedTest {
         second.prefs.awaitWrites()
 
         assertTrue(announced.none { it < 0.0 }, "a track of the outgoing item was announced as index $announced")
+
+        // Dropping the stale pick must leave the want owed, and the item now loaded
+        // gets its own styled track once it is ready: never dark with nothing owed.
+        second.player.emit(CoreEvents.MediaReady, Unit)
+        second.prefs.awaitWrites()
+        assertEquals("b-ass", second.player.subtitle()?.id, "the loaded item was left without its styled track")
     }
 
     private class Rig(val player: NMVideoPlayer, val prefs: VideoPreferencesPlugin)
