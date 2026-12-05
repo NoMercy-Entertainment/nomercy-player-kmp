@@ -361,15 +361,18 @@ public open class NMVideoPlayer(
         // playhead — which draws the previous title's dialogue over an item
         // that may carry no subtitles at all, straight past the overlay's own
         // clear-on-item, because the tracker repaints immediately after it.
+        // The epoch moves first: a selection that began before this point
+        // sees it change and drops itself instead of announcing.
+        itemEpoch += 1
         sidecarCues.dispose()
 
-        val previous: List<SubtitleTrack> = externalSubtitles
-        externalSubtitles = (item() as? VideoPlaylistItem)
+        val next: List<SubtitleTrack> = (item() as? VideoPlaylistItem)
             ?.subtitles
             .orEmpty()
             .filter { !it.url.isNullOrBlank() }
             .distinctBy { it.url }
-        outgoingSidecarUrls = previous.mapNotNull { it.url }.toSet() - externalSubtitles.mapNotNull { it.url }.toSet()
+        outgoingSidecarUrls = externalSubtitles.mapNotNull { it.url }.toSet() - next.mapNotNull { it.url }.toSet()
+        externalSubtitles = next
 
         emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
     }
@@ -749,6 +752,7 @@ public open class NMVideoPlayer(
     override suspend fun subtitle(track: SubtitleTrack?) {
         // A file of the outgoing item, chosen after the list moved on: it would
         // start a tracker and announce index -1 over the next item.
+        val epoch: Long = itemEpoch
         if (track?.url != null && track.url in outgoingSidecarUrls) return
 
         val isSidecar: Boolean = sidecarCues.select(track)
@@ -769,7 +773,12 @@ public open class NMVideoPlayer(
         // left the libass raster frozen exactly where it was while the click
         // landed and the menu closed normally.
         engineTrack(null)
-        emit(CoreEvents.Subtitle, SubtitlePayload(subtitles().indexOf(track).toDouble()))
+        val index: Double = subtitles().indexOf(track).toDouble()
+        if (itemEpoch != epoch) {
+            sidecarCues.dispose()
+            return
+        }
+        emit(CoreEvents.Subtitle, SubtitlePayload(index))
     }
 
     // The engine's own selector, reached without the announcement super would
@@ -810,10 +819,16 @@ public open class NMVideoPlayer(
 
     private var subtitleChoice: AudioTrackState = AudioTrackState.DEFAULT
     private var cueStyle: SubtitleStyle = SubtitleStyle()
+    @kotlin.concurrent.Volatile
     private var externalSubtitles: List<SubtitleTrack> = emptyList()
 
     // Files the last item change took out of the list.
+    @kotlin.concurrent.Volatile
     private var outgoingSidecarUrls: Set<String> = emptySet()
+
+    // Counts item changes; written only by adoptItemSubtitles.
+    @kotlin.concurrent.Volatile
+    private var itemEpoch: Long = 0
 
     public open fun message(text: String, ms: Double? = null) {
         emit(VideoEvents.DisplayMessage, DisplayMessage(text, ms))
