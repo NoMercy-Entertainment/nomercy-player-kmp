@@ -90,9 +90,13 @@ internal class TransportSimpleBasePlayer(
     fun setNowPlaying(nowPlaying: NowPlaying) {
         val next = MediaMetadata.Builder()
             .setTitle(nowPlaying.title)
-            .setArtist(nowPlaying.artist)
-            .setAlbumTitle(nowPlaying.album)
-            .setArtworkUri(nowPlaying.artworkUrl?.let(android.net.Uri::parse))
+            // Left out when blank: a car shows its own wording for a line it
+            // was not given, and an empty line for one it was given empty.
+            .setArtist(nowPlaying.artist?.takeIf { it.isNotBlank() })
+            .setAlbumTitle(nowPlaying.album?.takeIf { it.isNotBlank() })
+            // As a link the Bluetooth stack can open from its own process; the
+            // server's own address means nothing there (see ArtworkLinks).
+            .setArtworkUri(SystemArtwork.linkFor(nowPlaying.artworkUrl)?.let(android.net.Uri::parse))
             .build()
         val unchanged = hasItem && next == metadata &&
             durationMs == nowPlaying.durationMs && isLive == nowPlaying.isLive

@@ -45,6 +45,20 @@
              car still uses looks for android.media.browse.MediaBrowserService.
              A service missing that last one is controllable once something
              else starts it and invisible in the car's own player list. -->
+        <!-- The covers a car shows. The Bluetooth stack and Android Auto read
+             a cover from their own process, by opening the address the session
+             publishes; a cover on the viewer's server is out of their reach,
+             so the session publishes this provider's address instead.
+
+             android:exported="true" for the same reason as the service below:
+             the reader is another process. Read-only, and it answers only for
+             covers this app itself published (see NoMercyArtworkProvider). -->
+        <provider
+            android:name="tv.nomercy.player.core.ports.NoMercyArtworkProvider"
+            android:authorities="${applicationId}.nomercy-artwork"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <service
             android:name="tv.nomercy.player.core.ports.NoMercyPlaybackService"
             android:exported="true"
