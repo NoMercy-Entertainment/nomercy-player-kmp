@@ -23,6 +23,14 @@ class FakeSystemTransport : SystemTransport {
     var lastNowPlaying: NowPlaying? = null
         private set
 
+    // The rows either side of the playing one, as last pushed.
+    var lastNeighbours: Pair<NowPlaying?, NowPlaying?>? = null
+        private set
+
+    override fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+        lastNeighbours = previous to next
+    }
+
     var lastState: TransportPlaybackState? = null
         private set
 

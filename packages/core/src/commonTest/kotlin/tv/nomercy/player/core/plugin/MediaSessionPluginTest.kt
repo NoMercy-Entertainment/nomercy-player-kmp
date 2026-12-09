@@ -22,6 +22,7 @@ import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,6 +68,77 @@ class MediaSessionPluginTest {
 
         assertEquals("Blade Runner 2049", wiring.transport.lastNowPlaying?.title)
     }
+
+    @Test
+    fun theItemsEitherSideOfThePlayingOneReachTheTransport() = runTest {
+        // A car lists what it is given, and a driver moves by picking the row
+        // above or below. One published item is a list with nothing to pick.
+        val wiring: Wiring = wireWithQueue(queued("1", "First"), queued("2", "Second"), queued("3", "Third"))
+
+        wiring.player.item("2", autoplay = false)
+
+        assertEquals("Second", wiring.transport.lastNowPlaying?.title)
+        assertEquals("First", wiring.transport.lastNeighbours?.first?.title, "the row before is missing")
+        assertEquals("Third", wiring.transport.lastNeighbours?.second?.title, "the row after is missing")
+    }
+
+    @Test
+    fun theFirstItemHasNothingBeforeItAndTheLastNothingAfter() = runTest {
+        // Left out, never an empty row: a head unit prints "Not Provided" for one.
+        val wiring: Wiring = wireWithQueue(queued("1", "First"), queued("2", "Second"))
+
+        wiring.player.item("1", autoplay = false)
+        val atTheStart = wiring.transport.lastNeighbours
+        wiring.player.item("2", autoplay = false)
+        val atTheEnd = wiring.transport.lastNeighbours
+
+        assertEquals(null to "Second", atTheStart?.first?.title to atTheStart?.second?.title)
+        assertEquals("First" to null, atTheEnd?.first?.title to atTheEnd?.second?.title)
+    }
+
+    @Test
+    fun aTrackAddedToTheQueueBecomesTheNextRowWithoutAnItemChange() = runTest {
+        val wiring: Wiring = wireWithQueue(queued("1", "First"))
+        wiring.player.item("1", autoplay = false)
+        assertEquals(null, wiring.transport.lastNeighbours?.second, "a one-item queue claimed a next row")
+
+        wiring.player.queueAppend(listOf(queued("2", "Second")))
+
+        assertEquals("Second", wiring.transport.lastNeighbours?.second?.title, "the car still lists the old queue")
+    }
+
+    @Test
+    fun aMirroringDeviceClaimsNoRowsFromItsOwnQueue() = runTest {
+        // Its queue is not the one the session elsewhere moves through.
+        val transport = FakeSystemTransport()
+        val plugin = object : MediaSessionPlugin(RecordingTransportCommands(), { transport }) {
+            override fun isPassivelyMirroring(): Boolean = true
+        }
+        val player = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
+        player.setup(PlayerConfig())
+        player.addPlugin(plugin)
+        player.queue(listOf(queued("1", "First"), queued("2", "Second"), queued("3", "Third")))
+
+        player.item("2", autoplay = false)
+
+        assertEquals(null to null, transport.lastNeighbours)
+    }
+
+    // With a backend, unlike wire(): moving through a queue loads each item.
+    private suspend fun kotlinx.coroutines.test.TestScope.wireWithQueue(vararg items: PlaylistItem): Wiring {
+        val transport = FakeSystemTransport()
+        val commands = RecordingTransportCommands()
+        val plugin = MediaSessionPlugin(commands = commands, openTransport = { transport })
+        val player = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
+
+        player.setup(PlayerConfig())
+        player.addPlugin(plugin)
+        player.queue(items.toList())
+        return Wiring(player, plugin, transport, commands)
+    }
+
+    private fun queued(id: String, title: String): PlaylistItem =
+        DemoItem(id = id, url = "https://media.example.test/$id.flac", title = title)
 
     @Test
     fun anItemWithNoTitleFallsBackToItsFileName() = runTest {

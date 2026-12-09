@@ -159,6 +159,10 @@ internal class Media3SystemTransport(
         blankDebouncer.clearNowPlaying()
     }
 
+    override fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+        bridge.setNeighbours(previous, next)
+    }
+
     override fun setPlaybackState(
         state: TransportPlaybackState,
         positionMs: Long,

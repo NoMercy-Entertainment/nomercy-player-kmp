@@ -331,6 +331,12 @@ public abstract class Plugin<O : Any> {
     // nothing is, or when the host has no queue at all — see PluginHost.item.
     protected fun item(): PlaylistItem? = wired.host.item()
 
+    // The items either side of it — see PluginHost.peekNext. One call with a
+    // name of its own: a plugin is free to have a peekNext that means
+    // something else, and the music player's auto-advance already does.
+    protected fun hostQueueNeighbours(): QueueNeighbours =
+        QueueNeighbours(previous = wired.host.peekPrevious(), next = wired.host.peekNext())
+
     // The currently-selected audio/subtitle track — see PluginHost.audioTrack
     // and PluginHost.subtitle for why these exist alongside item().
     protected fun audioTrack(): AudioTrack? = wired.host.audioTrack()

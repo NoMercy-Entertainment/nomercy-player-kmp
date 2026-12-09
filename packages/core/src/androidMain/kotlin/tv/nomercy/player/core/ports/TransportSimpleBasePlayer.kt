@@ -88,12 +88,7 @@ internal class TransportSimpleBasePlayer(
     // thread would race the session reading the last one. A setter whose value
     // changes nothing Media3 draws does not invalidate at all.
     fun setNowPlaying(nowPlaying: NowPlaying) {
-        val next = MediaMetadata.Builder()
-            .setTitle(nowPlaying.title)
-            .setArtist(nowPlaying.artist)
-            .setAlbumTitle(nowPlaying.album)
-            .setArtworkUri(nowPlaying.artworkUrl?.let(android.net.Uri::parse))
-            .build()
+        val next: MediaMetadata = metadataFor(nowPlaying)
         val unchanged = hasItem && next == metadata &&
             durationMs == nowPlaying.durationMs && isLive == nowPlaying.isLive
         metadata = next
@@ -102,6 +97,33 @@ internal class TransportSimpleBasePlayer(
         hasItem = true
         if (!unchanged) updates.request()
     }
+
+    // The rows a car lists above and below the playing one — see
+    // SystemTransport.setQueueNeighbours. Kept apart from the playing item
+    // because they change on their own, when the queue is edited.
+    private var previousItem: MediaMetadata? = null
+    private var nextItem: MediaMetadata? = null
+
+    fun setNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+        val before: MediaMetadata? = previous?.let(::metadataFor)
+        val after: MediaMetadata? = next?.let(::metadataFor)
+        if (before == previousItem && after == nextItem) return
+        previousItem = before
+        nextItem = after
+        if (hasItem) updates.request()
+    }
+
+    private fun metadataFor(nowPlaying: NowPlaying): MediaMetadata =
+        MediaMetadata.Builder()
+            .setTitle(nowPlaying.title)
+            // Left out when blank: a car shows its own wording for a line it
+            // was not given, and an empty line for one it was given empty.
+            .setArtist(nowPlaying.artist?.takeIf { it.isNotBlank() })
+            .setAlbumTitle(nowPlaying.album?.takeIf { it.isNotBlank() })
+            // As a link the Bluetooth stack can open from its own process; the
+            // server's own address means nothing there (see ArtworkLinks).
+            .setArtworkUri(SystemArtwork.linkFor(nowPlaying.artworkUrl)?.let(android.net.Uri::parse))
+            .build()
 
     fun setPlayback(state: TransportPlaybackState, positionMs: Long) {
         val isPlaying = state == TransportPlaybackState.PLAYING
@@ -137,6 +159,8 @@ internal class TransportSimpleBasePlayer(
     fun blank() {
         val wasBlank = !hasItem && !playing && metadata == MediaMetadata.EMPTY
         metadata = MediaMetadata.EMPTY
+        previousItem = null
+        nextItem = null
         hasItem = false
         playing = false
         progress.reset()
@@ -178,30 +202,37 @@ internal class TransportSimpleBasePlayer(
             .setSeekForwardIncrementMs(DEFAULT_SKIP_OFFSET_MS)
 
         if (hasItem) {
-            builder.setPlaylist(
-                listOf(
-                    MediaItemData.Builder(ITEM_ID)
-                        // On the item too: the platform queue a car lists is
-                        // built from the item, not from the metadata beside it.
-                        .setMediaItem(
-                            MediaItem.Builder().setMediaId(ITEM_ID).setMediaMetadata(metadata).build(),
-                        )
-                        .setMediaMetadata(metadata)
-                        // TIME_UNSET when live OR not-yet-known — both are
-                        // "no seek bar", the difference is app-UI-facing
-                        // (NowPlaying.isLive), not Media3's. A literal 0 here
-                        // drew a real, frozen zero-length bar instead of
-                        // Media3's own no-duration treatment.
-                        .setDurationUs(
-                            if (isLive || durationMs <= 0L) C.TIME_UNSET else durationMs * MICROS_PER_MILLI,
-                        )
-                        .build(),
-                ),
-            )
+            builder.setPlaylist(playlist())
+            builder.setCurrentMediaItemIndex(currentIndex())
         }
 
         return builder.build()
     }
+
+    // The playing item, with the row before and the row after when there is
+    // one. Never an empty row: a head unit prints "Not Provided" for a queue
+    // entry without a title, so a side with nothing on it is left out and the
+    // button for it still works (see handleSeek).
+    private fun playlist(): List<MediaItemData> = listOfNotNull(
+        previousItem?.let { entry(PREVIOUS_ID, it, C.TIME_UNSET) },
+        // TIME_UNSET when live OR not-yet-known — both are "no seek bar", the
+        // difference is app-UI-facing (NowPlaying.isLive), not Media3's. A
+        // literal 0 here drew a real, frozen zero-length bar instead of
+        // Media3's own no-duration treatment.
+        entry(ITEM_ID, metadata, if (isLive || durationMs <= 0L) C.TIME_UNSET else durationMs * MICROS_PER_MILLI),
+        nextItem?.let { entry(NEXT_ID, it, C.TIME_UNSET) },
+    )
+
+    private fun currentIndex(): Int = if (previousItem != null) 1 else 0
+
+    private fun entry(id: String, shown: MediaMetadata, durationUs: Long): MediaItemData =
+        MediaItemData.Builder(id)
+            // On the item too: the platform queue a car lists is built from
+            // the item, not from the metadata beside it.
+            .setMediaItem(MediaItem.Builder().setMediaId(id).setMediaMetadata(shown).build())
+            .setMediaMetadata(shown)
+            .setDurationUs(durationUs)
+            .build()
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady) actions.onPlay?.invoke() else actions.onPause?.invoke()
@@ -278,12 +309,25 @@ internal class TransportSimpleBasePlayer(
 
             Player.COMMAND_SEEK_FORWARD -> actions.onSkipForward?.invoke(DEFAULT_SKIP_OFFSET_MS)
 
-            // Everything else is a position: a scrubber dragged, a car's jump to
-            // a bookmark. They differ in how the position was arrived at and not
-            // in what the player should do with it.
-            else -> actions.onSeekTo?.invoke(positionMs)
+            // Everything else names an item and a position: a scrubber
+            // dragged, a car's jump to a bookmark, a row picked from the list.
+            else -> seekWithin(mediaItemIndex, positionMs)
         }
         return Futures.immediateVoidFuture()
+    }
+
+    // A driver who picks the row above or below the playing one in a car's
+    // list means previous or next: the session has no item of its own to jump
+    // to, only the player has. The playing row itself is a position, and one
+    // picked without a position starts it again.
+    private fun seekWithin(mediaItemIndex: Int, positionMs: Long) {
+        val current: Int = currentIndex()
+        when {
+            mediaItemIndex == C.INDEX_UNSET || mediaItemIndex == current ->
+                actions.onSeekTo?.invoke(if (positionMs == C.TIME_UNSET) 0L else positionMs)
+            mediaItemIndex > current -> actions.onNext?.invoke()
+            else -> actions.onPrevious?.invoke()
+        }
     }
 
     // Only what there is a handler for. The two skip commands are the ones that
@@ -315,10 +359,13 @@ internal class TransportSimpleBasePlayer(
             return ids
         }
 
-        // One item, because the core owns the queue and Media3 is being told
-        // what is playing rather than asked to manage a playlist. Next and
-        // previous still work: they arrive as commands, not as index changes.
+        // The playing item and at most the one before and the one after,
+        // because the core owns the queue and Media3 is being told what is
+        // playing rather than asked to manage a playlist. Next and previous
+        // arrive as commands, or as a pick of one of the two rows beside it.
         const val ITEM_ID = "nomercy-current"
+        const val PREVIOUS_ID = "nomercy-previous"
+        const val NEXT_ID = "nomercy-next"
 
         const val MICROS_PER_MILLI = 1_000L
 
@@ -343,6 +390,13 @@ internal class TransportSimpleBasePlayer(
             Player.COMMAND_SET_MEDIA_ITEM,
             Player.COMMAND_SEEK_TO_NEXT,
             Player.COMMAND_SEEK_TO_PREVIOUS,
+            // The item-to-item forms of the same two, which some controllers
+            // send in their place, and the pick of a row from the list a car
+            // shows. Without the last one the platform does not offer
+            // skip-to-queue-item and a row in that list does nothing.
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_MEDIA_ITEM,
             Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
             Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
             Player.COMMAND_GET_METADATA,

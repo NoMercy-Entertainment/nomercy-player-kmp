@@ -1340,6 +1340,8 @@ abstract interface tv.nomercy.player.core.plugin/PluginHost { // tv.nomercy.play
     abstract suspend fun fetch(kotlin/String, tv.nomercy.player.core.ports/FetchOptions): tv.nomercy.player.core.ports/FetchResponse // tv.nomercy.player.core.plugin/PluginHost.fetch|fetch(kotlin.String;tv.nomercy.player.core.ports.FetchOptions){}[0]
     open fun audioTrack(): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.core.plugin/PluginHost.audioTrack|audioTrack(){}[0]
     open fun item(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/PluginHost.item|item(){}[0]
+    open fun peekNext(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/PluginHost.peekNext|peekNext(){}[0]
+    open fun peekPrevious(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/PluginHost.peekPrevious|peekPrevious(){}[0]
     open fun resolveCueParser(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.plugin/PluginHost.resolveCueParser|resolveCueParser(kotlin.String;kotlin.String?){}[0]
     open fun subtitle(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.core.plugin/PluginHost.subtitle|subtitle(){}[0]
 }
@@ -1669,6 +1671,7 @@ abstract interface tv.nomercy.player.core.ports/SystemTransport { // tv.nomercy.
     open fun setCustomButtons(kotlin.collections/List<tv.nomercy.player.core.ports/CustomTransportButton>) // tv.nomercy.player.core.ports/SystemTransport.setCustomButtons|setCustomButtons(kotlin.collections.List<tv.nomercy.player.core.ports.CustomTransportButton>){}[0]
     open fun setDeviceVolume(kotlin/Int) // tv.nomercy.player.core.ports/SystemTransport.setDeviceVolume|setDeviceVolume(kotlin.Int){}[0]
     open fun setNotificationEligible(kotlin/Boolean) // tv.nomercy.player.core.ports/SystemTransport.setNotificationEligible|setNotificationEligible(kotlin.Boolean){}[0]
+    open fun setQueueNeighbours(tv.nomercy.player.core.ports/NowPlaying?, tv.nomercy.player.core.ports/NowPlaying?) // tv.nomercy.player.core.ports/SystemTransport.setQueueNeighbours|setQueueNeighbours(tv.nomercy.player.core.ports.NowPlaying?;tv.nomercy.player.core.ports.NowPlaying?){}[0]
     open fun setRoutingControllerId(kotlin/String?) // tv.nomercy.player.core.ports/SystemTransport.setRoutingControllerId|setRoutingControllerId(kotlin.String?){}[0]
 }
 
@@ -2627,6 +2630,7 @@ abstract class <#A: kotlin/Any> tv.nomercy.player.core.plugin/Plugin { // tv.nom
     final fun enable() // tv.nomercy.player.core.plugin/Plugin.enable|enable(){}[0]
     final fun enabled(): kotlin/Boolean // tv.nomercy.player.core.plugin/Plugin.enabled|enabled(){}[0]
     final fun frame(kotlin/Function1<kotlin/Long, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/Plugin.frame|frame(kotlin.Function1<kotlin.Long,kotlin.Unit>){}[0]
+    final fun hostQueueNeighbours(): tv.nomercy.player.core.plugin/QueueNeighbours // tv.nomercy.player.core.plugin/Plugin.hostQueueNeighbours|hostQueueNeighbours(){}[0]
     final fun interval(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/Plugin.interval|interval(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
     final fun item(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/Plugin.item|item(){}[0]
     final fun launch(kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/Plugin.launch|launch(kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,kotlin.Unit>){}[0]
@@ -5978,6 +5982,22 @@ final class tv.nomercy.player.core.plugin/PluginRegistry { // tv.nomercy.player.
     final fun remove(kotlin/String) // tv.nomercy.player.core.plugin/PluginRegistry.remove|remove(kotlin.String){}[0]
 }
 
+final class tv.nomercy.player.core.plugin/QueueNeighbours { // tv.nomercy.player.core.plugin/QueueNeighbours|null[0]
+    constructor <init>(tv.nomercy.player.core.media/PlaylistItem? = ..., tv.nomercy.player.core.media/PlaylistItem? = ...) // tv.nomercy.player.core.plugin/QueueNeighbours.<init>|<init>(tv.nomercy.player.core.media.PlaylistItem?;tv.nomercy.player.core.media.PlaylistItem?){}[0]
+
+    final val next // tv.nomercy.player.core.plugin/QueueNeighbours.next|{}next[0]
+        final fun <get-next>(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/QueueNeighbours.next.<get-next>|<get-next>(){}[0]
+    final val previous // tv.nomercy.player.core.plugin/QueueNeighbours.previous|{}previous[0]
+        final fun <get-previous>(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/QueueNeighbours.previous.<get-previous>|<get-previous>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/QueueNeighbours.component1|component1(){}[0]
+    final fun component2(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/QueueNeighbours.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.core.media/PlaylistItem? = ..., tv.nomercy.player.core.media/PlaylistItem? = ...): tv.nomercy.player.core.plugin/QueueNeighbours // tv.nomercy.player.core.plugin/QueueNeighbours.copy|copy(tv.nomercy.player.core.media.PlaylistItem?;tv.nomercy.player.core.media.PlaylistItem?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugin/QueueNeighbours.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugin/QueueNeighbours.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.plugin/QueueNeighbours.toString|toString(){}[0]
+}
+
 final class tv.nomercy.player.core.plugin/Requirement { // tv.nomercy.player.core.plugin/Requirement|null[0]
     constructor <init>(tv.nomercy.player.core.plugin/PluginManifest, kotlin/Boolean = ..., kotlin/String? = ...) // tv.nomercy.player.core.plugin/Requirement.<init>|<init>(tv.nomercy.player.core.plugin.PluginManifest;kotlin.Boolean;kotlin.String?){}[0]
 
@@ -8183,6 +8203,7 @@ open class tv.nomercy.player.core.plugin/MediaSessionPlugin : tv.nomercy.player.
     open fun dispose() // tv.nomercy.player.core.plugin/MediaSessionPlugin.dispose|dispose(){}[0]
     open fun isPassivelyMirroring(): kotlin/Boolean // tv.nomercy.player.core.plugin/MediaSessionPlugin.isPassivelyMirroring|isPassivelyMirroring(){}[0]
     open fun nowPlayingFor(tv.nomercy.player.core.media/PlaylistItem): tv.nomercy.player.core.ports/NowPlaying // tv.nomercy.player.core.plugin/MediaSessionPlugin.nowPlayingFor|nowPlayingFor(tv.nomercy.player.core.media.PlaylistItem){}[0]
+    open fun queueNeighbours(): tv.nomercy.player.core.plugin/QueueNeighbours // tv.nomercy.player.core.plugin/MediaSessionPlugin.queueNeighbours|queueNeighbours(){}[0]
     open fun use() // tv.nomercy.player.core.plugin/MediaSessionPlugin.use|use(){}[0]
     open fun volumeIsRemote(): kotlin/Boolean // tv.nomercy.player.core.plugin/MediaSessionPlugin.volumeIsRemote|volumeIsRemote(){}[0]
     open fun volumeSetHandler(): kotlin/Function1<kotlin/Int, kotlin/Unit>? // tv.nomercy.player.core.plugin/MediaSessionPlugin.volumeSetHandler|volumeSetHandler(){}[0]

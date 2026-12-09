@@ -27,7 +27,9 @@ internal fun BrowseNode.toMediaItem(): MediaItem = MediaItem.Builder()
         MediaMetadata.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setArtworkUri(artworkUrl?.let(Uri::parse))
+            // Android Auto fetches every row's cover from its own process, so
+            // it gets a link it can open rather than the server's address.
+            .setArtworkUri(SystemArtwork.linkFor(artworkUrl)?.let(Uri::parse))
             .setIsPlayable(playable)
             .setIsBrowsable(browsable)
             .setMediaType(mediaType())

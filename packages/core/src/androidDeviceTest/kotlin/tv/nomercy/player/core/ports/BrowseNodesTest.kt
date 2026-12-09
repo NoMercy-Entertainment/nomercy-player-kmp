@@ -85,10 +85,13 @@ class BrowseNodesTest {
 
         assertEquals("Blade Runner 2049", item.mediaMetadata.title.toString())
         assertEquals("Denis Villeneuve", item.mediaMetadata.subtitle.toString())
+        // As a link Android Auto can open from its own process, not the
+        // server's address (see ArtworkLinks).
         assertEquals(
-            "https://cdn.example.test/poster.jpg",
+            SystemArtwork.linkFor("https://cdn.example.test/poster.jpg"),
             item.mediaMetadata.artworkUri.toString(),
         )
+        assertTrue(item.mediaMetadata.artworkUri.toString().startsWith("content://"))
     }
 
     @Test

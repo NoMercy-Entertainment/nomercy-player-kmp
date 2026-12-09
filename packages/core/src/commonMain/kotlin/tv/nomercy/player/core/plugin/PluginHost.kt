@@ -92,6 +92,12 @@ public interface PluginHost {
     // treat both the same way.
     public fun item(): PlaylistItem? = null
 
+    // What plays after and what played before the current item, without
+    // moving to either. Same default-null pattern as item(): only a real host
+    // has a queue, and null also means "nothing on that side".
+    public fun peekNext(): PlaylistItem? = null
+    public fun peekPrevious(): PlaylistItem? = null
+
     // The currently-selected audio/subtitle track. Same default-null pattern
     // as item() — only a real host (ComposedPlayer) knows the actual selection.
     public fun audioTrack(): AudioTrack? = null
