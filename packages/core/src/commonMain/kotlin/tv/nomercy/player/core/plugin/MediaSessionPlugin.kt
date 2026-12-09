@@ -78,6 +78,9 @@ public open class MediaSessionPlugin(
         opened.setActionHandlers(handlers())
 
         on(CoreEvents.Item) { change -> announce(change.item) }
+        // The rows either side of the playing one change when the queue does,
+        // with no item change to carry them.
+        on(CoreEvents.Queue) { if (announced != null) pushNeighbours() }
         // Gated: a device passively mirroring another one's session keeps its
         // OWN engine paused on purpose (see MusicConnectPlugin.applyPassiveFrame
         // — it pauses the local engine every frame to guarantee it never
@@ -185,6 +188,7 @@ public open class MediaSessionPlugin(
     private fun replay(target: SystemTransport) {
         val shown: NowPlaying = announced ?: return
         target.setNowPlaying(shown)
+        target.setQueueNeighbours(announcedNeighbours.first, announcedNeighbours.second)
         item()?.let { target.setCustomButtons(customButtonsFor(it)) }
         target.setPlaybackState(lastState, positionMs, PLAYING_RATE)
     }
@@ -298,8 +302,34 @@ public open class MediaSessionPlugin(
         val playing: NowPlaying = nowPlayingFor(item)
         announced = playing
         opened.setNowPlaying(playing)
+        pushNeighbours()
         emit(MediaSessionEventKeys.Metadata, playing.toSessionMetadata())
     }
+
+    private var announcedNeighbours: Pair<NowPlaying?, NowPlaying?> = null to null
+
+    // Both sides in one push, so a display never shows the new next row
+    // beside the old previous one.
+    private fun pushNeighbours() {
+        val opened: SystemTransport = liveTransport() ?: return
+        val neighbours: QueueNeighbours = queueNeighbours()
+        val shown: Pair<NowPlaying?, NowPlaying?> =
+            neighbours.previous?.let(::nowPlayingFor) to neighbours.next?.let(::nowPlayingFor)
+        announcedNeighbours = shown
+        opened.setQueueNeighbours(shown.first, shown.second)
+    }
+
+    /**
+     * The items either side of the one playing, for a display that lists them
+     * — see [SystemTransport.setQueueNeighbours].
+     *
+     * The player's own queue by default. None while mirroring a session that
+     * plays elsewhere: this device's queue is not the one that session moves
+     * through, and a row for a track that will not play next is worse than no
+     * row.
+     */
+    protected open fun queueNeighbours(): QueueNeighbours =
+        if (isPassivelyMirroring()) QueueNeighbours() else hostQueueNeighbours()
 
     private fun push(state: TransportPlaybackState) {
         lastState = state
@@ -368,7 +398,11 @@ public open class MediaSessionPlugin(
             durationMs = durationMs,
             isLive = durationMs <= 0L,
         )
-        liveTransport()?.setNowPlaying(playing)
+        val live: SystemTransport = liveTransport() ?: return
+        live.setNowPlaying(playing)
+        // The far side's queue is not known here, so no rows are claimed.
+        announcedNeighbours = null to null
+        live.setQueueNeighbours(null, null)
     }
 
     protected fun publishMirroredState(isPlaying: Boolean, positionMs: Long) {
@@ -445,3 +479,9 @@ private const val MILLIS_PER_SECOND = 1_000
 // One. Rate is on the port because the systems ask for it and a future speed
 // control will have an answer; today nothing in the core changes it.
 private const val PLAYING_RATE = 1.0
+
+// The items either side of the one playing. Null where the queue ends.
+public data class QueueNeighbours(
+    val previous: PlaylistItem? = null,
+    val next: PlaylistItem? = null,
+)

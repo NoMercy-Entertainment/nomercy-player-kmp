@@ -146,6 +146,8 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public fun onAll (Lkotlin/jvm/functions/Function2;)Ltv/nomercy/player/core/events/Subscription;
 	public fun once (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
 	public fun pause (Ltv/nomercy/player/core/player/ActionOptions;)V
+	public fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun play (Ltv/nomercy/player/core/player/ActionOptions;)V
 	public fun previous ()V
 	public fun queue ()Ljava/util/List;

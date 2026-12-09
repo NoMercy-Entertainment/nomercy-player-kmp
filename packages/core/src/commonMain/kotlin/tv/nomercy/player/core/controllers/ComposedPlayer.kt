@@ -1120,9 +1120,12 @@ public open class ComposedPlayer(
     // What plays next and what played before, without moving to either. A
     // chrome showing "up next" needs the answer and must not change the queue
     // to get it.
-    public open fun peekNext(): PlaylistItem? = queue.peekNext()
+    //
+    // Also the PluginHost seam the media session reads to tell a car which
+    // rows sit above and below the playing one.
+    override fun peekNext(): PlaylistItem? = queue.peekNext()
 
-    public open fun peekPrevious(): PlaylistItem? = queue.peekPrevious()
+    override fun peekPrevious(): PlaylistItem? = queue.peekPrevious()
 
     // One-based, matching the contract. Zero would be an off-by-one that only
     // shows up on the first item.

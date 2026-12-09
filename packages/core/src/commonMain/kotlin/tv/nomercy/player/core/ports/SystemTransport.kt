@@ -43,6 +43,22 @@ public interface SystemTransport {
      */
     public fun clearNowPlaying(): Unit = Unit
 
+    /**
+     * The items either side of the one playing, or null where there is none.
+     *
+     * A car's Bluetooth display lists the queue it is given, and a driver
+     * moves by picking the row above or below the playing one. With only the
+     * playing item published that list had one row and nothing to pick.
+     *
+     * The two neighbours, not the queue: the player owns the queue. A pick on
+     * either row comes back as [TransportActions.onPrevious] or
+     * [TransportActions.onNext], the same as the buttons.
+     *
+     * Defaulted to nothing so an existing implementation keeps compiling, and
+     * because a lock screen has no such list to fill.
+     */
+    public fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?): Unit = Unit
+
     // How it is going. Position is in milliseconds, which is Media3's unit and
     // the one most of these systems want; the two that do not convert once in
     // their own actual rather than making every caller guess.
