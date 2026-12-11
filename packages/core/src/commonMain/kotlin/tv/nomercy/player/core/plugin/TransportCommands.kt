@@ -25,6 +25,9 @@ public interface TransportCommands {
 
     public fun pause()
 
+    // A pause with the caller's own source, for a pause another player or device caused.
+    public fun pause(source: String): Unit = pause()
+
     public fun stop()
 
     // Milliseconds, matching the port. The player converts to its own unit once,

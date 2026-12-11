@@ -25,6 +25,9 @@ public interface LeaderLock {
     // Queue for [key]. [onGranted] runs when this caller holds it, which may be
     // before this call returns if nobody else does.
     public fun request(key: String, onGranted: () -> Unit): LeaderLockRequest
+
+    // Take [key] from its holder, who is told through onStolen. Null: this lock cannot take.
+    public fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest? = null
 }
 
 // A place in the queue, whether or not it has come up yet.
@@ -35,6 +38,9 @@ public interface LeaderLock {
 // exactly what it asked this object to do.
 public interface LeaderLockRequest {
     public fun release()
+
+    // [listener] runs when another caller takes the lock from this request.
+    public fun onStolen(listener: () -> Unit) {}
 }
 
 // Leadership among the players in one process.
@@ -70,6 +76,19 @@ public class InProcessLeaderLock : LeaderLock {
         return Request(key, waiter)
     }
 
+    override fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest {
+        val waiter = Waiter(onGranted)
+        val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
+        val robbed: Waiter? = queue.removeFirstOrNull()
+        queue.add(0, waiter)
+
+        // The new holder first, so the robbed one asking again lands behind it.
+        waiter.grant()
+        robbed?.stolen?.invoke()
+
+        return Request(key, waiter)
+    }
+
     // Whether this caller was the holder or still waiting, the queue moves on
     // the same way. The next in line is granted only if the one leaving was
     // holding — releasing a queued request must not promote anybody.
@@ -88,6 +107,7 @@ public class InProcessLeaderLock : LeaderLock {
 
     private class Waiter(private val onGranted: () -> Unit) {
         private var granted: Boolean = false
+        var stolen: (() -> Unit)? = null
 
         // Idempotent, because a waiter promoted twice would tell its plugin it
         // had just acquired a lock it already held.
@@ -103,6 +123,10 @@ public class InProcessLeaderLock : LeaderLock {
         private val waiter: Waiter,
     ) : LeaderLockRequest {
         private var done: Boolean = false
+
+        override fun onStolen(listener: () -> Unit) {
+            waiter.stolen = listener
+        }
 
         override fun release() {
             if (done) return

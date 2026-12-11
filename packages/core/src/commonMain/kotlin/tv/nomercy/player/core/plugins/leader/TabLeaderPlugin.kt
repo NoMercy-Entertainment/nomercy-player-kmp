@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.plugins.leader
 
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.TransportCommands
@@ -36,18 +37,23 @@ public data class TabLeaderOptions(
     val handoffOnVisible: Boolean = true,
 
     // Null takes [DEFAULT_LEADER_LOCK_KEY], which every player in the app
-    // shares — one plays at a time, everywhere. Name a key to scope leadership
-    // to a screen, a server or a content item instead.
+    // shares. Name a key to elect per screen, server or content item instead.
     val lockKey: String? = null,
+
+    // True: a play() in a player that does not lead takes the lock. False: that play gets [onLost].
+    val takeOverOnPlay: Boolean = false,
+
+    // Players with the same scope and lock key lead and lose together. Null: one scope for all.
+    val scope: String? = null,
 )
 
 /**
- * One player at a time.
+ * One scope at a time.
  *
  * The same `tab-leader` id the web plugin has, and the same shape: this player
- * queues for a named lock, plays while it holds it, and does what
- * [TabLeaderOptions.onLost] says when it gives it up. Whoever is next in the
- * queue is handed the lock the moment it is released.
+ * queues for a named lock, plays while its [TabLeaderOptions.scope] holds it, and
+ * does what [TabLeaderOptions.onLost] says when the scope gives it up. Whoever is
+ * next in the queue is handed the lock the moment it is released.
  *
  * What "at a time" spans is the [LeaderLock]'s business, not this plugin's. The
  * web elects across browser tabs because that is the scope a browser can offer;
@@ -60,6 +66,7 @@ public data class TabLeaderOptions(
  * goes out once and the plugin does nothing else. Playback is never blocked by
  * a leadership scheme that could not run.
  */
+@Suppress("TooManyFunctions")
 public open class TabLeaderPlugin(
     private val commands: TransportCommands,
     private val volume: VolumeCommands,
@@ -80,9 +87,10 @@ public open class TabLeaderPlugin(
 
     private var leader: Boolean = false
     private var pending: LeaderLockRequest? = null
+    private var stealing: Boolean = false
 
-    /** Whether this player currently holds the lock. */
-    public fun isLeader(): Boolean = leader
+    /** Whether this player, or another player of its scope, holds the lock. */
+    public fun isLeader(): Boolean = leader || groups[groupId()]?.leads() == true
 
     override fun use() {
         if (lock == null) {
@@ -91,7 +99,17 @@ public open class TabLeaderPlugin(
         }
 
         if (opts.handoffOnVisible) {
-            on(CoreEvents.VisibilityVisible) { requestLock() }
+            on(CoreEvents.VisibilityVisible) { takeOver() }
+        }
+
+        group().members += this
+
+        // beforePlay only: the engine's own play carries no user source, so a remote one looks like a user's.
+        on(CoreEvents.BeforePlay) { event ->
+            if (opts.takeOverOnPlay && event.data.source != ActionSource.REMOTE) takeOver()
+        }
+        on(CoreEvents.Play) {
+            if (!isLeader() && !group().takingOver) applyLost()
         }
 
         requestLock()
@@ -111,7 +129,29 @@ public open class TabLeaderPlugin(
         }
         if (pending != null) return
 
-        pending = authority.request(lockKey()) { acquired() }
+        hold(authority.request(lockKey()) { acquired() })
+    }
+
+    /** Take the lock from the player that leads now; one player takes it for every player of its scope. */
+    public fun takeOver() {
+        val authority: LeaderLock = lock ?: return
+        val group: LeaderGroup = group()
+        if (isLeader() || group.takingOver) return
+
+        group.takingOver = true
+        stealing = true
+        val queued: LeaderLockRequest? = pending
+        val taken: LeaderLockRequest? = authority.steal(lockKey()) { acquired() }
+
+        if (taken == null) {
+            stealing = false
+            group.takingOver = false
+            requestLock()
+            return
+        }
+
+        queued?.release()
+        hold(taken)
     }
 
     /**
@@ -128,15 +168,18 @@ public open class TabLeaderPlugin(
 
         pending = null
         leader = false
-        request.release()
-
-        if (!wasLeader) return
-
-        emit(TabLeaderEvents.LeaderReleased, Unit)
-        when (opts.onLost) {
-            LeaderLostAction.MUTE -> volume.mute()
-            LeaderLostAction.PAUSE -> commands.pause()
+        if (stealing) {
+            stealing = false
+            groups[groupId()]?.takingOver = false
         }
+
+        // Announced before the lock moves on, so the next holder's events come after these.
+        if (wasLeader) {
+            emit(TabLeaderEvents.LeaderReleased, Unit)
+            applyLost()
+        }
+
+        request.release()
     }
 
     /**
@@ -148,15 +191,83 @@ public open class TabLeaderPlugin(
      */
     protected open fun lockKey(): String = opts.lockKey ?: DEFAULT_LEADER_LOCK_KEY
 
+    // Left first, so a player of this scope that gets the lock next does not report back to this one.
     override fun dispose() {
+        leaveGroup()
         releaseLock()
     }
 
+    private fun hold(request: LeaderLockRequest) {
+        pending = request
+        request.onStolen { stolen(request) }
+    }
+
     private fun acquired() {
+        val group: LeaderGroup = group()
+        val ledBefore: Boolean = group.leads()
+
+        group.takingOver = false
+        stealing = false
         leader = true
         emit(TabLeaderEvents.LeaderAcquired, Unit)
+
+        if (!ledBefore) tellOthers { it.emit(TabLeaderEvents.LeaderAcquired, Unit) }
+    }
+
+    // Waits in line again, so this scope leads once the one that took over is gone.
+    private fun stolen(request: LeaderLockRequest) {
+        if (pending !== request || !leader) return
+
+        pending = null
+        leader = false
+        lost()
+        tellOthers { it.lost() }
+        requestLock()
+    }
+
+    private fun lost() {
+        emit(TabLeaderEvents.LeaderReleased, Unit)
+        applyLost()
+    }
+
+    // The pause is remote: another player caused it, so a sync plugin must not send it on.
+    private fun applyLost() {
+        when (opts.onLost) {
+            LeaderLostAction.MUTE -> volume.mute()
+            LeaderLostAction.PAUSE -> commands.pause(ActionSource.REMOTE)
+        }
+    }
+
+    private fun groupId(): LeaderGroupId = LeaderGroupId(lock, opts.scope, lockKey())
+
+    private fun group(): LeaderGroup = groups.getOrPut(groupId()) { LeaderGroup() }
+
+    private fun leaveGroup() {
+        val id: LeaderGroupId = groupId()
+        val group: LeaderGroup = groups[id] ?: return
+
+        group.members -= this
+        if (group.members.isEmpty()) groups.remove(id)
+    }
+
+    private fun LeaderGroup.leads(): Boolean = members.any { it.leader }
+
+    private fun tellOthers(tell: (TabLeaderPlugin) -> Unit) {
+        group().members.filter { it !== this }.forEach(tell)
     }
 }
 
-/** Shared by every player in the app, so one plays at a time. */
+// The players that lead and lose together. By lock too: two locks are two authorities.
+private data class LeaderGroupId(val lock: LeaderLock?, val scope: String?, val key: String)
+
+private class LeaderGroup {
+    val members: MutableSet<TabLeaderPlugin> = mutableSetOf()
+
+    // A member is taking the lock right now.
+    var takingOver: Boolean = false
+}
+
+private val groups: MutableMap<LeaderGroupId, LeaderGroup> = mutableMapOf()
+
+/** Shared by every player in the app. */
 public const val DEFAULT_LEADER_LOCK_KEY: String = "nomercy-player-leader"

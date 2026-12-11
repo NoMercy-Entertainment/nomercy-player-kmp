@@ -1371,6 +1371,7 @@ abstract interface tv.nomercy.player.core.plugin/TransportCommands { // tv.nomer
     abstract fun seekTo(kotlin/Long) // tv.nomercy.player.core.plugin/TransportCommands.seekTo|seekTo(kotlin.Long){}[0]
     abstract fun stop() // tv.nomercy.player.core.plugin/TransportCommands.stop|stop(){}[0]
     open fun next() // tv.nomercy.player.core.plugin/TransportCommands.next|next(){}[0]
+    open fun pause(kotlin/String) // tv.nomercy.player.core.plugin/TransportCommands.pause|pause(kotlin.String){}[0]
     open fun previous() // tv.nomercy.player.core.plugin/TransportCommands.previous|previous(){}[0]
     open fun skipBackward(kotlin/Long) // tv.nomercy.player.core.plugin/TransportCommands.skipBackward|skipBackward(kotlin.Long){}[0]
     open fun skipForward(kotlin/Long) // tv.nomercy.player.core.plugin/TransportCommands.skipForward|skipForward(kotlin.Long){}[0]
@@ -1508,10 +1509,12 @@ abstract interface tv.nomercy.player.core.ports/IdGenerator { // tv.nomercy.play
 
 abstract interface tv.nomercy.player.core.ports/LeaderLock { // tv.nomercy.player.core.ports/LeaderLock|null[0]
     abstract fun request(kotlin/String, kotlin/Function0<kotlin/Unit>): tv.nomercy.player.core.ports/LeaderLockRequest // tv.nomercy.player.core.ports/LeaderLock.request|request(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
+    open fun steal(kotlin/String, kotlin/Function0<kotlin/Unit>): tv.nomercy.player.core.ports/LeaderLockRequest? // tv.nomercy.player.core.ports/LeaderLock.steal|steal(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/LeaderLockRequest { // tv.nomercy.player.core.ports/LeaderLockRequest|null[0]
     abstract fun release() // tv.nomercy.player.core.ports/LeaderLockRequest.release|release(){}[0]
+    open fun onStolen(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.ports/LeaderLockRequest.onStolen|onStolen(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/Logger { // tv.nomercy.player.core.ports/Logger|null[0]
@@ -6605,7 +6608,7 @@ final class tv.nomercy.player.core.plugins.keys/KeyPress { // tv.nomercy.player.
 }
 
 final class tv.nomercy.player.core.plugins.leader/TabLeaderOptions { // tv.nomercy.player.core.plugins.leader/TabLeaderOptions|null[0]
-    constructor <init>(tv.nomercy.player.core.plugins.leader/LeaderLostAction = ..., kotlin/Boolean = ..., kotlin/String? = ...) // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.<init>|<init>(tv.nomercy.player.core.plugins.leader.LeaderLostAction;kotlin.Boolean;kotlin.String?){}[0]
+    constructor <init>(tv.nomercy.player.core.plugins.leader/LeaderLostAction = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ...) // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.<init>|<init>(tv.nomercy.player.core.plugins.leader.LeaderLostAction;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
 
     final val handoffOnVisible // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.handoffOnVisible|{}handoffOnVisible[0]
         final fun <get-handoffOnVisible>(): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.handoffOnVisible.<get-handoffOnVisible>|<get-handoffOnVisible>(){}[0]
@@ -6613,11 +6616,17 @@ final class tv.nomercy.player.core.plugins.leader/TabLeaderOptions { // tv.nomer
         final fun <get-lockKey>(): kotlin/String? // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.lockKey.<get-lockKey>|<get-lockKey>(){}[0]
     final val onLost // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.onLost|{}onLost[0]
         final fun <get-onLost>(): tv.nomercy.player.core.plugins.leader/LeaderLostAction // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.onLost.<get-onLost>|<get-onLost>(){}[0]
+    final val scope // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.scope|{}scope[0]
+        final fun <get-scope>(): kotlin/String? // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.scope.<get-scope>|<get-scope>(){}[0]
+    final val takeOverOnPlay // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.takeOverOnPlay|{}takeOverOnPlay[0]
+        final fun <get-takeOverOnPlay>(): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.takeOverOnPlay.<get-takeOverOnPlay>|<get-takeOverOnPlay>(){}[0]
 
     final fun component1(): tv.nomercy.player.core.plugins.leader/LeaderLostAction // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.component2|component2(){}[0]
     final fun component3(): kotlin/String? // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.component3|component3(){}[0]
-    final fun copy(tv.nomercy.player.core.plugins.leader/LeaderLostAction = ..., kotlin/Boolean = ..., kotlin/String? = ...): tv.nomercy.player.core.plugins.leader/TabLeaderOptions // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.copy|copy(tv.nomercy.player.core.plugins.leader.LeaderLostAction;kotlin.Boolean;kotlin.String?){}[0]
+    final fun component4(): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.component5|component5(){}[0]
+    final fun copy(tv.nomercy.player.core.plugins.leader/LeaderLostAction = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ...): tv.nomercy.player.core.plugins.leader/TabLeaderOptions // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.copy|copy(tv.nomercy.player.core.plugins.leader.LeaderLostAction;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.leader/TabLeaderOptions.toString|toString(){}[0]
@@ -7194,6 +7203,7 @@ final class tv.nomercy.player.core.ports/InProcessLeaderLock : tv.nomercy.player
     constructor <init>() // tv.nomercy.player.core.ports/InProcessLeaderLock.<init>|<init>(){}[0]
 
     final fun request(kotlin/String, kotlin/Function0<kotlin/Unit>): tv.nomercy.player.core.ports/LeaderLockRequest // tv.nomercy.player.core.ports/InProcessLeaderLock.request|request(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
+    final fun steal(kotlin/String, kotlin/Function0<kotlin/Unit>): tv.nomercy.player.core.ports/LeaderLockRequest // tv.nomercy.player.core.ports/InProcessLeaderLock.steal|steal(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
 
     final object Companion { // tv.nomercy.player.core.ports/InProcessLeaderLock.Companion|null[0]
         final val Shared // tv.nomercy.player.core.ports/InProcessLeaderLock.Companion.Shared|{}Shared[0]
@@ -8222,6 +8232,7 @@ open class tv.nomercy.player.core.plugin/PlayerTransportCommands : tv.nomercy.pl
 
     open fun next() // tv.nomercy.player.core.plugin/PlayerTransportCommands.next|next(){}[0]
     open fun pause() // tv.nomercy.player.core.plugin/PlayerTransportCommands.pause|pause(){}[0]
+    open fun pause(kotlin/String) // tv.nomercy.player.core.plugin/PlayerTransportCommands.pause|pause(kotlin.String){}[0]
     open fun play() // tv.nomercy.player.core.plugin/PlayerTransportCommands.play|play(){}[0]
     open fun previous() // tv.nomercy.player.core.plugin/PlayerTransportCommands.previous|previous(){}[0]
     open fun seekTo(kotlin/Long) // tv.nomercy.player.core.plugin/PlayerTransportCommands.seekTo|seekTo(kotlin.Long){}[0]
@@ -8495,6 +8506,7 @@ open class tv.nomercy.player.core.plugins.leader/TabLeaderPlugin : tv.nomercy.pl
     final fun isLeader(): kotlin/Boolean // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.isLeader|isLeader(){}[0]
     final fun releaseLock() // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.releaseLock|releaseLock(){}[0]
     final fun requestLock() // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.requestLock|requestLock(){}[0]
+    final fun takeOver() // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.takeOver|takeOver(){}[0]
     open fun dispose() // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.dispose|dispose(){}[0]
     open fun lockKey(): kotlin/String // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.lockKey|lockKey(){}[0]
     open fun use() // tv.nomercy.player.core.plugins.leader/TabLeaderPlugin.use|use(){}[0]

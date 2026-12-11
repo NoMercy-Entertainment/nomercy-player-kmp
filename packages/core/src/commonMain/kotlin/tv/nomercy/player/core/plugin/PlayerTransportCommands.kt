@@ -62,6 +62,10 @@ public open class PlayerTransportCommands(
         scope.launch { player.pause(options) }
     }
 
+    override fun pause(source: String) {
+        scope.launch { player.pause(ActionOptions(source = source)) }
+    }
+
     override fun stop() {
         scope.launch { player.stop(options) }
     }

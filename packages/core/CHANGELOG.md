@@ -28,6 +28,12 @@ than any other during this campaign, and it is not covered below.
 
 ### Added
 - `next()` skips an item that answers 404 or 410 (`itemSkipped` with `{ item, status }`), refreshes auth once on a 401, and raises a fatal error on a live-server 5xx. Android only for now.
+- `TabLeaderPlugin`, as in web core 2.14.1: option `takeOverOnPlay` (a `play()` in a player that does not lead takes the lock; a `remote` play never does), option `scope` (players with the same scope and lock key lead and lose together), and `takeOver()`.
+- `LeaderLock.steal`, `LeaderLockRequest.onStolen` and `TransportCommands.pause(source)`, each with a default, so an existing implementation still compiles.
+
+### Changed
+- `TabLeaderPlugin`: players in one app now lead together by default. Give each its own `scope` to keep one playing at a time.
+- `TabLeaderPlugin` pauses with source `remote` after losing the lock, pauses a `play` in a player that does not lead, and takes the lock when the screen becomes visible. A player that lost the lock waits in line again.
 
 ## [0.2.24]
 
