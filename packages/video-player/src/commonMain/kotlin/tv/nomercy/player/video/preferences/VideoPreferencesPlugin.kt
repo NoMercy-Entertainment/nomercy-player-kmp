@@ -142,7 +142,8 @@ public open class VideoPreferencesPlugin(
         on(VideoEvents.QualityRequested) { request ->
             val level: QualityLevel? = trackAt(player.qualityLevels(), request.level?.toDouble())
             val askedForRung: Boolean = request.level != null || player.qualityMode() == QualityMode.MANUAL
-            if (level != null || !askedForRung) {
+            val isChoice: Boolean = level != null || !askedForRung
+            if (isChoice && !applying) {
                 remember { store.saveQuality(chosenQuality(level)) }
             }
         }
@@ -255,8 +256,15 @@ public open class VideoPreferencesPlugin(
     // racing that write, and the alternatives are worse: driving the player on
     // the test scheduler hangs, because the player's own metrics and progress
     // intervals never let virtual time reach idle.
+    //
+    // Each job waits for the one before it, so a restore that read an old value
+    // cannot land after a later choice, and awaitWrites() covers every earlier job.
     private fun remember(block: suspend () -> Unit) {
-        lastWrite = launch { block() }
+        val before: Job? = lastWrite
+        lastWrite = launch {
+            before?.join()
+            block()
+        }
     }
 
     // The event carries a place in the list the player held when it fired.
@@ -413,11 +421,11 @@ public open class VideoPreferencesPlugin(
     private suspend fun restoreQuality() {
         val saved: SavedQuality = store.quality() ?: return
         if (saved.auto) {
-            player.quality(null)
+            applySelection { player.quality(null) }
             return
         }
         val level: QualityLevel = player.qualityLevels().firstOrNull { it.height == saved.height } ?: return
-        player.quality(level)
+        applySelection { player.quality(level) }
     }
 
     private fun chosenQuality(level: QualityLevel?): SavedQuality {
