@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.conformance
 
 import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.core.events.AHEAD_OF_PINNED_CONTRACT
 import tv.nomercy.player.core.events.CoreEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +46,7 @@ class EventSurfaceConformanceTest {
         // in any compiler will mention it.
         assertEquals(
             emptySet(),
-            declared - documented,
+            declared - documented - AHEAD_OF_PINNED_CONTRACT,
             "core declares events the contract does not carry",
         )
     }

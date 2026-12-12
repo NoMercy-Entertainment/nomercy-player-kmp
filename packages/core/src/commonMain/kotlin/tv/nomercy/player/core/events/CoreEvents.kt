@@ -72,6 +72,7 @@ public object CoreEvents {
     public val ConfigResolvedError: EventKey<PlayerErrorEvent> = EventKey("configResolvedError")
     public val CueEnter: EventKey<CueEvent> = EventKey("cue:enter")
     public val CueExit: EventKey<CueEvent> = EventKey("cue:exit")
+    public val DescriptionCue: EventKey<SubtitleCueChange> = EventKey("descriptionCue")
     public val Dispose: EventKey<Unit> = EventKey("dispose")
     public val DisposePrevented: EventKey<PreventedAction> = EventKey("disposePrevented")
     public val Duration: EventKey<Double> = EventKey("duration")
@@ -230,6 +231,7 @@ public object CoreEvents {
         ConfigResolvedError,
         CueEnter,
         CueExit,
+        DescriptionCue,
         Dispose,
         DisposePrevented,
         Duration,

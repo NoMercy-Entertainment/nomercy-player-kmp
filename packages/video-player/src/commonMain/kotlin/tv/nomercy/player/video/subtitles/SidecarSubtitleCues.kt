@@ -21,6 +21,7 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.ALIGN_CENTER
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.CueEvent
+import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.FULL_SIZE
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.events.SubtitleCue
@@ -54,6 +55,8 @@ import kotlin.coroutines.cancellation.CancellationException
 internal class SidecarSubtitleCues(
     private val host: PluginHost,
     private val scope: CoroutineScope,
+    // `descriptionCue` for the descriptions channel; its cues never raise cue:enter or cue:exit.
+    private val channel: EventKey<SubtitleCueChange> = CoreEvents.SubtitleCue,
 ) {
 
     // The track whose file is playing, so a caller can answer "which subtitle is
@@ -148,8 +151,10 @@ internal class SidecarSubtitleCues(
         // `on('cue:enter')` — which is what the reference documents, and how a
         // karaoke overlay or an analytics hook is written — heard nothing ever,
         // while `subtitleCue` fired beside it.
-        crossing.entered.forEach { cue -> host.emit(CoreEvents.CueEnter, eventOf(cue)) }
-        crossing.exited.forEach { cue -> host.emit(CoreEvents.CueExit, eventOf(cue)) }
+        if (channel == CoreEvents.SubtitleCue) {
+            crossing.entered.forEach { cue -> host.emit(CoreEvents.CueEnter, eventOf(cue)) }
+            crossing.exited.forEach { cue -> host.emit(CoreEvents.CueExit, eventOf(cue)) }
+        }
 
         announce(started.active.map { cueOf(it.payload) })
     }
@@ -163,7 +168,7 @@ internal class SidecarSubtitleCues(
     )
 
     private fun announce(cues: List<SubtitleCue>) {
-        host.emit(CoreEvents.SubtitleCue, SubtitleCueChange(cues = cues, language = language))
+        host.emit(channel, SubtitleCueChange(cues = cues, language = language))
     }
 
     // Null body on any failure, because a subtitle file that will not load is

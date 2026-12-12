@@ -138,6 +138,9 @@ class VideoSurfaceConformanceTest {
             // contract. LoadOptions carries no slot here because the engines
             // expose a real secondary rather than a browser cache to warm.
             "preloadNow",
+            // The descriptions track API of web 2.15.0; the vendored contract is
+            // pinned at 2.0.4, so it leaves this list when the pin moves.
+            "descriptionTrack", "descriptionTracks", "setDescriptionTrack",
             // Core's frame-on-screen seam: the web reads it from requestVideoFrameCallback.
             "presentedTime", "onFrameAnnounced",
             "context", "transport", "volume", "time", "state", "lifecycle", "bridge", "activity",

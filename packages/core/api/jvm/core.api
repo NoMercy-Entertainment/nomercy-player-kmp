@@ -2017,6 +2017,7 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getConfigResolvedError ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getCueEnter ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getCueExit ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getDescriptionCue ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getDispose ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getDisposePrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getDuration ()Ltv/nomercy/player/core/events/EventKey;
@@ -8634,20 +8635,22 @@ public abstract interface class tv/nomercy/player/core/ports/SubtitleRenderer {
 }
 
 public final class tv/nomercy/player/core/ports/SubtitleTrack {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Z
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ltv/nomercy/player/core/ports/SubtitleTrack;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getForced ()Z
 	public final fun getFormat ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
@@ -8708,6 +8711,8 @@ public final class tv/nomercy/player/core/ports/TimeRangeKt {
 }
 
 public final class tv/nomercy/player/core/ports/TracksKt {
+	public static final field SUBTITLE_KIND_DESCRIPTIONS Ljava/lang/String;
+	public static final field SUBTITLE_KIND_SUBTITLES Ljava/lang/String;
 	public static final fun declaredRangeOf (Ltv/nomercy/player/core/media/DynamicRange;)Ltv/nomercy/player/core/ports/DynamicRange;
 }
 

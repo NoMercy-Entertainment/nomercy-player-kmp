@@ -68,7 +68,13 @@ public data class SubtitleTrack(
     // inside the container the engine already has open, and there is no separate
     // URL to fetch.
     val url: String? = null,
+    // `subtitles` or `descriptions`, the web's `kind`. A descriptions track is
+    // spoken by a plugin and never listed as a normal subtitle.
+    val kind: String = SUBTITLE_KIND_SUBTITLES,
 )
+
+public const val SUBTITLE_KIND_SUBTITLES: String = "subtitles"
+public const val SUBTITLE_KIND_DESCRIPTIONS: String = "descriptions"
 
 // A manifest's declared dynamic range, in the vocabulary a quality level uses.
 //

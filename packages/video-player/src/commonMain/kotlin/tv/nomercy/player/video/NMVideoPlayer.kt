@@ -28,6 +28,7 @@ import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.Fetcher
+import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.core.ports.MediaBackend
@@ -221,6 +222,8 @@ public open class NMVideoPlayer(
     // ITEM, so nothing below the player knows it exists, and the renderer above
     // must not have to care where a cue came from.
     private val sidecarCues: SidecarSubtitleCues = SidecarSubtitleCues(this, playerScope)
+    private val descriptionCues: SidecarSubtitleCues =
+        SidecarSubtitleCues(this, playerScope, CoreEvents.DescriptionCue)
 
     // Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
     internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {
@@ -365,6 +368,7 @@ public open class NMVideoPlayer(
         // sees it change and drops itself instead of announcing.
         itemEpoch += 1
         sidecarCues.dispose()
+        descriptionCues.dispose()
 
         val next: List<SubtitleTrack> = (item() as? VideoPlaylistItem)
             ?.subtitles
@@ -716,7 +720,7 @@ public open class NMVideoPlayer(
     // the reason a NoMercy item with a directory of .vtt does not show every
     // language twice.
     override fun subtitles(): List<SubtitleTrack> {
-        val sidecars: List<SubtitleTrack> = externalSubtitles
+        val sidecars: List<SubtitleTrack> = externalSubtitles.filter { it.kind != SUBTITLE_KIND_DESCRIPTIONS }
         if (sidecars.isEmpty()) return super.subtitles()
 
         // An engine track with no language steps aside too. The same-language
@@ -740,6 +744,7 @@ public open class NMVideoPlayer(
     // down emits into listeners that are being removed underneath it.
     override suspend fun dispose(opts: ActionOptions) {
         sidecarCues.dispose()
+        descriptionCues.dispose()
         super.dispose(opts)
     }
 
@@ -750,10 +755,12 @@ public open class NMVideoPlayer(
     // picture, so choosing a file turns the engine's own text off, and choosing
     // an engine track stops the file.
     override suspend fun subtitle(track: SubtitleTrack?) {
-        // A file of the outgoing item, chosen after the list moved on: it would
-        // start a tracker and announce index -1 over the next item.
+        // A file of the outgoing item, chosen after the list moved on, would
+        // start a tracker and announce index -1 over the next item. A
+        // descriptions track has its own selector and is never a subtitle.
         val epoch: Long = itemEpoch
-        if (track?.url != null && track.url in outgoingSidecarUrls) return
+        val outgoing: Boolean = track?.url != null && track.url in outgoingSidecarUrls
+        if (outgoing || track?.kind == SUBTITLE_KIND_DESCRIPTIONS) return
 
         val isSidecar: Boolean = sidecarCues.select(track)
         if (!isSidecar) {
@@ -782,6 +789,21 @@ public open class NMVideoPlayer(
             return
         }
         emit(CoreEvents.Subtitle, SubtitlePayload(index))
+    }
+
+    /** The `kind: descriptions` tracks of the active item; [subtitles] never lists them. */
+    public open fun descriptionTracks(): List<SubtitleTrack> =
+        externalSubtitles.filter { it.kind == SUBTITLE_KIND_DESCRIPTIONS }
+
+    /** The selected description track, or null when none is active. */
+    public open fun descriptionTrack(): SubtitleTrack? = descriptionCues.active
+
+    /** Select a description track by id (null = off); its cues arrive on `descriptionCue`. An unknown id is a no-op. */
+    public open suspend fun setDescriptionTrack(id: String?) {
+        val target: SubtitleTrack? = id?.let { wanted -> descriptionTracks().firstOrNull { it.id == wanted } }
+        if (id != null && target == null) return
+
+        descriptionCues.select(target)
     }
 
     // The engine's own selector, reached without the announcement super would
