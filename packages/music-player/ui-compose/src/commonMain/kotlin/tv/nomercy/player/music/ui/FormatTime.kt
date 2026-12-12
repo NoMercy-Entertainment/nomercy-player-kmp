@@ -14,7 +14,7 @@ package tv.nomercy.player.music.ui
 // listener parse a field that is always zero, and an eleven-hour mix written
 // 47:12 is a lie about which one they are looking at.
 public fun formatTime(seconds: Double): String {
-    if (seconds.isNaN() || seconds < 0.0) return "0:00"
+    if (!seconds.isFinite() || seconds < 0.0) return "0:00"
 
     val total: Long = seconds.toLong()
     val hours: Long = total / SECONDS_PER_HOUR
