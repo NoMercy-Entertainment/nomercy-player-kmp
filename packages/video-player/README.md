@@ -108,6 +108,10 @@ drifts is a red test rather than a difference nobody looks for.
 | macOS desktop | JNA, Homebrew libass | runner | yes |
 | Windows desktop | none | runner | skips, loudly |
 
+Android ships libass for `arm64-v8a`, `armeabi-v7a` and `x86_64`. A 32-bit `x86`
+device or emulator image gets no ASS renderer (`NMAss: renderer=false`), so test
+on an `x86_64` image.
+
 Two of those rows are worth reading twice.
 
 **Android is not in CI and is not pretending to be.** The runners have no
