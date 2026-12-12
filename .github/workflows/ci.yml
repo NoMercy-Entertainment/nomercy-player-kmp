@@ -125,6 +125,12 @@ jobs:
             sudo fc-cache -f
           fi
 
+      # A killed run leaves a transform workspace with no workspace/metadata.bin; Gradle then refuses it for good.
+      - name: Drop half-written Gradle transform workspaces
+        run: |
+          find "$HOME"/.gradle/caches/*/transforms -mindepth 1 -maxdepth 1 -type d \
+            ! -exec test -f '{}/workspace/metadata.bin' \; -print -exec rm -rf '{}' + || true
+
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
       # First, on its own: drift from the ecosystem contract is the one failure whose cause is not in this diff.

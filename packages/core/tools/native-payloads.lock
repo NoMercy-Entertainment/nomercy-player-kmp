@@ -29,7 +29,7 @@
 # Two versions, because the two platforms take libmpv from two places: the
 # Windows payload is upstream's dev package and the Linux one is Debian's
 # libmpv2. A single number would name one of them wrongly.
-libmpv.version=2026.10.07
+libmpv.version=2026.12.10
 libmpv.linux-x64.version=0.35.1
 libmpv.android-arm64.version=0.41.0
 libmpv.android-arm.version=0.41.0
@@ -41,8 +41,8 @@ libmpv.windows-x64.kind=7z
 # of the downloaded file, and bump libmpv.version and natives/payloads.json to
 # the same date. This is a stopgap; the real fix is an LGPL libmpv built by us
 # (issue #60).
-libmpv.windows-x64.source=https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261007/mpv-dev-x86_64-20261007-git-eb0ee10315.7z
-libmpv.windows-x64.sha256=3fd93055d437310ad094d3f80c9b04f9a56e8b138bcb7d9c5cf01870abbfe5a5
+libmpv.windows-x64.source=https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z
+libmpv.windows-x64.sha256=9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
 
 # Linux has no portable libmpv build either, and for the same reason libVLC has
 # none: the project ships source and the distributions ship packages. So it is
