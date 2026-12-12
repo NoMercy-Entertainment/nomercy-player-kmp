@@ -166,6 +166,32 @@ class MediaSessionPluginTest {
     }
 
     @Test
+    fun aWaitForDataStopsTheSystemClockAndPlayingStartsItAgain() = runTest {
+        val wiring: Wiring = wire()
+        wiring.player.emit(CoreEvents.Play, PlaySource())
+        assertEquals(1.0, wiring.transport.lastPlaybackRate)
+
+        wiring.player.emit(CoreEvents.BackendWaiting, Unit)
+        assertEquals(TransportPlaybackState.PLAYING, wiring.transport.lastState)
+        assertEquals(0.0, wiring.transport.lastPlaybackRate, "a stall must not keep counting")
+
+        wiring.player.emit(CoreEvents.Playing, Unit)
+        assertEquals(1.0, wiring.transport.lastPlaybackRate)
+    }
+
+    @Test
+    fun aPauseDuringAWaitEndsTheWait() = runTest {
+        val wiring: Wiring = wire()
+        wiring.player.emit(CoreEvents.Play, PlaySource())
+        wiring.player.emit(CoreEvents.BackendWaiting, Unit)
+
+        wiring.player.emit(CoreEvents.Pause, PlaySource())
+        wiring.player.emit(CoreEvents.Play, PlaySource())
+
+        assertEquals(1.0, wiring.transport.lastPlaybackRate)
+    }
+
+    @Test
     fun stoppingTakesTheItemOffTheLockScreenAndEndingDoesNot() = runTest {
         // The difference that matters on a queue. Ended is one track finishing
         // with another about to start; clearing there makes the notification

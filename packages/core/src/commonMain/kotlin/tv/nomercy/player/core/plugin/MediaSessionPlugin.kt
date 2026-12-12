@@ -95,8 +95,9 @@ public open class MediaSessionPlugin(
         // Samsung device, 2026-09-09 (video-captured + Samsung's own SystemUI
         // logs), root-caused via the exact 5s match between the flip period
         // and the far side's own position-report cadence.
-        on(CoreEvents.Play) { if (!isPassivelyMirroring()) push(TransportPlaybackState.PLAYING) }
-        on(CoreEvents.Pause) { if (!isPassivelyMirroring()) push(TransportPlaybackState.PAUSED) }
+        on(CoreEvents.Play) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PLAYING) }
+        on(CoreEvents.Pause) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PAUSED) }
+        holdClockDuringWaits()
         on(CoreEvents.Time) { update ->
             positionMs = toMillis(update.time)
             val newDurationMs = toMillis(update.duration)
@@ -333,7 +334,29 @@ public open class MediaSessionPlugin(
 
     private fun push(state: TransportPlaybackState) {
         lastState = state
-        liveTransport()?.setPlaybackState(state, positionMs, PLAYING_RATE)
+        val rate: Double =
+            if (waiting && state == TransportPlaybackState.PLAYING) STALLED_RATE else PLAYING_RATE
+        liveTransport()?.setPlaybackState(state, positionMs, rate)
+    }
+
+    private var waiting: Boolean = false
+
+    private fun settle(state: TransportPlaybackState) {
+        waiting = false
+        push(state)
+    }
+
+    // A wait for data holds the system clock; Playing says data came and it counts again.
+    private fun holdClockDuringWaits() {
+        on(CoreEvents.BackendWaiting) { setWaiting(true) }
+        on(CoreEvents.BackendStalled) { setWaiting(true) }
+        on(CoreEvents.Playing) { setWaiting(false) }
+    }
+
+    private fun setWaiting(now: Boolean) {
+        if (waiting == now) return
+        waiting = now
+        if (lastState == TransportPlaybackState.PLAYING && !isPassivelyMirroring()) push(lastState)
     }
 
     // What the system may ask for. Seek and the two transport verbs always;
@@ -479,6 +502,7 @@ private const val MILLIS_PER_SECOND = 1_000
 // One. Rate is on the port because the systems ask for it and a future speed
 // control will have an answer; today nothing in the core changes it.
 private const val PLAYING_RATE = 1.0
+private const val STALLED_RATE = 0.0
 
 // The items either side of the one playing. Null where the queue ends.
 public data class QueueNeighbours(

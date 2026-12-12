@@ -213,6 +213,27 @@ class SessionUpdateCoalescerTest {
     }
 
     @Test
+    fun aWaitForDataIsBufferingAndStandsStill() {
+        assertEquals(androidx.media3.common.Player.STATE_BUFFERING, mediaStateFor(hasItem = true, waiting = true))
+        assertEquals(androidx.media3.common.Player.STATE_READY, mediaStateFor(hasItem = true, waiting = false))
+        assertEquals(androidx.media3.common.Player.STATE_IDLE, mediaStateFor(hasItem = false, waiting = true))
+    }
+
+    @Test
+    fun theClockStandsStillDuringAWaitAndCountsAgainFromTheRealPosition() {
+        progress.report(playing = true, positionMs = 95_000)
+
+        clock.now = 5_000
+        assertTrue(progress.report(playing = false, positionMs = 100_000), "the wait is a change")
+        clock.now = 31_000
+        assertEquals(100_000L, progress.currentPositionMs())
+
+        assertTrue(progress.report(playing = true, positionMs = 100_000))
+        clock.now = 33_000
+        assertEquals(102_000L, progress.currentPositionMs())
+    }
+
+    @Test
     fun resetForgetsWhatWasShown() {
         progress.report(playing = true, positionMs = 30_000)
         progress.reset()

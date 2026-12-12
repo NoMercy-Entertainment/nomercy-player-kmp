@@ -185,7 +185,7 @@ internal class Media3SystemTransport(
         // grace window on startForegroundService() does not wait for one.
         // ForegroundServiceDidNotStartInTimeException, confirmed live, real
         // device, 2026-08-12, on an otherwise ordinary first play.
-        bridge.setPlayback(state, positionMs)
+        bridge.setPlayback(state, positionMs, playbackRate)
         if (state == TransportPlaybackState.PLAYING) {
             // A play arriving while a just-issued stop is still in its grace
             // window (see [clear]) is the same track resuming, not a new

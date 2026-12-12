@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import androidx.media3.common.Player
 import kotlin.math.abs
 
 // Schedules [task] after [delayMs] and returns the call that cancels it. A seam
@@ -64,6 +65,13 @@ internal class UpdateCoalescer(
             }
         }
     }
+}
+
+// What Media3 is told the player is doing; an item that waits for data is BUFFERING.
+internal fun mediaStateFor(hasItem: Boolean, waiting: Boolean): Int = when {
+    !hasItem -> Player.STATE_IDLE
+    waiting -> Player.STATE_BUFFERING
+    else -> Player.STATE_READY
 }
 
 // Whether a playback report changes what Media3 would draw.

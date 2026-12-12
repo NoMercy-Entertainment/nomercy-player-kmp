@@ -48,6 +48,7 @@ internal class TransportSimpleBasePlayer(
     private val progress = PlaybackProgress(nowMs)
 
     private var playing: Boolean = false
+    private var waiting: Boolean = false
     private var durationMs: Long = 0
     private var isLive: Boolean = false
     private var metadata: MediaMetadata = MediaMetadata.EMPTY
@@ -125,10 +126,12 @@ internal class TransportSimpleBasePlayer(
             .setArtworkUri(SystemArtwork.linkFor(nowPlaying.artworkUrl)?.let(android.net.Uri::parse))
             .build()
 
-    fun setPlayback(state: TransportPlaybackState, positionMs: Long) {
+    // A rate of zero while playing is a wait for data: the clock stands still.
+    fun setPlayback(state: TransportPlaybackState, positionMs: Long, playbackRate: Double = 1.0) {
         val isPlaying = state == TransportPlaybackState.PLAYING
         playing = isPlaying
-        if (progress.report(isPlaying, positionMs)) updates.request()
+        waiting = isPlaying && playbackRate <= 0.0
+        if (progress.report(isPlaying && !waiting, positionMs)) updates.request()
     }
 
     // The inbound half of the volume conversation — see
@@ -163,6 +166,7 @@ internal class TransportSimpleBasePlayer(
         nextItem = null
         hasItem = false
         playing = false
+        waiting = false
         progress.reset()
         durationMs = 0
         isLive = false
@@ -176,7 +180,7 @@ internal class TransportSimpleBasePlayer(
         val builder = State.Builder()
             .setAvailableCommands(available)
             .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-            .setPlaybackState(if (hasItem) Player.STATE_READY else Player.STATE_IDLE)
+            .setPlaybackState(mediaStateFor(hasItem, waiting))
             .setContentPositionMs(progress.currentPositionMs())
             .also { state ->
                 // A session whose volume is LOCAL has its keys handled by the
