@@ -791,6 +791,19 @@ public open class NMVideoPlayer(
         emit(CoreEvents.Subtitle, SubtitlePayload(index))
     }
 
+    /** Fetch what a seek to [seconds] reads, ahead of the seek. A backend with nowhere to keep it does nothing. */
+    public open fun prefetchAt(seconds: Double) {
+        backend()?.prefetchAt(seconds)
+    }
+
+    /** Prepare a seek to [seconds] so it shows its first frame at once; [isPrerolled] says when it is ready. */
+    public open fun prerollAt(seconds: Double) {
+        backend()?.prerollAt(seconds)
+    }
+
+    /** True when a seek to [seconds] shows its first frame at once. Fetched bytes alone are not enough. */
+    public open fun isPrerolled(seconds: Double): Boolean = backend()?.isPrerolled(seconds) ?: false
+
     /** The `kind: descriptions` tracks of the active item; [subtitles] never lists them. */
     public open fun descriptionTracks(): List<SubtitleTrack> =
         externalSubtitles.filter { it.kind == SUBTITLE_KIND_DESCRIPTIONS }

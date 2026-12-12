@@ -141,6 +141,8 @@ class VideoSurfaceConformanceTest {
             // The descriptions track API of web 2.15.0; the vendored contract is
             // pinned at 2.0.4, so it leaves this list when the pin moves.
             "descriptionTrack", "descriptionTracks", "setDescriptionTrack",
+            // Skip-target preparation, web 2.15.0 (the web backend caught up with the native one).
+            "prefetchAt", "prerollAt", "isPrerolled",
             // Core's frame-on-screen seam: the web reads it from requestVideoFrameCallback.
             "presentedTime", "onFrameAnnounced",
             "context", "transport", "volume", "time", "state", "lifecycle", "bridge", "activity",
