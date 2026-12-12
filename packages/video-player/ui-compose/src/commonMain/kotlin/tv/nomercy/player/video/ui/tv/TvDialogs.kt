@@ -86,6 +86,37 @@ public fun TvTrackDialog(
     }
 }
 
+// The subtitle list plus a search row. With no tracks that row is the only
+// thing a remote can press, so it takes focus.
+@Composable
+internal fun TvSubtitleDialog(
+    tracks: List<TvTrack>,
+    strings: TvChromeStrings,
+    onSelect: (String) -> Unit,
+    onSearchOnline: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(tracks.isEmpty()) {
+        if (tracks.isEmpty()) searchFocus.requestFocus()
+    }
+
+    TvTrackDialog(
+        tracks = tracks,
+        onSelect = onSelect,
+        title = strings.subtitles,
+        tag = SUBTITLE_TAG,
+        modifier = modifier,
+        extraRow = {
+            TvMenuItem(
+                label = strings.searchSubtitles,
+                onSelect = onSearchOnline,
+                focusRequester = searchFocus,
+            )
+        },
+    )
+}
+
 // The shape all of them share.
 //
 // Focus lands on the current row when the list opens. Without that a remote

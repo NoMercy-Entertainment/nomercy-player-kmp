@@ -217,6 +217,12 @@ public class TvChromeController(
         returnToPreScreen()
     }
 
+    // Leaves the list open: the host answers with a dialog of its own or with
+    // new tracks, and the list is what the viewer returns to.
+    public fun searchSubtitlesOnline() {
+        content?.searchSubtitlesOnline()
+    }
+
     public fun openDialog(dialog: TvDialog) {
         cancelAutoHide()
         state.value = state.value.copy(dialog = dialog, controlsVisible = false, preScreenVisible = false)

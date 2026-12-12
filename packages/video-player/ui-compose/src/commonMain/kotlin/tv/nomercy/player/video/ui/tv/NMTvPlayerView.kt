@@ -232,11 +232,11 @@ private fun TvChromeDialogs(dialog: TvDialog, scene: TvScene) {
             modifier = safeArea,
         )
 
-        TvDialog.Subtitle -> TvTrackDialog(
+        TvDialog.Subtitle -> TvSubtitleDialog(
             tracks = content.subtitleTracks,
+            strings = strings,
             onSelect = { controller.chooseSubtitleTrack(it) },
-            title = strings.subtitles,
-            tag = SUBTITLE_TAG,
+            onSearchOnline = { controller.searchSubtitlesOnline() },
             modifier = safeArea,
         )
 
