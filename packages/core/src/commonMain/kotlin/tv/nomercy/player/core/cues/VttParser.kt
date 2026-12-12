@@ -244,14 +244,19 @@ private fun spriteFrom(cue: VttCue, baseUrl: String?): SpriteCue? {
     // nothing else agreed with.
     val fields = SPRITE_FRAGMENT.matchEntire(cue.body.trim())?.groupValues ?: return null
 
+    // A run of digits too long for an Int is no rectangle either.
+    val rectangle: List<Int> = fields.drop(2).map { it.toIntOrNull() ?: return null }
+    val (x, y) = rectangle.take(2)
+    val (width, height) = rectangle.takeLast(2)
+
     return SpriteCue(
         start = cue.start,
         end = cue.end,
         url = resolveAgainst(fields[1], baseUrl),
-        x = fields[2].toInt(),
-        y = fields[3].toInt(),
-        width = fields[4].toInt(),
-        height = fields[5].toInt(),
+        x = x,
+        y = y,
+        width = width,
+        height = height,
     )
 }
 

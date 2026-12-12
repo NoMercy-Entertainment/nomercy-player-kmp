@@ -76,7 +76,9 @@ internal fun embedEvent(name: EmbedEventName, data: JsonObject): JsonObject = bu
     put("data", data)
 }
 
-private fun asDouble(element: JsonElement): Double? = (element as? JsonPrimitive)?.content?.toDoubleOrNull()
+// "NaN" and "Infinity" parse as doubles; a seek or a level cannot be either.
+private fun asDouble(element: JsonElement): Double? =
+    (element as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
 
 internal fun embedSource(value: String?): JsonObject = buildJsonObject {
     value?.let { put("source", it) }

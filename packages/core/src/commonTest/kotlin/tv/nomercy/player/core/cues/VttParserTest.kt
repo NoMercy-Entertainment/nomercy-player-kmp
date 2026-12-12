@@ -262,6 +262,13 @@ class VttParserTest {
     }
 
     @Test
+    fun aRectangleTooBigForAnIntIsSkippedRatherThanThrowing() {
+        val huge: String = SPRITES.replace("#xywh=0,0,320,178", "#xywh=0,0,99999999999,178")
+
+        assertEquals(1, parseVttSprite(huge).size)
+    }
+
+    @Test
     fun aMalformedRectangleIsSkippedRatherThanGuessed() {
         // Three numbers is not a rectangle, and defaulting the fourth puts a
         // thumbnail somewhere it is not.

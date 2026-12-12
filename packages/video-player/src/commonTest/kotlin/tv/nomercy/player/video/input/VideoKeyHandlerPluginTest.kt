@@ -298,6 +298,17 @@ class VideoKeyHandlerPluginTest {
     }
 
     @Test
+    fun theTimeKeyOnALiveStreamDoesNotShowAnIntegerOverflow() = runTest {
+        val commands = RecordingPlayerCommands()
+        commands.at(seconds = 65.0, of = Double.POSITIVE_INFINITY)
+        val plugin: VideoKeyHandlerPlugin = handler(commands)
+
+        plugin.handle(keyCombo("t"))
+
+        assertEquals(listOf("1:05 / -0:00"), commands.messages)
+    }
+
+    @Test
     fun subtitleSizeIsAnEventRatherThanACall() = runTest {
         // The size of the subtitles belongs to whatever is drawing them, and a
         // key handler that set it directly would be one that knows how they are

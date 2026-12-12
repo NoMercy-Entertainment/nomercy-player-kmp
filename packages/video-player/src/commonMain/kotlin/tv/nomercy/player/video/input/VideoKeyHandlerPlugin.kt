@@ -10,6 +10,7 @@ package tv.nomercy.player.video.input
 
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
+import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.core.input.KeyBindingTable
 import tv.nomercy.player.core.input.KeyCombo
 import tv.nomercy.player.core.input.KeyHandlerPlugin
@@ -197,7 +198,7 @@ public open class VideoKeyHandlerPlugin(
     protected open fun addShowTimeKey() {
         bindings.bind(keyCombo("t")) {
             val remaining: Double = (commands.state.duration() - commands.state.time()).coerceAtLeast(0.0)
-            commands.presentation.message("${clockOf(commands.state.time())} / -${clockOf(remaining)}")
+            commands.presentation.message("${formatSeconds(commands.state.time())} / -${formatSeconds(remaining)}")
         }
     }
 
@@ -233,24 +234,6 @@ public open class VideoKeyHandlerPlugin(
     }
 }
 
-// Written here rather than taken from a formatter, because an hour-long film and
-// a three-minute song want the same shape and the hours are only shown when
-// there are any.
-private fun clockOf(seconds: Double): String {
-    val whole: Int = seconds.toInt()
-    val hours: Int = whole / SECONDS_PER_HOUR
-    val minutes: Int = (whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
-    val remainder: Int = whole % SECONDS_PER_MINUTE
-
-    return if (hours > 0) {
-        "$hours:${pad(minutes)}:${pad(remainder)}"
-    } else {
-        "$minutes:${pad(remainder)}"
-    }
-}
-
-private fun pad(value: Int): String = if (value < TWO_DIGITS) "0$value" else "$value"
-
 // The one a bare arrow or a media key moves by.
 //
 // Five, which is what the web's `rewind()` and `forward()` default to when the
@@ -277,13 +260,6 @@ private const val NORMAL_RATE = 1f
 // One frame at thirty a second, which is close enough at every frame rate to
 // land on the next picture rather than the same one.
 private const val ONE_FRAME_AT_30FPS = 1f / 30f
-
-// Below this a minute or a second needs a leading zero, or 1:5 reads as
-// one minute and five minutes.
-private const val TWO_DIGITS = 10
-
-private const val SECONDS_PER_HOUR = 3600
-private const val SECONDS_PER_MINUTE = 60
 
 private const val SUBTITLE_SIZE_UP = "subtitle-size-up"
 private const val SUBTITLE_SIZE_DOWN = "subtitle-size-down"

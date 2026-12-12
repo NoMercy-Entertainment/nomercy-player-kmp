@@ -43,6 +43,20 @@ class EmbedPluginTest {
     }
 
     @Test
+    fun aNonFiniteNumberInACommandIsIgnoredRatherThanSaturated() = runTest {
+        val pipe = FakeTransport()
+        val commands = RecordingCommands()
+        val plugin = embedPlugin(pipe, commands, listOf(host))
+
+        testPlugin(plugin, FakePlayer(scope = this)) { _, _ ->
+            pipe.deliver(host, """{"type":"nm:command","action":"seek","time":"Infinity"}""")
+            pipe.deliver(host, """{"type":"nm:command","action":"volume","level":"NaN"}""")
+
+            assertEquals(emptyList(), commands.calls)
+        }
+    }
+
+    @Test
     fun aCommandWhoseFieldsAreNotStringsIsIgnoredRatherThanThrown() = runTest {
         val pipe = FakeTransport()
         val commands = RecordingCommands()
