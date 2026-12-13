@@ -26,7 +26,7 @@ let videoEngine: Target = local
     : .binaryTarget(
         name: "NoMercyVideoPlayer",
         url: "\(releases)/NoMercyVideoPlayer.xcframework.zip",
-        checksum: "dbace73f2c259961468e89003731e35aa833159304b11caead6cfd0123607f44"
+        checksum: "1d51b874251ad3ca24d2be533811101650c7b73a8aaab3ffe12099c5dd7132dc"
     )
 
 let package = Package(
