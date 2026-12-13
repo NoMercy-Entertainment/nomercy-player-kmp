@@ -46,6 +46,12 @@ final class ContractSurfaceTests: XCTestCase {
         "core:stream/no-video-track",
     ]
 
+    // Events of a newer web release than the vendored contract pin (2.0.4); an
+    // entry leaves when the pin moves past the release that added it.
+    private let aheadOfPinnedContract: Set<String> = [
+        "descriptionCue",
+    ]
+
     private func contract() throws -> Contract {
         let url = try XCTUnwrap(
             Bundle.module.url(forResource: "contract", withExtension: "json"),
@@ -80,7 +86,9 @@ final class ContractSurfaceTests: XCTestCase {
         // no other client emits has written code that will never run, and the
         // compiler is happy either way.
         let documented = Set(try contract().events.map(\.name))
-        let stray = Set(ContractSurfaceExport.shared.eventNames).subtracting(documented)
+        let stray = Set(ContractSurfaceExport.shared.eventNames)
+            .subtracting(documented)
+            .subtracting(aheadOfPinnedContract)
 
         XCTAssertTrue(stray.isEmpty, "the framework declares events the contract does not: \(stray.sorted())")
     }
