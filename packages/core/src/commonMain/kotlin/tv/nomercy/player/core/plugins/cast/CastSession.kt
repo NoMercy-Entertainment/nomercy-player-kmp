@@ -24,37 +24,48 @@ package tv.nomercy.player.core.plugins.cast
  * and not the other.
  */
 public interface CastSession : CastTransport {
+	/** Whether a receiver is connected right now. */
+	public fun isConnected(): Boolean
 
-    /** Whether a receiver is connected right now. */
-    public fun isConnected(): Boolean
+	/** The receiver's name, for the chrome to show. */
+	public fun deviceName(): String?
 
-    /** The receiver's name, for the chrome to show. */
-    public fun deviceName(): String?
+	/** Opens the platform's own picker and connects to whatever is chosen. */
+	public suspend fun connect()
 
-    /** Opens the platform's own picker and connects to whatever is chosen. */
-    public suspend fun connect()
+	public suspend fun disconnect()
 
-    public suspend fun disconnect()
+	/** Sends media to the receiver and starts it at [positionSeconds]. */
+	public suspend fun load(
+		media: CastMediaInfo,
+		positionSeconds: Double,
+	)
 
-    /** Sends media to the receiver and starts it at [positionSeconds]. */
-    public suspend fun load(media: CastMediaInfo, positionSeconds: Double)
+	/** Updates the playing item's title, artist, album and cover in place, with no reload. Default: no-op. */
+	public suspend fun updateNowPlaying(
+		contentId: String,
+		metadata: CastMediaMetadata,
+	) {}
 
-    /** Updates the playing item's title, artist, album and cover in place, with no reload. Default: no-op. */
-    public suspend fun updateNowPlaying(contentId: String, metadata: CastMediaMetadata) {}
+	/** Sends [json] to the receiver on a custom [namespace]. Default: no-op, for a platform without custom messages. */
+	public suspend fun sendMessage(
+		namespace: String,
+		json: String,
+	) {}
 
-    /** Sends [json] to the receiver on a custom [namespace]. Default: no-op, for a platform without custom messages. */
-    public suspend fun sendMessage(namespace: String, json: String) {}
+	/** Calls [listener] with each raw message the receiver sends on [namespace]; the result stops it. Default: none. */
+	public fun observeMessages(
+		namespace: String,
+		listener: (String) -> Unit,
+	): () -> Unit = {}
 
-    /** Calls [listener] with each raw message the receiver sends on [namespace]; the result stops it. Default: none. */
-    public fun observeMessages(namespace: String, listener: (String) -> Unit): () -> Unit = {}
-
-    /**
-     * Everything the receiver reports back, including its position.
-     *
-     * The receiver is the clock once a session is running, so this is the only
-     * source of truth for where playback is. A sender that stopped listening
-     * would hand a viewer resuming locally the position the film was at when
-     * casting STARTED.
-     */
-    public fun observe(listener: (CastSenderEvents) -> Unit): () -> Unit
+	/**
+	 * Everything the receiver reports back, including its position.
+	 *
+	 * The receiver is the clock once a session is running, so this is the only
+	 * source of truth for where playback is. A sender that stopped listening
+	 * would hand a viewer resuming locally the position the film was at when
+	 * casting STARTED.
+	 */
+	public fun observe(listener: (CastSenderEvents) -> Unit): () -> Unit
 }

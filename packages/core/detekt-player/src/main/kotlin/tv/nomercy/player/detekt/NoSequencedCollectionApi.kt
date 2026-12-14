@@ -34,40 +34,46 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 // devices least likely to be sitting on a developer's desk.
 //
 // removeAt(lastIndex) and removeAt(0) have no such twin and mean the same thing.
-class NoSequencedCollectionApi(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoSequencedCollectionApi",
-        severity = Severity.Defect,
-        description = "Java 21's SequencedCollection methods shadow Kotlin's and are missing on some Android runtimes.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoSequencedCollectionApi(
+	config: Config,
+) : Rule(config) {
+	override val issue: Issue =
+		Issue(
+			id = "NoSequencedCollectionApi",
+			severity = Severity.Defect,
+			description =
+				"Java 21's SequencedCollection methods shadow Kotlin's and are missing " +
+					"on some Android runtimes.",
+			debt = Debt.FIVE_MINS,
+		)
 
-    override fun visitCallExpression(expression: KtCallExpression) {
-        super.visitCallExpression(expression)
+	override fun visitCallExpression(expression: KtCallExpression) {
+		super.visitCallExpression(expression)
 
-        val name: String = expression.calleeExpression?.text ?: return
-        if (name !in SHADOWED) return
+		val name: String = expression.calleeExpression?.text ?: return
+		if (name !in SHADOWED) return
 
-        // Only the no-argument forms collide. A removeFirst(predicate) or
-        // anything else taking arguments is a different function entirely.
-        if (expression.valueArguments.isNotEmpty()) return
+		// Only the no-argument forms collide. A removeFirst(predicate) or
+		// anything else taking arguments is a different function entirely.
+		if (expression.valueArguments.isNotEmpty()) return
 
-        report(
-            CodeSmell(
-                issue,
-                Entity.from(expression),
-                "$name() resolves to java.util.List on JVM 21 and is absent on older Android runtimes. " +
-                    "Use ${REPLACEMENTS.getValue(name)} instead.",
-            ),
-        )
-    }
+		report(
+			CodeSmell(
+				issue,
+				Entity.from(expression),
+				"$name() resolves to java.util.List on JVM 21 and is absent on older Android runtimes. " +
+					"Use ${REPLACEMENTS.getValue(name)} instead.",
+			),
+		)
+	}
 
-    private companion object {
-        val REPLACEMENTS: Map<String, String> = mapOf(
-            "removeLast" to "removeAt(lastIndex)",
-            "removeFirst" to "removeAt(0)",
-        )
+	private companion object {
+		val REPLACEMENTS: Map<String, String> =
+			mapOf(
+				"removeLast" to "removeAt(lastIndex)",
+				"removeFirst" to "removeAt(0)",
+			)
 
-        val SHADOWED: Set<String> = REPLACEMENTS.keys
-    }
+		val SHADOWED: Set<String> = REPLACEMENTS.keys
+	}
 }

@@ -24,26 +24,28 @@ import android.media.AudioManager
 // manifest receiver would wake the whole app for a headphone unplug with
 // nothing playing to pause.
 public class BecomingNoisyReceiver(
-    private val plugin: AudioFocusPlugin,
+	private val plugin: AudioFocusPlugin,
 ) : BroadcastReceiver() {
+	private var registeredIn: Context? = null
 
-    private var registeredIn: Context? = null
+	override fun onReceive(
+		context: Context,
+		intent: Intent,
+	) {
+		if (intent.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+		plugin.handleBecomingNoisy()
+	}
 
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
-        plugin.handleBecomingNoisy()
-    }
+	public fun register(context: Context) {
+		unregister()
+		val appContext: Context = context.applicationContext
+		appContext.registerReceiver(this, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+		registeredIn = appContext
+	}
 
-    public fun register(context: Context) {
-        unregister()
-        val appContext: Context = context.applicationContext
-        appContext.registerReceiver(this, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-        registeredIn = appContext
-    }
-
-    public fun unregister() {
-        val context: Context = registeredIn ?: return
-        registeredIn = null
-        context.unregisterReceiver(this)
-    }
+	public fun unregister() {
+		val context: Context = registeredIn ?: return
+		registeredIn = null
+		context.unregisterReceiver(this)
+	}
 }

@@ -20,11 +20,11 @@ package tv.nomercy.player.core.plugin
 // sprite sheet's size, a socket's state, how many cues are loaded — and typing
 // it would mean a state class per plugin.
 public data class PluginState<O : Any>(
-    val id: String,
-    val version: String,
-    val enabled: Boolean,
-    // Null when neither the author nor the consumer supplied any, which is the
-    // ordinary case for a plugin that takes no options.
-    val opts: O?,
-    val runtime: Map<String, Any?> = emptyMap(),
+	val id: String,
+	val version: String,
+	val enabled: Boolean,
+	// Null when neither the author nor the consumer supplied any, which is the
+	// ordinary case for a plugin that takes no options.
+	val opts: O?,
+	val runtime: Map<String, Any?> = emptyMap(),
 )

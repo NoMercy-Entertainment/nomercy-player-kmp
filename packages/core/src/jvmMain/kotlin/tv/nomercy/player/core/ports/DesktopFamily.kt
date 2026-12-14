@@ -15,32 +15,31 @@ package tv.nomercy.player.core.ports
 // the same MediaPlayer framework iOS does. Nothing is shared between them but
 // the question.
 public enum class DesktopFamily {
-    WINDOWS,
-    LINUX,
-    MAC,
-    UNKNOWN,
-    ;
+	WINDOWS,
+	LINUX,
+	MAC,
+	UNKNOWN,
+	;
 
-    public companion object {
-
-        // From the name the JVM reports. Matched loosely on purpose: the exact
-        // string differs across JVMs and Windows versions, and the family is all
-        // that is being asked.
-        public fun of(osName: String): DesktopFamily {
-            val name: String = osName.lowercase()
-            return when {
-                // "windows", not "win". Darwin contains win, so the short match
-                // sent every Mac down the Windows branch — which would have
-                // meant loading a WinRT binding on macOS. A test naming the
-                // operating systems rather than asking the machine is what
-                // found it; on this developer's box the answer was right.
-                name.contains("windows") -> WINDOWS
-                name.contains("mac") || name.contains("darwin") -> MAC
-                name.contains("nux") || name.contains("nix") || name.contains("bsd") -> LINUX
-                else -> UNKNOWN
-            }
-        }
-    }
+	public companion object {
+		// From the name the JVM reports. Matched loosely on purpose: the exact
+		// string differs across JVMs and Windows versions, and the family is all
+		// that is being asked.
+		public fun of(osName: String): DesktopFamily {
+			val name: String = osName.lowercase()
+			return when {
+				// "windows", not "win". Darwin contains win, so the short match
+				// sent every Mac down the Windows branch — which would have
+				// meant loading a WinRT binding on macOS. A test naming the
+				// operating systems rather than asking the machine is what
+				// found it; on this developer's box the answer was right.
+				name.contains("windows") -> WINDOWS
+				name.contains("mac") || name.contains("darwin") -> MAC
+				name.contains("nux") || name.contains("nix") || name.contains("bsd") -> LINUX
+				else -> UNKNOWN
+			}
+		}
+	}
 }
 
 // The transport for a given desktop, or none where there is not one yet.
@@ -49,6 +48,6 @@ public enum class DesktopFamily {
 // running the test being the answer. A CI runner is one operating system and
 // this has to be right on three.
 internal fun desktopTransportFor(
-    family: DesktopFamily,
-    build: (DesktopFamily) -> SystemTransport?,
+	family: DesktopFamily,
+	build: (DesktopFamily) -> SystemTransport?,
 ): SystemTransport = build(family) ?: NoSystemTransport()

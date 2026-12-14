@@ -16,6 +16,5 @@ package tv.nomercy.player.core.ports
  * every untranslated language a crash instead of English.
  */
 public fun interface TranslationLoader {
-    public suspend fun load(language: String): Map<String, String>?
+	public suspend fun load(language: String): Map<String, String>?
 }
-

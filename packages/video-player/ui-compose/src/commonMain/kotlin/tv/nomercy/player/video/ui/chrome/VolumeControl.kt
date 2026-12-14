@@ -13,20 +13,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,16 +62,16 @@ import tv.nomercy.player.video.ui.tv.TvChromeStrings
  */
 @Composable
 public fun VolumeControl(
-    state: ChromeState,
-    commands: ChromeCommands,
-    spec: VolumeSpec,
-    modifier: Modifier = Modifier,
+	state: ChromeState,
+	commands: ChromeCommands,
+	spec: VolumeSpec,
+	modifier: Modifier = Modifier,
 ) {
-    if (spec.vertical) {
-        VerticalVolume(state, commands, spec, modifier)
-    } else {
-        HorizontalVolume(state, commands, spec, modifier)
-    }
+	if (spec.vertical) {
+		VerticalVolume(state, commands, spec, modifier)
+	} else {
+		HorizontalVolume(state, commands, spec, modifier)
+	}
 }
 
 // `.volume-container:focus-within .volume-slider { width: 80px; margin: 0 8px }`
@@ -80,40 +80,41 @@ public fun VolumeControl(
 // collected and either one opens it, which is what that selector means.
 @Composable
 private fun HorizontalVolume(
-    state: ChromeState,
-    commands: ChromeCommands,
-    spec: VolumeSpec,
-    modifier: Modifier,
+	state: ChromeState,
+	commands: ChromeCommands,
+	spec: VolumeSpec,
+	modifier: Modifier,
 ) {
-    val interactions: MutableInteractionSource = remember { MutableInteractionSource() }
-    val hovered: Boolean by interactions.collectIsHoveredAsState()
-    val focused: Boolean by interactions.collectIsFocusedAsState()
+	val interactions: MutableInteractionSource = remember { MutableInteractionSource() }
+	val hovered: Boolean by interactions.collectIsHoveredAsState()
+	val focused: Boolean by interactions.collectIsFocusedAsState()
 
-    val open: Boolean = hovered || focused
-    val width: Dp by animateDpAsState(
-        targetValue = if (open) expandedWidthFor(spec.playerWidthDp) else 0.dp,
-        animationSpec = tween(durationMillis = EXPAND_MS),
-        label = "volume",
-    )
+	val open: Boolean = hovered || focused
+	val width: Dp by animateDpAsState(
+		targetValue = if (open) expandedWidthFor(spec.playerWidthDp) else 0.dp,
+		animationSpec = tween(durationMillis = EXPAND_MS),
+		label = "volume",
+	)
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.hoverable(interactions).testTag(VOLUME_CONTROL_TAG),
-    ) {
-        MuteButton(state, commands, spec.label)
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier.hoverable(interactions).testTag(VOLUME_CONTROL_TAG),
+	) {
+		MuteButton(state, commands, spec.label)
 
-        if (width > 0.dp) {
-            VolumeTrack(
-                percent = displayedPercent(state),
-                onSet = commands::setVolume,
-                label = spec.label,
-                modifier = Modifier
-                    .padding(horizontal = TRACK_MARGIN)
-                    .width(width)
-                    .height(TRACK_THICKNESS),
-            )
-        }
-    }
+		if (width > 0.dp) {
+			VolumeTrack(
+				percent = displayedPercent(state),
+				onSet = commands::setVolume,
+				label = spec.label,
+				modifier =
+					Modifier
+						.padding(horizontal = TRACK_MARGIN)
+						.width(width)
+						.height(TRACK_THICKNESS),
+			)
+		}
+	}
 }
 
 // `.volume-slider-vertical`: a card above the button holding its own mute button
@@ -121,62 +122,63 @@ private fun HorizontalVolume(
 // again closes it — the web's openVertPop toggles rather than only opening.
 @Composable
 private fun VerticalVolume(
-    state: ChromeState,
-    commands: ChromeCommands,
-    spec: VolumeSpec,
-    modifier: Modifier,
+	state: ChromeState,
+	commands: ChromeCommands,
+	spec: VolumeSpec,
+	modifier: Modifier,
 ) {
-    var open: Boolean by remember { mutableStateOf(false) }
+	var open: Boolean by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier.testTag(VOLUME_CONTROL_TAG), contentAlignment = Alignment.BottomCenter) {
-        MuteButton(state, commands, spec.label, onClick = { open = !open })
+	Box(modifier = modifier.testTag(VOLUME_CONTROL_TAG), contentAlignment = Alignment.BottomCenter) {
+		MuteButton(state, commands, spec.label, onClick = { open = !open })
 
-        if (open) {
-            // A Popup for the same reason the tooltip is one: the card is
-            // `position: absolute` above a 40dp button, and measured inside that
-            // button it would be squeezed to 40dp wide.
-            Popup(
-                popupPositionProvider = AboveAnchorPosition(POPUP_OFFSET, LocalPlayerBounds.current),
-                onDismissRequest = { open = false },
-            ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(POPUP_GAP),
-                modifier = Modifier
-                    .background(POPUP_BACKGROUND, RoundedCornerShape(POPUP_RADIUS))
-                    .padding(horizontal = POPUP_PADDING_HORIZONTAL, vertical = POPUP_PADDING_VERTICAL)
-                    .testTag(VOLUME_POPUP_TAG),
-            ) {
-                // The popup carries its own mute button — `.vol-popup-mute` — so a
-                // viewer who opened the card can silence it without closing it
-                // again to reach the one underneath.
-                MuteButton(state, commands, spec.label, buttonSize = POPUP_MUTE_SIZE)
+		if (open) {
+			// A Popup for the same reason the tooltip is one: the card is
+			// `position: absolute` above a 40dp button, and measured inside that
+			// button it would be squeezed to 40dp wide.
+			Popup(
+				popupPositionProvider = AboveAnchorPosition(POPUP_OFFSET, LocalPlayerBounds.current),
+				onDismissRequest = { open = false },
+			) {
+				Column(
+					horizontalAlignment = Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.spacedBy(POPUP_GAP),
+					modifier =
+						Modifier
+							.background(POPUP_BACKGROUND, RoundedCornerShape(POPUP_RADIUS))
+							.padding(horizontal = POPUP_PADDING_HORIZONTAL, vertical = POPUP_PADDING_VERTICAL)
+							.testTag(VOLUME_POPUP_TAG),
+				) {
+					// The popup carries its own mute button — `.vol-popup-mute` — so a
+					// viewer who opened the card can silence it without closing it
+					// again to reach the one underneath.
+					MuteButton(state, commands, spec.label, buttonSize = POPUP_MUTE_SIZE)
 
-                VerticalVolumeTrack(
-                    percent = displayedPercent(state),
-                    onSet = commands::setVolume,
-                    label = spec.label,
-                )
-            }
-            }
-        }
-    }
+					VerticalVolumeTrack(
+						percent = displayedPercent(state),
+						onSet = commands::setVolume,
+						label = spec.label,
+					)
+				}
+			}
+		}
+	}
 }
 
 @Composable
 private fun MuteButton(
-    state: ChromeState,
-    commands: ChromeCommands,
-    label: String,
-    onClick: (() -> Unit)? = null,
-    buttonSize: Dp = CONTROL_SIZE,
+	state: ChromeState,
+	commands: ChromeCommands,
+	label: String,
+	onClick: (() -> Unit)? = null,
+	buttonSize: Dp = CONTROL_SIZE,
 ) {
-    PlayerIconButton(
-        icon = volumeIconFor(state),
-        description = label,
-        onClick = onClick ?: { commands.setMuted(!state.muted) },
-        buttonSize = buttonSize,
-    )
+	PlayerIconButton(
+		icon = volumeIconFor(state),
+		description = label,
+		onClick = onClick ?: { commands.setMuted(!state.muted) },
+		buttonSize = buttonSize,
+	)
 }
 
 /**
@@ -187,74 +189,79 @@ private fun MuteButton(
  */
 @Composable
 private fun VolumeTrack(
-    percent: Int,
-    onSet: (Int) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
+	percent: Int,
+	onSet: (Int) -> Unit,
+	label: String,
+	modifier: Modifier = Modifier,
 ) {
-    Canvas(
-        modifier = modifier
-            .semantics { contentDescription = "$label $percent%" }
-            .testTag(VOLUME_TRACK_TAG)
-            .pointerInput(Unit) { detectTapGestures { at -> onSet(percentAt(at.x / size.width)) } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ -> onSet(percentAt(change.position.x / size.width)) }
-            },
-    ) {
-        val filled: Float = size.width * (percent / PERCENT_MAX)
-        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+	Canvas(
+		modifier =
+			modifier
+				.semantics { contentDescription = "$label $percent%" }
+				.testTag(VOLUME_TRACK_TAG)
+				.pointerInput(Unit) { detectTapGestures { at -> onSet(percentAt(at.x / size.width)) } }
+				.pointerInput(Unit) {
+					detectHorizontalDragGestures { change, _ -> onSet(percentAt(change.position.x / size.width)) }
+				},
+	) {
+		val filled: Float = size.width * (percent / PERCENT_MAX)
+		val radius = CornerRadius(size.height / 2f, size.height / 2f)
 
-        drawRoundRect(color = TRACK_REST, cornerRadius = radius)
-        if (filled > 0f) {
-            drawRoundRect(color = Color.White, size = Size(filled, size.height), cornerRadius = radius)
-        }
+		drawRoundRect(color = TRACK_REST, cornerRadius = radius)
+		if (filled > 0f) {
+			drawRoundRect(color = Color.White, size = Size(filled, size.height), cornerRadius = radius)
+		}
 
-        drawCircle(
-            color = Color.White,
-            radius = THUMB_SIZE.toPx() / 2f,
-            center = Offset(filled.coerceIn(0f, size.width), size.height / 2f),
-        )
-    }
+		drawCircle(
+			color = Color.White,
+			radius = THUMB_SIZE.toPx() / 2f,
+			center = Offset(filled.coerceIn(0f, size.width), size.height / 2f),
+		)
+	}
 }
 
 // `writing-mode: vertical-lr; direction: rtl` with a 4px width and 80px height:
 // full at the top, empty at the bottom, so dragging up is louder.
 @Composable
-private fun VerticalVolumeTrack(percent: Int, onSet: (Int) -> Unit, label: String) {
-    Canvas(
-        modifier = Modifier
-            .width(VERTICAL_TRACK_THICKNESS)
-            .height(VERTICAL_TRACK_LENGTH)
-            .semantics { contentDescription = "$label $percent%" }
-            .testTag(VOLUME_TRACK_TAG)
-            .pointerInput(Unit) {
-                detectTapGestures { at -> onSet(percentAt(1f - at.y / size.height)) }
-            }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { change, _ ->
-                    onSet(percentAt(1f - change.position.y / size.height))
-                }
-            },
-    ) {
-        val filled: Float = size.height * (percent / PERCENT_MAX)
-        val radius = CornerRadius(size.width / 2f, size.width / 2f)
+private fun VerticalVolumeTrack(
+	percent: Int,
+	onSet: (Int) -> Unit,
+	label: String,
+) {
+	Canvas(
+		modifier =
+			Modifier
+				.width(VERTICAL_TRACK_THICKNESS)
+				.height(VERTICAL_TRACK_LENGTH)
+				.semantics { contentDescription = "$label $percent%" }
+				.testTag(VOLUME_TRACK_TAG)
+				.pointerInput(Unit) {
+					detectTapGestures { at -> onSet(percentAt(1f - at.y / size.height)) }
+				}.pointerInput(Unit) {
+					detectVerticalDragGestures { change, _ ->
+						onSet(percentAt(1f - change.position.y / size.height))
+					}
+				},
+	) {
+		val filled: Float = size.height * (percent / PERCENT_MAX)
+		val radius = CornerRadius(size.width / 2f, size.width / 2f)
 
-        drawRoundRect(color = TRACK_REST, cornerRadius = radius)
-        if (filled > 0f) {
-            drawRoundRect(
-                color = Color.White,
-                topLeft = Offset(0f, size.height - filled),
-                size = Size(size.width, filled),
-                cornerRadius = radius,
-            )
-        }
+		drawRoundRect(color = TRACK_REST, cornerRadius = radius)
+		if (filled > 0f) {
+			drawRoundRect(
+				color = Color.White,
+				topLeft = Offset(0f, size.height - filled),
+				size = Size(size.width, filled),
+				cornerRadius = radius,
+			)
+		}
 
-        drawCircle(
-            color = Color.White,
-            radius = THUMB_SIZE.toPx() / 2f,
-            center = Offset(size.width / 2f, (size.height - filled).coerceIn(0f, size.height)),
-        )
-    }
+		drawCircle(
+			color = Color.White,
+			radius = THUMB_SIZE.toPx() / 2f,
+			center = Offset(size.width / 2f, (size.height - filled).coerceIn(0f, size.height)),
+		)
+	}
 }
 
 // Muted reads as nought rather than as whatever it was before, because that is
@@ -295,18 +302,18 @@ internal const val VOLUME_CONTROL_TAG = "nm-volume-control"
 internal const val VOLUME_TRACK_TAG = "nm-volume-track"
 internal const val VOLUME_POPUP_TAG = "nm-volume-popup"
 
-
 // The label and the layout inputs as one value, so the bar hands the control a
 // decision rather than five arguments.
 internal fun volumeSpecFor(
-    state: ChromeState,
-    strings: TvChromeStrings,
-    mode: VolumeSliderMode,
-    playerWidthDp: Int,
-    hasHover: Boolean = true,
-): VolumeSpec = VolumeSpec(
-    label = if (state.muted) strings.unmute else strings.mute,
-    mode = mode,
-    playerWidthDp = playerWidthDp,
-    hasHover = hasHover,
-)
+	state: ChromeState,
+	strings: TvChromeStrings,
+	mode: VolumeSliderMode,
+	playerWidthDp: Int,
+	hasHover: Boolean = true,
+): VolumeSpec =
+	VolumeSpec(
+		label = if (state.muted) strings.unmute else strings.mute,
+		mode = mode,
+		playerWidthDp = playerWidthDp,
+		hasHover = hasHover,
+	)

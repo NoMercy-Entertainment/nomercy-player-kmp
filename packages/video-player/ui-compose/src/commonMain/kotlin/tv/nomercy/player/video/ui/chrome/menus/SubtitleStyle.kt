@@ -25,20 +25,22 @@ import tv.nomercy.player.core.events.SubtitleStyle
  * The web's six, with the web's tokens. `textShadow` is the default there and
  * here, because a subtitle with no edge treatment disappears into a snow scene.
  */
-public enum class SubtitleEdgeStyle(public val token: String) {
-    None("none"),
-    Depressed("depressed"),
-    DropShadow("dropShadow"),
-    TextShadow("textShadow"),
-    Raised("raised"),
-    Uniform("uniform"),
-    ;
+public enum class SubtitleEdgeStyle(
+	public val token: String,
+) {
+	None("none"),
+	Depressed("depressed"),
+	DropShadow("dropShadow"),
+	TextShadow("textShadow"),
+	Raised("raised"),
+	Uniform("uniform"),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): SubtitleEdgeStyle =
-            entries.firstOrNull { it.token == token }
-                ?: throw IllegalArgumentException("unknown SubtitleEdgeStyle token: $token")
-    }
+	public companion object {
+		public fun fromToken(token: String): SubtitleEdgeStyle =
+			entries.firstOrNull { it.token == token }
+				?: throw IllegalArgumentException("unknown SubtitleEdgeStyle token: $token")
+	}
 }
 
 /**
@@ -49,82 +51,98 @@ public enum class SubtitleEdgeStyle(public val token: String) {
  * the same list that does not open a pane, and modelling it as a tenth property
  * would give it a value to show and a chevron it should not have.
  */
-public enum class SubtitleSetting(public val property: String) {
-    Font("fontFamily"),
-    TextSize("fontSize"),
-    TextColor("textColor"),
-    TextOpacity("textOpacity"),
-    EdgeStyle("edgeStyle"),
-    BackgroundColor("backgroundColor"),
-    BackgroundOpacity("backgroundOpacity"),
-    AreaColor("areaColor"),
-    AreaOpacity("windowOpacity"),
-    ;
+public enum class SubtitleSetting(
+	public val property: String,
+) {
+	Font("fontFamily"),
+	TextSize("fontSize"),
+	TextColor("textColor"),
+	TextOpacity("textOpacity"),
+	EdgeStyle("edgeStyle"),
+	BackgroundColor("backgroundColor"),
+	BackgroundOpacity("backgroundOpacity"),
+	AreaColor("areaColor"),
+	AreaOpacity("windowOpacity"),
+	;
 
-    /** What this row currently reads, which the web shows as `menu-button-subtext`. */
-    public fun valueOf(style: SubtitleStyle): String = when (this) {
-        Font -> style.fontFamily.substringBefore(",").trim()
-        TextSize -> "${style.fontSize}%"
-        TextColor -> style.textColor.replaceFirstChar { it.uppercase() }
-        TextOpacity -> "${style.textOpacity}%"
-        EdgeStyle -> style.edgeStyle
-        BackgroundColor -> style.backgroundColor.replaceFirstChar { it.uppercase() }
-        BackgroundOpacity -> "${style.backgroundOpacity}%"
-        AreaColor -> style.areaColor.replaceFirstChar { it.uppercase() }
-        AreaOpacity -> "${style.windowOpacity}%"
-    }
+	/** What this row currently reads, which the web shows as `menu-button-subtext`. */
+	public fun valueOf(style: SubtitleStyle): String =
+		when (this) {
+			Font -> style.fontFamily.substringBefore(",").trim()
+			TextSize -> "${style.fontSize}%"
+			TextColor -> style.textColor.replaceFirstChar { it.uppercase() }
+			TextOpacity -> "${style.textOpacity}%"
+			EdgeStyle -> style.edgeStyle
+			BackgroundColor -> style.backgroundColor.replaceFirstChar { it.uppercase() }
+			BackgroundOpacity -> "${style.backgroundOpacity}%"
+			AreaColor -> style.areaColor.replaceFirstChar { it.uppercase() }
+			AreaOpacity -> "${style.windowOpacity}%"
+		}
 
-    /**
-     * What this row's own pane offers, verbatim from the web's lists.
-     *
-     * Five fonts, seven sizes, eight colours and five opacities — not a range
-     * and not a slider. The web offers exactly these because they are the ones
-     * that read on a television across a room, and a native player offering a
-     * continuous slider would let somebody pick a size that has no counterpart
-     * when they open the same account in a browser.
-     */
-    public fun choices(): List<String> = when (this) {
-        Font -> FONT_FAMILIES
-        TextSize -> PERCENTAGES.map { "$it%" }
-        TextColor, BackgroundColor, AreaColor -> COLORS
-        TextOpacity, BackgroundOpacity, AreaOpacity -> OPACITIES.map { "$it%" }
-        EdgeStyle -> SubtitleEdgeStyle.entries.map { it.token }
-    }
+	/**
+	 * What this row's own pane offers, verbatim from the web's lists.
+	 *
+	 * Five fonts, seven sizes, eight colours and five opacities — not a range
+	 * and not a slider. The web offers exactly these because they are the ones
+	 * that read on a television across a room, and a native player offering a
+	 * continuous slider would let somebody pick a size that has no counterpart
+	 * when they open the same account in a browser.
+	 */
+	public fun choices(): List<String> =
+		when (this) {
+			Font -> FONT_FAMILIES
+			TextSize -> PERCENTAGES.map { "$it%" }
+			TextColor, BackgroundColor, AreaColor -> COLORS
+			TextOpacity, BackgroundOpacity, AreaOpacity -> OPACITIES.map { "$it%" }
+			EdgeStyle -> SubtitleEdgeStyle.entries.map { it.token }
+		}
 
-    /** The value this row would write, given a choice from its own pane. */
-    public fun applied(style: SubtitleStyle, choice: String): SubtitleStyle = when (this) {
-        Font -> style.copy(fontFamily = choice)
-        TextSize -> style.copy(fontSize = percentOf(choice, style.fontSize))
-        TextColor -> style.copy(textColor = choice)
-        TextOpacity -> style.copy(textOpacity = percentOf(choice, style.textOpacity))
-        // Parsed on the way in so an unknown token is refused here rather
-        // than reaching a renderer that has to guess what it meant.
-        EdgeStyle -> style.copy(edgeStyle = SubtitleEdgeStyle.fromToken(choice).token)
-        BackgroundColor -> style.copy(backgroundColor = choice)
-        BackgroundOpacity -> style.copy(backgroundOpacity = percentOf(choice, style.backgroundOpacity))
-        AreaColor -> style.copy(areaColor = choice)
-        AreaOpacity -> style.copy(windowOpacity = percentOf(choice, style.windowOpacity))
-    }
+	/** The value this row would write, given a choice from its own pane. */
+	public fun applied(
+		style: SubtitleStyle,
+		choice: String,
+	): SubtitleStyle =
+		when (this) {
+			Font -> style.copy(fontFamily = choice)
+			TextSize -> style.copy(fontSize = percentOf(choice, style.fontSize))
+			TextColor -> style.copy(textColor = choice)
+			TextOpacity -> style.copy(textOpacity = percentOf(choice, style.textOpacity))
+			// Parsed on the way in so an unknown token is refused here rather
+			// than reaching a renderer that has to guess what it meant.
+			EdgeStyle -> style.copy(edgeStyle = SubtitleEdgeStyle.fromToken(choice).token)
+			BackgroundColor -> style.copy(backgroundColor = choice)
+			BackgroundOpacity -> style.copy(backgroundOpacity = percentOf(choice, style.backgroundOpacity))
+			AreaColor -> style.copy(areaColor = choice)
+			AreaOpacity -> style.copy(windowOpacity = percentOf(choice, style.windowOpacity))
+		}
 }
 
 // A choice arrives as the text of the row that was pressed, and "125%" is a
 // number with a sign on it. Falling back to what was already set rather than to
 // zero, because a value that failed to parse should leave the picture alone and
 // not blank the subtitles.
-private fun percentOf(choice: String, fallback: Int): Int =
-    choice.trim().removeSuffix("%").trim().toIntOrNull() ?: fallback
+private fun percentOf(
+	choice: String,
+	fallback: Int,
+): Int =
+	choice
+		.trim()
+		.removeSuffix("%")
+		.trim()
+		.toIntOrNull() ?: fallback
 
 // `fontFamilies` from desktop-ui/data/buttons.ts, stacks included. The fallback
 // after the comma is the part that matters on a device without the first face,
 // and dropping it here would give a viewer a different letterform than the
 // browser draws for the same stored preference.
-private val FONT_FAMILIES = listOf(
-    "ReithSans, sans-serif",
-    "Arial, sans-serif",
-    "Courier New, monospace",
-    "Georgia, sans-serif",
-    "Verdana, sans-serif",
-)
+private val FONT_FAMILIES =
+	listOf(
+		"ReithSans, sans-serif",
+		"Arial, sans-serif",
+		"Courier New, monospace",
+		"Georgia, sans-serif",
+		"Verdana, sans-serif",
+	)
 
 // `textSizes`, as percentages of the base.
 private val PERCENTAGES = listOf(50, 75, 100, 150, 200, 300, 400)

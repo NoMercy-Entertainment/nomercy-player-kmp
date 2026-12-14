@@ -16,17 +16,17 @@ package tv.nomercy.player.core.ports
 // The operating system is worth asking about: it decides where a subtitle font
 // is found and which native libraries load.
 private val DETECTED: Device by lazy {
-    Device(formFactor = FormFactor.DESKTOP, os = hostOs())
+	Device(formFactor = FormFactor.DESKTOP, os = hostOs())
 }
 
 public actual fun currentDevice(): Device = DETECTED
 
 private fun hostOs(): OperatingSystem {
-    val name: String = System.getProperty("os.name").orEmpty().lowercase()
-    return when {
-        name.startsWith("mac") || name.startsWith("darwin") -> OperatingSystem.MACOS
-        name.startsWith("win") -> OperatingSystem.WINDOWS
-        name.contains("nix") || name.contains("nux") || name.contains("aix") -> OperatingSystem.LINUX
-        else -> OperatingSystem.UNKNOWN
-    }
+	val name: String = System.getProperty("os.name").orEmpty().lowercase()
+	return when {
+		name.startsWith("mac") || name.startsWith("darwin") -> OperatingSystem.MACOS
+		name.startsWith("win") -> OperatingSystem.WINDOWS
+		name.contains("nix") || name.contains("nux") || name.contains("aix") -> OperatingSystem.LINUX
+		else -> OperatingSystem.UNKNOWN
+	}
 }

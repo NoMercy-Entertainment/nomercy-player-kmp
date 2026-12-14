@@ -24,20 +24,19 @@ private val SEMVER = Regex("""^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$""")
  * `generateKitVersion` into commonMain, compiled and executed on this target.
  */
 class KitVersionTest {
+	@Test
+	fun kitVersionIsGeneratedAsSemver() {
+		assertTrue(
+			SEMVER.matches(KIT_VERSION),
+			"KIT_VERSION is '$KIT_VERSION', which is not a semver",
+		)
+	}
 
-    @Test
-    fun kitVersionIsGeneratedAsSemver() {
-        assertTrue(
-            SEMVER.matches(KIT_VERSION),
-            "KIT_VERSION is '$KIT_VERSION', which is not a semver",
-        )
-    }
-
-    @Test
-    fun contractVersionIsGeneratedAsSemver() {
-        assertTrue(
-            SEMVER.matches(CONTRACT_VERSION),
-            "CONTRACT_VERSION is '$CONTRACT_VERSION', which is not a semver",
-        )
-    }
+	@Test
+	fun contractVersionIsGeneratedAsSemver() {
+		assertTrue(
+			SEMVER.matches(CONTRACT_VERSION),
+			"CONTRACT_VERSION is '$CONTRACT_VERSION', which is not a semver",
+		)
+	}
 }

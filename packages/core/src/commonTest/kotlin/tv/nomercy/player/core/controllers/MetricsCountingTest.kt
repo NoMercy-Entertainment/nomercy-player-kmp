@@ -25,81 +25,80 @@ import kotlin.test.assertEquals
  * can count from events it already has.
  */
 class MetricsCountingTest {
+	@Test
+	fun aStallIsCountedOnceAndItsSecondsAddUp() {
+		val clock = SteppingClock()
+		val metrics = MetricsController(clock)
 
-    @Test
-    fun aStallIsCountedOnceAndItsSecondsAddUp() {
-        val clock = SteppingClock()
-        val metrics = MetricsController(clock)
+		metrics.startSession()
+		clock.advance(500)
+		// Waiting and stalled both arrive for one stall. Counting each would
+		// report twice the stalls that happened.
+		metrics.onWaitingStarted()
+		metrics.onWaitingStarted()
+		clock.advance(2_000)
+		metrics.onWaitingEnded()
 
-        metrics.startSession()
-        clock.advance(500)
-        // Waiting and stalled both arrive for one stall. Counting each would
-        // report twice the stalls that happened.
-        metrics.onWaitingStarted()
-        metrics.onWaitingStarted()
-        clock.advance(2_000)
-        metrics.onWaitingEnded()
+		assertEquals(1.0, metrics.metrics().bufferingEvents)
+		assertEquals(2.0, metrics.metrics().bufferingSeconds)
+	}
 
-        assertEquals(1.0, metrics.metrics().bufferingEvents)
-        assertEquals(2.0, metrics.metrics().bufferingSeconds)
-    }
+	// The number a viewer is staring at is how long they have been waiting, and
+	// adding it only when the stall ends leaves it at zero for exactly as long
+	// as the wait lasts.
+	@Test
+	fun aStallStillRunningIsAlreadyInTheSeconds() {
+		val clock = SteppingClock()
+		val metrics = MetricsController(clock)
 
-    // The number a viewer is staring at is how long they have been waiting, and
-    // adding it only when the stall ends leaves it at zero for exactly as long
-    // as the wait lasts.
-    @Test
-    fun aStallStillRunningIsAlreadyInTheSeconds() {
-        val clock = SteppingClock()
-        val metrics = MetricsController(clock)
+		metrics.startSession()
+		metrics.onWaitingStarted()
+		clock.advance(3_000)
 
-        metrics.startSession()
-        metrics.onWaitingStarted()
-        clock.advance(3_000)
+		assertEquals(3.0, metrics.metrics().bufferingSeconds)
+	}
 
-        assertEquals(3.0, metrics.metrics().bufferingSeconds)
-    }
+	@Test
+	fun startupIsTheTimeToTheFirstFrameAndASeekDoesNotOverwriteIt() {
+		val clock = SteppingClock()
+		val metrics = MetricsController(clock)
 
-    @Test
-    fun startupIsTheTimeToTheFirstFrameAndASeekDoesNotOverwriteIt() {
-        val clock = SteppingClock()
-        val metrics = MetricsController(clock)
+		metrics.startSession()
+		clock.advance(1_500)
+		metrics.onFirstFrame()
+		clock.advance(60_000)
+		// A seek renders a first frame too. Letting it through would report the
+		// cost of the last scrub as the cost of starting the film.
+		metrics.onFirstFrame()
 
-        metrics.startSession()
-        clock.advance(1_500)
-        metrics.onFirstFrame()
-        clock.advance(60_000)
-        // A seek renders a first frame too. Letting it through would report the
-        // cost of the last scrub as the cost of starting the film.
-        metrics.onFirstFrame()
+		assertEquals(1.5, metrics.metrics().startupSeconds)
+	}
 
-        assertEquals(1.5, metrics.metrics().startupSeconds)
-    }
+	@Test
+	fun aNewItemStartsFromNothing() {
+		val clock = SteppingClock()
+		val metrics = MetricsController(clock)
 
-    @Test
-    fun aNewItemStartsFromNothing() {
-        val clock = SteppingClock()
-        val metrics = MetricsController(clock)
+		metrics.startSession()
+		metrics.onWaitingStarted()
+		clock.advance(4_000)
+		metrics.onWaitingEnded()
 
-        metrics.startSession()
-        metrics.onWaitingStarted()
-        clock.advance(4_000)
-        metrics.onWaitingEnded()
+		metrics.startSession()
 
-        metrics.startSession()
-
-        assertEquals(0.0, metrics.metrics().bufferingEvents)
-        assertEquals(0.0, metrics.metrics().bufferingSeconds)
-    }
+		assertEquals(0.0, metrics.metrics().bufferingEvents)
+		assertEquals(0.0, metrics.metrics().bufferingSeconds)
+	}
 }
 
 private class SteppingClock : Clock {
-    private var millis: Long = 0L
+	private var millis: Long = 0L
 
-    override fun now(): Long = millis
+	override fun now(): Long = millis
 
-    fun advance(by: Long) {
-        millis += by
-    }
+	fun advance(by: Long) {
+		millis += by
+	}
 }
 
 /**
@@ -111,28 +110,29 @@ private class SteppingClock : Clock {
  * than shipping a log full of zeros again.
  */
 class PlayerMetricsWiringTest {
+	@Test
+	fun aStallReportedByTheEngineReachesTheMetrics() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup(PlayerConfig())
 
-    @Test
-    fun aStallReportedByTheEngineReachesTheMetrics() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.setup(PlayerConfig())
+			backend.fire(CanonicalBackendEvent.WAITING)
 
-        backend.fire(CanonicalBackendEvent.WAITING)
+			assertEquals(1.0, player.metrics().bufferingEvents)
+		}
 
-        assertEquals(1.0, player.metrics().bufferingEvents)
-    }
+	@Test
+	fun playingAgainClosesTheStall() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup(PlayerConfig())
 
-    @Test
-    fun playingAgainClosesTheStall() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.setup(PlayerConfig())
+			backend.fire(CanonicalBackendEvent.WAITING)
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			backend.fire(CanonicalBackendEvent.WAITING)
 
-        backend.fire(CanonicalBackendEvent.WAITING)
-        backend.fire(CanonicalBackendEvent.PLAYING)
-        backend.fire(CanonicalBackendEvent.WAITING)
-
-        assertEquals(2.0, player.metrics().bufferingEvents)
-    }
+			assertEquals(2.0, player.metrics().bufferingEvents)
+		}
 }

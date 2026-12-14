@@ -18,5 +18,5 @@ package tv.nomercy.player.core.ports
  * subtitle at all.
  */
 public fun interface LanguageMatcher {
-    public fun candidatesFor(tag: String): List<String>
+	public fun candidatesFor(tag: String): List<String>
 }

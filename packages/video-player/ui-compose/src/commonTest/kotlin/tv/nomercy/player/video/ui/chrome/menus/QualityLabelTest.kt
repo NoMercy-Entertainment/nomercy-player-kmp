@@ -22,26 +22,28 @@ import kotlin.test.assertEquals
 // not a number a viewer has ever seen - and it is the same stream the browser
 // names 1280x536.
 class QualityLabelTest {
+	private fun level(
+		width: Int?,
+		height: Int,
+		range: DynamicRange = DynamicRange.SDR,
+	): QualityLevel = QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
 
-    private fun level(width: Int?, height: Int, range: DynamicRange = DynamicRange.SDR): QualityLevel =
-        QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
+	@Test
+	fun aRungIsNamedByBothOfItsDimensions() {
+		assertEquals("1280x536 SDR", qualityLabel(level(1280, 536)))
+	}
 
-    @Test
-    fun aRungIsNamedByBothOfItsDimensions() {
-        assertEquals("1280x536 SDR", qualityLabel(level(1280, 536)))
-    }
+	@Test
+	fun andTheRangeIsShownOnEveryRowRatherThanOnlyTheUnusualOnes() {
+		// SDR was suppressed, so a ladder of ordinary rungs carried no range at
+		// all and the one HDR row looked like a different kind of entry.
+		assertEquals("1920x804 HDR10", qualityLabel(level(1920, 804, DynamicRange.HDR10)))
+	}
 
-    @Test
-    fun andTheRangeIsShownOnEveryRowRatherThanOnlyTheUnusualOnes() {
-        // SDR was suppressed, so a ladder of ordinary rungs carried no range at
-        // all and the one HDR row looked like a different kind of entry.
-        assertEquals("1920x804 HDR10", qualityLabel(level(1920, 804, DynamicRange.HDR10)))
-    }
-
-    @Test
-    fun aRungThatDeclaresNoWidthStillNamesItsHeight() {
-        // A container track can report a height and no width. Dropping the row
-        // would hide a rung a viewer can actually pick.
-        assertEquals("536p SDR", qualityLabel(level(null, 536)))
-    }
+	@Test
+	fun aRungThatDeclaresNoWidthStillNamesItsHeight() {
+		// A container track can report a height and no width. Dropping the row
+		// would hide a rung a viewer can actually pick.
+		assertEquals("536p SDR", qualityLabel(level(null, 536)))
+	}
 }

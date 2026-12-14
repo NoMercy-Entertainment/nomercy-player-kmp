@@ -33,53 +33,60 @@ import androidx.compose.ui.unit.sp
 // menu is the opposite — no duplicates, and it reorders underneath.
 @Composable
 public fun QueueList(
-    state: MusicChromeState,
-    commands: MusicCommands,
-    modifier: Modifier = Modifier,
+	state: MusicChromeState,
+	commands: MusicCommands,
+	modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier = modifier.fillMaxWidth().testTag(QUEUE_TAG)) {
-        itemsIndexed(state.queue) { index, track ->
-            QueueRow(
-                track = track,
-                index = index,
-                isCurrent = index == state.queueIndex,
-                onSelect = { commands.playQueueIndex(index) },
-            )
-        }
-    }
+	LazyColumn(modifier = modifier.fillMaxWidth().testTag(QUEUE_TAG)) {
+		itemsIndexed(state.queue) { index, track ->
+			QueueRow(
+				track = track,
+				index = index,
+				isCurrent = index == state.queueIndex,
+				onSelect = { commands.playQueueIndex(index) },
+			)
+		}
+	}
 }
 
 @Composable
-private fun QueueRow(track: MusicTrack, index: Int, isCurrent: Boolean, onSelect: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSelect)
-            .padding(ROW_PADDING)
-            .testTag(queueRowTag(index)),
-    ) {
-        BasicText(
-            text = track.title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // Weight rather than colour, so the row somebody is on is readable
-            // to anyone who cannot tell the two colours apart.
-            style = TextStyle(
-                color = Color.White,
-                fontSize = TITLE_SIZE,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            ),
-        )
+private fun QueueRow(
+	track: MusicTrack,
+	index: Int,
+	isCurrent: Boolean,
+	onSelect: () -> Unit,
+) {
+	Column(
+		modifier =
+			Modifier
+				.fillMaxWidth()
+				.clickable(onClick = onSelect)
+				.padding(ROW_PADDING)
+				.testTag(queueRowTag(index)),
+	) {
+		BasicText(
+			text = track.title,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			// Weight rather than colour, so the row somebody is on is readable
+			// to anyone who cannot tell the two colours apart.
+			style =
+				TextStyle(
+					color = Color.White,
+					fontSize = TITLE_SIZE,
+					fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+				),
+		)
 
-        track.artist?.takeIf { it.isNotBlank() }?.let { artist ->
-            BasicText(
-                text = artist,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = Color.White, fontSize = ARTIST_SIZE),
-            )
-        }
-    }
+		track.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+			BasicText(
+				text = artist,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				style = TextStyle(color = Color.White, fontSize = ARTIST_SIZE),
+			)
+		}
+	}
 }
 
 // Indexed, because a test pointing at "the third row" is pointing at a position

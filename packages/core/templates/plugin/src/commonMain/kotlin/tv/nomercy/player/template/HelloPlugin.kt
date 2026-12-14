@@ -33,31 +33,30 @@ import tv.nomercy.player.core.plugin.PluginManifest
 //   4. t(), so your strings are the viewer's language and namespaced under
 //      plugin.hello. where they cannot shadow a core one.
 public class HelloPlugin : Plugin<HelloOptions>() {
+	// The companion IS the manifest, so the id lives in one place and the class
+	// cannot disagree with it.
+	public companion object Manifest : PluginManifest {
+		override val id: String = "hello"
+		override val version: String = "1.0.0"
+	}
 
-    // The companion IS the manifest, so the id lives in one place and the class
-    // cannot disagree with it.
-    public companion object Manifest : PluginManifest {
-        override val id: String = "hello"
-        override val version: String = "1.0.0"
-    }
+	override val manifest: PluginManifest get() = Manifest
 
-    override val manifest: PluginManifest get() = Manifest
+	// The author's defaults. A consumer's options at registration win, and
+	// resolvedOptions is where that has already been decided.
+	override val options: HelloOptions get() = HelloOptions()
 
-    // The author's defaults. A consumer's options at registration win, and
-    // resolvedOptions is where that has already been decided.
-    override val options: HelloOptions get() = HelloOptions()
-
-    override fun use() {
-        // this.on, not player.on. Two guarantees come with it: this listener is
-        // removed when the plugin goes away, and it stops firing while the
-        // plugin is disabled without being unregistered.
-        on(CoreEvents.Play) {
-            val greeting: String = resolvedOptions?.greeting ?: t("greeting")
-            // this.emit, not player.emit. The key goes out as
-            // plugin:hello:greeted rather than on the global channel.
-            emit(HelloEvents.Greeted, Greeting(greeting))
-        }
-    }
+	override fun use() {
+		// this.on, not player.on. Two guarantees come with it: this listener is
+		// removed when the plugin goes away, and it stops firing while the
+		// plugin is disabled without being unregistered.
+		on(CoreEvents.Play) {
+			val greeting: String = resolvedOptions?.greeting ?: t("greeting")
+			// this.emit, not player.emit. The key goes out as
+			// plugin:hello:greeted rather than on the global channel.
+			emit(HelloEvents.Greeted, Greeting(greeting))
+		}
+	}
 }
 
 // Your plugin's events, as keys rather than strings.
@@ -66,12 +65,14 @@ public class HelloPlugin : Plugin<HelloOptions>() {
 // player.on(HelloEvents.Greeted) and get the payload type with it. A string
 // would work and would survive a rename silently.
 public object HelloEvents {
-    public val Greeted: EventKey<Greeting> = EventKey("plugin:hello:greeted")
+	public val Greeted: EventKey<Greeting> = EventKey("plugin:hello:greeted")
 }
 
 // A payload rather than a bare string, because an event's shape is the thing
 // consumers write against and widening a String later is a breaking change.
-public data class Greeting(val text: String)
+public data class Greeting(
+	val text: String,
+)
 
 // What a consumer can change without editing your source.
 //
@@ -79,5 +80,5 @@ public data class Greeting(val text: String)
 // registration's are the ones the consumer passed. Both reach the plugin
 // through resolvedOptions.
 public data class HelloOptions(
-    val greeting: String? = null,
+	val greeting: String? = null,
 )

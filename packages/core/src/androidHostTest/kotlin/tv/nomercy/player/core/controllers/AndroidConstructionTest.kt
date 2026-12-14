@@ -11,10 +11,10 @@ package tv.nomercy.player.core.controllers
 import tv.nomercy.player.core.player.NetworkState
 import tv.nomercy.player.core.player.VisibilityState
 import tv.nomercy.player.core.ports.PlatformEnvironment
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import tv.nomercy.player.testing.FakeMediaBackend
 
 // Building a player on Android before anything has been installed.
 //
@@ -27,17 +27,16 @@ import tv.nomercy.player.testing.FakeMediaBackend
 // runs the Android actuals with nothing installed — which is also the situation
 // an app is in for the first moments of its life.
 class AndroidConstructionTest {
+	@Test
+	fun aPlayerCanBeBuiltBeforeAnyPlatformContextIsInstalled() {
+		assertFalse(
+			PlatformEnvironment.isInstalled(),
+			"something installed a context, so this no longer exercises the case it exists for",
+		)
 
-    @Test
-    fun aPlayerCanBeBuiltBeforeAnyPlatformContextIsInstalled() {
-        assertFalse(
-            PlatformEnvironment.isInstalled(),
-            "something installed a context, so this no longer exercises the case it exists for",
-        )
+		val player = ComposedPlayer(backend = FakeMediaBackend())
 
-        val player = ComposedPlayer(backend = FakeMediaBackend())
-
-        assertEquals(NetworkState.ONLINE, player.networkState())
-        assertEquals(VisibilityState.VISIBLE, player.visibilityState())
-    }
+		assertEquals(NetworkState.ONLINE, player.networkState())
+		assertEquals(VisibilityState.VISIBLE, player.visibilityState())
+	}
 }

@@ -30,103 +30,110 @@ import kotlin.test.assertTrue
  * can assert exactly.
  */
 class SkiaFrameSinkLeakTest {
+	private val width = 32
+	private val height = 32
 
-    private val width = 32
-    private val height = 32
+	private fun frame(): ByteBuffer =
+		ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
+			repeat(width * height) {
+				put(0)
+				put(0)
+				put(0)
+				put(0xFF.toByte())
+			}
+			rewind()
+		}
 
-    private fun frame(): ByteBuffer =
-        ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
-            repeat(width * height) {
-                put(0); put(0); put(0); put(0xFF.toByte())
-            }
-            rewind()
-        }
+	@Test
+	fun aThousandFramesLeaveAtMostAHandfulOfBitmapsAlive() {
+		val sink = SkiaFrameSink()
+		sink.format(width, height)
 
-    @Test
-    fun aThousandFramesLeaveAtMostAHandfulOfBitmapsAlive() {
-        val sink = SkiaFrameSink()
-        sink.format(width, height)
+		// Drawing after each frame, because that is what the canvas does and
+		// the sink releases nothing until it is told. A run where nothing is
+		// ever painted is a window nobody is looking at.
+		repeat(FRAMES) {
+			sink.display(frame())
+			sink.drawn(sink.version.intValue)
+		}
 
-        // Drawing after each frame, because that is what the canvas does and
-        // the sink releases nothing until it is told. A run where nothing is
-        // ever painted is a window nobody is looking at.
-        repeat(FRAMES) {
-            sink.display(frame())
-            sink.drawn(sink.version.intValue)
-        }
+		// One: the frame the canvas last painted, which it may paint again.
+		// Anything above that is a picture nobody will draw and nobody will
+		// free — eight megabytes each at 1080p, thirty-three at 4K.
+		assertTrue(
+			sink.liveBitmaps() <= CEILING,
+			"after $FRAMES frames the sink still holds ${sink.liveBitmaps()} bitmaps",
+		)
+	}
 
-        // One: the frame the canvas last painted, which it may paint again.
-        // Anything above that is a picture nobody will draw and nobody will
-        // free — eight megabytes each at 1080p, thirty-three at 4K.
-        assertTrue(
-            sink.liveBitmaps() <= CEILING,
-            "after $FRAMES frames the sink still holds ${sink.liveBitmaps()} bitmaps",
-        )
-    }
+	// A new item must not leave the previous film's picture resident either.
+	@Test
+	fun clearingReleasesWhatTheLastItemDecoded() {
+		val sink = SkiaFrameSink()
+		sink.format(width, height)
+		repeat(10) {
+			sink.display(frame())
+			sink.drawn(sink.version.intValue)
+		}
 
-    // A new item must not leave the previous film's picture resident either.
-    @Test
-    fun clearingReleasesWhatTheLastItemDecoded() {
-        val sink = SkiaFrameSink()
-        sink.format(width, height)
-        repeat(10) {
-            sink.display(frame())
-            sink.drawn(sink.version.intValue)
-        }
+		sink.clear()
 
-        sink.clear()
+		assertTrue(sink.liveBitmaps() <= 1, "clear left ${sink.liveBitmaps()} bitmaps alive")
+	}
 
-        assertTrue(sink.liveBitmaps() <= 1, "clear left ${sink.liveBitmaps()} bitmaps alive")
-    }
+	/**
+	 * Publishing and draining at the same time, from two threads, because that
+	 * is the only arrangement in which this has ever failed.
+	 *
+	 * The engine renders on its own loop and the canvas draws on the UI thread.
+	 * With a plain list between them the drain threw ConcurrentModification out
+	 * of Itr.remove on its first pass, every pass, into a thread nothing watches
+	 * — so nothing was ever released, memory climbed at eight megabytes a frame,
+	 * the picture looked perfect and the single-threaded tests above stayed
+	 * green. They could not have gone red: they have one thread.
+	 */
+	@Test
+	fun publishingAndDrawingAtOnceStillReleases() {
+		val sink = SkiaFrameSink()
+		sink.format(width, height)
 
-    /**
-     * Publishing and draining at the same time, from two threads, because that
-     * is the only arrangement in which this has ever failed.
-     *
-     * The engine renders on its own loop and the canvas draws on the UI thread.
-     * With a plain list between them the drain threw ConcurrentModification out
-     * of Itr.remove on its first pass, every pass, into a thread nothing watches
-     * — so nothing was ever released, memory climbed at eight megabytes a frame,
-     * the picture looked perfect and the single-threaded tests above stayed
-     * green. They could not have gone red: they have one thread.
-     */
-    @Test
-    fun publishingAndDrawingAtOnceStillReleases() {
-        val sink = SkiaFrameSink()
-        sink.format(width, height)
+		val failure =
+			java.util.concurrent.atomic
+				.AtomicReference<Throwable?>(null)
+		val stop =
+			java.util.concurrent.atomic
+				.AtomicBoolean(false)
 
-        val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
-        val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+		val canvas =
+			Thread {
+				try {
+					while (!stop.get()) sink.drawn(sink.version.intValue)
+				} catch (thrown: Throwable) {
+					failure.set(thrown)
+				}
+			}
 
-        val canvas = Thread {
-            try {
-                while (!stop.get()) sink.drawn(sink.version.intValue)
-            } catch (thrown: Throwable) {
-                failure.set(thrown)
-            }
-        }
+		canvas.start()
+		try {
+			repeat(FRAMES) { sink.display(frame()) }
+		} finally {
+			stop.set(true)
+			canvas.join()
+		}
 
-        canvas.start()
-        try {
-            repeat(FRAMES) { sink.display(frame()) }
-        } finally {
-            stop.set(true)
-            canvas.join()
-        }
+		assertNull(failure.get(), "the drain threw: ${failure.get()}")
 
-        assertNull(failure.get(), "the drain threw: ${failure.get()}")
+		// Drained once more from this thread, because the canvas may have
+		// stopped mid-run; what matters is that the pile is not the whole film.
+		sink.drawn(sink.version.intValue)
+		assertTrue(
+			sink.liveBitmaps() <= CEILING,
+			"after $FRAMES concurrent frames the sink holds ${sink.liveBitmaps()} bitmaps",
+		)
+	}
 
-        // Drained once more from this thread, because the canvas may have
-        // stopped mid-run; what matters is that the pile is not the whole film.
-        sink.drawn(sink.version.intValue)
-        assertTrue(
-            sink.liveBitmaps() <= CEILING,
-            "after $FRAMES concurrent frames the sink holds ${sink.liveBitmaps()} bitmaps",
-        )
-    }
-
-    private companion object {
-        const val FRAMES = 1000
-        const val CEILING = 2
-    }
+	private companion object {
+		const val FRAMES = 1000
+		const val CEILING = 2
+	}
 }

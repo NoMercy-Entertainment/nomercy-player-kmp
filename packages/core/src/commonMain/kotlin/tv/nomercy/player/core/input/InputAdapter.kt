@@ -15,11 +15,10 @@ package tv.nomercy.player.core.input
 // function is what makes the binding table platform-agnostic: everything above
 // this line deals in PlayerKey, and nothing above it has ever seen a key code.
 public interface InputAdapter {
-
-    // Null for a key the player has no name for, which is most of them. That is
-    // not a failure: it is how the press stays with the platform, and it is what
-    // leaves the system's own shortcuts working.
-    public fun toPlayerKey(nativeKeyCode: Int): PlayerKey?
+	// Null for a key the player has no name for, which is most of them. That is
+	// not a failure: it is how the press stays with the platform, and it is what
+	// leaves the system's own shortcuts working.
+	public fun toPlayerKey(nativeKeyCode: Int): PlayerKey?
 }
 
 // A press that has no PlayerKey and is still worth binding.
@@ -28,11 +27,11 @@ public interface InputAdapter {
 // perfectly good binding and there are far too many of them to name, so they
 // travel as combos and skip the enum entirely.
 public fun namedKey(
-    name: String,
-    shift: Boolean = false,
-    ctrl: Boolean = false,
-    alt: Boolean = false,
-    meta: Boolean = false,
+	name: String,
+	shift: Boolean = false,
+	ctrl: Boolean = false,
+	alt: Boolean = false,
+	meta: Boolean = false,
 ): KeyCombo = keyCombo(name, shift = shift, ctrl = ctrl, alt = alt, meta = meta)
 
 public expect fun defaultInputAdapter(): InputAdapter

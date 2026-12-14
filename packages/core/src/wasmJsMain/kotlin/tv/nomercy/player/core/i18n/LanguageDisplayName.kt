@@ -15,7 +15,7 @@ package tv.nomercy.player.core.i18n
 // unrecognised bcp47/locale pair (Intl throws RangeError rather than
 // returning null) becomes the null this seam's contract expects.
 @JsFun(
-    """(bcp47, locale) => {
+	"""(bcp47, locale) => {
         try {
             const name = new Intl.DisplayNames([locale], { type: 'language' }).of(bcp47);
             return (name && name !== bcp47) ? name : null;
@@ -24,7 +24,12 @@ package tv.nomercy.player.core.i18n
         }
     }""",
 )
-private external fun jsDisplayLanguage(bcp47: JsString, locale: JsString): JsString?
+private external fun jsDisplayLanguage(
+	bcp47: JsString,
+	locale: JsString,
+): JsString?
 
-internal actual fun platformLanguageName(bcp47: String, locale: String): String? =
-    jsDisplayLanguage(bcp47.toJsString(), locale.toJsString())?.toString()
+internal actual fun platformLanguageName(
+	bcp47: String,
+	locale: String,
+): String? = jsDisplayLanguage(bcp47.toJsString(), locale.toJsString())?.toString()

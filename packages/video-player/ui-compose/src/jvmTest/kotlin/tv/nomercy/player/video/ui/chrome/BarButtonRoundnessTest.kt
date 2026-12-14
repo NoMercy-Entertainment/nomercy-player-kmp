@@ -36,25 +36,25 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class BarButtonRoundnessTest {
+	@Test
+	fun aTransportButtonIsSquareSoItsCircleIsACircle() =
+		runComposeUiTest {
+			setContent {
+				val player = NMVideoPlayer(RecordingVideoBackend())
+				LaunchedEffect(player) { player.setup(PlayerConfig()) }
 
-    @Test
-    fun aTransportButtonIsSquareSoItsCircleIsACircle() = runComposeUiTest {
-        setContent {
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            LaunchedEffect(player) { player.setup(PlayerConfig()) }
+				// Deliberately shorter than the button. A row that fits is not the
+				// case that broke; a row that does not is.
+				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+					VideoChrome(player, FormFactor.Desktop)
+				}
+			}
+			waitForIdle()
 
-            // Deliberately shorter than the button. A row that fits is not the
-            // case that broke; a row that does not is.
-            Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                VideoChrome(player, FormFactor.Desktop)
-            }
-        }
-        waitForIdle()
+			val bounds = onNodeWithTag(PLAY_PAUSE_TAG).fetchSemanticsNode().size
 
-        val bounds = onNodeWithTag(PLAY_PAUSE_TAG).fetchSemanticsNode().size
-
-        assertEquals(bounds.width, bounds.height, "a circle needs a square box")
-    }
+			assertEquals(bounds.width, bounds.height, "a circle needs a square box")
+		}
 }
 
 private const val WIDTH = 640

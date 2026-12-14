@@ -27,39 +27,42 @@ import tv.nomercy.player.music.item.MusicPlaylistItem
 // No translation here, unlike the video plugin's season label: every value is
 // the host's own text and none of it is a sentence this library writes.
 public open class MusicMediaSessionPlugin(
-    commands: TransportCommands,
-    openTransport: () -> SystemTransport = ::defaultSystemTransport,
+	commands: TransportCommands,
+	openTransport: () -> SystemTransport = ::defaultSystemTransport,
 ) : MediaSessionPlugin(commands, { ReleaseSafeTransport(openTransport()) }) {
+	override fun nowPlayingFor(item: PlaylistItem): NowPlaying {
+		val track: MusicPlaylistItem = item as? MusicPlaylistItem ?: return super.nowPlayingFor(item)
 
-    override fun nowPlayingFor(item: PlaylistItem): NowPlaying {
-        val track: MusicPlaylistItem = item as? MusicPlaylistItem ?: return super.nowPlayingFor(item)
-
-        return super.nowPlayingFor(item).copy(
-            title = track.name,
-            artist = track.artist,
-            album = track.album,
-            artworkUrl = track.image ?: track.cover,
-        )
-    }
+		return super.nowPlayingFor(item).copy(
+			title = track.name,
+			artist = track.artist,
+			album = track.album,
+			artworkUrl = track.image ?: track.cover,
+		)
+	}
 }
 
 // A released session can still fire its last pause/stop, with the same PLUGIN
 // source as a real button, so Connect would forward it to the active device.
 // The old session's pause and stop stay inert from release on.
-private class ReleaseSafeTransport(private val delegate: SystemTransport) : SystemTransport by delegate {
-    private var releasing: Boolean = false
+private class ReleaseSafeTransport(
+	private val delegate: SystemTransport,
+) : SystemTransport by delegate {
+	private var releasing: Boolean = false
 
-    override val isReleased: Boolean get() = releasing || delegate.isReleased
+	override val isReleased: Boolean get() = releasing || delegate.isReleased
 
-    override fun setActionHandlers(actions: TransportActions) {
-        delegate.setActionHandlers(actions.copy(
-            onPause = actions.onPause?.let { pause -> { if (!isReleased) pause() } },
-            onStop = actions.onStop?.let { stop -> { if (!isReleased) stop() } },
-        ))
-    }
+	override fun setActionHandlers(actions: TransportActions) {
+		delegate.setActionHandlers(
+			actions.copy(
+				onPause = actions.onPause?.let { pause -> { if (!isReleased) pause() } },
+				onStop = actions.onStop?.let { stop -> { if (!isReleased) stop() } },
+			),
+		)
+	}
 
-    override fun release() {
-        releasing = true
-        delegate.release()
-    }
+	override fun release() {
+		releasing = true
+		delegate.release()
+	}
 }

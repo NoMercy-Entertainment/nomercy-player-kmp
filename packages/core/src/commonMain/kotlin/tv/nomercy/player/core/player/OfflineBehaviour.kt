@@ -15,8 +15,10 @@ package tv.nomercy.player.core.player
  * seconds already downloaded, and pausing the moment the signal goes throws them
  * away for nothing.
  */
-public enum class OfflineBehaviour(public val id: String) {
-    PAUSE("pause"),
-    CONTINUE_BUFFERED("continue-buffered"),
-    IGNORE("ignore"),
+public enum class OfflineBehaviour(
+	public val id: String,
+) {
+	PAUSE("pause"),
+	CONTINUE_BUFFERED("continue-buffered"),
+	IGNORE("ignore"),
 }

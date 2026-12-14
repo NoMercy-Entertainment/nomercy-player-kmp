@@ -16,13 +16,15 @@ package tv.nomercy.player.core.player
  * loses the one distinction a caller can act on — the first is a decision, the
  * third is a bug in somebody's handler.
  */
-public enum class PreventedReason(public val id: String) {
-    /** A listener called preventDefault. */
-    LISTENER_PREVENTED("listener-prevented"),
+public enum class PreventedReason(
+	public val id: String,
+) {
+	/** A listener called preventDefault. */
+	LISTENER_PREVENTED("listener-prevented"),
 
-    /** A delay hook rejected. */
-    DELAY_REJECTED("delay-rejected"),
+	/** A delay hook rejected. */
+	DELAY_REJECTED("delay-rejected"),
 
-    /** A delay hook never settled in time. */
-    DELAY_TIMEOUT("delay-timeout"),
+	/** A delay hook never settled in time. */
+	DELAY_TIMEOUT("delay-timeout"),
 }

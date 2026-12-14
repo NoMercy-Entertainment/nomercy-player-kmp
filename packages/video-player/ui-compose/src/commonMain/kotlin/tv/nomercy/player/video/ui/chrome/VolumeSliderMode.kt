@@ -18,14 +18,14 @@ import androidx.compose.ui.unit.dp
  * expand-on-hover needs a real pointer, so it cannot be what a touch device gets.
  */
 public enum class VolumeSliderMode {
-    /** Vertical when there is no hover or the player is narrow, horizontal otherwise. */
-    Auto,
+	/** Vertical when there is no hover or the player is narrow, horizontal otherwise. */
+	Auto,
 
-    /** The track that grows out of the button when a pointer rests on it. */
-    Horizontal,
+	/** The track that grows out of the button when a pointer rests on it. */
+	Horizontal,
 
-    /** A card above the button, opened by pressing it. */
-    Vertical,
+	/** A card above the button, opened by pressing it. */
+	Vertical,
 }
 
 /**
@@ -37,18 +37,19 @@ public enum class VolumeSliderMode {
  * because that is what the container queries key on.
  */
 public data class VolumeSpec(
-    val label: String,
-    val mode: VolumeSliderMode = VolumeSliderMode.Auto,
-    val playerWidthDp: Int = Int.MAX_VALUE,
-    val hasHover: Boolean = true,
+	val label: String,
+	val mode: VolumeSliderMode = VolumeSliderMode.Auto,
+	val playerWidthDp: Int = Int.MAX_VALUE,
+	val hasHover: Boolean = true,
 ) {
-    /** `state.isNoHover || width <= AUTO_VERTICAL_THRESHOLD`. */
-    internal val vertical: Boolean
-        get() = when (mode) {
-            VolumeSliderMode.Vertical -> true
-            VolumeSliderMode.Horizontal -> false
-            VolumeSliderMode.Auto -> !hasHover || playerWidthDp <= AUTO_VERTICAL_THRESHOLD
-        }
+	/** `state.isNoHover || width <= AUTO_VERTICAL_THRESHOLD`. */
+	internal val vertical: Boolean
+		get() =
+			when (mode) {
+				VolumeSliderMode.Vertical -> true
+				VolumeSliderMode.Horizontal -> false
+				VolumeSliderMode.Auto -> !hasHover || playerWidthDp <= AUTO_VERTICAL_THRESHOLD
+			}
 }
 
 /**
@@ -58,12 +59,13 @@ public data class VolumeSpec(
  * 480 and 360 — the same breakpoints the bar's spacing uses. A track that stayed
  * 80px wide on a narrow player pushes the clocks off the end of the row.
  */
-internal fun expandedWidthFor(widthDp: Int): Dp = when {
-    widthDp <= XS_MAX -> 32.dp
-    widthDp <= SM_MAX -> 48.dp
-    widthDp <= MD_MAX -> 60.dp
-    else -> 80.dp
-}
+internal fun expandedWidthFor(widthDp: Int): Dp =
+	when {
+		widthDp <= XS_MAX -> 32.dp
+		widthDp <= SM_MAX -> 48.dp
+		widthDp <= MD_MAX -> 60.dp
+		else -> 80.dp
+	}
 
 // `AUTO_VERTICAL_THRESHOLD` in responsive.ts.
 private const val AUTO_VERTICAL_THRESHOLD = 520

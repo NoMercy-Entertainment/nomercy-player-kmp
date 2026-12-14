@@ -18,8 +18,8 @@ import androidx.media3.common.util.UnstableApi
 // — it is a reason for it not to appear on a lock screen it cannot reach.
 @UnstableApi
 public actual fun defaultSystemTransport(): SystemTransport =
-    if (PlatformEnvironment.isInstalled()) {
-        Media3SystemTransport(PlatformEnvironment.requireContext().androidContext)
-    } else {
-        NoSystemTransport()
-    }
+	if (PlatformEnvironment.isInstalled()) {
+		Media3SystemTransport(PlatformEnvironment.requireContext().androidContext)
+	} else {
+		NoSystemTransport()
+	}

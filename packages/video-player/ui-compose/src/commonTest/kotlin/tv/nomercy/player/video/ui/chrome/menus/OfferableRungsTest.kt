@@ -21,37 +21,40 @@ import kotlin.test.assertEquals
 // colours back down - a washed-out picture the viewer chose. Nothing filtered
 // here, so the desktop list offered "1920x804 HDR10" on an SDR display.
 class OfferableRungsTest {
+	private fun rung(
+		width: Int,
+		height: Int,
+		range: DynamicRange,
+	): QualityLevel = QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
 
-    private fun rung(width: Int, height: Int, range: DynamicRange): QualityLevel =
-        QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
+	private val cosmos =
+		listOf(
+			rung(1280, 536, DynamicRange.SDR),
+			rung(1920, 804, DynamicRange.HDR10),
+			rung(1920, 804, DynamicRange.SDR),
+			rung(2048, 858, DynamicRange.HDR10),
+		)
 
-    private val cosmos = listOf(
-        rung(1280, 536, DynamicRange.SDR),
-        rung(1920, 804, DynamicRange.HDR10),
-        rung(1920, 804, DynamicRange.SDR),
-        rung(2048, 858, DynamicRange.HDR10),
-    )
+	@Test
+	fun anSdrDisplayIsOfferedNoHdrRung() {
+		val offered = offerableRungs(cosmos, hdrDisplay = false)
 
-    @Test
-    fun anSdrDisplayIsOfferedNoHdrRung() {
-        val offered = offerableRungs(cosmos, hdrDisplay = false)
+		assertEquals(listOf(536, 804), offered.map { it.height })
+		assertEquals(emptyList(), offered.filter { it.dynamicRange != DynamicRange.SDR })
+	}
 
-        assertEquals(listOf(536, 804), offered.map { it.height })
-        assertEquals(emptyList(), offered.filter { it.dynamicRange != DynamicRange.SDR })
-    }
+	@Test
+	fun andAnHdrDisplayIsOfferedEveryOne() {
+		assertEquals(cosmos.size, offerableRungs(cosmos, hdrDisplay = true).size)
+	}
 
-    @Test
-    fun andAnHdrDisplayIsOfferedEveryOne() {
-        assertEquals(cosmos.size, offerableRungs(cosmos, hdrDisplay = true).size)
-    }
+	@Test
+	fun theSdrRungAtAHeightSharedWithAnHdrOneSurvives() {
+		// Both 1920x804 variants are real and only one is playable here. A
+		// filter keyed on height rather than range would take the wrong one.
+		val offered = offerableRungs(cosmos, hdrDisplay = false)
 
-    @Test
-    fun theSdrRungAtAHeightSharedWithAnHdrOneSurvives() {
-        // Both 1920x804 variants are real and only one is playable here. A
-        // filter keyed on height rather than range would take the wrong one.
-        val offered = offerableRungs(cosmos, hdrDisplay = false)
-
-        assertEquals(1920, offered.last().width)
-        assertEquals(DynamicRange.SDR, offered.last().dynamicRange)
-    }
+		assertEquals(1920, offered.last().width)
+		assertEquals(DynamicRange.SDR, offered.last().dynamicRange)
+	}
 }

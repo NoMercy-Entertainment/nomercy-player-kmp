@@ -16,8 +16,8 @@ import androidx.compose.ui.text.TextStyle
 // per cue. The outline is null when the style asks for none.
 @Immutable
 internal class CuePaint(
-    val fill: TextStyle,
-    val outline: TextStyle?,
-    val textBackground: Color,
-    val areaBackground: Color,
+	val fill: TextStyle,
+	val outline: TextStyle?,
+	val textBackground: Color,
+	val areaBackground: Color,
 )

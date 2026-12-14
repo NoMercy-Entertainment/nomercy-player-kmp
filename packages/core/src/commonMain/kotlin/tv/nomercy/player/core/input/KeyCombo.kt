@@ -15,7 +15,9 @@ package tv.nomercy.player.core.input
 // whatever order they were given in, which is the whole job: a caller writing
 // "ctrl+shift+k" and a keyboard reporting shift before ctrl have to arrive at
 // the same string.
-public data class KeyCombo(val canonical: String)
+public data class KeyCombo(
+	val canonical: String,
+)
 
 public fun PlayerKey.asCombo(): KeyCombo = KeyCombo(combo)
 
@@ -28,18 +30,18 @@ public fun PlayerKey.asCombo(): KeyCombo = KeyCombo(combo)
 // to hold the position; it is the only part of this spelling with no counterpart
 // to agree with.
 public fun keyCombo(
-    key: String,
-    shift: Boolean = false,
-    ctrl: Boolean = false,
-    alt: Boolean = false,
-    meta: Boolean = false,
+	key: String,
+	shift: Boolean = false,
+	ctrl: Boolean = false,
+	alt: Boolean = false,
+	meta: Boolean = false,
 ): KeyCombo {
-    val parts: MutableList<String> = mutableListOf()
-    if (alt) parts += "alt"
-    if (ctrl) parts += "ctrl"
-    if (shift) parts += "shift"
-    if (meta) parts += "meta"
-    parts += key
+	val parts: MutableList<String> = mutableListOf()
+	if (alt) parts += "alt"
+	if (ctrl) parts += "ctrl"
+	if (shift) parts += "shift"
+	if (meta) parts += "meta"
+	parts += key
 
-    return KeyCombo(parts.joinToString("+"))
+	return KeyCombo(parts.joinToString("+"))
 }

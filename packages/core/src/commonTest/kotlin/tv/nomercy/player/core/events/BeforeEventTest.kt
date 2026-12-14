@@ -14,65 +14,65 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BeforeEventTest {
-    @Test
-    fun aFreshEventIsNotPreventedNotStoppedAndNotDelayed() {
-        val event = BeforeEvent(data = 1)
+	@Test
+	fun aFreshEventIsNotPreventedNotStoppedAndNotDelayed() {
+		val event = BeforeEvent(data = 1)
 
-        assertFalse(event.isDefaultPrevented())
-        assertFalse(event.isPropagationStopped())
-        assertFalse(event.isDelayed())
-    }
+		assertFalse(event.isDefaultPrevented())
+		assertFalse(event.isPropagationStopped())
+		assertFalse(event.isDelayed())
+	}
 
-    @Test
-    fun preventDefaultAndStopPropagationAreIndependentAndBothLatch() {
-        val prevented = BeforeEvent(data = 1)
-        prevented.preventDefault()
-        assertTrue(prevented.isDefaultPrevented())
-        assertFalse(prevented.isPropagationStopped())
+	@Test
+	fun preventDefaultAndStopPropagationAreIndependentAndBothLatch() {
+		val prevented = BeforeEvent(data = 1)
+		prevented.preventDefault()
+		assertTrue(prevented.isDefaultPrevented())
+		assertFalse(prevented.isPropagationStopped())
 
-        val stopped = BeforeEvent(data = 1)
-        stopped.stopImmediatePropagation()
-        assertTrue(stopped.isPropagationStopped())
-        assertFalse(stopped.isDefaultPrevented())
-    }
+		val stopped = BeforeEvent(data = 1)
+		stopped.stopImmediatePropagation()
+		assertTrue(stopped.isPropagationStopped())
+		assertFalse(stopped.isDefaultPrevented())
+	}
 
-    @Test
-    fun dataIsMutableSoAListenerCanReshapeThePayload() {
-        val event = BeforeEvent(data = "before")
+	@Test
+	fun dataIsMutableSoAListenerCanReshapeThePayload() {
+		val event = BeforeEvent(data = "before")
 
-        event.data = "after"
+		event.data = "after"
 
-        assertEquals("after", event.data)
-    }
+		assertEquals("after", event.data)
+	}
 
-    @Test
-    fun everyRegisteredDelayGateIsHandedBackInRegistrationOrder() {
-        val event = BeforeEvent(data = 1)
-        val ran = mutableListOf<Int>()
-        event.delay { ran.add(1) }
-        event.delay { ran.add(2) }
+	@Test
+	fun everyRegisteredDelayGateIsHandedBackInRegistrationOrder() {
+		val event = BeforeEvent(data = 1)
+		val ran = mutableListOf<Int>()
+		event.delay { ran.add(1) }
+		event.delay { ran.add(2) }
 
-        assertTrue(event.isDelayed())
-        val gates = event.consumeDelays()
-        assertEquals(2, gates.size)
-    }
+		assertTrue(event.isDelayed())
+		val gates = event.consumeDelays()
+		assertEquals(2, gates.size)
+	}
 
-    @Test
-    fun consumingGatesCopiesThemSoRegisteringDuringIterationIsSafe() {
-        val event = BeforeEvent(data = 1)
-        event.delay { }
-        val snapshot = event.consumeDelays()
+	@Test
+	fun consumingGatesCopiesThemSoRegisteringDuringIterationIsSafe() {
+		val event = BeforeEvent(data = 1)
+		event.delay { }
+		val snapshot = event.consumeDelays()
 
-        event.delay { }
+		event.delay { }
 
-        assertEquals(1, snapshot.size)
-        assertEquals(2, event.consumeDelays().size)
-    }
+		assertEquals(1, snapshot.size)
+		assertEquals(2, event.consumeDelays().size)
+	}
 
-    @Test
-    fun reasonConstantsAreStringIdenticalToTheWebPreventedReasonUnion() {
-        assertEquals("listener-prevented", PreventReason.ListenerPrevented)
-        assertEquals("delay-rejected", PreventReason.DelayRejected)
-        assertEquals("delay-timeout", PreventReason.DelayTimeout)
-    }
+	@Test
+	fun reasonConstantsAreStringIdenticalToTheWebPreventedReasonUnion() {
+		assertEquals("listener-prevented", PreventReason.ListenerPrevented)
+		assertEquals("delay-rejected", PreventReason.DelayRejected)
+		assertEquals("delay-timeout", PreventReason.DelayTimeout)
+	}
 }

@@ -9,14 +9,17 @@
 package tv.nomercy.player.core.player
 
 // Where the session is relative to a cast receiver.
-public enum class CastState(override val token: String) : TokenEnum {
-    UNAVAILABLE("unavailable"),
-    AVAILABLE("available"),
-    CONNECTING("connecting"),
-    CONNECTED("connected"),
-    DISCONNECTED("disconnected");
+public enum class CastState(
+	override val token: String,
+) : TokenEnum {
+	UNAVAILABLE("unavailable"),
+	AVAILABLE("available"),
+	CONNECTING("connecting"),
+	CONNECTED("connected"),
+	DISCONNECTED("disconnected"),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): CastState = entries.byToken(token, "CastState")
-    }
+	public companion object {
+		public fun fromToken(token: String): CastState = entries.byToken(token, "CastState")
+	}
 }

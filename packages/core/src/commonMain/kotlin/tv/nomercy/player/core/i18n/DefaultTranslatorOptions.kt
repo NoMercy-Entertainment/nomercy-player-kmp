@@ -19,10 +19,10 @@ import tv.nomercy.player.core.ports.TranslationLoader
  * quietly English.
  */
 public data class DefaultTranslatorOptions(
-    val language: String? = null,
-    val translations: Map<String, Map<String, String>> = emptyMap(),
-    val loadTranslations: TranslationLoader? = null,
-    /** What to show for a key nobody translated. Defaults to the key. */
-    val onMissingTranslation: ((key: String, language: String) -> String)? = null,
-    val fallbackLanguage: String? = "en",
+	val language: String? = null,
+	val translations: Map<String, Map<String, String>> = emptyMap(),
+	val loadTranslations: TranslationLoader? = null,
+	/** What to show for a key nobody translated. Defaults to the key. */
+	val onMissingTranslation: ((key: String, language: String) -> String)? = null,
+	val fallbackLanguage: String? = "en",
 )

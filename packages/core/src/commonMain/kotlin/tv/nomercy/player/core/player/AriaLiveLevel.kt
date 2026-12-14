@@ -15,7 +15,9 @@ package tv.nomercy.player.core.player
  * difference is not cosmetic — announcing a time update assertively talks over
  * whatever the person was listening to, several times a second.
  */
-public enum class AriaLiveLevel(public val id: String) {
-    POLITE("polite"),
-    ASSERTIVE("assertive"),
+public enum class AriaLiveLevel(
+	public val id: String,
+) {
+	POLITE("polite"),
+	ASSERTIVE("assertive"),
 }

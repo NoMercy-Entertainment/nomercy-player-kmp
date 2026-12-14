@@ -20,27 +20,27 @@ import tv.nomercy.player.core.ports.Translations
 // reads it off the instance. No reflection anywhere, which is also what makes
 // this survive iOS.
 public interface PluginManifest {
-    public val id: String
-    public val version: String
+	public val id: String
+	public val version: String
 
-    // The oldest core this plugin will run against. Null means it does not
-    // care, which is the honest default for a plugin that only listens.
-    public val minCoreVersion: String? get() = null
+	// The oldest core this plugin will run against. Null means it does not
+	// care, which is the honest default for a plugin that only listens.
+	public val minCoreVersion: String? get() = null
 
-    public val requires: List<Requirement> get() = emptyList()
+	public val requires: List<Requirement> get() = emptyList()
 
-    // Ids of plugins this one supersedes. Registering it removes them, which is
-    // how a consumer swaps a built-in for their own without forking.
-    public val replaces: List<String> get() = emptyList()
+	// Ids of plugins this one supersedes. Registering it removes them, which is
+	// how a consumer swaps a built-in for their own without forking.
+	public val replaces: List<String> get() = emptyList()
 
-    // Higher goes first when two plugins would otherwise tie.
-    public val priority: Int get() = 0
+	// Higher goes first when two plugins would otherwise tie.
+	public val priority: Int get() = 0
 
-    public val translations: Translations? get() = null
+	public val translations: Translations? get() = null
 
-    // UI this plugin offers, declared up front so a chrome can lay out its
-    // slots without instantiating anything.
-    public val contributions: List<ChromeContribution> get() = emptyList()
+	// UI this plugin offers, declared up front so a chrome can lay out its
+	// slots without instantiating anything.
+	public val contributions: List<ChromeContribution> get() = emptyList()
 }
 
 // One entry in a plugin's requires list.
@@ -49,12 +49,12 @@ public interface PluginManifest {
 // string, so renaming a plugin is a compile error here instead of a runtime
 // "missing dependency" nobody sees until the feature is used.
 public data class Requirement(
-    val manifest: PluginManifest,
-    // An optional requirement that is absent is not an error: the plugin loads
-    // and does less. That is how a visualiser degrades when the audio graph is
-    // not installed.
-    val optional: Boolean = false,
-    val minVersion: String? = null,
+	val manifest: PluginManifest,
+	// An optional requirement that is absent is not an error: the plugin loads
+	// and does less. That is how a visualiser degrades when the audio graph is
+	// not installed.
+	val optional: Boolean = false,
+	val minVersion: String? = null,
 )
 
 // Builds the wire name for one of a plugin's own events.
@@ -63,5 +63,7 @@ public data class Requirement(
 // listening for it cannot disagree about the string — which is the failure a
 // hand-written "plugin:lyrics:line" produces the first time someone types it
 // slightly differently.
-public fun <T> pluginEventKey(manifest: PluginManifest, name: String): EventKey<T> =
-    EventKey("plugin:${manifest.id}:$name")
+public fun <T> pluginEventKey(
+	manifest: PluginManifest,
+	name: String,
+): EventKey<T> = EventKey("plugin:${manifest.id}:$name")

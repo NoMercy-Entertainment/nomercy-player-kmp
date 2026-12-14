@@ -20,58 +20,85 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 private class InertReceiverBackend : MediaBackend {
-    override suspend fun load(url: String, opts: LoadOptions) = Unit
-    override suspend fun play() = Unit
-    override fun pause() = Unit
-    override fun stop() = Unit
-    override fun release() = Unit
-    override fun currentTime(): Double = 0.0
-    override fun currentTime(seconds: Double) = Unit
-    override fun duration(): Double = 0.0
-    override fun volume(): Float = 1.0f
-    override fun volume(value: Float) = Unit
-    override fun mute() = Unit
-    override fun unmute() = Unit
-    override fun buffered(): Double = 0.0
-    override fun playbackRate(): Double = 1.0
-    override fun playbackRate(rate: Double) = Unit
-    override fun state(): BackendState = BackendState.IDLE
-    override fun on(event: String, fn: (Any?) -> Unit) = Unit
-    override fun off(event: String, fn: (Any?) -> Unit) = Unit
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	) = Unit
+
+	override suspend fun play() = Unit
+
+	override fun pause() = Unit
+
+	override fun stop() = Unit
+
+	override fun release() = Unit
+
+	override fun currentTime(): Double = 0.0
+
+	override fun currentTime(seconds: Double) = Unit
+
+	override fun duration(): Double = 0.0
+
+	override fun volume(): Float = 1.0f
+
+	override fun volume(value: Float) = Unit
+
+	override fun mute() = Unit
+
+	override fun unmute() = Unit
+
+	override fun buffered(): Double = 0.0
+
+	override fun playbackRate(): Double = 1.0
+
+	override fun playbackRate(rate: Double) = Unit
+
+	override fun state(): BackendState = BackendState.IDLE
+
+	override fun on(
+		event: String,
+		fn: (Any?) -> Unit,
+	) = Unit
+
+	override fun off(
+		event: String,
+		fn: (Any?) -> Unit,
+	) = Unit
 }
 
 private data class StateEventClip(
-    override val id: String,
-    override val url: String,
-    override val title: String? = null,
+	override val id: String,
+	override val url: String,
+	override val title: String? = null,
 ) : PlaylistItem
 
 class ReceiverStateEventTest {
+	@Test
+	fun anEmptyPlayerProjectsAsIdleWithNoPlaylist() =
+		runTest {
+			val player = ComposedPlayer(backend = InertReceiverBackend(), scope = backgroundScope)
+			player.setup(PlayerConfig())
 
-    @Test
-    fun anEmptyPlayerProjectsAsIdleWithNoPlaylist() = runTest {
-        val player = ComposedPlayer(backend = InertReceiverBackend(), scope = backgroundScope)
-        player.setup(PlayerConfig())
+			val snapshot = projectReceiverState(player)
 
-        val snapshot = projectReceiverState(player)
+			assertEquals("idle", snapshot.playbackState)
+			assertEquals(-1, snapshot.playlistActiveIndex)
+			assertEquals(0, snapshot.playlistLength)
+			assertFalse(snapshot.muted)
+		}
 
-        assertEquals("idle", snapshot.playbackState)
-        assertEquals(-1, snapshot.playlistActiveIndex)
-        assertEquals(0, snapshot.playlistLength)
-        assertFalse(snapshot.muted)
-    }
+	@Test
+	fun aQueuedItemProjectsItsIdAndTitle() =
+		runTest {
+			val player = ComposedPlayer(backend = InertReceiverBackend(), scope = backgroundScope)
+			player.setup(PlayerConfig())
+			player.queue(listOf(StateEventClip("a", "https://example.test/a.mkv", "A Film")))
 
-    @Test
-    fun aQueuedItemProjectsItsIdAndTitle() = runTest {
-        val player = ComposedPlayer(backend = InertReceiverBackend(), scope = backgroundScope)
-        player.setup(PlayerConfig())
-        player.queue(listOf(StateEventClip("a", "https://example.test/a.mkv", "A Film")))
+			val snapshot = projectReceiverState(player)
 
-        val snapshot = projectReceiverState(player)
-
-        assertEquals("a", snapshot.itemId)
-        assertEquals("A Film", snapshot.itemTitle)
-        assertEquals(1, snapshot.playlistLength)
-        assertEquals(0, snapshot.playlistActiveIndex)
-    }
+			assertEquals("a", snapshot.itemId)
+			assertEquals("A Film", snapshot.itemTitle)
+			assertEquals(1, snapshot.playlistLength)
+			assertEquals(0, snapshot.playlistActiveIndex)
+		}
 }

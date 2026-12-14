@@ -27,34 +27,34 @@ import okhttp3.Response
 // session exists. A player constructed at app start has no token yet, and one
 // that demanded it up front could not be created until the viewer had signed in.
 public class AuthHeaders {
+	// Volatile because the engine reads it from Media3's loader threads while
+	// the host writes it from wherever a token refresh completes.
+	@Volatile
+	public var provider: () -> Map<String, String> = { emptyMap() }
 
-    // Volatile because the engine reads it from Media3's loader threads while
-    // the host writes it from wherever a token refresh completes.
-    @Volatile
-    public var provider: () -> Map<String, String> = { emptyMap() }
+	// What the current load carried, applied over the provider's answer so a
+	// host token that refreshes still reaches every later request.
+	@Volatile
+	internal var carried: Map<String, String> = emptyMap()
 
-    // What the current load carried, applied over the provider's answer so a
-    // host token that refreshes still reaches every later request.
-    @Volatile
-    internal var carried: Map<String, String> = emptyMap()
+	internal fun asInterceptor(): Interceptor =
+		Interceptor { chain ->
+			chain.proceed(authorized(chain.request()))
+		}
 
-    internal fun asInterceptor(): Interceptor = Interceptor { chain ->
-        chain.proceed(authorized(chain.request()))
-    }
+	// Existing headers win. A caller that set an Authorization on a specific
+	// request meant it, and a blanket provider overwriting it would be the
+	// engine quietly disagreeing with the code that asked for the fetch.
+	private fun authorized(request: Request): Request {
+		val headers: Map<String, String> = provider() + carried
+		if (headers.isEmpty()) return request
 
-    // Existing headers win. A caller that set an Authorization on a specific
-    // request meant it, and a blanket provider overwriting it would be the
-    // engine quietly disagreeing with the code that asked for the fetch.
-    private fun authorized(request: Request): Request {
-        val headers: Map<String, String> = provider() + carried
-        if (headers.isEmpty()) return request
-
-        val builder: Request.Builder = request.newBuilder()
-        for ((name, value) in headers) {
-            if (request.header(name) == null) builder.header(name, value)
-        }
-        return builder.build()
-    }
+		val builder: Request.Builder = request.newBuilder()
+		for ((name, value) in headers) {
+			if (request.header(name) == null) builder.header(name, value)
+		}
+		return builder.build()
+	}
 }
 
 // Whether a response says the credential rather than the stream was the problem.

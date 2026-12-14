@@ -14,8 +14,8 @@ package tv.nomercy.player.video.item
 // the same as zero: the caller passes it as the load's start position and a
 // zero would be a seek nobody asked for.
 public data class StartSelection(
-    val index: Int,
-    val resumeSeconds: Double? = null,
+	val index: Int,
+	val resumeSeconds: Double? = null,
 )
 
 // The continue-watching rule, ported from the reference's start-selection.
@@ -39,23 +39,24 @@ public data class StartSelection(
 // The ninety is a threshold rather than a rounding: an item at exactly ninety
 // resumes, and only past it rolls over, which is what the reference's `>` does.
 public fun pickStartItem(items: List<VideoPlaylistItem>): StartSelection {
-    // Null timestamps sort last rather than first. A progress with no readable
-    // date is the older shape whose date could not be parsed, and letting it
-    // beat a session that DOES know when it happened would resume the wrong item.
-    val mostRecent: VideoPlaylistItem? = items
-        .filter { it.progress != null }
-        .maxByOrNull { it.progress?.timestamp ?: Long.MIN_VALUE }
+	// Null timestamps sort last rather than first. A progress with no readable
+	// date is the older shape whose date could not be parsed, and letting it
+	// beat a session that DOES know when it happened would resume the wrong item.
+	val mostRecent: VideoPlaylistItem? =
+		items
+			.filter { it.progress != null }
+			.maxByOrNull { it.progress?.timestamp ?: Long.MIN_VALUE }
 
-    val progress: WatchProgress = mostRecent?.progress ?: return StartSelection(index = 0)
-    val index: Int = items.indexOf(mostRecent)
+	val progress: WatchProgress = mostRecent?.progress ?: return StartSelection(index = 0)
+	val index: Int = items.indexOf(mostRecent)
 
-    return if (progress.percentage > ROLLOVER_PERCENT) {
-        // Clamped, because the last item in a queue has nothing after it and
-        // rolling past the end would leave nothing to play.
-        StartSelection(index = minOf(index + 1, items.size - 1))
-    } else {
-        StartSelection(index = index, resumeSeconds = progress.time?.takeIf { it > 0.0 })
-    }
+	return if (progress.percentage > ROLLOVER_PERCENT) {
+		// Clamped, because the last item in a queue has nothing after it and
+		// rolling past the end would leave nothing to play.
+		StartSelection(index = minOf(index + 1, items.size - 1))
+	} else {
+		StartSelection(index = index, resumeSeconds = progress.time?.takeIf { it > 0.0 })
+	}
 }
 
 private const val ROLLOVER_PERCENT: Double = 90.0

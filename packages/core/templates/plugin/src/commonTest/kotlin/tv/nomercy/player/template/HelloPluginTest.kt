@@ -26,74 +26,78 @@ import kotlin.test.assertTrue
 // teardown, which is the only way a leak check gets run on the plugins that
 // need it.
 class HelloPluginTest {
+	@Test
+	fun itGreetsOnPlayAndLeavesNothingBehind() =
+		runTest {
+			val player = FakePlayer()
+			var greetings = 0
+			player.on(HelloEvents.Greeted) { greetings += 1 }
 
-    @Test
-    fun itGreetsOnPlayAndLeavesNothingBehind() = runTest {
-        val player = FakePlayer()
-        var greetings = 0
-        player.on(HelloEvents.Greeted) { greetings += 1 }
+			val result: LeakAssertionResult =
+				testPlugin(HelloPlugin(), player = player) { host, _ ->
+					host.emit(CoreEvents.Play, PlaySource("user"))
+				}
 
-        val result: LeakAssertionResult = testPlugin(HelloPlugin(), player = player) { host, _ ->
-            host.emit(CoreEvents.Play, PlaySource("user"))
-        }
+			assertEquals(1, greetings)
+			assertEquals(0, result.leaked)
+		}
 
-        assertEquals(1, greetings)
-        assertEquals(0, result.leaked)
-    }
+	// The event goes out namespaced, so another plugin can listen for it by the
+	// same key and nothing on the global channel collides with it.
+	@Test
+	fun theEventIsNamespacedToThePlugin() {
+		assertEquals("plugin:hello:greeted", HelloEvents.Greeted.name)
+	}
 
-    // The event goes out namespaced, so another plugin can listen for it by the
-    // same key and nothing on the global channel collides with it.
-    @Test
-    fun theEventIsNamespacedToThePlugin() {
-        assertEquals("plugin:hello:greeted", HelloEvents.Greeted.name)
-    }
+	// A disabled plugin keeps its listeners and stops acting. That is what a
+	// settings toggle needs, and it is the base class doing it rather than
+	// anything written here.
+	@Test
+	fun disablingItStopsTheGreetingWithoutUnregisteringIt() =
+		runTest {
+			val player = FakePlayer()
+			val plugin = HelloPlugin()
+			var greetings = 0
+			player.on(HelloEvents.Greeted) { greetings += 1 }
 
-    // A disabled plugin keeps its listeners and stops acting. That is what a
-    // settings toggle needs, and it is the base class doing it rather than
-    // anything written here.
-    @Test
-    fun disablingItStopsTheGreetingWithoutUnregisteringIt() = runTest {
-        val player = FakePlayer()
-        val plugin = HelloPlugin()
-        var greetings = 0
-        player.on(HelloEvents.Greeted) { greetings += 1 }
+			testPlugin(plugin, player = player) { host, subject ->
+				host.emit(CoreEvents.Play, PlaySource("user"))
+				subject.disable("testing")
+				host.emit(CoreEvents.Play, PlaySource("user"))
+			}
 
-        testPlugin(plugin, player = player) { host, subject ->
-            host.emit(CoreEvents.Play, PlaySource("user"))
-            subject.disable("testing")
-            host.emit(CoreEvents.Play, PlaySource("user"))
-        }
+			assertEquals(1, greetings)
+		}
 
-        assertEquals(1, greetings)
-    }
+	// The greeting is the plugin's own, in the viewer's language, looked up
+	// under plugin.hello. so it cannot shadow a core string.
+	@Test
+	fun theGreetingComesFromTheTranslator() =
+		runTest {
+			val player = FakePlayer()
+			player.translations["plugin.hello.greeting"] = "Goedendag"
+			var said: String? = null
+			player.on(HelloEvents.Greeted) { said = it.text }
 
-    // The greeting is the plugin's own, in the viewer's language, looked up
-    // under plugin.hello. so it cannot shadow a core string.
-    @Test
-    fun theGreetingComesFromTheTranslator() = runTest {
-        val player = FakePlayer()
-        player.translations["plugin.hello.greeting"] = "Goedendag"
-        var said: String? = null
-        player.on(HelloEvents.Greeted) { said = it.text }
+			testPlugin(HelloPlugin(), player = player) { host, _ ->
+				host.emit(CoreEvents.Play, PlaySource("user"))
+			}
 
-        testPlugin(HelloPlugin(), player = player) { host, _ ->
-            host.emit(CoreEvents.Play, PlaySource("user"))
-        }
+			assertEquals("Goedendag", said)
+		}
 
-        assertEquals("Goedendag", said)
-    }
+	// Options a consumer passes at registration beat the author's defaults.
+	@Test
+	fun registrationOptionsWinOverTheAuthorsDefaults() =
+		runTest {
+			val player = FakePlayer()
+			var said: String? = null
+			player.on(HelloEvents.Greeted) { said = it.text }
 
-    // Options a consumer passes at registration beat the author's defaults.
-    @Test
-    fun registrationOptionsWinOverTheAuthorsDefaults() = runTest {
-        val player = FakePlayer()
-        var said: String? = null
-        player.on(HelloEvents.Greeted) { said = it.text }
+			testPlugin(HelloPlugin(), player = player, options = HelloOptions(greeting = "Oi")) { host, _ ->
+				host.emit(CoreEvents.Play, PlaySource("user"))
+			}
 
-        testPlugin(HelloPlugin(), player = player, options = HelloOptions(greeting = "Oi")) { host, _ ->
-            host.emit(CoreEvents.Play, PlaySource("user"))
-        }
-
-        assertTrue(said == "Oi", "the registered greeting was ignored: $said")
-    }
+			assertTrue(said == "Oi", "the registered greeting was ignored: $said")
+		}
 }

@@ -21,13 +21,18 @@ package tv.nomercy.player.core.ports
 // audio focus, which is arbitrated by the system across apps, and a desktop app
 // wanting one player across two windows needs neither.
 public interface LeaderLock {
+	// Queue for [key]. [onGranted] runs when this caller holds it, which may be
+	// before this call returns if nobody else does.
+	public fun request(
+		key: String,
+		onGranted: () -> Unit,
+	): LeaderLockRequest
 
-    // Queue for [key]. [onGranted] runs when this caller holds it, which may be
-    // before this call returns if nobody else does.
-    public fun request(key: String, onGranted: () -> Unit): LeaderLockRequest
-
-    // Take [key] from its holder, who is told through onStolen. Null: this lock cannot take.
-    public fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest? = null
+	// Take [key] from its holder, who is told through onStolen. Null: this lock cannot take.
+	public fun steal(
+		key: String,
+		onGranted: () -> Unit,
+	): LeaderLockRequest? = null
 }
 
 // A place in the queue, whether or not it has come up yet.
@@ -37,10 +42,10 @@ public interface LeaderLock {
 // which of the two it was doing would have to track the grant itself, which is
 // exactly what it asked this object to do.
 public interface LeaderLockRequest {
-    public fun release()
+	public fun release()
 
-    // [listener] runs when another caller takes the lock from this request.
-    public fun onStolen(listener: () -> Unit) {}
+	// [listener] runs when another caller takes the lock from this request.
+	public fun onStolen(listener: () -> Unit) {}
 }
 
 // Leadership among the players in one process.
@@ -56,82 +61,92 @@ public interface LeaderLockRequest {
 // dispatcher; a lock that took a lock to hand out a lock would be buying
 // safety for a contention that does not happen.
 public class InProcessLeaderLock : LeaderLock {
+	public companion object {
+		// What [tv.nomercy.player.core.plugins.leader.TabLeaderPlugin] uses when
+		// the consumer names none. Shared on purpose: two players electing on
+		// two separate locks would both win.
+		public val Shared: InProcessLeaderLock = InProcessLeaderLock()
+	}
 
-    public companion object {
-        // What [tv.nomercy.player.core.plugins.leader.TabLeaderPlugin] uses when
-        // the consumer names none. Shared on purpose: two players electing on
-        // two separate locks would both win.
-        public val Shared: InProcessLeaderLock = InProcessLeaderLock()
-    }
+	private val queues: MutableMap<String, MutableList<Waiter>> = mutableMapOf()
 
-    private val queues: MutableMap<String, MutableList<Waiter>> = mutableMapOf()
+	override fun request(
+		key: String,
+		onGranted: () -> Unit,
+	): LeaderLockRequest {
+		val waiter = Waiter(onGranted)
+		val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
+		queue += waiter
 
-    override fun request(key: String, onGranted: () -> Unit): LeaderLockRequest {
-        val waiter = Waiter(onGranted)
-        val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
-        queue += waiter
+		if (queue.first() === waiter) waiter.grant()
 
-        if (queue.first() === waiter) waiter.grant()
+		return Request(key, waiter)
+	}
 
-        return Request(key, waiter)
-    }
+	override fun steal(
+		key: String,
+		onGranted: () -> Unit,
+	): LeaderLockRequest {
+		val waiter = Waiter(onGranted)
+		val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
+		val robbed: Waiter? = queue.removeFirstOrNull()
+		queue.add(0, waiter)
 
-    override fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest {
-        val waiter = Waiter(onGranted)
-        val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
-        val robbed: Waiter? = queue.removeFirstOrNull()
-        queue.add(0, waiter)
+		// The new holder first, so the robbed one asking again lands behind it.
+		waiter.grant()
+		robbed?.stolen?.invoke()
 
-        // The new holder first, so the robbed one asking again lands behind it.
-        waiter.grant()
-        robbed?.stolen?.invoke()
+		return Request(key, waiter)
+	}
 
-        return Request(key, waiter)
-    }
+	// Whether this caller was the holder or still waiting, the queue moves on
+	// the same way. The next in line is granted only if the one leaving was
+	// holding — releasing a queued request must not promote anybody.
+	private fun release(
+		key: String,
+		waiter: Waiter,
+	) {
+		val queue: MutableList<Waiter> = queues[key] ?: return
+		val wasHolder: Boolean = queue.firstOrNull() === waiter
 
-    // Whether this caller was the holder or still waiting, the queue moves on
-    // the same way. The next in line is granted only if the one leaving was
-    // holding — releasing a queued request must not promote anybody.
-    private fun release(key: String, waiter: Waiter) {
-        val queue: MutableList<Waiter> = queues[key] ?: return
-        val wasHolder: Boolean = queue.firstOrNull() === waiter
+		queue.remove(waiter)
+		if (queue.isEmpty()) {
+			queues.remove(key)
+			return
+		}
 
-        queue.remove(waiter)
-        if (queue.isEmpty()) {
-            queues.remove(key)
-            return
-        }
+		if (wasHolder) queue.first().grant()
+	}
 
-        if (wasHolder) queue.first().grant()
-    }
+	private class Waiter(
+		private val onGranted: () -> Unit,
+	) {
+		private var granted: Boolean = false
+		var stolen: (() -> Unit)? = null
 
-    private class Waiter(private val onGranted: () -> Unit) {
-        private var granted: Boolean = false
-        var stolen: (() -> Unit)? = null
+		// Idempotent, because a waiter promoted twice would tell its plugin it
+		// had just acquired a lock it already held.
+		fun grant() {
+			if (granted) return
+			granted = true
+			onGranted()
+		}
+	}
 
-        // Idempotent, because a waiter promoted twice would tell its plugin it
-        // had just acquired a lock it already held.
-        fun grant() {
-            if (granted) return
-            granted = true
-            onGranted()
-        }
-    }
+	private inner class Request(
+		private val key: String,
+		private val waiter: Waiter,
+	) : LeaderLockRequest {
+		private var done: Boolean = false
 
-    private inner class Request(
-        private val key: String,
-        private val waiter: Waiter,
-    ) : LeaderLockRequest {
-        private var done: Boolean = false
+		override fun onStolen(listener: () -> Unit) {
+			waiter.stolen = listener
+		}
 
-        override fun onStolen(listener: () -> Unit) {
-            waiter.stolen = listener
-        }
-
-        override fun release() {
-            if (done) return
-            done = true
-            this@InProcessLeaderLock.release(key, waiter)
-        }
-    }
+		override fun release() {
+			if (done) return
+			done = true
+			this@InProcessLeaderLock.release(key, waiter)
+		}
+	}
 }

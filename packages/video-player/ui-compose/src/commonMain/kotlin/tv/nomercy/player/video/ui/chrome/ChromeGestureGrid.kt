@@ -42,33 +42,33 @@ import androidx.compose.ui.input.pointer.pointerInput
  */
 @Composable
 public fun ChromeGestureGrid(
-    gestures: ChromeGestures,
-    modifier: Modifier = Modifier,
+	gestures: ChromeGestures,
+	modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        GestureRow(
-            left = gestures.onBrightnessUp,
-            centre = null,
-            right = gestures.onVolumeUp,
-            onTap = gestures.onShowControls,
-        )
+	Column(modifier = modifier.fillMaxSize()) {
+		GestureRow(
+			left = gestures.onBrightnessUp,
+			centre = null,
+			right = gestures.onVolumeUp,
+			onTap = gestures.onShowControls,
+		)
 
-        // The middle row is the one a thumb lands on without aiming, so it
-        // carries the three gestures people use most: skip back, play, skip on.
-        GestureRow(
-            left = gestures.onSeekBack,
-            centre = gestures.onTogglePlay,
-            right = gestures.onSeekForward,
-            onTap = gestures.onShowControls,
-        )
+		// The middle row is the one a thumb lands on without aiming, so it
+		// carries the three gestures people use most: skip back, play, skip on.
+		GestureRow(
+			left = gestures.onSeekBack,
+			centre = gestures.onTogglePlay,
+			right = gestures.onSeekForward,
+			onTap = gestures.onShowControls,
+		)
 
-        GestureRow(
-            left = gestures.onBrightnessDown,
-            centre = null,
-            right = gestures.onVolumeDown,
-            onTap = gestures.onShowControls,
-        )
-    }
+		GestureRow(
+			left = gestures.onBrightnessDown,
+			centre = null,
+			right = gestures.onVolumeDown,
+			onTap = gestures.onShowControls,
+		)
+	}
 }
 
 /**
@@ -83,48 +83,49 @@ public fun ChromeGestureGrid(
  * to hand its state down into a composable that has no use for it.
  */
 public data class ChromeGestures(
-    val onShowControls: () -> Unit = {},
-    val onTogglePlay: (() -> Unit)? = null,
-    val onSeekBack: (() -> Unit)? = null,
-    val onSeekForward: (() -> Unit)? = null,
-    val onBrightnessUp: (() -> Unit)? = null,
-    val onBrightnessDown: (() -> Unit)? = null,
-    val onVolumeUp: (() -> Unit)? = null,
-    val onVolumeDown: (() -> Unit)? = null,
+	val onShowControls: () -> Unit = {},
+	val onTogglePlay: (() -> Unit)? = null,
+	val onSeekBack: (() -> Unit)? = null,
+	val onSeekForward: (() -> Unit)? = null,
+	val onBrightnessUp: (() -> Unit)? = null,
+	val onBrightnessDown: (() -> Unit)? = null,
+	val onVolumeUp: (() -> Unit)? = null,
+	val onVolumeDown: (() -> Unit)? = null,
 )
 
 // One third of the picture's height, three cells across.
 @Composable
 private fun ColumnScope.GestureRow(
-    left: (() -> Unit)?,
-    centre: (() -> Unit)?,
-    right: (() -> Unit)?,
-    onTap: () -> Unit,
+	left: (() -> Unit)?,
+	centre: (() -> Unit)?,
+	right: (() -> Unit)?,
+	onTap: () -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-        GestureCell(onDoubleTap = left, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
-        GestureCell(onDoubleTap = centre, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
-        GestureCell(onDoubleTap = right, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
-    }
+	Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+		GestureCell(onDoubleTap = left, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
+		GestureCell(onDoubleTap = centre, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
+		GestureCell(onDoubleTap = right, onTap = onTap, modifier = Modifier.weight(1f).fillMaxSize())
+	}
 }
 
 // One cell. Transparent, because it is a target and not a decoration — the app's
 // version draws nothing here either and lets the picture through.
 @Composable
 private fun GestureCell(
-    onDoubleTap: (() -> Unit)?,
-    onTap: () -> Unit,
-    modifier: Modifier,
+	onDoubleTap: (() -> Unit)?,
+	onTap: () -> Unit,
+	modifier: Modifier,
 ) {
-    Box(
-        modifier = modifier.pointerInput(onDoubleTap, onTap) {
-            detectTapGestures(
-                onTap = { onTap() },
-                // Null rather than an empty lambda, so a cell with nothing bound
-                // does not swallow the second tap waiting for a gesture it will
-                // never report.
-                onDoubleTap = onDoubleTap?.let { handler -> { _ -> handler() } },
-            )
-        },
-    )
+	Box(
+		modifier =
+			modifier.pointerInput(onDoubleTap, onTap) {
+				detectTapGestures(
+					onTap = { onTap() },
+					// Null rather than an empty lambda, so a cell with nothing bound
+					// does not swallow the second tap waiting for a gesture it will
+					// never report.
+					onDoubleTap = onDoubleTap?.let { handler -> { _ -> handler() } },
+				)
+			},
+	)
 }

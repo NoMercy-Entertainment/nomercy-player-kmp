@@ -21,40 +21,42 @@ import kotlin.test.assertSame
 // that throws unless Robolectric has stood up a graphics stack. On the JVM
 // target Skiko is already present and one costs nothing.
 class PreviewSpritePixelsTest {
+	@Test
+	fun theFramesPixelsReachTheCallerUntouched() {
+		// A sprite that re-wrapped or copied what the source handed back would
+		// cost a full frame copy per scrub tick, which on a television is the
+		// difference between a preview that tracks the thumb and one that lags
+		// behind it.
+		val pixels: ImageBitmap = ImageBitmap(2, 2)
+		val sprite = PreviewSprite(FRAMES, FixedTiles(pixels))
 
-    @Test
-    fun theFramesPixelsReachTheCallerUntouched() {
-        // A sprite that re-wrapped or copied what the source handed back would
-        // cost a full frame copy per scrub tick, which on a television is the
-        // difference between a preview that tracks the thumb and one that lags
-        // behind it.
-        val pixels: ImageBitmap = ImageBitmap(2, 2)
-        val sprite = PreviewSprite(FRAMES, FixedTiles(pixels))
+		assertSame(pixels, sprite.frameAt(15.0))
+	}
 
-        assertSame(pixels, sprite.frameAt(15.0))
-    }
+	@Test
+	fun releasingReachesTheSourceThatHoldsTheHandle() {
+		val tiles = FixedTiles(ImageBitmap(1, 1))
 
-    @Test
-    fun releasingReachesTheSourceThatHoldsTheHandle() {
-        val tiles = FixedTiles(ImageBitmap(1, 1))
+		PreviewSprite(FRAMES, tiles).release()
 
-        PreviewSprite(FRAMES, tiles).release()
-
-        assertEquals(1, tiles.releases)
-    }
+		assertEquals(1, tiles.releases)
+	}
 }
 
-private class FixedTiles(private val pixels: ImageBitmap) : SpriteTileSource {
-    var releases: Int = 0
+private class FixedTiles(
+	private val pixels: ImageBitmap,
+) : SpriteTileSource {
+	var releases: Int = 0
 
-    override fun frame(index: Int): ImageBitmap = pixels
+	override fun frame(index: Int): ImageBitmap = pixels
 
-    override fun release() {
-        releases += 1
-    }
+	override fun release() {
+		releases += 1
+	}
 }
 
-private val FRAMES = listOf(
-    SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 178),
-    SpriteCue(start = 10.0, end = 20.0, url = "s.webp", x = 320, y = 0, width = 320, height = 178),
-)
+private val FRAMES =
+	listOf(
+		SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 178),
+		SpriteCue(start = 10.0, end = 20.0, url = "s.webp", x = 320, y = 0, width = 320, height = 178),
+	)

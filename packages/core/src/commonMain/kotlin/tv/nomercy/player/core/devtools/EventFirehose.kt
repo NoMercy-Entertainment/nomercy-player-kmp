@@ -28,5 +28,5 @@ import tv.nomercy.player.core.events.Subscription
 // a listener can cut the chain, and they never pass through emit(). Anything
 // watching the cancellable seam has to subscribe by name.
 public fun interface EventFirehose {
-    public fun onAll(fn: (name: String, data: Any?) -> Unit): Subscription
+	public fun onAll(fn: (name: String, data: Any?) -> Unit): Subscription
 }

@@ -22,27 +22,26 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // a listener built from the wrong one is not an error, it is a listener that
 // never fires.
 public object DrmEvents {
+	public val Unsupported: EventKey<DrmUnsupported> = EventKey("unsupported")
 
-    public val Unsupported: EventKey<DrmUnsupported> = EventKey("unsupported")
+	public val KeyError: EventKey<DrmKeyError> = EventKey("key:error")
 
-    public val KeyError: EventKey<DrmKeyError> = EventKey("key:error")
+	public val UnsupportedOnPlayer: EventKey<DrmUnsupported> =
+		pluginEventKey(DrmPlugin.Manifest, "unsupported")
 
-    public val UnsupportedOnPlayer: EventKey<DrmUnsupported> =
-        pluginEventKey(DrmPlugin.Manifest, "unsupported")
-
-    public val KeyErrorOnPlayer: EventKey<DrmKeyError> =
-        pluginEventKey(DrmPlugin.Manifest, "key:error")
+	public val KeyErrorOnPlayer: EventKey<DrmKeyError> =
+		pluginEventKey(DrmPlugin.Manifest, "key:error")
 }
 
 // Carries the scheme as well as the code, because a chrome offering another
 // version of the film needs to know which one it must avoid.
 public data class DrmUnsupported(
-    val scheme: DrmScheme,
-    val code: String,
+	val scheme: DrmScheme,
+	val code: String,
 )
 
 public data class DrmKeyError(
-    val sessionId: String,
-    val code: String,
-    val message: String,
+	val sessionId: String,
+	val code: String,
+	val message: String,
 )

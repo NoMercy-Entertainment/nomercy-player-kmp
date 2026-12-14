@@ -19,39 +19,42 @@ import tv.nomercy.player.core.ports.ExternalRoute
 // The route arriving and leaving is the whole behaviour worth testing above this
 // port, and on a real device it happens when somebody walks up to a speaker.
 internal class FakeExternalPlayback(
-    override val isSupported: Boolean = true,
+	override val isSupported: Boolean = true,
 ) : ExternalPlayback {
+	private val current =
+		MutableStateFlow<ExternalPlaybackState>(
+			if (isSupported) {
+				ExternalPlaybackState.Available(active = false, activeRoute = null)
+			} else {
+				ExternalPlaybackState.Unsupported
+			},
+		)
 
-    private val current = MutableStateFlow<ExternalPlaybackState>(
-        if (isSupported) ExternalPlaybackState.Available(active = false, activeRoute = null)
-        else ExternalPlaybackState.Unsupported,
-    )
+	override val state: StateFlow<ExternalPlaybackState> = current
 
-    override val state: StateFlow<ExternalPlaybackState> = current
+	var allowed: Boolean = true
+		private set
 
-    var allowed: Boolean = true
-        private set
+	var pickerShown: Int = 0
+		private set
 
-    var pickerShown: Int = 0
-        private set
+	var disposals: Int = 0
+		private set
 
-    var disposals: Int = 0
-        private set
+	override fun setAllowed(allowed: Boolean) {
+		this.allowed = allowed
+	}
 
-    override fun setAllowed(allowed: Boolean) {
-        this.allowed = allowed
-    }
+	override fun showRoutePicker() {
+		pickerShown += 1
+	}
 
-    override fun showRoutePicker() {
-        pickerShown += 1
-    }
+	override fun dispose() {
+		disposals += 1
+	}
 
-    override fun dispose() {
-        disposals += 1
-    }
-
-    // Somebody chose a speaker, or walked out of range of one.
-    fun routeChanged(route: ExternalRoute?) {
-        current.value = ExternalPlaybackState.Available(active = route != null, activeRoute = route)
-    }
+	// Somebody chose a speaker, or walked out of range of one.
+	fun routeChanged(route: ExternalRoute?) {
+		current.value = ExternalPlaybackState.Available(active = route != null, activeRoute = route)
+	}
 }

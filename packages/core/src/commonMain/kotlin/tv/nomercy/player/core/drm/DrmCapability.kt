@@ -15,8 +15,7 @@ package tv.nomercy.player.core.drm
 // cannot run a studio scheme its neighbour can. The library decides what to do
 // about the answer; only the backend knows what it is.
 public interface DrmCapability {
-
-    public fun supports(scheme: DrmScheme): Boolean
+	public fun supports(scheme: DrmScheme): Boolean
 }
 
 // Nothing protected, which is every engine until one says otherwise.
@@ -25,6 +24,5 @@ public interface DrmCapability {
 // question, and answers it the honest way rather than by claiming support it
 // would then fail to deliver at the worst moment.
 public object ClearOnly : DrmCapability {
-
-    override fun supports(scheme: DrmScheme): Boolean = scheme == DrmScheme.CLEAR
+	override fun supports(scheme: DrmScheme): Boolean = scheme == DrmScheme.CLEAR
 }

@@ -14,8 +14,8 @@ package tv.nomercy.player.music.scrobble
 // that did not light up, and a refused scrobble is a play the listener's
 // history will never show.
 public object ScrobbleErrorCodes {
-    public const val NOW_PLAYING_FAILED: String = "plugin:scrobble/now-playing-failed"
-    public const val SCROBBLE_FAILED: String = "plugin:scrobble/scrobble-failed"
+	public const val NOW_PLAYING_FAILED: String = "plugin:scrobble/now-playing-failed"
+	public const val SCROBBLE_FAILED: String = "plugin:scrobble/scrobble-failed"
 
-    public val all: Set<String> = setOf(NOW_PLAYING_FAILED, SCROBBLE_FAILED)
+	public val all: Set<String> = setOf(NOW_PLAYING_FAILED, SCROBBLE_FAILED)
 }

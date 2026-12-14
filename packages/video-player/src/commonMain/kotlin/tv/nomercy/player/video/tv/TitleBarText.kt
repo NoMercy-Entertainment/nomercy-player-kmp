@@ -29,11 +29,11 @@ package tv.nomercy.player.video.tv
  * this decides which of them to ask for and how to join them.
  */
 public data class TitleBarText(
-    val primary: String,
-    val secondary: String,
+	val primary: String,
+	val secondary: String,
 ) {
-    /** The web hides the element rather than rendering an empty one. */
-    public val showsSecondary: Boolean get() = secondary.isNotEmpty()
+	/** The web hides the element rather than rendering an empty one. */
+	public val showsSecondary: Boolean get() = secondary.isNotEmpty()
 }
 
 /**
@@ -42,36 +42,37 @@ public data class TitleBarText(
  * `plugin.desktop-ui.token.season`, `.episode` and `.extras`.
  */
 public fun titleBarText(
-    item: TvChromeItem?,
-    seasonLabel: (Int) -> String,
-    episodeLabel: (Int) -> String,
-    extrasLabel: () -> String,
+	item: TvChromeItem?,
+	seasonLabel: (Int) -> String,
+	episodeLabel: (Int) -> String,
+	extrasLabel: () -> String,
 ): TitleBarText {
-    val show: String = item?.show?.trim().orEmpty()
-    val title: String = item?.title?.trim().orEmpty()
-    val episode: Int? = item?.episode
+	val show: String = item?.show?.trim().orEmpty()
+	val title: String = item?.title?.trim().orEmpty()
+	val episode: Int? = item?.episode
 
-    val primary: String = if (show.isNotEmpty()) show else title
+	val primary: String = if (show.isNotEmpty()) show else title
 
-    if (show.isEmpty() || episode == null) {
-        return TitleBarText(primary = primary, secondary = "")
-    }
+	if (show.isEmpty() || episode == null) {
+		return TitleBarText(primary = primary, secondary = "")
+	}
 
-    // An episode whose title IS the show name carries no information, and
-    // servers write that for untitled episodes. Printing it puts the show name
-    // on both lines.
-    val episodeTitle: String = if (title.isNotEmpty() && title != show) title else ""
-    val season: Int? = item.season
+	// An episode whose title IS the show name carries no information, and
+	// servers write that for untitled episodes. Printing it puts the show name
+	// on both lines.
+	val episodeTitle: String = if (title.isNotEmpty() && title != show) title else ""
+	val season: Int? = item.season
 
-    val label: String = when {
-        season != null && season > 0 -> seasonLabel(season) + episodeLabel(episode)
-        season == 0 -> extrasLabel() + " " + episodeLabel(episode)
-        else -> episodeLabel(episode)
-    }
+	val label: String =
+		when {
+			season != null && season > 0 -> seasonLabel(season) + episodeLabel(episode)
+			season == 0 -> extrasLabel() + " " + episodeLabel(episode)
+			else -> episodeLabel(episode)
+		}
 
-    val secondary: String = if (episodeTitle.isNotEmpty()) "$label $SEPARATOR $episodeTitle" else label
+	val secondary: String = if (episodeTitle.isNotEmpty()) "$label $SEPARATOR $episodeTitle" else label
 
-    return TitleBarText(primary = primary, secondary = secondary)
+	return TitleBarText(primary = primary, secondary = secondary)
 }
 
 // The web's own separator between the label and the episode title.

@@ -18,14 +18,15 @@ import kotlin.jvm.JvmInline
  * one it wants for one are the same call with a different number, not two APIs.
  */
 public sealed interface MessageInput {
+	public val text: String
 
-    public val text: String
+	@JvmInline
+	public value class Text(
+		public override val text: String,
+	) : MessageInput
 
-    @JvmInline
-    public value class Text(public override val text: String) : MessageInput
-
-    public data class Timed(
-        public override val text: String,
-        public val durationMs: Long,
-    ) : MessageInput
+	public data class Timed(
+		public override val text: String,
+		public val durationMs: Long,
+	) : MessageInput
 }

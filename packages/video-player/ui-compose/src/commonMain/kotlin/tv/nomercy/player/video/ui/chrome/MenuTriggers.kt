@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,72 +43,80 @@ import tv.nomercy.player.video.ui.tv.PlayerIconButton
  * and each does what it announces.
  */
 internal fun Modifier.menuTriggerSemantics(
-    expanded: Boolean,
-    open: () -> Unit,
-    close: () -> Unit,
-): Modifier = semantics {
-    if (expanded) {
-        collapse {
-            close()
-            true
-        }
-    } else {
-        expand {
-            open()
-            true
-        }
-    }
-}
+	expanded: Boolean,
+	open: () -> Unit,
+	close: () -> Unit,
+): Modifier =
+	semantics {
+		if (expanded) {
+			collapse {
+				close()
+				true
+			}
+		} else {
+			expand {
+				open()
+				true
+			}
+		}
+	}
 
 /** One trigger's identity: where focus returns to, and an open that says so. */
-internal class MenuTriggerRef(val requester: FocusRequester, val open: () -> Unit)
+internal class MenuTriggerRef(
+	val requester: FocusRequester,
+	val open: () -> Unit,
+)
 
 @Composable
 internal fun rememberMenuTrigger(open: () -> Unit): MenuTriggerRef {
-    val returnFocus: MenuReturnFocus = LocalMenuReturnFocus.current
-    val requester: FocusRequester = remember { FocusRequester() }
+	val returnFocus: MenuReturnFocus = LocalMenuReturnFocus.current
+	val requester: FocusRequester = remember { FocusRequester() }
 
-    return remember(returnFocus, open) {
-        MenuTriggerRef(requester) {
-            returnFocus.arm(requester)
-            open()
-        }
-    }
+	return remember(returnFocus, open) {
+		MenuTriggerRef(requester) {
+			returnFocus.arm(requester)
+			open()
+		}
+	}
 }
 
 /** What one trigger button draws and answers — bundled so the bar's row
  *  functions stay within their length. */
 internal class MenuTriggerSpec(
-    val icon: ImageVector,
-    val description: String,
-    val expanded: Boolean,
-    val open: () -> Unit,
-    val tag: String? = null,
+	val icon: ImageVector,
+	val description: String,
+	val expanded: Boolean,
+	val open: () -> Unit,
+	val tag: String? = null,
 )
 
 @Composable
-internal fun MenuTriggerButton(spec: MenuTriggerSpec, close: () -> Unit) {
-    val trigger: MenuTriggerRef = rememberMenuTrigger(spec.open)
+internal fun MenuTriggerButton(
+	spec: MenuTriggerSpec,
+	close: () -> Unit,
+) {
+	val trigger: MenuTriggerRef = rememberMenuTrigger(spec.open)
 
-    PlayerIconButton(
-        icon = spec.icon,
-        description = spec.description,
-        // A trigger toggles. Pressing the button that opened a pane closes it.
-        //
-        // This was `trigger.open` unconditionally, so the only way out of a menu
-        // was to click elsewhere — and the trigger is the first place anybody
-        // presses, because it is the control they just used. The semantics
-        // modifier two lines down already knew both halves and offered `collapse`
-        // to a screen reader while the pointer had no way to do the same thing.
-        onClick = { if (spec.expanded) close() else trigger.open() },
-        focusRequester = trigger.requester,
-        // `.btn.is-active` — a trigger whose pane is open is drawn the way a
-        // trigger under the pointer is, which is what tells a viewer which of
-        // the eighteen controls opened the card in front of them.
-        active = spec.expanded,
-        modifier = (spec.tag?.let { Modifier.testTag(it) } ?: Modifier)
-            .menuTriggerSemantics(spec.expanded, trigger.open, close),
-    )
+	PlayerIconButton(
+		icon = spec.icon,
+		description = spec.description,
+		// A trigger toggles. Pressing the button that opened a pane closes it.
+		//
+		// This was `trigger.open` unconditionally, so the only way out of a menu
+		// was to click elsewhere — and the trigger is the first place anybody
+		// presses, because it is the control they just used. The semantics
+		// modifier two lines down already knew both halves and offered `collapse`
+		// to a screen reader while the pointer had no way to do the same thing.
+		onClick = { if (spec.expanded) close() else trigger.open() },
+		focusRequester = trigger.requester,
+		// `.btn.is-active` — a trigger whose pane is open is drawn the way a
+		// trigger under the pointer is, which is what tells a viewer which of
+		// the eighteen controls opened the card in front of them.
+		active = spec.expanded,
+		modifier =
+			(spec.tag?.let { Modifier.testTag(it) } ?: Modifier)
+				.menuTriggerSemantics(spec.expanded, trigger.open, close),
+	)
 }
 
 // What the menus need to know about their surroundings: whether a keyboard is
@@ -116,13 +124,17 @@ internal fun MenuTriggerButton(spec: MenuTriggerSpec, close: () -> Unit) {
 // when a pane closes. One instance per chrome, so two players on one screen do
 // not trade focus.
 @Composable
-internal fun ChromeMenuScope(keyboard: Boolean, menuOpen: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(
-        LocalMenuKeyboard provides keyboard,
-        LocalMenuOpen provides menuOpen,
-        LocalMenuReturnFocus provides remember { MenuReturnFocus() },
-        content = content,
-    )
+internal fun ChromeMenuScope(
+	keyboard: Boolean,
+	menuOpen: Boolean,
+	content: @Composable () -> Unit,
+) {
+	CompositionLocalProvider(
+		LocalMenuKeyboard provides keyboard,
+		LocalMenuOpen provides menuOpen,
+		LocalMenuReturnFocus provides remember { MenuReturnFocus() },
+		content = content,
+	)
 }
 
 // Whether a pane is in front of the picture.

@@ -27,19 +27,22 @@ import com.sun.jna.Structure
  * mpv owns; nothing here frees it and nothing may hold it past the next call.
  */
 @Structure.FieldOrder("eventId", "error", "replyUserdata", "data")
-public open class MpvEvent(pointer: Pointer? = null) : Structure(pointer) {
+public open class MpvEvent(
+	pointer: Pointer? = null,
+) : Structure(pointer) {
+	@JvmField public var eventId: Int = 0
 
-    @JvmField public var eventId: Int = 0
+	/** Negative on failure, and only meaningful for the reply events. */
+	@JvmField public var error: Int = 0
 
-    /** Negative on failure, and only meaningful for the reply events. */
-    @JvmField public var error: Int = 0
+	@JvmField public var replyUserdata: Long = 0
 
-    @JvmField public var replyUserdata: Long = 0
+	/** The event's own struct, whose type is decided by [eventId]. */
+	@JvmField public var data: Pointer? = null
 
-    /** The event's own struct, whose type is decided by [eventId]. */
-    @JvmField public var data: Pointer? = null
-
-    public class ByReference(pointer: Pointer? = null) : MpvEvent(pointer)
+	public class ByReference(
+		pointer: Pointer? = null,
+	) : MpvEvent(pointer)
 }
 
 /**
@@ -50,9 +53,9 @@ public open class MpvEvent(pointer: Pointer? = null) : Structure(pointer) {
  * the unhandled ones are already handled correctly — by being ignored.
  */
 public object MpvEventId {
-    public const val NONE: Int = 0
-    public const val SHUTDOWN: Int = 1
-    public const val START_FILE: Int = 6
-    public const val END_FILE: Int = 7
-    public const val FILE_LOADED: Int = 8
+	public const val NONE: Int = 0
+	public const val SHUTDOWN: Int = 1
+	public const val START_FILE: Int = 6
+	public const val END_FILE: Int = 7
+	public const val FILE_LOADED: Int = 8
 }

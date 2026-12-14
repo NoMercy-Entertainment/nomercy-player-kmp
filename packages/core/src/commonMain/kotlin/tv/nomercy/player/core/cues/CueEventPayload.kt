@@ -17,13 +17,13 @@ package tv.nomercy.player.core.cues
  * title where a subtitle belongs.
  */
 public data class CueEventPayload(
-    val trackerId: String,
-    val cue: CueWindow,
+	val trackerId: String,
+	val cue: CueWindow,
 )
 
 /** A cue's span and whatever it carries. */
 public data class CueWindow(
-    val start: Double,
-    val end: Double,
-    val payload: Any?,
+	val start: Double,
+	val end: Double,
+	val payload: Any?,
 )

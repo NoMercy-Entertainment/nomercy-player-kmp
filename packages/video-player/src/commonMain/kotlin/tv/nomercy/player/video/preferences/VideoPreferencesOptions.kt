@@ -16,9 +16,9 @@ package tv.nomercy.player.video.preferences
 // switched off: what is written costs nothing to keep, and a consumer who turns
 // restoring back on should find their viewer's choices still there.
 public data class VideoPreferencesOptions(
-    val restoreSubtitle: Boolean = true,
-    val restoreAudio: Boolean = true,
-    val restoreQuality: Boolean = true,
-    val restoreVolume: Boolean = true,
-    val restoreSubtitleStyle: Boolean = true,
+	val restoreSubtitle: Boolean = true,
+	val restoreAudio: Boolean = true,
+	val restoreQuality: Boolean = true,
+	val restoreVolume: Boolean = true,
+	val restoreSubtitleStyle: Boolean = true,
 )

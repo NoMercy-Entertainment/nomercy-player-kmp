@@ -25,25 +25,27 @@ import tv.nomercy.player.core.media.PlaylistItem
  * to move.
  */
 public interface SimilarityEngine<T : PlaylistItem> {
+	/** Human-readable identifier. Used in logging and debug tooling. */
+	public val id: String
 
-    /** Human-readable identifier. Used in logging and debug tooling. */
-    public val id: String
-
-    /**
-     * Items similar to [seed], most similar first.
-     *
-     * Empty when there is nothing to offer, which is an answer rather than a
-     * failure: a radio mode that stops is better than one that repeats.
-     */
-    public suspend fun findSimilar(seed: T, options: SimilarityQuery = SimilarityQuery()): List<T>
+	/**
+	 * Items similar to [seed], most similar first.
+	 *
+	 * Empty when there is nothing to offer, which is an answer rather than a
+	 * failure: a radio mode that stops is better than one that repeats.
+	 */
+	public suspend fun findSimilar(
+		seed: T,
+		options: SimilarityQuery = SimilarityQuery(),
+	): List<T>
 }
 
 /** Tuning knobs for a [SimilarityEngine.findSimilar] query. */
 public data class SimilarityQuery(
-    /** Most results to return. The default is the implementation's own. */
-    val limit: Int? = null,
-    /** Items already in the queue, which a result must not repeat. */
-    val excludeIds: List<String> = emptyList(),
-    /** Least similarity worth returning, 0 to 1 on the implementation's scale. */
-    val minScore: Double? = null,
+	/** Most results to return. The default is the implementation's own. */
+	val limit: Int? = null,
+	/** Items already in the queue, which a result must not repeat. */
+	val excludeIds: List<String> = emptyList(),
+	/** Least similarity worth returning, 0 to 1 on the implementation's scale. */
+	val minScore: Double? = null,
 )

@@ -24,47 +24,49 @@ import kotlin.test.assertEquals
 // said the event existed - which is worse than an absent event, because it
 // reads as a working feature.
 class BackendChannelTest {
+	private fun player(backend: FakeMediaBackend): ComposedPlayer =
+		ComposedPlayer(backend = backend).also { it.queue(listOf(TestItem("a"))) }
 
-    private fun player(backend: FakeMediaBackend): ComposedPlayer =
-        ComposedPlayer(backend = backend).also { it.queue(listOf(TestItem("a"))) }
+	@Test
+	fun theEngineAnnouncesItIsLoadingAndThenLoaded() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val subject: ComposedPlayer = player(backend)
+			val seen: MutableList<String> = mutableListOf()
+			subject.on(CoreEvents.BackendLoading) { seen += "loading" }
+			subject.on(CoreEvents.BackendLoaded) { seen += "loaded" }
 
-    @Test
-    fun theEngineAnnouncesItIsLoadingAndThenLoaded() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<String> = mutableListOf()
-        subject.on(CoreEvents.BackendLoading) { seen += "loading" }
-        subject.on(CoreEvents.BackendLoaded) { seen += "loaded" }
+			backend.fire(CanonicalBackendEvent.LOAD_START)
+			backend.fire(CanonicalBackendEvent.LOADED_METADATA)
 
-        backend.fire(CanonicalBackendEvent.LOAD_START)
-        backend.fire(CanonicalBackendEvent.LOADED_METADATA)
+			assertEquals(listOf("loading", "loaded"), seen)
+		}
 
-        assertEquals(listOf("loading", "loaded"), seen)
-    }
+	@Test
+	fun andThatItIsWaitingForData() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val subject: ComposedPlayer = player(backend)
+			val seen: MutableList<String> = mutableListOf()
+			subject.on(CoreEvents.BackendWaiting) { seen += "waiting" }
 
-    @Test
-    fun andThatItIsWaitingForData() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<String> = mutableListOf()
-        subject.on(CoreEvents.BackendWaiting) { seen += "waiting" }
+			backend.fire(CanonicalBackendEvent.WAITING)
 
-        backend.fire(CanonicalBackendEvent.WAITING)
+			assertEquals(listOf("waiting"), seen)
+		}
 
-        assertEquals(listOf("waiting"), seen)
-    }
+	@Test
+	fun andThatItHasStalledWhereItStalled() =
+		runTest {
+			// The position rides along, because "it stalled" without a time is a
+			// report a consumer cannot act on.
+			val backend = FakeMediaBackend()
+			val subject: ComposedPlayer = player(backend)
+			val seen: MutableList<Double> = mutableListOf()
+			subject.on(CoreEvents.BackendStalled) { seen += it.time }
 
-    @Test
-    fun andThatItHasStalledWhereItStalled() = runTest {
-        // The position rides along, because "it stalled" without a time is a
-        // report a consumer cannot act on.
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<Double> = mutableListOf()
-        subject.on(CoreEvents.BackendStalled) { seen += it.time }
+			backend.fire(CanonicalBackendEvent.STALLED)
 
-        backend.fire(CanonicalBackendEvent.STALLED)
-
-        assertEquals(1, seen.size)
-    }
+			assertEquals(1, seen.size)
+		}
 }

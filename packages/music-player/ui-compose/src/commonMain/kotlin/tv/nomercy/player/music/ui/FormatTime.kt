@@ -14,18 +14,18 @@ package tv.nomercy.player.music.ui
 // listener parse a field that is always zero, and an eleven-hour mix written
 // 47:12 is a lie about which one they are looking at.
 public fun formatTime(seconds: Double): String {
-    if (!seconds.isFinite() || seconds < 0.0) return "0:00"
+	if (!seconds.isFinite() || seconds < 0.0) return "0:00"
 
-    val total: Long = seconds.toLong()
-    val hours: Long = total / SECONDS_PER_HOUR
-    val minutes: Long = (total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
-    val remainder: Long = total % SECONDS_PER_MINUTE
+	val total: Long = seconds.toLong()
+	val hours: Long = total / SECONDS_PER_HOUR
+	val minutes: Long = (total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+	val remainder: Long = total % SECONDS_PER_MINUTE
 
-    return if (hours > 0) {
-        "$hours:${pad(minutes)}:${pad(remainder)}"
-    } else {
-        "$minutes:${pad(remainder)}"
-    }
+	return if (hours > 0) {
+		"$hours:${pad(minutes)}:${pad(remainder)}"
+	} else {
+		"$minutes:${pad(remainder)}"
+	}
 }
 
 private fun pad(value: Long): String = if (value < TEN) "0$value" else "$value"

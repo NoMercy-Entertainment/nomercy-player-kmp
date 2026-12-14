@@ -8,13 +8,13 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 
 /**
  * Every fixture the testbed offers, through the mpv engine, one at a time.
@@ -31,101 +31,110 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * frames on both sides.
  */
 class MpvFixtureProbeTest {
+	private class FrameCounter : VideoFrameSink {
+		var frames: Int = 0
+		var lit: Int = 0
 
-    private class FrameCounter : VideoFrameSink {
-        var frames: Int = 0
-        var lit: Int = 0
+		override fun format(
+			width: Int,
+			height: Int,
+		): Unit = Unit
 
-        override fun format(width: Int, height: Int): Unit = Unit
+		override fun display(picture: ByteBuffer) {
+			frames += 1
+			var index = 0
+			while (index < picture.limit()) {
+				if (picture.get(index) != 0.toByte()) {
+					lit += 1
+					return
+				}
+				index += SAMPLE_STEP
+			}
+		}
+	}
 
-        override fun display(picture: ByteBuffer) {
-            frames += 1
-            var index = 0
-            while (index < picture.limit()) {
-                if (picture.get(index) != 0.toByte()) {
-                    lit += 1
-                    return
-                }
-                index += SAMPLE_STEP
-            }
-        }
-    }
+	private class Verdict(
+		val id: String,
+		val duration: Double,
+		val framesBeforeSeek: Int,
+		val litBeforeSeek: Int,
+		val playheadAfterSeek: Double,
+		val framesAfterSeek: Int,
+	) {
+		val decoded: Boolean get() = litBeforeSeek > 0
+		val seeked: Boolean get() = playheadAfterSeek > SEEK_TO - SEEK_TOLERANCE && framesAfterSeek > 0
+		val ok: Boolean get() = decoded && seeked
 
-    private class Verdict(
-        val id: String,
-        val duration: Double,
-        val framesBeforeSeek: Int,
-        val litBeforeSeek: Int,
-        val playheadAfterSeek: Double,
-        val framesAfterSeek: Int,
-    ) {
-        val decoded: Boolean get() = litBeforeSeek > 0
-        val seeked: Boolean get() = playheadAfterSeek > SEEK_TO - SEEK_TOLERANCE && framesAfterSeek > 0
-        val ok: Boolean get() = decoded && seeked
+		override fun toString(): String =
+			buildString {
+				append(if (ok) "PASS " else "FAIL ")
+				append(id.padEnd(28))
+				append("duration ${"%.1f".format(duration).padStart(8)}  ")
+				append("frames ${framesBeforeSeek.toString().padStart(4)} ($litBeforeSeek with picture)  ")
+				append("after seek ${"%.1f".format(playheadAfterSeek).padStart(6)} +$framesAfterSeek")
+			}
+	}
 
-        override fun toString(): String = buildString {
-            append(if (ok) "PASS " else "FAIL ")
-            append(id.padEnd(28))
-            append("duration ${"%.1f".format(duration).padStart(8)}  ")
-            append("frames ${framesBeforeSeek.toString().padStart(4)} (${litBeforeSeek} with picture)  ")
-            append("after seek ${"%.1f".format(playheadAfterSeek).padStart(6)} +$framesAfterSeek")
-        }
-    }
+	@Test
+	fun everyTestbedFixtureDecodesAndSeeks() {
+		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
+		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
 
-    @Test
-    fun everyTestbedFixtureDecodesAndSeeks() {
-        val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-        if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		val listing: String? = System.getProperty("nomercy.mpv.fixtures")
+		if (listing == null) return println("SKIPPED: no -Dnomercy.mpv.fixtures=<tsv of id and url>")
 
-        val listing: String? = System.getProperty("nomercy.mpv.fixtures")
-        if (listing == null) return println("SKIPPED: no -Dnomercy.mpv.fixtures=<tsv of id and url>")
+		val fixtures: List<Pair<String, String>> =
+			File(listing)
+				.readLines()
+				.filter { line -> line.isNotBlank() }
+				.map { line -> line.substringBefore('\t') to line.substringAfter('\t') }
 
-        val fixtures: List<Pair<String, String>> = File(listing).readLines()
-            .filter { line -> line.isNotBlank() }
-            .map { line -> line.substringBefore('\t') to line.substringAfter('\t') }
+		val verdicts: List<Verdict> = fixtures.map { (id, url) -> probe(id, url) }
+		verdicts.forEach(::println)
 
-        val verdicts: List<Verdict> = fixtures.map { (id, url) -> probe(id, url) }
-        verdicts.forEach(::println)
+		val failed: List<Verdict> = verdicts.filter { verdict -> !verdict.ok }
+		println("mpv fixture probe: ${verdicts.size - failed.size} of ${verdicts.size} decode and seek")
+		assertTrue(failed.isEmpty(), "${failed.size} of ${verdicts.size} failed: ${failed.map { it.id }}")
+	}
 
-        val failed: List<Verdict> = verdicts.filter { verdict -> !verdict.ok }
-        println("mpv fixture probe: ${verdicts.size - failed.size} of ${verdicts.size} decode and seek")
-        assertTrue(failed.isEmpty(), "${failed.size} of ${verdicts.size} failed: ${failed.map { it.id }}")
-    }
+	private fun probe(
+		id: String,
+		url: String,
+	): Verdict =
+		runBlocking {
+			val engine = MpvVideoBackend()
+			val sink = FrameCounter()
+			try {
+				engine.videoFrameSink(sink)
+				engine.load(url, LoadOptions(autoplay = true))
+				delay(OPEN_MS)
 
-    private fun probe(id: String, url: String): Verdict = runBlocking {
-        val engine = MpvVideoBackend()
-        val sink = FrameCounter()
-        try {
-            engine.videoFrameSink(sink)
-            engine.load(url, LoadOptions(autoplay = true))
-            delay(OPEN_MS)
+				val duration: Double = engine.duration()
+				val framesBefore: Int = sink.frames
+				val litBefore: Int = sink.lit
 
-            val duration: Double = engine.duration()
-            val framesBefore: Int = sink.frames
-            val litBefore: Int = sink.lit
+				engine.currentTime(SEEK_TO)
+				delay(SEEK_MS)
 
-            engine.currentTime(SEEK_TO)
-            delay(SEEK_MS)
+				Verdict(id, duration, framesBefore, litBefore, engine.currentTime(), sink.frames - framesBefore)
+			} finally {
+				engine.release()
+			}
+		}
 
-            Verdict(id, duration, framesBefore, litBefore, engine.currentTime(), sink.frames - framesBefore)
-        } finally {
-            engine.release()
-        }
-    }
+	private companion object {
+		// Twenty seconds, not nine. Cosmos Laundromat's master carries three
+		// audio renditions and eleven video ones and had not produced a frame
+		// at nine — reported as FAIL on a film that decodes 1119 frames when
+		// given the time. An open that is merely slow is not a defect, and a
+		// probe that cannot tell them apart files one.
+		val OPEN_MS: Long = System.getProperty("nomercy.mpv.openMs")?.toLong() ?: 20_000L
+		const val SEEK_MS: Long = 6_000L
 
-    private companion object {
-        // Twenty seconds, not nine. Cosmos Laundromat's master carries three
-        // audio renditions and eleven video ones and had not produced a frame
-        // at nine — reported as FAIL on a film that decodes 1119 frames when
-        // given the time. An open that is merely slow is not a defect, and a
-        // probe that cannot tell them apart files one.
-        val OPEN_MS: Long = System.getProperty("nomercy.mpv.openMs")?.toLong() ?: 20_000L
-        const val SEEK_MS: Long = 6_000L
-
-        // Far enough in to be past any title card and inside every fixture: the
-        // shortest of them runs about ninety seconds.
-        const val SEEK_TO: Double = 30.0
-        const val SEEK_TOLERANCE: Double = 5.0
-        const val SAMPLE_STEP: Int = 997
-    }
+		// Far enough in to be past any title card and inside every fixture: the
+		// shortest of them runs about ninety seconds.
+		const val SEEK_TO: Double = 30.0
+		const val SEEK_TOLERANCE: Double = 5.0
+		const val SAMPLE_STEP: Int = 997
+	}
 }

@@ -26,91 +26,107 @@ import kotlin.test.assertTrue
 private const val SAMPLE_RATE = 44_100
 private const val SECONDS = 10
 
-private data class Clip(override val id: String, override val url: String, override val title: String? = null) :
-    PlaylistItem
+private data class Clip(
+	override val id: String,
+	override val url: String,
+	override val title: String? = null,
+) : PlaylistItem
 
 // F19 on real hardware: records the real order of CoreEvents.Seeked vs the
 // BACKEND_SETTLE Play/Pause blip.
 class SeekedOrderingTraceTest {
+	@Test
+	fun tracesWhetherSeekedFiresBeforeOrAfterTheBackendSettleBlip() {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		val context = instrumentation.targetContext
+		val media = File(context.cacheDir, "seeked-order.wav").also { it.writeBytes(silentWav(SECONDS)) }
 
-    @Test
-    fun tracesWhetherSeekedFiresBeforeOrAfterTheBackendSettleBlip() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
-        val media = File(context.cacheDir, "seeked-order.wav").also { it.writeBytes(silentWav(SECONDS)) }
+		val events: MutableList<Pair<String, Long>> = CopyOnWriteArrayList()
+		var player: ComposedPlayer? = null
 
-        val events: MutableList<Pair<String, Long>> = CopyOnWriteArrayList()
-        var player: ComposedPlayer? = null
+		instrumentation.runOnMainSync {
+			val backend = ExoPlayerVideoBackend(context)
+			val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+			val built = ComposedPlayer(backend = backend, video = backend, scope = scope)
+			built.on(CoreEvents.Seeked) { events += "Seeked" to System.nanoTime() }
+			built.on(CoreEvents.Play) { payload ->
+				events += "Play:${(payload as? PlaySource)?.source}" to System.nanoTime()
+			}
+			built.on(CoreEvents.Pause) { payload ->
+				events += "Pause:${(payload as? PlaySource)?.source}" to System.nanoTime()
+			}
+			player = built
+		}
+		val p: ComposedPlayer = requireNotNull(player) { "player was not built on the main thread" }
 
-        instrumentation.runOnMainSync {
-            val backend = ExoPlayerVideoBackend(context)
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            val built = ComposedPlayer(backend = backend, video = backend, scope = scope)
-            built.on(CoreEvents.Seeked) { events += "Seeked" to System.nanoTime() }
-            built.on(CoreEvents.Play) { payload ->
-                events += "Play:${(payload as? PlaySource)?.source}" to System.nanoTime()
-            }
-            built.on(CoreEvents.Pause) { payload ->
-                events += "Pause:${(payload as? PlaySource)?.source}" to System.nanoTime()
-            }
-            player = built
-        }
-        val p: ComposedPlayer = requireNotNull(player) { "player was not built on the main thread" }
+		try {
+			runBlocking {
+				p.setup(PlayerConfig())
+				p.queue(listOf(Clip("a", media.toURI().toString())))
+				p.item("a", autoplay = true)
+			}
+			Thread.sleep(1_000)
 
-        try {
-            runBlocking {
-                p.setup(PlayerConfig())
-                p.queue(listOf(Clip("a", media.toURI().toString())))
-                p.item("a", autoplay = true)
-            }
-            Thread.sleep(1_000)
+			events.clear()
+			runBlocking { p.time(4.0) }
+			Thread.sleep(1_500)
 
-            events.clear()
-            runBlocking { p.time(4.0) }
-            Thread.sleep(1_500)
+			val seekedAt: Long? = events.firstOrNull { it.first == "Seeked" }?.second
+			val settleAt: Long? = events.firstOrNull { it.first.endsWith(":backend-settle") }?.second
 
-            val seekedAt: Long? = events.firstOrNull { it.first == "Seeked" }?.second
-            val settleAt: Long? = events.firstOrNull { it.first.endsWith(":backend-settle") }?.second
+			// Not asserted against a specific order — reporting the real
+			// order was the point.
+			println(
+				"F19 TRACE: Seeked@${seekedAt ?: "never"} settle@${settleAt ?: "never fired within 1500ms"} " +
+					"seekedBeforeSettle=${if (seekedAt != null && settleAt != null) seekedAt < settleAt else "n/a"} " +
+					"fullSequence=$events",
+			)
 
-            // Not asserted against a specific order — reporting the real
-            // order was the point.
-            println(
-                "F19 TRACE: Seeked@${seekedAt ?: "never"} settle@${settleAt ?: "never fired within 1500ms"} " +
-                    "seekedBeforeSettle=${if (seekedAt != null && settleAt != null) seekedAt < settleAt else "n/a"} " +
-                    "fullSequence=$events",
-            )
+			assertTrue(
+				seekedAt != null,
+				"CoreEvents.Seeked never fired at all — a seek() call is broken, not just its ordering",
+			)
+		} finally {
+			instrumentation.runOnMainSync { runBlocking { p.dispose() } }
+		}
+	}
 
-            assertTrue(seekedAt != null, "CoreEvents.Seeked never fired at all — a seek() call is broken, not just its ordering")
-        } finally {
-            instrumentation.runOnMainSync { runBlocking { p.dispose() } }
-        }
-    }
+	private fun silentWav(seconds: Int): ByteArray {
+		val channels = 1
+		val bitsPerSample = 16
+		val byteRate = SAMPLE_RATE * channels * bitsPerSample / 8
+		val dataSize = byteRate * seconds
+		val out = java.io.ByteArrayOutputStream()
 
-    private fun silentWav(seconds: Int): ByteArray {
-        val channels = 1
-        val bitsPerSample = 16
-        val byteRate = SAMPLE_RATE * channels * bitsPerSample / 8
-        val dataSize = byteRate * seconds
-        val out = java.io.ByteArrayOutputStream()
+		fun ascii(text: String) = out.write(text.toByteArray(Charsets.US_ASCII))
 
-        fun ascii(text: String) = out.write(text.toByteArray(Charsets.US_ASCII))
-        fun int32(value: Int) {
-            out.write(value and 0xFF)
-            out.write((value shr 8) and 0xFF)
-            out.write((value shr 16) and 0xFF)
-            out.write((value shr 24) and 0xFF)
-        }
-        fun int16(value: Int) {
-            out.write(value and 0xFF)
-            out.write((value shr 8) and 0xFF)
-        }
+		fun int32(value: Int) {
+			out.write(value and 0xFF)
+			out.write((value shr 8) and 0xFF)
+			out.write((value shr 16) and 0xFF)
+			out.write((value shr 24) and 0xFF)
+		}
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(channels)
-        int32(SAMPLE_RATE); int32(byteRate); int16(channels * bitsPerSample / 8); int16(bitsPerSample)
-        ascii("data"); int32(dataSize)
-        out.write(ByteArray(dataSize))
+		fun int16(value: Int) {
+			out.write(value and 0xFF)
+			out.write((value shr 8) and 0xFF)
+		}
 
-        return out.toByteArray()
-    }
+		ascii("RIFF")
+		int32(36 + dataSize)
+		ascii("WAVE")
+		ascii("fmt ")
+		int32(16)
+		int16(1)
+		int16(channels)
+		int32(SAMPLE_RATE)
+		int32(byteRate)
+		int16(channels * bitsPerSample / 8)
+		int16(bitsPerSample)
+		ascii("data")
+		int32(dataSize)
+		out.write(ByteArray(dataSize))
+
+		return out.toByteArray()
+	}
 }

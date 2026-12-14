@@ -36,54 +36,62 @@ import kotlin.test.assertEquals
  * selection and dark captions on the second episode.
  */
 class StyledCaptionsAreAnnouncedOnTheNextItemTest {
+	@Test
+	fun theSavedStyledSidecarIsAnnouncedAgainOnceTheNextItemIsReady() =
+		runTest {
+			val backend = FakeVideoBackend()
+			val player = NMVideoPlayer(backend = backend, video = backend, storage = InMemoryStorage())
+			player.setup(PlayerConfig())
+			player.queue(listOf(episode("a"), episode("b")))
+			val prefs = VideoPreferencesPlugin(player, VideoPreferencesOptions())
+			player.addPlugin(prefs)
 
-    @Test
-    fun theSavedStyledSidecarIsAnnouncedAgainOnceTheNextItemIsReady() = runTest {
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend = backend, video = backend, storage = InMemoryStorage())
-        player.setup(PlayerConfig())
-        player.queue(listOf(episode("a"), episode("b")))
-        val prefs = VideoPreferencesPlugin(player, VideoPreferencesOptions())
-        player.addPlugin(prefs)
+			player.item("a")
+			val full: SubtitleTrack = player.subtitles().first { it.format == "ass" }
+			player.subtitle(full)
+			prefs.awaitWrites()
 
-        player.item("a")
-        val full: SubtitleTrack = player.subtitles().first { it.format == "ass" }
-        player.subtitle(full)
-        prefs.awaitWrites()
+			val announced = CompletableDeferred<Double?>()
+			player.on(CoreEvents.Subtitle) { announced.complete(it.track) }
+			player.item("b")
+			player.emit(CoreEvents.MediaReady, Unit)
 
-        val announced = CompletableDeferred<Double?>()
-        player.on(CoreEvents.Subtitle) { announced.complete(it.track) }
-        player.item("b")
-        player.emit(CoreEvents.MediaReady, Unit)
+			val index: Double? = withContext(Dispatchers.Default) { withTimeout(TIMEOUT_MS) { announced.await() } }
 
-        val index: Double? = withContext(Dispatchers.Default) { withTimeout(TIMEOUT_MS) { announced.await() } }
+			assertEquals(
+				player.subtitles().indexOfFirst { it.format == "ass" }.toDouble(),
+				index,
+				"the styled track was not announced again on the next item",
+			)
+		}
 
-        assertEquals(
-            player.subtitles().indexOfFirst { it.format == "ass" }.toDouble(),
-            index,
-            "the styled track was not announced again on the next item",
-        )
-    }
+	private fun episode(id: String): VideoPlaylistItem =
+		object : VideoPlaylistItem {
+			override val id: String = id
+			override val url: String = "https://media.example.test/$id.m3u8"
+			override val title: String? = null
+			override val durationSeconds: Double? = null
+			override val progress: WatchProgress? = null
+			override val subtitles: List<SubtitleTrack> =
+				listOf(
+					SubtitleTrack(
+						id = "$id-vtt",
+						language = "eng",
+						label = "English",
+						format = "vtt",
+						url = "https://media.example.test/$id/en.vtt",
+					),
+					SubtitleTrack(
+						id = "$id-ass",
+						language = "eng",
+						label = "English (Full)",
+						format = "ass",
+						url = "https://media.example.test/$id/full.ass",
+					),
+				)
+		}
 
-    private fun episode(id: String): VideoPlaylistItem = object : VideoPlaylistItem {
-        override val id: String = id
-        override val url: String = "https://media.example.test/$id.m3u8"
-        override val title: String? = null
-        override val durationSeconds: Double? = null
-        override val progress: WatchProgress? = null
-        override val subtitles: List<SubtitleTrack> = listOf(
-            SubtitleTrack(
-                id = "$id-vtt", language = "eng", label = "English", format = "vtt",
-                url = "https://media.example.test/$id/en.vtt",
-            ),
-            SubtitleTrack(
-                id = "$id-ass", language = "eng", label = "English (Full)", format = "ass",
-                url = "https://media.example.test/$id/full.ass",
-            ),
-        )
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 5_000L
-    }
+	private companion object {
+		const val TIMEOUT_MS = 5_000L
+	}
 }

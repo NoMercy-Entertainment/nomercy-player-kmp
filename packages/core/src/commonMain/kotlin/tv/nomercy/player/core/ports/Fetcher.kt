@@ -19,5 +19,8 @@ package tv.nomercy.player.core.ports
 // This is also where the token lives. A plugin never sees one, which is why
 // FetchOptions has no auth header for it to get wrong.
 public fun interface Fetcher {
-    public suspend fun fetch(url: String, opts: FetchOptions): FetchResponse
+	public suspend fun fetch(
+		url: String,
+		opts: FetchOptions,
+	): FetchResponse
 }

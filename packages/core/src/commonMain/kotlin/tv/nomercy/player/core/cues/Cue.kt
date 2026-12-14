@@ -20,11 +20,11 @@ package tv.nomercy.player.core.cues
 // alignment are three different payloads and CueEvent has room for none of
 // them beyond a string.
 public data class Cue<T>(
-    val start: Double,
-    val end: Double,
-    val payload: T,
-    /** Optional stable id, mirroring the web's `Cue<T>.id`. */
-    val id: String? = null,
+	val start: Double,
+	val end: Double,
+	val payload: T,
+	/** Optional stable id, mirroring the web's `Cue<T>.id`. */
+	val id: String? = null,
 )
 
 // What every built-in payload carries, whatever else it carries.
@@ -44,5 +44,5 @@ public data class Cue<T>(
 // reading the web's open `[key: string]: unknown` reaches for a field it knows
 // its own format has.
 public interface TextPayload {
-    public val text: String
+	public val text: String
 }

@@ -20,23 +20,23 @@ import java.awt.event.KeyEvent
 // actions to letters is a decision for the desktop binding table, not something
 // to fake here by mapping an unrelated key to a television button.
 internal object DesktopInputAdapter : InputAdapter {
+	override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? =
+		when (nativeKeyCode) {
+			KeyEvent.VK_LEFT -> PlayerKey.Left
+			KeyEvent.VK_RIGHT -> PlayerKey.Right
+			KeyEvent.VK_UP -> PlayerKey.Up
+			KeyEvent.VK_DOWN -> PlayerKey.Down
+			KeyEvent.VK_ENTER -> PlayerKey.Center
 
-    override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? = when (nativeKeyCode) {
-        KeyEvent.VK_LEFT -> PlayerKey.Left
-        KeyEvent.VK_RIGHT -> PlayerKey.Right
-        KeyEvent.VK_UP -> PlayerKey.Up
-        KeyEvent.VK_DOWN -> PlayerKey.Down
-        KeyEvent.VK_ENTER -> PlayerKey.Center
+			// The one key every desktop player in existence uses for play and pause,
+			// and it is not a media key. A viewer who has to find the media key on a
+			// laptop has already given up.
+			KeyEvent.VK_SPACE -> PlayerKey.PlayPause
 
-        // The one key every desktop player in existence uses for play and pause,
-        // and it is not a media key. A viewer who has to find the media key on a
-        // laptop has already given up.
-        KeyEvent.VK_SPACE -> PlayerKey.PlayPause
+			KeyEvent.VK_ESCAPE -> PlayerKey.Back
 
-        KeyEvent.VK_ESCAPE -> PlayerKey.Back
-
-        else -> null
-    }
+			else -> null
+		}
 }
 
 public actual fun defaultInputAdapter(): InputAdapter = DesktopInputAdapter

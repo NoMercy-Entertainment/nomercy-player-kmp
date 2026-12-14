@@ -20,10 +20,10 @@ import tv.nomercy.player.core.errors.Severity
  * empty object on the far side.
  */
 public data class EmbedSerializedError(
-    val code: String,
-    val severity: Severity,
-    val scope: ErrorScope,
-    val message: String? = null,
-    val suggestion: String? = null,
-    val context: Map<String, String> = emptyMap(),
+	val code: String,
+	val severity: Severity,
+	val scope: ErrorScope,
+	val message: String? = null,
+	val suggestion: String? = null,
+	val context: Map<String, String> = emptyMap(),
 )

@@ -12,23 +12,23 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * The still behind the picture, until there is a picture.
@@ -47,25 +47,25 @@ import androidx.compose.ui.platform.testTag
  */
 @Composable
 public fun ChromeBackdrop(
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-    image: @Composable () -> Unit,
+	visible: Boolean,
+	modifier: Modifier = Modifier,
+	image: @Composable () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        Box(modifier = Modifier.fillMaxSize().testTag(BACKDROP_TAG), contentAlignment = Alignment.Center) {
-            image()
+	AnimatedVisibility(
+		visible = visible,
+		enter = fadeIn(),
+		exit = fadeOut(),
+		modifier = modifier.fillMaxSize(),
+	) {
+		Box(modifier = Modifier.fillMaxSize().testTag(BACKDROP_TAG), contentAlignment = Alignment.Center) {
+			image()
 
-            // `Color.Black.copy(alpha = 0.3f)` over the still, as there. Without
-            // it a bright backdrop makes white controls unreadable, and the
-            // controls are drawn over this the whole time it is up.
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = SCRIM_ALPHA)))
-        }
-    }
+			// `Color.Black.copy(alpha = 0.3f)` over the still, as there. Without
+			// it a bright backdrop makes white controls unreadable, and the
+			// controls are drawn over this the whole time it is up.
+			Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = SCRIM_ALPHA)))
+		}
+	}
 }
 
 /**
@@ -77,8 +77,10 @@ public fun ChromeBackdrop(
  * nothing, and that is the moment this covers. Reading it as "not playing" would
  * put artwork over the picture every time somebody paused.
  */
-public fun backdropIsVisible(durationSeconds: Double, currentSeconds: Double): Boolean =
-    durationSeconds <= 0.0 || currentSeconds == 0.0
+public fun backdropIsVisible(
+	durationSeconds: Double,
+	currentSeconds: Double,
+): Boolean = durationSeconds <= 0.0 || currentSeconds == 0.0
 
 internal const val BACKDROP_TAG = "nm-chrome-backdrop"
 
@@ -94,13 +96,12 @@ private const val SCRIM_ALPHA = 0.3f
  * "error 4003".
  */
 public data class ChromeError(
-    public val code: String?,
-    public val technicalMessage: String?,
-    public val fatal: Boolean = true,
+	public val code: String?,
+	public val technicalMessage: String?,
+	public val fatal: Boolean = true,
 ) {
-
-    /** What to tell the viewer, from the app's own table. */
-    public val readable: String get() = PlaybackErrorMessage.forError(code, technicalMessage)
+	/** What to tell the viewer, from the app's own table. */
+	public val readable: String get() = PlaybackErrorMessage.forError(code, technicalMessage)
 }
 
 /**
@@ -113,27 +114,31 @@ public data class ChromeError(
  * code off their own screen skips that entirely.
  */
 @Composable
-public fun ChromeErrorOverlay(error: ChromeError, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ERROR_GAP),
-        modifier = modifier
-            .background(ERROR_BACKGROUND, RoundedCornerShape(ERROR_RADIUS))
-            .padding(ERROR_PADDING)
-            .testTag(ERROR_TAG),
-    ) {
-        BasicText(text = error.readable, style = ERROR_HEADLINE)
+public fun ChromeErrorOverlay(
+	error: ChromeError,
+	modifier: Modifier = Modifier,
+) {
+	Column(
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(ERROR_GAP),
+		modifier =
+			modifier
+				.background(ERROR_BACKGROUND, RoundedCornerShape(ERROR_RADIUS))
+				.padding(ERROR_PADDING)
+				.testTag(ERROR_TAG),
+	) {
+		BasicText(text = error.readable, style = ERROR_HEADLINE)
 
-        // Only when it adds something. A backend whose raw text is already the
-        // sentence above would print it twice.
-        error.technicalMessage
-            ?.takeIf { it.isNotBlank() && it != error.readable }
-            ?.let { BasicText(text = it, style = ERROR_DETAIL, modifier = Modifier.testTag(ERROR_DETAIL_TAG)) }
+		// Only when it adds something. A backend whose raw text is already the
+		// sentence above would print it twice.
+		error.technicalMessage
+			?.takeIf { it.isNotBlank() && it != error.readable }
+			?.let { BasicText(text = it, style = ERROR_DETAIL, modifier = Modifier.testTag(ERROR_DETAIL_TAG)) }
 
-        error.code
-            ?.takeIf { it.isNotBlank() }
-            ?.let { BasicText(text = it, style = ERROR_CODE, modifier = Modifier.testTag(ERROR_CODE_TAG)) }
-    }
+		error.code
+			?.takeIf { it.isNotBlank() }
+			?.let { BasicText(text = it, style = ERROR_CODE, modifier = Modifier.testTag(ERROR_CODE_TAG)) }
+	}
 }
 
 internal const val ERROR_TAG = "nm-chrome-error"
@@ -145,22 +150,25 @@ private val ERROR_RADIUS = 16.dp
 private val ERROR_PADDING = 32.dp
 private val ERROR_GAP = 8.dp
 
-private val ERROR_HEADLINE = TextStyle(
-    color = Color.White,
-    fontSize = 18.sp,
-    fontWeight = FontWeight.Bold,
-    textAlign = TextAlign.Center,
-)
+private val ERROR_HEADLINE =
+	TextStyle(
+		color = Color.White,
+		fontSize = 18.sp,
+		fontWeight = FontWeight.Bold,
+		textAlign = TextAlign.Center,
+	)
 
-private val ERROR_DETAIL = TextStyle(
-    color = Color.White.copy(alpha = 0.7f),
-    fontSize = 11.sp,
-    textAlign = TextAlign.Center,
-)
+private val ERROR_DETAIL =
+	TextStyle(
+		color = Color.White.copy(alpha = 0.7f),
+		fontSize = 11.sp,
+		textAlign = TextAlign.Center,
+	)
 
-private val ERROR_CODE = TextStyle(
-    color = Color.White.copy(alpha = 0.7f),
-    fontSize = 14.sp,
-    fontWeight = FontWeight.Medium,
-    textAlign = TextAlign.Center,
-)
+private val ERROR_CODE =
+	TextStyle(
+		color = Color.White.copy(alpha = 0.7f),
+		fontSize = 14.sp,
+		fontWeight = FontWeight.Medium,
+		textAlign = TextAlign.Center,
+	)

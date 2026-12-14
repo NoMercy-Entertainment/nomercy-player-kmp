@@ -23,7 +23,7 @@ package tv.nomercy.player.core.media
  * "play this url" is a line rather than a file.
  */
 public data class MediaItem(
-    override val id: String,
-    override val url: String,
-    override val title: String? = null,
+	override val id: String,
+	override val url: String,
+	override val title: String? = null,
 ) : PlaylistItem

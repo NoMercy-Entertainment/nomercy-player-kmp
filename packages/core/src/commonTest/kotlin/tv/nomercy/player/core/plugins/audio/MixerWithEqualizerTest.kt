@@ -15,34 +15,33 @@ import kotlin.test.assertEquals
 
 // Both plugins drive the one pre-gain node, so neither may undo the other.
 class MixerWithEqualizerTest {
+	@Test
+	fun aPresetKeepsTheMixerMuted() {
+		val graph = RecordingGraph()
+		val mixer = MixerPlugin(graph)
+		val equalizer = EqualizerPlugin(graph)
 
-    @Test
-    fun aPresetKeepsTheMixerMuted() {
-        val graph = RecordingGraph()
-        val mixer = MixerPlugin(graph)
-        val equalizer = EqualizerPlugin(graph)
+		testPlugin(mixer, FakePlayer()) { _, _ ->
+			mixer.muted(true)
 
-        testPlugin(mixer, FakePlayer()) { _, _ ->
-            mixer.muted(true)
+			equalizer.preset("Rock")
 
-            equalizer.preset("Rock")
+			assertEquals(0.0, graph.preGains.last(), "a preset un-muted the mixer")
+		}
+	}
 
-            assertEquals(0.0, graph.preGains.last(), "a preset un-muted the mixer")
-        }
-    }
+	@Test
+	fun aResetKeepsTheMixerMuted() {
+		val graph = RecordingGraph()
+		val mixer = MixerPlugin(graph)
+		val equalizer = EqualizerPlugin(graph)
 
-    @Test
-    fun aResetKeepsTheMixerMuted() {
-        val graph = RecordingGraph()
-        val mixer = MixerPlugin(graph)
-        val equalizer = EqualizerPlugin(graph)
+		testPlugin(mixer, FakePlayer()) { _, _ ->
+			mixer.muted(true)
 
-        testPlugin(mixer, FakePlayer()) { _, _ ->
-            mixer.muted(true)
+			equalizer.reset()
 
-            equalizer.reset()
-
-            assertEquals(0.0, graph.preGains.last(), "a reset un-muted the mixer")
-        }
-    }
+			assertEquals(0.0, graph.preGains.last(), "a reset un-muted the mixer")
+		}
+	}
 }

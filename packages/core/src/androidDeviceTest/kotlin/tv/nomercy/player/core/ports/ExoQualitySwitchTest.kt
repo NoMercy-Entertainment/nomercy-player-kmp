@@ -37,101 +37,101 @@ private const val SHORT_RUNG = 180
 // the network instead of on the code. Media3 reports them as separate rungs and
 // an override picks between them, which is the same path.
 class ExoQualitySwitchTest {
+	private fun backendWithTracks(): Pair<ExoPlayerVideoBackend, File> {
+		val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+		val media: File = writeLadderClip(File(context.cacheDir, MEDIA_FILE))
+		val backend = ExoPlayerVideoBackend(context)
+		val ready = CountDownLatch(1)
 
-    private fun backendWithTracks(): Pair<ExoPlayerVideoBackend, File> {
-        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-        val media: File = writeLadderClip(File(context.cacheDir, MEDIA_FILE))
-        val backend = ExoPlayerVideoBackend(context)
-        val ready = CountDownLatch(1)
+		backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
+		runBlocking { backend.load(media.absolutePath, LoadOptions()) }
+		assertTrue(
+			ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS),
+			"the engine never reported metadata for a file it was handed",
+		)
+		return backend to media
+	}
 
-        backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
-        runBlocking { backend.load(media.absolutePath, LoadOptions()) }
-        assertTrue(
-            ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS),
-            "the engine never reported metadata for a file it was handed",
-        )
-        return backend to media
-    }
+	@Test
+	fun bothRungsAreReportedAsDescriptors() {
+		val (backend, media) = backendWithTracks()
+		try {
+			val heights: List<Int> = backend.qualityLevels().map { it.height }.sortedDescending()
 
-    @Test
-    fun bothRungsAreReportedAsDescriptors() {
-        val (backend, media) = backendWithTracks()
-        try {
-            val heights: List<Int> = backend.qualityLevels().map { it.height }.sortedDescending()
+			assertEquals(listOf(TALL_RUNG, SHORT_RUNG), heights, "the engine did not report both rungs")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            assertEquals(listOf(TALL_RUNG, SHORT_RUNG), heights, "the engine did not report both rungs")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun aDescriptorSelectsTheRungItNames() {
+		// The claim the whole descriptor rule rests on. If the translation from
+		// descriptor to engine index is off by one, this selects the other rung
+		// and every quality menu in the library is wrong in the same way.
+		val (backend, media) = backendWithTracks()
+		try {
+			val wanted: QualityLevel =
+				assertNotNull(
+					backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
+					"no ${SHORT_RUNG}p rung to select",
+				)
 
-    @Test
-    fun aDescriptorSelectsTheRungItNames() {
-        // The claim the whole descriptor rule rests on. If the translation from
-        // descriptor to engine index is off by one, this selects the other rung
-        // and every quality menu in the library is wrong in the same way.
-        val (backend, media) = backendWithTracks()
-        try {
-            val wanted: QualityLevel = assertNotNull(
-                backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
-                "no ${SHORT_RUNG}p rung to select",
-            )
+			backend.quality(wanted)
+			Thread.sleep(SETTLE_MS)
 
-            backend.quality(wanted)
-            Thread.sleep(SETTLE_MS)
+			assertEquals(SHORT_RUNG, backend.quality()?.height, "the engine selected a rung nobody asked for")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            assertEquals(SHORT_RUNG, backend.quality()?.height, "the engine selected a rung nobody asked for")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun switchingBackSelectsTheOtherRung() {
+		// One selection could be the engine's own default. Two, in opposite
+		// directions, cannot be.
+		val (backend, media) = backendWithTracks()
+		try {
+			val short: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG })
+			val tall: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == TALL_RUNG })
 
-    @Test
-    fun switchingBackSelectsTheOtherRung() {
-        // One selection could be the engine's own default. Two, in opposite
-        // directions, cannot be.
-        val (backend, media) = backendWithTracks()
-        try {
-            val short: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG })
-            val tall: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == TALL_RUNG })
+			backend.quality(short)
+			Thread.sleep(SETTLE_MS)
+			backend.quality(tall)
+			Thread.sleep(SETTLE_MS)
 
-            backend.quality(short)
-            Thread.sleep(SETTLE_MS)
-            backend.quality(tall)
-            Thread.sleep(SETTLE_MS)
+			assertEquals(TALL_RUNG, backend.quality()?.height)
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            assertEquals(TALL_RUNG, backend.quality()?.height)
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun automaticLetsTheEngineChooseAgain() {
+		// Null is a selection rather than a missing one: it hands the rung back
+		// to Media3's adaptation, which with two tracks means it stops being
+		// pinned to either.
+		val (backend, media) = backendWithTracks()
+		try {
+			val short: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG })
+			backend.quality(short)
+			Thread.sleep(SETTLE_MS)
 
-    @Test
-    fun automaticLetsTheEngineChooseAgain() {
-        // Null is a selection rather than a missing one: it hands the rung back
-        // to Media3's adaptation, which with two tracks means it stops being
-        // pinned to either.
-        val (backend, media) = backendWithTracks()
-        try {
-            val short: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG })
-            backend.quality(short)
-            Thread.sleep(SETTLE_MS)
+			backend.quality(null)
+			Thread.sleep(SETTLE_MS)
 
-            backend.quality(null)
-            Thread.sleep(SETTLE_MS)
-
-            assertTrue(
-                backend.quality()?.height != SHORT_RUNG,
-                "the engine stayed pinned to the rung automatic was supposed to release",
-            )
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+			assertTrue(
+				backend.quality()?.height != SHORT_RUNG,
+				"the engine stayed pinned to the rung automatic was supposed to release",
+			)
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 }
 
 // Adaptation must not climb into a rung the display cannot show, and must not
@@ -142,57 +142,57 @@ class ExoQualitySwitchTest {
 // fires when it should not is a player that silently refuses the top of every
 // ladder, and it would look exactly like a bandwidth problem.
 class ExoHdrConstraintTest {
+	@Test
+	fun anSdrLadderIsNotCappedOnAnyDisplay() {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val media: File = writeLadderClip(File(context.cacheDir, "hdr-gate.mp4"))
+		val backend = ExoPlayerVideoBackend(context)
+		val ready = CountDownLatch(1)
 
-    @Test
-    fun anSdrLadderIsNotCappedOnAnyDisplay() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val media: File = writeLadderClip(File(context.cacheDir, "hdr-gate.mp4"))
-        val backend = ExoPlayerVideoBackend(context)
-        val ready = CountDownLatch(1)
+		try {
+			backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
+			runBlocking { backend.load(media.absolutePath, LoadOptions()) }
+			assertTrue(ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS), "no metadata")
+			Thread.sleep(SETTLE_MS)
 
-        try {
-            backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
-            runBlocking { backend.load(media.absolutePath, LoadOptions()) }
-            assertTrue(ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS), "no metadata")
-            Thread.sleep(SETTLE_MS)
+			// Both rungs are SDR, so nothing is capped and the engine is free to
+			// adapt — which on two tracks means it has not pinned either.
+			val ceiling: QualityLevel? = HdrAbrConstraint.abrCeiling(backend.qualityLevels(), displayHdr = false)
+			assertEquals(null, ceiling, "an SDR-only ladder was capped")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            // Both rungs are SDR, so nothing is capped and the engine is free to
-            // adapt — which on two tracks means it has not pinned either.
-            val ceiling: QualityLevel? = HdrAbrConstraint.abrCeiling(backend.qualityLevels(), displayHdr = false)
-            assertEquals(null, ceiling, "an SDR-only ladder was capped")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun anExplicitChoiceSurvivesTheConstraint() {
+		// The constraint runs on every tracks change. A viewer who picked a rung
+		// must still be on it afterwards, or the player is arguing with them.
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val media: File = writeLadderClip(File(context.cacheDir, "hdr-pin.mp4"))
+		val backend = ExoPlayerVideoBackend(context)
+		val ready = CountDownLatch(1)
 
-    @Test
-    fun anExplicitChoiceSurvivesTheConstraint() {
-        // The constraint runs on every tracks change. A viewer who picked a rung
-        // must still be on it afterwards, or the player is arguing with them.
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val media: File = writeLadderClip(File(context.cacheDir, "hdr-pin.mp4"))
-        val backend = ExoPlayerVideoBackend(context)
-        val ready = CountDownLatch(1)
+		try {
+			backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
+			runBlocking { backend.load(media.absolutePath, LoadOptions()) }
+			assertTrue(ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS), "no metadata")
 
-        try {
-            backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
-            runBlocking { backend.load(media.absolutePath, LoadOptions()) }
-            assertTrue(ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS), "no metadata")
+			val chosen: QualityLevel =
+				assertNotNull(
+					backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
+				)
+			backend.quality(chosen)
+			Thread.sleep(SETTLE_MS)
+			Thread.sleep(SETTLE_MS)
 
-            val chosen: QualityLevel = assertNotNull(
-                backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
-            )
-            backend.quality(chosen)
-            Thread.sleep(SETTLE_MS)
-            Thread.sleep(SETTLE_MS)
-
-            assertEquals(SHORT_RUNG, backend.quality()?.height, "the constraint overrode a viewer's choice")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+			assertEquals(SHORT_RUNG, backend.quality()?.height, "the constraint overrode a viewer's choice")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 }
 
 private const val SETTLE_MS = 1_500L

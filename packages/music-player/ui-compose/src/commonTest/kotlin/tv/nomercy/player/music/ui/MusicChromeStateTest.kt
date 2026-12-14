@@ -24,92 +24,92 @@ import kotlin.test.assertTrue
 // against a length nobody knows is a bar that is either always full or always
 // empty, and neither looks like an error.
 class MusicChromeStateTest {
+	@Test
+	fun selectingTheFirstQueueRowUsesThePlayersOneBasedPosition() =
+		runTest {
+			val player = NMMusicPlayer()
+			player.queue(listOf(BlankItem, NamedItem))
 
-    @Test
-    fun selectingTheFirstQueueRowUsesThePlayersOneBasedPosition() = runTest {
-        val player = NMMusicPlayer()
-        player.queue(listOf(BlankItem, NamedItem))
+			musicCommandsOf(player, this).playQueueIndex(0)
 
-        musicCommandsOf(player, this).playQueueIndex(0)
+			assertEquals(BlankItem.id, player.item()?.id)
+		}
 
-        assertEquals(BlankItem.id, player.item()?.id)
-    }
+	@Test
+	fun blankTitlesStillOccupyTheirQueuePositions() {
+		val rows = musicQueueTracksOf(listOf(BlankItem, NamedItem), ::musicTrackOf)
 
-    @Test
-    fun blankTitlesStillOccupyTheirQueuePositions() {
-        val rows = musicQueueTracksOf(listOf(BlankItem, NamedItem), ::musicTrackOf)
+		assertEquals(2, rows.size)
+		assertEquals(NAMED_TITLE, rows[1].title)
+	}
 
-        assertEquals(2, rows.size)
-        assertEquals(NAMED_TITLE, rows[1].title)
-    }
+	@Test
+	fun aTrackWithNoLengthYetHasNoProgress() {
+		// Every stream starts this way and a live one never leaves it. Dividing
+		// anyway is a bar that reads full from the first second.
+		val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 30.0, duration = 0.0), null)
 
-    @Test
-    fun aTrackWithNoLengthYetHasNoProgress() {
-        // Every stream starts this way and a live one never leaves it. Dividing
-        // anyway is a bar that reads full from the first second.
-        val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 30.0, duration = 0.0), null)
+		assertEquals(0f, state.progress)
+	}
 
-        assertEquals(0f, state.progress)
-    }
+	@Test
+	fun andOneWithALengthIsDrawnAgainstIt() {
+		val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 30.0, duration = 120.0), null)
 
-    @Test
-    fun andOneWithALengthIsDrawnAgainstIt() {
-        val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 30.0, duration = 120.0), null)
+		assertEquals(A_QUARTER, state.progress)
+	}
 
-        assertEquals(A_QUARTER, state.progress)
-    }
+	@Test
+	fun aPositionPastTheEndStillFitsOnTheBar() {
+		// Engines overshoot at the end of a track, and a fraction above one is a
+		// line drawn past the edge of what it is inside.
+		val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 200.0, duration = 120.0), null)
 
-    @Test
-    fun aPositionPastTheEndStillFitsOnTheBar() {
-        // Engines overshoot at the end of a track, and a fraction above one is a
-        // line drawn past the edge of what it is inside.
-        val state: MusicChromeState = musicChromeStateOf(PlayerState(time = 200.0, duration = 120.0), null)
+		assertEquals(1f, state.progress)
+	}
 
-        assertEquals(1f, state.progress)
-    }
+	@Test
+	fun theEndsOfAQueueKnowTheyAreTheEnds() {
+		val first: MusicChromeState = musicChromeStateOf(PlayerState(index = 0, queueLength = 3), null)
+		val last: MusicChromeState = musicChromeStateOf(PlayerState(index = 2, queueLength = 3), null)
 
-    @Test
-    fun theEndsOfAQueueKnowTheyAreTheEnds() {
-        val first: MusicChromeState = musicChromeStateOf(PlayerState(index = 0, queueLength = 3), null)
-        val last: MusicChromeState = musicChromeStateOf(PlayerState(index = 2, queueLength = 3), null)
+		assertTrue(first.hasNext)
+		assertTrue(!first.hasPrevious)
+		assertTrue(!last.hasNext)
+		assertTrue(last.hasPrevious)
+	}
 
-        assertTrue(first.hasNext)
-        assertTrue(!first.hasPrevious)
-        assertTrue(!last.hasNext)
-        assertTrue(last.hasPrevious)
-    }
+	@Test
+	fun playingFollowsTheEngineRatherThanAFlag() {
+		val state: MusicChromeState = musicChromeStateOf(PlayerState(playState = PlayState.PLAYING), null)
 
-    @Test
-    fun playingFollowsTheEngineRatherThanAFlag() {
-        val state: MusicChromeState = musicChromeStateOf(PlayerState(playState = PlayState.PLAYING), null)
+		assertTrue(state.playing)
+	}
 
-        assertTrue(state.playing)
-    }
+	@Test
+	fun anItemWithNoTitleIsNotATrackWorthNaming() {
+		// The row says there is nothing rather than drawing an empty line, which
+		// a listener reads as something that failed to load.
+		assertNull(musicTrackOf(BlankItem))
+		assertNull(musicTrackOf(null))
+	}
 
-    @Test
-    fun anItemWithNoTitleIsNotATrackWorthNaming() {
-        // The row says there is nothing rather than drawing an empty line, which
-        // a listener reads as something that failed to load.
-        assertNull(musicTrackOf(BlankItem))
-        assertNull(musicTrackOf(null))
-    }
+	@Test
+	fun andOneWithATitleIs() {
+		assertEquals(NAMED_TITLE, musicTrackOf(NamedItem)?.title)
+	}
 
-    @Test
-    fun andOneWithATitleIs() {
-        assertEquals(NAMED_TITLE, musicTrackOf(NamedItem)?.title)
-    }
+	private object BlankItem : PlaylistItem {
+		override val id: String = "one"
+		override val title: String = "   "
+		override val url: String = "file://one.flac"
+	}
 
-    private object BlankItem : PlaylistItem {
-        override val id: String = "one"
-        override val title: String = "   "
-        override val url: String = "file://one.flac"
-    }
-
-    private object NamedItem : PlaylistItem {
-        override val id: String = "two"
-        override val title: String = NAMED_TITLE
-        override val url: String = "file://two.flac"
-    }
+	private object NamedItem : PlaylistItem {
+		override val id: String = "two"
+		override val title: String = NAMED_TITLE
+		override val url: String = "file://two.flac"
+	}
 }
 
 private const val A_QUARTER = 0.25f

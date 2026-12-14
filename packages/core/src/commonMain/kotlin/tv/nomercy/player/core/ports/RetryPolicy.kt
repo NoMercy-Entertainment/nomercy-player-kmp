@@ -19,9 +19,11 @@ private const val MAX_DOUBLINGS = 30
 private const val DEFAULT_BASE_MS = 500L
 private const val DEFAULT_MAX_MS = 30_000L
 
-public enum class Backoff(public val wire: String) {
-    LINEAR("linear"),
-    EXPONENTIAL("exponential"),
+public enum class Backoff(
+	public val wire: String,
+) {
+	LINEAR("linear"),
+	EXPONENTIAL("exponential"),
 }
 
 // What to do when an operation fails with a given error code.
@@ -30,13 +32,13 @@ public enum class Backoff(public val wire: String) {
 // often than it looks: retrying a 403 or an unsupported codec just makes the
 // same request again and delays telling the viewer.
 public data class RetryConfig(
-    val attempts: Int,
-    val backoff: Backoff? = null,
-    val baseMs: Long? = null,
-    val maxMs: Long? = null,
-    // Refresh the token before retrying. Only useful for authentication codes,
-    // where the retry would otherwise fail identically.
-    val refreshFirst: Boolean = false,
+	val attempts: Int,
+	val backoff: Backoff? = null,
+	val baseMs: Long? = null,
+	val maxMs: Long? = null,
+	// Refresh the token before retrying. Only useful for authentication codes,
+	// where the retry would otherwise fail identically.
+	val refreshFirst: Boolean = false,
 )
 
 // Error code to behaviour. Keys can be an exact code, a "namespace:category/"
@@ -58,60 +60,63 @@ public typealias RetryPolicy = Map<String, RetryConfig>
 // delay is the 401 refresh, and it passes zero at its own call site — it never
 // asks a config what to wait, and neither should a host wiring that path here.
 public fun RetryConfig.delayMs(attempt: Int): Long {
-    if (attempt < 1) return 0L
-    val base: Long = baseMs ?: DEFAULT_BASE_MS
-    val doublings: Int = (attempt - 1).coerceAtMost(MAX_DOUBLINGS)
-    val raw: Long = when (backoff) {
-        Backoff.EXPONENTIAL -> base shl doublings
-        Backoff.LINEAR, null -> base * attempt
-    }
-    return raw.coerceAtMost(maxMs ?: DEFAULT_MAX_MS)
+	if (attempt < 1) return 0L
+	val base: Long = baseMs ?: DEFAULT_BASE_MS
+	val doublings: Int = (attempt - 1).coerceAtMost(MAX_DOUBLINGS)
+	val raw: Long =
+		when (backoff) {
+			Backoff.EXPONENTIAL -> base shl doublings
+			Backoff.LINEAR, null -> base * attempt
+		}
+	return raw.coerceAtMost(maxMs ?: DEFAULT_MAX_MS)
 }
 
 // Most specific wins: the exact code, then its category, then the HTTP range,
 // then the catch-all. Falling through all four means do not retry, because a
 // policy that has not been asked about a failure has not approved retrying it.
 public fun RetryPolicy.resolve(code: String): RetryConfig =
-    this[code]
-        ?: categoryKey(code)?.let { this[it] }
-        ?: rangeKey(code)?.let { this[it] }
-        ?: this["*"]
-        ?: RetryConfig(attempts = 0)
+	this[code]
+		?: categoryKey(code)?.let { this[it] }
+		?: rangeKey(code)?.let { this[it] }
+		?: this["*"]
+		?: RetryConfig(attempts = 0)
 
 // "core:auth/forbidden" -> "core:auth/", so one entry covers a whole category.
 private fun categoryKey(code: String): String? {
-    val slash: Int = code.indexOf('/')
-    return if (slash >= 0) code.substring(0, slash + 1) else null
+	val slash: Int = code.indexOf('/')
+	return if (slash >= 0) code.substring(0, slash + 1) else null
 }
 
-private fun rangeKey(code: String): String? = when {
-    code.startsWith("4") -> "4xx"
-    code.startsWith("5") -> "5xx"
-    else -> null
-}
+private fun rangeKey(code: String): String? =
+	when {
+		code.startsWith("4") -> "4xx"
+		code.startsWith("5") -> "5xx"
+		else -> null
+	}
 
 // The built-in table, mirroring the web policy entry for entry.
 //
 // The shape of it is the point: transport failures retry with backoff, and
 // anything that will fail the same way twice does not. An expired token is the
 // one case where retrying helps only after doing something first.
-public val DEFAULT_RETRY_POLICY: RetryPolicy = mapOf(
-    CoreErrorCodes.NETWORK_TIMEOUT to
-        RetryConfig(attempts = 5, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 30_000),
-    CoreErrorCodes.SERVER_ERROR to
-        RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 10_000),
-    CoreErrorCodes.FRAGMENT_FAILED to
-        RetryConfig(attempts = 5, backoff = Backoff.LINEAR, baseMs = 200, maxMs = 5_000),
-    CoreErrorCodes.UNAUTHENTICATED to RetryConfig(attempts = 1, refreshFirst = true),
-    CoreErrorCodes.FORBIDDEN to RetryConfig(attempts = 0),
-    CoreErrorCodes.CODEC_UNSUPPORTED to RetryConfig(attempts = 0),
-    "media/aborted" to RetryConfig(attempts = 0),
-    "media/network" to
-        RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 1_000, maxMs = 8_000),
-    "media/decode-fatal-variant" to RetryConfig(attempts = 0),
-    "media/decode-fatal-all" to RetryConfig(attempts = 0),
-    CoreErrorCodes.QUEUE_EMPTY to RetryConfig(attempts = 0),
-    "4xx" to RetryConfig(attempts = 0),
-    "5xx" to RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 10_000),
-    "*" to RetryConfig(attempts = 0),
-)
+public val DEFAULT_RETRY_POLICY: RetryPolicy =
+	mapOf(
+		CoreErrorCodes.NETWORK_TIMEOUT to
+			RetryConfig(attempts = 5, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 30_000),
+		CoreErrorCodes.SERVER_ERROR to
+			RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 10_000),
+		CoreErrorCodes.FRAGMENT_FAILED to
+			RetryConfig(attempts = 5, backoff = Backoff.LINEAR, baseMs = 200, maxMs = 5_000),
+		CoreErrorCodes.UNAUTHENTICATED to RetryConfig(attempts = 1, refreshFirst = true),
+		CoreErrorCodes.FORBIDDEN to RetryConfig(attempts = 0),
+		CoreErrorCodes.CODEC_UNSUPPORTED to RetryConfig(attempts = 0),
+		"media/aborted" to RetryConfig(attempts = 0),
+		"media/network" to
+			RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 1_000, maxMs = 8_000),
+		"media/decode-fatal-variant" to RetryConfig(attempts = 0),
+		"media/decode-fatal-all" to RetryConfig(attempts = 0),
+		CoreErrorCodes.QUEUE_EMPTY to RetryConfig(attempts = 0),
+		"4xx" to RetryConfig(attempts = 0),
+		"5xx" to RetryConfig(attempts = 3, backoff = Backoff.EXPONENTIAL, baseMs = 500, maxMs = 10_000),
+		"*" to RetryConfig(attempts = 0),
+	)

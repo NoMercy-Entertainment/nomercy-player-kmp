@@ -27,11 +27,11 @@ internal fun <T> wrap(fn: (T) -> Unit): (Any?) -> Unit = { data -> fn(data as T)
 // dispose() blindly, and running remove() twice could otherwise drop a
 // listener registered in between the two calls.
 internal fun idempotent(remove: () -> Unit): Subscription {
-    var live = true
-    return Subscription {
-        if (live) {
-            live = false
-            remove()
-        }
-    }
+	var live = true
+	return Subscription {
+		if (live) {
+			live = false
+			remove()
+		}
+	}
 }

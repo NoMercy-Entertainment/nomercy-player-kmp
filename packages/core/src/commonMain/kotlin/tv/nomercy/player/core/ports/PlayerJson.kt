@@ -16,5 +16,5 @@ import kotlinx.serialization.json.Json
 // wrote it, and a field added in a later release must not make an older blob
 // unreadable — nor the reverse.
 public object PlayerJson {
-    public val instance: Json = Json { ignoreUnknownKeys = true }
+	public val instance: Json = Json { ignoreUnknownKeys = true }
 }

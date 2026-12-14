@@ -34,15 +34,18 @@ package tv.nomercy.player.core.ports
 // engine that can report ranges gets the frontier right without implementing
 // the walk again — which is how one engine came to report 3600 for the list
 // above while the other two did not.
-public fun bufferedFrontier(ranges: List<TimeRange>, currentTime: Double): Double {
-    // The FIRST range holding the position, matching the web's loop rather than
-    // the widest or the nearest. Ranges arrive in order and do not overlap, so
-    // there is only ever one — and picking differently would be a rule the
-    // oracle does not have.
-    val holding: TimeRange? = ranges.firstOrNull { currentTime in it }
-    if (holding != null) return holding.end
+public fun bufferedFrontier(
+	ranges: List<TimeRange>,
+	currentTime: Double,
+): Double {
+	// The FIRST range holding the position, matching the web's loop rather than
+	// the widest or the nearest. Ranges arrive in order and do not overlap, so
+	// there is only ever one — and picking differently would be a rule the
+	// oracle does not have.
+	val holding: TimeRange? = ranges.firstOrNull { currentTime in it }
+	if (holding != null) return holding.end
 
-    val last: TimeRange = ranges.lastOrNull() ?: return 0.0
+	val last: TimeRange = ranges.lastOrNull() ?: return 0.0
 
-    return if (currentTime > last.end) last.end else currentTime
+	return if (currentTime > last.end) last.end else currentTime
 }

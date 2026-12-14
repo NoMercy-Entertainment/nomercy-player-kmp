@@ -17,21 +17,22 @@ import android.content.pm.PackageManager
 // Only the lookup lives here. Everything that turns these numbers into a config
 // is in commonMain, where it can be tested without a device.
 public fun bufferConfigForDevice(context: Context): BufferConfig {
-    val activity: ActivityManager =
-        context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-    val isTv: Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+	val activity: ActivityManager =
+		context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+	val isTv: Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
-    // Both figures, because they disagree and the disagreement matters.
-    // memoryClass is the per-app heap the system promises; the runtime maximum
-    // is what this process actually got, which is larger when the app asked for
-    // a large heap. The large class is the ceiling either way.
-    val runtimeMaxMb: Int = (Runtime.getRuntime().maxMemory() / BYTES_PER_MB).toInt()
-    val availableMb: Int = maxOf(activity.memoryClass, runtimeMaxMb)
-        .coerceAtMost(activity.largeMemoryClass)
+	// Both figures, because they disagree and the disagreement matters.
+	// memoryClass is the per-app heap the system promises; the runtime maximum
+	// is what this process actually got, which is larger when the app asked for
+	// a large heap. The large class is the ceiling either way.
+	val runtimeMaxMb: Int = (Runtime.getRuntime().maxMemory() / BYTES_PER_MB).toInt()
+	val availableMb: Int =
+		maxOf(activity.memoryClass, runtimeMaxMb)
+			.coerceAtMost(activity.largeMemoryClass)
 
-    return BufferBudget.forMemory(
-        availableMb = availableMb,
-        isTv = isTv,
-        isLowRam = activity.isLowRamDevice,
-    )
+	return BufferBudget.forMemory(
+		availableMb = availableMb,
+		isTv = isTv,
+		isLowRam = activity.isLowRamDevice,
+	)
 }

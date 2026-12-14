@@ -26,14 +26,14 @@ import androidx.compose.ui.unit.DpSize
  * small.
  */
 internal fun previewFrameSize(
-    barWidth: Dp,
-    share: Float,
-    minWidth: Dp,
-    tile: DpSize,
+	barWidth: Dp,
+	share: Float,
+	minWidth: Dp,
+	tile: DpSize,
 ): DpSize {
-    val floor: Dp = minOf(minWidth, tile.width)
-    val width: Dp = (barWidth * share).coerceIn(floor, tile.width)
-    val aspect: Float = tile.height / tile.width
+	val floor: Dp = minOf(minWidth, tile.width)
+	val width: Dp = (barWidth * share).coerceIn(floor, tile.width)
+	val aspect: Float = tile.height / tile.width
 
-    return DpSize(width, width * aspect)
+	return DpSize(width, width * aspect)
 }

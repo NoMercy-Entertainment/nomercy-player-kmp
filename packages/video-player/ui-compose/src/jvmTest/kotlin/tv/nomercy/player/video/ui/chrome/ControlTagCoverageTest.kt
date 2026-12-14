@@ -26,55 +26,56 @@ import kotlin.test.assertEquals
  * element id against.
  */
 class ControlTagCoverageTest {
+	@Test
+	fun everyDrawableControlHasATag() {
+		val untagged: List<ChromeControl> = ChromeControl.entries.filter { TAGS[it] == null }
 
-    @Test
-    fun everyDrawableControlHasATag() {
-        val untagged: List<ChromeControl> = ChromeControl.entries.filter { TAGS[it] == null }
+		assertEquals(
+			emptyList(),
+			untagged,
+			"controls with no test tag cannot be measured on screen",
+		)
+	}
 
-        assertEquals(
-            emptyList(),
-            untagged,
-            "controls with no test tag cannot be measured on screen",
-        )
-    }
+	@Test
+	fun noTwoControlsShareATag() {
+		val duplicated: List<String> =
+			TAGS.values
+				.groupingBy { it }
+				.eachCount()
+				.filterValues { it > 1 }
+				.keys
+				.toList()
 
-    @Test
-    fun noTwoControlsShareATag() {
-        val duplicated: List<String> = TAGS.values
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-            .toList()
+		assertEquals(emptyList(), duplicated, "a shared tag makes two controls indistinguishable")
+	}
 
-        assertEquals(emptyList(), duplicated, "a shared tag makes two controls indistinguishable")
-    }
-
-    private companion object {
-        val TAGS: Map<ChromeControl, String> = mapOf(
-            ChromeControl.PLAY to PLAY_PAUSE_TAG,
-            // MUTE is the speaker button; VOLUME is the slider that grows out
-            // of it on hover. The web draws the same two — `volume` inside
-            // `volume-container` — and giving them one tag would make a test
-            // for the slider pass on the button.
-            ChromeControl.MUTE to VOLUME_TAG,
-            ChromeControl.VOLUME to VOLUME_TRACK_TAG,
-            ChromeControl.FULLSCREEN to FULLSCREEN_TAG,
-            ChromeControl.SETTINGS to SETTINGS_TAG,
-            ChromeControl.NEXT to NEXT_TAG,
-            ChromeControl.PREVIOUS to PREVIOUS_TAG,
-            ChromeControl.CHAPTER_PREV to CHAPTER_BACK_TAG,
-            ChromeControl.CHAPTER_NEXT to CHAPTER_FORWARD_TAG,
-            ChromeControl.SEEK_FORWARD to SEEK_FORWARD_TAG,
-            ChromeControl.SEEK_BACK to SEEK_BACK_TAG,
-            ChromeControl.THEATER to THEATER_TAG,
-            ChromeControl.PIP to PIP_TAG,
-            ChromeControl.SPEED to SPEED_TAG,
-            ChromeControl.QUALITY to QUALITY_TAG,
-            ChromeControl.SUBTITLES to SUBTITLES_TAG,
-            ChromeControl.AUDIO to AUDIO_TAG,
-            ChromeControl.ASPECT_RATIO to ASPECT_RATIO_TAG,
-            ChromeControl.PLAYLIST to PLAYLIST_TAG,
-        )
-    }
+	private companion object {
+		val TAGS: Map<ChromeControl, String> =
+			mapOf(
+				ChromeControl.PLAY to PLAY_PAUSE_TAG,
+				// MUTE is the speaker button; VOLUME is the slider that grows out
+				// of it on hover. The web draws the same two — `volume` inside
+				// `volume-container` — and giving them one tag would make a test
+				// for the slider pass on the button.
+				ChromeControl.MUTE to VOLUME_TAG,
+				ChromeControl.VOLUME to VOLUME_TRACK_TAG,
+				ChromeControl.FULLSCREEN to FULLSCREEN_TAG,
+				ChromeControl.SETTINGS to SETTINGS_TAG,
+				ChromeControl.NEXT to NEXT_TAG,
+				ChromeControl.PREVIOUS to PREVIOUS_TAG,
+				ChromeControl.CHAPTER_PREV to CHAPTER_BACK_TAG,
+				ChromeControl.CHAPTER_NEXT to CHAPTER_FORWARD_TAG,
+				ChromeControl.SEEK_FORWARD to SEEK_FORWARD_TAG,
+				ChromeControl.SEEK_BACK to SEEK_BACK_TAG,
+				ChromeControl.THEATER to THEATER_TAG,
+				ChromeControl.PIP to PIP_TAG,
+				ChromeControl.SPEED to SPEED_TAG,
+				ChromeControl.QUALITY to QUALITY_TAG,
+				ChromeControl.SUBTITLES to SUBTITLES_TAG,
+				ChromeControl.AUDIO to AUDIO_TAG,
+				ChromeControl.ASPECT_RATIO to ASPECT_RATIO_TAG,
+				ChromeControl.PLAYLIST to PLAYLIST_TAG,
+			)
+	}
 }

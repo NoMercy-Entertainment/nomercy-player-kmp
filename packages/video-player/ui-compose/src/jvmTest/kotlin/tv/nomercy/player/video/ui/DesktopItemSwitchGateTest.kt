@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui
 
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.FrameSourceBackend
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MpvVideoBackend
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.engines.EngineSelection
@@ -37,57 +37,64 @@ private const val SECOND_HEIGHT = 48
 // dimensions are the one property that cannot be produced by the previous item's
 // frames still being drawn.
 class DesktopItemSwitchGateTest {
+	@Test
+	fun theSecondItemsPictureReplacesTheFirsts() {
+		// The registry's engine, so this gate covers whichever one the desktop
+		// actually ships with rather than the one that was current when it was
+		// written.
+		val decision: EngineSelection = VideoEngines.select()
+		if (decision is EngineSelection.None) {
+			println("skipped: ${decision.reason}")
+			return
+		}
 
-    @Test
-    fun theSecondItemsPictureReplacesTheFirsts() {
-        // The registry's engine, so this gate covers whichever one the desktop
-        // actually ships with rather than the one that was current when it was
-        // written.
-        val decision: EngineSelection = VideoEngines.select()
-        if (decision is EngineSelection.None) {
-            println("skipped: ${decision.reason}")
-            return
-        }
+		val temp: String = System.getProperty("java.io.tmpdir")
+		val first: File = writeTestVideo("$temp/nomercy-switch-first.y4m")
+		val second: File = writeTestVideo("$temp/nomercy-switch-second.y4m", SECOND_WIDTH, SECOND_HEIGHT)
+		val backend: VideoBackend = (decision as EngineSelection.Chosen).provider.create()
+		val sink = ComposeFrameSink()
 
-        val temp: String = System.getProperty("java.io.tmpdir")
-        val first: File = writeTestVideo("$temp/nomercy-switch-first.y4m")
-        val second: File = writeTestVideo("$temp/nomercy-switch-second.y4m", SECOND_WIDTH, SECOND_HEIGHT)
-        val backend: VideoBackend = (decision as EngineSelection.Chosen).provider.create()
-        val sink = ComposeFrameSink()
+		try {
+			(backend as FrameSourceBackend).videoFrameSink(sink)
+			playAndAwait(backend, sink, first, FRAME_WIDTH)
+			playAndAwait(backend, sink, second, SECOND_WIDTH)
+		} finally {
+			// release() is not on the contract — it is not a playback call —
+			// so the gate names the engine rather than leaving one alive with
+			// its threads for the next test to inherit.
+			(backend as? MpvVideoBackend)?.release()
+			first.delete()
+			second.delete()
+		}
+	}
 
-        try {
-            (backend as FrameSourceBackend).videoFrameSink(sink)
-            playAndAwait(backend, sink, first, FRAME_WIDTH)
-            playAndAwait(backend, sink, second, SECOND_WIDTH)
-        } finally {
-            // release() is not on the contract — it is not a playback call —
-            // so the gate names the engine rather than leaving one alive with
-            // its threads for the next test to inherit.
-            (backend as? MpvVideoBackend)?.release()
-            first.delete()
-            second.delete()
-        }
-    }
+	private fun playAndAwait(
+		backend: VideoBackend,
+		sink: ComposeFrameSink,
+		media: File,
+		width: Int,
+	) {
+		runBlocking {
+			// A path, not a file: URI. mpv opens either and libVLC opened
+			// either; the path is the form both take without argument.
+			backend.load(media.absolutePath, LoadOptions())
+			backend.play()
+		}
+		assertEquals(width, awaitWidth(sink, width), "the picture never became ${media.name}'s")
+	}
 
-    private fun playAndAwait(backend: VideoBackend, sink: ComposeFrameSink, media: File, width: Int) {
-        runBlocking {
-            // A path, not a file: URI. mpv opens either and libVLC opened
-            // either; the path is the form both take without argument.
-            backend.load(media.absolutePath, LoadOptions())
-            backend.play()
-        }
-        assertEquals(width, awaitWidth(sink, width), "the picture never became ${media.name}'s")
-    }
-
-    private fun awaitWidth(sink: ComposeFrameSink, width: Int): Int {
-        val deadline: Long = System.currentTimeMillis() + SWITCH_WAIT_MS
-        var seen = 0
-        while (System.currentTimeMillis() < deadline) {
-            val current: ImageBitmap? = sink.frame.value
-            seen = current?.width ?: 0
-            if (seen == width) return seen
-            Thread.sleep(POLL_MS)
-        }
-        return seen
-    }
+	private fun awaitWidth(
+		sink: ComposeFrameSink,
+		width: Int,
+	): Int {
+		val deadline: Long = System.currentTimeMillis() + SWITCH_WAIT_MS
+		var seen = 0
+		while (System.currentTimeMillis() < deadline) {
+			val current: ImageBitmap? = sink.frame.value
+			seen = current?.width ?: 0
+			if (seen == width) return seen
+			Thread.sleep(POLL_MS)
+		}
+		return seen
+	}
 }

@@ -31,54 +31,61 @@ import kotlin.test.assertNull
  * separate coroutines, so awaitWrites() waited only for the last one.
  */
 class AQualityRestoreInFlightDoesNotOutliveALaterChoiceTest {
+	// Holds the first read that finds a pin, after it has read, like a slow disk.
+	private class SlowPinRead(
+		private val inner: InMemoryStorage,
+		val gate: CompletableDeferred<Unit>,
+	) : Storage {
+		private var held: Boolean = false
 
-    // Holds the first read that finds a pin, after it has read, like a slow disk.
-    private class SlowPinRead(private val inner: InMemoryStorage, val gate: CompletableDeferred<Unit>) : Storage {
-        private var held: Boolean = false
+		override suspend fun get(key: String): String? {
+			val value: String? = inner.get(key)
+			if (!held && value?.contains("\"auto\":false") == true) {
+				held = true
+				gate.await()
+			}
+			return value
+		}
 
-        override suspend fun get(key: String): String? {
-            val value: String? = inner.get(key)
-            if (!held && value?.contains("\"auto\":false") == true) {
-                held = true
-                gate.await()
-            }
-            return value
-        }
+		override suspend fun set(
+			key: String,
+			value: String,
+		) = inner.set(key, value)
 
-        override suspend fun set(key: String, value: String) = inner.set(key, value)
+		override suspend fun remove(key: String) = inner.remove(key)
+	}
 
-        override suspend fun remove(key: String) = inner.remove(key)
-    }
+	@Test
+	fun aRestoreThatReadThePinBeforeAutoDoesNotApplyItAfterwards() =
+		runTest {
+			val gate = CompletableDeferred<Unit>()
+			val backend = FakeVideoBackend()
+			val player =
+				NMVideoPlayer(backend = backend, video = backend, storage = SlowPinRead(InMemoryStorage(), gate))
+			player.setup(PlayerConfig())
+			player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
+			backend.levels = listOf(fullHd, hd)
+			val plugin = VideoPreferencesPlugin(player, VideoPreferencesOptions())
+			player.addPlugin(plugin)
 
-    @Test
-    fun aRestoreThatReadThePinBeforeAutoDoesNotApplyItAfterwards() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend = backend, video = backend, storage = SlowPinRead(InMemoryStorage(), gate))
-        player.setup(PlayerConfig())
-        player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
-        backend.levels = listOf(fullHd, hd)
-        val plugin = VideoPreferencesPlugin(player, VideoPreferencesOptions())
-        player.addPlugin(plugin)
+			player.quality(fullHd)
+			plugin.awaitWrites()
+			player.emit(CoreEvents.MediaReady, Unit)
+			player.quality(null)
 
-        player.quality(fullHd)
-        plugin.awaitWrites()
-        player.emit(CoreEvents.MediaReady, Unit)
-        player.quality(null)
+			withContext(Dispatchers.Default) {
+				launch {
+					delay(SLOW_READ_MS)
+					gate.complete(Unit)
+				}
+				plugin.awaitWrites()
+				backend.quality(fullHd)
+				plugin.restore()
+				delay(SLOW_READ_MS * 2)
+			}
 
-        withContext(Dispatchers.Default) {
-            launch {
-                delay(SLOW_READ_MS)
-                gate.complete(Unit)
-            }
-            plugin.awaitWrites()
-            backend.quality(fullHd)
-            plugin.restore()
-            delay(SLOW_READ_MS * 2)
-        }
-
-        assertNull(player.quality(), "the restore that read the pin applied it after the viewer chose Auto")
-    }
+			assertNull(player.quality(), "the restore that read the pin applied it after the viewer chose Auto")
+		}
 }
 
 private const val SLOW_READ_MS = 200L

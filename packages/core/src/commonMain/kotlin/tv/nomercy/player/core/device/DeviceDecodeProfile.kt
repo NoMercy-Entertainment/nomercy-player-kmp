@@ -28,25 +28,23 @@ package tv.nomercy.player.core.device
  * passthrough vs decode-only.
  */
 public data class DeviceDecodeProfile(
-    /**
-     * Best first, and the order is information rather than a set: a consumer
-     * that asks a server to transcode wants the most reliably decodable target
-     * named first, which on every platform so far is H.264.
-     */
-    val video: List<VideoCodecCapability> = emptyList(),
-    val audio: List<AudioCodecCapability> = emptyList(),
-    val containers: List<String> = emptyList(),
-
-    /** DISPLAY trait, not decoder — kept as-is. */
-    val supportsHdr: Boolean = false,
-
-    /** Zero means no client-imposed cap, and zero is nearly always right. */
-    val maxBitrateKbps: Int = NO_CAP,
+	/**
+	 * Best first, and the order is information rather than a set: a consumer
+	 * that asks a server to transcode wants the most reliably decodable target
+	 * named first, which on every platform so far is H.264.
+	 */
+	val video: List<VideoCodecCapability> = emptyList(),
+	val audio: List<AudioCodecCapability> = emptyList(),
+	val containers: List<String> = emptyList(),
+	/** DISPLAY trait, not decoder — kept as-is. */
+	val supportsHdr: Boolean = false,
+	/** Zero means no client-imposed cap, and zero is nearly always right. */
+	val maxBitrateKbps: Int = NO_CAP,
 ) {
-    public companion object {
-        public const val STEREO: Int = 2
-        public const val NO_CAP: Int = 0
-    }
+	public companion object {
+		public const val STEREO: Int = 2
+		public const val NO_CAP: Int = 0
+	}
 }
 
 /**
@@ -56,30 +54,30 @@ public data class DeviceDecodeProfile(
  * this device, exactly the bug case a flat allow-list could not express.
  */
 public data class VideoCodecCapability(
-    val codec: String,                       // DecodeCodec.H264 / H265 / AV1 / VP9
-    val profiles: List<String> = emptyList(), // e.g. "high10", "main10", "main"
-    val maxBitDepth: Int = 8,                 // 8 / 10 / 12
-    val maxWidth: Int,
-    val maxHeight: Int,
-    val maxFramerate: Int = 60,
-    val hdrFormats: List<String> = emptyList(), // HdrFormat.HDR10 / HDR10_PLUS / DOLBY_VISION / HLG
-    val maxBitrateKbps: Int = DeviceDecodeProfile.NO_CAP,
+	val codec: String, // DecodeCodec.H264 / H265 / AV1 / VP9
+	val profiles: List<String> = emptyList(), // e.g. "high10", "main10", "main"
+	val maxBitDepth: Int = 8, // 8 / 10 / 12
+	val maxWidth: Int,
+	val maxHeight: Int,
+	val maxFramerate: Int = 60,
+	val hdrFormats: List<String> = emptyList(), // HdrFormat.HDR10 / HDR10_PLUS / DOLBY_VISION / HLG
+	val maxBitrateKbps: Int = DeviceDecodeProfile.NO_CAP,
 )
 
 /** One codec's audio decode/passthrough answer — a device can have both, either, or neither. */
 public data class AudioCodecCapability(
-    val codec: String,                 // DecodeCodec.AAC / AC3 / EAC3 / DTS / TRUEHD / FLAC / OPUS / MP3
-    val maxChannels: Int = DeviceDecodeProfile.STEREO,
-    val passthrough: Boolean = false,  // bitstream to an external receiver, no decode
-    val decode: Boolean = true,        // device can decode+downmix itself
+	val codec: String, // DecodeCodec.AAC / AC3 / EAC3 / DTS / TRUEHD / FLAC / OPUS / MP3
+	val maxChannels: Int = DeviceDecodeProfile.STEREO,
+	val passthrough: Boolean = false, // bitstream to an external receiver, no decode
+	val decode: Boolean = true, // device can decode+downmix itself
 )
 
 /** The HDR format names this library reports, lowercase and vendor-neutral. */
 public object HdrFormat {
-    public const val HDR10: String = "hdr10"
-    public const val HDR10_PLUS: String = "hdr10plus"
-    public const val DOLBY_VISION: String = "dolbyvision"
-    public const val HLG: String = "hlg"
+	public const val HDR10: String = "hdr10"
+	public const val HDR10_PLUS: String = "hdr10plus"
+	public const val DOLBY_VISION: String = "dolbyvision"
+	public const val HLG: String = "hlg"
 }
 
 /**
@@ -90,37 +88,37 @@ public object HdrFormat {
  * than each actual's own spelling of them.
  */
 public object VideoProfileName {
-    public const val BASELINE: String = "baseline"
-    public const val MAIN: String = "main"
-    public const val MAIN10: String = "main10"
-    public const val HIGH: String = "high"
-    public const val HIGH10: String = "high10"
+	public const val BASELINE: String = "baseline"
+	public const val MAIN: String = "main"
+	public const val MAIN10: String = "main10"
+	public const val HIGH: String = "high"
+	public const val HIGH10: String = "high10"
 }
 
 /** The codec names this library reports, lowercase and vendor-neutral. */
 public object DecodeCodec {
-    public const val H264: String = "h264"
-    public const val H265: String = "h265"
-    public const val AV1: String = "av1"
-    public const val VP9: String = "vp9"
+	public const val H264: String = "h264"
+	public const val H265: String = "h265"
+	public const val AV1: String = "av1"
+	public const val VP9: String = "vp9"
 
-    public const val AAC: String = "aac"
-    public const val EAC3: String = "eac3"
-    public const val AC3: String = "ac3"
-    public const val DTS: String = "dts"
-    public const val TRUEHD: String = "truehd"
-    public const val FLAC: String = "flac"
-    public const val OPUS: String = "opus"
-    public const val MP3: String = "mp3"
+	public const val AAC: String = "aac"
+	public const val EAC3: String = "eac3"
+	public const val AC3: String = "ac3"
+	public const val DTS: String = "dts"
+	public const val TRUEHD: String = "truehd"
+	public const val FLAC: String = "flac"
+	public const val OPUS: String = "opus"
+	public const val MP3: String = "mp3"
 }
 
 public object DecodeContainer {
-    public const val HLS: String = "hls"
-    public const val MP4: String = "mp4"
-    public const val WEBM: String = "webm"
-    public const val DASH: String = "dash"
-    public const val TS: String = "ts"
-    public const val MKV: String = "mkv"
+	public const val HLS: String = "hls"
+	public const val MP4: String = "mp4"
+	public const val WEBM: String = "webm"
+	public const val DASH: String = "dash"
+	public const val TS: String = "ts"
+	public const val MKV: String = "mkv"
 }
 
 /**
@@ -128,15 +126,16 @@ public object DecodeContainer {
  * panel size invites a decision built for that one panel.
  */
 public object DecodeResolution {
-    public const val UHD: Int = 3840
-    public const val FHD: Int = 1920
-    public const val HD: Int = 1280
+	public const val UHD: Int = 3840
+	public const val FHD: Int = 1920
+	public const val HD: Int = 1280
 
-    public fun clamp(raw: Int): Int = when {
-        raw >= UHD -> UHD
-        raw >= FHD -> FHD
-        else -> HD
-    }
+	public fun clamp(raw: Int): Int =
+		when {
+			raw >= UHD -> UHD
+			raw >= FHD -> FHD
+			else -> HD
+		}
 }
 
 /** What this platform reports. */

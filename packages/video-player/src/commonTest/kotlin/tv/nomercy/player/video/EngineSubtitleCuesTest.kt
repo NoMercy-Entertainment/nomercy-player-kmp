@@ -30,59 +30,61 @@ import kotlin.test.assertTrue
 // event directly. Emitting CoreEvents.SubtitleCue here would test the renderer
 // again and leave the forwarding — the part that was missing — unexercised.
 class EngineSubtitleCuesTest {
+	@Test
+	fun theEnginesCuesReachThePlayersChannel() =
+		runTest {
+			val backend = FakeVideoBackend()
+			val player = NMVideoPlayer(backend, backend)
+			player.setup()
 
-    @Test
-    fun theEnginesCuesReachThePlayersChannel() = runTest {
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend, backend)
-        player.setup()
+			val seen: MutableList<SubtitleCueChange> = mutableListOf()
+			player.on(CoreEvents.SubtitleCue) { seen += it }
 
-        val seen: MutableList<SubtitleCueChange> = mutableListOf()
-        player.on(CoreEvents.SubtitleCue) { seen += it }
+			backend.fire(
+				CanonicalBackendEvent.SUBTITLE_CUE,
+				SubtitleCueChange(listOf(SubtitleCue(text = LINE, plainText = LINE)), language = "nl"),
+			)
 
-        backend.fire(
-            CanonicalBackendEvent.SUBTITLE_CUE,
-            SubtitleCueChange(listOf(SubtitleCue(text = LINE, plainText = LINE)), language = "nl"),
-        )
+			assertEquals(listOf(LINE), seen.single().cues.map { it.text })
+			assertEquals("nl", seen.single().language)
+		}
 
-        assertEquals(listOf(LINE), seen.single().cues.map { it.text })
-        assertEquals("nl", seen.single().language)
-    }
+	@Test
+	fun anEmptyReportClearsThePicture() =
+		runTest {
+			// Both engines report an empty group when a cue ends and when the track
+			// is deselected. Dropped as "no news", the last line of dialogue stays
+			// on the picture until the next one replaces it.
+			val backend = FakeVideoBackend()
+			val player = NMVideoPlayer(backend, backend)
+			player.setup()
 
-    @Test
-    fun anEmptyReportClearsThePicture() = runTest {
-        // Both engines report an empty group when a cue ends and when the track
-        // is deselected. Dropped as "no news", the last line of dialogue stays
-        // on the picture until the next one replaces it.
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend, backend)
-        player.setup()
+			val seen: MutableList<SubtitleCueChange> = mutableListOf()
+			player.on(CoreEvents.SubtitleCue) { seen += it }
 
-        val seen: MutableList<SubtitleCueChange> = mutableListOf()
-        player.on(CoreEvents.SubtitleCue) { seen += it }
+			backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, SubtitleCueChange())
 
-        backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, SubtitleCueChange())
+			assertTrue(seen.single().cues.isEmpty())
+		}
 
-        assertTrue(seen.single().cues.isEmpty())
-    }
+	@Test
+	fun somethingThatIsNotACueChangeIsNotForwarded() =
+		runTest {
+			// A fabricated empty change would tell a renderer to clear the picture
+			// on an engine that never had anything to say.
+			val backend = FakeVideoBackend()
+			val player = NMVideoPlayer(backend, backend)
+			player.setup()
 
-    @Test
-    fun somethingThatIsNotACueChangeIsNotForwarded() = runTest {
-        // A fabricated empty change would tell a renderer to clear the picture
-        // on an engine that never had anything to say.
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend, backend)
-        player.setup()
+			val seen: MutableList<SubtitleCueChange> = mutableListOf()
+			player.on(CoreEvents.SubtitleCue) { seen += it }
 
-        val seen: MutableList<SubtitleCueChange> = mutableListOf()
-        player.on(CoreEvents.SubtitleCue) { seen += it }
+			backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, "not a cue change")
 
-        backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, "not a cue change")
+			assertTrue(seen.isEmpty())
+		}
 
-        assertTrue(seen.isEmpty())
-    }
-
-    private companion object {
-        const val LINE = "Wat is er met je hand gebeurd?"
-    }
+	private companion object {
+		const val LINE = "Wat is er met je hand gebeurd?"
+	}
 }

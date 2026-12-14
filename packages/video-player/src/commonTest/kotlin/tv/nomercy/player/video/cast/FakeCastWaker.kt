@@ -9,18 +9,19 @@
 package tv.nomercy.player.video.cast
 
 // A television that wakes, or does not, on request.
-class FakeCastWaker(private val outcome: WakeOutcome = WakeOutcome.AWOKE) : CastWaker {
+class FakeCastWaker(
+	private val outcome: WakeOutcome = WakeOutcome.AWOKE,
+) : CastWaker {
+	val woke: MutableList<String> = mutableListOf()
+	var warmUps: Int = 0
+		private set
 
-    val woke: MutableList<String> = mutableListOf()
-    var warmUps: Int = 0
-        private set
+	override suspend fun warmUp() {
+		warmUps += 1
+	}
 
-    override suspend fun warmUp() {
-        warmUps += 1
-    }
-
-    override suspend fun wake(deviceId: String): WakeOutcome {
-        woke += deviceId
-        return outcome
-    }
+	override suspend fun wake(deviceId: String): WakeOutcome {
+		woke += deviceId
+		return outcome
+	}
 }

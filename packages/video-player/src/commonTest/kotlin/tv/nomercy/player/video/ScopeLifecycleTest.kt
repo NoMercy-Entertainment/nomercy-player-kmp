@@ -25,17 +25,17 @@ import kotlin.test.assertTrue
 // launched work finishes) rather than the AVFoundation-specific wiring,
 // which is Apple-only and cannot build or run outside a macOS host.
 class ScopeLifecycleTest {
+	@Test
+	fun theScopeIsCancelledAfterTheLaunchedWorkFinishes() =
+		runTest {
+			val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+			var ranBeforeCancel = false
 
-    @Test
-    fun theScopeIsCancelledAfterTheLaunchedWorkFinishes() = runTest {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        var ranBeforeCancel = false
+			scope.launchThenCancel {
+				ranBeforeCancel = scope.isActive
+			}
 
-        scope.launchThenCancel {
-            ranBeforeCancel = scope.isActive
-        }
-
-        assertTrue(ranBeforeCancel, "the block must run while the scope is still active")
-        assertFalse(scope.isActive, "the scope must be cancelled once the launched work finishes")
-    }
+			assertTrue(ranBeforeCancel, "the block must run while the scope is still active")
+			assertFalse(scope.isActive, "the scope must be cancelled once the launched work finishes")
+		}
 }

@@ -28,58 +28,58 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 // mapper that emitted would have to be handed one, and then testing it would
 // mean asserting on a fake bus rather than on the answer.
 public class ExoEventMapper {
+	// Readiness is announced once per item, not once per player.
+	//
+	// Media3 re-enters READY after every seek and every rebuffer. A consumer
+	// that re-ran its first-playable work each time — restoring a saved
+	// position, revealing the controls — would do it again on every network
+	// hiccup, and the position restore would fight the viewer's own seek.
+	private var announcedCanPlay: Boolean = false
 
-    // Readiness is announced once per item, not once per player.
-    //
-    // Media3 re-enters READY after every seek and every rebuffer. A consumer
-    // that re-ran its first-playable work each time — restoring a saved
-    // position, revealing the controls — would do it again on every network
-    // hiccup, and the position restore would fight the viewer's own seek.
-    private var announcedCanPlay: Boolean = false
+	// Media3 can repeat an is-playing value across an onEvents batch, and a
+	// consumer counting pauses to write a resume position would record two.
+	private var lastIsPlaying: Boolean? = null
 
-    // Media3 can repeat an is-playing value across an onEvents batch, and a
-    // consumer counting pauses to write a resume position would record two.
-    private var lastIsPlaying: Boolean? = null
+	// Called when a new item starts loading, which re-arms readiness. Without
+	// this the second thing a viewer plays never announces that it can play,
+	// and a queue stops working after its first entry.
+	public fun onLoadStart() {
+		announcedCanPlay = false
+		lastIsPlaying = null
+	}
 
-    // Called when a new item starts loading, which re-arms readiness. Without
-    // this the second thing a viewer plays never announces that it can play,
-    // and a queue stops working after its first entry.
-    public fun onLoadStart() {
-        announcedCanPlay = false
-        lastIsPlaying = null
-    }
+	public fun onPlaybackState(state: Int): List<String> =
+		when (state) {
+			Player.STATE_BUFFERING -> listOf(CanonicalBackendEvent.WAITING)
+			Player.STATE_ENDED -> listOf(CanonicalBackendEvent.ENDED)
+			Player.STATE_READY -> readyEvents()
+			// STATE_IDLE is where the engine sits before prepare and after stop.
+			// Neither is something a consumer acts on, and announcing it would put
+			// a spurious event between two real ones.
+			else -> emptyList()
+		}
 
-    public fun onPlaybackState(state: Int): List<String> = when (state) {
-        Player.STATE_BUFFERING -> listOf(CanonicalBackendEvent.WAITING)
-        Player.STATE_ENDED -> listOf(CanonicalBackendEvent.ENDED)
-        Player.STATE_READY -> readyEvents()
-        // STATE_IDLE is where the engine sits before prepare and after stop.
-        // Neither is something a consumer acts on, and announcing it would put
-        // a spurious event between two real ones.
-        else -> emptyList()
-    }
+	// Metadata before canplay, because a consumer reads duration on the first
+	// and enables its controls on the second. Reversed, it offers a play button
+	// for something whose length is not known yet.
+	private fun readyEvents(): List<String> {
+		if (announcedCanPlay) return emptyList()
+		announcedCanPlay = true
+		return listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY)
+	}
 
-    // Metadata before canplay, because a consumer reads duration on the first
-    // and enables its controls on the second. Reversed, it offers a play button
-    // for something whose length is not known yet.
-    private fun readyEvents(): List<String> {
-        if (announcedCanPlay) return emptyList()
-        announcedCanPlay = true
-        return listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY)
-    }
+	// Media3 reports the fact of playing rather than the intent, and it stays
+	// false through buffering. By the time it flips, both the request and the
+	// fact are true — so both are announced, in the order the contract has
+	// them, and a consumer listening for either one sees it.
+	public fun onIsPlaying(isPlaying: Boolean): List<String> {
+		if (lastIsPlaying == isPlaying) return emptyList()
+		lastIsPlaying = isPlaying
 
-    // Media3 reports the fact of playing rather than the intent, and it stays
-    // false through buffering. By the time it flips, both the request and the
-    // fact are true — so both are announced, in the order the contract has
-    // them, and a consumer listening for either one sees it.
-    public fun onIsPlaying(isPlaying: Boolean): List<String> {
-        if (lastIsPlaying == isPlaying) return emptyList()
-        lastIsPlaying = isPlaying
-
-        return if (isPlaying) {
-            listOf(CanonicalBackendEvent.PLAY, CanonicalBackendEvent.PLAYING)
-        } else {
-            listOf(CanonicalBackendEvent.PAUSE)
-        }
-    }
+		return if (isPlaying) {
+			listOf(CanonicalBackendEvent.PLAY, CanonicalBackendEvent.PLAYING)
+		} else {
+			listOf(CanonicalBackendEvent.PAUSE)
+		}
+	}
 }

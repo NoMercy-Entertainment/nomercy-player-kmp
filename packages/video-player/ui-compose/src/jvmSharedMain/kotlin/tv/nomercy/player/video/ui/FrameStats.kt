@@ -31,86 +31,96 @@ import java.util.concurrent.atomic.AtomicLong
  * because a Gradle `run` task forwards the environment and not the properties.
  */
 internal object FrameStats {
+	internal val enabled: Boolean =
+		System.getProperty(PROPERTY) != null || System.getenv(VARIABLE) != null
 
-    internal val enabled: Boolean =
-        System.getProperty(PROPERTY) != null || System.getenv(VARIABLE) != null
+	private val delivered: AtomicLong = AtomicLong()
+	private val painted: AtomicLong = AtomicLong()
+	private val copyNanos: AtomicLong = AtomicLong()
+	private val installNanos: AtomicLong = AtomicLong()
+	private val lastFrameNumber: AtomicLong = AtomicLong()
+	private val width: AtomicLong = AtomicLong()
+	private val height: AtomicLong = AtomicLong()
+	private val windowOpenedAt: AtomicLong = AtomicLong(System.nanoTime())
 
-    private val delivered: AtomicLong = AtomicLong()
-    private val painted: AtomicLong = AtomicLong()
-    private val copyNanos: AtomicLong = AtomicLong()
-    private val installNanos: AtomicLong = AtomicLong()
-    private val lastFrameNumber: AtomicLong = AtomicLong()
-    private val width: AtomicLong = AtomicLong()
-    private val height: AtomicLong = AtomicLong()
-    private val windowOpenedAt: AtomicLong = AtomicLong(System.nanoTime())
+	/** The size libVLC negotiated, which an adaptive source changes mid-play. */
+	fun format(
+		sourceWidth: Int,
+		sourceHeight: Int,
+	) {
+		if (!enabled) return
+		width.set(sourceWidth.toLong())
+		height.set(sourceHeight.toLong())
+	}
 
-    /** The size libVLC negotiated, which an adaptive source changes mid-play. */
-    fun format(sourceWidth: Int, sourceHeight: Int) {
-        if (!enabled) return
-        width.set(sourceWidth.toLong())
-        height.set(sourceHeight.toLong())
-    }
+	/**
+	 * One frame handed over by libVLC, split by where its time went: reading it
+	 * out of libVLC's buffer, and handing it to Skia.
+	 */
+	fun delivered(
+		readNanos: Long,
+		handOverNanos: Long,
+	) {
+		if (!enabled) return
+		delivered.incrementAndGet()
+		copyNanos.addAndGet(readNanos)
+		installNanos.addAndGet(handOverNanos)
+		reportIfWindowClosed()
+	}
 
-    /**
-     * One frame handed over by libVLC, split by where its time went: reading it
-     * out of libVLC's buffer, and handing it to Skia.
-     */
-    fun delivered(readNanos: Long, handOverNanos: Long) {
-        if (!enabled) return
-        delivered.incrementAndGet()
-        copyNanos.addAndGet(readNanos)
-        installNanos.addAndGet(handOverNanos)
-        reportIfWindowClosed()
-    }
+	/**
+	 * One draw pass over the video node. Not a recomposition — a paint.
+	 *
+	 * Takes the frame number it painted so the caller has to READ the counter to
+	 * call this, which is what subscribes the draw phase to it. That the number
+	 * is only used when the stats are on is deliberate: the subscription is the
+	 * work, and it happens at the call site either way.
+	 */
+	fun painted(frameNumber: Int) {
+		if (!enabled) return
+		painted.incrementAndGet()
+		lastFrameNumber.set(frameNumber.toLong())
+		reportIfWindowClosed()
+	}
 
-    /**
-     * One draw pass over the video node. Not a recomposition — a paint.
-     *
-     * Takes the frame number it painted so the caller has to READ the counter to
-     * call this, which is what subscribes the draw phase to it. That the number
-     * is only used when the stats are on is deliberate: the subscription is the
-     * work, and it happens at the call site either way.
-     */
-    fun painted(frameNumber: Int) {
-        if (!enabled) return
-        painted.incrementAndGet()
-        lastFrameNumber.set(frameNumber.toLong())
-        reportIfWindowClosed()
-    }
+	// Whoever crosses the second boundary first prints and resets. The
+	// compare-and-set is what keeps libVLC's video thread and the Compose render
+	// thread from both claiming the same window and halving each other's counts.
+	private fun reportIfWindowClosed() {
+		val now: Long = System.nanoTime()
+		val opened: Long = windowOpenedAt.get()
+		val elapsed: Long = now - opened
+		if (elapsed < WINDOW_NANOS) return
+		if (!windowOpenedAt.compareAndSet(opened, now)) return
 
-    // Whoever crosses the second boundary first prints and resets. The
-    // compare-and-set is what keeps libVLC's video thread and the Compose render
-    // thread from both claiming the same window and halving each other's counts.
-    private fun reportIfWindowClosed() {
-        val now: Long = System.nanoTime()
-        val opened: Long = windowOpenedAt.get()
-        val elapsed: Long = now - opened
-        if (elapsed < WINDOW_NANOS) return
-        if (!windowOpenedAt.compareAndSet(opened, now)) return
+		val frames: Long = delivered.getAndSet(0)
+		val paints: Long = painted.getAndSet(0)
+		val seconds: Double = elapsed.toDouble() / NANOS_PER_SECOND
 
-        val frames: Long = delivered.getAndSet(0)
-        val paints: Long = painted.getAndSet(0)
-        val seconds: Double = elapsed.toDouble() / NANOS_PER_SECOND
+		println(
+			"frame-stats" +
+				" ${width.get()}x${height.get()}" +
+				" delivered=" + rate(frames, seconds) +
+				"/s drawn=" + rate(paints, seconds) +
+				"/s read=" + millis(copyNanos.getAndSet(0), frames) +
+				"ms handover=" + millis(installNanos.getAndSet(0), frames) +
+				"ms painted-frame=" + lastFrameNumber.get(),
+		)
+	}
 
-        println(
-            "frame-stats" +
-                " ${width.get()}x${height.get()}" +
-                " delivered=" + rate(frames, seconds) +
-                "/s drawn=" + rate(paints, seconds) +
-                "/s read=" + millis(copyNanos.getAndSet(0), frames) +
-                "ms handover=" + millis(installNanos.getAndSet(0), frames) +
-                "ms painted-frame=" + lastFrameNumber.get(),
-        )
-    }
+	private fun rate(
+		count: Long,
+		seconds: Double,
+	): String = ((count / seconds) * TENTHS).toLong().let { "${it / TENTHS}.${it % TENTHS}" }
 
-    private fun rate(count: Long, seconds: Double): String =
-        ((count / seconds) * TENTHS).toLong().let { "${it / TENTHS}.${it % TENTHS}" }
-
-    private fun millis(nanos: Long, frames: Long): String {
-        if (frames == 0L) return "0.00"
-        val hundredths: Long = nanos / frames * HUNDREDTHS / NANOS_PER_MILLI
-        return "${hundredths / HUNDREDTHS}.${hundredths % HUNDREDTHS}"
-    }
+	private fun millis(
+		nanos: Long,
+		frames: Long,
+	): String {
+		if (frames == 0L) return "0.00"
+		val hundredths: Long = nanos / frames * HUNDREDTHS / NANOS_PER_MILLI
+		return "${hundredths / HUNDREDTHS}.${hundredths % HUNDREDTHS}"
+	}
 }
 
 private const val PROPERTY: String = "nomercy.player.frameStats"

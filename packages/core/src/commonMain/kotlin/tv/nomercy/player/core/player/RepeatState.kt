@@ -9,12 +9,15 @@
 package tv.nomercy.player.core.player
 
 // Repeat nothing, the whole queue, or the current item.
-public enum class RepeatState(override val token: String) : TokenEnum {
-    OFF("off"),
-    ALL("all"),
-    ONE("one");
+public enum class RepeatState(
+	override val token: String,
+) : TokenEnum {
+	OFF("off"),
+	ALL("all"),
+	ONE("one"),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): RepeatState = entries.byToken(token, "RepeatState")
-    }
+	public companion object {
+		public fun fromToken(token: String): RepeatState = entries.byToken(token, "RepeatState")
+	}
 }

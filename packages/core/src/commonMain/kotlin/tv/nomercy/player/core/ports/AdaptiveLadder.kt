@@ -24,58 +24,59 @@ package tv.nomercy.player.core.ports
  * without a stream. [AdaptiveLadderDriver] is the part that reads an engine.
  */
 public object AdaptiveLadder {
+	/**
+	 * The rung to play now, or null when the ladder has nothing to choose from.
+	 *
+	 * [bandwidthBps] is what the engine measures, zero when it does not measure
+	 * at all — and zero picks the bottom rung rather than the top. An engine
+	 * that cannot say how fast the connection is has not said it is fast.
+	 */
+	public fun pick(
+		levels: List<QualityLevel>,
+		bandwidthBps: Int,
+		paneWidthPx: Int = 0,
+		paneHeightPx: Int = 0,
+		displayHdr: Boolean = true,
+		current: QualityLevel? = null,
+	): QualityLevel? {
+		if (levels.isEmpty()) return null
 
-    /**
-     * The rung to play now, or null when the ladder has nothing to choose from.
-     *
-     * [bandwidthBps] is what the engine measures, zero when it does not measure
-     * at all — and zero picks the bottom rung rather than the top. An engine
-     * that cannot say how fast the connection is has not said it is fast.
-     */
-    public fun pick(
-        levels: List<QualityLevel>,
-        bandwidthBps: Int,
-        paneWidthPx: Int = 0,
-        paneHeightPx: Int = 0,
-        displayHdr: Boolean = true,
-        current: QualityLevel? = null,
-    ): QualityLevel? {
-        if (levels.isEmpty()) return null
+		val ceiling: QualityLevel? =
+			SizeAbrConstraint.narrower(
+				SizeAbrConstraint.abrCeiling(levels, paneWidthPx, paneHeightPx),
+				HdrAbrConstraint.abrCeiling(levels, displayHdr),
+			)
+		val allowed: List<QualityLevel> = levels.filter { rung -> ceiling == null || rung.notAbove(ceiling) }
+		if (allowed.isEmpty()) return levels.minWithOrNull(LADDER_ORDER)
 
-        val ceiling: QualityLevel? = SizeAbrConstraint.narrower(
-            SizeAbrConstraint.abrCeiling(levels, paneWidthPx, paneHeightPx),
-            HdrAbrConstraint.abrCeiling(levels, displayHdr),
-        )
-        val allowed: List<QualityLevel> = levels.filter { rung -> ceiling == null || rung.notAbove(ceiling) }
-        if (allowed.isEmpty()) return levels.minWithOrNull(LADDER_ORDER)
+		// Hysteresis, and only upwards. Climbing on a measurement that barely
+		// covers the next rung is how a player oscillates between two
+		// renditions for a whole film — each switch is a re-buffer the viewer
+		// sees. Dropping has no margin on purpose: a rung that no longer fits
+		// is already stalling, and waiting for it to be comfortably wrong costs
+		// the viewer the stall.
+		val budget: Double = bandwidthBps.toDouble()
+		val affordable: List<QualityLevel> =
+			allowed.filter { rung ->
+				val margin: Double = if (current == null || rung.above(current)) CLIMB_MARGIN else 1.0
+				rung.bitrate <= 0 || rung.bitrate * margin <= budget
+			}
 
-        // Hysteresis, and only upwards. Climbing on a measurement that barely
-        // covers the next rung is how a player oscillates between two
-        // renditions for a whole film — each switch is a re-buffer the viewer
-        // sees. Dropping has no margin on purpose: a rung that no longer fits
-        // is already stalling, and waiting for it to be comfortably wrong costs
-        // the viewer the stall.
-        val budget: Double = bandwidthBps.toDouble()
-        val affordable: List<QualityLevel> = allowed.filter { rung ->
-            val margin: Double = if (current == null || rung.above(current)) CLIMB_MARGIN else 1.0
-            rung.bitrate <= 0 || rung.bitrate * margin <= budget
-        }
+		return affordable.maxWithOrNull(LADDER_ORDER) ?: allowed.minWithOrNull(LADDER_ORDER)
+	}
 
-        return affordable.maxWithOrNull(LADDER_ORDER) ?: allowed.minWithOrNull(LADDER_ORDER)
-    }
+	// Height first, then bitrate — the ordering a quality menu uses, so "the
+	// best rung" means the same thing to the picker and to the viewer.
+	private val LADDER_ORDER = compareBy<QualityLevel> { it.height }.thenBy { it.bitrate }
 
-    // Height first, then bitrate — the ordering a quality menu uses, so "the
-    // best rung" means the same thing to the picker and to the viewer.
-    private val LADDER_ORDER = compareBy<QualityLevel> { it.height }.thenBy { it.bitrate }
+	private fun QualityLevel.above(other: QualityLevel): Boolean = LADDER_ORDER.compare(this, other) > 0
 
-    private fun QualityLevel.above(other: QualityLevel): Boolean = LADDER_ORDER.compare(this, other) > 0
+	private fun QualityLevel.notAbove(other: QualityLevel): Boolean = LADDER_ORDER.compare(this, other) <= 0
 
-    private fun QualityLevel.notAbove(other: QualityLevel): Boolean = LADDER_ORDER.compare(this, other) <= 0
-
-    /**
-     * How much more bandwidth than a rung costs before adaptation climbs into
-     * it. The web kit's own margin, and the reason two rungs of similar cost do
-     * not trade places every few seconds.
-     */
-    public const val CLIMB_MARGIN: Double = 1.3
+	/**
+	 * How much more bandwidth than a rung costs before adaptation climbs into
+	 * it. The web kit's own margin, and the reason two rungs of similar cost do
+	 * not trade places every few seconds.
+	 */
+	public const val CLIMB_MARGIN: Double = 1.3
 }

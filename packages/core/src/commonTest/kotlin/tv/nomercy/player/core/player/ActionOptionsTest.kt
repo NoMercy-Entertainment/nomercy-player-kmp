@@ -14,31 +14,30 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class ActionOptionsTest {
+	@Test
+	fun defaultsMatchTheWebActionOptions() {
+		val opts = ActionOptions()
 
-    @Test
-    fun defaultsMatchTheWebActionOptions() {
-        val opts = ActionOptions()
+		assertNull(opts.source)
+		assertFalse(opts.silent)
+		assertFalse(opts.autoplay)
+	}
 
-        assertNull(opts.source)
-        assertFalse(opts.silent)
-        assertFalse(opts.autoplay)
-    }
+	@Test
+	fun theSourceConstantsAreTheWebTokens() {
+		assertEquals("user", ActionSource.USER)
+		assertEquals("remote", ActionSource.REMOTE)
+		assertEquals("plugin", ActionSource.PLUGIN)
+	}
 
-    @Test
-    fun theSourceConstantsAreTheWebTokens() {
-        assertEquals("user", ActionSource.USER)
-        assertEquals("remote", ActionSource.REMOTE)
-        assertEquals("plugin", ActionSource.PLUGIN)
-    }
+	@Test
+	fun copyChangesOnlyTheNamedField() {
+		val base = ActionOptions()
 
-    @Test
-    fun copyChangesOnlyTheNamedField() {
-        val base = ActionOptions()
+		val remote = base.copy(source = ActionSource.REMOTE)
 
-        val remote = base.copy(source = ActionSource.REMOTE)
-
-        assertEquals("remote", remote.source)
-        assertFalse(remote.silent)
-        assertNull(base.source)
-    }
+		assertEquals("remote", remote.source)
+		assertFalse(remote.silent)
+		assertNull(base.source)
+	}
 }

@@ -14,27 +14,26 @@ import kotlinx.coroutines.flow.asStateFlow
 
 // A network with whatever televisions a test says are on it.
 class FakeDeviceDiscovery : DeviceDiscovery {
+	private val found = MutableStateFlow<List<RemoteDevice>>(emptyList())
 
-    private val found = MutableStateFlow<List<RemoteDevice>>(emptyList())
+	override val devices: StateFlow<List<RemoteDevice>> = found.asStateFlow()
 
-    override val devices: StateFlow<List<RemoteDevice>> = found.asStateFlow()
+	var started: Boolean = false
+		private set
 
-    var started: Boolean = false
-        private set
+	var stopped: Boolean = false
+		private set
 
-    var stopped: Boolean = false
-        private set
+	override fun start() {
+		started = true
+	}
 
-    override fun start() {
-        started = true
-    }
+	override fun stop() {
+		stopped = true
+	}
 
-    override fun stop() {
-        stopped = true
-    }
-
-    // A set appearing or disappearing, which is what browsing a network is.
-    fun emit(devices: List<RemoteDevice>) {
-        found.value = devices
-    }
+	// A set appearing or disappearing, which is what browsing a network is.
+	fun emit(devices: List<RemoteDevice>) {
+		found.value = devices
+	}
 }

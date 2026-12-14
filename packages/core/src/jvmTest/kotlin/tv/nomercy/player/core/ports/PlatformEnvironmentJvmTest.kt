@@ -17,36 +17,35 @@ import kotlin.test.assertTrue
 // Constructing a PlatformContext needs a platform actual, so the round-trip can
 // only be asserted from a platform source set.
 class PlatformEnvironmentJvmTest {
+	@AfterTest
+	fun tearDown() = PlatformEnvironment.reset()
 
-    @AfterTest
-    fun tearDown() = PlatformEnvironment.reset()
+	@Test
+	fun anInstalledContextComesBackAsTheSameInstance() {
+		val context = PlatformContext()
 
-    @Test
-    fun anInstalledContextComesBackAsTheSameInstance() {
-        val context = PlatformContext()
+		PlatformEnvironment.install(context)
 
-        PlatformEnvironment.install(context)
+		assertTrue(PlatformEnvironment.isInstalled())
+		assertSame(context, PlatformEnvironment.requireContext())
+	}
 
-        assertTrue(PlatformEnvironment.isInstalled())
-        assertSame(context, PlatformEnvironment.requireContext())
-    }
+	@Test
+	fun installingAgainReplacesRatherThanAccumulates() {
+		PlatformEnvironment.install(PlatformContext())
+		val second = PlatformContext()
 
-    @Test
-    fun installingAgainReplacesRatherThanAccumulates() {
-        PlatformEnvironment.install(PlatformContext())
-        val second = PlatformContext()
+		PlatformEnvironment.install(second)
 
-        PlatformEnvironment.install(second)
+		assertSame(second, PlatformEnvironment.requireContext())
+	}
 
-        assertSame(second, PlatformEnvironment.requireContext())
-    }
+	@Test
+	fun resetLeavesTheHolderEmptyAgain() {
+		PlatformEnvironment.install(PlatformContext())
 
-    @Test
-    fun resetLeavesTheHolderEmptyAgain() {
-        PlatformEnvironment.install(PlatformContext())
+		PlatformEnvironment.reset()
 
-        PlatformEnvironment.reset()
-
-        assertFalse(PlatformEnvironment.isInstalled())
-    }
+		assertFalse(PlatformEnvironment.isInstalled())
+	}
 }

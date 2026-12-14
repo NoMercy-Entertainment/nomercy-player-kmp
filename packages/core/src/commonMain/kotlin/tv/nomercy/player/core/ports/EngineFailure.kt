@@ -17,8 +17,8 @@ package tv.nomercy.player.core.ports
  * next() reads to skip, refresh or raise a fatal.
  */
 public data class EngineFailure(
-    val code: String,
-    val httpStatus: Int,
+	val code: String,
+	val httpStatus: Int,
 ) {
-    override fun toString(): String = code
+	override fun toString(): String = code
 }

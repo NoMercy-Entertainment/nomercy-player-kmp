@@ -13,7 +13,7 @@ package tv.nomercy.player.core.ports
 // A port rather than a direct call so a test can decide what time it is.
 // Anything that expires, retries with backoff, or stamps a metric reads this.
 public interface Clock {
-    public fun now(): Long
+	public fun now(): Long
 }
 
 public expect fun defaultClock(): Clock

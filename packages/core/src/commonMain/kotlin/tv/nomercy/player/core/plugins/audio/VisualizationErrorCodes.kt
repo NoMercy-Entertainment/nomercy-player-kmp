@@ -12,7 +12,7 @@ package tv.nomercy.player.core.plugins.audio
 // by whoever wants the effect, so its failure belongs to the visualiser rather
 // than to the engine that handed it a frame.
 public object VisualizationErrorCodes {
-    public const val RENDER_FAILED: String = "visualization:render/failed"
+	public const val RENDER_FAILED: String = "visualization:render/failed"
 
-    public val all: Set<String> = setOf(RENDER_FAILED)
+	public val all: Set<String> = setOf(RENDER_FAILED)
 }

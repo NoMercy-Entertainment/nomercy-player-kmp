@@ -21,12 +21,13 @@ import kotlin.math.roundToInt
  * Rounded, not truncated: 99.6 shown as 99 while the slider sits at the top is
  * the report that a volume control "never reaches full".
  */
-public fun clampVolume(value: Double): Int = when {
-    // NaN has no nearest integer, and roundToInt throws on it rather than
-    // returning anything — an unusable reading must not take the chrome down.
-    value.isNaN() -> 0
-    else -> value.coerceIn(MINIMUM, MAXIMUM).roundToInt()
-}
+public fun clampVolume(value: Double): Int =
+	when {
+		// NaN has no nearest integer, and roundToInt throws on it rather than
+		// returning anything — an unusable reading must not take the chrome down.
+		value.isNaN() -> 0
+		else -> value.coerceIn(MINIMUM, MAXIMUM).roundToInt()
+	}
 
 private const val MINIMUM = 0.0
 private const val MAXIMUM = 100.0

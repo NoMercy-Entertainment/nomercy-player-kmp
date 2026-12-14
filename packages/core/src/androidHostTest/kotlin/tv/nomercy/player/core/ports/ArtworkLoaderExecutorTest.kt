@@ -18,25 +18,24 @@ import kotlin.test.assertTrue
 // days of re-entering a watch screen. Every construction leaked one live
 // thread because release() never called shutdown().
 class ArtworkLoaderExecutorTest {
+	@Test
+	fun releaseShutsDownTheExecutorSoTheThreadDoesNotLeak() {
+		val loader = ArtworkLoaderExecutor()
 
-    @Test
-    fun releaseShutsDownTheExecutorSoTheThreadDoesNotLeak() {
-        val loader = ArtworkLoaderExecutor()
+		assertFalse(loader.service.isShutdown, "a fresh executor should not already be shut down")
 
-        assertFalse(loader.service.isShutdown, "a fresh executor should not already be shut down")
+		loader.release()
 
-        loader.release()
+		assertTrue(loader.service.isShutdown, "release() must shut down the executor or its thread leaks")
+	}
 
-        assertTrue(loader.service.isShutdown, "release() must shut down the executor or its thread leaks")
-    }
+	@Test
+	fun releaseIsIdempotent() {
+		val loader = ArtworkLoaderExecutor()
 
-    @Test
-    fun releaseIsIdempotent() {
-        val loader = ArtworkLoaderExecutor()
+		loader.release()
+		loader.release()
 
-        loader.release()
-        loader.release()
-
-        assertTrue(loader.service.isShutdown)
-    }
+		assertTrue(loader.service.isShutdown)
+	}
 }

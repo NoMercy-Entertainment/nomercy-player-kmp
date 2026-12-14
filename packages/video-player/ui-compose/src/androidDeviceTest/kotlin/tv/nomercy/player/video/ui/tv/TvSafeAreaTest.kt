@@ -30,78 +30,82 @@ import kotlin.test.assertTrue
 // wrong: a fixed inset per widget, so a television that cropped more lost its
 // controls and no single change could fix it.
 class TvSafeAreaTest {
+	@get:Rule
+	val compose = createComposeRule()
 
-    @get:Rule
-    val compose = createComposeRule()
+	private fun offsetUnder(insets: SafeAreaInsets): Pair<Float, Float> {
+		compose.setContent {
+			CompositionLocalProvider(LocalSafeAreaInsets provides insets) {
+				Box(Modifier.fillMaxSize().tvSafeArea()) {
+					Box(Modifier.fillMaxSize().testTag(INNER))
+				}
+			}
+		}
 
-    private fun offsetUnder(insets: SafeAreaInsets): Pair<Float, Float> {
-        compose.setContent {
-            CompositionLocalProvider(LocalSafeAreaInsets provides insets) {
-                Box(Modifier.fillMaxSize().tvSafeArea()) {
-                    Box(Modifier.fillMaxSize().testTag(INNER))
-                }
-            }
-        }
+		val bounds = compose.onNodeWithTag(INNER).fetchSemanticsNode().boundsInRoot
+		return bounds.left to bounds.top
+	}
 
-        val bounds = compose.onNodeWithTag(INNER).fetchSemanticsNode().boundsInRoot
-        return bounds.left to bounds.top
-    }
+	@Test
+	fun theInsetIsWhateverTheContractSaidRatherThanAConstant() {
+		val (left, top) = offsetUnder(SafeAreaInsets(left = 64f, top = 36f, right = 64f, bottom = 36f))
 
-    @Test
-    fun theInsetIsWhateverTheContractSaidRatherThanAConstant() {
-        val (left, top) = offsetUnder(SafeAreaInsets(left = 64f, top = 36f, right = 64f, bottom = 36f))
+		with(compose.density) {
+			assertEquals(64.dp.roundToPx().toFloat(), left)
+			assertEquals(36.dp.roundToPx().toFloat(), top)
+		}
+	}
 
-        with(compose.density) {
-            assertEquals(64.dp.roundToPx().toFloat(), left)
-            assertEquals(36.dp.roundToPx().toFloat(), top)
-        }
-    }
+	@Test
+	fun aDifferentContractMovesItADifferentAmount() {
+		// The half that catches a widget with the number baked in: it would pass
+		// the case above whenever the constant happened to match.
+		val (left, _) = offsetUnder(DEFAULT_TV_OVERSCAN)
 
-    @Test
-    fun aDifferentContractMovesItADifferentAmount() {
-        // The half that catches a widget with the number baked in: it would pass
-        // the case above whenever the constant happened to match.
-        val (left, _) = offsetUnder(DEFAULT_TV_OVERSCAN)
+		with(compose.density) {
+			assertEquals(
+				DEFAULT_TV_OVERSCAN.left.dp
+					.roundToPx()
+					.toFloat(),
+				left,
+			)
+		}
+	}
 
-        with(compose.density) {
-            assertEquals(DEFAULT_TV_OVERSCAN.left.dp.roundToPx().toFloat(), left)
-        }
-    }
+	@Test
+	fun withNothingToAvoidTheContentStartsAtTheEdge() {
+		// Every surface that is not a television. A default inset here would put
+		// a border around the picture on a phone and on a desktop.
+		val (left, top) = offsetUnder(SafeAreaInsets())
 
-    @Test
-    fun withNothingToAvoidTheContentStartsAtTheEdge() {
-        // Every surface that is not a television. A default inset here would put
-        // a border around the picture on a phone and on a desktop.
-        val (left, top) = offsetUnder(SafeAreaInsets())
+		assertEquals(0f, left)
+		assertEquals(0f, top)
+	}
 
-        assertEquals(0f, left)
-        assertEquals(0f, top)
-    }
+	@Test
+	fun theInsetIsTakenFromAllFourEdgesRatherThanJustTheStart() {
+		// A padding applied only to the leading edge reads as correct on the
+		// left of the screen and loses whatever sits at the bottom.
+		compose.setContent {
+			CompositionLocalProvider(
+				LocalSafeAreaInsets provides SafeAreaInsets(left = 40f, top = 20f, right = 40f, bottom = 20f),
+			) {
+				Box(Modifier.fillMaxSize().tvSafeArea()) {
+					Box(Modifier.fillMaxSize().testTag(INNER))
+				}
+			}
+		}
 
-    @Test
-    fun theInsetIsTakenFromAllFourEdgesRatherThanJustTheStart() {
-        // A padding applied only to the leading edge reads as correct on the
-        // left of the screen and loses whatever sits at the bottom.
-        compose.setContent {
-            CompositionLocalProvider(
-                LocalSafeAreaInsets provides SafeAreaInsets(left = 40f, top = 20f, right = 40f, bottom = 20f),
-            ) {
-                Box(Modifier.fillMaxSize().tvSafeArea()) {
-                    Box(Modifier.fillMaxSize().testTag(INNER))
-                }
-            }
-        }
+		val root = compose.onNodeWithTag(INNER).fetchSemanticsNode()
+		val bounds = root.boundsInRoot
+		val rootSize = root.root?.let { it.semanticsOwner.rootSemanticsNode.size }
 
-        val root = compose.onNodeWithTag(INNER).fetchSemanticsNode()
-        val bounds = root.boundsInRoot
-        val rootSize = root.root?.let { it.semanticsOwner.rootSemanticsNode.size }
-
-        assertTrue(rootSize != null, "the composition reported no root to measure against")
-        with(compose.density) {
-            assertEquals(rootSize.width - 40.dp.roundToPx(), bounds.right.toInt())
-            assertEquals(rootSize.height - 20.dp.roundToPx(), bounds.bottom.toInt())
-        }
-    }
+		assertTrue(rootSize != null, "the composition reported no root to measure against")
+		with(compose.density) {
+			assertEquals(rootSize.width - 40.dp.roundToPx(), bounds.right.toInt())
+			assertEquals(rootSize.height - 20.dp.roundToPx(), bounds.bottom.toInt())
+		}
+	}
 }
 
 private const val INNER = "safe-area-inner"

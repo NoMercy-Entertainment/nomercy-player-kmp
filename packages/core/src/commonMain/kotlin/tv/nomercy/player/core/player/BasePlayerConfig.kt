@@ -30,44 +30,31 @@ import tv.nomercy.player.core.ports.TranslationLoader
  * listener who was only listening.
  */
 public data class BasePlayerConfig(
-    val logLevel: LogLevel = LogLevel.INFO,
-    val logger: Logger? = null,
-
-    /** Prefix for relative media URLs. */
-    val baseUrl: String? = null,
-
-    /** 0..1. */
-    val defaultVolume: Double? = null,
-
-    val auth: AuthConfig? = null,
-
-    val language: String? = null,
-    val translations: Map<String, Map<String, String>> = emptyMap(),
-    val loadTranslations: TranslationLoader? = null,
-    val onMissingTranslation: ((key: String, language: String) -> String)? = null,
-
-    val storage: Storage? = null,
-
-    /** Extra cue parsers, on top of the built-in ones. */
-    val cueParsers: List<CueParser<*>> = emptyList(),
-
-    /** How often playback metrics are sampled. */
-    val metricsIntervalMs: Long? = null,
-
-    /** How often progress is reported to whoever is recording it. */
-    val progressIntervalMs: Long? = null,
-
-    /** Pause when the app goes to the background. */
-    val pauseWhenHidden: Boolean = false,
-
-    /** Whether the built-in chrome is shown at all. */
-    val controls: Boolean = true,
-
-    /** How long the chrome stays up with no input. */
-    val inactivityMs: Long? = null,
-
-    /** What to do when the network goes away. */
-    val onOffline: OfflineBehaviour? = null,
-
-    val plugins: List<PluginSpec> = emptyList(),
+	val logLevel: LogLevel = LogLevel.INFO,
+	val logger: Logger? = null,
+	/** Prefix for relative media URLs. */
+	val baseUrl: String? = null,
+	/** 0..1. */
+	val defaultVolume: Double? = null,
+	val auth: AuthConfig? = null,
+	val language: String? = null,
+	val translations: Map<String, Map<String, String>> = emptyMap(),
+	val loadTranslations: TranslationLoader? = null,
+	val onMissingTranslation: ((key: String, language: String) -> String)? = null,
+	val storage: Storage? = null,
+	/** Extra cue parsers, on top of the built-in ones. */
+	val cueParsers: List<CueParser<*>> = emptyList(),
+	/** How often playback metrics are sampled. */
+	val metricsIntervalMs: Long? = null,
+	/** How often progress is reported to whoever is recording it. */
+	val progressIntervalMs: Long? = null,
+	/** Pause when the app goes to the background. */
+	val pauseWhenHidden: Boolean = false,
+	/** Whether the built-in chrome is shown at all. */
+	val controls: Boolean = true,
+	/** How long the chrome stays up with no input. */
+	val inactivityMs: Long? = null,
+	/** What to do when the network goes away. */
+	val onOffline: OfflineBehaviour? = null,
+	val plugins: List<PluginSpec> = emptyList(),
 )

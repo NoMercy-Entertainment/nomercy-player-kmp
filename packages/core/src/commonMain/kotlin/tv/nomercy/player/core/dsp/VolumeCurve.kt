@@ -27,6 +27,6 @@ package tv.nomercy.player.core.dsp
 // loud is this in the room", and a -60 dB range leaves the lower half of the
 // strip inaudible.
 public fun perceptualGain(position: Float): Float {
-    val clamped: Float = position.coerceIn(0f, 1f)
-    return clamped * clamped
+	val clamped: Float = position.coerceIn(0f, 1f)
+	return clamped * clamped
 }

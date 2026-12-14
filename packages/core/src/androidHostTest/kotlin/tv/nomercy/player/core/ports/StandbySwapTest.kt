@@ -14,87 +14,86 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StandbySwapTest {
+	@Test
+	fun theSeekThatWasPrerolledSwaps() {
+		assertTrue(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 142_058L))
+	}
 
-    @Test
-    fun theSeekThatWasPrerolledSwaps() {
-        assertTrue(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 142_058L))
-    }
+	@Test
+	fun aSeekRoundedDifferentlyStillSwaps() {
+		assertTrue(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 142_057L))
+	}
 
-    @Test
-    fun aSeekRoundedDifferentlyStillSwaps() {
-        assertTrue(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 142_057L))
-    }
+	@Test
+	fun aSeekSomewhereElseDecodesInstead() {
+		assertFalse(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 150_000L))
+	}
 
-    @Test
-    fun aSeekSomewhereElseDecodesInstead() {
-        assertFalse(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 150_000L))
-    }
+	@Test
+	fun nothingPrerolledNeverSwaps() {
+		assertFalse(StandbySwap.matches(prerolledMs = null, requestedMs = 142_058L))
+	}
 
-    @Test
-    fun nothingPrerolledNeverSwaps() {
-        assertFalse(StandbySwap.matches(prerolledMs = null, requestedMs = 142_058L))
-    }
+	@Test
+	fun theNextEpisodeLoadedWhereItWasPrerolledSwaps() {
+		assertTrue(StandbySwap.matchesSource(EPISODE_TWO, 90_120L, EPISODE_TWO, 90_100L))
+	}
 
-    @Test
-    fun theNextEpisodeLoadedWhereItWasPrerolledSwaps() {
-        assertTrue(StandbySwap.matchesSource(EPISODE_TWO, 90_120L, EPISODE_TWO, 90_100L))
-    }
+	@Test
+	fun anotherEpisodeAtTheSameSecondLoadsFresh() {
+		assertFalse(StandbySwap.matchesSource(EPISODE_TWO, 90_120L, EPISODE_THREE, 90_120L))
+	}
 
-    @Test
-    fun anotherEpisodeAtTheSameSecondLoadsFresh() {
-        assertFalse(StandbySwap.matchesSource(EPISODE_TWO, 90_120L, EPISODE_THREE, 90_120L))
-    }
+	@Test
+	fun aSeekToTheEndWithTheNextEpisodeReadyEndsAtOnce() {
+		assertTrue(StandbySwap.endsIntoNextSource(EPISODE_TWO, EPISODE_ONE, 1_506_000L, 1_506_088L))
+	}
 
-    @Test
-    fun aSeekToTheEndWithTheNextEpisodeReadyEndsAtOnce() {
-        assertTrue(StandbySwap.endsIntoNextSource(EPISODE_TWO, EPISODE_ONE, 1_506_000L, 1_506_088L))
-    }
+	@Test
+	fun aSeekShortOfTheEndStillSeeks() {
+		assertFalse(StandbySwap.endsIntoNextSource(EPISODE_TWO, EPISODE_ONE, 1_506_000L, 1_404_820L))
+	}
 
-    @Test
-    fun aSeekShortOfTheEndStillSeeks() {
-        assertFalse(StandbySwap.endsIntoNextSource(EPISODE_TWO, EPISODE_ONE, 1_506_000L, 1_404_820L))
-    }
+	@Test
+	fun aSeekToTheEndWithNothingPrerolledStillSeeks() {
+		assertFalse(StandbySwap.endsIntoNextSource(null, EPISODE_ONE, 1_506_000L, 1_506_088L))
+	}
 
-    @Test
-    fun aSeekToTheEndWithNothingPrerolledStillSeeks() {
-        assertFalse(StandbySwap.endsIntoNextSource(null, EPISODE_ONE, 1_506_000L, 1_506_088L))
-    }
+	@Test
+	fun aStandbyForThisEpisodeDoesNotEndIt() {
+		assertFalse(StandbySwap.endsIntoNextSource(EPISODE_ONE, EPISODE_ONE, 1_506_000L, 1_506_088L))
+	}
 
-    @Test
-    fun aStandbyForThisEpisodeDoesNotEndIt() {
-        assertFalse(StandbySwap.endsIntoNextSource(EPISODE_ONE, EPISODE_ONE, 1_506_000L, 1_506_088L))
-    }
+	@Test
+	fun aNextEpisodeSwapPlaysAtOnceWhenTheOldOneWasPlaying() {
+		assertTrue(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = true, startsFresh = true))
+	}
 
-    @Test
-    fun aNextEpisodeSwapPlaysAtOnceWhenTheOldOneWasPlaying() {
-        assertTrue(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = true, startsFresh = true))
-    }
+	@Test
+	fun aNextEpisodeSwapStaysPausedWhenTheOldOneWasPaused() {
+		assertFalse(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = false, startsFresh = true))
+	}
 
-    @Test
-    fun aNextEpisodeSwapStaysPausedWhenTheOldOneWasPaused() {
-        assertFalse(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = false, startsFresh = true))
-    }
+	@Test
+	fun aLoadThatIsNotAFreshStartDoesNotPlayOnItsOwn() {
+		assertFalse(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = true, startsFresh = false))
+	}
 
-    @Test
-    fun aLoadThatIsNotAFreshStartDoesNotPlayOnItsOwn() {
-        assertFalse(StandbySwap.playsOnLoadSwap(previousPlayWhenReady = true, startsFresh = false))
-    }
+	@Test
+	fun theOldEngineStopsOnlyAfterTheNewOnePlaysAndShows() {
+		val events: MutableList<String> = mutableListOf()
+		StandbySwap.handOver(
+			startNew = { events += "new plays" },
+			showNew = { events += "new shown" },
+			stopOld = { events += "old stops" },
+		)
+		assertEquals(listOf("new plays", "new shown", "old stops"), events)
+	}
 
-    @Test
-    fun theOldEngineStopsOnlyAfterTheNewOnePlaysAndShows() {
-        val events: MutableList<String> = mutableListOf()
-        StandbySwap.handOver(
-            startNew = { events += "new plays" },
-            showNew = { events += "new shown" },
-            stopOld = { events += "old stops" },
-        )
-        assertEquals(listOf("new plays", "new shown", "old stops"), events)
-    }
-
-    @Test
-    fun aStandbyForNoSourceNeverSwaps() {
-        assertFalse(StandbySwap.matchesSource(null, 0L, null, 0L))
-    }
+	@Test
+	fun aStandbyForNoSourceNeverSwaps() {
+		assertFalse(StandbySwap.matchesSource(null, 0L, null, 0L))
+	}
 }
 
 private const val EPISODE_ONE = "https://media.example.test/show/S01E01/S01E01.m3u8"

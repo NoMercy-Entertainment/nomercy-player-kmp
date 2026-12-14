@@ -15,11 +15,13 @@ package tv.nomercy.player.core.plugins.cast
  * is a button labelled `cast.connecting` on somebody's television. The compiler
  * catches that here; a map lookup catches it in the living room.
  */
-public enum class CastSenderTranslationKey(public val key: String) {
-    CAST_TO("cast.castTo"),
-    CONNECTING("cast.connecting"),
-    CONNECTED_TO("cast.connectedTo"),
-    DISCONNECT("cast.disconnect"),
-    CASTING("cast.casting"),
-    UNAVAILABLE("cast.unavailable"),
+public enum class CastSenderTranslationKey(
+	public val key: String,
+) {
+	CAST_TO("cast.castTo"),
+	CONNECTING("cast.connecting"),
+	CONNECTED_TO("cast.connectedTo"),
+	DISCONNECT("cast.disconnect"),
+	CASTING("cast.casting"),
+	UNAVAILABLE("cast.unavailable"),
 }

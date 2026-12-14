@@ -18,7 +18,7 @@ import androidx.media3.exoplayer.ExoPlayer
 // that had to go through the engine could only be made from the main thread — and
 // this one is decided on a tracks change.
 internal class ExoEngine(
-    val player: ExoPlayer,
-    val renderers: AudioPassthroughRenderersFactory,
-    val prefetcher: SeekPrefetcher,
+	val player: ExoPlayer,
+	val renderers: AudioPassthroughRenderersFactory,
+	val prefetcher: SeekPrefetcher,
 )

@@ -21,36 +21,42 @@ import tv.nomercy.player.core.errors.NetworkError
  *   - the LAST error is what a caller is told when the budget runs out, not the
  *     first, because the first is usually a timeout and the last is the reason
  */
-internal class RetryLedger(private val maxAttempts: Int) {
+internal class RetryLedger(
+	private val maxAttempts: Int,
+) {
+	private var attemptsUsed: Int = 0
 
-    private var attemptsUsed: Int = 0
+	/** Refreshes are counted apart from attempts, and the reason is above. */
+	var refreshesUsed: Int = 0
+		private set
 
-    /** Refreshes are counted apart from attempts, and the reason is above. */
-    var refreshesUsed: Int = 0
-        private set
+	var lastStatus: Int? = null
+		private set
 
-    var lastStatus: Int? = null
-        private set
+	var lastError: NetworkError? = null
+		private set
 
-    var lastError: NetworkError? = null
-        private set
+	fun hasAttemptLeft(): Boolean = attemptsUsed < maxAttempts
 
-    fun hasAttemptLeft(): Boolean = attemptsUsed < maxAttempts
+	/** One-based, which is what a retry signal and a backoff curve both want. */
+	fun attemptNumber(): Int = attemptsUsed + 1
 
-    /** One-based, which is what a retry signal and a backoff curve both want. */
-    fun attemptNumber(): Int = attemptsUsed + 1
-
-    /**
-     * What one failed attempt leaves behind.
-     *
-     * The pieces rather than the outcome itself, because the outcome type is
-     * private to the file that produces it and widening it so a ledger could
-     * name it would put the retry machinery on the kit's surface.
-     */
-    fun record(status: Int?, error: NetworkError?, refreshed: Boolean, consumesAttempt: Boolean) {
-        status?.let { value -> lastStatus = value }
-        error?.let { value -> lastError = value }
-        if (refreshed) refreshesUsed += 1
-        if (consumesAttempt) attemptsUsed += 1
-    }
+	/**
+	 * What one failed attempt leaves behind.
+	 *
+	 * The pieces rather than the outcome itself, because the outcome type is
+	 * private to the file that produces it and widening it so a ledger could
+	 * name it would put the retry machinery on the kit's surface.
+	 */
+	fun record(
+		status: Int?,
+		error: NetworkError?,
+		refreshed: Boolean,
+		consumesAttempt: Boolean,
+	) {
+		status?.let { value -> lastStatus = value }
+		error?.let { value -> lastError = value }
+		if (refreshed) refreshesUsed += 1
+		if (consumesAttempt) attemptsUsed += 1
+	}
 }

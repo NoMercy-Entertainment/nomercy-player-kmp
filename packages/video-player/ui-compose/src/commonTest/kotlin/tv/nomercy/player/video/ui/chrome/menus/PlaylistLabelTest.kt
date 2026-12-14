@@ -19,78 +19,79 @@ import kotlin.test.assertEquals
 // bucket of specials and "Episodes" over a shelf of films are both wrong in a way
 // that looks like the player not knowing what it is playing.
 class PlaylistLabelTest {
+	private val strings = MenuStrings()
 
-    private val strings = MenuStrings()
+	@Test
+	fun aRunOfTelevisionIsHeadedEpisodes() {
+		val queue: List<TvChromeItem> =
+			listOf(
+				TvChromeItem(title = "Pilot", season = 1, episode = 1),
+				TvChromeItem(title = "Two", season = 1, episode = 2),
+			)
 
-    @Test
-    fun aRunOfTelevisionIsHeadedEpisodes() {
-        val queue: List<TvChromeItem> = listOf(
-            TvChromeItem(title = "Pilot", season = 1, episode = 1),
-            TvChromeItem(title = "Two", season = 1, episode = 2),
-        )
+		assertEquals(strings.episodes, playlistTitle(strings, queue))
+	}
 
-        assertEquals(strings.episodes, playlistTitle(strings, queue))
-    }
+	@Test
+	fun aPlaylistTypeOfTvIsEnoughOnItsOwn() {
+		// The web tests `playlist_type === 'tv'` first, so a queue that has not
+		// been given episode numbers is still a run of episodes.
+		val queue: List<TvChromeItem> = listOf(TvChromeItem(title = "One", playlistType = "tv"))
 
-    @Test
-    fun aPlaylistTypeOfTvIsEnoughOnItsOwn() {
-        // The web tests `playlist_type === 'tv'` first, so a queue that has not
-        // been given episode numbers is still a run of episodes.
-        val queue: List<TvChromeItem> = listOf(TvChromeItem(title = "One", playlistType = "tv"))
+		assertEquals(strings.episodes, playlistTitle(strings, queue))
+	}
 
-        assertEquals(strings.episodes, playlistTitle(strings, queue))
-    }
+	@Test
+	fun aShelfOfFilmsIsHeadedPlaylist() {
+		val queue: List<TvChromeItem> =
+			listOf(
+				TvChromeItem(title = "One", videoType = "movie", episode = 1),
+				TvChromeItem(title = "Two", videoType = "movie", episode = 2),
+			)
 
-    @Test
-    fun aShelfOfFilmsIsHeadedPlaylist() {
-        val queue: List<TvChromeItem> = listOf(
-            TvChromeItem(title = "One", videoType = "movie", episode = 1),
-            TvChromeItem(title = "Two", videoType = "movie", episode = 2),
-        )
+		assertEquals(strings.playlist, playlistTitle(strings, queue))
+	}
 
-        assertEquals(strings.playlist, playlistTitle(strings, queue))
-    }
+	@Test
+	fun anEpisodeOfASeasonReadsBothTokens() {
+		val item = TvChromeItem(title = "Pilot", season = 1, episode = 4)
 
-    @Test
-    fun anEpisodeOfASeasonReadsBothTokens() {
-        val item = TvChromeItem(title = "Pilot", season = 1, episode = 4)
+		assertEquals("S1: E4", episodeToken(strings, item, index = 0))
+	}
 
-        assertEquals("S1: E4", episodeToken(strings, item, index = 0))
-    }
+	@Test
+	fun anEntryWithNoSeasonAtAllReadsTheEpisodeAlone() {
+		// A collection numbers its entries without seasoning them, and the web's
+		// second branch is exactly `typeof season !== 'number'`.
+		val item = TvChromeItem(title = "Second film", episode = 2)
 
-    @Test
-    fun anEntryWithNoSeasonAtAllReadsTheEpisodeAlone() {
-        // A collection numbers its entries without seasoning them, and the web's
-        // second branch is exactly `typeof season !== 'number'`.
-        val item = TvChromeItem(title = "Second film", episode = 2)
+		assertEquals("E2", episodeToken(strings, item, index = 1))
+	}
 
-        assertEquals("E2", episodeToken(strings, item, index = 1))
-    }
+	@Test
+	fun aSpecialFallsBackToItsPositionRatherThanReadingSeasonZero() {
+		// Season 0 is the specials bucket. "S0: E4" is a database row, not a
+		// label, which is why the web's `season >= 1` guard exists.
+		val item = TvChromeItem(title = "Behind the scenes", season = 0, episode = 4)
 
-    @Test
-    fun aSpecialFallsBackToItsPositionRatherThanReadingSeasonZero() {
-        // Season 0 is the specials bucket. "S0: E4" is a database row, not a
-        // label, which is why the web's `season >= 1` guard exists.
-        val item = TvChromeItem(title = "Behind the scenes", season = 0, episode = 4)
+		assertEquals("3", episodeToken(strings, item, index = 2))
+	}
 
-        assertEquals("3", episodeToken(strings, item, index = 2))
-    }
+	@Test
+	fun anItemWithNoEpisodeNumberReadsItsPosition() {
+		assertEquals("1", episodeToken(strings, TvChromeItem(title = "A film"), index = 0))
+	}
 
-    @Test
-    fun anItemWithNoEpisodeNumberReadsItsPosition() {
-        assertEquals("1", episodeToken(strings, TvChromeItem(title = "A film"), index = 0))
-    }
+	@Test
+	fun theSeasonRowFillsTheTranslationsOwnPlaceholder() {
+		// `t('menu.season', { number })`. The template travels with the language
+		// so a locale that puts the number first says so in its own string.
+		assertEquals("Season 3", seasonLabel(strings, season = 3))
+	}
 
-    @Test
-    fun theSeasonRowFillsTheTranslationsOwnPlaceholder() {
-        // `t('menu.season', { number })`. The template travels with the language
-        // so a locale that puts the number first says so in its own string.
-        assertEquals("Season 3", seasonLabel(strings, season = 3))
-    }
-
-    // The specials button says what the top bar says ("Extras E2"), not "Season 0".
-    @Test
-    fun theSpecialsRowReadsExtras() {
-        assertEquals("Extras", seasonLabel(menuStrings("en"), season = 0))
-    }
+	// The specials button says what the top bar says ("Extras E2"), not "Season 0".
+	@Test
+	fun theSpecialsRowReadsExtras() {
+		assertEquals("Extras", seasonLabel(menuStrings("en"), season = 0))
+	}
 }

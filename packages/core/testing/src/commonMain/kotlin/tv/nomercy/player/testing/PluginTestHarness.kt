@@ -32,14 +32,15 @@ import tv.nomercy.player.core.plugin.Plugin
 // response, seeded storage, a socket — is testable with the same call. It also
 // covers the case a plugin holds the player it was given.
 public fun <O : Any, P : Plugin<O>> testPlugin(
-    plugin: P,
-    player: FakePlayer = FakePlayer(),
-    options: O? = null,
-    exercise: (player: FakePlayer, plugin: P) -> Unit = { _, _ -> },
-): LeakAssertionResult = assertNoListenerLeak(
-    subjectId = plugin.id,
-    player = player,
-    setup = { player.plugins.register(plugin, options) },
-    exercise = { exercise(player, plugin) },
-    teardown = { player.plugins.remove(plugin.id) },
-)
+	plugin: P,
+	player: FakePlayer = FakePlayer(),
+	options: O? = null,
+	exercise: (player: FakePlayer, plugin: P) -> Unit = { _, _ -> },
+): LeakAssertionResult =
+	assertNoListenerLeak(
+		subjectId = plugin.id,
+		player = player,
+		setup = { player.plugins.register(plugin, options) },
+		exercise = { exercise(player, plugin) },
+		teardown = { player.plugins.remove(plugin.id) },
+	)

@@ -18,10 +18,10 @@ package tv.nomercy.player.core.ports
  * hvc1 support on hardware with no HEVC decoder, and the picture is grey.
  */
 public data class CanPlayResult(
-    /** True when this device can decode the codec/container combination. */
-    val supported: Boolean,
-    /** True when it decodes smoothly, with no dropped frames expected. */
-    val smooth: Boolean,
-    /** True when it decodes without excessive battery drain. */
-    val powerEfficient: Boolean,
+	/** True when this device can decode the codec/container combination. */
+	val supported: Boolean,
+	/** True when it decodes smoothly, with no dropped frames expected. */
+	val smooth: Boolean,
+	/** True when it decodes without excessive battery drain. */
+	val powerEfficient: Boolean,
 )

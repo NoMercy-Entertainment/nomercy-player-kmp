@@ -24,31 +24,30 @@ import tv.nomercy.player.core.plugins.cast.CastSenderPlugin as BaseCastSenderPlu
  * and the twin of the music player's.
  */
 public open class CastSenderPlugin(
-    private val player: NMVideoPlayer,
-    private val scope: CoroutineScope,
-    session: CastSession?,
-    opts: CastSenderOptions = CastSenderOptions(),
+	private val player: NMVideoPlayer,
+	private val scope: CoroutineScope,
+	session: CastSession?,
+	opts: CastSenderOptions = CastSenderOptions(),
 ) : BaseCastSenderPlugin(
-    PlayerTransportCommands(player, scope),
-    PlayerVolumeCommands(player, scope),
-    session,
-    opts,
-) {
+		PlayerTransportCommands(player, scope),
+		PlayerVolumeCommands(player, scope),
+		session,
+		opts,
+	) {
+	private var castBackend: CastBackend? = null
+	private var unwrapBackend: (() -> Unit)? = null
 
-    private var castBackend: CastBackend? = null
-    private var unwrapBackend: (() -> Unit)? = null
+	override fun routesPlayback(): Boolean = true
 
-    override fun routesPlayback(): Boolean = true
+	override suspend fun attachRemote(remote: CastRemoteSession) {
+		unwrapBackend = player.wrapBackend { inner -> CastBackend(inner, scope).also { castBackend = it } }
+		castBackend?.attach(remote)
+	}
 
-    override suspend fun attachRemote(remote: CastRemoteSession) {
-        unwrapBackend = player.wrapBackend { inner -> CastBackend(inner, scope).also { castBackend = it } }
-        castBackend?.attach(remote)
-    }
-
-    override fun detachRemote(resume: Boolean) {
-        castBackend?.detach(resume)
-        unwrapBackend?.invoke()
-        castBackend = null
-        unwrapBackend = null
-    }
+	override fun detachRemote(resume: Boolean) {
+		castBackend?.detach(resume)
+		unwrapBackend?.invoke()
+		castBackend = null
+		unwrapBackend = null
+	}
 }

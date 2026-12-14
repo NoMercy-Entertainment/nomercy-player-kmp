@@ -23,40 +23,41 @@ import kotlin.test.assertEquals
 // promise over a hole. A test on the walk alone stays green with the call site
 // pointed at either source.
 class ChromeBufferedRangesTest {
+	@Test
+	fun theBarIsFilledToTheRangeHoldingThePlayheadNotToTheLastOne() {
+		val player = NMVideoPlayer(SplitBufferBackend())
 
-    @Test
-    fun theBarIsFilledToTheRangeHoldingThePlayheadNotToTheLastOne() {
-        val player = NMVideoPlayer(SplitBufferBackend())
+		val state: ChromeState =
+			chromeStateOf(
+				player,
+				PlayerState(time = 5.0, duration = 3600.0, buffered = 3600.0),
+				item = null,
+			)
 
-        val state: ChromeState = chromeStateOf(
-            player,
-            PlayerState(time = 5.0, duration = 3600.0, buffered = 3600.0),
-            item = null,
-        )
+		// 90 of 3600, against a snapshot that says 3600. The snapshot field is the
+		// decoy: reading `buffered` off the per-frame state instead of off the
+		// player gives a full bar, and the hour it promises sits on the far side of
+		// a hole the viewer would drag straight into.
+		assertEquals(90.0f / 3600.0f, state.bufferedFraction)
+	}
 
-        // 90 of 3600, against a snapshot that says 3600. The snapshot field is the
-        // decoy: reading `buffered` off the per-frame state instead of off the
-        // player gives a full bar, and the hour it promises sits on the far side of
-        // a hole the viewer would drag straight into.
-        assertEquals(90.0f / 3600.0f, state.bufferedFraction)
-    }
+	@Test
+	fun anEngineReportingOneFrontierIsUnchanged() {
+		// Media3 and libVLC. TimeController states their single number as one
+		// range from the start, so the bar has to keep reading exactly that — a
+		// walk that mishandled the synthesised shape would empty every buffered
+		// bar on Android and desktop at once.
+		val player = NMVideoPlayer(RecordingVideoBackend())
 
-    @Test
-    fun anEngineReportingOneFrontierIsUnchanged() {
-        // Media3 and libVLC. TimeController states their single number as one
-        // range from the start, so the bar has to keep reading exactly that — a
-        // walk that mishandled the synthesised shape would empty every buffered
-        // bar on Android and desktop at once.
-        val player = NMVideoPlayer(RecordingVideoBackend())
+		val state: ChromeState =
+			chromeStateOf(
+				player,
+				PlayerState(time = 30.0, duration = 240.0, buffered = 120.0),
+				item = null,
+			)
 
-        val state: ChromeState = chromeStateOf(
-            player,
-            PlayerState(time = 30.0, duration = 240.0, buffered = 120.0),
-            item = null,
-        )
-
-        assertEquals(0.5f, state.bufferedFraction)
-    }
+		assertEquals(0.5f, state.bufferedFraction)
+	}
 }
 
 // An engine that kept what it had across a seek backwards, which is AVFoundation's
@@ -69,13 +70,14 @@ class ChromeBufferedRangesTest {
 // that reports them, so a fake that contradicted itself would be modelling an
 // engine the contract no longer allows.
 private class SplitBufferBackend : RecordingVideoBackend() {
-    override fun bufferedRanges(): List<TimeRange> = listOf(
-        TimeRange(0.0, 90.0),
-        TimeRange(3500.0, 3600.0),
-    )
+	override fun bufferedRanges(): List<TimeRange> =
+		listOf(
+			TimeRange(0.0, 90.0),
+			TimeRange(3500.0, 3600.0),
+		)
 
-    // Restating the interface default, because the base fake overrides `buffered`
-    // with a fixed number to stand in for a frontier-only engine and this one is
-    // not that.
-    override fun buffered(): Double = bufferedFrontier(bufferedRanges(), currentTime())
+	// Restating the interface default, because the base fake overrides `buffered`
+	// with a fixed number to stand in for a frontier-only engine and this one is
+	// not that.
+	override fun buffered(): Double = bufferedFrontier(bufferedRanges(), currentTime())
 }

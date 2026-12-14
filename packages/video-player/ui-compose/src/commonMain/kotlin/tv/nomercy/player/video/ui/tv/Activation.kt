@@ -20,5 +20,7 @@ import androidx.compose.ui.input.key.KeyEventType
 //
 // Key-up rather than key-down, so a press held to scroll a list does not also
 // activate whatever it lands on.
-internal fun isActivation(key: Key, type: KeyEventType): Boolean =
-    type == KeyEventType.KeyUp && (key == Key.DirectionCenter || key == Key.Enter)
+internal fun isActivation(
+	key: Key,
+	type: KeyEventType,
+): Boolean = type == KeyEventType.KeyUp && (key == Key.DirectionCenter || key == Key.Enter)

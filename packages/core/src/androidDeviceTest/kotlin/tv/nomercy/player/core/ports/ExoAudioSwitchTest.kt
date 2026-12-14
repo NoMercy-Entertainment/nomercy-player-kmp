@@ -31,124 +31,125 @@ import kotlin.test.assertTrue
 // as on the code, and a gate that goes red for reasons outside the repository
 // is a gate people learn to ignore.
 class ExoAudioSwitchTest {
+	private fun loadedBackend(name: String): Pair<ExoPlayerVideoBackend, File> {
+		val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+		val media: File = writeDualAudioClip(File(context.cacheDir, name))
+		val backend = ExoPlayerVideoBackend(context)
+		val ready = CountDownLatch(1)
 
-    private fun loadedBackend(name: String): Pair<ExoPlayerVideoBackend, File> {
-        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-        val media: File = writeDualAudioClip(File(context.cacheDir, name))
-        val backend = ExoPlayerVideoBackend(context)
-        val ready = CountDownLatch(1)
+		backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
+		runBlocking { backend.load(media.absolutePath, LoadOptions()) }
+		assertTrue(
+			ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS),
+			"the engine never reported metadata for a file it was handed",
+		)
+		return backend to media
+	}
 
-        backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
-        runBlocking { backend.load(media.absolutePath, LoadOptions()) }
-        assertTrue(
-            ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS),
-            "the engine never reported metadata for a file it was handed",
-        )
-        return backend to media
-    }
+	@Test
+	fun bothDubsAreReportedWithTheirLanguages() {
+		val (backend, media) = loadedBackend("audio-enumerate.mp4")
+		try {
+			val tracks: List<AudioTrack> = backend.audioTracks()
 
-    @Test
-    fun bothDubsAreReportedWithTheirLanguages() {
-        val (backend, media) = loadedBackend("audio-enumerate.mp4")
-        try {
-            val tracks: List<AudioTrack> = backend.audioTracks()
+			assertEquals(
+				EXPECTED_TRACKS,
+				tracks.size,
+				"the engine reported ${tracks.size} audio tracks for a file with $EXPECTED_TRACKS",
+			)
 
-            assertEquals(
-                EXPECTED_TRACKS,
-                tracks.size,
-                "the engine reported ${tracks.size} audio tracks for a file with $EXPECTED_TRACKS",
-            )
+			val languages: List<String> = tracks.map { it.language }
+			assertTrue(ENGLISH in languages, "no English track in $languages")
+			assertTrue(DUTCH in languages, "no Dutch track in $languages")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            val languages: List<String> = tracks.map { it.language }
-            assertTrue(ENGLISH in languages, "no English track in $languages")
-            assertTrue(DUTCH in languages, "no Dutch track in $languages")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun aDescriptorSelectsTheDubItNames() {
+		// Away from whatever the engine picked, rather than at a named
+		// language. Naming one looked clearer and was not falsifiable: this
+		// gate first asked for Dutch and passed with the setter stubbed out,
+		// because Media3's default selector matches the device locale and the
+		// phone it ran on is nl-NL. It was asserting a default and reading it
+		// as a switch.
+		//
+		// Relative to the current track, the assertion holds on any device in
+		// any locale, and there is no arrangement of defaults that satisfies it
+		// without the selection actually being made.
+		val (backend, media) = loadedBackend("audio-select.mp4")
+		try {
+			val before: AudioTrack = assertNotNull(backend.audioTrack(), "no starting audio track")
+			val other: AudioTrack =
+				assertNotNull(
+					backend.audioTracks().firstOrNull { it.id != before.id },
+					"only one audio track, so nothing to switch to",
+				)
 
-    @Test
-    fun aDescriptorSelectsTheDubItNames() {
-        // Away from whatever the engine picked, rather than at a named
-        // language. Naming one looked clearer and was not falsifiable: this
-        // gate first asked for Dutch and passed with the setter stubbed out,
-        // because Media3's default selector matches the device locale and the
-        // phone it ran on is nl-NL. It was asserting a default and reading it
-        // as a switch.
-        //
-        // Relative to the current track, the assertion holds on any device in
-        // any locale, and there is no arrangement of defaults that satisfies it
-        // without the selection actually being made.
-        val (backend, media) = loadedBackend("audio-select.mp4")
-        try {
-            val before: AudioTrack = assertNotNull(backend.audioTrack(), "no starting audio track")
-            val other: AudioTrack = assertNotNull(
-                backend.audioTracks().firstOrNull { it.id != before.id },
-                "only one audio track, so nothing to switch to",
-            )
+			backend.audioTrack(other)
+			Thread.sleep(SETTLE_MS)
 
-            backend.audioTrack(other)
-            Thread.sleep(SETTLE_MS)
+			assertEquals(
+				other.language,
+				backend.audioTrack()?.language,
+				"asked for ${other.language}, engine stayed on ${before.language}",
+			)
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            assertEquals(
-                other.language,
-                backend.audioTrack()?.language,
-                "asked for ${other.language}, engine stayed on ${before.language}",
-            )
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun switchingBackSelectsTheOtherDub() {
+		// One selection could be the engine's own default. Two, in opposite
+		// directions, cannot both be — whichever dub the device's locale
+		// prefers, one of these two moves away from it.
+		val (backend, media) = loadedBackend("audio-switch-back.mp4")
+		try {
+			val dutch: AudioTrack = assertNotNull(backend.audioTracks().firstOrNull { it.language == DUTCH })
+			val english: AudioTrack = assertNotNull(backend.audioTracks().firstOrNull { it.language == ENGLISH })
 
-    @Test
-    fun switchingBackSelectsTheOtherDub() {
-        // One selection could be the engine's own default. Two, in opposite
-        // directions, cannot both be — whichever dub the device's locale
-        // prefers, one of these two moves away from it.
-        val (backend, media) = loadedBackend("audio-switch-back.mp4")
-        try {
-            val dutch: AudioTrack = assertNotNull(backend.audioTracks().firstOrNull { it.language == DUTCH })
-            val english: AudioTrack = assertNotNull(backend.audioTracks().firstOrNull { it.language == ENGLISH })
+			backend.audioTrack(dutch)
+			Thread.sleep(SETTLE_MS)
+			assertEquals(DUTCH, backend.audioTrack()?.language, "the first switch never landed")
 
-            backend.audioTrack(dutch)
-            Thread.sleep(SETTLE_MS)
-            assertEquals(DUTCH, backend.audioTrack()?.language, "the first switch never landed")
+			backend.audioTrack(english)
+			Thread.sleep(SETTLE_MS)
 
-            backend.audioTrack(english)
-            Thread.sleep(SETTLE_MS)
+			assertEquals(ENGLISH, backend.audioTrack()?.language, "the engine would not switch back")
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-            assertEquals(ENGLISH, backend.audioTrack()?.language, "the engine would not switch back")
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun theReportedCurrentTrackIsOneOfTheEnumeratedOnes() {
+		// A getter that answers from a field the setter wrote would pass the
+		// tests above while reporting a track the menu does not contain. The
+		// chrome draws a checkmark next to the row whose id matches, so a
+		// current track outside the list is a menu with nothing selected.
+		val (backend, media) = loadedBackend("audio-consistency.mp4")
+		try {
+			val tracks: List<AudioTrack> = backend.audioTracks()
+			val current: AudioTrack =
+				assertNotNull(
+					backend.audioTrack(),
+					"the engine reports no current audio track on a file with $EXPECTED_TRACKS",
+				)
 
-    @Test
-    fun theReportedCurrentTrackIsOneOfTheEnumeratedOnes() {
-        // A getter that answers from a field the setter wrote would pass the
-        // tests above while reporting a track the menu does not contain. The
-        // chrome draws a checkmark next to the row whose id matches, so a
-        // current track outside the list is a menu with nothing selected.
-        val (backend, media) = loadedBackend("audio-consistency.mp4")
-        try {
-            val tracks: List<AudioTrack> = backend.audioTracks()
-            val current: AudioTrack = assertNotNull(
-                backend.audioTrack(),
-                "the engine reports no current audio track on a file with $EXPECTED_TRACKS",
-            )
-
-            assertTrue(
-                current.id in tracks.map { it.id },
-                "current track ${current.id} is not in the menu ${tracks.map { it.id }}",
-            )
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+			assertTrue(
+				current.id in tracks.map { it.id },
+				"current track ${current.id} is not in the menu ${tracks.map { it.id }}",
+			)
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 }
 
 private const val TRACKS_TIMEOUT_S = 20L

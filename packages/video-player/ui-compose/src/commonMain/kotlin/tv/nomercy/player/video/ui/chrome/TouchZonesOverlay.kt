@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import tv.nomercy.player.video.touch.TOUCH_VOLUME_STEP
 import tv.nomercy.player.video.touch.TouchAction
 import tv.nomercy.player.video.touch.TouchZone
@@ -54,60 +54,61 @@ import tv.nomercy.player.video.touch.zoneAt
 // still hits it every time.
 @Composable
 public fun TouchZonesOverlay(
-    state: ChromeState,
-    controller: ChromeController,
-    commands: ChromeCommands,
-    nowMs: () -> Long,
-    modifier: Modifier = Modifier,
-    options: TouchZonesOptions = TouchZonesOptions(),
+	state: ChromeState,
+	controller: ChromeController,
+	commands: ChromeCommands,
+	nowMs: () -> Long,
+	modifier: Modifier = Modifier,
+	options: TouchZonesOptions = TouchZonesOptions(),
 ) {
-    var run: SeekRun by remember { mutableStateOf(SeekRun()) }
+	var run: SeekRun by remember { mutableStateOf(SeekRun()) }
 
-    // Read through a holder rather than captured, so the detector is built once.
-    // Keyed on the state instead, every volume change would tear down the
-    // gesture recogniser between the two halves of a double tap.
-    val live: State<ChromeState> = rememberUpdatedState(state)
+	// Read through a holder rather than captured, so the detector is built once.
+	// Keyed on the state instead, every volume change would tear down the
+	// gesture recogniser between the two halves of a double tap.
+	val live: State<ChromeState> = rememberUpdatedState(state)
 
-    // The three actions with somewhere here to write stay here; the rest reach
-    // only the player and are decided in [perform].
-    val act: (TouchAction) -> Unit = { action ->
-        val side: SeekSide? = seekSideOf(action)
+	// The three actions with somewhere here to write stay here; the rest reach
+	// only the player and are decided in [perform].
+	val act: (TouchAction) -> Unit = { action ->
+		val side: SeekSide? = seekSideOf(action)
 
-        when {
-            side != null -> {
-                commands.seekBy(if (side == SeekSide.Back) -options.seekSeconds else options.seekSeconds)
-                run = run.plus(side, options.seekSeconds, nowMs(), options.runWindowMs)
-            }
+		when {
+			side != null -> {
+				commands.seekBy(if (side == SeekSide.Back) -options.seekSeconds else options.seekSeconds)
+				run = run.plus(side, options.seekSeconds, nowMs(), options.runWindowMs)
+			}
 
-            action == TouchAction.TOGGLE_CONTROLS -> controller.onSingleTap()
+			action == TouchAction.TOGGLE_CONTROLS -> controller.onSingleTap()
 
-            else -> perform(action, live.value, commands, options)
-        }
-    }
+			else -> perform(action, live.value, commands, options)
+		}
+	}
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag(TOUCH_ZONES_TAG)
-                .pointerInput(options) {
-                    detectTapGestures(
-                        onPress = {
-                            controller.onTapDown()
-                            controller.bumpActivity()
-                        },
-                        onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
-                        // The controls-hiding half of a single tap is the
-                        // controller's, and it is the same call in every zone.
-                        // The centre is the one that also does something, which
-                        // is what [singleTapAction] says.
-                        onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
-                    )
-                },
-        )
+	Box(modifier = modifier.fillMaxSize()) {
+		Box(
+			modifier =
+				Modifier
+					.fillMaxSize()
+					.testTag(TOUCH_ZONES_TAG)
+					.pointerInput(options) {
+						detectTapGestures(
+							onPress = {
+								controller.onTapDown()
+								controller.bumpActivity()
+							},
+							onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
+							// The controls-hiding half of a single tap is the
+							// controller's, and it is the same call in every zone.
+							// The centre is the one that also does something, which
+							// is what [singleTapAction] says.
+							onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
+						)
+					},
+		)
 
-        SeekIndicatorLayer(run, nowMs, options)
-    }
+		SeekIndicatorLayer(run, nowMs, options)
+	}
 }
 
 // The disc, on the side that was tapped.
@@ -117,41 +118,42 @@ public fun TouchZonesOverlay(
 // finishes fading and pops out of existence instead.
 @Composable
 private fun BoxScope.SeekIndicatorLayer(
-    run: SeekRun,
-    nowMs: () -> Long,
-    options: TouchZonesOptions,
+	run: SeekRun,
+	nowMs: () -> Long,
+	options: TouchZonesOptions,
 ) {
-    // The clock has to be READ again for the disc to go away.
-    //
-    // [seekIndicatorPhase] is a pure function of the run and the time, and the
-    // time was sampled once during composition. The run stops changing the moment
-    // the last tap lands, so nothing ever recomposed again and the phase stayed
-    // whatever it was at that instant: Shown, permanently. A viewer got a `-10s`
-    // disc welded to the side of the picture.
-    //
-    // Ticked rather than replaced with a timer that owns the phase itself, so the
-    // rule stays in the one function that is tested.
-    var tick: Int by remember { mutableStateOf(0) }
+	// The clock has to be READ again for the disc to go away.
+	//
+	// [seekIndicatorPhase] is a pure function of the run and the time, and the
+	// time was sampled once during composition. The run stops changing the moment
+	// the last tap lands, so nothing ever recomposed again and the phase stayed
+	// whatever it was at that instant: Shown, permanently. A viewer got a `-10s`
+	// disc welded to the side of the picture.
+	//
+	// Ticked rather than replaced with a timer that owns the phase itself, so the
+	// rule stays in the one function that is tested.
+	var tick: Int by remember { mutableStateOf(0) }
 
-    LaunchedEffect(run) {
-        while (seekIndicatorPhase(run, nowMs(), options) != SeekIndicatorPhase.Gone) {
-            delay(INDICATOR_TICK_MS)
-            tick += 1
-        }
-    }
+	LaunchedEffect(run) {
+		while (seekIndicatorPhase(run, nowMs(), options) != SeekIndicatorPhase.Gone) {
+			delay(INDICATOR_TICK_MS)
+			tick += 1
+		}
+	}
 
-    val phase: SeekIndicatorPhase = remember(run, tick) { seekIndicatorPhase(run, nowMs(), options) }
-    if (phase == SeekIndicatorPhase.Gone) return
+	val phase: SeekIndicatorPhase = remember(run, tick) { seekIndicatorPhase(run, nowMs(), options) }
+	if (phase == SeekIndicatorPhase.Gone) return
 
-    SeekIndicator(
-        run = run,
-        visible = phase == SeekIndicatorPhase.Shown,
-        modifier = Modifier
-            .align(if (run.side == SeekSide.Back) Alignment.CenterStart else Alignment.CenterEnd)
-            // `left: 16px` / `right: 16px`. The disc is pinned to the edge of the
-            // picture, not floated in the middle of the third that was tapped.
-            .padding(horizontal = EDGE_INSET),
-    )
+	SeekIndicator(
+		run = run,
+		visible = phase == SeekIndicatorPhase.Shown,
+		modifier =
+			Modifier
+				.align(if (run.side == SeekSide.Back) Alignment.CenterStart else Alignment.CenterEnd)
+				// `left: 16px` / `right: 16px`. The disc is pinned to the edge of the
+				// picture, not floated in the middle of the third that was tapped.
+				.padding(horizontal = EDGE_INSET),
+	)
 }
 
 // The actions that only have to reach the player, with the state they read.
@@ -161,33 +163,33 @@ private fun BoxScope.SeekIndicatorLayer(
 // to work it out. The two that were written as `set` — pause, and enter
 // fullscreen — were each half a control.
 private fun perform(
-    action: TouchAction,
-    state: ChromeState,
-    commands: ChromeCommands,
-    options: TouchZonesOptions,
+	action: TouchAction,
+	state: ChromeState,
+	commands: ChromeCommands,
+	options: TouchZonesOptions,
 ) {
-    when (action) {
-        // Unconditional. It fired only when the tap had just hidden the controls,
-        // and the web source carries a comment about that exact guard being
-        // wrong: a cold tap on a phone always finds them hidden, so the middle of
-        // the picture silently did nothing.
-        TouchAction.TOGGLE_PLAYBACK ->
-            if (!options.disableClickToPause) commands.setPlaying(!state.playing)
+	when (action) {
+		// Unconditional. It fired only when the tap had just hidden the controls,
+		// and the web source carries a comment about that exact guard being
+		// wrong: a cold tap on a phone always finds them hidden, so the middle of
+		// the picture silently did nothing.
+		TouchAction.TOGGLE_PLAYBACK ->
+			if (!options.disableClickToPause) commands.setPlaying(!state.playing)
 
-        TouchAction.TOGGLE_FULLSCREEN -> commands.setFullscreen(!state.fullscreen)
+		TouchAction.TOGGLE_FULLSCREEN -> commands.setFullscreen(!state.fullscreen)
 
-        TouchAction.VOLUME_UP ->
-            commands.setVolume((state.volume + TOUCH_VOLUME_STEP).coerceAtMost(MAX_VOLUME))
+		TouchAction.VOLUME_UP ->
+			commands.setVolume((state.volume + TOUCH_VOLUME_STEP).coerceAtMost(MAX_VOLUME))
 
-        TouchAction.VOLUME_DOWN ->
-            commands.setVolume((state.volume - TOUCH_VOLUME_STEP).coerceAtLeast(0))
+		TouchAction.VOLUME_DOWN ->
+			commands.setVolume((state.volume - TOUCH_VOLUME_STEP).coerceAtLeast(0))
 
-        // Both are handled where the run they write to lives, and so is the one
-        // that only reaches the controller. Reached here they would be silent
-        // no-ops, so they are stated.
-        TouchAction.SEEK_BACK, TouchAction.SEEK_FORWARD, TouchAction.TOGGLE_CONTROLS ->
-            error("$action belongs to the overlay, not the player")
-    }
+		// Both are handled where the run they write to lives, and so is the one
+		// that only reaches the controller. Reached here they would be silent
+		// no-ops, so they are stated.
+		TouchAction.SEEK_BACK, TouchAction.SEEK_FORWARD, TouchAction.TOGGLE_CONTROLS ->
+			error("$action belongs to the overlay, not the player")
+	}
 }
 
 // Which way a seek goes, or null for an action that is not one.
@@ -195,11 +197,12 @@ private fun perform(
 // A lookup rather than two branches at the call site: it is what lets the two
 // seeks share the line that stamps the run, and a run stamped in one place
 // cannot disagree with itself about when the gesture happened.
-private fun seekSideOf(action: TouchAction): SeekSide? = when (action) {
-    TouchAction.SEEK_BACK -> SeekSide.Back
-    TouchAction.SEEK_FORWARD -> SeekSide.Forward
-    else -> null
-}
+private fun seekSideOf(action: TouchAction): SeekSide? =
+	when (action) {
+		TouchAction.SEEK_BACK -> SeekSide.Back
+		TouchAction.SEEK_FORWARD -> SeekSide.Forward
+		else -> null
+	}
 
 // A tap position as the grid reads it: fractions of the surface, so the same
 // arithmetic serves a phone and a desktop window.
@@ -207,40 +210,44 @@ private fun seekSideOf(action: TouchAction): SeekSide? = when (action) {
 // A zero-width surface is a layout that has not measured yet, and dividing by it
 // would answer with a NaN that lands in whichever zone the comparison happens to
 // favour.
-private fun zoneOf(at: Offset, size: IntSize, options: TouchZonesOptions): TouchZone {
-    if (size.width <= 0 || size.height <= 0) return TouchZone.PLAY_PAUSE
+private fun zoneOf(
+	at: Offset,
+	size: IntSize,
+	options: TouchZonesOptions,
+): TouchZone {
+	if (size.width <= 0 || size.height <= 0) return TouchZone.PLAY_PAUSE
 
-    return zoneAt(
-        x = at.x / size.width,
-        y = at.y / size.height,
-        volumeZones = options.volumeZones,
-    )
+	return zoneAt(
+		x = at.x / size.width,
+		y = at.y / size.height,
+		volumeZones = options.volumeZones,
+	)
 }
 
 public data class TouchZonesOptions(
-    val seekSeconds: Float = 10f,
-    // How long a run of taps stays one run. Long enough to tap four times
-    // deliberately, short enough that a later tap is a new gesture.
-    val runWindowMs: Long = 1_000L,
-    /**
-     * How long the disc stays on screen after the run has collapsed.
-     *
-     * The web's second timer: `collapseTimer` at a second resets the figure and
-     * arms `hideTimer` for 200ms more. The figure holds still through it, so the
-     * control is seen letting go rather than vanishing.
-     */
-    val hideDelayMs: Long = 200L,
-    // Some hosts put their own control on the middle of the picture. Turning
-    // this off leaves the tap doing only what the chrome does with it.
-    val disableClickToPause: Boolean = false,
-    /**
-     * Whether the centre column carries volume up and volume down.
-     *
-     * The web's `_isMobile` branch, and it is an ADDITION rather than a small
-     * screen's compromise: a mouse has a wheel and a finger has nothing. This
-     * overlay is only mounted where there is no keyboard, so on by default.
-     */
-    val volumeZones: Boolean = true,
+	val seekSeconds: Float = 10f,
+	// How long a run of taps stays one run. Long enough to tap four times
+	// deliberately, short enough that a later tap is a new gesture.
+	val runWindowMs: Long = 1_000L,
+	/**
+	 * How long the disc stays on screen after the run has collapsed.
+	 *
+	 * The web's second timer: `collapseTimer` at a second resets the figure and
+	 * arms `hideTimer` for 200ms more. The figure holds still through it, so the
+	 * control is seen letting go rather than vanishing.
+	 */
+	val hideDelayMs: Long = 200L,
+	// Some hosts put their own control on the middle of the picture. Turning
+	// this off leaves the tap doing only what the chrome does with it.
+	val disableClickToPause: Boolean = false,
+	/**
+	 * Whether the centre column carries volume up and volume down.
+	 *
+	 * The web's `_isMobile` branch, and it is an ADDITION rather than a small
+	 * screen's compromise: a mouse has a wheel and a finger has nothing. This
+	 * overlay is only mounted where there is no keyboard, so on by default.
+	 */
+	val volumeZones: Boolean = true,
 )
 
 internal const val TOUCH_ZONES_TAG = "nm-touch-zones"

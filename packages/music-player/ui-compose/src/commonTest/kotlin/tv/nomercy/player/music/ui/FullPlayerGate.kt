@@ -33,152 +33,162 @@ import kotlin.test.assertTrue
 // row that was tapped rather than the one that was current.
 @OptIn(ExperimentalTestApi::class)
 abstract class FullPlayerGate {
+	private val strings = MusicStrings()
 
-    private val strings = MusicStrings()
+	private class Recording : MusicCommands {
+		var lastSeek: Double? = null
+		var lastQueueIndex: Int? = null
+		var lastShuffled: Boolean? = null
+		var lastRepeat: RepeatState? = null
 
-    private class Recording : MusicCommands {
-        var lastSeek: Double? = null
-        var lastQueueIndex: Int? = null
-        var lastShuffled: Boolean? = null
-        var lastRepeat: RepeatState? = null
+		override fun setPlaying(playing: Boolean) = Unit
 
-        override fun setPlaying(playing: Boolean) = Unit
-        override fun next() = Unit
-        override fun previous() = Unit
+		override fun next() = Unit
 
-        override fun seekTo(seconds: Double) {
-            lastSeek = seconds
-        }
+		override fun previous() = Unit
 
-        override fun setVolume(percent: Int) = Unit
-        override fun setMuted(muted: Boolean) = Unit
+		override fun seekTo(seconds: Double) {
+			lastSeek = seconds
+		}
 
-        override fun setShuffled(shuffled: Boolean) {
-            lastShuffled = shuffled
-        }
+		override fun setVolume(percent: Int) = Unit
 
-        override fun setRepeat(repeat: RepeatState) {
-            lastRepeat = repeat
-        }
+		override fun setMuted(muted: Boolean) = Unit
 
-        override fun playQueueIndex(index: Int) {
-            lastQueueIndex = index
-        }
-    }
+		override fun setShuffled(shuffled: Boolean) {
+			lastShuffled = shuffled
+		}
 
-    private val commands = Recording()
+		override fun setRepeat(repeat: RepeatState) {
+			lastRepeat = repeat
+		}
 
-    private fun queued(): MusicChromeState = MusicChromeState(
-        track = MusicTrack(title = "Neon Sky"),
-        durationSeconds = LENGTH,
-        queueSize = 3,
-        queueIndex = 0,
-        queue = listOf(
-            MusicTrack(title = "Neon Sky"),
-            MusicTrack(title = "The Long Winter"),
-            MusicTrack(title = "Salt Flats"),
-        ),
-    )
+		override fun playQueueIndex(index: Int) {
+			lastQueueIndex = index
+		}
+	}
 
-    private fun ComposeUiTest.renderFull(state: MusicChromeState = queued()) {
-        setContent { FullPlayer(state, commands, strings = strings) }
-        waitForIdle()
-    }
+	private val commands = Recording()
 
-    @Test
-    fun draggingTheScrubberMovesTheTrackOnRelease() {
-        // On release, not during. Seeking on every pixel is the seek storm the
-        // engine answers by stalling, and the track a listener is hunting for
-        // never settles long enough to be recognised.
-        runComposeUiTest {
-            renderFull()
+	private fun queued(): MusicChromeState =
+		MusicChromeState(
+			track = MusicTrack(title = "Neon Sky"),
+			durationSeconds = LENGTH,
+			queueSize = 3,
+			queueIndex = 0,
+			queue =
+				listOf(
+					MusicTrack(title = "Neon Sky"),
+					MusicTrack(title = "The Long Winter"),
+					MusicTrack(title = "Salt Flats"),
+				),
+		)
 
-            onNodeWithTag(SCRUBBER_TAG).performTouchInput { swipeRight() }
-            waitForIdle()
+	private fun ComposeUiTest.renderFull(state: MusicChromeState = queued()) {
+		setContent { FullPlayer(state, commands, strings = strings) }
+		waitForIdle()
+	}
 
-            assertTrue(commands.lastSeek != null && commands.lastSeek!! > 0.0)
-        }
-    }
+	@Test
+	fun draggingTheScrubberMovesTheTrackOnRelease() {
+		// On release, not during. Seeking on every pixel is the seek storm the
+		// engine answers by stalling, and the track a listener is hunting for
+		// never settles long enough to be recognised.
+		runComposeUiTest {
+			renderFull()
 
-    @Test
-    fun andTheFigureNeverLeavesTheTrack() {
-        // A drag that leaves the strip reports a position outside it, and an
-        // unclamped answer is a seek past the end.
-        assertEquals(LENGTH, secondsAt(WIDE_OF_THE_END, WIDTH, LENGTH))
-        assertEquals(0.0, secondsAt(-WIDE_OF_THE_END, WIDTH, LENGTH))
-    }
+			onNodeWithTag(SCRUBBER_TAG).performTouchInput { swipeRight() }
+			waitForIdle()
 
-    @Test
-    fun tappingAQueueRowPlaysThatRowRatherThanTheCurrentOne() = runComposeUiTest {
-        renderFull()
+			assertTrue(commands.lastSeek != null && commands.lastSeek!! > 0.0)
+		}
+	}
 
-        onNodeWithTag(queueRowTag(2)).performClick()
-        waitForIdle()
+	@Test
+	fun andTheFigureNeverLeavesTheTrack() {
+		// A drag that leaves the strip reports a position outside it, and an
+		// unclamped answer is a seek past the end.
+		assertEquals(LENGTH, secondsAt(WIDE_OF_THE_END, WIDTH, LENGTH))
+		assertEquals(0.0, secondsAt(-WIDE_OF_THE_END, WIDTH, LENGTH))
+	}
 
-        assertEquals(2, commands.lastQueueIndex)
-    }
+	@Test
+	fun tappingAQueueRowPlaysThatRowRatherThanTheCurrentOne() =
+		runComposeUiTest {
+			renderFull()
 
-    @Test
-    fun theQueueNamesWhatIsComing() = runComposeUiTest {
-        renderFull()
+			onNodeWithTag(queueRowTag(2)).performClick()
+			waitForIdle()
 
-        onNodeWithText("Salt Flats").assertExists()
-    }
+			assertEquals(2, commands.lastQueueIndex)
+		}
 
-    @Test
-    fun shuffleAsksForTheOppositeOfWhatIsSet() = runComposeUiTest {
-        renderFull(queued().copy(shuffled = true))
+	@Test
+	fun theQueueNamesWhatIsComing() =
+		runComposeUiTest {
+			renderFull()
 
-        onNodeWithTag(SHUFFLE_TAG).performClick()
+			onNodeWithText("Salt Flats").assertExists()
+		}
 
-        assertEquals(false, commands.lastShuffled)
-    }
+	@Test
+	fun shuffleAsksForTheOppositeOfWhatIsSet() =
+		runComposeUiTest {
+			renderFull(queued().copy(shuffled = true))
 
-    @Test
-    fun repeatWalksOffThenTheQueueThenTheTrack() = runComposeUiTest {
-        // Three states rather than a boolean, because "repeat" without saying
-        // what is being repeated is a button whose second press surprises
-        // somebody.
-        renderFull()
+			onNodeWithTag(SHUFFLE_TAG).performClick()
 
-        onNodeWithTag(REPEAT_TAG).performClick()
+			assertEquals(false, commands.lastShuffled)
+		}
 
-        assertEquals(RepeatState.ALL, commands.lastRepeat)
-        assertEquals(RepeatState.ONE, nextRepeat(RepeatState.ALL))
-        assertEquals(RepeatState.OFF, nextRepeat(RepeatState.ONE))
-    }
+	@Test
+	fun repeatWalksOffThenTheQueueThenTheTrack() =
+		runComposeUiTest {
+			// Three states rather than a boolean, because "repeat" without saying
+			// what is being repeated is a button whose second press surprises
+			// somebody.
+			renderFull()
 
-    @Test
-    fun aControlIsLabelledWithWhatItWillDo() = runComposeUiTest {
-        // Not with what is currently set. A screen reader announcing "repeat
-        // off" on the button that turns repeating on is worse than silence.
-        renderFull()
+			onNodeWithTag(REPEAT_TAG).performClick()
 
-        onNodeWithContentDescription(strings.repeatAll).assertExists()
-        onNodeWithContentDescription(strings.shuffleOn).assertExists()
-    }
+			assertEquals(RepeatState.ALL, commands.lastRepeat)
+			assertEquals(RepeatState.ONE, nextRepeat(RepeatState.ALL))
+			assertEquals(RepeatState.OFF, nextRepeat(RepeatState.ONE))
+		}
 
-    @Test
-    fun theRowOpensTheFullPlayerAndTheFullPlayerCloses() = runComposeUiTest {
-        var expanded: Boolean by mutableStateOf(false)
-        setContent {
-            if (expanded) {
-                FullPlayer(queued(), commands, strings = strings, onCollapse = { expanded = false })
-            } else {
-                MiniPlayer(queued(), commands, strings = strings, onExpand = { expanded = true })
-            }
-        }
-        waitForIdle()
+	@Test
+	fun aControlIsLabelledWithWhatItWillDo() =
+		runComposeUiTest {
+			// Not with what is currently set. A screen reader announcing "repeat
+			// off" on the button that turns repeating on is worse than silence.
+			renderFull()
 
-        onNodeWithTag(MINI_PLAYER_TAG).performClick()
-        waitForIdle()
-        onNodeWithTag(FULL_PLAYER_TAG).assertExists()
+			onNodeWithContentDescription(strings.repeatAll).assertExists()
+			onNodeWithContentDescription(strings.shuffleOn).assertExists()
+		}
 
-        onNodeWithTag(COLLAPSE_TAG).performClick()
-        waitForIdle()
-        onNodeWithTag(MINI_PLAYER_TAG).assertExists()
-        onNodeWithTag(FULL_PLAYER_TAG).assertDoesNotExist()
-    }
+	@Test
+	fun theRowOpensTheFullPlayerAndTheFullPlayerCloses() =
+		runComposeUiTest {
+			var expanded: Boolean by mutableStateOf(false)
+			setContent {
+				if (expanded) {
+					FullPlayer(queued(), commands, strings = strings, onCollapse = { expanded = false })
+				} else {
+					MiniPlayer(queued(), commands, strings = strings, onExpand = { expanded = true })
+				}
+			}
+			waitForIdle()
+
+			onNodeWithTag(MINI_PLAYER_TAG).performClick()
+			waitForIdle()
+			onNodeWithTag(FULL_PLAYER_TAG).assertExists()
+
+			onNodeWithTag(COLLAPSE_TAG).performClick()
+			waitForIdle()
+			onNodeWithTag(MINI_PLAYER_TAG).assertExists()
+			onNodeWithTag(FULL_PLAYER_TAG).assertDoesNotExist()
+		}
 }
 
 private const val LENGTH = 240.0

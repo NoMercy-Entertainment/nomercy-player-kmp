@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.menu
 
-/**
+/*
  * How a menu moves under the arrow keys, and what closing one means.
  *
  * From `desktop-ui/helpers/menuControl.ts`. Four rules, and three of them are
@@ -38,14 +38,18 @@ package tv.nomercy.player.video.menu
  * pressing Up into a fresh menu should land in the same place on both, and
  * "fixing" it here would be a divergence wearing the clothes of a correction.
  */
-public fun nextMenuRow(current: Int, rowCount: Int, down: Boolean): Int? {
-    if (rowCount <= 0) return null
+public fun nextMenuRow(
+	current: Int,
+	rowCount: Int,
+	down: Boolean,
+): Int? {
+	if (rowCount <= 0) return null
 
-    return if (down) {
-        (current + 1) % rowCount
-    } else {
-        (current - 1 + rowCount) % rowCount
-    }
+	return if (down) {
+		(current + 1) % rowCount
+	} else {
+		(current - 1 + rowCount) % rowCount
+	}
 }
 
 /**
@@ -55,8 +59,10 @@ public fun nextMenuRow(current: Int, rowCount: Int, down: Boolean): Int? {
  * collapsed pane. Focusing one of those loses the highlight with nothing on
  * screen to show where it went.
  */
-public fun <T> navigableRows(rows: List<T>, reachable: (T) -> Boolean): List<T> =
-    rows.filter(reachable)
+public fun <T> navigableRows(
+	rows: List<T>,
+	reachable: (T) -> Boolean,
+): List<T> = rows.filter(reachable)
 
 /**
  * Whether the player's own key handling should stand down.
@@ -75,17 +81,19 @@ public fun menuSwallowsKeys(menuOpen: Boolean): Boolean = menuOpen
  * a trigger reading as expanded over a menu that is gone.
  */
 public data class MenuOpenState(
-    val open: Boolean = false,
-    val subMenu: String? = null,
-    val expandedTrigger: String? = null,
+	val open: Boolean = false,
+	val subMenu: String? = null,
+	val expandedTrigger: String? = null,
 ) {
-    /** Every field cleared at once, which is what `closeAllMenus` does. */
-    public fun closed(): MenuOpenState = MenuOpenState()
+	/** Every field cleared at once, which is what `closeAllMenus` does. */
+	public fun closed(): MenuOpenState = MenuOpenState()
 
-    /** Opening the main menu closes any sub-menu that was showing. */
-    public fun openedMain(trigger: String? = null): MenuOpenState =
-        MenuOpenState(open = true, subMenu = null, expandedTrigger = trigger)
+	/** Opening the main menu closes any sub-menu that was showing. */
+	public fun openedMain(trigger: String? = null): MenuOpenState =
+		MenuOpenState(open = true, subMenu = null, expandedTrigger = trigger)
 
-    public fun openedSub(name: String, trigger: String? = null): MenuOpenState =
-        MenuOpenState(open = true, subMenu = name, expandedTrigger = trigger)
+	public fun openedSub(
+		name: String,
+		trigger: String? = null,
+	): MenuOpenState = MenuOpenState(open = true, subMenu = name, expandedTrigger = trigger)
 }

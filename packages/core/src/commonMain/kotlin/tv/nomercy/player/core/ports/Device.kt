@@ -15,19 +15,19 @@ package tv.nomercy.player.core.ports
 // quality prefer battery over smoothness, is there a keyboard. A tablet and a
 // phone answer all three the same way, so they are one value.
 public enum class FormFactor {
-    TV,
-    MOBILE,
-    DESKTOP,
+	TV,
+	MOBILE,
+	DESKTOP,
 }
 
 public enum class OperatingSystem {
-    ANDROID,
-    IOS,
-    TVOS,
-    MACOS,
-    WINDOWS,
-    LINUX,
-    UNKNOWN,
+	ANDROID,
+	IOS,
+	TVOS,
+	MACOS,
+	WINDOWS,
+	LINUX,
+	UNKNOWN,
 }
 
 // The device, as the platform reports it.
@@ -37,19 +37,19 @@ public enum class OperatingSystem {
 // does not: every platform here can be asked directly, and the answer is the
 // device's rather than a pattern that matched a substring of its name.
 public data class Device(
-    val formFactor: FormFactor,
-    val os: OperatingSystem,
+	val formFactor: FormFactor,
+	val os: OperatingSystem,
 ) {
-    public val isTv: Boolean get() = formFactor == FormFactor.TV
+	public val isTv: Boolean get() = formFactor == FormFactor.TV
 
-    public val isMobile: Boolean get() = formFactor == FormFactor.MOBILE
+	public val isMobile: Boolean get() = formFactor == FormFactor.MOBILE
 
-    public val isDesktop: Boolean get() = formFactor == FormFactor.DESKTOP
+	public val isDesktop: Boolean get() = formFactor == FormFactor.DESKTOP
 
-    // Whether to spend less power at the cost of smoothness. True on the two
-    // form factors that are either on a battery or on a decoder built to run
-    // cool for hours; false on desktop, where neither is the binding constraint.
-    public val prefersPowerEfficiency: Boolean get() = isTv || isMobile
+	// Whether to spend less power at the cost of smoothness. True on the two
+	// form factors that are either on a battery or on a decoder built to run
+	// cool for hours; false on desktop, where neither is the binding constraint.
+	public val prefersPowerEfficiency: Boolean get() = isTv || isMobile
 }
 
 // Asked once per platform. Nothing here changes while the process runs — a

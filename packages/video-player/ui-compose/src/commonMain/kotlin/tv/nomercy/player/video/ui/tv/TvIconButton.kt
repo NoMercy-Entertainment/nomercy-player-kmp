@@ -27,27 +27,27 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 @Composable
 internal fun TvIconButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    focusRequester: FocusRequester? = null,
-    onFocused: (Boolean) -> Unit = {},
+	icon: ImageVector,
+	description: String,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	focusRequester: FocusRequester? = null,
+	onFocused: (Boolean) -> Unit = {},
 ) {
-    PlayerIconButton(
-        icon = icon,
-        description = description,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        focusRequester = focusRequester,
-        onFocused = onFocused,
-        buttonSize = TV_BUTTON_SIZE,
-        iconSize = TV_ICON_SIZE,
-        // The filled circle, which every surface used to get. A 2px translucent
-        // ring is legible under a mouse and invisible from a sofa, so the
-        // television keeps what the web cannot use.
-        focusStyle = PlayerFocusStyle.Filled,
-    )
+	PlayerIconButton(
+		icon = icon,
+		description = description,
+		onClick = onClick,
+		modifier = modifier,
+		enabled = enabled,
+		focusRequester = focusRequester,
+		onFocused = onFocused,
+		buttonSize = TV_BUTTON_SIZE,
+		iconSize = TV_ICON_SIZE,
+		// The filled circle, which every surface used to get. A 2px translucent
+		// ring is legible under a mouse and invisible from a sofa, so the
+		// television keeps what the web cannot use.
+		focusStyle = PlayerFocusStyle.Filled,
+	)
 }

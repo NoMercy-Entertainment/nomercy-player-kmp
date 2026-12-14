@@ -17,6 +17,6 @@ package tv.nomercy.player.video.ui.thumbnails
 // authenticated install shows no preview at all. The web player carries the same
 // pair for the same reason.
 public class SpriteFetchers(
-    public val bytes: suspend (String) -> ByteArray?,
-    public val text: suspend (String) -> String?,
+	public val bytes: suspend (String) -> ByteArray?,
+	public val text: suspend (String) -> String?,
 )

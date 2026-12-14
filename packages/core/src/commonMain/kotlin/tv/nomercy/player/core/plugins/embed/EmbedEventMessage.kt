@@ -16,12 +16,12 @@ package tv.nomercy.player.core.plugins.embed
  * check first is what stops it parsing somebody else's traffic as ours.
  */
 public data class EmbedEventMessage(
-    val name: String,
-    val data: EmbedForwardedEvent,
+	val name: String,
+	val data: EmbedForwardedEvent,
 ) {
-    public val type: String = EVENT_TYPE
+	public val type: String = EVENT_TYPE
 
-    public companion object {
-        public const val EVENT_TYPE: String = "nm:event"
-    }
+	public companion object {
+		public const val EVENT_TYPE: String = "nm:event"
+	}
 }

@@ -44,52 +44,52 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class BarGeometryTest {
+	@Test
+	fun everyTransportButtonIsTheReferenceWidth() =
+		runComposeUiTest {
+			renderBar()
 
-    @Test
-    fun everyTransportButtonIsTheReferenceWidth() = runComposeUiTest {
-        renderBar()
+			for (tag in MEASURED_TAGS) {
+				val width: Int = onNodeWithTag(tag).fetchSemanticsNode().size.width
+				assertEquals(BUTTON_DP, width, "$tag is $width wide, the reference lays out $BUTTON_DP")
+			}
+		}
 
-        for (tag in MEASURED_TAGS) {
-            val width: Int = onNodeWithTag(tag).fetchSemanticsNode().size.width
-            assertEquals(BUTTON_DP, width, "$tag is $width wide, the reference lays out $BUTTON_DP")
-        }
-    }
+	/**
+	 * Adjacent buttons sit one width apart, with nothing between them.
+	 *
+	 * The reference packs them: 8, 48, 88, 128 — a pitch of exactly 40 against
+	 * a 40-wide button, so no gap at all. A native bar that added even two
+	 * points of spacing would drop a control a rung earlier than the web does
+	 * at the same width, and nothing in the priority list or the constants
+	 * would say so.
+	 */
+	private fun androidx.compose.ui.test.ComposeUiTest.renderBar() {
+		setContent {
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			LaunchedEffect(player) { player.setup(PlayerConfig()) }
 
-    /**
-     * Adjacent buttons sit one width apart, with nothing between them.
-     *
-     * The reference packs them: 8, 48, 88, 128 — a pitch of exactly 40 against
-     * a 40-wide button, so no gap at all. A native bar that added even two
-     * points of spacing would drop a control a rung earlier than the web does
-     * at the same width, and nothing in the priority list or the constants
-     * would say so.
-     */
-    private fun androidx.compose.ui.test.ComposeUiTest.renderBar() {
-        setContent {
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            LaunchedEffect(player) { player.setup(PlayerConfig()) }
+			// Wide enough for every rung, so nothing is missing for a reason
+			// other than the one under test.
+			Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+				VideoChrome(player, FormFactor.Desktop)
+			}
+		}
+		waitForIdle()
+	}
 
-            // Wide enough for every rung, so nothing is missing for a reason
-            // other than the one under test.
-            Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                VideoChrome(player, FormFactor.Desktop)
-            }
-        }
-        waitForIdle()
-    }
+	private companion object {
+		// Measured from the running web testbed through CDP, not read from
+		// BUTTON_WIDTH. See scripts/web-bar-geometry.mjs.
+		const val BUTTON_DP = 40
 
-    private companion object {
-        // Measured from the running web testbed through CDP, not read from
-        // BUTTON_WIDTH. See scripts/web-bar-geometry.mjs.
-        const val BUTTON_DP = 40
+		// The two that a default-configured bar always draws. Seek and chapter
+		// buttons depend on options this player was not given, and asserting on
+		// a node that is legitimately absent measures the fixture rather than
+		// the layout.
+		val MEASURED_TAGS = listOf(PLAY_PAUSE_TAG, VOLUME_TAG)
 
-        // The two that a default-configured bar always draws. Seek and chapter
-        // buttons depend on options this player was not given, and asserting on
-        // a node that is legitimately absent measures the fixture rather than
-        // the layout.
-        val MEASURED_TAGS = listOf(PLAY_PAUSE_TAG, VOLUME_TAG)
-
-        const val WIDTH = 1280
-        const val HEIGHT = 720
-    }
+		const val WIDTH = 1280
+		const val HEIGHT = 720
+	}
 }

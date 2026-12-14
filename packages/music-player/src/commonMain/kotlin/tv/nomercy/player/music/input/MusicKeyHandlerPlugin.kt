@@ -27,31 +27,30 @@ import tv.nomercy.player.core.plugin.PluginManifest
 // id is worse than a missing one: a consumer carrying working web code gets
 // getPlugin("key-handler") returning nothing from a library that does have one.
 public open class MusicKeyHandlerPlugin(
-    protected val commands: MusicCommands,
-    nowMs: () -> Long,
+	protected val commands: MusicCommands,
+	nowMs: () -> Long,
 ) : KeyHandlerPlugin<Unit>(nowMs) {
+	public companion object Manifest : PluginManifest {
+		override val id: String = "key-handler"
+		override val version: String = "2.0.0"
+	}
 
-    public companion object Manifest : PluginManifest {
-        override val id: String = "key-handler"
-        override val version: String = "2.0.0"
-    }
+	override val manifest: PluginManifest get() = Manifest
 
-    override val manifest: PluginManifest get() = Manifest
+	// Built from the shared list rather than restated, so the bindings and the
+	// table cannot disagree about which keys exist.
+	override fun addDefaults() {
+		for (binding in MUSIC_KEY_BINDINGS) {
+			bindings.bind(keyCombo(binding.combo)) { apply(binding.action) }
+		}
+	}
 
-    // Built from the shared list rather than restated, so the bindings and the
-    // table cannot disagree about which keys exist.
-    override fun addDefaults() {
-        for (binding in MUSIC_KEY_BINDINGS) {
-            bindings.bind(keyCombo(binding.combo)) { apply(binding.action) }
-        }
-    }
-
-    private fun apply(action: MusicKeyAction) {
-        when (action) {
-            MusicKeyAction.NEXT -> commands.next()
-            MusicKeyAction.PREVIOUS -> commands.previous()
-            MusicKeyAction.CYCLE_REPEAT -> commands.repeatState(nextRepeatState(commands.repeatState()))
-            MusicKeyAction.TOGGLE_SHUFFLE -> commands.shuffleState(nextShuffleState(commands.shuffleState()))
-        }
-    }
+	private fun apply(action: MusicKeyAction) {
+		when (action) {
+			MusicKeyAction.NEXT -> commands.next()
+			MusicKeyAction.PREVIOUS -> commands.previous()
+			MusicKeyAction.CYCLE_REPEAT -> commands.repeatState(nextRepeatState(commands.repeatState()))
+			MusicKeyAction.TOGGLE_SHUFFLE -> commands.shuffleState(nextShuffleState(commands.shuffleState()))
+		}
+	}
 }

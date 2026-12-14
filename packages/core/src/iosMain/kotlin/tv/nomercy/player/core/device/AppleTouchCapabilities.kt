@@ -18,30 +18,31 @@ import tv.nomercy.player.core.ports.appleDisplayIsHdr
 // Kept apart from the television rather than branched at runtime: they are
 // separate source sets and separate binaries, so this is decided when the build
 // is made rather than every time something asks.
-internal class AppleTouchCapabilities(override val formFactor: FormFactor) : DeviceCapabilities {
+internal class AppleTouchCapabilities(
+	override val formFactor: FormFactor,
+) : DeviceCapabilities {
+	override val hasDpad: Boolean = false
 
-    override val hasDpad: Boolean = false
+	override val hasTouch: Boolean = true
 
-    override val hasTouch: Boolean = true
+	// A trackpad can be attached to an iPad, and it is reported false anyway.
+	// Chrome that shrank its touch targets because a pointer was present would
+	// be unusable the moment the keyboard case came off, and touch is the design
+	// the platform is built around.
+	override val hasPointer: Boolean = false
 
-    // A trackpad can be attached to an iPad, and it is reported false anyway.
-    // Chrome that shrank its touch targets because a pointer was present would
-    // be unusable the moment the keyboard case came off, and touch is the design
-    // the platform is built around.
-    override val hasPointer: Boolean = false
+	override val hasHardwareVolumeKeys: Boolean = true
 
-    override val hasHardwareVolumeKeys: Boolean = true
-
-    // The same probe the playback path uses, so the capability a chrome reads and
-    // the capability a backend decides on cannot disagree about one screen.
-    override val hasHdrDisplay: Boolean = appleDisplayIsHdr()
+	// The same probe the playback path uses, so the capability a chrome reads and
+	// the capability a backend decides on cannot disagree about one screen.
+	override val hasHdrDisplay: Boolean = appleDisplayIsHdr()
 }
 
 public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities =
-    AppleTouchCapabilities(
-        if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-            FormFactor.Tablet
-        } else {
-            FormFactor.Phone
-        },
-    )
+	AppleTouchCapabilities(
+		if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+			FormFactor.Tablet
+		} else {
+			FormFactor.Phone
+		},
+	)

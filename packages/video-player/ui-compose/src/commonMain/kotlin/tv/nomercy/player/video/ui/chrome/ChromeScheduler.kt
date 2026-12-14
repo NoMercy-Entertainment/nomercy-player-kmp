@@ -24,21 +24,26 @@ import tv.nomercy.player.video.tv.Scheduler
 // itself, which is what lets its own tests run the four seconds instantly. This
 // is the other half: the one a screen actually uses, cancelled with the screen
 // because the scope it launches on is the composition's.
-public class ChromeScheduler(private val scope: CoroutineScope) : Scheduler {
+public class ChromeScheduler(
+	private val scope: CoroutineScope,
+) : Scheduler {
+	override fun schedule(
+		delayMs: Long,
+		action: () -> Unit,
+	): Cancellable {
+		val job: Job =
+			scope.launch {
+				delay(delayMs)
+				action()
+			}
 
-    override fun schedule(delayMs: Long, action: () -> Unit): Cancellable {
-        val job: Job = scope.launch {
-            delay(delayMs)
-            action()
-        }
-
-        return Cancellable { job.cancel() }
-    }
+		return Cancellable { job.cancel() }
+	}
 }
 
 @Composable
 public fun rememberChromeScheduler(): Scheduler {
-    val scope: CoroutineScope = rememberCoroutineScope()
+	val scope: CoroutineScope = rememberCoroutineScope()
 
-    return remember(scope) { ChromeScheduler(scope) }
+	return remember(scope) { ChromeScheduler(scope) }
 }

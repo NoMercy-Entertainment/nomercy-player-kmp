@@ -53,47 +53,48 @@ import tv.nomercy.player.video.tv.sidebarSeasons
  * aspect sub-menus keep their default popover sizing — they were fine."
  */
 internal fun panelBoxOf(
-    menu: MenuState,
-    queue: List<TvChromeItem>,
-    roomWidth: Dp,
-    roomHeight: Dp,
-    portrait: Boolean = false,
+	menu: MenuState,
+	queue: List<TvChromeItem>,
+	roomWidth: Dp,
+	roomHeight: Dp,
+	portrait: Boolean = false,
 ): PanelBox {
-    if (portrait && menu == MenuState.Playlist) {
-        return PanelBox(
-            width = roomWidth,
-            maxHeight = roomHeight.takeIf { it.value.isFinite() },
-            fullBleed = true,
-        )
-    }
+	if (portrait && menu == MenuState.Playlist) {
+		return PanelBox(
+			width = roomWidth,
+			maxHeight = roomHeight.takeIf { it.value.isFinite() },
+			fullBleed = true,
+		)
+	}
 
-    val widest: Dp = (roomWidth - FRAME_INSET * 2).coerceAtMost(FRAME_MAX_WIDTH)
+	val widest: Dp = (roomWidth - FRAME_INSET * 2).coerceAtMost(FRAME_MAX_WIDTH)
 
-    return PanelBox(
-        width = contentWidthOf(menu, queue).coerceAtMost(widest).coerceAtLeast(PANEL_MIN_WIDTH),
-        // What `top: 16px` and `bottom: 52px` leave between them.
-        //
-        // `.menu-frame` also carries `max-height: calc(100% - 2rem)`, but that
-        // cap never binds: the frame is positioned from both edges, so its
-        // height is already the smaller `100% - 16px - 52px`. Subtracting the
-        // 2rem instead let the card run 36dp past the bottom inset it is
-        // supposed to sit on, and its last rows fell off the player.
-        maxHeight = if (roomHeight.value.isFinite()) {
-            (roomHeight - FRAME_INSET - FRAME_BOTTOM_INSET).coerceAtLeast(0.dp)
-        } else {
-            null
-        },
-    )
+	return PanelBox(
+		width = contentWidthOf(menu, queue).coerceAtMost(widest).coerceAtLeast(PANEL_MIN_WIDTH),
+		// What `top: 16px` and `bottom: 52px` leave between them.
+		//
+		// `.menu-frame` also carries `max-height: calc(100% - 2rem)`, but that
+		// cap never binds: the frame is positioned from both edges, so its
+		// height is already the smaller `100% - 16px - 52px`. Subtracting the
+		// 2rem instead let the card run 36dp past the bottom inset it is
+		// supposed to sit on, and its last rows fell off the player.
+		maxHeight =
+			if (roomHeight.value.isFinite()) {
+				(roomHeight - FRAME_INSET - FRAME_BOTTOM_INSET).coerceAtLeast(0.dp)
+			} else {
+				null
+			},
+	)
 }
 
 internal data class PanelBox(
-    val width: Dp,
-    val maxHeight: Dp?,
-    /** The portrait playlist's full-viewport card: inset 0, radius 0, height 100%. */
-    val fullBleed: Boolean = false,
+	val width: Dp,
+	val maxHeight: Dp?,
+	/** The portrait playlist's full-viewport card: inset 0, radius 0, height 100%. */
+	val fullBleed: Boolean = false,
 ) {
-    /** `border-radius: 0` on the full-viewport card, 8px on the popover. */
-    val radius: Dp get() = if (fullBleed) 0.dp else PANEL_RADIUS
+	/** `border-radius: 0` on the full-viewport card, 8px on the popover. */
+	val radius: Dp get() = if (fullBleed) 0.dp else PANEL_RADIUS
 }
 
 /**
@@ -102,8 +103,10 @@ internal data class PanelBox(
  * measurement: an infinity is not a tall window, it is a harness that has not
  * decided, and the popover card is the shape that copes with that.
  */
-internal fun isPortrait(width: Dp, height: Dp): Boolean =
-    width.value.isFinite() && height.value.isFinite() && height >= width
+internal fun isPortrait(
+	width: Dp,
+	height: Dp,
+): Boolean = width.value.isFinite() && height.value.isFinite() && height >= width
 
 /**
  * `width: min-content` — what the open pane cannot be drawn narrower than.
@@ -117,11 +120,15 @@ internal fun isPortrait(width: Dp, height: Dp): Boolean =
  * The rail is only there when `sidebarSeasons` says so, so the flat case asks for
  * the episode rail's floor alone rather than for room it will not use.
  */
-private fun contentWidthOf(menu: MenuState, queue: List<TvChromeItem>): Dp = when {
-    menu != MenuState.Playlist -> PANEL_MIN_WIDTH
-    sidebarSeasons(queue).isNotEmpty() -> SEASONS_MIN_WIDTH + EPISODES_MIN_WIDTH
-    else -> EPISODES_MIN_WIDTH
-}
+private fun contentWidthOf(
+	menu: MenuState,
+	queue: List<TvChromeItem>,
+): Dp =
+	when {
+		menu != MenuState.Playlist -> PANEL_MIN_WIDTH
+		sidebarSeasons(queue).isNotEmpty() -> SEASONS_MIN_WIDTH + EPISODES_MIN_WIDTH
+		else -> EPISODES_MIN_WIDTH
+	}
 
 /**
  * The frame's insets — 16px on three sides, the bar's 52px below — or none at
@@ -129,27 +136,28 @@ private fun contentWidthOf(menu: MenuState, queue: List<TvChromeItem>): Dp = whe
  * the bottom bar too, which its own comment calls "full real estate".
  */
 internal fun panelInsets(panel: PanelBox): PaddingValues =
-    if (panel.fullBleed) {
-        PaddingValues(0.dp)
-    } else {
-        PaddingValues(
-            start = FRAME_INSET,
-            top = FRAME_INSET,
-            end = FRAME_INSET,
-            bottom = FRAME_BOTTOM_INSET,
-        )
-    }
+	if (panel.fullBleed) {
+		PaddingValues(0.dp)
+	} else {
+		PaddingValues(
+			start = FRAME_INSET,
+			top = FRAME_INSET,
+			end = FRAME_INSET,
+			bottom = FRAME_BOTTOM_INSET,
+		)
+	}
 
 /**
  * `height: auto; max-height: 60vh` for the popover — a ceiling, not a height —
  * and `height: 100%` for the portrait playlist, which is a height. Unbounded
  * gets neither, for the reason panelBoxOf's ceiling is nullable.
  */
-internal fun panelHeight(panel: PanelBox): Modifier = when {
-    panel.maxHeight == null -> Modifier
-    panel.fullBleed -> Modifier.height(panel.maxHeight)
-    else -> Modifier.heightIn(max = panel.maxHeight)
-}
+internal fun panelHeight(panel: PanelBox): Modifier =
+	when {
+		panel.maxHeight == null -> Modifier
+		panel.fullBleed -> Modifier.height(panel.maxHeight)
+		else -> Modifier.heightIn(max = panel.maxHeight)
+	}
 
 // Read off .menu-frame, .main-menu and .menu-header on the running player.
 //

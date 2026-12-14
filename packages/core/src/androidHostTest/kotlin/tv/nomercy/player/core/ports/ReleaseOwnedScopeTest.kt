@@ -22,22 +22,21 @@ import kotlin.test.assertTrue
 // in-flight fireAndForget coroutine closing over the released ExoPlayer,
 // reachable for the rest of the process's life.
 class ReleaseOwnedScopeTest {
+	@Test
+	fun anOwnedScopeIsCancelledOnRelease() {
+		val owned = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
-    @Test
-    fun anOwnedScopeIsCancelledOnRelease() {
-        val owned = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+		releaseOwnedScope(owned, owns = true)
 
-        releaseOwnedScope(owned, owns = true)
+		assertFalse(owned.isActive, "a scope this backend built for itself must be cancelled on release")
+	}
 
-        assertFalse(owned.isActive, "a scope this backend built for itself must be cancelled on release")
-    }
+	@Test
+	fun aCallerSuppliedScopeIsNeverCancelled() {
+		val callers = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
-    @Test
-    fun aCallerSuppliedScopeIsNeverCancelled() {
-        val callers = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+		releaseOwnedScope(callers, owns = false)
 
-        releaseOwnedScope(callers, owns = false)
-
-        assertTrue(callers.isActive, "a scope the caller supplied must survive this backend's release")
-    }
+		assertTrue(callers.isActive, "a scope the caller supplied must survive this backend's release")
+	}
 }

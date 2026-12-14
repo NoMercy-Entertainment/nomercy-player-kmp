@@ -20,10 +20,10 @@ import tv.nomercy.player.core.device.FormFactor
 // The defaults are the ordinary device of each kind, so a case that cares about
 // one flag sets that one and reads as being about it.
 internal data class FakeDeviceCapabilities(
-    override val formFactor: FormFactor,
-    override val hasDpad: Boolean = formFactor == FormFactor.Tv,
-    override val hasTouch: Boolean = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet,
-    override val hasPointer: Boolean = formFactor == FormFactor.Desktop,
-    override val hasHardwareVolumeKeys: Boolean = formFactor != FormFactor.Tv,
-    override val hasHdrDisplay: Boolean = false,
+	override val formFactor: FormFactor,
+	override val hasDpad: Boolean = formFactor == FormFactor.Tv,
+	override val hasTouch: Boolean = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet,
+	override val hasPointer: Boolean = formFactor == FormFactor.Desktop,
+	override val hasHardwareVolumeKeys: Boolean = formFactor != FormFactor.Tv,
+	override val hasHdrDisplay: Boolean = false,
 ) : DeviceCapabilities

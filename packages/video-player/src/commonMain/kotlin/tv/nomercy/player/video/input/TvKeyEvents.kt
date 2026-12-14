@@ -23,14 +23,13 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // namespaced ones a consumer subscribes to. A listener built from the wrong one
 // is silence rather than an error.
 public object TvKeyEvents {
+	public val Info: EventKey<TvPlaybackSummary> = EventKey("info")
 
-    public val Info: EventKey<TvPlaybackSummary> = EventKey("info")
+	public val Bookmark: EventKey<TvBookmark> = EventKey("bookmark")
 
-    public val Bookmark: EventKey<TvBookmark> = EventKey("bookmark")
+	public val InfoOnPlayer: EventKey<TvPlaybackSummary> =
+		pluginEventKey(TvKeyHandlerPlugin.Manifest, "info")
 
-    public val InfoOnPlayer: EventKey<TvPlaybackSummary> =
-        pluginEventKey(TvKeyHandlerPlugin.Manifest, "info")
-
-    public val BookmarkOnPlayer: EventKey<TvBookmark> =
-        pluginEventKey(TvKeyHandlerPlugin.Manifest, "bookmark")
+	public val BookmarkOnPlayer: EventKey<TvBookmark> =
+		pluginEventKey(TvKeyHandlerPlugin.Manifest, "bookmark")
 }

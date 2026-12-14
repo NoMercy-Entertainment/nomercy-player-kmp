@@ -15,17 +15,15 @@ package tv.nomercy.player.core.ports
 // CommandButton's own undefined icon rather than a resource this library
 // invented.
 public fun interface CustomTransportButtonIconResolver {
-    public fun resolve(iconKey: String): Int
+	public fun resolve(iconKey: String): Int
 }
 
 @Volatile
 private var installedCustomTransportButtonIconResolver: CustomTransportButtonIconResolver? = null
 
-public fun PlatformEnvironment.installCustomTransportButtonIconResolver(
-    resolver: CustomTransportButtonIconResolver,
-) {
-    installedCustomTransportButtonIconResolver = resolver
+public fun PlatformEnvironment.installCustomTransportButtonIconResolver(resolver: CustomTransportButtonIconResolver) {
+	installedCustomTransportButtonIconResolver = resolver
 }
 
 public val PlatformEnvironment.customTransportButtonIconResolver: CustomTransportButtonIconResolver?
-    get() = installedCustomTransportButtonIconResolver
+	get() = installedCustomTransportButtonIconResolver

@@ -9,8 +9,8 @@
 package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.graphics.toPixelMap
-import org.junit.Test
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Test
 import org.junit.runner.RunWith
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import tv.nomercy.player.video.subtitles.AssImage
@@ -29,51 +29,55 @@ import kotlin.test.assertEquals
 // int unchanged, so it agrees with either byte order and can arbitrate neither.
 @RunWith(AndroidJUnit4::class)
 class AssPictureChannelsDeviceTest {
+	@Test
+	fun aCueKeepsTheColourItWasAuthoredIn() {
+		// libass packs 0xRRGGBBAA with an INVERSE alpha byte, so this is the
+		// navy &H00833F39 resolves to, fully opaque.
+		val navy = 0x393F83.shl(BYTE) or 0x00
+		val drawn = drawOnePixel(navy)
 
-    @Test
-    fun aCueKeepsTheColourItWasAuthoredIn() {
-        // libass packs 0xRRGGBBAA with an INVERSE alpha byte, so this is the
-        // navy &H00833F39 resolves to, fully opaque.
-        val navy = 0x393F83.shl(BYTE) or 0x00
-        val drawn = drawOnePixel(navy)
+		assertEquals(NAVY_RED, drawn.red, "red")
+		assertEquals(NAVY_GREEN, drawn.green, "green")
+		assertEquals(NAVY_BLUE, drawn.blue, "blue")
+	}
 
-        assertEquals(NAVY_RED, drawn.red, "red")
-        assertEquals(NAVY_GREEN, drawn.green, "green")
-        assertEquals(NAVY_BLUE, drawn.blue, "blue")
-    }
+	// Red and blue apart, so a swap cannot pass by symmetry the way a grey or a
+	// white one would.
+	@Test
+	fun redIsNotDrawnAsBlue() {
+		val drawn = drawOnePixel(0xFF0000.shl(BYTE) or 0x00)
 
-    // Red and blue apart, so a swap cannot pass by symmetry the way a grey or a
-    // white one would.
-    @Test
-    fun redIsNotDrawnAsBlue() {
-        val drawn = drawOnePixel(0xFF0000.shl(BYTE) or 0x00)
+		assertEquals(FULL_CHANNEL, drawn.red, "red")
+		assertEquals(0x00, drawn.blue, "blue")
+	}
 
-        assertEquals(FULL_CHANNEL, drawn.red, "red")
-        assertEquals(0x00, drawn.blue, "blue")
-    }
+	private fun drawOnePixel(libassColour: Int): Channels {
+		val image =
+			AssImage(
+				width = 1,
+				height = 1,
+				stride = 1,
+				x = 0,
+				y = 0,
+				colour = libassColour,
+				// Full coverage: one solid pixel of the run's own colour.
+				pixels = byteArrayOf(0xFF.toByte()),
+			)
+		val frame = AssFrameCompositor().render(listOf(image), 1, 1)
+		val pixel = AssPictureSurface().bitmap(frame, 1, 1).toPixelMap()[0, 0]
 
-    private fun drawOnePixel(libassColour: Int): Channels {
-        val image = AssImage(
-            width = 1,
-            height = 1,
-            stride = 1,
-            x = 0,
-            y = 0,
-            colour = libassColour,
-            // Full coverage: one solid pixel of the run's own colour.
-            pixels = byteArrayOf(0xFF.toByte()),
-        )
-        val frame = AssFrameCompositor().render(listOf(image), 1, 1)
-        val pixel = AssPictureSurface().bitmap(frame, 1, 1).toPixelMap()[0, 0]
+		return Channels(
+			red = (pixel.red * MAX_CHANNEL).toInt(),
+			green = (pixel.green * MAX_CHANNEL).toInt(),
+			blue = (pixel.blue * MAX_CHANNEL).toInt(),
+		)
+	}
 
-        return Channels(
-            red = (pixel.red * MAX_CHANNEL).toInt(),
-            green = (pixel.green * MAX_CHANNEL).toInt(),
-            blue = (pixel.blue * MAX_CHANNEL).toInt(),
-        )
-    }
-
-    private data class Channels(val red: Int, val green: Int, val blue: Int)
+	private data class Channels(
+		val red: Int,
+		val green: Int,
+		val blue: Int,
+	)
 }
 
 // The channels the authored navy resolves to, and a fully lit one.

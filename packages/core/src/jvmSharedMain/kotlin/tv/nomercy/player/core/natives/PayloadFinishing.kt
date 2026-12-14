@@ -12,21 +12,21 @@ import java.io.File
 
 // The one thing a payload cannot carry, done on the machine that will load it.
 internal fun interface PayloadFinishing {
-    fun finish(directory: File)
+	fun finish(directory: File)
 
-    companion object {
-        // Exhaustive over the kinds rather than a lookup by name: a new payload
-        // will not compile until somebody has decided what finishing it needs,
-        // which is the opposite of a map that silently answers "nothing".
-        fun of(kind: NativeRuntimeKind): PayloadFinishing = when (kind) {
-            // Neither payload needs anything done on arrival: libmpv is one
-            // shared library beside its dependencies and libass is one too.
-            // libVLC needed a plugin index rebuilt and took this file with it.
-            NativeRuntimeKind.LIB_MPV -> None
-            NativeRuntimeKind.LIB_ASS -> None
-        }
+	companion object {
+		// Exhaustive over the kinds rather than a lookup by name: a new payload
+		// will not compile until somebody has decided what finishing it needs,
+		// which is the opposite of a map that silently answers "nothing".
+		fun of(kind: NativeRuntimeKind): PayloadFinishing =
+			when (kind) {
+				// Neither payload needs anything done on arrival: libmpv is one
+				// shared library beside its dependencies and libass is one too.
+				// libVLC needed a plugin index rebuilt and took this file with it.
+				NativeRuntimeKind.LIB_MPV -> None
+				NativeRuntimeKind.LIB_ASS -> None
+			}
 
-        private val None = PayloadFinishing { }
-    }
+		private val None = PayloadFinishing { }
+	}
 }
-

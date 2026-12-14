@@ -11,11 +11,11 @@ package tv.nomercy.player.core.conformance
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tv.nomercy.player.conformance.ContractFixture
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
-import tv.nomercy.player.conformance.ContractFixture
 
 /**
  * Every type the web trio exports, and whether this port has one.
@@ -32,196 +32,200 @@ import tv.nomercy.player.conformance.ContractFixture
  * unfinished port, and only one of them was walled until now.
  */
 class TypeSurfaceConformanceTest {
+	/**
+	 * Types the web has because the web is a browser, with what stands in their
+	 * place here.
+	 *
+	 * Each one is a decision, not an exemption. A native player growing a
+	 * `CreateElement` to satisfy a count would be worse than not having one, and
+	 * the rule is that the CAPABILITY must exist under this port's own name —
+	 * otherwise the entry belongs in the missing list, not this one.
+	 */
+	private val webOnly: Map<String, String> =
+		mapOf(
+			// The DOM element factory. There is no document to create nodes in; the
+			// Compose and SwiftUI chromes build their own views.
+			"CreateElement" to "no DOM; the toolkit builds views",
+			"AddClasses" to "no DOM; styling is the toolkit's",
+			"AppendTo" to "no DOM; the toolkit owns the tree",
+			// Browser storage engines. The capability is Storage, whose actual per
+			// platform is DataStore, UserDefaults and a file on the desktop.
+			"IndexedDBBackend" to STORAGE_PORT,
+			"LocalStorageBackend" to STORAGE_PORT,
+			"MemoryStorageBackend" to "Storage port; InMemoryStorage in the testing kit",
+			// hls.js. The native engines demux HLS themselves — ExoPlayer, mpv and
+			// AVFoundation each read a master playlist without help.
+			"HlsHandle" to ENGINE_DEMUXES_HLS,
+			"HlsLoaderConfig" to ENGINE_DEMUXES_HLS,
+			"HlsStreamSource" to ENGINE_DEMUXES_HLS,
+			// A <video> element and the bridge to it.
+			"MediaElementBackend" to "VideoBackend; per-engine actual replaces it",
+			"DomBridgeHandler" to "no DOM to bridge to",
+			// The event map. The web's BaseEventMap pairs each event NAME with its
+			// payload type at compile time; here that pairing is CoreEvents, whose
+			// every entry is an EventKey<Payload>. Same guarantee, expressed the way
+			// Kotlin expresses it — a listener still cannot subscribe to `time` and
+			// receive a track.
+			"BaseEventMap" to "CoreEvents: EventKey<Payload> per event",
+			// Vite's import.meta.glob. Kotlin has no build-time module glob; the
+			// translator loads from resources.
+			"GlobModule" to NO_MODULE_GLOB,
+			"GlobLazyLoader" to NO_MODULE_GLOB,
+			"LazyTranslationLoader" to NO_MODULE_GLOB,
+		)
 
-    /**
-     * Types the web has because the web is a browser, with what stands in their
-     * place here.
-     *
-     * Each one is a decision, not an exemption. A native player growing a
-     * `CreateElement` to satisfy a count would be worse than not having one, and
-     * the rule is that the CAPABILITY must exist under this port's own name —
-     * otherwise the entry belongs in the missing list, not this one.
-     */
-    private val webOnly: Map<String, String> = mapOf(
-        // The DOM element factory. There is no document to create nodes in; the
-        // Compose and SwiftUI chromes build their own views.
-        "CreateElement" to "no DOM; the toolkit builds views",
-        "AddClasses" to "no DOM; styling is the toolkit's",
-        "AppendTo" to "no DOM; the toolkit owns the tree",
+	private val contract = ContractFixture.read()
 
-        // Browser storage engines. The capability is Storage, whose actual per
-        // platform is DataStore, UserDefaults and a file on the desktop.
-        "IndexedDBBackend" to STORAGE_PORT,
-        "LocalStorageBackend" to STORAGE_PORT,
-        "MemoryStorageBackend" to "Storage port; InMemoryStorage in the testing kit",
+	// Named once. The same reason applies to several types and detekt is right
+	// that three copies of a sentence is three places to edit it.
+	private companion object {
+		const val STORAGE_PORT = "Storage port; the platform actual replaces it"
+		const val ENGINE_DEMUXES_HLS = "the engine demuxes HLS itself"
+		const val NO_MODULE_GLOB = "no import.meta.glob in Kotlin"
 
-        // hls.js. The native engines demux HLS themselves — ExoPlayer, mpv and
-        // AVFoundation each read a master playlist without help.
-        "HlsHandle" to ENGINE_DEMUXES_HLS,
-        "HlsLoaderConfig" to ENGINE_DEMUXES_HLS,
-        "HlsStreamSource" to ENGINE_DEMUXES_HLS,
+		// TypeScript's I-prefix on an interface, which Kotlin does not use.
+		val HUNGARIAN_INTERFACE = Regex("^I[A-Z]\\w*$")
 
-        // A <video> element and the bridge to it.
-        "MediaElementBackend" to "VideoBackend; per-engine actual replaces it",
-        "DomBridgeHandler" to "no DOM to bridge to",
+		// A leading run of capitals, which Kotlin writes in title case. It stops
+		// before the capital that starts the next word: greedy, VTTSubtitlePayload
+		// gives Vttsubtitle rather than VttSubtitle and matches nothing.
+		val ACRONYM_PREFIX = Regex("^[A-Z]{2,}(?=[A-Z][a-z])")
+	}
 
-        // The event map. The web's BaseEventMap pairs each event NAME with its
-        // payload type at compile time; here that pairing is CoreEvents, whose
-        // every entry is an EventKey<Payload>. Same guarantee, expressed the way
-        // Kotlin expresses it — a listener still cannot subscribe to `time` and
-        // receive a track.
-        "BaseEventMap" to "CoreEvents: EventKey<Payload> per event",
+	private val webTypes = contract["types"]!!.jsonArray
 
-        // Vite's import.meta.glob. Kotlin has no build-time module glob; the
-        // translator loads from resources.
-        "GlobModule" to NO_MODULE_GLOB,
-        "GlobLazyLoader" to NO_MODULE_GLOB,
-        "LazyTranslationLoader" to NO_MODULE_GLOB,
-    )
+	/**
+	 * The types this port does not have yet, listed one by one.
+	 *
+	 * A RATCHET, not a licence. The test asserts the missing set equals this
+	 * list EXACTLY, so a new gap fails the build the day it appears and a ported
+	 * type fails it until the name is struck from here. The port is finished
+	 * when this list is empty, and the number in the failure message is the only
+	 * honest answer to "how far along is it".
+	 *
+	 * EMPTY. Every type the web trio exports has a counterpart here, and the
+	 * fifteen in [webOnly] each name the native capability that replaces them.
+	 * A gap appearing now fails the build on the day it appears.
+	 */
+	private val notPortedYet: Set<String> =
+		setOf()
 
-    private val contract = ContractFixture.read()
+	@Test
+	fun theMissingSetIsExactlyTheOneWeHaveAccountedFor() {
+		val declared: Set<String> = kotlinDeclarations()
 
-    // Named once. The same reason applies to several types and detekt is right
-    // that three copies of a sentence is three places to edit it.
-    private companion object {
-        const val STORAGE_PORT = "Storage port; the platform actual replaces it"
-        const val ENGINE_DEMUXES_HLS = "the engine demuxes HLS itself"
-        const val NO_MODULE_GLOB = "no import.meta.glob in Kotlin"
+		val missing: Set<String> =
+			webTypes
+				.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+				.filterNot { name -> name in webOnly }
+				.filterNot { name -> isPresent(name, declared) }
+				.toSet()
 
-        // TypeScript's I-prefix on an interface, which Kotlin does not use.
-        val HUNGARIAN_INTERFACE = Regex("^I[A-Z]\\w*$")
+		val appeared: Set<String> = missing - notPortedYet
+		val ported: Set<String> = notPortedYet - missing
 
-        // A leading run of capitals, which Kotlin writes in title case. It stops
-        // before the capital that starts the next word: greedy, VTTSubtitlePayload
-        // gives Vttsubtitle rather than VttSubtitle and matches nothing.
-        val ACRONYM_PREFIX = Regex("^[A-Z]{2,}(?=[A-Z][a-z])")
-    }
+		if (appeared.isNotEmpty() || ported.isNotEmpty()) {
+			val total: Int = webTypes.size
+			val lines: MutableList<String> =
+				mutableListOf(
+					"web type surface: ${total - missing.size - webOnly.size} ported, " +
+						"${missing.size} outstanding, ${webOnly.size} web-only",
+				)
 
-    private val webTypes = contract["types"]!!.jsonArray
+			if (appeared.isNotEmpty()) {
+				lines += "NEW GAPS - port them, or adjudicate them as web-only with a reason:"
+				lines += appeared.sorted().map { name -> "    $name" }
+			}
 
-    /**
-     * The types this port does not have yet, listed one by one.
-     *
-     * A RATCHET, not a licence. The test asserts the missing set equals this
-     * list EXACTLY, so a new gap fails the build the day it appears and a ported
-     * type fails it until the name is struck from here. The port is finished
-     * when this list is empty, and the number in the failure message is the only
-     * honest answer to "how far along is it".
-     *
-     * EMPTY. Every type the web trio exports has a counterpart here, and the
-     * fifteen in [webOnly] each name the native capability that replaces them.
-     * A gap appearing now fails the build on the day it appears.
-     */
-    private val notPortedYet: Set<String> = setOf(
-    )
+			if (ported.isNotEmpty()) {
+				lines += "PORTED - strike these from notPortedYet:"
+				lines += ported.sorted().map { name -> "    $name" }
+			}
 
-    @Test
-    fun theMissingSetIsExactlyTheOneWeHaveAccountedFor() {
-        val declared: Set<String> = kotlinDeclarations()
+			fail(lines.joinToString(separator = System.lineSeparator()))
+		}
+	}
 
-        val missing: Set<String> = webTypes
-            .map { it.jsonObject["name"]!!.jsonPrimitive.content }
-            .filterNot { name -> name in webOnly }
-            .filterNot { name -> isPresent(name, declared) }
-            .toSet()
+	// The adjudication list only ever shrinks by porting. An entry naming a type
+	// the web no longer exports is a decision about nothing, and it hides the
+	// day that type comes back under the same name.
+	@Test
+	fun everyAdjudicatedTypeIsStillOneTheWebExports() {
+		val exported: Set<String> =
+			webTypes
+				.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+				.toSet()
 
-        val appeared: Set<String> = missing - notPortedYet
-        val ported: Set<String> = notPortedYet - missing
+		assertEquals(
+			emptySet(),
+			webOnly.keys - exported,
+			"adjudicated as web-only but the web no longer exports them",
+		)
+	}
 
-        if (appeared.isNotEmpty() || ported.isNotEmpty()) {
-            val total: Int = webTypes.size
-            val lines: MutableList<String> = mutableListOf(
-                "web type surface: ${total - missing.size - webOnly.size} ported, " +
-                    "${missing.size} outstanding, ${webOnly.size} web-only",
-            )
+	/**
+	 * The same name in Kotlin's idiom.
+	 *
+	 * TypeScript prefixes an interface with I and Kotlin does not — the port's
+	 * `Clock` IS the web's `IClock`, and scoring those as missing put the first
+	 * measurement at 44.8% when the honest figure was 59.1%. A ruler that is
+	 * wrong in the port's favour is bad; one wrong against it is just as bad,
+	 * because it sends work at something already done.
+	 */
+	private fun isPresent(
+		webName: String,
+		declared: Set<String>,
+	): Boolean = candidateNames(webName).any { candidate -> candidate in declared }
 
-            if (appeared.isNotEmpty()) {
-                lines += "NEW GAPS - port them, or adjudicate them as web-only with a reason:"
-                lines += appeared.sorted().map { name -> "    $name" }
-            }
+	/**
+	 * The names this type could carry in Kotlin.
+	 *
+	 * Two idioms, both real and both already in this port. TypeScript prefixes
+	 * an interface with I and Kotlin does not, so `Clock` IS `IClock`. And
+	 * Kotlin writes a leading acronym in title case, so `VttSubtitlePayload` IS
+	 * `VTTSubtitlePayload` — scoring that one as missing had me write a second
+	 * copy of a type the port already had, which broke the tests using the
+	 * original.
+	 */
+	private fun candidateNames(webName: String): Set<String> =
+		buildSet<String> {
+			add(webName)
+			add(kotlinName(webName))
+			ACRONYM_PREFIX.find(webName)?.let { match ->
+				val acronym: String = match.value
+				add(acronym.first() + acronym.drop(1).lowercase() + webName.substring(acronym.length))
+			}
+		}
 
-            if (ported.isNotEmpty()) {
-                lines += "PORTED - strike these from notPortedYet:"
-                lines += ported.sorted().map { name -> "    $name" }
-            }
+	private fun kotlinName(webName: String): String =
+		if (HUNGARIAN_INTERFACE.matches(webName)) webName.substring(1) else webName
 
-            fail(lines.joinToString(separator = System.lineSeparator()))
-        }
-    }
+	// Read from source rather than by reflection, because a type can be present
+	// and correct without ever appearing on ComposedPlayer's signature — most of
+	// these are payloads, options and enums that only a consumer names.
+	private fun kotlinDeclarations(): Set<String> {
+		val keyword =
+			Regex(
+				"""\b(?:class|interface|object|enum class|value class|typealias|fun interface)\s+`?(\w+)`?""",
+			)
 
-    // The adjudication list only ever shrinks by porting. An entry naming a type
-    // the web no longer exports is a decision about nothing, and it hides the
-    // day that type comes back under the same name.
-    @Test
-    fun everyAdjudicatedTypeIsStillOneTheWebExports() {
-        val exported: Set<String> = webTypes
-            .map { it.jsonObject["name"]!!.jsonPrimitive.content }
-            .toSet()
+		return sources()
+			.flatMap { file -> keyword.findAll(file.readText()).map { match -> match.groupValues[1] } }
+			.toSet()
+	}
 
-        assertEquals(
-            emptySet(),
-            webOnly.keys - exported,
-            "adjudicated as web-only but the web no longer exports them",
-        )
-    }
+	private fun sources(): Sequence<File> {
+		val roots: List<File> =
+			listOf(
+				File("src"),
+				File("../video-player"),
+				File("../music-player/src"),
+			).filter(File::isDirectory)
 
-    /**
-     * The same name in Kotlin's idiom.
-     *
-     * TypeScript prefixes an interface with I and Kotlin does not — the port's
-     * `Clock` IS the web's `IClock`, and scoring those as missing put the first
-     * measurement at 44.8% when the honest figure was 59.1%. A ruler that is
-     * wrong in the port's favour is bad; one wrong against it is just as bad,
-     * because it sends work at something already done.
-     */
-    private fun isPresent(webName: String, declared: Set<String>): Boolean =
-        candidateNames(webName).any { candidate -> candidate in declared }
-
-    /**
-     * The names this type could carry in Kotlin.
-     *
-     * Two idioms, both real and both already in this port. TypeScript prefixes
-     * an interface with I and Kotlin does not, so `Clock` IS `IClock`. And
-     * Kotlin writes a leading acronym in title case, so `VttSubtitlePayload` IS
-     * `VTTSubtitlePayload` — scoring that one as missing had me write a second
-     * copy of a type the port already had, which broke the tests using the
-     * original.
-     */
-    private fun candidateNames(webName: String): Set<String> = buildSet<String> {
-        add(webName)
-        add(kotlinName(webName))
-        ACRONYM_PREFIX.find(webName)?.let { match ->
-            val acronym: String = match.value
-            add(acronym.first() + acronym.drop(1).lowercase() + webName.substring(acronym.length))
-        }
-    }
-
-    private fun kotlinName(webName: String): String =
-        if (HUNGARIAN_INTERFACE.matches(webName)) webName.substring(1) else webName
-
-    // Read from source rather than by reflection, because a type can be present
-    // and correct without ever appearing on ComposedPlayer's signature — most of
-    // these are payloads, options and enums that only a consumer names.
-    private fun kotlinDeclarations(): Set<String> {
-        val keyword = Regex(
-            """\b(?:class|interface|object|enum class|value class|typealias|fun interface)\s+`?(\w+)`?""",
-        )
-
-        return sources()
-            .flatMap { file -> keyword.findAll(file.readText()).map { match -> match.groupValues[1] } }
-            .toSet()
-    }
-
-    private fun sources(): Sequence<File> {
-        val roots: List<File> = listOf(
-            File("src"),
-            File("../video-player"),
-            File("../music-player/src"),
-        ).filter(File::isDirectory)
-
-        return roots.asSequence()
-            .flatMap { root -> root.walkTopDown() }
-            .filter { file -> file.isFile && file.extension == "kt" }
-            .filterNot { file -> file.path.replace('\\', '/').contains("/build/") }
-    }
+		return roots
+			.asSequence()
+			.flatMap { root -> root.walkTopDown() }
+			.filter { file -> file.isFile && file.extension == "kt" }
+			.filterNot { file -> file.path.replace('\\', '/').contains("/build/") }
+	}
 }

@@ -17,14 +17,14 @@ package tv.nomercy.player.core.ports
  * an ASS renderer, which is why the field says flavour and means it.
  */
 public data class SidecarSubtitleInput(
-    /** URL of the subtitle resource. */
-    val url: String,
-    /** BCP-47 language tag, for example `en` or `nl-NL`. */
-    val language: String,
-    /** Human-readable label. Falls back to [language] when absent. */
-    val label: String? = null,
-    /** Flavour, matching `SubtitleTrack.type`. */
-    val type: String? = null,
-    /** Select this track as soon as it is added. */
-    val default: Boolean = false,
+	/** URL of the subtitle resource. */
+	val url: String,
+	/** BCP-47 language tag, for example `en` or `nl-NL`. */
+	val language: String,
+	/** Human-readable label. Falls back to [language] when absent. */
+	val label: String? = null,
+	/** Flavour, matching `SubtitleTrack.type`. */
+	val type: String? = null,
+	/** Select this track as soon as it is added. */
+	val default: Boolean = false,
 )

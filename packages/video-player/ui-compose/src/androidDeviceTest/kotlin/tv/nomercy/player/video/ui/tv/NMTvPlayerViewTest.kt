@@ -18,8 +18,6 @@ import androidx.compose.ui.test.requestFocus
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.input.PlayerKey
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.video.tv.Cancellable
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
@@ -28,6 +26,8 @@ import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTransportState
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // The acceptance gate: the whole chrome, driven by a directional pad, on an
 // actual television.
@@ -37,156 +37,177 @@ import tv.nomercy.player.video.tv.TvTransportState
 // reaches the state machine, whether the state machine's answer reaches the
 // widgets, and whether the presses it does not want are handed back.
 class NMTvPlayerViewTest {
+	@get:Rule
+	val compose = createComposeRule()
 
-    @get:Rule
-    val compose = createComposeRule()
+	private class Recording : TvChromeCallbacks {
+		val calls: MutableList<String> = mutableListOf()
 
-    private class Recording : TvChromeCallbacks {
-        val calls: MutableList<String> = mutableListOf()
-        override fun play() { calls += "play" }
-        override fun pause() { calls += PAUSED }
-        override fun togglePlay() { calls += "togglePlay" }
-        override fun seek(seconds: Float) = Unit
-        override fun overrideTime(seconds: Float?) = Unit
-        override fun restart() = Unit
-        override fun next() = Unit
-        override fun exitPlayer() { calls += "exitPlayer" }
-    }
+		override fun play() {
+			calls += "play"
+		}
 
-    private val callbacks = Recording()
-    private val unhandled: MutableList<PlayerKey> = mutableListOf()
+		override fun pause() {
+			calls += PAUSED
+		}
 
-    private fun mount(
-        playing: Boolean = true,
-        onPreScreen: Boolean = false,
-        content: TvChromeContent = TvChromeContent(item = TvChromeItem(title = FILM)),
-    ): TvChromeController {
-        // A real scheduler, because this is asking whether the wiring works
-        // rather than what happens after five seconds.
-        val controller = TvChromeController(
-            callbacks = callbacks,
-            scheduler = { _, _ -> Cancellable { } },
-            playing = playing,
-            startOnPreScreen = onPreScreen,
-        )
+		override fun togglePlay() {
+			calls += "togglePlay"
+		}
 
-        compose.setContent {
-            NMTvPlayerView(
-                controller = controller,
-                transport = TvTransportState(isPlaying = playing, timeSeconds = 60.0, durationSeconds = WHOLE_FILM),
-                content = content,
-                strings = TvChromeStrings(),
-                onUnhandledKey = { unhandled += it; false },
-            )
-        }
-        return controller
-    }
+		override fun seek(seconds: Float) = Unit
 
-    private fun press(key: Key) {
-        compose.onNodeWithTag(ROOT_TAG).requestFocus()
-        compose.onNodeWithTag(ROOT_TAG).performKeyInput { pressKey(key) }
-    }
+		override fun overrideTime(seconds: Float?) = Unit
 
-    @Test
-    fun aSidewaysPressStartsScrubbingAndStopsTheFilm() {
-        mount(playing = true)
+		override fun restart() = Unit
 
-        press(Key.DirectionLeft)
+		override fun next() = Unit
 
-        assertTrue(callbacks.calls.contains(PAUSED))
-        compose.onNodeWithTag(SEEK_TAG).assertIsDisplayed()
-    }
+		override fun exitPlayer() {
+			calls += "exitPlayer"
+		}
+	}
 
-    @Test
-    fun aVerticalPressBringsTheControlsUp() {
-        mount(playing = true)
+	private val callbacks = Recording()
+	private val unhandled: MutableList<PlayerKey> = mutableListOf()
 
-        press(Key.DirectionUp)
+	private fun mount(
+		playing: Boolean = true,
+		onPreScreen: Boolean = false,
+		content: TvChromeContent = TvChromeContent(item = TvChromeItem(title = FILM)),
+	): TvChromeController {
+		// A real scheduler, because this is asking whether the wiring works
+		// rather than what happens after five seconds.
+		val controller =
+			TvChromeController(
+				callbacks = callbacks,
+				scheduler = { _, _ -> Cancellable { } },
+				playing = playing,
+				startOnPreScreen = onPreScreen,
+			)
 
-        compose.onNodeWithTag(BOTTOM_BAR_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(TV_TOP_BAR_TAG).assertIsDisplayed()
-    }
+		compose.setContent {
+			NMTvPlayerView(
+				controller = controller,
+				transport = TvTransportState(isPlaying = playing, timeSeconds = 60.0, durationSeconds = WHOLE_FILM),
+				content = content,
+				strings = TvChromeStrings(),
+				onUnhandledKey = {
+					unhandled += it
+					false
+				},
+			)
+		}
+		return controller
+	}
 
-    @Test
-    fun theCentreButtonTogglesWhileNothingIsOnScreen() {
-        mount(playing = false)
+	private fun press(key: Key) {
+		compose.onNodeWithTag(ROOT_TAG).requestFocus()
+		compose.onNodeWithTag(ROOT_TAG).performKeyInput { pressKey(key) }
+	}
 
-        press(Key.DirectionCenter)
+	@Test
+	fun aSidewaysPressStartsScrubbingAndStopsTheFilm() {
+		mount(playing = true)
 
-        assertEquals(listOf("togglePlay"), callbacks.calls)
-    }
+		press(Key.DirectionLeft)
 
-    @Test
-    fun aPressTheChromeDoesNotWantIsHandedBack() {
-        // The failure the implementation this replaces had: it consumed presses
-        // it had no use for, and a television stopped responding to its own
-        // remote.
-        mount(playing = true)
+		assertTrue(callbacks.calls.contains(PAUSED))
+		compose.onNodeWithTag(SEEK_TAG).assertIsDisplayed()
+	}
 
-        press(Key.MediaPlayPause)
+	@Test
+	fun aVerticalPressBringsTheControlsUp() {
+		mount(playing = true)
 
-        assertEquals(listOf(PlayerKey.MediaPlayPause), unhandled)
-    }
+		press(Key.DirectionUp)
 
-    @Test
-    fun backFromWatchingBringsUpThePreScreenRatherThanLeaving() {
-        mount(playing = true)
+		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertIsDisplayed()
+		compose.onNodeWithTag(TV_TOP_BAR_TAG).assertIsDisplayed()
+	}
 
-        press(Key.Back)
+	@Test
+	fun theCentreButtonTogglesWhileNothingIsOnScreen() {
+		mount(playing = false)
 
-        compose.onNodeWithTag(PRE_SCREEN_TAG).assertIsDisplayed()
-        assertTrue(callbacks.calls.contains(PAUSED))
-    }
+		press(Key.DirectionCenter)
 
-    @Test
-    fun theControlsAndTheScrubberAreNeverBothUp() {
-        // Two bars over one picture, one of them stale. It is the combination
-        // holding the state in one value exists to make impossible.
-        mount(playing = true)
+		assertEquals(listOf("togglePlay"), callbacks.calls)
+	}
 
-        press(Key.DirectionUp)
-        press(Key.DirectionLeft)
+	@Test
+	fun aPressTheChromeDoesNotWantIsHandedBack() {
+		// The failure the implementation this replaces had: it consumed presses
+		// it had no use for, and a television stopped responding to its own
+		// remote.
+		mount(playing = true)
 
-        compose.onNodeWithTag(SEEK_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
-    }
+		press(Key.MediaPlayPause)
 
-    @Test
-    fun openingAListTakesTheChromeOffTheScreen() {
-        val controller: TvChromeController = mount(
-            playing = true,
-            content = TvChromeContent(
-                item = TvChromeItem(show = FILM),
-                episodes = listOf(TvEpisode("e1", "One"), TvEpisode("e2", "Two", isCurrent = true)),
-            ),
-        )
+		assertEquals(listOf(PlayerKey.MediaPlayPause), unhandled)
+	}
 
-        compose.runOnUiThread { controller.openDialog(TvDialog.Episodes) }
+	@Test
+	fun backFromWatchingBringsUpThePreScreenRatherThanLeaving() {
+		mount(playing = true)
 
-        compose.onNodeWithTag(EPISODES_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
-    }
+		press(Key.Back)
 
-    @Test
-    fun aListSwallowsThePressesMeantForIt() {
-        // The bug the implementation this replaces had: it checked one dialog
-        // and forgot the others, so a press meant for a list moved the film
-        // behind it.
-        val controller: TvChromeController = mount(playing = true)
+		compose.onNodeWithTag(PRE_SCREEN_TAG).assertIsDisplayed()
+		assertTrue(callbacks.calls.contains(PAUSED))
+	}
 
-        compose.runOnUiThread { controller.openDialog(TvDialog.Language) }
-        press(Key.DirectionLeft)
+	@Test
+	fun theControlsAndTheScrubberAreNeverBothUp() {
+		// Two bars over one picture, one of them stale. It is the combination
+		// holding the state in one value exists to make impossible.
+		mount(playing = true)
 
-        compose.onNodeWithTag(SEEK_TAG).assertDoesNotExist()
-    }
+		press(Key.DirectionUp)
+		press(Key.DirectionLeft)
 
-    @Test
-    fun thePreScreenIsWhereAViewerStarts() {
-        mount(playing = false, onPreScreen = true)
+		compose.onNodeWithTag(SEEK_TAG).assertIsDisplayed()
+		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
+	}
 
-        compose.onNodeWithTag(PRE_SCREEN_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
-    }
+	@Test
+	fun openingAListTakesTheChromeOffTheScreen() {
+		val controller: TvChromeController =
+			mount(
+				playing = true,
+				content =
+					TvChromeContent(
+						item = TvChromeItem(show = FILM),
+						episodes = listOf(TvEpisode("e1", "One"), TvEpisode("e2", "Two", isCurrent = true)),
+					),
+			)
+
+		compose.runOnUiThread { controller.openDialog(TvDialog.Episodes) }
+
+		compose.onNodeWithTag(EPISODES_TAG).assertIsDisplayed()
+		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
+	}
+
+	@Test
+	fun aListSwallowsThePressesMeantForIt() {
+		// The bug the implementation this replaces had: it checked one dialog
+		// and forgot the others, so a press meant for a list moved the film
+		// behind it.
+		val controller: TvChromeController = mount(playing = true)
+
+		compose.runOnUiThread { controller.openDialog(TvDialog.Language) }
+		press(Key.DirectionLeft)
+
+		compose.onNodeWithTag(SEEK_TAG).assertDoesNotExist()
+	}
+
+	@Test
+	fun thePreScreenIsWhereAViewerStarts() {
+		mount(playing = false, onPreScreen = true)
+
+		compose.onNodeWithTag(PRE_SCREEN_TAG).assertIsDisplayed()
+		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
+	}
 }
 
 private const val FILM = "Rail Wars"

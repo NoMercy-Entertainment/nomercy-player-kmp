@@ -18,11 +18,14 @@ import tv.nomercy.player.video.NMVideoPlayer
 // into null — a handle that answers politely and does nothing, which is worse
 // than not having one.
 @Composable
-internal fun HoldChromePlugin(player: NMVideoPlayer, controller: ChromeController) {
-    val plugin: VideoUiPlugin? =
-        remember(player) { player.getPlugin(VideoUiPlugin.id) as? VideoUiPlugin }
-    DisposableEffect(plugin, controller) {
-        plugin?.controller = controller
-        onDispose { if (plugin?.controller === controller) plugin?.controller = null }
-    }
+internal fun HoldChromePlugin(
+	player: NMVideoPlayer,
+	controller: ChromeController,
+) {
+	val plugin: VideoUiPlugin? =
+		remember(player) { player.getPlugin(VideoUiPlugin.id) as? VideoUiPlugin }
+	DisposableEffect(plugin, controller) {
+		plugin?.controller = controller
+		onDispose { if (plugin?.controller === controller) plugin?.controller = null }
+	}
 }

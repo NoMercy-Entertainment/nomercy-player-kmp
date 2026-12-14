@@ -20,21 +20,25 @@ import androidx.compose.runtime.remember
  * the chapter under the playhead is the only input either of them has.
  */
 @Composable
-internal fun AutoSkipBinding(state: ChromeState, commands: ChromeCommands) {
-    val tracker: AutoSkipTracker = remember { AutoSkipTracker() }
+internal fun AutoSkipBinding(
+	state: ChromeState,
+	commands: ChromeCommands,
+) {
+	val tracker: AutoSkipTracker = remember { AutoSkipTracker() }
 
-    LaunchedEffect(state.item) { tracker.forget() }
+	LaunchedEffect(state.item) { tracker.forget() }
 
-    LaunchedEffect(state.autoSkipChapters, state.timeSeconds) {
-        if (state.autoSkipChapters) {
-            val position = SkipPosition(
-                durationSeconds = state.durationSeconds,
-                currentSeconds = state.timeSeconds,
-                index = state.queueIndex,
-                playlistSize = state.queueSize,
-            )
+	LaunchedEffect(state.autoSkipChapters, state.timeSeconds) {
+		if (state.autoSkipChapters) {
+			val position =
+				SkipPosition(
+					durationSeconds = state.durationSeconds,
+					currentSeconds = state.timeSeconds,
+					index = state.queueIndex,
+					playlistSize = state.queueSize,
+				)
 
-            tracker.targetFor(state.chapters, position)?.let(commands::seekTo)
-        }
-    }
+			tracker.targetFor(state.chapters, position)?.let(commands::seekTo)
+		}
+	}
 }

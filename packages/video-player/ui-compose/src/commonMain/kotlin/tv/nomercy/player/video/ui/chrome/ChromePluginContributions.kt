@@ -28,18 +28,20 @@ import tv.nomercy.player.core.plugin.ContributionBinding
 // bar, the transport row) goes through [ChromeSlotResolution] instead.
 @Composable
 public fun PluginOverlayContributions(
-    player: ComposedPlayer?,
-    slot: ChromeSlot = ChromeSlot.Overlay,
+	player: ComposedPlayer?,
+	slot: ChromeSlot = ChromeSlot.Overlay,
 ) {
-    if (player == null) return
+	if (player == null) return
 
-    val renderers: List<ComposeChromeContribution> = player.contributions(slot)
-        .filterNot { it.contribution.replaces }
-        .mapNotNull { player.getPlugin(it.pluginId) as? ComposeChromeContribution }
+	val renderers: List<ComposeChromeContribution> =
+		player
+			.contributions(slot)
+			.filterNot { it.contribution.replaces }
+			.mapNotNull { player.getPlugin(it.pluginId) as? ComposeChromeContribution }
 
-    for (renderer: ComposeChromeContribution in renderers) {
-        renderer.Render(player)
-    }
+	for (renderer: ComposeChromeContribution in renderers) {
+		renderer.Render(player)
+	}
 }
 
 // P26.14/P27.14 — the three tiers a slot like TopBar or Transport resolves
@@ -62,25 +64,25 @@ public fun PluginOverlayContributions(
 // replace showing instead.
 @Composable
 public fun ChromeSlotResolution(
-    player: ComposedPlayer?,
-    slot: ChromeSlot,
-    context: ChromeSlotContext,
-    hostOverride: (@Composable (ChromeState, ChromeCommands) -> Unit)? = null,
-    default: @Composable () -> Unit,
+	player: ComposedPlayer?,
+	slot: ChromeSlot,
+	context: ChromeSlotContext,
+	hostOverride: (@Composable (ChromeState, ChromeCommands) -> Unit)? = null,
+	default: @Composable () -> Unit,
 ) {
-    if (hostOverride != null) {
-        hostOverride(context.state, context.commands)
-        return
-    }
+	if (hostOverride != null) {
+		hostOverride(context.state, context.commands)
+		return
+	}
 
-    val replacing: ContributionBinding? =
-        player?.contributions(slot).orEmpty().firstOrNull { it.contribution.replaces }
-    val renderer: ComposeChromeContribution? =
-        replacing?.let { player?.getPlugin(it.pluginId) as? ComposeChromeContribution }
+	val replacing: ContributionBinding? =
+		player?.contributions(slot).orEmpty().firstOrNull { it.contribution.replaces }
+	val renderer: ComposeChromeContribution? =
+		replacing?.let { player?.getPlugin(it.pluginId) as? ComposeChromeContribution }
 
-    if (renderer != null && player != null) {
-        renderer.Render(player)
-    } else {
-        default()
-    }
+	if (renderer != null && player != null) {
+		renderer.Render(player)
+	} else {
+		default()
+	}
 }

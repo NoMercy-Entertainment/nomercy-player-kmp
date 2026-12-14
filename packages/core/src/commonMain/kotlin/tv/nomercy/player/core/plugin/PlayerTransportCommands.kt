@@ -35,64 +35,63 @@ import tv.nomercy.player.core.player.ActionSource
 // pointed out that the web player has no such method, and a core that invents
 // one is a difference a consumer meets as "it works on the other platform".
 public open class PlayerTransportCommands(
-    private val player: ComposedPlayer,
-    private val scope: CoroutineScope,
+	private val player: ComposedPlayer,
+	private val scope: CoroutineScope,
 ) : TransportCommands {
+	// PLUGIN, not REMOTE: MusicConnectPlugin's own isEcho() reads source ==
+	// REMOTE as "the Connect layer just re-applied a server frame, don't loop
+	// it back out" (see ConnectProtocol.kt's isEcho and MusicConnectPlugin's
+	// own `remote` field). Tagging a lock-screen/notification/car button press
+	// REMOTE made every one of them look like that echo: guard() returned
+	// before reaching the server, so a passive device's press never told the
+	// server anything, AND never blocked the local (idle, nothing loaded)
+	// engine from trying to act on its own — confirmed live, real phone,
+	// 2026-09-09: pressing pause on the notification while mirroring another
+	// device's session did nothing to the real session at all. PLUGIN is
+	// guard()'s other non-echo tag (see MusicConnectPlugin's own
+	// `ownInitiative`) and reaches the server exactly the way a real button
+	// press should.
+	private val options = ActionOptions(source = ActionSource.PLUGIN)
 
-    // PLUGIN, not REMOTE: MusicConnectPlugin's own isEcho() reads source ==
-    // REMOTE as "the Connect layer just re-applied a server frame, don't loop
-    // it back out" (see ConnectProtocol.kt's isEcho and MusicConnectPlugin's
-    // own `remote` field). Tagging a lock-screen/notification/car button press
-    // REMOTE made every one of them look like that echo: guard() returned
-    // before reaching the server, so a passive device's press never told the
-    // server anything, AND never blocked the local (idle, nothing loaded)
-    // engine from trying to act on its own — confirmed live, real phone,
-    // 2026-09-09: pressing pause on the notification while mirroring another
-    // device's session did nothing to the real session at all. PLUGIN is
-    // guard()'s other non-echo tag (see MusicConnectPlugin's own
-    // `ownInitiative`) and reaches the server exactly the way a real button
-    // press should.
-    private val options = ActionOptions(source = ActionSource.PLUGIN)
+	override fun play() {
+		scope.launch { player.play(options) }
+	}
 
-    override fun play() {
-        scope.launch { player.play(options) }
-    }
+	override fun pause() {
+		scope.launch { player.pause(options) }
+	}
 
-    override fun pause() {
-        scope.launch { player.pause(options) }
-    }
+	override fun pause(source: String) {
+		scope.launch { player.pause(ActionOptions(source = source)) }
+	}
 
-    override fun pause(source: String) {
-        scope.launch { player.pause(ActionOptions(source = source)) }
-    }
+	override fun stop() {
+		scope.launch { player.stop(options) }
+	}
 
-    override fun stop() {
-        scope.launch { player.stop(options) }
-    }
+	override fun seekTo(positionMs: Long) {
+		scope.launch { player.time(positionMs / MILLIS_PER_SECOND, options) }
+	}
 
-    override fun seekTo(positionMs: Long) {
-        scope.launch { player.time(positionMs / MILLIS_PER_SECOND, options) }
-    }
+	override fun next() {
+		scope.launch { player.next(options) }
+	}
 
-    override fun next() {
-        scope.launch { player.next(options) }
-    }
+	override fun previous() {
+		scope.launch { player.previous(options) }
+	}
 
-    override fun previous() {
-        scope.launch { player.previous(options) }
-    }
+	// forward and rewind rather than time(now +/- offset), because that is what
+	// the web plugin's seekforward and seekbackward handlers call and the two
+	// are not the same thing: the player's own skip clamps at the ends and
+	// announces itself as a skip, and a computed absolute position does neither.
+	override fun skipForward(offsetMs: Long) {
+		scope.launch { player.forward(offsetMs / MILLIS_PER_SECOND, options) }
+	}
 
-    // forward and rewind rather than time(now +/- offset), because that is what
-    // the web plugin's seekforward and seekbackward handlers call and the two
-    // are not the same thing: the player's own skip clamps at the ends and
-    // announces itself as a skip, and a computed absolute position does neither.
-    override fun skipForward(offsetMs: Long) {
-        scope.launch { player.forward(offsetMs / MILLIS_PER_SECOND, options) }
-    }
-
-    override fun skipBackward(offsetMs: Long) {
-        scope.launch { player.rewind(offsetMs / MILLIS_PER_SECOND, options) }
-    }
+	override fun skipBackward(offsetMs: Long) {
+		scope.launch { player.rewind(offsetMs / MILLIS_PER_SECOND, options) }
+	}
 }
 
 private const val MILLIS_PER_SECOND = 1_000.0

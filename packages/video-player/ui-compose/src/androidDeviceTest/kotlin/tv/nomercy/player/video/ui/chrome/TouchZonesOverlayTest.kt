@@ -33,151 +33,155 @@ import kotlin.test.assertTrue
 // be testing a layout that no longer decides anything — and it is exactly what
 // let the volume zones stay missing while every assertion here passed.
 class TouchZonesOverlayTest {
+	@get:Rule
+	val compose = createComposeRule()
 
-    @get:Rule
-    val compose = createComposeRule()
+	private val commands = RecordingChromeCommands()
+	private var clock: Long = 0
 
-    private val commands = RecordingChromeCommands()
-    private var clock: Long = 0
+	private fun zones() = compose.onNodeWithTag(TOUCH_ZONES_TAG)
 
-    private fun zones() = compose.onNodeWithTag(TOUCH_ZONES_TAG)
+	private fun doubleTapAt(
+		x: Float,
+		y: Float,
+	) {
+		zones().performTouchInput { doubleClick(percentOffset(x, y)) }
+		compose.waitForIdle()
+	}
 
-    private fun doubleTapAt(x: Float, y: Float) {
-        zones().performTouchInput { doubleClick(percentOffset(x, y)) }
-        compose.waitForIdle()
-    }
+	// A single tap is held back until the double-tap window has passed, so the
+	// clock has to be moved for it to arrive at all. Without this the assertions
+	// that follow a click run before anything has happened and pass on nothing,
+	// which is how two of these were green while the third was not.
+	private fun tapAt(
+		x: Float,
+		y: Float,
+	) {
+		zones().performTouchInput { click(percentOffset(x, y)) }
+		compose.mainClock.advanceTimeBy(TAP_SETTLE_MS)
+		compose.waitForIdle()
+	}
 
-    // A single tap is held back until the double-tap window has passed, so the
-    // clock has to be moved for it to arrive at all. Without this the assertions
-    // that follow a click run before anything has happened and pass on nothing,
-    // which is how two of these were green while the third was not.
-    private fun tapAt(x: Float, y: Float) {
-        zones().performTouchInput { click(percentOffset(x, y)) }
-        compose.mainClock.advanceTimeBy(TAP_SETTLE_MS)
-        compose.waitForIdle()
-    }
+	private fun mount(
+		startVisible: Boolean,
+		state: ChromeState = ChromeState(),
+	): ChromeController {
+		val controller = ChromeController({ true }, Scheduler { _, _ -> Cancellable { } })
+		if (startVisible) controller.bumpActivity()
 
-    private fun mount(
-        startVisible: Boolean,
-        state: ChromeState = ChromeState(),
-    ): ChromeController {
-        val controller = ChromeController({ true }, Scheduler { _, _ -> Cancellable { } })
-        if (startVisible) controller.bumpActivity()
+		compose.setContent {
+			TouchZonesOverlay(state, controller, commands, nowMs = { clock })
+		}
+		return controller
+	}
 
-        compose.setContent {
-            TouchZonesOverlay(state, controller, commands, nowMs = { clock })
-        }
-        return controller
-    }
+	@Test
+	fun aDoubleTapOnTheRightSkipsForward() {
+		mount(startVisible = false)
 
-    @Test
-    fun aDoubleTapOnTheRightSkipsForward() {
-        mount(startVisible = false)
+		doubleTapAt(RIGHT, MIDDLE)
 
-        doubleTapAt(RIGHT, MIDDLE)
+		assertEquals(listOf(STEP), commands.seeks)
+	}
 
-        assertEquals(listOf(STEP), commands.seeks)
-    }
+	@Test
+	fun aDoubleTapOnTheLeftSkipsBack() {
+		mount(startVisible = false)
 
-    @Test
-    fun aDoubleTapOnTheLeftSkipsBack() {
-        mount(startVisible = false)
+		doubleTapAt(LEFT, MIDDLE)
 
-        doubleTapAt(LEFT, MIDDLE)
+		assertEquals(listOf(-STEP), commands.seeks)
+	}
 
-        assertEquals(listOf(-STEP), commands.seeks)
-    }
+	@Test
+	fun theIndicatorSaysHowFarTheRunHasGone() {
+		// Four separate flashes of "10 seconds" tell a viewer nothing about
+		// where they have got to.
+		mount(startVisible = false)
 
-    @Test
-    fun theIndicatorSaysHowFarTheRunHasGone() {
-        // Four separate flashes of "10 seconds" tell a viewer nothing about
-        // where they have got to.
-        mount(startVisible = false)
+		doubleTapAt(RIGHT, MIDDLE)
 
-        doubleTapAt(RIGHT, MIDDLE)
+		compose.onNodeWithTag(INDICATOR_FORWARD).assertIsDisplayed()
+	}
 
-        compose.onNodeWithTag(INDICATOR_FORWARD).assertIsDisplayed()
-    }
+	@Test
+	fun theIndicatorPicksTheSideThatWasTapped() {
+		// On the wrong side it reads as the other direction, which on a control
+		// with no label is the entire message.
+		mount(startVisible = false)
 
-    @Test
-    fun theIndicatorPicksTheSideThatWasTapped() {
-        // On the wrong side it reads as the other direction, which on a control
-        // with no label is the entire message.
-        mount(startVisible = false)
+		doubleTapAt(LEFT, MIDDLE)
 
-        doubleTapAt(LEFT, MIDDLE)
+		compose.onNodeWithTag(INDICATOR_BACK).assertIsDisplayed()
+		compose.onNodeWithTag(INDICATOR_FORWARD).assertDoesNotExist()
+	}
 
-        compose.onNodeWithTag(INDICATOR_BACK).assertIsDisplayed()
-        compose.onNodeWithTag(INDICATOR_FORWARD).assertDoesNotExist()
-    }
+	@Test
+	fun aTapInTheMiddleTogglesPlaybackWhicheverWayItWasGoing() {
+		// Unconditional, per the web's centre-zone contract, and a TOGGLE. This
+		// asserted the opposite — that a tap on hidden chrome must not touch
+		// playback — which is the guard the web source carries a comment about
+		// being wrong: a cold tap on a phone always finds the controls hidden,
+		// so the middle of the picture silently did nothing.
+		mount(startVisible = false, state = ChromeState(playing = false))
 
-    @Test
-    fun aTapInTheMiddleTogglesPlaybackWhicheverWayItWasGoing() {
-        // Unconditional, per the web's centre-zone contract, and a TOGGLE. This
-        // asserted the opposite — that a tap on hidden chrome must not touch
-        // playback — which is the guard the web source carries a comment about
-        // being wrong: a cold tap on a phone always finds the controls hidden,
-        // so the middle of the picture silently did nothing.
-        mount(startVisible = false, state = ChromeState(playing = false))
+		tapAt(CENTRE, MIDDLE)
 
-        tapAt(CENTRE, MIDDLE)
+		assertEquals(true, commands.playing)
+	}
 
-        assertEquals(true, commands.playing)
-    }
+	@Test
+	fun aTapOnVisibleChromePausesAndHides() {
+		val controller: ChromeController = mount(startVisible = true, state = ChromeState(playing = true))
 
-    @Test
-    fun aTapOnVisibleChromePausesAndHides() {
-        val controller: ChromeController = mount(startVisible = true, state = ChromeState(playing = true))
+		tapAt(CENTRE, MIDDLE)
 
-        tapAt(CENTRE, MIDDLE)
+		assertEquals(false, commands.playing)
+		assertTrue(!controller.ui.value.active)
+	}
 
-        assertEquals(false, commands.playing)
-        assertTrue(!controller.ui.value.active)
-    }
+	@Test
+	fun aTapOnASideZoneNeverPauses() {
+		// The sides are for skipping. Pausing from one is a viewer losing the
+		// film because they aimed slightly wide.
+		mount(startVisible = true)
 
-    @Test
-    fun aTapOnASideZoneNeverPauses() {
-        // The sides are for skipping. Pausing from one is a viewer losing the
-        // film because they aimed slightly wide.
-        mount(startVisible = true)
+		tapAt(RIGHT, MIDDLE)
 
-        tapAt(RIGHT, MIDDLE)
+		assertEquals(null, commands.playing)
+	}
 
-        assertEquals(null, commands.playing)
-    }
+	@Test
+	fun aDoubleTapAtTheTopOfTheMiddleTurnsTheVolumeUp() {
+		// The zone that had nowhere to land. A finger has no wheel, so this is
+		// the only way to change the volume without opening the bar.
+		mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
 
-    @Test
-    fun aDoubleTapAtTheTopOfTheMiddleTurnsTheVolumeUp() {
-        // The zone that had nowhere to land. A finger has no wheel, so this is
-        // the only way to change the volume without opening the bar.
-        mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
+		doubleTapAt(CENTRE, TOP)
 
-        doubleTapAt(CENTRE, TOP)
+		assertEquals(SOME_VOLUME + STEP_PERCENT, commands.volume)
+	}
 
-        assertEquals(SOME_VOLUME + STEP_PERCENT, commands.volume)
-    }
+	@Test
+	fun theVolumeStopsAtTheEnds() {
+		// A step past full is a number the bar cannot draw and the engine
+		// rejects, and it arrives after two taps rather than as an edge case.
+		mount(startVisible = false, state = ChromeState(volume = NEARLY_FULL_VOLUME))
 
-    @Test
-    fun theVolumeStopsAtTheEnds() {
-        // A step past full is a number the bar cannot draw and the engine
-        // rejects, and it arrives after two taps rather than as an edge case.
-        mount(startVisible = false, state = ChromeState(volume = NEARLY_FULL_VOLUME))
+		doubleTapAt(CENTRE, TOP)
 
-        doubleTapAt(CENTRE, TOP)
+		assertEquals(FULL_VOLUME, commands.volume)
+	}
 
-        assertEquals(FULL_VOLUME, commands.volume)
-    }
+	@Test
+	fun aSingleTapOnAVolumeZoneOnlyTouchesTheControls() {
+		mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
 
-    @Test
-    fun aSingleTapOnAVolumeZoneOnlyTouchesTheControls() {
-        mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
+		tapAt(CENTRE, TOP)
 
-        tapAt(CENTRE, TOP)
-
-        assertEquals(null, commands.volume)
-        assertEquals(null, commands.playing)
-    }
-
+		assertEquals(null, commands.volume)
+		assertEquals(null, commands.playing)
+	}
 }
 
 private const val TAP_SETTLE_MS = 1_000L

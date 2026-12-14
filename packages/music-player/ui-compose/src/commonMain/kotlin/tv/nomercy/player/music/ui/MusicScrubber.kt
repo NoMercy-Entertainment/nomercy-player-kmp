@@ -45,65 +45,66 @@ import androidx.compose.ui.unit.sp
 // engine answers by stalling.
 @Composable
 public fun MusicScrubber(
-    state: MusicChromeState,
-    commands: MusicCommands,
-    modifier: Modifier = Modifier,
+	state: MusicChromeState,
+	commands: MusicCommands,
+	modifier: Modifier = Modifier,
 ) {
-    var dragSeconds: Double? by remember { mutableStateOf(null) }
-    var width: Float by remember { mutableStateOf(1f) }
+	var dragSeconds: Double? by remember { mutableStateOf(null) }
+	var width: Float by remember { mutableStateOf(1f) }
 
-    val shownSeconds: Double = dragSeconds ?: state.timeSeconds
-    val shownFraction: Float = fractionOf(shownSeconds, state.durationSeconds)
+	val shownSeconds: Double = dragSeconds ?: state.timeSeconds
+	val shownFraction: Float = fractionOf(shownSeconds, state.durationSeconds)
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(TOUCH_HEIGHT)
-                .testTag(SCRUBBER_TAG)
-                // The whole strip is the target rather than the few pixels the
-                // bar is drawn in. The drawn height is a design decision; the
-                // reachable height is not.
-                .pointerInput(state.durationSeconds) {
-                    width = size.width.toFloat().coerceAtLeast(1f)
+	Column(modifier = modifier.fillMaxWidth()) {
+		Box(
+			modifier =
+				Modifier
+					.fillMaxWidth()
+					.height(TOUCH_HEIGHT)
+					.testTag(SCRUBBER_TAG)
+					// The whole strip is the target rather than the few pixels the
+					// bar is drawn in. The drawn height is a design decision; the
+					// reachable height is not.
+					.pointerInput(state.durationSeconds) {
+						width = size.width.toFloat().coerceAtLeast(1f)
 
-                    val moveTo: (Float) -> Unit = { x ->
-                        dragSeconds = secondsAt(x, width, state.durationSeconds)
-                    }
+						val moveTo: (Float) -> Unit = { x ->
+							dragSeconds = secondsAt(x, width, state.durationSeconds)
+						}
 
-                    detectDragGestures(
-                        onDragStart = { offset -> moveTo(offset.x) },
-                        onDrag = { change, _ -> moveTo(change.position.x) },
-                        // Only a completed drag moves the track. A cancel leaves
-                        // it where it was, and the figure goes back either way
-                        // or the bar keeps showing a place nobody went.
-                        onDragEnd = {
-                            dragSeconds?.let { commands.seekTo(it) }
-                            dragSeconds = null
-                        },
-                        onDragCancel = { dragSeconds = null },
-                    )
-                }
-                .semantics { contentDescription = formatTime(shownSeconds) },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            ScrubberLine(shownFraction)
-        }
+						detectDragGestures(
+							onDragStart = { offset -> moveTo(offset.x) },
+							onDrag = { change, _ -> moveTo(change.position.x) },
+							// Only a completed drag moves the track. A cancel leaves
+							// it where it was, and the figure goes back either way
+							// or the bar keeps showing a place nobody went.
+							onDragEnd = {
+								dragSeconds?.let { commands.seekTo(it) }
+								dragSeconds = null
+							},
+							onDragCancel = { dragSeconds = null },
+						)
+					}.semantics { contentDescription = formatTime(shownSeconds) },
+			contentAlignment = Alignment.CenterStart,
+		) {
+			ScrubberLine(shownFraction)
+		}
 
-        Times(shownSeconds, state.durationSeconds)
-    }
+		Times(shownSeconds, state.durationSeconds)
+	}
 }
 
 @Composable
 private fun ScrubberLine(fraction: Float) {
-    Box(modifier = Modifier.fillMaxWidth().height(LINE_HEIGHT).background(TRACK_COLOUR))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth(fraction)
-            .height(LINE_HEIGHT)
-            .background(Color.White)
-            .testTag(SCRUBBER_FILL_TAG),
-    )
+	Box(modifier = Modifier.fillMaxWidth().height(LINE_HEIGHT).background(TRACK_COLOUR))
+	Box(
+		modifier =
+			Modifier
+				.fillMaxWidth(fraction)
+				.height(LINE_HEIGHT)
+				.background(Color.White)
+				.testTag(SCRUBBER_FILL_TAG),
+	)
 }
 
 // Elapsed on the left and the whole length on the right, which is the pair every
@@ -111,35 +112,44 @@ private fun ScrubberLine(fraction: Float) {
 // whether to start another episode is asking how much is left; a listener
 // looking at a song is asking how long it is.
 @Composable
-private fun Times(shownSeconds: Double, durationSeconds: Double) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        BasicText(
-            text = formatTime(shownSeconds),
-            style = TextStyle(color = Color.White, fontSize = TIME_SIZE),
-            modifier = Modifier.testTag(ELAPSED_TAG),
-        )
-        BasicText(
-            text = formatTime(durationSeconds),
-            style = TextStyle(color = Color.White, fontSize = TIME_SIZE),
-        )
-    }
+private fun Times(
+	shownSeconds: Double,
+	durationSeconds: Double,
+) {
+	Row(
+		modifier = Modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.SpaceBetween,
+	) {
+		BasicText(
+			text = formatTime(shownSeconds),
+			style = TextStyle(color = Color.White, fontSize = TIME_SIZE),
+			modifier = Modifier.testTag(ELAPSED_TAG),
+		)
+		BasicText(
+			text = formatTime(durationSeconds),
+			style = TextStyle(color = Color.White, fontSize = TIME_SIZE),
+		)
+	}
 }
 
 // Where along the track a horizontal position falls.
 //
 // Clamped at both ends, because a drag that leaves the strip reports a position
 // outside it and an unclamped answer is a seek past the end or before the start.
-internal fun secondsAt(x: Float, width: Float, durationSeconds: Double): Double {
-    if (durationSeconds <= 0.0 || width <= 0f) return 0.0
+internal fun secondsAt(
+	x: Float,
+	width: Float,
+	durationSeconds: Double,
+): Double {
+	if (durationSeconds <= 0.0 || width <= 0f) return 0.0
 
-    return (x / width).toDouble().coerceIn(0.0, 1.0) * durationSeconds
+	return (x / width).toDouble().coerceIn(0.0, 1.0) * durationSeconds
 }
 
-private fun fractionOf(seconds: Double, duration: Double): Float =
-    if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
+private fun fractionOf(
+	seconds: Double,
+	duration: Double,
+): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
 
 internal const val SCRUBBER_TAG = "nm-music-scrubber"
 internal const val SCRUBBER_FILL_TAG = "nm-music-scrubber-fill"

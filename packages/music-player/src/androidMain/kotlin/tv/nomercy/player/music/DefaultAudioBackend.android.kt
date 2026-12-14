@@ -20,4 +20,4 @@ import tv.nomercy.player.core.ports.PlatformEnvironment
 // which says what to install, rather than a NullPointerException from inside a
 // constructor.
 public actual fun defaultAudioBackend(): AudioBackend =
-    ExoPlayerAudioBackend(PlatformEnvironment.requireContext().androidContext)
+	ExoPlayerAudioBackend(PlatformEnvironment.requireContext().androidContext)

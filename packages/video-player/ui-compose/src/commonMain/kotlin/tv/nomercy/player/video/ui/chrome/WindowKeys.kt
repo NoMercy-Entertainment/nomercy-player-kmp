@@ -28,4 +28,7 @@ import tv.nomercy.player.core.input.KeyCombo
  * routes them through the activity before any view sees them.
  */
 @Composable
-internal expect fun WindowKeyEvents(enabled: Boolean, onKey: (KeyCombo) -> Boolean)
+internal expect fun WindowKeyEvents(
+	enabled: Boolean,
+	onKey: (KeyCombo) -> Boolean,
+)

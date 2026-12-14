@@ -26,13 +26,13 @@ import tv.nomercy.player.video.ui.tv.TvChromeStrings
  */
 @Composable
 public fun PlayerMessageOverlay(
-    player: NMVideoPlayer,
-    strings: TvChromeStrings,
-    modifier: Modifier = Modifier,
+	player: NMVideoPlayer,
+	strings: TvChromeStrings,
+	modifier: Modifier = Modifier,
 ) {
-    val message: ChromeMessage = rememberChromeMessage(player, strings) ?: return
+	val message: ChromeMessage = rememberChromeMessage(player, strings) ?: return
 
-    Box(modifier.fillMaxSize()) {
-        PlayerMessageBand(message.text)
-    }
+	Box(modifier.fillMaxSize()) {
+		PlayerMessageBand(message.text)
+	}
 }

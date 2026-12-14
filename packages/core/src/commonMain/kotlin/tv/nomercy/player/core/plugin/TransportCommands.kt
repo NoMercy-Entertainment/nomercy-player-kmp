@@ -20,32 +20,31 @@ package tv.nomercy.player.core.plugin
 // injection the rest of the ports use: one interface, one dispatcher, no lookup
 // by string.
 public interface TransportCommands {
+	public fun play()
 
-    public fun play()
+	public fun pause()
 
-    public fun pause()
+	// A pause with the caller's own source, for a pause another player or device caused.
+	public fun pause(source: String): Unit = pause()
 
-    // A pause with the caller's own source, for a pause another player or device caused.
-    public fun pause(source: String): Unit = pause()
+	public fun stop()
 
-    public fun stop()
+	// Milliseconds, matching the port. The player converts to its own unit once,
+	// where it already knows what that unit is.
+	public fun seekTo(positionMs: Long)
 
-    // Milliseconds, matching the port. The player converts to its own unit once,
-    // where it already knows what that unit is.
-    public fun seekTo(positionMs: Long)
+	// Queue movement is optional because not every player has a queue. A video
+	// player showing one film has no next, and the transport hides the button
+	// rather than showing one that does nothing.
+	public fun next(): Unit = Unit
 
-    // Queue movement is optional because not every player has a queue. A video
-    // player showing one film has no next, and the transport hides the button
-    // rather than showing one that does nothing.
-    public fun next(): Unit = Unit
+	public fun previous(): Unit = Unit
 
-    public fun previous(): Unit = Unit
+	// A relative jump, in milliseconds, matching the port. Separate from
+	// seekTo because that is where the viewer dragged to and this is how far
+	// they asked to move — a player that clamps, or that skips a chapter
+	// instead, needs to know which of the two it was given.
+	public fun skipForward(offsetMs: Long): Unit = Unit
 
-    // A relative jump, in milliseconds, matching the port. Separate from
-    // seekTo because that is where the viewer dragged to and this is how far
-    // they asked to move — a player that clamps, or that skips a chapter
-    // instead, needs to know which of the two it was given.
-    public fun skipForward(offsetMs: Long): Unit = Unit
-
-    public fun skipBackward(offsetMs: Long): Unit = Unit
+	public fun skipBackward(offsetMs: Long): Unit = Unit
 }

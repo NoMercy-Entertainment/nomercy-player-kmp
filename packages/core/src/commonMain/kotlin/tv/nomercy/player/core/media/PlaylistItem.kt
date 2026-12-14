@@ -15,13 +15,13 @@ package tv.nomercy.player.core.media
 // title is what a chrome shows before any metadata arrives. Artwork, duration,
 // per-library subtypes and the rest belong to the libraries that use them.
 public interface PlaylistItem {
-    public val id: String
-    public val url: String
-    public val title: String?
+	public val id: String
+	public val url: String
+	public val title: String?
 
-    /** Backdrop image URL. The cast sender passes it to the receiver. */
-    public val backdrop: String? get() = null
+	/** Backdrop image URL. The cast sender passes it to the receiver. */
+	public val backdrop: String? get() = null
 
-    /** CSS color for the cast receiver's accent. */
-    public val themeColor: String? get() = null
+	/** CSS color for the cast receiver's accent. */
+	public val themeColor: String? get() = null
 }

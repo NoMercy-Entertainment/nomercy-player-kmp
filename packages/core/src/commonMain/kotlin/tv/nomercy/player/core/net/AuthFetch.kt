@@ -39,279 +39,318 @@ private const val DEFAULT_TIMEOUT_MS = 30_000L
 
 /** What happened to one attempt, before the loop decides what to do about it. */
 private sealed interface Outcome {
-    data class Done(val response: FetchResponse) : Outcome
+	data class Done(
+		val response: FetchResponse,
+	) : Outcome
 
-    data class Fail(val error: NetworkError) : Outcome
+	data class Fail(
+		val error: NetworkError,
+	) : Outcome
 
-    // [terminal] is what to raise if the budget runs out on this reason, so
-    // exhausting three retries against a 503 reports the 503 rather than a
-    // generic timeout the server never sent.
-    data class Again(
-        val reason: String,
-        val delayMs: Long,
-        val consumesAttempt: Boolean,
-        val terminal: NetworkError? = null,
-        val status: Int? = null,
-    ) : Outcome
+	// [terminal] is what to raise if the budget runs out on this reason, so
+	// exhausting three retries against a 503 reports the 503 rather than a
+	// generic timeout the server never sent.
+	data class Again(
+		val reason: String,
+		val delayMs: Long,
+		val consumesAttempt: Boolean,
+		val terminal: NetworkError? = null,
+		val status: Int? = null,
+	) : Outcome
 }
 
 /** What a host forwards onto the event bus while a request is in flight. */
 public sealed interface FetchSignal {
-    public data class Start(val url: String) : FetchSignal
+	public data class Start(
+		val url: String,
+	) : FetchSignal
 
-    public data class Retry(val url: String, val attempt: Int, val reason: String, val delayMs: Long) : FetchSignal
+	public data class Retry(
+		val url: String,
+		val attempt: Int,
+		val reason: String,
+		val delayMs: Long,
+	) : FetchSignal
 
-    public data class Complete(val url: String, val ok: Boolean, val status: Int?) : FetchSignal
+	public data class Complete(
+		val url: String,
+		val ok: Boolean,
+		val status: Int?,
+	) : FetchSignal
 }
 
 // 4xx and 5xx, split exactly as the web splits them. A default arm rather than
 // an exhaustive list, because a status nobody has a name for is still a client
 // or a server failure and inventing a code per number would be worse.
 public object HttpFailure {
+	public fun codeForClientError(status: Int): String =
+		when (status) {
+			HttpStatus.NOT_FOUND -> CoreErrorCodes.NOT_FOUND
+			HttpStatus.REQUEST_TIMEOUT -> CoreErrorCodes.REQUEST_TIMEOUT
+			HttpStatus.GONE -> CoreErrorCodes.GONE
+			HttpStatus.TOO_MANY_REQUESTS -> CoreErrorCodes.RATE_LIMITED
+			else -> CoreErrorCodes.CLIENT_ERROR
+		}
 
-    public fun codeForClientError(status: Int): String = when (status) {
-        HttpStatus.NOT_FOUND -> CoreErrorCodes.NOT_FOUND
-        HttpStatus.REQUEST_TIMEOUT -> CoreErrorCodes.REQUEST_TIMEOUT
-        HttpStatus.GONE -> CoreErrorCodes.GONE
-        HttpStatus.TOO_MANY_REQUESTS -> CoreErrorCodes.RATE_LIMITED
-        else -> CoreErrorCodes.CLIENT_ERROR
-    }
-
-    public fun codeForServerError(status: Int): String = when (status) {
-        HttpStatus.INTERNAL_SERVER_ERROR -> CoreErrorCodes.SERVER_ERROR
-        HttpStatus.BAD_GATEWAY -> CoreErrorCodes.BAD_GATEWAY
-        HttpStatus.SERVICE_UNAVAILABLE -> CoreErrorCodes.SERVICE_UNAVAILABLE
-        HttpStatus.GATEWAY_TIMEOUT -> CoreErrorCodes.GATEWAY_TIMEOUT
-        else -> CoreErrorCodes.SERVER_ERROR_OTHER
-    }
+	public fun codeForServerError(status: Int): String =
+		when (status) {
+			HttpStatus.INTERNAL_SERVER_ERROR -> CoreErrorCodes.SERVER_ERROR
+			HttpStatus.BAD_GATEWAY -> CoreErrorCodes.BAD_GATEWAY
+			HttpStatus.SERVICE_UNAVAILABLE -> CoreErrorCodes.SERVICE_UNAVAILABLE
+			HttpStatus.GATEWAY_TIMEOUT -> CoreErrorCodes.GATEWAY_TIMEOUT
+			else -> CoreErrorCodes.SERVER_ERROR_OTHER
+		}
 }
 
 public class AuthFetch(
-    private val fetcher: Fetcher,
-    private val auth: AuthController? = null,
-    // One by default, as on the web: a token still rejected after a refresh is
-    // not one another refresh will fix.
-    private val maxRefreshes: Int = 1,
-    private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
-    private val onSignal: (FetchSignal) -> Unit = {},
+	private val fetcher: Fetcher,
+	private val auth: AuthController? = null,
+	// One by default, as on the web: a token still rejected after a refresh is
+	// not one another refresh will fix.
+	private val maxRefreshes: Int = 1,
+	private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
+	private val onSignal: (FetchSignal) -> Unit = {},
 ) {
+	public suspend fun fetch(
+		url: String,
+		opts: FetchOptions = FetchOptions(),
+		retry: RetryConfig = RetryConfig(attempts = 3),
+	): FetchResponse {
+		onSignal(FetchSignal.Start(url))
 
-    public suspend fun fetch(
-        url: String,
-        opts: FetchOptions = FetchOptions(),
-        retry: RetryConfig = RetryConfig(attempts = 3),
-    ): FetchResponse {
-        onSignal(FetchSignal.Start(url))
+		// At least one attempt. attempts = 0 is "do not RETRY", which is not
+		// "do not send" — reading it as the latter turns every no-retry policy
+		// into a request that never left.
+		val ledger = RetryLedger(maxOf(1, retry.attempts))
 
-        // At least one attempt. attempts = 0 is "do not RETRY", which is not
-        // "do not send" — reading it as the latter turns every no-retry policy
-        // into a request that never left.
-        val ledger = RetryLedger(maxOf(1, retry.attempts))
+		while (ledger.hasAttemptLeft()) {
+			when (val outcome: Outcome = attemptOnce(url, opts, retry, ledger)) {
+				is Outcome.Done -> {
+					onSignal(FetchSignal.Complete(url, ok = true, status = outcome.response.status))
+					return outcome.response
+				}
 
-        while (ledger.hasAttemptLeft()) {
-            when (val outcome: Outcome = attemptOnce(url, opts, retry, ledger)) {
-                is Outcome.Done -> {
-                    onSignal(FetchSignal.Complete(url, ok = true, status = outcome.response.status))
-                    return outcome.response
-                }
+				is Outcome.Fail -> {
+					onSignal(FetchSignal.Complete(url, ok = false, status = outcome.error.httpStatus()))
+					throw outcome.error
+				}
 
-                is Outcome.Fail -> {
-                    onSignal(FetchSignal.Complete(url, ok = false, status = outcome.error.httpStatus()))
-                    throw outcome.error
-                }
+				is Outcome.Again -> waitAndRecord(url, outcome, ledger)
+			}
+		}
 
-                is Outcome.Again -> waitAndRecord(url, outcome, ledger)
-            }
-        }
+		onSignal(FetchSignal.Complete(url, ok = false, status = ledger.lastStatus))
+		throw ledger.lastError ?: netError(CoreErrorCodes.NETWORK_TIMEOUT, null, "fetch retry budget exhausted")
+	}
 
-        onSignal(FetchSignal.Complete(url, ok = false, status = ledger.lastStatus))
-        throw ledger.lastError ?: netError(CoreErrorCodes.NETWORK_TIMEOUT, null, "fetch retry budget exhausted")
-    }
+	/**
+	 * The response body, handed to [parse]. A parser that throws is the web's
+	 * `core:network/parse-failed` — the request arrived and the answer was
+	 * unreadable, which is a different failure from never getting one and is
+	 * the only way a caller can tell a broken server from an absent one.
+	 */
+	public suspend fun <T> fetchParsed(
+		url: String,
+		opts: FetchOptions = FetchOptions(),
+		retry: RetryConfig = RetryConfig(attempts = 3),
+		parse: (String) -> T,
+	): T {
+		val response: FetchResponse = fetch(url, opts, retry)
 
-    /**
-     * The response body, handed to [parse]. A parser that throws is the web's
-     * `core:network/parse-failed` — the request arrived and the answer was
-     * unreadable, which is a different failure from never getting one and is
-     * the only way a caller can tell a broken server from an absent one.
-     */
-    public suspend fun <T> fetchParsed(
-        url: String,
-        opts: FetchOptions = FetchOptions(),
-        retry: RetryConfig = RetryConfig(attempts = 3),
-        parse: (String) -> T,
-    ): T {
-        val response: FetchResponse = fetch(url, opts, retry)
+		return try {
+			parse(response.body)
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			// A parser can throw anything at all; that it threw IS the failure.
+			throw netError(CoreErrorCodes.PARSE_FAILED, response.status, "response parser threw", cause)
+		}
+	}
 
-        return try {
-            parse(response.body)
-        }
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A parser can throw anything at all; that it threw IS the failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            throw netError(CoreErrorCodes.PARSE_FAILED, response.status, "response parser threw", cause)
-        }
-    }
+	// What happens between one attempt and the next, and what the caller is
+	// told when the budget runs out.
+	private suspend fun waitAndRecord(
+		url: String,
+		outcome: Outcome.Again,
+		ledger: RetryLedger,
+	) {
+		ledger.record(
+			status = outcome.status,
+			error = outcome.terminal,
+			refreshed = outcome.reason == UNAUTHENTICATED_RETRY,
+			consumesAttempt = outcome.consumesAttempt,
+		)
+		if (outcome.consumesAttempt && !ledger.hasAttemptLeft()) return
+		onSignal(FetchSignal.Retry(url, ledger.attemptNumber(), outcome.reason, outcome.delayMs))
+		delay(outcome.delayMs)
+	}
 
-    // What happens between one attempt and the next, and what the caller is
-    // told when the budget runs out.
-    private suspend fun waitAndRecord(url: String, outcome: Outcome.Again, ledger: RetryLedger) {
-        ledger.record(
-            status = outcome.status,
-            error = outcome.terminal,
-            refreshed = outcome.reason == UNAUTHENTICATED_RETRY,
-            consumesAttempt = outcome.consumesAttempt,
-        )
-        if (outcome.consumesAttempt && !ledger.hasAttemptLeft()) return
-        onSignal(FetchSignal.Retry(url, ledger.attemptNumber(), outcome.reason, outcome.delayMs))
-        delay(outcome.delayMs)
-    }
+	@Suppress("ReturnCount", "LongMethod")
+	private suspend fun attemptOnce(
+		url: String,
+		opts: FetchOptions,
+		retry: RetryConfig,
+		ledger: RetryLedger,
+	): Outcome {
+		val attempt: Int = ledger.attemptNumber()
+		val signed: String
+		val request: FetchOptions
+		try {
+			signed = auth?.transformUrl(url) ?: url
+			request = auth?.signRequest(signed, opts) ?: opts
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			// A hook can throw anything; the caller gets the player's auth error with the cause.
+			return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, null, "auth hook threw", cause))
+		}
 
-    @Suppress("ReturnCount")
-    private suspend fun attemptOnce(
-        url: String,
-        opts: FetchOptions,
-        retry: RetryConfig,
-        ledger: RetryLedger,
-    ): Outcome {
-        val attempt: Int = ledger.attemptNumber()
-        val signed: String
-        val request: FetchOptions
-        try {
-            signed = auth?.transformUrl(url) ?: url
-            request = auth?.signRequest(signed, opts) ?: opts
-        }
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A hook can throw anything; the caller gets the player's auth error with the cause.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, null, "auth hook threw", cause))
-        }
+		val response: FetchResponse =
+			try {
+				withTimeoutOrNull(timeoutMs) { fetcher.fetch(signed, request) }
+					?: return Outcome.Again(
+						reason = "timeout",
+						delayMs = retry.delayMs(attempt),
+						consumesAttempt = true,
+						terminal =
+							netError(
+								CoreErrorCodes.NETWORK_TIMEOUT,
+								null,
+								"fetch timed out after ${timeoutMs}ms",
+							),
+					)
+			} catch (cause: CancellationException) {
+				// Cancellation is the caller withdrawing the request, not a failure of
+				// it. Kotlin reserves that path, so it goes back up untouched.
+				throw cause
+			} catch (
+				@Suppress("TooGenericExceptionCaught") cause: Throwable,
+			) {
+				// A transport can throw anything; that it threw IS the network failure.
+				return Outcome.Again(
+					reason = "network",
+					delayMs = retry.delayMs(attempt),
+					consumesAttempt = true,
+					terminal = netError(CoreErrorCodes.OFFLINE, null, "network error", cause),
+				)
+			}
 
-        val response: FetchResponse = try {
-            withTimeoutOrNull(timeoutMs) { fetcher.fetch(signed, request) }
-                ?: return Outcome.Again(
-                    reason = "timeout",
-                    delayMs = retry.delayMs(attempt),
-                    consumesAttempt = true,
-                    terminal = netError(CoreErrorCodes.NETWORK_TIMEOUT, null, "fetch timed out after ${timeoutMs}ms"),
-                )
-        }
-        // Cancellation is the caller withdrawing the request, not a failure of
-        // it. Kotlin reserves that path, so it goes back up untouched.
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A transport can throw anything; that it threw IS the network failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            return Outcome.Again(
-                reason = "network",
-                delayMs = retry.delayMs(attempt),
-                consumesAttempt = true,
-                terminal = netError(CoreErrorCodes.OFFLINE, null, "network error", cause),
-            )
-        }
+		return classify(response, retry, attempt, ledger.refreshesUsed)
+	}
 
-        return classify(response, retry, attempt, ledger.refreshesUsed)
-    }
+	// One return per HTTP outcome. Collapsing five named cases into a single
+	// expression would put the 401, the 403, the 4xx and the 5xx rules in one
+	// condition, which is where a reader stops being able to check them.
+	@Suppress("ReturnCount")
+	private suspend fun classify(
+		response: FetchResponse,
+		retry: RetryConfig,
+		attempt: Int,
+		refreshesUsed: Int,
+	): Outcome {
+		val status: Int = response.status
 
-    // One return per HTTP outcome. Collapsing five named cases into a single
-    // expression would put the 401, the 403, the 4xx and the 5xx rules in one
-    // condition, which is where a reader stops being able to check them.
-    @Suppress("ReturnCount")
-    private suspend fun classify(
-        response: FetchResponse,
-        retry: RetryConfig,
-        attempt: Int,
-        refreshesUsed: Int,
-    ): Outcome {
-        val status: Int = response.status
+		if (status == HttpStatus.UNAUTHORIZED) return unauthenticated(status, refreshesUsed)
 
-        if (status == HttpStatus.UNAUTHORIZED) return unauthenticated(status, refreshesUsed)
+		if (status == HttpStatus.FORBIDDEN) {
+			return Outcome.Fail(
+				authError(
+					CoreErrorCodes.FORBIDDEN,
+					HttpStatus.FORBIDDEN,
+					"forbidden (403) — authenticated but not authorized for this resource",
+				),
+			)
+		}
 
-        if (status == HttpStatus.FORBIDDEN) {
-            return Outcome.Fail(
-                authError(
-                    CoreErrorCodes.FORBIDDEN,
-                    HttpStatus.FORBIDDEN,
-                    "forbidden (403) — authenticated but not authorized for this resource",
-                ),
-            )
-        }
+		if (status in HttpStatus.CLIENT_ERRORS) {
+			return Outcome.Fail(netError(HttpFailure.codeForClientError(status), status, "HTTP $status"))
+		}
 
-        if (status in HttpStatus.CLIENT_ERRORS) {
-            return Outcome.Fail(netError(HttpFailure.codeForClientError(status), status, "HTTP $status"))
-        }
+		if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+			return Outcome.Again(
+				reason = "http-5xx",
+				delayMs = retry.delayMs(attempt),
+				consumesAttempt = true,
+				terminal = netError(HttpFailure.codeForServerError(status), status, "HTTP $status"),
+				status = status,
+			)
+		}
 
-        if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-            return Outcome.Again(
-                reason = "http-5xx",
-                delayMs = retry.delayMs(attempt),
-                consumesAttempt = true,
-                terminal = netError(HttpFailure.codeForServerError(status), status, "HTTP $status"),
-                status = status,
-            )
-        }
+		return Outcome.Done(response)
+	}
 
-        return Outcome.Done(response)
-    }
+	// Budget exhausted, refresh threw, refresh declined, refresh worked — four
+	// outcomes a caller must be able to tell apart from the code.
+	@Suppress("ReturnCount")
+	private suspend fun unauthenticated(
+		status: Int,
+		refreshesUsed: Int,
+	): Outcome {
+		if (refreshesUsed >= maxRefreshes) {
+			return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, status, "authentication required (401)"))
+		}
 
-    // Budget exhausted, refresh threw, refresh declined, refresh worked — four
-    // outcomes a caller must be able to tell apart from the code.
-    @Suppress("ReturnCount")
-    private suspend fun unauthenticated(status: Int, refreshesUsed: Int): Outcome {
-        if (refreshesUsed >= maxRefreshes) {
-            return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, status, "authentication required (401)"))
-        }
+		val refreshed: Boolean =
+			try {
+				auth?.refresh() ?: false
+			} catch (cause: CancellationException) {
+				throw cause
+			} catch (
+				@Suppress("TooGenericExceptionCaught") cause: Throwable,
+			) {
+				// A transport can throw anything; that it threw IS the network failure.
+				return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed", cause))
+			}
 
-        val refreshed: Boolean = try {
-            auth?.refresh() ?: false
-        }
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A transport can throw anything; that it threw IS the network failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed", cause))
-        }
+		if (!refreshed) {
+			return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed"))
+		}
 
-        if (!refreshed) {
-            return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed"))
-        }
+		// Free, as on the web: a refresh is not a failed attempt, and charging
+		// one costs the caller a retry it never used.
+		return Outcome.Again(UNAUTHENTICATED_RETRY, 0L, consumesAttempt = false, status = status)
+	}
 
-        // Free, as on the web: a refresh is not a failed attempt, and charging
-        // one costs the caller a retry it never used.
-        return Outcome.Again(UNAUTHENTICATED_RETRY, 0L, consumesAttempt = false, status = status)
-    }
+	private fun netError(
+		code: String,
+		status: Int?,
+		message: String,
+		cause: Throwable? = null,
+	): NetworkError =
+		NetworkError(
+			code = code,
+			scope = ErrorScope.core(),
+			severity = Severity.ERROR,
+			message = message,
+			cause = cause,
+			context = statusContext(status),
+		)
 
-    private fun netError(code: String, status: Int?, message: String, cause: Throwable? = null): NetworkError =
-        NetworkError(
-            code = code,
-            scope = ErrorScope.core(),
-            severity = Severity.ERROR,
-            message = message,
-            cause = cause,
-            context = statusContext(status),
-        )
+	private fun authError(
+		code: String,
+		status: Int?,
+		message: String,
+		cause: Throwable? = null,
+	): AuthError =
+		AuthError(
+			code = code,
+			scope = ErrorScope.core(),
+			severity = Severity.ERROR,
+			message = message,
+			cause = cause,
+			context = statusContext(status),
+		)
 
-    private fun authError(code: String, status: Int?, message: String, cause: Throwable? = null): AuthError =
-        AuthError(
-            code = code,
-            scope = ErrorScope.core(),
-            severity = Severity.ERROR,
-            message = message,
-            cause = cause,
-            context = statusContext(status),
-        )
+	private fun statusContext(status: Int?): Map<String, Any?> =
+		if (status == null) emptyMap() else mapOf("httpStatus" to status)
 
-    private fun statusContext(status: Int?): Map<String, Any?> =
-        if (status == null) emptyMap() else mapOf("httpStatus" to status)
-
-    private companion object {
-        const val UNAUTHENTICATED_RETRY = "unauthenticated"
-    }
+	private companion object {
+		const val UNAUTHENTICATED_RETRY = "unauthenticated"
+	}
 }
 
 private fun NetworkError.httpStatus(): Int? = context["httpStatus"] as? Int

@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.video.ui.subtitles
 
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * How many subtitle pictures are still alive after a long playback.
@@ -33,45 +33,44 @@ import tv.nomercy.player.video.subtitles.AssSurfaceFrame
  * allowed to free nothing at all and still be correct.
  */
 class AssPictureSurfaceLeakTest {
+	@Test
+	fun aThousandFramesLeaveAtMostTheOneOnScreenAlive() {
+		val compositor = AssFrameCompositor()
+		val surface = AssPictureSurface()
 
-    @Test
-    fun aThousandFramesLeaveAtMostTheOneOnScreenAlive() {
-        val compositor = AssFrameCompositor()
-        val surface = AssPictureSurface()
+		// Painting after each publish, because that is what the canvas does and
+		// the surface frees nothing until it is told.
+		repeat(FRAMES) { index ->
+			val frame: AssSurfaceFrame = compositor.render(emptyList(), WIDTH, HEIGHT)
+			surface.bitmap(frame, WIDTH, HEIGHT)
+			surface.painted(index + 1)
+		}
 
-        // Painting after each publish, because that is what the canvas does and
-        // the surface frees nothing until it is told.
-        repeat(FRAMES) { index ->
-            val frame: AssSurfaceFrame = compositor.render(emptyList(), WIDTH, HEIGHT)
-            surface.bitmap(frame, WIDTH, HEIGHT)
-            surface.painted(index + 1)
-        }
+		// One: the picture the canvas last painted, which it may paint again.
+		// Anything above that is a bitmap nobody will draw and nobody will free.
+		val alive: Int = surface.liveBitmaps()
+		assertTrue(alive <= 1, "$alive subtitle pictures still held after $FRAMES frames")
+	}
 
-        // One: the picture the canvas last painted, which it may paint again.
-        // Anything above that is a bitmap nobody will draw and nobody will free.
-        val alive: Int = surface.liveBitmaps()
-        assertTrue(alive <= 1, "$alive subtitle pictures still held after $FRAMES frames")
-    }
+	@Test
+	fun aFrameTheCanvasHasNotPaintedIsNotFreed() {
+		val compositor = AssFrameCompositor()
+		val surface = AssPictureSurface()
 
-    @Test
-    fun aFrameTheCanvasHasNotPaintedIsNotFreed() {
-        val compositor = AssFrameCompositor()
-        val surface = AssPictureSurface()
+		surface.bitmap(compositor.render(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
+		surface.bitmap(compositor.render(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
 
-        surface.bitmap(compositor.render(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
-        surface.bitmap(compositor.render(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
+		// The canvas has drawn the first and is holding it. Freeing on "up to
+		// and including" would release the bitmap currently on screen, which is
+		// the read of freed memory this ledger exists to prevent.
+		surface.painted(1)
 
-        // The canvas has drawn the first and is holding it. Freeing on "up to
-        // and including" would release the bitmap currently on screen, which is
-        // the read of freed memory this ledger exists to prevent.
-        surface.painted(1)
+		assertTrue(surface.liveBitmaps() >= 1, "the picture the canvas is showing was freed under it")
+	}
 
-        assertTrue(surface.liveBitmaps() >= 1, "the picture the canvas is showing was freed under it")
-    }
-
-    private companion object {
-        const val WIDTH: Int = 32
-        const val HEIGHT: Int = 32
-        const val FRAMES: Int = 1_000
-    }
+	private companion object {
+		const val WIDTH: Int = 32
+		const val HEIGHT: Int = 32
+		const val FRAMES: Int = 1_000
+	}
 }

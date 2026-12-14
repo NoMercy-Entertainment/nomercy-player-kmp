@@ -17,19 +17,18 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // rather than spelled by hand, because a listener built from the wrong one is
 // not an error, it is a listener that never fires.
 public object TabLeaderEvents {
+	public val LeaderAcquired: EventKey<Unit> = EventKey("leader-acquired")
 
-    public val LeaderAcquired: EventKey<Unit> = EventKey("leader-acquired")
+	public val LeaderReleased: EventKey<Unit> = EventKey("leader-released")
 
-    public val LeaderReleased: EventKey<Unit> = EventKey("leader-released")
+	public val Unsupported: EventKey<Unit> = EventKey("unsupported")
 
-    public val Unsupported: EventKey<Unit> = EventKey("unsupported")
+	public val LeaderAcquiredOnPlayer: EventKey<Unit> =
+		pluginEventKey(TabLeaderPlugin.Manifest, "leader-acquired")
 
-    public val LeaderAcquiredOnPlayer: EventKey<Unit> =
-        pluginEventKey(TabLeaderPlugin.Manifest, "leader-acquired")
+	public val LeaderReleasedOnPlayer: EventKey<Unit> =
+		pluginEventKey(TabLeaderPlugin.Manifest, "leader-released")
 
-    public val LeaderReleasedOnPlayer: EventKey<Unit> =
-        pluginEventKey(TabLeaderPlugin.Manifest, "leader-released")
-
-    public val UnsupportedOnPlayer: EventKey<Unit> =
-        pluginEventKey(TabLeaderPlugin.Manifest, "unsupported")
+	public val UnsupportedOnPlayer: EventKey<Unit> =
+		pluginEventKey(TabLeaderPlugin.Manifest, "unsupported")
 }

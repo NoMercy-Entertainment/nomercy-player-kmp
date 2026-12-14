@@ -33,48 +33,48 @@ import kotlin.test.assertEquals
 // it is the chosen one.
 @OptIn(ExperimentalTestApi::class)
 class MenuRowAlignmentTest {
+	private fun ComposeUiTest.openSpeedPane() {
+		val player = NMVideoPlayer(RecordingVideoBackend())
 
-    private fun ComposeUiTest.openSpeedPane() {
-        val player = NMVideoPlayer(RecordingVideoBackend())
+		setContent {
+			LaunchedEffect(player) {
+				player.setup(PlayerConfig())
+				player.queue(listOf(ChromeTestItem()))
+				player.load(ChromeTestItem())
+				player.play()
+			}
+			VideoChrome(player, FormFactor.Desktop)
+		}
+		waitForIdle()
+		mainClock.autoAdvance = false
 
-        setContent {
-            LaunchedEffect(player) {
-                player.setup(PlayerConfig())
-                player.queue(listOf(ChromeTestItem()))
-                player.load(ChromeTestItem())
-                player.play()
-            }
-            VideoChrome(player, FormFactor.Desktop)
-        }
-        waitForIdle()
-        mainClock.autoAdvance = false
+		onNodeWithTag(SETTINGS_TAG).performClick()
+		mainClock.advanceTimeBy(SETTLE)
+		waitForIdle()
+		onNodeWithTag(ROW_SPEED).performClick()
+		mainClock.advanceTimeBy(SETTLE)
+		waitForIdle()
+	}
 
-        onNodeWithTag(SETTINGS_TAG).performClick()
-        mainClock.advanceTimeBy(SETTLE)
-        waitForIdle()
-        onNodeWithTag(ROW_SPEED).performClick()
-        mainClock.advanceTimeBy(SETTLE)
-        waitForIdle()
-    }
+	private fun ComposeUiTest.labelLeft(row: String): Dp =
+		onNodeWithTag(row + LABEL_TAG_SUFFIX, useUnmergedTree = true)
+			.getUnclippedBoundsInRoot()
+			.left
 
-    private fun ComposeUiTest.labelLeft(row: String): Dp =
-        onNodeWithTag(row + LABEL_TAG_SUFFIX, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-            .left
+	@Test
+	fun theChosenSpeedStartsWhereEveryOtherSpeedStarts() =
+		runComposeUiTest {
+			openSpeedPane()
 
-    @Test
-    fun theChosenSpeedStartsWhereEveryOtherSpeedStarts() = runComposeUiTest {
-        openSpeedPane()
+			// Normal is the speed a player starts at, so it is the checked row, and
+			// the two either side of it are not.
+			val chosen: Dp = labelLeft(SPEED_ROW_NORMAL)
+			val slower: Dp = labelLeft(SPEED_ROW_SLOWER)
+			val faster: Dp = labelLeft(SPEED_ROW_FASTER)
 
-        // Normal is the speed a player starts at, so it is the checked row, and
-        // the two either side of it are not.
-        val chosen: Dp = labelLeft(SPEED_ROW_NORMAL)
-        val slower: Dp = labelLeft(SPEED_ROW_SLOWER)
-        val faster: Dp = labelLeft(SPEED_ROW_FASTER)
-
-        assertEquals(slower, chosen, "the checked row is inset from the rest of the list")
-        assertEquals(slower, faster, "two unchecked rows disagree with each other")
-    }
+			assertEquals(slower, chosen, "the checked row is inset from the rest of the list")
+			assertEquals(slower, faster, "two unchecked rows disagree with each other")
+		}
 }
 
 private const val SETTLE = 600L

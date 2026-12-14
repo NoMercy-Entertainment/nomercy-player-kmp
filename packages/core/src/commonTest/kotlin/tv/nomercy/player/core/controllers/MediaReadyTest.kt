@@ -9,14 +9,14 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
-import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.errors.StateError
-import kotlin.test.assertFailsWith
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 // When the player says the media is ready.
 //
@@ -26,108 +26,117 @@ import tv.nomercy.player.testing.TestItem
 // reconciling to a server's position before starting. Waiting on a signal that
 // only arrives once playback has begun is a deadlock in every one of those.
 class MediaReadyTest {
+	private class Rig(
+		val player: ComposedPlayer,
+		val backend: FakeMediaBackend,
+	) {
+		val order: MutableList<String> = mutableListOf()
+	}
 
-    private class Rig(val player: ComposedPlayer, val backend: FakeMediaBackend) {
-        val order: MutableList<String> = mutableListOf()
-    }
+	private suspend fun rig(): Rig {
+		val backend = FakeMediaBackend()
+		val player = ComposedPlayer(backend = backend)
+		val rig = Rig(player, backend)
 
-    private suspend fun rig(): Rig {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        val rig = Rig(player, backend)
+		player.on(CoreEvents.MediaReady) { rig.order += "ready" }
+		player.on(CoreEvents.Playing) { rig.order += "playing" }
 
-        player.on(CoreEvents.MediaReady) { rig.order += "ready" }
-        player.on(CoreEvents.Playing) { rig.order += "playing" }
+		player.queue(listOf(TestItem("a"), TestItem("b")))
+		player.setup()
+		return rig
+	}
 
-        player.queue(listOf(TestItem("a"), TestItem("b")))
-        player.setup()
-        return rig
-    }
+	@Test
+	fun aLoadReportsReadyWithoutBeingPlayed() =
+		runTest {
+			val rig: Rig = rig()
 
-    @Test
-    fun aLoadReportsReadyWithoutBeingPlayed() = runTest {
-        val rig: Rig = rig()
+			rig.player.load(TestItem("a"))
 
-        rig.player.load(TestItem("a"))
+			assertEquals(listOf("ready"), rig.order)
+		}
 
-        assertEquals(listOf("ready"), rig.order)
-    }
+	@Test
+	fun startingPlaybackReportsReadyAfterTheEngineIsRunning() =
+		runTest {
+			// The other order, and it is not a contradiction. Playing an empty
+			// player loads on the way past, and in the reference the engine is
+			// kicked while that load is still settling — so readiness lands last.
+			// A recorded scenario pins it, and a chrome taking its poster down on
+			// this would otherwise uncover a black frame.
+			val rig: Rig = rig()
 
-    @Test
-    fun startingPlaybackReportsReadyAfterTheEngineIsRunning() = runTest {
-        // The other order, and it is not a contradiction. Playing an empty
-        // player loads on the way past, and in the reference the engine is
-        // kicked while that load is still settling — so readiness lands last.
-        // A recorded scenario pins it, and a chrome taking its poster down on
-        // this would otherwise uncover a black frame.
-        val rig: Rig = rig()
+			rig.player.play()
 
-        rig.player.play()
+			assertEquals(listOf("playing", "ready"), rig.order)
+		}
 
-        assertEquals(listOf("playing", "ready"), rig.order)
-    }
+	@Test
+	fun playingSomethingAlreadyLoadedDoesNotReportReadyTwice() =
+		runTest {
+			// Pause and play again, and nothing was loaded. A second announcement
+			// there would restart every continuation waiting on one — for Connect
+			// that is a re-seek to a stale server position on every resume.
+			val rig: Rig = rig()
+			rig.player.load(TestItem("a"))
+			rig.order.clear()
 
-    @Test
-    fun playingSomethingAlreadyLoadedDoesNotReportReadyTwice() = runTest {
-        // Pause and play again, and nothing was loaded. A second announcement
-        // there would restart every continuation waiting on one — for Connect
-        // that is a re-seek to a stale server position on every resume.
-        val rig: Rig = rig()
-        rig.player.load(TestItem("a"))
-        rig.order.clear()
+			rig.player.play()
 
-        rig.player.play()
+			assertTrue(rig.order.none { it == "ready" }, "the order was ${rig.order}")
+		}
 
-        assertTrue(rig.order.none { it == "ready" }, "the order was ${rig.order}")
-    }
+	@Test
+	fun everyLoadReportsItsOwnReady() =
+		runTest {
+			// Once per load, not once per player. A second track that never
+			// announced itself leaves anything waiting on the continuation stuck on
+			// the first one — which on a queue is every track after the first.
+			val rig: Rig = rig()
 
-    @Test
-    fun everyLoadReportsItsOwnReady() = runTest {
-        // Once per load, not once per player. A second track that never
-        // announced itself leaves anything waiting on the continuation stuck on
-        // the first one — which on a queue is every track after the first.
-        val rig: Rig = rig()
+			rig.player.load(TestItem("a"))
+			rig.player.load(TestItem("b"))
 
-        rig.player.load(TestItem("a"))
-        rig.player.load(TestItem("b"))
+			assertEquals(listOf("ready", "ready"), rig.order)
+		}
 
-        assertEquals(listOf("ready", "ready"), rig.order)
-    }
+	@Test
+	fun aPlayerWithNoEngineRefusesTheLoadRatherThanReportingReady() =
+		runTest {
+			// This asserted the opposite, so that a caller awaiting readiness would
+			// not wait forever. It does not wait forever now either — it is told
+			// what is wrong instead of being told the media is ready when nothing
+			// loaded, which is what the web does and the more useful of the two.
+			val player = ComposedPlayer(backend = null)
+			val seen: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.MediaReady) { seen += "ready" }
+			player.setup()
 
-    @Test
-    fun aPlayerWithNoEngineRefusesTheLoadRatherThanReportingReady() = runTest {
-        // This asserted the opposite, so that a caller awaiting readiness would
-        // not wait forever. It does not wait forever now either — it is told
-        // what is wrong instead of being told the media is ready when nothing
-        // loaded, which is what the web does and the more useful of the two.
-        val player = ComposedPlayer(backend = null)
-        val seen: MutableList<String> = mutableListOf()
-        player.on(CoreEvents.MediaReady) { seen += "ready" }
-        player.setup()
+			assertFailsWith<StateError> { player.load(TestItem("a")) }
 
-        assertFailsWith<StateError> { player.load(TestItem("a")) }
+			assertEquals(emptyList(), seen)
+		}
 
-        assertEquals(emptyList(), seen)
-    }
+	@Test
+	fun aRefusedLoadDoesNotReportReady() =
+		runTest {
+			val rig: Rig = rig()
+			rig.player.on(CoreEvents.BeforeLoad) { it.preventDefault() }
 
-    @Test
-    fun aRefusedLoadDoesNotReportReady() = runTest {
-        val rig: Rig = rig()
-        rig.player.on(CoreEvents.BeforeLoad) { it.preventDefault() }
+			rig.player.load(TestItem("a"))
 
-        rig.player.load(TestItem("a"))
+			assertEquals(emptyList(), rig.order)
+		}
 
-        assertEquals(emptyList(), rig.order)
-    }
+	@Test
+	fun playingWhenTheLoadIsRefusedStartsNothing() =
+		runTest {
+			val rig: Rig = rig()
+			rig.player.on(CoreEvents.BeforeLoad) { it.preventDefault() }
 
-    @Test
-    fun playingWhenTheLoadIsRefusedStartsNothing() = runTest {
-        val rig: Rig = rig()
-        rig.player.on(CoreEvents.BeforeLoad) { it.preventDefault() }
+			rig.player.play()
 
-        rig.player.play()
-
-        assertEquals(emptyList(), rig.order)
-        assertEquals(0, rig.backend.playCount)
-    }
+			assertEquals(emptyList(), rig.order)
+			assertEquals(0, rig.backend.playCount)
+		}
 }

@@ -9,18 +9,18 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // Scrubbing with a remote, on a remote.
 //
@@ -28,126 +28,138 @@ import tv.nomercy.player.video.tv.TvTransportState
 // commits. A scrubber that seeked on every press would make hunting for a scene
 // a series of jumps through a film that is also playing.
 class TvSeekContainerTest {
+	@get:Rule
+	val compose = createComposeRule()
 
-    @get:Rule
-    val compose = createComposeRule()
+	private class Recording : TvChromeCallbacks {
+		val overrides: MutableList<Float?> = mutableListOf()
+		val seeks: MutableList<Float> = mutableListOf()
 
-    private class Recording : TvChromeCallbacks {
-        val overrides: MutableList<Float?> = mutableListOf()
-        val seeks: MutableList<Float> = mutableListOf()
-        override fun play() = Unit
-        override fun pause() = Unit
-        override fun togglePlay() = Unit
-        override fun seek(seconds: Float) { seeks += seconds }
-        override fun overrideTime(seconds: Float?) { overrides += seconds }
-        override fun restart() = Unit
-        override fun next() = Unit
-        override fun exitPlayer() = Unit
-    }
+		override fun play() = Unit
 
-    private val callbacks = Recording()
-    private var committed: Float? = null
-    private var cancelled = 0
+		override fun pause() = Unit
 
-    private fun render(atSeconds: Double = START) {
-        compose.setContent {
-            TvSeekContainer(
-                state = TvTransportState(isPlaying = false, timeSeconds = atSeconds, durationSeconds = WHOLE_FILM),
-                callbacks = callbacks,
-                onCommit = { committed = it },
-                onCancel = { cancelled += 1 },
-            )
-        }
-    }
+		override fun togglePlay() = Unit
 
-    private fun press(key: Key) {
-        compose.onNodeWithTag(SEEK_TAG).performKeyInput { pressKey(key) }
-    }
+		override fun seek(seconds: Float) {
+			seeks += seconds
+		}
 
-    private fun shown(): String =
-        compose.onNodeWithTag(SEEK_TAG)
-            .fetchSemanticsNode()
-            .config[SemanticsProperties.ContentDescription]
-            .first()
+		override fun overrideTime(seconds: Float?) {
+			overrides += seconds
+		}
 
-    @Test
-    fun aSidewaysPressMovesThePreviewRatherThanTheFilm() {
-        // The whole design. Seeking on every press turns hunting for a scene
-        // into a series of jumps through a film that is also playing.
-        render()
+		override fun restart() = Unit
 
-        press(Key.DirectionRight)
+		override fun next() = Unit
 
-        assertEquals("1:10", shown())
-        assertEquals(emptyList(), callbacks.seeks)
-    }
+		override fun exitPlayer() = Unit
+	}
 
-    @Test
-    fun itMovesBothWays() {
-        render()
+	private val callbacks = Recording()
+	private var committed: Float? = null
+	private var cancelled = 0
 
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
-        press(Key.DirectionLeft)
+	private fun render(atSeconds: Double = START) {
+		compose.setContent {
+			TvSeekContainer(
+				state = TvTransportState(isPlaying = false, timeSeconds = atSeconds, durationSeconds = WHOLE_FILM),
+				callbacks = callbacks,
+				onCommit = { committed = it },
+				onCancel = { cancelled += 1 },
+			)
+		}
+	}
 
-        assertEquals("1:10", shown())
-    }
+	private fun press(key: Key) {
+		compose.onNodeWithTag(SEEK_TAG).performKeyInput { pressKey(key) }
+	}
 
-    @Test
-    fun theDisplayFollowsThePreviewSoTheViewerSeesWhereTheyAre() {
-        // The bar behind this is showing the real position. Without the override
-        // a viewer scrubbing sees a number that does not move.
-        render()
+	private fun shown(): String =
+		compose
+			.onNodeWithTag(SEEK_TAG)
+			.fetchSemanticsNode()
+			.config[SemanticsProperties.ContentDescription]
+			.first()
 
-        press(Key.DirectionRight)
+	@Test
+	fun aSidewaysPressMovesThePreviewRatherThanTheFilm() {
+		// The whole design. Seeking on every press turns hunting for a scene
+		// into a series of jumps through a film that is also playing.
+		render()
 
-        assertTrue(callbacks.overrides.isNotEmpty())
-        assertEquals(ONE_STEP_ON, callbacks.overrides.last())
-    }
+		press(Key.DirectionRight)
 
-    @Test
-    fun itWillNotScrubPastTheStartOfTheFilm() {
-        render(atSeconds = NEAR_THE_START)
+		assertEquals("1:10", shown())
+		assertEquals(emptyList(), callbacks.seeks)
+	}
 
-        press(Key.DirectionLeft)
-        press(Key.DirectionLeft)
+	@Test
+	fun itMovesBothWays() {
+		render()
 
-        assertEquals("0:00", shown())
-    }
+		press(Key.DirectionRight)
+		press(Key.DirectionRight)
+		press(Key.DirectionLeft)
 
-    @Test
-    fun itWillNotScrubPastTheEnd() {
-        // A preview beyond the film is a position nothing can seek to, and the
-        // commit that follows it lands wherever the engine decides.
-        render(atSeconds = WHOLE_FILM - NEAR_THE_START)
+		assertEquals("1:10", shown())
+	}
 
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
+	@Test
+	fun theDisplayFollowsThePreviewSoTheViewerSeesWhereTheyAre() {
+		// The bar behind this is showing the real position. Without the override
+		// a viewer scrubbing sees a number that does not move.
+		render()
 
-        assertEquals(formatSeconds(WHOLE_FILM), shown())
-    }
+		press(Key.DirectionRight)
 
-    @Test
-    fun committingMovesTheFilmToWhereTheViewerLooked() {
-        render()
+		assertTrue(callbacks.overrides.isNotEmpty())
+		assertEquals(ONE_STEP_ON, callbacks.overrides.last())
+	}
 
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+	@Test
+	fun itWillNotScrubPastTheStartOfTheFilm() {
+		render(atSeconds = NEAR_THE_START)
 
-        assertEquals(ONE_STEP_ON, committed)
-    }
+		press(Key.DirectionLeft)
+		press(Key.DirectionLeft)
 
-    @Test
-    fun backLeavesWithoutMovingAnything() {
-        render()
-        press(Key.DirectionRight)
+		assertEquals("0:00", shown())
+	}
 
-        press(Key.Back)
+	@Test
+	fun itWillNotScrubPastTheEnd() {
+		// A preview beyond the film is a position nothing can seek to, and the
+		// commit that follows it lands wherever the engine decides.
+		render(atSeconds = WHOLE_FILM - NEAR_THE_START)
 
-        assertEquals(1, cancelled)
-        assertEquals(null, committed)
-        assertEquals(emptyList(), callbacks.seeks)
-    }
+		press(Key.DirectionRight)
+		press(Key.DirectionRight)
+
+		assertEquals(formatSeconds(WHOLE_FILM), shown())
+	}
+
+	@Test
+	fun committingMovesTheFilmToWhereTheViewerLooked() {
+		render()
+
+		press(Key.DirectionRight)
+		press(Key.DirectionCenter)
+
+		assertEquals(ONE_STEP_ON, committed)
+	}
+
+	@Test
+	fun backLeavesWithoutMovingAnything() {
+		render()
+		press(Key.DirectionRight)
+
+		press(Key.Back)
+
+		assertEquals(1, cancelled)
+		assertEquals(null, committed)
+		assertEquals(emptyList(), callbacks.seeks)
+	}
 }
 
 private const val START = 60.0

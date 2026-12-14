@@ -20,5 +20,5 @@ package tv.nomercy.player.core.ports
  * request.
  */
 public fun interface AuthHeaderProvider {
-    public fun authorizationFor(url: String): String?
+	public fun authorizationFor(url: String): String?
 }

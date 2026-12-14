@@ -20,24 +20,24 @@ import tv.nomercy.player.core.media.PlaylistItem
 //
 // Times are seconds, matching the web contract. Volume is 0..100, not 0..1.
 public data class PlayerState(
-    val phase: PlayerPhase = PlayerPhase.IDLE,
-    val playState: PlayState = PlayState.IDLE,
-    val setupState: SetupState = SetupState.NOT_SETUP,
-    val time: Double = 0.0,
-    val duration: Double = 0.0,
-    val buffered: Double = 0.0,
-    val volume: Int = 100,
-    val muted: Boolean = false,
-    val volumeState: VolumeState = VolumeState.UNMUTED,
-    val playbackRate: Double = 1.0,
-    val item: PlaylistItem? = null,
-    // -1, not 0: an empty or un-started queue has no current item, and 0 would
-    // claim the first one is playing.
-    val index: Int = -1,
-    val queueLength: Int = 0,
-    val repeatState: RepeatState = RepeatState.OFF,
-    val shuffleState: ShuffleState = ShuffleState.OFF,
-    val bufferState: BufferState = BufferState.IDLE,
-    val networkState: NetworkState = NetworkState.ONLINE,
-    val castState: CastState = CastState.UNAVAILABLE,
+	val phase: PlayerPhase = PlayerPhase.IDLE,
+	val playState: PlayState = PlayState.IDLE,
+	val setupState: SetupState = SetupState.NOT_SETUP,
+	val time: Double = 0.0,
+	val duration: Double = 0.0,
+	val buffered: Double = 0.0,
+	val volume: Int = 100,
+	val muted: Boolean = false,
+	val volumeState: VolumeState = VolumeState.UNMUTED,
+	val playbackRate: Double = 1.0,
+	val item: PlaylistItem? = null,
+	// -1, not 0: an empty or un-started queue has no current item, and 0 would
+	// claim the first one is playing.
+	val index: Int = -1,
+	val queueLength: Int = 0,
+	val repeatState: RepeatState = RepeatState.OFF,
+	val shuffleState: ShuffleState = ShuffleState.OFF,
+	val bufferState: BufferState = BufferState.IDLE,
+	val networkState: NetworkState = NetworkState.ONLINE,
+	val castState: CastState = CastState.UNAVAILABLE,
 )

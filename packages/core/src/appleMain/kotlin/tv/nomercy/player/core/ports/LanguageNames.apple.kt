@@ -18,7 +18,7 @@ import platform.Foundation.localizedStringForLanguageCode
 // localizedStringForLanguageCode answers null for a code it does not recognise,
 // which is exactly where the contract says to fall back to the tag itself.
 public actual fun displayLanguage(tag: String): String {
-    if (tag.isBlank()) return tag
+	if (tag.isBlank()) return tag
 
-    return NSLocale.currentLocale.localizedStringForLanguageCode(tag) ?: tag
+	return NSLocale.currentLocale.localizedStringForLanguageCode(tag) ?: tag
 }

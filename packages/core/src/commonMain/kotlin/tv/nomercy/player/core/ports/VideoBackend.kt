@@ -20,78 +20,86 @@ package tv.nomercy.player.core.ports
 // dynamic-range members are only meaningful next to the ladder they constrain.
 @Suppress("ComplexInterface")
 public interface VideoBackend : MediaBackend {
-    public fun audioTracks(): List<AudioTrack>
-    public fun audioTrack(): AudioTrack?
-    public fun audioTrack(track: AudioTrack)
+	public fun audioTracks(): List<AudioTrack>
 
-    public fun subtitleTracks(): List<SubtitleTrack>
-    public fun subtitleTrack(): SubtitleTrack?
+	public fun audioTrack(): AudioTrack?
 
-    // Null turns captions off, which is a real selection rather than an error.
-    public fun subtitleTrack(track: SubtitleTrack?)
+	public fun audioTrack(track: AudioTrack)
 
-    public fun qualityLevels(): List<QualityLevel>
-    public fun quality(): QualityLevel?
+	public fun subtitleTracks(): List<SubtitleTrack>
 
-    // Null is automatic, which is a selection rather than a missing one: it
-    // hands the rung choice back to the engine's own adaptation. A descriptor
-    // pins one variant, and QualityMatcher is the only thing that turns it into
-    // whatever number this engine calls it.
-    public fun quality(level: QualityLevel?)
+	public fun subtitleTrack(): SubtitleTrack?
 
-    /**
-     * Whether THIS engine on THIS platform can convert HDR to SDR as it decodes.
-     *
-     * Not a platform constant: the same device answers differently by codec, by
-     * decoder and by API level, which is why it is asked of the engine rather than
-     * looked up from the form factor.
-     *
-     * False by default so an engine that has not answered cannot claim a
-     * conversion it will not perform — [hdrDecision] then falls through to the
-     * consumer's [HdrOnSdrFallback] instead of promising a picture nothing fixes.
-     */
-    public val canToneMapHdrToSdr: Boolean get() = false
+	// Null turns captions off, which is a real selection rather than an error.
+	public fun subtitleTrack(track: SubtitleTrack?)
 
-    /**
-     * What this engine should do when HDR meets an SDR screen and nothing can
-     * convert it.
-     *
-     * A no-op by default, so an engine with no dynamic-range decision to make is
-     * not forced to pretend it has one. The value comes from the consumer through
-     * PlayerConfig.hdrOnSdr, because both answers are defensible and the library
-     * is not the one who has to explain either to a viewer.
-     */
-    public fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {}
+	public fun qualityLevels(): List<QualityLevel>
 
-    /**
-     * How big the space the picture is drawn in is, in device pixels.
-     *
-     * Told to the engine rather than asked of it, because only the UI layer knows:
-     * an engine that rendered into a buffer has no view to measure and an engine
-     * that rendered into a window is not the one that laid it out. The shipped
-     * surface reports it on every layout pass, so a consumer using the library's
-     * own view has nothing to wire.
-     *
-     * A no-op by default. An engine with no ladder to constrain — a local file, a
-     * stand-in — is not forced to pretend the number means something to it.
-     *
-     * @param widthPx device pixels, not layout units. A pane measured in points on
-     *   a 2x display covers twice as many rungs as its number suggests.
-     */
-    public fun surfaceSize(widthPx: Int, heightPx: Int) {}
+	public fun quality(): QualityLevel?
+
+	// Null is automatic, which is a selection rather than a missing one: it
+	// hands the rung choice back to the engine's own adaptation. A descriptor
+	// pins one variant, and QualityMatcher is the only thing that turns it into
+	// whatever number this engine calls it.
+	public fun quality(level: QualityLevel?)
+
+	/**
+	 * Whether THIS engine on THIS platform can convert HDR to SDR as it decodes.
+	 *
+	 * Not a platform constant: the same device answers differently by codec, by
+	 * decoder and by API level, which is why it is asked of the engine rather than
+	 * looked up from the form factor.
+	 *
+	 * False by default so an engine that has not answered cannot claim a
+	 * conversion it will not perform — [hdrDecision] then falls through to the
+	 * consumer's [HdrOnSdrFallback] instead of promising a picture nothing fixes.
+	 */
+	public val canToneMapHdrToSdr: Boolean get() = false
+
+	/**
+	 * What this engine should do when HDR meets an SDR screen and nothing can
+	 * convert it.
+	 *
+	 * A no-op by default, so an engine with no dynamic-range decision to make is
+	 * not forced to pretend it has one. The value comes from the consumer through
+	 * PlayerConfig.hdrOnSdr, because both answers are defensible and the library
+	 * is not the one who has to explain either to a viewer.
+	 */
+	public fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {}
+
+	/**
+	 * How big the space the picture is drawn in is, in device pixels.
+	 *
+	 * Told to the engine rather than asked of it, because only the UI layer knows:
+	 * an engine that rendered into a buffer has no view to measure and an engine
+	 * that rendered into a window is not the one that laid it out. The shipped
+	 * surface reports it on every layout pass, so a consumer using the library's
+	 * own view has nothing to wire.
+	 *
+	 * A no-op by default. An engine with no ladder to constrain — a local file, a
+	 * stand-in — is not forced to pretend the number means something to it.
+	 *
+	 * @param widthPx device pixels, not layout units. A pane measured in points on
+	 *   a 2x display covers twice as many rungs as its number suggests.
+	 */
+	public fun surfaceSize(
+		widthPx: Int,
+		heightPx: Int,
+	) {}
 }
 
 // An audio engine is a media engine that can also play two things at once,
 // which is what makes crossfade possible.
-public interface AudioBackend : MediaBackend, TransitionBackend {
-
-    // The signal path an equaliser and a spectrum plugin drive, when this
-    // engine has one.
-    //
-    // Null by default, and that is an honest answer rather than a gap. The
-    // video engines have no DSP graph today — a plugin asking one for an
-    // equaliser should be told there is none, not handed a graph that accepts
-    // every call and changes nothing. A control that appears to work is worse
-    // than one that is absent.
-    public fun audioGraph(): AudioDspGraph? = null
+public interface AudioBackend :
+	MediaBackend,
+	TransitionBackend {
+	// The signal path an equaliser and a spectrum plugin drive, when this
+	// engine has one.
+	//
+	// Null by default, and that is an honest answer rather than a gap. The
+	// video engines have no DSP graph today — a plugin asking one for an
+	// equaliser should be told there is none, not handed a graph that accepts
+	// every call and changes nothing. A control that appears to work is worse
+	// than one that is absent.
+	public fun audioGraph(): AudioDspGraph? = null
 }

@@ -20,55 +20,54 @@ import kotlin.test.assertEquals
 
 // Headers a load carries sit on top of the host's provider and leave it asking.
 class AuthHeadersCarriedTest {
+	private lateinit var server: MockWebServer
+	private lateinit var auth: AuthHeaders
+	private lateinit var client: OkHttpClient
 
-    private lateinit var server: MockWebServer
-    private lateinit var auth: AuthHeaders
-    private lateinit var client: OkHttpClient
+	@Before
+	fun start() {
+		server = MockWebServer()
+		server.start()
+		auth = AuthHeaders()
+		client = OkHttpClient.Builder().addInterceptor(auth.asInterceptor()).build()
+	}
 
-    @Before
-    fun start() {
-        server = MockWebServer()
-        server.start()
-        auth = AuthHeaders()
-        client = OkHttpClient.Builder().addInterceptor(auth.asInterceptor()).build()
-    }
+	@After
+	fun stop() {
+		server.shutdown()
+	}
 
-    @After
-    fun stop() {
-        server.shutdown()
-    }
+	private fun fetch(): RecordedRequest {
+		server.enqueue(MockResponse().setBody("#EXTM3U"))
+		client.newCall(Request.Builder().url(server.url("/segment.ts")).build()).execute().close()
+		return server.takeRequest()
+	}
 
-    private fun fetch(): RecordedRequest {
-        server.enqueue(MockResponse().setBody("#EXTM3U"))
-        client.newCall(Request.Builder().url(server.url("/segment.ts")).build()).execute().close()
-        return server.takeRequest()
-    }
+	@Test
+	fun aRefreshedHostTokenReachesTheNextRequestAfterALoadCarriedHeaders() {
+		var token = "first"
+		auth.provider = { mapOf("Authorization" to "Bearer $token") }
+		auth.carried = mapOf("X-Session" to "abc")
 
-    @Test
-    fun aRefreshedHostTokenReachesTheNextRequestAfterALoadCarriedHeaders() {
-        var token = "first"
-        auth.provider = { mapOf("Authorization" to "Bearer $token") }
-        auth.carried = mapOf("X-Session" to "abc")
+		assertEquals("Bearer first", fetch().getHeader("Authorization"))
+		token = "second"
 
-        assertEquals("Bearer first", fetch().getHeader("Authorization"))
-        token = "second"
+		assertEquals("Bearer second", fetch().getHeader("Authorization"))
+	}
 
-        assertEquals("Bearer second", fetch().getHeader("Authorization"))
-    }
+	@Test
+	fun theCarriedHeadersAreSentToo() {
+		auth.provider = { mapOf("Authorization" to "Bearer first") }
+		auth.carried = mapOf("X-Session" to "abc")
 
-    @Test
-    fun theCarriedHeadersAreSentToo() {
-        auth.provider = { mapOf("Authorization" to "Bearer first") }
-        auth.carried = mapOf("X-Session" to "abc")
+		assertEquals("abc", fetch().getHeader("X-Session"))
+	}
 
-        assertEquals("abc", fetch().getHeader("X-Session"))
-    }
+	@Test
+	fun aCarriedHeaderWinsOverTheProviderForTheSameName() {
+		auth.provider = { mapOf("Authorization" to "Bearer host") }
+		auth.carried = mapOf("Authorization" to "Bearer load")
 
-    @Test
-    fun aCarriedHeaderWinsOverTheProviderForTheSameName() {
-        auth.provider = { mapOf("Authorization" to "Bearer host") }
-        auth.carried = mapOf("Authorization" to "Bearer load")
-
-        assertEquals("Bearer load", fetch().getHeader("Authorization"))
-    }
+		assertEquals("Bearer load", fetch().getHeader("Authorization"))
+	}
 }

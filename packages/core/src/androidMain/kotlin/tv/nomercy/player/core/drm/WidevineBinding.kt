@@ -16,17 +16,16 @@ package tv.nomercy.player.core.drm
 // this reports which dependency it is waiting for rather than building a request
 // against a URL nobody serves.
 public class WidevineBinding : StudioDrmBinding {
+	override fun prepare(config: DrmConfig): DrmBindingResult {
+		if (config.scheme != DrmScheme.WIDEVINE) {
+			return DrmBindingResult.Blocked(
+				DrmErrorCodes.UNSUPPORTED_SCHEME,
+				"this binding runs ${DrmScheme.WIDEVINE} and was given ${config.scheme}",
+			)
+		}
 
-    override fun prepare(config: DrmConfig): DrmBindingResult {
-        if (config.scheme != DrmScheme.WIDEVINE) {
-            return DrmBindingResult.Blocked(
-                DrmErrorCodes.UNSUPPORTED_SCHEME,
-                "this binding runs ${DrmScheme.WIDEVINE} and was given ${config.scheme}",
-            )
-        }
-
-        return licenseUrlOrBlocked(config) ?: DrmBindingResult.Ready
-    }
+		return licenseUrlOrBlocked(config) ?: DrmBindingResult.Ready
+	}
 }
 
 // What this engine can decrypt.
@@ -35,7 +34,6 @@ public class WidevineBinding : StudioDrmBinding {
 // are not: a PlayReady stream on Android is a stream this device cannot play,
 // and saying so early is what lets a chrome offer a different version.
 public class ExoPlayerDrmCapability : DrmCapability {
-
-    override fun supports(scheme: DrmScheme): Boolean =
-        scheme == DrmScheme.AES_128 || scheme == DrmScheme.WIDEVINE || scheme == DrmScheme.CLEAR
+	override fun supports(scheme: DrmScheme): Boolean =
+		scheme == DrmScheme.AES_128 || scheme == DrmScheme.WIDEVINE || scheme == DrmScheme.CLEAR
 }

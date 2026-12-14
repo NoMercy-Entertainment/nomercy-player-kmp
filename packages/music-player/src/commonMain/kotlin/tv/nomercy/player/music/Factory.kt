@@ -21,9 +21,12 @@ import tv.nomercy.player.core.ports.AudioBackend
 // purpose — a preview scrubber beside the main one — is doing something
 // deliberate and the library should not be the thing that stops them. Guidance,
 // not walls.
-public fun nmMusicPlayer(id: String = "nmmusic", backend: AudioBackend? = null): NMMusicPlayer =
-    NMMusicPlayer.byId(id) ?: NMMusicPlayer(
-        backend = backend,
-        transitions = backend,
-        id = id,
-    ).also(NMMusicPlayer::register)
+public fun nmMusicPlayer(
+	id: String = "nmmusic",
+	backend: AudioBackend? = null,
+): NMMusicPlayer =
+	NMMusicPlayer.byId(id) ?: NMMusicPlayer(
+		backend = backend,
+		transitions = backend,
+		id = id,
+	).also(NMMusicPlayer::register)

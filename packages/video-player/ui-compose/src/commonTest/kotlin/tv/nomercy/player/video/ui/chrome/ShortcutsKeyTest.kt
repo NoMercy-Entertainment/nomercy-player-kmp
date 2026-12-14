@@ -24,45 +24,44 @@ import kotlin.test.assertTrue
 // a render does not catch that either: the overlay simply never appears and the
 // whole thing looks unimplemented.
 class ShortcutsKeyTest {
+	@Test
+	fun questionMarkOpensIt() {
+		// The two spellings a keyboard produces: a layout with its own `?` key, and
+		// one where it is Shift and slash.
+		assertTrue(isShortcutsCombo(KeyCombo("?"), open = false))
+		assertTrue(isShortcutsCombo(keyCombo("?", shift = true), open = false))
+		assertTrue(isShortcutsCombo(keyCombo("/", shift = true), open = false))
+	}
 
-    @Test
-    fun questionMarkOpensIt() {
-        // The two spellings a keyboard produces: a layout with its own `?` key, and
-        // one where it is Shift and slash.
-        assertTrue(isShortcutsCombo(KeyCombo("?"), open = false))
-        assertTrue(isShortcutsCombo(keyCombo("?", shift = true), open = false))
-        assertTrue(isShortcutsCombo(keyCombo("/", shift = true), open = false))
-    }
+	@Test
+	fun escapeClosesItOnlyWhileItIsUp() {
+		// Otherwise Escape is the player's, and it leaves fullscreen. A panel that
+		// swallowed Escape at all times would trap a viewer in fullscreen.
+		assertTrue(isShortcutsCombo(KeyCombo("Escape"), open = true))
+		assertFalse(isShortcutsCombo(KeyCombo("Escape"), open = false))
+	}
 
-    @Test
-    fun escapeClosesItOnlyWhileItIsUp() {
-        // Otherwise Escape is the player's, and it leaves fullscreen. A panel that
-        // swallowed Escape at all times would trap a viewer in fullscreen.
-        assertTrue(isShortcutsCombo(KeyCombo("Escape"), open = true))
-        assertFalse(isShortcutsCombo(KeyCombo("Escape"), open = false))
-    }
+	@Test
+	fun andItIsTheSpellingTheRealPressArrivesWith() {
+		// What `keyComboOf` actually produces for Escape is `Back` — it asks
+		// `playerKeyOf` first, and a keyboard's Escape and a remote's back button
+		// are one [PlayerKey] there. This predicate matched only the web's own
+		// spelling, so pressing Escape over the open panel did nothing at all,
+		// and the case above passed anyway because it built the combo by hand.
+		//
+		// KeyComboOfTest.escapeArrivesAsTheRemotesBackButton is the other half:
+		// it drives a real key event and pins the string this expects.
+		assertTrue(isShortcutsCombo(PlayerKey.Back.asCombo(), open = true))
+		assertFalse(isShortcutsCombo(PlayerKey.Back.asCombo(), open = false))
+	}
 
-    @Test
-    fun andItIsTheSpellingTheRealPressArrivesWith() {
-        // What `keyComboOf` actually produces for Escape is `Back` — it asks
-        // `playerKeyOf` first, and a keyboard's Escape and a remote's back button
-        // are one [PlayerKey] there. This predicate matched only the web's own
-        // spelling, so pressing Escape over the open panel did nothing at all,
-        // and the case above passed anyway because it built the combo by hand.
-        //
-        // KeyComboOfTest.escapeArrivesAsTheRemotesBackButton is the other half:
-        // it drives a real key event and pins the string this expects.
-        assertTrue(isShortcutsCombo(PlayerKey.Back.asCombo(), open = true))
-        assertFalse(isShortcutsCombo(PlayerKey.Back.asCombo(), open = false))
-    }
-
-    @Test
-    fun anOrdinaryPressIsLeftToThePlayer() {
-        for (canonical in listOf("Space", "f", "m", "ArrowLeft", "shift+n", "/")) {
-            assertFalse(
-                isShortcutsCombo(KeyCombo(canonical), open = true),
-                "$canonical was swallowed by the shortcuts panel",
-            )
-        }
-    }
+	@Test
+	fun anOrdinaryPressIsLeftToThePlayer() {
+		for (canonical in listOf("Space", "f", "m", "ArrowLeft", "shift+n", "/")) {
+			assertFalse(
+				isShortcutsCombo(KeyCombo(canonical), open = true),
+				"$canonical was swallowed by the shortcuts panel",
+			)
+		}
+	}
 }

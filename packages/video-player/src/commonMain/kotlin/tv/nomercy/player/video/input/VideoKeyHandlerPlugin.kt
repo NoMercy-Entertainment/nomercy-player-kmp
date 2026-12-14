@@ -34,204 +34,203 @@ import tv.nomercy.player.core.plugin.PluginManifest
 // the extension point with it.
 @Suppress("TooManyFunctions")
 public open class VideoKeyHandlerPlugin(
-    protected val commands: PlayerCommands,
-    protected val capabilities: DeviceCapabilities,
-    // Before nowMs, so a caller writing the clock as a trailing lambda still
-    // binds it to the clock. Added after it, every existing call site silently
-    // handed its lambda to this parameter instead.
-    scope: KeyHandlerScope = KeyHandlerScope.Window,
-    // The rest of the reference's options, passed straight through. A subclass
-    // that accepted only some of them would be a consumer's dead end: the base
-    // has them and there would be no way to reach it.
-    extend: Boolean = true,
-    cooldownMs: Long = KeyBindingTable.DEFAULT_COOLDOWN_MS,
-    gate: ((KeyCombo) -> Boolean)? = null,
-    disableMediaControls: Boolean = false,
-    nowMs: () -> Long,
+	protected val commands: PlayerCommands,
+	protected val capabilities: DeviceCapabilities,
+	// Before nowMs, so a caller writing the clock as a trailing lambda still
+	// binds it to the clock. Added after it, every existing call site silently
+	// handed its lambda to this parameter instead.
+	scope: KeyHandlerScope = KeyHandlerScope.Window,
+	// The rest of the reference's options, passed straight through. A subclass
+	// that accepted only some of them would be a consumer's dead end: the base
+	// has them and there would be no way to reach it.
+	extend: Boolean = true,
+	cooldownMs: Long = KeyBindingTable.DEFAULT_COOLDOWN_MS,
+	gate: ((KeyCombo) -> Boolean)? = null,
+	disableMediaControls: Boolean = false,
+	nowMs: () -> Long,
 ) : KeyHandlerPlugin<Unit>(nowMs, scope, extend, cooldownMs, gate, disableMediaControls) {
+	public companion object Manifest : PluginManifest {
+		override val id: String = "key-handler"
+		override val version: String = "2.0.0"
+	}
 
-    public companion object Manifest : PluginManifest {
-        override val id: String = "key-handler"
-        override val version: String = "2.0.0"
-    }
+	override val manifest: PluginManifest get() = Manifest
 
-    override val manifest: PluginManifest get() = Manifest
+	override fun addDefaults() {
+		addPlaybackKeys()
+		addNavigationKeys()
+		addVolumeKeys()
+		addMediaKeys()
+		addModifierSeekKeys()
+		addQuickSkipKeys()
+		addTrackKeys()
+		addChapterKeys()
+		addFullscreenKeys()
+		addSpeedKeys()
+		addFrameAdvanceKey()
+		addShowTimeKey()
+		addSubtitleSizeKeys()
+		addAspectRatioKeys()
+		addStopKey()
+	}
 
-    override fun addDefaults() {
-        addPlaybackKeys()
-        addNavigationKeys()
-        addVolumeKeys()
-        addMediaKeys()
-        addModifierSeekKeys()
-        addQuickSkipKeys()
-        addTrackKeys()
-        addChapterKeys()
-        addFullscreenKeys()
-        addSpeedKeys()
-        addFrameAdvanceKey()
-        addShowTimeKey()
-        addSubtitleSizeKeys()
-        addAspectRatioKeys()
-        addStopKey()
-    }
+	protected open fun addPlaybackKeys() {
+		bindings.bind(keyCombo(" ")) { commands.transport.togglePlay() }
+		bindings.bind(PlayerKey.MediaPlay) { commands.transport.play() }
+		bindings.bind(PlayerKey.MediaPause) { commands.transport.pause() }
+		bindings.bind(PlayerKey.MediaPlayPause) { commands.transport.togglePlay() }
+		bindings.bind(PlayerKey.MediaStop) { commands.transport.stop() }
+		bindings.bind(PlayerKey.MediaRewind) { commands.transport.seekBy(-ARROW_SECONDS) }
+		bindings.bind(PlayerKey.MediaFastForward) { commands.transport.seekBy(ARROW_SECONDS) }
+	}
 
-    protected open fun addPlaybackKeys() {
-        bindings.bind(keyCombo(" ")) { commands.transport.togglePlay() }
-        bindings.bind(PlayerKey.MediaPlay) { commands.transport.play() }
-        bindings.bind(PlayerKey.MediaPause) { commands.transport.pause() }
-        bindings.bind(PlayerKey.MediaPlayPause) { commands.transport.togglePlay() }
-        bindings.bind(PlayerKey.MediaStop) { commands.transport.stop() }
-        bindings.bind(PlayerKey.MediaRewind) { commands.transport.seekBy(-ARROW_SECONDS) }
-        bindings.bind(PlayerKey.MediaFastForward) { commands.transport.seekBy(ARROW_SECONDS) }
-    }
+	// Guarded by the form factor rather than by a string sniff. On a television
+	// the arrows move focus, and a build that seeked instead would make the
+	// controls unreachable — which is the whole reason the television handler
+	// exists as a separate set of bindings.
+	protected open fun addNavigationKeys() {
+		val notATelevision: () -> Boolean = { capabilities.formFactor != FormFactor.Tv }
 
-    // Guarded by the form factor rather than by a string sniff. On a television
-    // the arrows move focus, and a build that seeked instead would make the
-    // controls unreachable — which is the whole reason the television handler
-    // exists as a separate set of bindings.
-    protected open fun addNavigationKeys() {
-        val notATelevision: () -> Boolean = { capabilities.formFactor != FormFactor.Tv }
+		bindings.bind(PlayerKey.Left, enabled = notATelevision) { commands.transport.seekBy(-ARROW_SECONDS) }
+		bindings.bind(PlayerKey.Right, enabled = notATelevision) { commands.transport.seekBy(ARROW_SECONDS) }
+	}
 
-        bindings.bind(PlayerKey.Left, enabled = notATelevision) { commands.transport.seekBy(-ARROW_SECONDS) }
-        bindings.bind(PlayerKey.Right, enabled = notATelevision) { commands.transport.seekBy(ARROW_SECONDS) }
-    }
+	// A phone has hardware volume keys and a television sends its volume to the
+	// panel, so on both of those the arrows are better spent elsewhere.
+	protected open fun addVolumeKeys() {
+		val pointerDriven: () -> Boolean = { capabilities.formFactor == FormFactor.Desktop }
 
-    // A phone has hardware volume keys and a television sends its volume to the
-    // panel, so on both of those the arrows are better spent elsewhere.
-    protected open fun addVolumeKeys() {
-        val pointerDriven: () -> Boolean = { capabilities.formFactor == FormFactor.Desktop }
+		bindings.bind(PlayerKey.Up, enabled = pointerDriven) { commands.volume.volumeUp() }
+		bindings.bind(PlayerKey.Down, enabled = pointerDriven) { commands.volume.volumeDown() }
+		bindings.bind(keyCombo("m")) { commands.volume.toggleMute() }
+	}
 
-        bindings.bind(PlayerKey.Up, enabled = pointerDriven) { commands.volume.volumeUp() }
-        bindings.bind(PlayerKey.Down, enabled = pointerDriven) { commands.volume.volumeDown() }
-        bindings.bind(keyCombo("m")) { commands.volume.toggleMute() }
-    }
+	protected open fun addMediaKeys() {
+		bindings.bind(PlayerKey.Captions) { commands.presentation.cycleSubtitles() }
+		bindings.bind(keyCombo("5")) { commands.presentation.cycleSubtitles() }
+		bindings.bind(keyCombo("v")) { commands.presentation.cycleSubtitles() }
+		bindings.bind(PlayerKey.AudioTrack) { commands.presentation.cycleAudioTracks() }
+		bindings.bind(keyCombo("2")) { commands.presentation.cycleAudioTracks() }
+		bindings.bind(keyCombo("b")) { commands.presentation.cycleAudioTracks() }
+	}
 
-    protected open fun addMediaKeys() {
-        bindings.bind(PlayerKey.Captions) { commands.presentation.cycleSubtitles() }
-        bindings.bind(keyCombo("5")) { commands.presentation.cycleSubtitles() }
-        bindings.bind(keyCombo("v")) { commands.presentation.cycleSubtitles() }
-        bindings.bind(PlayerKey.AudioTrack) { commands.presentation.cycleAudioTracks() }
-        bindings.bind(keyCombo("2")) { commands.presentation.cycleAudioTracks() }
-        bindings.bind(keyCombo("b")) { commands.presentation.cycleAudioTracks() }
-    }
+	// Three magnitudes on the same two keys. A viewer looking for one line of
+	// dialogue wants three seconds; one skipping a title sequence wants a
+	// minute, and neither wants to press the same key twenty times.
+	protected open fun addModifierSeekKeys() {
+		bindings.bind(keyCombo(PlayerKey.Left.combo, shift = true)) { commands.transport.seekBy(-NUDGE_SECONDS) }
+		bindings.bind(keyCombo(PlayerKey.Right.combo, shift = true)) { commands.transport.seekBy(NUDGE_SECONDS) }
+		bindings.bind(keyCombo(PlayerKey.Left.combo, alt = true)) { commands.transport.seekBy(-STEP_SECONDS) }
+		bindings.bind(keyCombo(PlayerKey.Right.combo, alt = true)) { commands.transport.seekBy(STEP_SECONDS) }
+		bindings.bind(keyCombo(PlayerKey.Left.combo, ctrl = true)) { commands.transport.seekBy(-MINUTE_SECONDS) }
+		bindings.bind(keyCombo(PlayerKey.Right.combo, ctrl = true)) { commands.transport.seekBy(MINUTE_SECONDS) }
+	}
 
-    // Three magnitudes on the same two keys. A viewer looking for one line of
-    // dialogue wants three seconds; one skipping a title sequence wants a
-    // minute, and neither wants to press the same key twenty times.
-    protected open fun addModifierSeekKeys() {
-        bindings.bind(keyCombo(PlayerKey.Left.combo, shift = true)) { commands.transport.seekBy(-NUDGE_SECONDS) }
-        bindings.bind(keyCombo(PlayerKey.Right.combo, shift = true)) { commands.transport.seekBy(NUDGE_SECONDS) }
-        bindings.bind(keyCombo(PlayerKey.Left.combo, alt = true)) { commands.transport.seekBy(-STEP_SECONDS) }
-        bindings.bind(keyCombo(PlayerKey.Right.combo, alt = true)) { commands.transport.seekBy(STEP_SECONDS) }
-        bindings.bind(keyCombo(PlayerKey.Left.combo, ctrl = true)) { commands.transport.seekBy(-MINUTE_SECONDS) }
-        bindings.bind(keyCombo(PlayerKey.Right.combo, ctrl = true)) { commands.transport.seekBy(MINUTE_SECONDS) }
-    }
+	// The coloured buttons are the same four jumps as the number keys. They are
+	// the only keys on a television remote nothing else uses, and a remote is
+	// where skipping an opening actually matters.
+	protected open fun addQuickSkipKeys() {
+		bindings.bind(keyCombo("3")) { commands.transport.seekBy(SKIP_SHORT) }
+		bindings.bind(keyCombo("6")) { commands.transport.seekBy(SKIP_MEDIUM) }
+		bindings.bind(keyCombo("9")) { commands.transport.seekBy(SKIP_LONG) }
+		bindings.bind(keyCombo("1")) { commands.transport.seekBy(SKIP_LONGEST) }
 
-    // The coloured buttons are the same four jumps as the number keys. They are
-    // the only keys on a television remote nothing else uses, and a remote is
-    // where skipping an opening actually matters.
-    protected open fun addQuickSkipKeys() {
-        bindings.bind(keyCombo("3")) { commands.transport.seekBy(SKIP_SHORT) }
-        bindings.bind(keyCombo("6")) { commands.transport.seekBy(SKIP_MEDIUM) }
-        bindings.bind(keyCombo("9")) { commands.transport.seekBy(SKIP_LONG) }
-        bindings.bind(keyCombo("1")) { commands.transport.seekBy(SKIP_LONGEST) }
+		bindings.bind(PlayerKey.ColorRed) { commands.transport.seekBy(SKIP_SHORT) }
+		bindings.bind(PlayerKey.ColorGreen) { commands.transport.seekBy(SKIP_MEDIUM) }
+		bindings.bind(PlayerKey.ColorYellow) { commands.transport.seekBy(SKIP_LONG) }
+		bindings.bind(PlayerKey.ColorBlue) { commands.transport.seekBy(SKIP_LONGEST) }
+	}
 
-        bindings.bind(PlayerKey.ColorRed) { commands.transport.seekBy(SKIP_SHORT) }
-        bindings.bind(PlayerKey.ColorGreen) { commands.transport.seekBy(SKIP_MEDIUM) }
-        bindings.bind(PlayerKey.ColorYellow) { commands.transport.seekBy(SKIP_LONG) }
-        bindings.bind(PlayerKey.ColorBlue) { commands.transport.seekBy(SKIP_LONGEST) }
-    }
+	protected open fun addTrackKeys() {
+		bindings.bind(PlayerKey.MediaNext) { commands.transport.next() }
+		bindings.bind(PlayerKey.MediaPrevious) { commands.transport.previous() }
+		bindings.bind(keyCombo("n")) { commands.transport.next() }
+		bindings.bind(keyCombo("p")) { commands.transport.previous() }
+	}
 
-    protected open fun addTrackKeys() {
-        bindings.bind(PlayerKey.MediaNext) { commands.transport.next() }
-        bindings.bind(PlayerKey.MediaPrevious) { commands.transport.previous() }
-        bindings.bind(keyCombo("n")) { commands.transport.next() }
-        bindings.bind(keyCombo("p")) { commands.transport.previous() }
-    }
+	protected open fun addChapterKeys() {
+		bindings.bind(keyCombo("n", shift = true)) { commands.transport.nextChapter() }
+		bindings.bind(keyCombo("p", shift = true)) { commands.transport.previousChapter() }
+	}
 
-    protected open fun addChapterKeys() {
-        bindings.bind(keyCombo("n", shift = true)) { commands.transport.nextChapter() }
-        bindings.bind(keyCombo("p", shift = true)) { commands.transport.previousChapter() }
-    }
+	// Two ways in, and one way out.
+	//
+	// The web's out is Escape. Here it is [PlayerKey.Back], because that is the
+	// press: the input adapters map a keyboard's Escape and a remote's back
+	// button to the same key, so a binding written against the string "Escape"
+	// would sit in the table and never be reached.
+	//
+	// Guarded on already being fullscreen rather than bound unconditionally,
+	// because an unguarded binding CONSUMES the press: a host that uses Escape
+	// to close the player would find it stopped working everywhere the picture
+	// is not filling the screen. Enabled-false leaves the key with the platform.
+	protected open fun addFullscreenKeys() {
+		bindings.bind(keyCombo("f")) { commands.window.toggleFullscreen() }
+		bindings.bind(keyCombo("F11")) { commands.window.toggleFullscreen() }
+		// The toggle under the guard, not a second command for leaving. Reached
+		// only while fullscreen is on, where toggling IS leaving — and an
+		// interface carrying both a toggle and a one-way exit would be asking
+		// every implementor to write the same call twice.
+		bindings.bind(
+			PlayerKey.Back,
+			enabled = { commands.window.isFullscreen() },
+		) { commands.window.toggleFullscreen() }
+	}
 
-    // Two ways in, and one way out.
-    //
-    // The web's out is Escape. Here it is [PlayerKey.Back], because that is the
-    // press: the input adapters map a keyboard's Escape and a remote's back
-    // button to the same key, so a binding written against the string "Escape"
-    // would sit in the table and never be reached.
-    //
-    // Guarded on already being fullscreen rather than bound unconditionally,
-    // because an unguarded binding CONSUMES the press: a host that uses Escape
-    // to close the player would find it stopped working everywhere the picture
-    // is not filling the screen. Enabled-false leaves the key with the platform.
-    protected open fun addFullscreenKeys() {
-        bindings.bind(keyCombo("f")) { commands.window.toggleFullscreen() }
-        bindings.bind(keyCombo("F11")) { commands.window.toggleFullscreen() }
-        // The toggle under the guard, not a second command for leaving. Reached
-        // only while fullscreen is on, where toggling IS leaving — and an
-        // interface carrying both a toggle and a one-way exit would be asking
-        // every implementor to write the same call twice.
-        bindings.bind(
-            PlayerKey.Back,
-            enabled = { commands.window.isFullscreen() },
-        ) { commands.window.toggleFullscreen() }
-    }
+	// Along the list rather than by multiplying, so the steps are the ones the
+	// player offers. Multiplying arrives at rates no engine supports and then
+	// fails at the engine rather than here.
+	protected open fun addSpeedKeys() {
+		bindings.bind(keyCombo("]")) { stepRate(1) }
+		bindings.bind(keyCombo("[")) { stepRate(-1) }
+		bindings.bind(keyCombo("=")) { applyRate(NORMAL_RATE) }
+	}
 
-    // Along the list rather than by multiplying, so the steps are the ones the
-    // player offers. Multiplying arrives at rates no engine supports and then
-    // fails at the engine rather than here.
-    protected open fun addSpeedKeys() {
-        bindings.bind(keyCombo("]")) { stepRate(1) }
-        bindings.bind(keyCombo("[")) { stepRate(-1) }
-        bindings.bind(keyCombo("=")) { applyRate(NORMAL_RATE) }
-    }
+	// Paused only. Advancing a frame while playing is a seek backwards into a
+	// film that has already moved past it.
+	protected open fun addFrameAdvanceKey() {
+		bindings.bind(keyCombo("e"), enabled = { !commands.state.isPlaying() }) {
+			commands.transport.seekBy(ONE_FRAME_AT_30FPS)
+		}
+	}
 
-    // Paused only. Advancing a frame while playing is a seek backwards into a
-    // film that has already moved past it.
-    protected open fun addFrameAdvanceKey() {
-        bindings.bind(keyCombo("e"), enabled = { !commands.state.isPlaying() }) {
-            commands.transport.seekBy(ONE_FRAME_AT_30FPS)
-        }
-    }
+	protected open fun addShowTimeKey() {
+		bindings.bind(keyCombo("t")) {
+			val remaining: Double = (commands.state.duration() - commands.state.time()).coerceAtLeast(0.0)
+			commands.presentation.message("${formatSeconds(commands.state.time())} / -${formatSeconds(remaining)}")
+		}
+	}
 
-    protected open fun addShowTimeKey() {
-        bindings.bind(keyCombo("t")) {
-            val remaining: Double = (commands.state.duration() - commands.state.time()).coerceAtLeast(0.0)
-            commands.presentation.message("${formatSeconds(commands.state.time())} / -${formatSeconds(remaining)}")
-        }
-    }
+	// An event rather than a call, because the size of the subtitles belongs to
+	// whatever is drawing them. A key handler that set it directly would be one
+	// that knows how subtitles are rendered.
+	protected open fun addSubtitleSizeKeys() {
+		bindings.bind(keyCombo("+")) { commands.presentation.emit(SUBTITLE_SIZE_UP) }
+		bindings.bind(keyCombo("+", shift = true)) { commands.presentation.emit(SUBTITLE_SIZE_UP) }
+		bindings.bind(keyCombo("-")) { commands.presentation.emit(SUBTITLE_SIZE_DOWN) }
+	}
 
-    // An event rather than a call, because the size of the subtitles belongs to
-    // whatever is drawing them. A key handler that set it directly would be one
-    // that knows how subtitles are rendered.
-    protected open fun addSubtitleSizeKeys() {
-        bindings.bind(keyCombo("+")) { commands.presentation.emit(SUBTITLE_SIZE_UP) }
-        bindings.bind(keyCombo("+", shift = true)) { commands.presentation.emit(SUBTITLE_SIZE_UP) }
-        bindings.bind(keyCombo("-")) { commands.presentation.emit(SUBTITLE_SIZE_DOWN) }
-    }
+	protected open fun addAspectRatioKeys() {
+		bindings.bind(keyCombo("a")) { commands.presentation.cycleAspectRatio() }
+		bindings.bind(PlayerKey.Favorites) { commands.presentation.cycleAspectRatio() }
+	}
 
-    protected open fun addAspectRatioKeys() {
-        bindings.bind(keyCombo("a")) { commands.presentation.cycleAspectRatio() }
-        bindings.bind(PlayerKey.Favorites) { commands.presentation.cycleAspectRatio() }
-    }
+	protected open fun addStopKey() {
+		bindings.bind(keyCombo("s")) { commands.transport.stop() }
+	}
 
-    protected open fun addStopKey() {
-        bindings.bind(keyCombo("s")) { commands.transport.stop() }
-    }
+	private fun stepRate(direction: Int) {
+		val rates: List<Float> = commands.presentation.rates()
+		val at: Int = rates.indexOf(commands.presentation.rate())
+		val next: Int = at + direction
 
-    private fun stepRate(direction: Int) {
-        val rates: List<Float> = commands.presentation.rates()
-        val at: Int = rates.indexOf(commands.presentation.rate())
-        val next: Int = at + direction
+		if (at >= 0 && next in rates.indices) applyRate(rates[next])
+	}
 
-        if (at >= 0 && next in rates.indices) applyRate(rates[next])
-    }
-
-    private fun applyRate(rate: Float) {
-        commands.presentation.rate(rate)
-        commands.presentation.message("${rate}x")
-    }
+	private fun applyRate(rate: Float) {
+		commands.presentation.rate(rate)
+		commands.presentation.message("${rate}x")
+	}
 }
 
 // The one a bare arrow or a media key moves by.

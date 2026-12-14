@@ -14,13 +14,13 @@ package tv.nomercy.player.core.ports
 // on them: pausing when headphones are unplugged is the behaviour every viewer
 // expects and it needs to know a pair of headphones from a television.
 public enum class AudioOutputKind {
-    SPEAKER,
-    HEADPHONES,
-    BLUETOOTH,
-    HDMI,
-    USB,
-    CAST,
-    UNKNOWN,
+	SPEAKER,
+	HEADPHONES,
+	BLUETOOTH,
+	HDMI,
+	USB,
+	CAST,
+	UNKNOWN,
 }
 
 // One place sound can go.
@@ -29,10 +29,10 @@ public enum class AudioOutputKind {
 // identical earbuds are two devices with one name, and a router keying on the
 // name would send audio to whichever it found first.
 public data class AudioOutput(
-    val id: String,
-    val name: String,
-    val kind: AudioOutputKind = AudioOutputKind.UNKNOWN,
-    val isDefault: Boolean = false,
+	val id: String,
+	val name: String,
+	val kind: AudioOutputKind = AudioOutputKind.UNKNOWN,
+	val isDefault: Boolean = false,
 )
 
 // Where sound goes, and how to send it somewhere else.
@@ -43,15 +43,15 @@ public data class AudioOutput(
 // asking for a picker should be able to tell "no outputs" from "this platform
 // does not let me ask".
 public interface AudioOutputRouter {
-    // Suspending because enumeration is a system call on every platform that
-    // has one, and on some it prompts.
-    public suspend fun outputs(): List<AudioOutput>
+	// Suspending because enumeration is a system call on every platform that
+	// has one, and on some it prompts.
+	public suspend fun outputs(): List<AudioOutput>
 
-    public suspend fun current(): AudioOutput?
+	public suspend fun current(): AudioOutput?
 
-    // False when the platform refused, which is not an error worth throwing
-    // over: iOS routes audio by policy and takes a preference as a suggestion,
-    // so a caller has to be able to find out its choice did not take without
-    // catching anything.
-    public suspend fun select(id: String): Boolean
+	// False when the platform refused, which is not an error worth throwing
+	// over: iOS routes audio by policy and takes a preference as a suggestion,
+	// so a caller has to be able to find out its choice did not take without
+	// catching anything.
+	public suspend fun select(id: String): Boolean
 }

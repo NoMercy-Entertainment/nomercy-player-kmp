@@ -15,6 +15,6 @@ package tv.nomercy.player.video.ui.chrome
 // state from one frame beside commands from another would be a bug no
 // signature could catch.
 public class ChromeSlotContext(
-    public val state: ChromeState,
-    public val commands: ChromeCommands,
+	public val state: ChromeState,
+	public val commands: ChromeCommands,
 )

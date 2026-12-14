@@ -14,10 +14,10 @@ import tv.nomercy.player.core.plugin.PluginOptionField
 import tv.nomercy.player.video.input.PlayerCommands
 
 public data class TouchZoneOptions(
-    /** How far a double tap seeks. The web's ten seconds. */
-    val seekSeconds: Double = TOUCH_SEEK_SECONDS,
-    /** How long after a tap a second one still counts as a double. */
-    val doubleTapWindowMs: Long = DOUBLE_TAP_THRESHOLD_MS,
+	/** How far a double tap seeks. The web's ten seconds. */
+	val seekSeconds: Double = TOUCH_SEEK_SECONDS,
+	/** How long after a tap a second one still counts as a double. */
+	val doubleTapWindowMs: Long = DOUBLE_TAP_THRESHOLD_MS,
 )
 
 /**
@@ -39,109 +39,113 @@ public data class TouchZoneOptions(
  * touches it to see the controls.
  */
 public open class TouchZonesPlugin(
-    private val commands: PlayerCommands,
-    opts: TouchZoneOptions = TouchZoneOptions(),
-    /**
-     * Whether the picture carries volume zones.
-     *
-     * Added on a touch device rather than removed on a small one: a mouse has
-     * a wheel and a finger has nothing.
-     */
-    private val volumeZones: Boolean = true,
+	private val commands: PlayerCommands,
+	opts: TouchZoneOptions = TouchZoneOptions(),
+	/**
+	 * Whether the picture carries volume zones.
+	 *
+	 * Added on a touch device rather than removed on a small one: a mouse has
+	 * a wheel and a finger has nothing.
+	 */
+	private val volumeZones: Boolean = true,
 ) : Plugin<TouchZoneOptions>() {
+	public companion object Manifest : PluginManifest {
+		override val id: String = "touch-zones"
 
-    public companion object Manifest : PluginManifest {
-        override val id: String = "touch-zones"
+		// Two, matching the web plugin this mirrors.
+		override val version: String = "2.0.0"
+	}
 
-        // Two, matching the web plugin this mirrors.
-        override val version: String = "2.0.0"
-    }
+	override val manifest: PluginManifest get() = Manifest
 
-    override val manifest: PluginManifest get() = Manifest
+	// Held rather than fixed: an option a host can edit is one the plugin has
+	// to read again afterwards.
+	private var opts: TouchZoneOptions = opts
 
-    // Held rather than fixed: an option a host can edit is one the plugin has
-    // to read again afterwards.
-    private var opts: TouchZoneOptions = opts
+	override val options: TouchZoneOptions get() = opts
 
-    override val options: TouchZoneOptions get() = opts
+	override fun optionFields(): List<PluginOptionField> =
+		listOf(
+			PluginOptionField.Number(
+				key = "seekSeconds",
+				label = "Double-tap seek (seconds)",
+				value = opts.seekSeconds,
+				min = MIN_TOUCH_SEEK,
+				max = MAX_TOUCH_SEEK,
+				apply = { chosen -> opts = opts.copy(seekSeconds = chosen) },
+			),
+			PluginOptionField.Number(
+				key = "doubleTapWindowMs",
+				label = "Double-tap window (ms)",
+				value = opts.doubleTapWindowMs.toDouble(),
+				min = MIN_DOUBLE_TAP_MS,
+				max = MAX_DOUBLE_TAP_MS,
+				step = TOUCH_STEP_MS,
+				apply = { chosen -> opts = opts.copy(doubleTapWindowMs = chosen.toLong()) },
+			),
+		)
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "seekSeconds",
-            label = "Double-tap seek (seconds)",
-            value = opts.seekSeconds,
-            min = MIN_TOUCH_SEEK,
-            max = MAX_TOUCH_SEEK,
-            apply = { chosen -> opts = opts.copy(seekSeconds = chosen) },
-        ),
-        PluginOptionField.Number(
-            key = "doubleTapWindowMs",
-            label = "Double-tap window (ms)",
-            value = opts.doubleTapWindowMs.toDouble(),
-            min = MIN_DOUBLE_TAP_MS,
-            max = MAX_DOUBLE_TAP_MS,
-            step = TOUCH_STEP_MS,
-            apply = { chosen -> opts = opts.copy(doubleTapWindowMs = chosen.toLong()) },
-        ),
-    )
+	private var lastTapAtMs: Long = 0
+	private var lastZone: TouchZone? = null
 
+	// Once a double tap opens a run, every further tap in the same zone adds
+	// another step to it, the way every other player behaves. The run closes
+	// when the taps stop or the viewer moves to a different zone.
+	private var runZone: TouchZone? = null
 
-    private var lastTapAtMs: Long = 0
-    private var lastZone: TouchZone? = null
+	/**
+	 * A tap landed at [x], [y] across the picture, at [atMs].
+	 *
+	 * Fractions of the picture rather than pixels, so a chrome does not have to
+	 * tell the plugin how big it is and the rule is the same on a phone and a
+	 * tablet.
+	 *
+	 * Returns what it did, so a chrome can show the matching feedback overlay
+	 * without working the rule out a second time and disagreeing with it.
+	 */
+	public fun tap(
+		x: Float,
+		y: Float,
+		atMs: Long,
+	): TouchAction {
+		val zone: TouchZone = zoneAt(x, y, volumeZones)
+		val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapWindowMs
+		val sameZone: Boolean = zone == lastZone
 
-    // Once a double tap opens a run, every further tap in the same zone adds
-    // another step to it, the way every other player behaves. The run closes
-    // when the taps stop or the viewer moves to a different zone.
-    private var runZone: TouchZone? = null
+		// A run that has gone quiet, or that the viewer has left, is over.
+		if (!sameZone || !withinWindow) runZone = null
 
-    /**
-     * A tap landed at [x], [y] across the picture, at [atMs].
-     *
-     * Fractions of the picture rather than pixels, so a chrome does not have to
-     * tell the plugin how big it is and the rule is the same on a phone and a
-     * tablet.
-     *
-     * Returns what it did, so a chrome can show the matching feedback overlay
-     * without working the rule out a second time and disagreeing with it.
-     */
-    public fun tap(x: Float, y: Float, atMs: Long): TouchAction {
-        val zone: TouchZone = zoneAt(x, y, volumeZones)
-        val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapWindowMs
-        val sameZone: Boolean = zone == lastZone
+		val inRun: Boolean = runZone == zone
+		val opensRun: Boolean = sameZone && withinWindow
 
-        // A run that has gone quiet, or that the viewer has left, is over.
-        if (!sameZone || !withinWindow) runZone = null
+		lastZone = zone
+		lastTapAtMs = atMs
 
-        val inRun: Boolean = runZone == zone
-        val opensRun: Boolean = sameZone && withinWindow
+		val action: TouchAction =
+			if (inRun || opensRun) {
+				runZone = zone
+				doubleTapAction(zone)
+			} else {
+				singleTapAction(zone)
+			}
 
-        lastZone = zone
-        lastTapAtMs = atMs
+		perform(action)
+		return action
+	}
 
-        val action: TouchAction = if (inRun || opensRun) {
-            runZone = zone
-            doubleTapAction(zone)
-        } else {
-            singleTapAction(zone)
-        }
+	private fun perform(action: TouchAction) {
+		when (action) {
+			TouchAction.SEEK_BACK -> commands.transport.seekBy(-opts.seekSeconds.toFloat())
+			TouchAction.SEEK_FORWARD -> commands.transport.seekBy(opts.seekSeconds.toFloat())
+			TouchAction.TOGGLE_PLAYBACK -> commands.transport.togglePlay()
+			TouchAction.VOLUME_UP -> commands.volume.volumeUp()
+			TouchAction.VOLUME_DOWN -> commands.volume.volumeDown()
 
-        perform(action)
-        return action
-    }
-
-    private fun perform(action: TouchAction) {
-        when (action) {
-            TouchAction.SEEK_BACK -> commands.transport.seekBy(-opts.seekSeconds.toFloat())
-            TouchAction.SEEK_FORWARD -> commands.transport.seekBy(opts.seekSeconds.toFloat())
-            TouchAction.TOGGLE_PLAYBACK -> commands.transport.togglePlay()
-            TouchAction.VOLUME_UP -> commands.volume.volumeUp()
-            TouchAction.VOLUME_DOWN -> commands.volume.volumeDown()
-
-            // The chrome owns its own visibility and its own fullscreen; this
-            // reports what the gesture meant and does not reach into either.
-            TouchAction.TOGGLE_CONTROLS, TouchAction.TOGGLE_FULLSCREEN -> Unit
-        }
-    }
+			// The chrome owns its own visibility and its own fullscreen; this
+			// reports what the gesture meant and does not reach into either.
+			TouchAction.TOGGLE_CONTROLS, TouchAction.TOGGLE_FULLSCREEN -> Unit
+		}
+	}
 }
 
 // The range an editor offers. A one-second double tap is a nudge and thirty is

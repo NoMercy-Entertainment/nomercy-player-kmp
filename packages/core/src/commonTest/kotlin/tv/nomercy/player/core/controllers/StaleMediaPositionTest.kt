@@ -26,60 +26,64 @@ import kotlin.test.assertTrue
 // next item — which is how a viewer watching in order finds episodes they never
 // opened marked as finished.
 class StaleMediaPositionTest {
+	// Wider than one interpolation step and far narrower than anything that
+	// would hide the defect this file is about — a stale position is a whole
+	// episode out, not a millisecond.
+	private val playheadTolerance: Double = 0.05
 
-    // Wider than one interpolation step and far narrower than anything that
-    // would hide the defect this file is about — a stale position is a whole
-    // episode out, not a millisecond.
-    private val playheadTolerance: Double = 0.05
+	private fun FakeMediaBackend.tick(
+		position: Double,
+		total: Double,
+	) {
+		currentTimeValue = position
+		durationValue = total
+		fire(CanonicalBackendEvent.TIME_UPDATE)
+	}
 
-    private fun FakeMediaBackend.tick(position: Double, total: Double) {
-        currentTimeValue = position
-        durationValue = total
-        fire(CanonicalBackendEvent.TIME_UPDATE)
-    }
+	@Test
+	fun theOutgoingEnginesPositionIsNotPublishedAgainstTheIncomingItem() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend)
+			player.queue(listOf(TestItem("ep-a"), TestItem("ep-b")))
+			player.setup()
+			player.play()
 
-    @Test
-    fun theOutgoingEnginesPositionIsNotPublishedAgainstTheIncomingItem() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        player.queue(listOf(TestItem("ep-a"), TestItem("ep-b")))
-        player.setup()
-        player.play()
+			backend.tick(position = 1300.0, total = 1400.0)
+			assertEquals(1300.0, player.time(), playheadTolerance)
 
-        backend.tick(position = 1300.0, total = 1400.0)
-        assertEquals(1300.0, player.time(), playheadTolerance)
+			val published: MutableList<TimeUpdate> = mutableListOf()
+			player.on(CoreEvents.Time) { published += it }
 
-        val published: MutableList<TimeUpdate> = mutableListOf()
-        player.on(CoreEvents.Time) { published += it }
+			// What an advance does first, and all it has done while the mount runs.
+			player.context.queue.setCurrent(1)
 
-        // What an advance does first, and all it has done while the mount runs.
-        player.context.queue.setCurrent(1)
+			backend.tick(position = 1305.0, total = 1400.0)
 
-        backend.tick(position = 1305.0, total = 1400.0)
+			assertTrue(published.isEmpty(), "the outgoing engine's tick reached listeners: $published")
+			assertEquals(0.0, player.time())
+			assertEquals(0.0, player.duration())
+		}
 
-        assertTrue(published.isEmpty(), "the outgoing engine's tick reached listeners: $published")
-        assertEquals(0.0, player.time())
-        assertEquals(0.0, player.duration())
-    }
+	@Test
+	fun positionUpdatesResumeOnceTheIncomingItemIsMounted() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend)
+			player.queue(listOf(TestItem("ep-a"), TestItem("ep-b")))
+			player.setup()
+			player.play()
 
-    @Test
-    fun positionUpdatesResumeOnceTheIncomingItemIsMounted() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        player.queue(listOf(TestItem("ep-a"), TestItem("ep-b")))
-        player.setup()
-        player.play()
+			player.context.queue.setCurrent(1)
+			player.context.load(TestItem("ep-b"))
 
-        player.context.queue.setCurrent(1)
-        player.context.load(TestItem("ep-b"))
+			backend.tick(position = 12.0, total = 1400.0)
 
-        backend.tick(position = 12.0, total = 1400.0)
-
-        // A tolerance, because the playhead INTERPOLATES between ticks — it is
-        // what keeps a time display moving smoothly on an engine that reports
-        // four times a second. It read 12.001, which is the interpolator doing
-        // exactly its job; the assertion was written against a model that only
-        // moves when the engine speaks.
-        assertEquals(12.0, player.time(), playheadTolerance)
-    }
+			// A tolerance, because the playhead INTERPOLATES between ticks — it is
+			// what keeps a time display moving smoothly on an engine that reports
+			// four times a second. It read 12.001, which is the interpolator doing
+			// exactly its job; the assertion was written against a model that only
+			// moves when the engine speaks.
+			assertEquals(12.0, player.time(), playheadTolerance)
+		}
 }

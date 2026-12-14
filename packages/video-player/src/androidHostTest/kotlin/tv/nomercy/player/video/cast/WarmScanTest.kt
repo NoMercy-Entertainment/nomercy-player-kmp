@@ -20,71 +20,74 @@ import kotlin.test.assertSame
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WarmScanTest {
+	private class Token
 
-    private class Token
+	private class Recorder {
+		val added = mutableListOf<Token>()
+		val removed = mutableListOf<Token>()
+	}
 
-    private class Recorder {
-        val added = mutableListOf<Token>()
-        val removed = mutableListOf<Token>()
-    }
+	private fun TestScope.scanOf(recorder: Recorder): WarmScan<Token> =
+		WarmScan(
+			scope = this,
+			windowMs = WINDOW_MS,
+			create = { Token() },
+			add = { recorder.added += it },
+			remove = { recorder.removed += it },
+		)
 
-    private fun TestScope.scanOf(recorder: Recorder): WarmScan<Token> = WarmScan(
-        scope = this,
-        windowMs = WINDOW_MS,
-        create = { Token() },
-        add = { recorder.added += it },
-        remove = { recorder.removed += it },
-    )
+	@Test
+	fun theScanIsRemovedOnceAfterTheWindow() =
+		runTest(StandardTestDispatcher()) {
+			val recorder = Recorder()
+			val scan = scanOf(recorder)
 
-    @Test
-    fun theScanIsRemovedOnceAfterTheWindow() = runTest(StandardTestDispatcher()) {
-        val recorder = Recorder()
-        val scan = scanOf(recorder)
+			scan.start()
+			runCurrent()
+			advanceTimeBy(WINDOW_MS + 1)
+			runCurrent()
 
-        scan.start()
-        runCurrent()
-        advanceTimeBy(WINDOW_MS + 1)
-        runCurrent()
+			assertEquals(1, recorder.removed.size)
+			assertSame(recorder.added.single(), recorder.removed.single())
+		}
 
-        assertEquals(1, recorder.removed.size)
-        assertSame(recorder.added.single(), recorder.removed.single())
-    }
+	@Test
+	fun startingTwiceInsideTheWindowAddsOnce() =
+		runTest(StandardTestDispatcher()) {
+			val recorder = Recorder()
+			val scan = scanOf(recorder)
 
-    @Test
-    fun startingTwiceInsideTheWindowAddsOnce() = runTest(StandardTestDispatcher()) {
-        val recorder = Recorder()
-        val scan = scanOf(recorder)
+			scan.start()
+			runCurrent()
+			advanceTimeBy(WINDOW_MS / 2)
+			scan.start()
+			runCurrent()
 
-        scan.start()
-        runCurrent()
-        advanceTimeBy(WINDOW_MS / 2)
-        scan.start()
-        runCurrent()
+			assertEquals(1, recorder.added.size)
+			advanceTimeBy(WINDOW_MS)
+			runCurrent()
+		}
 
-        assertEquals(1, recorder.added.size)
-        advanceTimeBy(WINDOW_MS)
-        runCurrent()
-    }
+	@Test
+	fun startingAfterTheWindowBeginsAFreshScan() =
+		runTest(StandardTestDispatcher()) {
+			val recorder = Recorder()
+			val scan = scanOf(recorder)
 
-    @Test
-    fun startingAfterTheWindowBeginsAFreshScan() = runTest(StandardTestDispatcher()) {
-        val recorder = Recorder()
-        val scan = scanOf(recorder)
+			scan.start()
+			runCurrent()
+			advanceTimeBy(WINDOW_MS + 1)
+			runCurrent()
+			scan.start()
+			runCurrent()
 
-        scan.start()
-        runCurrent()
-        advanceTimeBy(WINDOW_MS + 1)
-        runCurrent()
-        scan.start()
-        runCurrent()
+			assertEquals(2, recorder.added.size)
+			advanceTimeBy(WINDOW_MS + 1)
+			runCurrent()
+			assertEquals(2, recorder.removed.size)
+		}
 
-        assertEquals(2, recorder.added.size)
-        advanceTimeBy(WINDOW_MS + 1)
-        runCurrent()
-        assertEquals(2, recorder.removed.size)
-    }
-
-    private companion object {
-        const val WINDOW_MS = 45_000L
-    }
+	private companion object {
+		const val WINDOW_MS = 45_000L
+	}
 }

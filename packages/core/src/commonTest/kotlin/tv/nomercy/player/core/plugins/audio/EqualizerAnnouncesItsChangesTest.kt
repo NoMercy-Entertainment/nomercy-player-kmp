@@ -29,55 +29,58 @@ import kotlin.test.assertTrue
 // preset applied from a remote, a restored session or a second view left every
 // slider displaying the old curve.
 class EqualizerAnnouncesItsChangesTest {
+	@Test
+	fun draggingABandReportsThatBand() =
+		runTest {
+			val host = FakePluginHost()
+			val equalizer = EqualizerPlugin(FakeDspGraph())
+			registryFor(host, CoroutineScope(StandardTestDispatcher(testScheduler))).register(equalizer)
 
-    @Test
-    fun draggingABandReportsThatBand() = runTest {
-        val host = FakePluginHost()
-        val equalizer = EqualizerPlugin(FakeDspGraph())
-        registryFor(host, CoroutineScope(StandardTestDispatcher(testScheduler))).register(equalizer)
+			val frequency: Int = equalizer.bands().first().frequency
+			equalizer.band(frequency, GAIN)
 
-        val frequency: Int = equalizer.bands().first().frequency
-        equalizer.band(frequency, GAIN)
+			val sent: Pair<String, Any?>? =
+				host.emitted.lastOrNull { it.first.endsWith("band:changed") }
+			assertNotNull(sent, "a slider drag told nobody: ${host.emitted.map { it.first }}")
+			val payload = sent.second as EqualizerEvents.BandChanged
+			assertEquals(GAIN, payload.band.gainDb, "the event carried a different gain than the drag")
+			assertEquals(frequency, payload.band.frequency, "the event named a different band")
+		}
 
-        val sent: Pair<String, Any?>? =
-            host.emitted.lastOrNull { it.first.endsWith("band:changed") }
-        assertNotNull(sent, "a slider drag told nobody: ${host.emitted.map { it.first }}")
-        val payload = sent.second as EqualizerEvents.BandChanged
-        assertEquals(GAIN, payload.band.gainDb, "the event carried a different gain than the drag")
-        assertEquals(frequency, payload.band.frequency, "the event named a different band")
-    }
+	@Test
+	fun applyingAPresetReportsItByName() =
+		runTest {
+			val host = FakePluginHost()
+			val equalizer = EqualizerPlugin(FakeDspGraph())
+			registryFor(host, CoroutineScope(StandardTestDispatcher(testScheduler))).register(equalizer)
 
-    @Test
-    fun applyingAPresetReportsItByName() = runTest {
-        val host = FakePluginHost()
-        val equalizer = EqualizerPlugin(FakeDspGraph())
-        registryFor(host, CoroutineScope(StandardTestDispatcher(testScheduler))).register(equalizer)
+			equalizer.preset(EqPresets.ROCK.name)
 
-        equalizer.preset(EqPresets.ROCK.name)
+			val sent: Pair<String, Any?>? =
+				host.emitted.lastOrNull { it.first.endsWith("preset:changed") }
+			assertNotNull(sent, "a preset was applied and nothing was announced")
+			assertEquals(EqPresets.ROCK.name, (sent.second as EqualizerEvents.PresetChanged).name)
+		}
 
-        val sent: Pair<String, Any?>? =
-            host.emitted.lastOrNull { it.first.endsWith("preset:changed") }
-        assertNotNull(sent, "a preset was applied and nothing was announced")
-        assertEquals(EqPresets.ROCK.name, (sent.second as EqualizerEvents.PresetChanged).name)
-    }
+	@Test
+	fun anUnregisteredPluginStillWorksAndSaysNothing() {
+		// The half that broke four green tests when the events went in: a
+		// plugin's setters are callable before anyone registers it, and an
+		// announcement with no host to hear it is not an error.
+		val equalizer = EqualizerPlugin(FakeDspGraph())
 
-    @Test
-    fun anUnregisteredPluginStillWorksAndSaysNothing() {
-        // The half that broke four green tests when the events went in: a
-        // plugin's setters are callable before anyone registers it, and an
-        // announcement with no host to hear it is not an error.
-        val equalizer = EqualizerPlugin(FakeDspGraph())
+		equalizer.preset(EqPresets.ROCK.name)
 
-        equalizer.preset(EqPresets.ROCK.name)
+		assertEquals(EqPresets.ROCK.bands, equalizer.bands(), "the curve was not applied")
+		assertTrue(equalizer.bands().isNotEmpty())
+	}
 
-        assertEquals(EqPresets.ROCK.bands, equalizer.bands(), "the curve was not applied")
-        assertTrue(equalizer.bands().isNotEmpty())
-    }
+	private fun registryFor(
+		host: FakePluginHost,
+		scope: CoroutineScope,
+	): PluginRegistry = PluginRegistry(host, coreVersion = "2.0.0", scope = scope)
 
-    private fun registryFor(host: FakePluginHost, scope: CoroutineScope): PluginRegistry =
-        PluginRegistry(host, coreVersion = "2.0.0", scope = scope)
-
-    private companion object {
-        const val GAIN: Double = 6.0
-    }
+	private companion object {
+		const val GAIN: Double = 6.0
+	}
 }

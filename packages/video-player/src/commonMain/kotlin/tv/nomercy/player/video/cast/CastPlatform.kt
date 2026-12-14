@@ -24,5 +24,7 @@ public expect fun defaultDeviceDiscovery(): DeviceDiscovery
 // speaker, and a bluetooth route is a headset. Selecting either would move audio
 // somewhere the viewer did not ask for, which on the default route means
 // casting a film to the phone that is trying to cast it.
-internal fun isSelectableCastRoute(isDefault: Boolean, isBluetooth: Boolean): Boolean =
-    !isDefault && !isBluetooth
+internal fun isSelectableCastRoute(
+	isDefault: Boolean,
+	isBluetooth: Boolean,
+): Boolean = !isDefault && !isBluetooth

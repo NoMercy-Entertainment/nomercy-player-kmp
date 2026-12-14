@@ -27,9 +27,9 @@ package tv.nomercy.player.core.ports
 // flipped isActive) through setCustomButtons after every press; this library
 // only ever draws whatever list it was last given.
 public data class CustomTransportButton(
-    val id: String,
-    val iconKey: String,
-    val label: String,
-    val isActive: Boolean = false,
-    val onPress: () -> Unit,
+	val id: String,
+	val iconKey: String,
+	val label: String,
+	val isActive: Boolean = false,
+	val onPress: () -> Unit,
 )

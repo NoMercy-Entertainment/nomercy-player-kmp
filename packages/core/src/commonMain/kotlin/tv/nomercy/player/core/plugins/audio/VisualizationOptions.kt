@@ -17,21 +17,22 @@ package tv.nomercy.player.core.plugins.audio
  * the one visualiser that genuinely needs its own pass.
  */
 public data class VisualizationOptions(
-    /** Clear the canvas before this visualiser's own render. */
-    val clearBeforeRender: Boolean = false,
-
-    /**
-     * What drives the render loop.
-     *
-     * Only [VisualizationTick.FRAME] is active; the web declares the other and
-     * does not read it yet, and the port says so rather than implementing a
-     * behaviour the original does not have.
-     */
-    val tick: VisualizationTick = VisualizationTick.FRAME,
+	/** Clear the canvas before this visualiser's own render. */
+	val clearBeforeRender: Boolean = false,
+	/**
+	 * What drives the render loop.
+	 *
+	 * Only [VisualizationTick.FRAME] is active; the web declares the other and
+	 * does not read it yet, and the port says so rather than implementing a
+	 * behaviour the original does not have.
+	 */
+	val tick: VisualizationTick = VisualizationTick.FRAME,
 )
 
 /** Driven by the canvas plugin's loop, or polled when a frame is asked for. */
-public enum class VisualizationTick(public val id: String) {
-    FRAME("frame"),
-    TIME("time"),
+public enum class VisualizationTick(
+	public val id: String,
+) {
+	FRAME("frame"),
+	TIME("time"),
 }

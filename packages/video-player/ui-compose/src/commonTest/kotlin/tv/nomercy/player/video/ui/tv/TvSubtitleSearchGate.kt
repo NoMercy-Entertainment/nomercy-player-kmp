@@ -26,47 +26,49 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class TvSubtitleSearchGate {
+	private val strings = TvChromeStrings()
+	private var searches: Int = 0
+	private var chosen: String? = null
 
-    private val strings = TvChromeStrings()
-    private var searches: Int = 0
-    private var chosen: String? = null
+	private fun ComposeUiTest.open(tracks: List<TvTrack>) {
+		setContent {
+			TvSubtitleDialog(
+				tracks = tracks,
+				strings = strings,
+				onSelect = { chosen = it },
+				onSearchOnline = { searches += 1 },
+			)
+		}
+		waitForIdle()
+	}
 
-    private fun ComposeUiTest.open(tracks: List<TvTrack>) {
-        setContent {
-            TvSubtitleDialog(
-                tracks = tracks,
-                strings = strings,
-                onSelect = { chosen = it },
-                onSearchOnline = { searches += 1 },
-            )
-        }
-        waitForIdle()
-    }
+	@Test
+	fun aListWithNoTracksStillOffersTheSearchAndItTakesFocus() =
+		runComposeUiTest {
+			open(emptyList())
 
-    @Test
-    fun aListWithNoTracksStillOffersTheSearchAndItTakesFocus() = runComposeUiTest {
-        open(emptyList())
+			onNodeWithContentDescription(strings.searchSubtitles).assertIsFocused()
+		}
 
-        onNodeWithContentDescription(strings.searchSubtitles).assertIsFocused()
-    }
+	@Test
+	fun pressingTheSearchRowAsksTheHostToSearch() =
+		runComposeUiTest {
+			open(emptyList())
 
-    @Test
-    fun pressingTheSearchRowAsksTheHostToSearch() = runComposeUiTest {
-        open(emptyList())
+			onNodeWithContentDescription(strings.searchSubtitles).performKeyInput { pressKey(Key.DirectionCenter) }
 
-        onNodeWithContentDescription(strings.searchSubtitles).performKeyInput { pressKey(Key.DirectionCenter) }
+			assertEquals(1, searches, "the search row did not reach searchSubtitlesOnline")
+		}
 
-        assertEquals(1, searches, "the search row did not reach searchSubtitlesOnline")
-    }
+	@Test
+	fun theSearchRowSitsBesideTheTracksAndChoosingATrackIsUnchanged() =
+		runComposeUiTest {
+			open(listOf(TvTrack(id = "s1", label = "English", isCurrent = true)))
 
-    @Test
-    fun theSearchRowSitsBesideTheTracksAndChoosingATrackIsUnchanged() = runComposeUiTest {
-        open(listOf(TvTrack(id = "s1", label = "English", isCurrent = true)))
+			onNodeWithContentDescription("English").performKeyInput { pressKey(Key.DirectionCenter) }
+			onNodeWithContentDescription(strings.searchSubtitles).assertExists()
 
-        onNodeWithContentDescription("English").performKeyInput { pressKey(Key.DirectionCenter) }
-        onNodeWithContentDescription(strings.searchSubtitles).assertExists()
-
-        assertEquals("s1", chosen)
-        assertEquals(0, searches)
-    }
+			assertEquals("s1", chosen)
+			assertEquals(0, searches)
+		}
 }

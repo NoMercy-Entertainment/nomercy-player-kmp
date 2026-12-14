@@ -12,7 +12,7 @@
 // runtime.
 // pa_simple_new's nine arguments are PulseAudio's signature, not a shape this
 // binding chose, so LongParameterList is a property of the C API here.
-@file:Suppress("FunctionNaming", "LongParameterList")
+@file:Suppress("FunctionNaming", "LongParameterList", "ktlint:standard:function-naming")
 
 package tv.nomercy.player.core.ports
 
@@ -33,61 +33,69 @@ import java.util.concurrent.atomic.AtomicBoolean
 // direction, read in a loop — and the full API's callback/mainloop plumbing
 // buys nothing here that pa_simple does not already give for free.
 internal class PulseAudioLoopbackCapture(
-    private val opener: PulseStreamOpener = NativePulseStreamOpener,
-    private val joinTimeoutMs: Long = THREAD_JOIN_TIMEOUT_MS,
+	private val opener: PulseStreamOpener = NativePulseStreamOpener,
+	private val joinTimeoutMs: Long = THREAD_JOIN_TIMEOUT_MS,
 ) : AudioLoopbackCapture {
+	private val running = AtomicBoolean(false)
+	private var captureThread: Thread? = null
 
-    private val running = AtomicBoolean(false)
-    private var captureThread: Thread? = null
+	override fun start(
+		sampleRate: Int,
+		channels: Int,
+		onFrame: (FloatArray, Int) -> Unit,
+	): Boolean {
+		if (running.get()) return true
 
-    override fun start(sampleRate: Int, channels: Int, onFrame: (FloatArray, Int) -> Unit): Boolean {
-        if (running.get()) return true
+		val handle = opener.open(sampleRate, channels) ?: return false
 
-        val handle = opener.open(sampleRate, channels) ?: return false
+		running.set(true)
 
-        running.set(true)
+		// A dedicated thread, not a coroutine — pa_simple_read blocks the
+		// calling thread on the underlying socket for as long as it takes
+		// PulseAudio to have a full buffer ready, which is not work a
+		// coroutine dispatcher should have parked on it.
+		captureThread =
+			Thread({
+				val buffer = FloatArray(FRAMES_PER_READ * channels)
+				try {
+					while (running.get()) {
+						if (!handle.read(buffer)) break
+						onFrame(buffer, FRAMES_PER_READ)
+					}
+				} finally {
+					// Only this thread reads the stream, so only it may free it.
+					handle.free()
+				}
+			}, "nomercy-pulse-loopback").apply {
+				isDaemon = true
+				start()
+			}
 
-        // A dedicated thread, not a coroutine — pa_simple_read blocks the
-        // calling thread on the underlying socket for as long as it takes
-        // PulseAudio to have a full buffer ready, which is not work a
-        // coroutine dispatcher should have parked on it.
-        captureThread = Thread({
-            val buffer = FloatArray(FRAMES_PER_READ * channels)
-            try {
-                while (running.get()) {
-                    if (!handle.read(buffer)) break
-                    onFrame(buffer, FRAMES_PER_READ)
-                }
-            } finally {
-                // Only this thread reads the stream, so only it may free it.
-                handle.free()
-            }
-        }, "nomercy-pulse-loopback").apply {
-            isDaemon = true
-            start()
-        }
+		return true
+	}
 
-        return true
-    }
-
-    override fun stop() {
-        running.set(false)
-        // A read still blocked after the timeout frees the stream itself on exit.
-        captureThread?.join(joinTimeoutMs)
-        captureThread = null
-    }
+	override fun stop() {
+		running.set(false)
+		// A read still blocked after the timeout frees the stream itself on exit.
+		captureThread?.join(joinTimeoutMs)
+		captureThread = null
+	}
 }
 
 // The seam between the capture loop and libpulse, so the stop ordering can be
 // tested without a PulseAudio server.
 internal interface PulseStream {
-    // False when the read failed and the loop must end.
-    fun read(buffer: FloatArray): Boolean
-    fun free()
+	// False when the read failed and the loop must end.
+	fun read(buffer: FloatArray): Boolean
+
+	fun free()
 }
 
 internal fun interface PulseStreamOpener {
-    fun open(sampleRate: Int, channels: Int): PulseStream?
+	fun open(
+		sampleRate: Int,
+		channels: Int,
+	): PulseStream?
 }
 
 // Small enough that a frame is fresh when it reaches PcmEqualiser,
@@ -99,72 +107,101 @@ private const val PA_STREAM_RECORD = 2
 private const val PA_SAMPLE_FLOAT32LE = 5
 
 private object NativePulseStreamOpener : PulseStreamOpener {
-    override fun open(sampleRate: Int, channels: Int): PulseStream? {
-        val pulse = runCatching { Native.load("pulse-simple", PulseSimple::class.java) }.getOrNull() ?: return null
-        val handle = openMonitor(pulse, sampleRate, channels) ?: return null
-        return NativePulseStream(pulse, handle, channels)
-    }
+	override fun open(
+		sampleRate: Int,
+		channels: Int,
+	): PulseStream? {
+		val pulse = runCatching { Native.load("pulse-simple", PulseSimple::class.java) }.getOrNull() ?: return null
+		val handle = openMonitor(pulse, sampleRate, channels) ?: return null
+		return NativePulseStream(pulse, handle, channels)
+	}
 
-    private fun openMonitor(pulse: PulseSimple, sampleRate: Int, channels: Int): Pointer? {
-        val monitorSource = defaultMonitorSourceName() ?: return null
-        val spec = PaSampleSpec().apply {
-            format = PA_SAMPLE_FLOAT32LE
-            rate = sampleRate
-            this.channels = channels.toByte()
-        }
-        return pulse.pa_simple_new(
-            null, STREAM_NAME, PA_STREAM_RECORD, monitorSource, STREAM_NAME, spec, null, null, IntByReference(),
-        )
-    }
+	private fun openMonitor(
+		pulse: PulseSimple,
+		sampleRate: Int,
+		channels: Int,
+	): Pointer? {
+		val monitorSource = defaultMonitorSourceName() ?: return null
+		val spec =
+			PaSampleSpec().apply {
+				format = PA_SAMPLE_FLOAT32LE
+				rate = sampleRate
+				this.channels = channels.toByte()
+			}
+		return pulse.pa_simple_new(
+			null,
+			STREAM_NAME,
+			PA_STREAM_RECORD,
+			monitorSource,
+			STREAM_NAME,
+			spec,
+			null,
+			null,
+			IntByReference(),
+		)
+	}
 
-    // `pactl` rather than the async API: it needs a mainloop thread for a
-    // one-shot query. The sink's real name resolves where `@DEFAULT_SINK@`
-    // does not.
-    private fun defaultMonitorSourceName(): String? = runCatching {
-        val process = ProcessBuilder("pactl", "get-default-sink").redirectErrorStream(true).start()
-        val sinkName = process.inputStream.bufferedReader().readText().trim()
-        process.waitFor()
-        if (sinkName.isEmpty()) null else "$sinkName.monitor"
-    }.getOrNull()
+	// `pactl` rather than the async API: it needs a mainloop thread for a
+	// one-shot query. The sink's real name resolves where `@DEFAULT_SINK@`
+	// does not.
+	private fun defaultMonitorSourceName(): String? =
+		runCatching {
+			val process = ProcessBuilder("pactl", "get-default-sink").redirectErrorStream(true).start()
+			val sinkName =
+				process.inputStream
+					.bufferedReader()
+					.readText()
+					.trim()
+			process.waitFor()
+			if (sinkName.isEmpty()) null else "$sinkName.monitor"
+		}.getOrNull()
 }
 
 private class NativePulseStream(
-    private val pulse: PulseSimple,
-    private val handle: Pointer,
-    channels: Int,
+	private val pulse: PulseSimple,
+	private val handle: Pointer,
+	channels: Int,
 ) : PulseStream {
-    private val bytes = com.sun.jna.Memory((FRAMES_PER_READ * channels * Float.SIZE_BYTES).toLong())
+	private val bytes = com.sun.jna.Memory((FRAMES_PER_READ * channels * Float.SIZE_BYTES).toLong())
 
-    override fun read(buffer: FloatArray): Boolean {
-        val result = pulse.pa_simple_read(handle, bytes, bytes.size(), IntByReference())
-        if (result < 0) return false
-        bytes.read(0, buffer, 0, buffer.size)
-        return true
-    }
+	override fun read(buffer: FloatArray): Boolean {
+		val result = pulse.pa_simple_read(handle, bytes, bytes.size(), IntByReference())
+		if (result < 0) return false
+		bytes.read(0, buffer, 0, buffer.size)
+		return true
+	}
 
-    override fun free() = pulse.pa_simple_free(handle)
+	override fun free() = pulse.pa_simple_free(handle)
 }
 
 @Structure.FieldOrder("format", "rate", "channels")
 private class PaSampleSpec : Structure() {
-    @JvmField var format: Int = 0
-    @JvmField var rate: Int = 0
-    @JvmField var channels: Byte = 0
+	@JvmField var format: Int = 0
+
+	@JvmField var rate: Int = 0
+
+	@JvmField var channels: Byte = 0
 }
 
 private interface PulseSimple : Library {
-    fun pa_simple_new(
-        server: String?,
-        name: String,
-        dir: Int,
-        dev: String?,
-        streamName: String,
-        ss: PaSampleSpec,
-        map: Pointer?,
-        attr: Pointer?,
-        error: IntByReference,
-    ): Pointer?
+	fun pa_simple_new(
+		server: String?,
+		name: String,
+		dir: Int,
+		dev: String?,
+		streamName: String,
+		ss: PaSampleSpec,
+		map: Pointer?,
+		attr: Pointer?,
+		error: IntByReference,
+	): Pointer?
 
-    fun pa_simple_read(stream: Pointer, data: Pointer, bytes: Long, error: IntByReference): Int
-    fun pa_simple_free(stream: Pointer)
+	fun pa_simple_read(
+		stream: Pointer,
+		data: Pointer,
+		bytes: Long,
+		error: IntByReference,
+	): Int
+
+	fun pa_simple_free(stream: Pointer)
 }

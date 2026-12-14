@@ -12,5 +12,5 @@ package tv.nomercy.player.core.events
 // enforced here. That guard belongs to EventEmitter, the single place that
 // mints subscriptions (P03 Task 3).
 public fun interface Subscription {
-    public fun dispose()
+	public fun dispose()
 }

@@ -34,46 +34,46 @@ import tv.nomercy.player.video.tv.showTitle
 // wrong quietly and a widget is the worst place to find that out.
 @Composable
 public fun TvTopBar(
-    item: TvChromeItem?,
-    strings: TvChromeStrings,
-    onOpen: (TvDialog) -> Unit,
-    modifier: Modifier = Modifier,
-    onFocusChanged: (Boolean) -> Unit = {},
+	item: TvChromeItem?,
+	strings: TvChromeStrings,
+	onOpen: (TvDialog) -> Unit,
+	modifier: Modifier = Modifier,
+	onFocusChanged: (Boolean) -> Unit = {},
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(BAR_PADDING).testTag(TV_TOP_BAR_TAG),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            BasicText(
-                text = showTitle(item, strings.loading),
-                style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
-            )
+	Row(
+		modifier = modifier.fillMaxWidth().padding(BAR_PADDING).testTag(TV_TOP_BAR_TAG),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.SpaceBetween,
+	) {
+		Column {
+			BasicText(
+				text = showTitle(item, strings.loading),
+				style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
+			)
 
-            // Only where there is one. An empty line still takes its height, so a
-            // film would carry a gap under its own name for no reason.
-            val subtitle: String = episodeLabel(item)
-            if (subtitle.isNotEmpty()) {
-                BasicText(text = subtitle, style = TextStyle(color = Color.White, fontSize = SUBTITLE_SIZE))
-            }
-        }
+			// Only where there is one. An empty line still takes its height, so a
+			// film would carry a gap under its own name for no reason.
+			val subtitle: String = episodeLabel(item)
+			if (subtitle.isNotEmpty()) {
+				BasicText(text = subtitle, style = TextStyle(color = Color.White, fontSize = SUBTITLE_SIZE))
+			}
+		}
 
-        Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
-            TvIconButton(
-                icon = FluentIcons.Playlist,
-                description = strings.episodes,
-                onClick = { onOpen(TvDialog.Episodes) },
-                onFocused = onFocusChanged,
-            )
-            TvIconButton(
-                icon = FluentIcons.Subtitles,
-                description = strings.subtitles,
-                onClick = { onOpen(TvDialog.Subtitle) },
-                onFocused = onFocusChanged,
-            )
-        }
-    }
+		Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
+			TvIconButton(
+				icon = FluentIcons.Playlist,
+				description = strings.episodes,
+				onClick = { onOpen(TvDialog.Episodes) },
+				onFocused = onFocusChanged,
+			)
+			TvIconButton(
+				icon = FluentIcons.Subtitles,
+				description = strings.subtitles,
+				onClick = { onOpen(TvDialog.Subtitle) },
+				onFocused = onFocusChanged,
+			)
+		}
+	}
 }
 
 internal const val TV_TOP_BAR_TAG = "tv-top-bar"

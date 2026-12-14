@@ -38,50 +38,51 @@ import kotlin.test.Test
 // screen. There is no way to satisfy them except by the bar consulting the rule.
 @OptIn(ExperimentalTestApi::class)
 abstract class ChromeWidthGate {
+	private fun ComposeUiTest.mountAt(widthDp: Int) {
+		setContent {
+			val player: NMVideoPlayer = NMVideoPlayer(RecordingVideoBackend())
 
-    private fun ComposeUiTest.mountAt(widthDp: Int) {
-        setContent {
-            val player: NMVideoPlayer = NMVideoPlayer(RecordingVideoBackend())
+			LaunchedEffect(player) {
+				player.setup(PlayerConfig())
+				player.queue(listOf(ChromeTestItem()))
+				player.load(ChromeTestItem())
+			}
 
-            LaunchedEffect(player) {
-                player.setup(PlayerConfig())
-                player.queue(listOf(ChromeTestItem()))
-                player.load(ChromeTestItem())
-            }
+			// A fixed box rather than the test's own window, because the
+			// window size differs per host and the whole point is a known
+			// width. Plain width, coerced into what the host hands down: a
+			// requiredWidth would put the bar outside the window and every
+			// node in it would stop being clickable. The Android host declares
+			// a wide device through a Robolectric qualifier instead.
+			Box(modifier = Modifier.width(widthDp.dp).height(WINDOW_HEIGHT.dp)) {
+				VideoChrome(player, FormFactor.Phone)
+			}
+		}
+		waitForIdle()
+		mainClock.autoAdvance = false
+	}
 
-            // A fixed box rather than the test's own window, because the
-            // window size differs per host and the whole point is a known
-            // width. Plain width, coerced into what the host hands down: a
-            // requiredWidth would put the bar outside the window and every
-            // node in it would stop being clickable. The Android host declares
-            // a wide device through a Robolectric qualifier instead.
-            Box(modifier = Modifier.width(widthDp.dp).height(WINDOW_HEIGHT.dp)) {
-                VideoChrome(player, FormFactor.Phone)
-            }
-        }
-        waitForIdle()
-        mainClock.autoAdvance = false
-    }
+	@Test
+	fun aPhoneWidthDropsTheControlsThatDoNotFit() =
+		runComposeUiTest {
+			// 360 leaves 212 after the reserved width. Play costs 40 and the volume
+			// control costs 136 because the slider expands beside it, so fullscreen
+			// — ranked fourth — is the first thing that will not fit.
+			mountAt(PHONE_WIDTH)
 
-    @Test
-    fun aPhoneWidthDropsTheControlsThatDoNotFit() = runComposeUiTest {
-        // 360 leaves 212 after the reserved width. Play costs 40 and the volume
-        // control costs 136 because the slider expands beside it, so fullscreen
-        // — ranked fourth — is the first thing that will not fit.
-        mountAt(PHONE_WIDTH)
+			onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
+			onNodeWithTag(FULLSCREEN_TAG).assertDoesNotExist()
+		}
 
-        onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
-        onNodeWithTag(FULLSCREEN_TAG).assertDoesNotExist()
-    }
+	@Test
+	fun aDesktopWidthKeepsThemAll() =
+		runComposeUiTest {
+			mountAt(DESKTOP_WIDTH)
 
-    @Test
-    fun aDesktopWidthKeepsThemAll() = runComposeUiTest {
-        mountAt(DESKTOP_WIDTH)
-
-        onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
-        onNodeWithTag(FULLSCREEN_TAG).assertIsDisplayed()
-        onNodeWithTag(SETTINGS_TAG).assertIsDisplayed()
-    }
+			onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
+			onNodeWithTag(FULLSCREEN_TAG).assertIsDisplayed()
+			onNodeWithTag(SETTINGS_TAG).assertIsDisplayed()
+		}
 }
 
 private const val PHONE_WIDTH = 360

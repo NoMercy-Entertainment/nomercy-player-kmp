@@ -56,54 +56,55 @@ import tv.nomercy.player.core.format.formatSeconds
  */
 @Composable
 public fun ScrubPreview(
-    seconds: Double,
-    /** Where along the bar the thumb is, 0 to 1. The bubble centres on it. */
-    fraction: Float,
-    /** Bar width, so the bubble can be centred and kept inside the picture. */
-    barWidth: Dp,
-    modifier: Modifier = Modifier,
-    frame: ImageBitmap? = null,
-    /** Size the sheet DECLARES, so the box does not resize when pixels land. */
-    frameSize: androidx.compose.ui.unit.DpSize? = null,
-    chapterTitle: String? = null,
+	seconds: Double,
+	/** Where along the bar the thumb is, 0 to 1. The bubble centres on it. */
+	fraction: Float,
+	/** Bar width, so the bubble can be centred and kept inside the picture. */
+	barWidth: Dp,
+	modifier: Modifier = Modifier,
+	frame: ImageBitmap? = null,
+	/** Size the sheet DECLARES, so the box does not resize when pixels land. */
+	frameSize: androidx.compose.ui.unit.DpSize? = null,
+	chapterTitle: String? = null,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(POP_GAP),
-        modifier = modifier
-            .centeredOn(fraction, barWidth, liftedAbove = POP_LIFT)
-            // `min-width: 60px`, so a bubble on an item with no sprite sheet is
-            // still a card with a clock in it rather than a strip the width of
-            // four digits.
-            .widthIn(min = POP_MIN_WIDTH)
-            .background(POP_BACKGROUND, RoundedCornerShape(POP_RADIUS))
-            .padding(bottom = POP_BOTTOM_PADDING)
-            .testTag(SCRUB_PREVIEW_TAG),
-    ) {
-        // Sized before the pixels arrive, from what the sheet says a frame
-        // measures. A box that grows when the image lands is a box that jumps
-        // under the thumb that is dragging it.
-        frameSize?.let { declared -> PopFrame(declared, frame) }
+	Column(
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(POP_GAP),
+		modifier =
+			modifier
+				.centeredOn(fraction, barWidth, liftedAbove = POP_LIFT)
+				// `min-width: 60px`, so a bubble on an item with no sprite sheet is
+				// still a card with a clock in it rather than a strip the width of
+				// four digits.
+				.widthIn(min = POP_MIN_WIDTH)
+				.background(POP_BACKGROUND, RoundedCornerShape(POP_RADIUS))
+				.padding(bottom = POP_BOTTOM_PADDING)
+				.testTag(SCRUB_PREVIEW_TAG),
+	) {
+		// Sized before the pixels arrive, from what the sheet says a frame
+		// measures. A box that grows when the image lands is a box that jumps
+		// under the thumb that is dragging it.
+		frameSize?.let { declared -> PopFrame(declared, frame) }
 
-        // Monospace, as the web sets it. A clock in a proportional face shifts
-        // its own width as the digits change, so the bubble twitches while a
-        // viewer is trying to read it.
-        BasicText(
-            text = formatSeconds(seconds),
-            style = POP_TEXT,
-            modifier = Modifier.padding(horizontal = TEXT_INSET).testTag(SCRUB_TIME_TAG),
-        )
+		// Monospace, as the web sets it. A clock in a proportional face shifts
+		// its own width as the digits change, so the bubble twitches while a
+		// viewer is trying to read it.
+		BasicText(
+			text = formatSeconds(seconds),
+			style = POP_TEXT,
+			modifier = Modifier.padding(horizontal = TEXT_INSET).testTag(SCRUB_TIME_TAG),
+		)
 
-        // `.chapter-text`, and absent when the item has no chapters rather than
-        // blank: an empty line under the clock reads as a title that failed.
-        chapterTitle?.takeIf { it.isNotBlank() }?.let { title ->
-            BasicText(
-                text = title,
-                style = CHAPTER_TEXT,
-                modifier = Modifier.padding(horizontal = TEXT_INSET).testTag(SCRUB_CHAPTER_TAG),
-            )
-        }
-    }
+		// `.chapter-text`, and absent when the item has no chapters rather than
+		// blank: an empty line under the clock reads as a title that failed.
+		chapterTitle?.takeIf { it.isNotBlank() }?.let { title ->
+			BasicText(
+				text = title,
+				style = CHAPTER_TEXT,
+				modifier = Modifier.padding(horizontal = TEXT_INSET).testTag(SCRUB_CHAPTER_TAG),
+			)
+		}
+	}
 }
 
 /**
@@ -119,21 +120,25 @@ public fun ScrubPreview(
  * a browser and read as a bare tile here.
  */
 @Composable
-private fun PopFrame(declared: androidx.compose.ui.unit.DpSize, frame: ImageBitmap?) {
-    Box(
-        modifier = Modifier
-            .padding(start = FRAME_INSET, top = FRAME_INSET, end = FRAME_INSET)
-            .clip(RoundedCornerShape(FRAME_RADIUS))
-            .size(declared),
-    ) {
-        frame?.let {
-            Image(
-                bitmap = it,
-                contentDescription = null,
-                modifier = Modifier.size(declared).testTag(SCRUB_FRAME_TAG),
-            )
-        }
-    }
+private fun PopFrame(
+	declared: androidx.compose.ui.unit.DpSize,
+	frame: ImageBitmap?,
+) {
+	Box(
+		modifier =
+			Modifier
+				.padding(start = FRAME_INSET, top = FRAME_INSET, end = FRAME_INSET)
+				.clip(RoundedCornerShape(FRAME_RADIUS))
+				.size(declared),
+	) {
+		frame?.let {
+			Image(
+				bitmap = it,
+				contentDescription = null,
+				modifier = Modifier.size(declared).testTag(SCRUB_FRAME_TAG),
+			)
+		}
+	}
 }
 
 /**
@@ -145,24 +150,25 @@ private fun PopFrame(declared: androidx.compose.ui.unit.DpSize, frame: ImageBitm
  */
 @Composable
 public fun ScrubNipple(
-    fraction: Float,
-    barWidth: Dp,
-    modifier: Modifier = Modifier,
-    /**
-     * Grown to 24 units, which is `.slider-bar:hover .slider-nipple` and
-     * `.slider-bar.slider-scrubbing .slider-nipple` — a pointer on the bar or a
-     * drag under way. The stylesheet states both sizes and this drew only the
-     * first, so the handle looked the same whether or not it was being held.
-     */
-    grown: Boolean = false,
+	fraction: Float,
+	barWidth: Dp,
+	modifier: Modifier = Modifier,
+	/**
+	 * Grown to 24 units, which is `.slider-bar:hover .slider-nipple` and
+	 * `.slider-bar.slider-scrubbing .slider-nipple` — a pointer on the bar or a
+	 * drag under way. The stylesheet states both sizes and this drew only the
+	 * first, so the handle looked the same whether or not it was being held.
+	 */
+	grown: Boolean = false,
 ) {
-    Box(
-        modifier = modifier
-            .centeredOn(fraction, barWidth)
-            .size(if (grown) NIPPLE_SIZE_GROWN else NIPPLE_SIZE)
-            .background(Color.White, CircleShape)
-            .testTag(SCRUB_NIPPLE_TAG),
-    )
+	Box(
+		modifier =
+			modifier
+				.centeredOn(fraction, barWidth)
+				.size(if (grown) NIPPLE_SIZE_GROWN else NIPPLE_SIZE)
+				.background(Color.White, CircleShape)
+				.testTag(SCRUB_NIPPLE_TAG),
+	)
 }
 
 /**
@@ -177,33 +183,34 @@ public fun ScrubNipple(
  * the row and hangs that far above it.
  */
 private fun Modifier.centeredOn(
-    fraction: Float,
-    barWidth: Dp,
-    liftedAbove: Dp = Dp.Unspecified,
-): Modifier = layout { measurable, constraints ->
-    // Against the bar's WIDTH and nothing else.
-    //
-    // The row this sits in is eight units tall — the height of the drawn bar —
-    // and a Box of a fixed height caps every child measured against it. Handed
-    // the row's constraints the bubble came out FOUR units tall: the frame, the
-    // clock and the chapter name all coerced into a sliver, present to every
-    // assertion that asked whether it existed and invisible to the viewer it was
-    // drawn for. The scrubber beside it escapes the same cap with
-    // `requiredHeight`; this is that escape, expressed where the overflow is.
-    val placeable: Placeable = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
-    val bar: Float = barWidth.toPx()
-    val centre: Float = bar * fraction.coerceIn(0f, 1f)
-    val left: Float = (centre - placeable.width / 2f).coerceIn(0f, (bar - placeable.width).coerceAtLeast(0f))
+	fraction: Float,
+	barWidth: Dp,
+	liftedAbove: Dp = Dp.Unspecified,
+): Modifier =
+	layout { measurable, constraints ->
+		// Against the bar's WIDTH and nothing else.
+		//
+		// The row this sits in is eight units tall — the height of the drawn bar —
+		// and a Box of a fixed height caps every child measured against it. Handed
+		// the row's constraints the bubble came out FOUR units tall: the frame, the
+		// clock and the chapter name all coerced into a sliver, present to every
+		// assertion that asked whether it existed and invisible to the viewer it was
+		// drawn for. The scrubber beside it escapes the same cap with
+		// `requiredHeight`; this is that escape, expressed where the overflow is.
+		val placeable: Placeable = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
+		val bar: Float = barWidth.toPx()
+		val centre: Float = bar * fraction.coerceIn(0f, 1f)
+		val left: Float = (centre - placeable.width / 2f).coerceIn(0f, (bar - placeable.width).coerceAtLeast(0f))
 
-    if (liftedAbove.isUnspecified) {
-        layout(placeable.width, placeable.height) { placeable.placeRelative(left.toInt(), 0) }
-    } else {
-        // Zero-sized, so the row keeps the height the browser gives it, and the
-        // child placed off the top of it. The origin is the bar's centre, which
-        // is where an empty child lands in a centre-aligned row.
-        layout(0, 0) { placeable.placeRelative(left.toInt(), -(placeable.height + liftedAbove.roundToPx())) }
-    }
-}
+		if (liftedAbove.isUnspecified) {
+			layout(placeable.width, placeable.height) { placeable.placeRelative(left.toInt(), 0) }
+		} else {
+			// Zero-sized, so the row keeps the height the browser gives it, and the
+			// child placed off the top of it. The origin is the bar's centre, which
+			// is where an empty child lands in a centre-aligned row.
+			layout(0, 0) { placeable.placeRelative(left.toInt(), -(placeable.height + liftedAbove.roundToPx())) }
+		}
+	}
 
 internal const val SCRUB_PREVIEW_TAG = "nm-scrub-preview"
 internal const val SCRUB_FRAME_TAG = "nm-scrub-frame"
@@ -248,15 +255,17 @@ internal val POP_EASE: Easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 // than the answer, exactly as the top bar's sizes are.
 private const val REM = 16f
 
-private val POP_TEXT = TextStyle(
-    color = Color.White,
-    fontSize = (0.78f * REM).sp,
-    fontFamily = FontFamily.Monospace,
-    textAlign = TextAlign.Center,
-)
+private val POP_TEXT =
+	TextStyle(
+		color = Color.White,
+		fontSize = (0.78f * REM).sp,
+		fontFamily = FontFamily.Monospace,
+		textAlign = TextAlign.Center,
+	)
 
-private val CHAPTER_TEXT = TextStyle(
-    color = Color.White.copy(alpha = 0.75f),
-    fontSize = (0.72f * REM).sp,
-    textAlign = TextAlign.Center,
-)
+private val CHAPTER_TEXT =
+	TextStyle(
+		color = Color.White.copy(alpha = 0.75f),
+		fontSize = (0.72f * REM).sp,
+		textAlign = TextAlign.Center,
+	)

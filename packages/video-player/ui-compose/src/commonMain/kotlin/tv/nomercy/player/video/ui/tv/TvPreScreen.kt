@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.episodeLabel
@@ -38,48 +37,53 @@ import tv.nomercy.player.video.tv.showTitle
 // it should be one press away.
 @Composable
 public fun TvPreScreen(
-    content: TvChromeContent,
-    strings: TvChromeStrings,
-    actions: TvPreScreenActions,
-    modifier: Modifier = Modifier,
+	content: TvChromeContent,
+	strings: TvChromeStrings,
+	actions: TvPreScreenActions,
+	modifier: Modifier = Modifier,
 ) {
-    val resume: FocusRequester = remember { FocusRequester() }
+	val resume: FocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { resume.requestFocus() }
+	LaunchedEffect(Unit) { resume.requestFocus() }
 
-    Column(
-        modifier = modifier.fillMaxSize().background(SCRIM).padding(SCREEN_PADDING).testTag(PRE_SCREEN_TAG),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
-    ) {
-        BasicText(
-            text = showTitle(content.item, strings.loading),
-            style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
-        )
+	Column(
+		modifier =
+			modifier
+				.fillMaxSize()
+				.background(SCRIM)
+				.padding(SCREEN_PADDING)
+				.testTag(PRE_SCREEN_TAG),
+		verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+	) {
+		BasicText(
+			text = showTitle(content.item, strings.loading),
+			style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
+		)
 
-        val subtitle: String = episodeLabel(content.item)
-        if (subtitle.isNotEmpty()) {
-            BasicText(text = subtitle, style = TextStyle(color = Color.LightGray, fontSize = SUBTITLE_SIZE))
-        }
+		val subtitle: String = episodeLabel(content.item)
+		if (subtitle.isNotEmpty()) {
+			BasicText(text = subtitle, style = TextStyle(color = Color.LightGray, fontSize = SUBTITLE_SIZE))
+		}
 
-        TvMenuItem(label = strings.resume, focusRequester = resume, onSelect = actions.resume)
+		TvMenuItem(label = strings.resume, focusRequester = resume, onSelect = actions.resume)
 
-        TvMenuItem(label = strings.restart, onSelect = actions.restart)
+		TvMenuItem(label = strings.restart, onSelect = actions.restart)
 
-        // Only where there is more than one. A film with a single entry showing
-        // an episode list is a row that opens onto itself.
-        if (content.episodes.size > 1) {
-            TvMenuItem(label = strings.episodes, onSelect = { actions.open(TvDialog.Episodes) })
-        }
+		// Only where there is more than one. A film with a single entry showing
+		// an episode list is a row that opens onto itself.
+		if (content.episodes.size > 1) {
+			TvMenuItem(label = strings.episodes, onSelect = { actions.open(TvDialog.Episodes) })
+		}
 
-        if (content.audioTracks.size > 1) {
-            TvMenuItem(label = strings.language, onSelect = { actions.open(TvDialog.Language) })
-        }
+		if (content.audioTracks.size > 1) {
+			TvMenuItem(label = strings.language, onSelect = { actions.open(TvDialog.Language) })
+		}
 
-        // Offered even with nothing in it, because the list is where searching
-        // online lives and a film with no subtitles is exactly when somebody
-        // wants that.
-        TvMenuItem(label = strings.subtitles, onSelect = { actions.open(TvDialog.Subtitle) })
-    }
+		// Offered even with nothing in it, because the list is where searching
+		// online lives and a film with no subtitles is exactly when somebody
+		// wants that.
+		TvMenuItem(label = strings.subtitles, onSelect = { actions.open(TvDialog.Subtitle) })
+	}
 }
 
 /**
@@ -95,9 +99,9 @@ public fun TvPreScreen(
  * and never the second.
  */
 public class TvPreScreenActions(
-    public val resume: () -> Unit,
-    public val restart: () -> Unit,
-    public val open: (TvDialog) -> Unit,
+	public val resume: () -> Unit,
+	public val restart: () -> Unit,
+	public val open: (TvDialog) -> Unit,
 )
 
 internal const val PRE_SCREEN_TAG = "tv-pre-screen"

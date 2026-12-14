@@ -24,61 +24,63 @@ import kotlin.test.assertTrue
 // Mute is the one that matters most and the easiest to drop: an app that comes
 // back unmuted plays sound into a room the listener silenced on purpose.
 class MixerPersistenceTest {
+	@Test
+	fun gainAndMuteComeBackNextLaunch() =
+		runTest {
+			val storage = FakeStorage()
+			val opts = MixerOptions(persistKey = DEFAULT_PERSIST_KEY)
 
-    @Test
-    fun gainAndMuteComeBackNextLaunch() = runTest {
-        val storage = FakeStorage()
-        val opts = MixerOptions(persistKey = DEFAULT_PERSIST_KEY)
+			val first = MixerPlugin(RecordingGraph(), opts)
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(first)
+			first.gain(-6.0)
+			first.muted(true)
+			runCurrent()
 
-        val first = MixerPlugin(RecordingGraph(), opts)
-        FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(first)
-        first.gain(-6.0)
-        first.muted(true)
-        runCurrent()
+			val graph = RecordingGraph()
+			val second = MixerPlugin(graph, opts)
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(second)
+			runCurrent()
 
-        val graph = RecordingGraph()
-        val second = MixerPlugin(graph, opts)
-        FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(second)
-        runCurrent()
+			assertEquals(-6.0, second.gain(), "the gain did not survive the restart")
+			assertTrue(second.muted(), "the app came back unmuted into a room somebody silenced")
 
-        assertEquals(-6.0, second.gain(), "the gain did not survive the restart")
-        assertTrue(second.muted(), "the app came back unmuted into a room somebody silenced")
+			// Reaching the graph, not only the plugin's field: a restore that stopped
+			// at the state would show a muted control over audible sound.
+			assertEquals(0.0, graph.preGains.last())
+		}
 
-        // Reaching the graph, not only the plugin's field: a restore that stopped
-        // at the state would show a muted control over audible sound.
-        assertEquals(0.0, graph.preGains.last())
-    }
+	@Test
+	fun theMixerIsStoredUnderItsOwnNamespace() =
+		runTest {
+			val storage = FakeStorage()
+			val mixer = MixerPlugin(RecordingGraph(), MixerOptions(persistKey = DEFAULT_PERSIST_KEY))
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(mixer)
 
-    @Test
-    fun theMixerIsStoredUnderItsOwnNamespace() = runTest {
-        val storage = FakeStorage()
-        val mixer = MixerPlugin(RecordingGraph(), MixerOptions(persistKey = DEFAULT_PERSIST_KEY))
-        FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(mixer)
+			mixer.gain(3.0)
+			runCurrent()
 
-        mixer.gain(3.0)
-        runCurrent()
+			assertTrue(
+				storage.entries.containsKey("nmplayer-mixer-state"),
+				"written under ${storage.entries.keys}",
+			)
+		}
 
-        assertTrue(
-            storage.entries.containsKey("nmplayer-mixer-state"),
-            "written under ${storage.entries.keys}",
-        )
-    }
+	@Test
+	fun withNoKeyNothingIsWrittenAtAll() =
+		runTest {
+			val storage = FakeStorage()
+			val mixer = MixerPlugin(RecordingGraph())
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(mixer)
 
-    @Test
-    fun withNoKeyNothingIsWrittenAtAll() = runTest {
-        val storage = FakeStorage()
-        val mixer = MixerPlugin(RecordingGraph())
-        FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(mixer)
+			mixer.gain(3.0)
+			runCurrent()
 
-        mixer.gain(3.0)
-        runCurrent()
+			assertTrue(storage.entries.isEmpty(), "persistence was on by default: ${storage.entries.keys}")
+		}
 
-        assertTrue(storage.entries.isEmpty(), "persistence was on by default: ${storage.entries.keys}")
-    }
-
-    // A scope of its own rather than the test's own. A plugin's launch runs on
-    // whatever the registry was given, and handing it the test scope makes runTest
-    // wait at the end for a registry job that never completes — which reads as a
-    // hung suite rather than as the wrong scope.
-    private fun TestScope.pluginScope(): CoroutineScope = CoroutineScope(StandardTestDispatcher(testScheduler))
+	// A scope of its own rather than the test's own. A plugin's launch runs on
+	// whatever the registry was given, and handing it the test scope makes runTest
+	// wait at the end for a registry job that never completes — which reads as a
+	// hung suite rather than as the wrong scope.
+	private fun TestScope.pluginScope(): CoroutineScope = CoroutineScope(StandardTestDispatcher(testScheduler))
 }

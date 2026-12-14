@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import platform.Foundation.NSUUID
 
-public actual fun defaultIdGenerator(): IdGenerator = object : IdGenerator {
-    override fun next(): String = NSUUID().UUIDString()
-}
+public actual fun defaultIdGenerator(): IdGenerator =
+	object : IdGenerator {
+		override fun next(): String = NSUUID().UUIDString()
+	}

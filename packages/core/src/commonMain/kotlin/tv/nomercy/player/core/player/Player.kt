@@ -34,35 +34,60 @@ import kotlin.reflect.KClass
 // is not a thing that exists.
 @Suppress("ComplexInterface", "TooManyFunctions")
 public interface Player<E> {
+	public fun setup(config: PlayerConfig): Player<E>
 
-    public fun setup(config: PlayerConfig): Player<E>
+	public fun play(opts: ActionOptions = ActionOptions())
 
-    public fun play(opts: ActionOptions = ActionOptions())
-    public fun pause(opts: ActionOptions = ActionOptions())
-    public fun stop(opts: ActionOptions = ActionOptions())
+	public fun pause(opts: ActionOptions = ActionOptions())
 
-    public fun time(): Double
-    public fun time(seconds: Double)
+	public fun stop(opts: ActionOptions = ActionOptions())
 
-    public fun next()
-    public fun previous()
+	public fun time(): Double
 
-    public fun item(): PlaylistItem?
-    public fun queue(): List<PlaylistItem>
-    public fun index(): Int
+	public fun time(seconds: Double)
 
-    public fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription
-    public fun <T> once(key: EventKey<T>, fn: (T) -> Unit): Subscription
-    public fun <T> off(key: EventKey<T>, fn: (T) -> Unit)
-    public fun on(name: String, fn: (Any?) -> Unit): Subscription
+	public fun next()
 
-    public fun <P : Plugin<*>> addPlugin(plugin: P, opts: Any? = null): Player<E>
-    public fun <P : Plugin<*>> getPlugin(type: KClass<P>): P?
+	public fun previous()
 
-    // state() is the snapshot for imperative callers; stateFlow is the same
-    // value for anything that renders. They must never disagree.
-    public fun state(): PlayerState
-    public val stateFlow: StateFlow<PlayerState>
+	public fun item(): PlaylistItem?
 
-    public fun dispose()
+	public fun queue(): List<PlaylistItem>
+
+	public fun index(): Int
+
+	public fun <T> on(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	): Subscription
+
+	public fun <T> once(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	): Subscription
+
+	public fun <T> off(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	)
+
+	public fun on(
+		name: String,
+		fn: (Any?) -> Unit,
+	): Subscription
+
+	public fun <P : Plugin<*>> addPlugin(
+		plugin: P,
+		opts: Any? = null,
+	): Player<E>
+
+	public fun <P : Plugin<*>> getPlugin(type: KClass<P>): P?
+
+	// state() is the snapshot for imperative callers; stateFlow is the same
+	// value for anything that renders. They must never disagree.
+	public fun state(): PlayerState
+
+	public val stateFlow: StateFlow<PlayerState>
+
+	public fun dispose()
 }

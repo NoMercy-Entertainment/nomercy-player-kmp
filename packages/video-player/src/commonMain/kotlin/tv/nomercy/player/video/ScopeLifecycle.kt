@@ -28,4 +28,4 @@ import kotlinx.coroutines.launch
  * cannot build or run outside a macOS host.
  */
 internal fun CoroutineScope.launchThenCancel(block: suspend () -> Unit): Job =
-    launch { block() }.also { job: Job -> job.invokeOnCompletion { cancel() } }
+	launch { block() }.also { job: Job -> job.invokeOnCompletion { cancel() } }

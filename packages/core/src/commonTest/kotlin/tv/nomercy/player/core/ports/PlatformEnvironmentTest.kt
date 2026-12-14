@@ -15,23 +15,22 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlatformEnvironmentTest {
+	@AfterTest
+	fun tearDown() = PlatformEnvironment.reset()
 
-    @AfterTest
-    fun tearDown() = PlatformEnvironment.reset()
+	@Test
+	fun askingBeforeAnythingIsInstalledFailsWithTheFixInTheMessage() {
+		PlatformEnvironment.reset()
 
-    @Test
-    fun askingBeforeAnythingIsInstalledFailsWithTheFixInTheMessage() {
-        PlatformEnvironment.reset()
+		val failure = assertFailsWith<IllegalStateException> { PlatformEnvironment.requireContext() }
 
-        val failure = assertFailsWith<IllegalStateException> { PlatformEnvironment.requireContext() }
+		assertTrue(failure.message.orEmpty().contains("PlatformEnvironment.install"))
+	}
 
-        assertTrue(failure.message.orEmpty().contains("PlatformEnvironment.install"))
-    }
+	@Test
+	fun aPortCanAskWhetherThereIsOneWithoutRiskingAThrow() {
+		PlatformEnvironment.reset()
 
-    @Test
-    fun aPortCanAskWhetherThereIsOneWithoutRiskingAThrow() {
-        PlatformEnvironment.reset()
-
-        assertFalse(PlatformEnvironment.isInstalled())
-    }
+		assertFalse(PlatformEnvironment.isInstalled())
+	}
 }

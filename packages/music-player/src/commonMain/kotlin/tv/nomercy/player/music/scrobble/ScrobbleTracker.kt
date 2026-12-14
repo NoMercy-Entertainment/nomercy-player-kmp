@@ -30,9 +30,9 @@ import kotlin.math.min
 
 /** The thresholds, all overridable, all defaulting to Last.fm's. */
 public data class ScrobbleRules(
-    val thresholdRatio: Double = LASTFM_RATIO,
-    val thresholdSeconds: Double = LASTFM_CAP_SECONDS,
-    val minDurationSeconds: Double = LASTFM_FLOOR_SECONDS,
+	val thresholdRatio: Double = LASTFM_RATIO,
+	val thresholdSeconds: Double = LASTFM_CAP_SECONDS,
+	val minDurationSeconds: Double = LASTFM_FLOOR_SECONDS,
 )
 
 /**
@@ -41,83 +41,85 @@ public data class ScrobbleRules(
  * Fed position updates rather than reading a clock, so the decision is
  * testable without one and identical on every platform.
  */
-public class ScrobbleTracker(private val rules: ScrobbleRules = ScrobbleRules()) {
+public class ScrobbleTracker(
+	private val rules: ScrobbleRules = ScrobbleRules(),
+) {
+	private var trackId: String? = null
+	private var listened: Double = 0.0
+	private var lastPosition: Double = 0.0
+	private var reported: Boolean = false
 
-    private var trackId: String? = null
-    private var listened: Double = 0.0
-    private var lastPosition: Double = 0.0
-    private var reported: Boolean = false
+	/** Seconds actually heard of the current track. */
+	public fun listenedSeconds(): Double = listened
 
-    /** Seconds actually heard of the current track. */
-    public fun listenedSeconds(): Double = listened
+	/** Whether this track has already been reported. */
+	public fun hasScrobbled(): Boolean = reported
 
-    /** Whether this track has already been reported. */
-    public fun hasScrobbled(): Boolean = reported
+	public fun currentTrack(): String? = trackId
 
-    public fun currentTrack(): String? = trackId
+	/** A new track. Everything resets, including the once-per-track latch. */
+	public fun startTrack(id: String) {
+		trackId = id
+		listened = 0.0
+		lastPosition = 0.0
+		reported = false
+	}
 
-    /** A new track. Everything resets, including the once-per-track latch. */
-    public fun startTrack(id: String) {
-        trackId = id
-        listened = 0.0
-        lastPosition = 0.0
-        reported = false
-    }
+	/**
+	 * A position update.
+	 *
+	 * Only advances the counter by a plausible tick. A normal update moves the
+	 * position by well under a second; anything larger is a seek or a track
+	 * change, and counting it would let somebody scrobble an album by dragging
+	 * the scrubber across it.
+	 *
+	 * Backwards movement counts as nothing rather than as negative time — a
+	 * seek back is not un-listening to what was already heard.
+	 */
+	public fun advanceTo(positionSeconds: Double) {
+		val delta: Double = positionSeconds - lastPosition
+		if (delta > 0.0 && delta < MAX_PLAUSIBLE_TICK_SECONDS) {
+			listened += delta
+		}
+		lastPosition = positionSeconds
+	}
 
-    /**
-     * A position update.
-     *
-     * Only advances the counter by a plausible tick. A normal update moves the
-     * position by well under a second; anything larger is a seek or a track
-     * change, and counting it would let somebody scrobble an album by dragging
-     * the scrubber across it.
-     *
-     * Backwards movement counts as nothing rather than as negative time — a
-     * seek back is not un-listening to what was already heard.
-     */
-    public fun advanceTo(positionSeconds: Double) {
-        val delta: Double = positionSeconds - lastPosition
-        if (delta > 0.0 && delta < MAX_PLAUSIBLE_TICK_SECONDS) {
-            listened += delta
-        }
-        lastPosition = positionSeconds
-    }
+	/**
+	 * Whether this track should be reported now, latching so it is reported
+	 * once.
+	 *
+	 * Returns true exactly once per track, on the update that crosses the
+	 * threshold. A caller that asks again gets false, which is what makes it
+	 * safe to ask on every tick and on `ended`.
+	 */
+	public fun shouldScrobble(durationSeconds: Double): Boolean {
+		if (!crossedThreshold(durationSeconds)) return false
 
-    /**
-     * Whether this track should be reported now, latching so it is reported
-     * once.
-     *
-     * Returns true exactly once per track, on the update that crosses the
-     * threshold. A caller that asks again gets false, which is what makes it
-     * safe to ask on every tick and on `ended`.
-     */
-    public fun shouldScrobble(durationSeconds: Double): Boolean {
-        if (!crossedThreshold(durationSeconds)) return false
+		reported = true
+		return true
+	}
 
-        reported = true
-        return true
-    }
+	// Split out so the latch above is one line and cannot be skipped by a
+	// future early return added among the conditions.
+	private fun crossedThreshold(durationSeconds: Double): Boolean {
+		if (trackId == null || reported) return false
+		if (!durationSeconds.isFinite() || durationSeconds < rules.minDurationSeconds) return false
 
-    // Split out so the latch above is one line and cannot be skipped by a
-    // future early return added among the conditions.
-    private fun crossedThreshold(durationSeconds: Double): Boolean {
-        if (trackId == null || reported) return false
-        if (!durationSeconds.isFinite() || durationSeconds < rules.minDurationSeconds) return false
+		val threshold: Double =
+			min(
+				durationSeconds * rules.thresholdRatio,
+				rules.thresholdSeconds,
+			)
+		return listened >= threshold
+	}
 
-        val threshold: Double = min(
-            durationSeconds * rules.thresholdRatio,
-            rules.thresholdSeconds,
-        )
-        return listened >= threshold
-    }
-
-    /** Clears everything, for a player being torn down. */
-    public fun reset() {
-        trackId = null
-        listened = 0.0
-        lastPosition = 0.0
-        reported = false
-    }
+	/** Clears everything, for a player being torn down. */
+	public fun reset() {
+		trackId = null
+		listened = 0.0
+		lastPosition = 0.0
+		reported = false
+	}
 }
 
 /** Half the track. */

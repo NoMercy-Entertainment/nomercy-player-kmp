@@ -32,103 +32,119 @@ import tv.nomercy.player.core.ports.Translator
  * a bug report somebody can act on, and a blank button is not.
  */
 public class DefaultTranslator(
-    private val options: DefaultTranslatorOptions = DefaultTranslatorOptions(),
-    private val matcher: LanguageMatcher = Bcp47FallbackChain,
+	private val options: DefaultTranslatorOptions = DefaultTranslatorOptions(),
+	private val matcher: LanguageMatcher = Bcp47FallbackChain,
 ) : Translator {
+	private val bundles: MutableMap<String, MutableMap<String, String>> =
+		options.translations
+			.mapValues { (_, strings) -> strings.toMutableMap() }
+			.toMutableMap()
 
-    private val bundles: MutableMap<String, MutableMap<String, String>> =
-        options.translations
-            .mapValues { (_, strings) -> strings.toMutableMap() }
-            .toMutableMap()
+	/**
+	 * Tags the loader has already been asked for.
+	 *
+	 * Marked BEFORE the loader is awaited, so a re-entrant `language()` — which
+	 * a chrome does when it rebuilds on a language change — cannot fire the same
+	 * fetch twice.
+	 */
+	private val loaded: MutableSet<String> = bundles.keys.toMutableSet()
 
-    /**
-     * Tags the loader has already been asked for.
-     *
-     * Marked BEFORE the loader is awaited, so a re-entrant `language()` — which
-     * a chrome does when it rebuilds on a language change — cannot fire the same
-     * fetch twice.
-     */
-    private val loaded: MutableSet<String> = bundles.keys.toMutableSet()
+	private var currentLanguage: String = options.language ?: DEFAULT_LANGUAGE
 
-    private var currentLanguage: String = options.language ?: DEFAULT_LANGUAGE
+	override fun t(
+		key: String,
+		vars: Map<String, String>,
+	): String {
+		val chain: List<String> =
+			matcher.candidatesFor(currentLanguage).toMutableList().apply {
+				val fallback: String? = options.fallbackLanguage
+				if (fallback != null && fallback !in this) add(fallback)
+			}
 
-    override fun t(key: String, vars: Map<String, String>): String {
-        val chain: List<String> = matcher.candidatesFor(currentLanguage).toMutableList().apply {
-            val fallback: String? = options.fallbackLanguage
-            if (fallback != null && fallback !in this) add(fallback)
-        }
+		val raw: String? = chain.firstNotNullOfOrNull { tag -> bundles[tag]?.get(key) }
+		val resolved: String =
+			raw
+				?: options.onMissingTranslation?.invoke(key, currentLanguage)
+				?: key
 
-        val raw: String? = chain.firstNotNullOfOrNull { tag -> bundles[tag]?.get(key) }
-        val resolved: String = raw
-            ?: options.onMissingTranslation?.invoke(key, currentLanguage)
-            ?: key
+		return if (vars.isEmpty()) resolved else interpolate(resolved, vars)
+	}
 
-        return if (vars.isEmpty()) resolved else interpolate(resolved, vars)
-    }
+	override fun language(): String = currentLanguage
 
-    override fun language(): String = currentLanguage
+	override suspend fun language(lang: String) {
+		currentLanguage = lang
 
-    override suspend fun language(lang: String) {
-        currentLanguage = lang
+		// The whole chain, not just the tag asked for: a regional variant
+		// (pt-BR) needs its parent (pt) in memory as the natural fallback for
+		// the keys the regional file does not override.
+		for (tag in matcher.candidatesFor(lang)) {
+			// add() answers whether it was new, which is the mark and the
+			// question in one — and it happens BEFORE the loader is awaited.
+			if (loaded.add(tag)) fetchInto(tag)
+		}
+	}
 
-        // The whole chain, not just the tag asked for: a regional variant
-        // (pt-BR) needs its parent (pt) in memory as the natural fallback for
-        // the keys the regional file does not override.
-        for (tag in matcher.candidatesFor(lang)) {
-            // add() answers whether it was new, which is the mark and the
-            // question in one — and it happens BEFORE the loader is awaited.
-            if (loaded.add(tag)) fetchInto(tag)
-        }
-    }
+	private suspend fun fetchInto(tag: String) {
+		val bundle: MutableMap<String, String> = bundles.getOrPut(tag) { mutableMapOf() }
+		val loader = options.loadTranslations ?: return
 
-    private suspend fun fetchInto(tag: String) {
-        val bundle: MutableMap<String, String> = bundles.getOrPut(tag) { mutableMapOf() }
-        val loader = options.loadTranslations ?: return
+		// A loader that throws must not break the language switch — the player
+		// falls through to whatever is already loaded. Losing a translation is
+		// a cosmetic failure; an exception here would take down the surface
+		// that was mid-rebuild.
+		val strings: Map<String, String>? = runCatching { loader.load(tag) }.getOrNull()
+		bundle.putAll(strings.orEmpty())
+	}
 
-        // A loader that throws must not break the language switch — the player
-        // falls through to whatever is already loaded. Losing a translation is
-        // a cosmetic failure; an exception here would take down the surface
-        // that was mid-rebuild.
-        val strings: Map<String, String>? = runCatching { loader.load(tag) }.getOrNull()
-        bundle.putAll(strings.orEmpty())
-    }
+	override fun addTranslations(bundle: Translations) {
+		for ((language, strings) in bundle) {
+			bundles.getOrPut(language) { mutableMapOf() }.putAll(strings)
+		}
+		// Deliberately NOT marked in `loaded`: merging a plugin's static bundle
+		// at registration must not satisfy the loader's contract, or switching
+		// to that language afterwards would skip the fetch that carries the
+		// rest of the strings.
+	}
 
-    override fun addTranslations(bundle: Translations) {
-        for ((language, strings) in bundle) {
-            bundles.getOrPut(language) { mutableMapOf() }.putAll(strings)
-        }
-        // Deliberately NOT marked in `loaded`: merging a plugin's static bundle
-        // at registration must not satisfy the loader's contract, or switching
-        // to that language afterwards would skip the fetch that carries the
-        // rest of the strings.
-    }
+	override fun translation(
+		lang: String,
+		key: String,
+	): String? = bundles[lang]?.get(key)
 
-    override fun translation(lang: String, key: String): String? = bundles[lang]?.get(key)
+	override fun translation(
+		lang: String,
+		key: String,
+		value: String,
+	) {
+		if (lang !in bundles) loaded.add(lang)
+		bundles.getOrPut(lang) { mutableMapOf() }[key] = value
+	}
 
-    override fun translation(lang: String, key: String, value: String) {
-        if (lang !in bundles) loaded.add(lang)
-        bundles.getOrPut(lang) { mutableMapOf() }[key] = value
-    }
+	override fun removeTranslations(
+		prefix: String,
+		lang: String?,
+	) {
+		val languages: List<String> = lang?.let(::listOf) ?: bundles.keys.toList()
+		for (language in languages) {
+			bundles[language]?.keys?.removeAll { key -> key.startsWith(prefix) }
+		}
+	}
 
-    override fun removeTranslations(prefix: String, lang: String?) {
-        val languages: List<String> = lang?.let(::listOf) ?: bundles.keys.toList()
-        for (language in languages) {
-            bundles[language]?.keys?.removeAll { key -> key.startsWith(prefix) }
-        }
-    }
+	override fun dispose() {
+		bundles.clear()
+		loaded.clear()
+	}
 
-    override fun dispose() {
-        bundles.clear()
-        loaded.clear()
-    }
+	// `{name}` replaced from vars; an unknown name is left as it was written
+	// rather than blanked, so the gap names the variable that was not supplied.
+	private fun interpolate(
+		text: String,
+		vars: Map<String, String>,
+	): String = VARIABLE.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
 
-    // `{name}` replaced from vars; an unknown name is left as it was written
-    // rather than blanked, so the gap names the variable that was not supplied.
-    private fun interpolate(text: String, vars: Map<String, String>): String =
-        VARIABLE.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
-
-    private companion object {
-        const val DEFAULT_LANGUAGE = "en"
-        val VARIABLE = Regex("""\{(\w+)}""")
-    }
+	private companion object {
+		const val DEFAULT_LANGUAGE = "en"
+		val VARIABLE = Regex("""\{(\w+)}""")
+	}
 }

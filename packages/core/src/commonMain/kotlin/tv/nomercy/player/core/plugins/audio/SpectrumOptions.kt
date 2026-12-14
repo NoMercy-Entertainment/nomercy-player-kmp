@@ -19,36 +19,33 @@ package tv.nomercy.player.core.plugins.audio
  * true when a second consumer appears.
  */
 public data class SpectrumOptions(
-    /**
-     * FFT size for the analyser. Finer frequency resolution costs time
-     * resolution. Inherits the audio graph's shared analyser when null, which is
-     * usually 2048.
-     */
-    val fftSize: FftSize? = null,
-
-    /**
-     * Smoothing, 0..1. Higher values make the output lag behind transients.
-     * Inherits the shared analyser when null, usually 0.8.
-     */
-    val smoothingTimeConstant: Double? = null,
-
-    /**
-     * Analysis tick rate in Hz. Null ticks at the canvas plugin's frame rate.
-     *
-     * Reserved, and said so rather than left to be discovered: the web declares
-     * it and does not read it yet, and a port that quietly honoured it here
-     * would behave differently from the player it is a port of.
-     */
-    val frameRate: Int? = null,
-
-    /**
-     * Analyse the channels separately, adding left and right frequency and
-     * waveform data to each frame.
-     *
-     * Costs two extra analysers and four extra buffers per frame, which is why
-     * it is off rather than always on.
-     */
-    val stereo: Boolean = false,
+	/**
+	 * FFT size for the analyser. Finer frequency resolution costs time
+	 * resolution. Inherits the audio graph's shared analyser when null, which is
+	 * usually 2048.
+	 */
+	val fftSize: FftSize? = null,
+	/**
+	 * Smoothing, 0..1. Higher values make the output lag behind transients.
+	 * Inherits the shared analyser when null, usually 0.8.
+	 */
+	val smoothingTimeConstant: Double? = null,
+	/**
+	 * Analysis tick rate in Hz. Null ticks at the canvas plugin's frame rate.
+	 *
+	 * Reserved, and said so rather than left to be discovered: the web declares
+	 * it and does not read it yet, and a port that quietly honoured it here
+	 * would behave differently from the player it is a port of.
+	 */
+	val frameRate: Int? = null,
+	/**
+	 * Analyse the channels separately, adding left and right frequency and
+	 * waveform data to each frame.
+	 *
+	 * Costs two extra analysers and four extra buffers per frame, which is why
+	 * it is off rather than always on.
+	 */
+	val stereo: Boolean = false,
 )
 
 /**
@@ -58,9 +55,11 @@ public data class SpectrumOptions(
  * FFT size is a power of two the analyser is built around, and a number that is
  * not one of them is not a smaller spectrum, it is an error at the audio node.
  */
-public enum class FftSize(public val bins: Int) {
-    SIZE_512(512),
-    SIZE_1024(1024),
-    SIZE_2048(2048),
-    SIZE_4096(4096),
+public enum class FftSize(
+	public val bins: Int,
+) {
+	SIZE_512(512),
+	SIZE_1024(1024),
+	SIZE_2048(2048),
+	SIZE_4096(4096),
 }

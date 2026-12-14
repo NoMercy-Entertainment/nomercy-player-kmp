@@ -28,55 +28,57 @@ import kotlin.test.assertFalse
 // becomes ready. Three audio-menu gates went red exactly that way on the
 // television while the phone, which never tunnels, stayed green.
 class TunnelingGateTest {
+	private val context: Context
+		get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private val context: Context
-        get() = InstrumentationRegistry.getInstrumentation().targetContext
+	private fun loaded(
+		name: String,
+		surfaceAttached: Boolean,
+	): Boolean {
+		val media: File = writeDualAudioClip(File(context.cacheDir, name))
+		val backend = ExoPlayerVideoBackend(context)
+		try {
+			backend.videoSurfaceAttached = surfaceAttached
+			runBlocking { backend.load(media.absolutePath, LoadOptions()) }
+			// Read off Media3's own selector parameters rather than a field
+			// this class wrote, so the gate cannot pass by agreeing with the
+			// setter it is supposed to be checking.
+			return backend.tunnelingActive
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 
-    private fun loaded(name: String, surfaceAttached: Boolean): Boolean {
-        val media: File = writeDualAudioClip(File(context.cacheDir, name))
-        val backend = ExoPlayerVideoBackend(context)
-        try {
-            backend.videoSurfaceAttached = surfaceAttached
-            runBlocking { backend.load(media.absolutePath, LoadOptions()) }
-            // Read off Media3's own selector parameters rather than a field
-            // this class wrote, so the gate cannot pass by agreeing with the
-            // setter it is supposed to be checking.
-            return backend.tunnelingActive
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+	@Test
+	fun withNoSurfaceTunnelingIsNeverAskedFor() {
+		// On every device, including a television. The form factor makes
+		// tunneling desirable; the surface makes it possible, and desirable
+		// without possible is a player that silently never starts.
+		assertFalse(loaded("tunnel-none.mp4", surfaceAttached = false))
+	}
 
-    @Test
-    fun withNoSurfaceTunnelingIsNeverAskedFor() {
-        // On every device, including a television. The form factor makes
-        // tunneling desirable; the surface makes it possible, and desirable
-        // without possible is a player that silently never starts.
-        assertFalse(loaded("tunnel-none.mp4", surfaceAttached = false))
-    }
+	@Test
+	fun theRuleIsWhatTheGateConsults() {
+		// The decision itself, without loading anything. Claiming a surface
+		// that does not exist would turn tunneling on for real on a television,
+		// and an item that cannot initialise leaves the codec in a state the
+		// next test inherits — which is one flaky failure in four runs, caused
+		// entirely by the gate that was supposed to be protecting the fix.
+		//
+		// The rule's truth table is covered headlessly in TunnelingRuleTest.
+		// What is left to check here is the precondition above, and that this
+		// device answers the form-factor question the rule is asked.
+		val isTv: Boolean = bufferConfigForDevice(context).isTvDevice
 
-    @Test
-    fun theRuleIsWhatTheGateConsults() {
-        // The decision itself, without loading anything. Claiming a surface
-        // that does not exist would turn tunneling on for real on a television,
-        // and an item that cannot initialise leaves the codec in a state the
-        // next test inherits — which is one flaky failure in four runs, caused
-        // entirely by the gate that was supposed to be protecting the fix.
-        //
-        // The rule's truth table is covered headlessly in TunnelingRuleTest.
-        // What is left to check here is the precondition above, and that this
-        // device answers the form-factor question the rule is asked.
-        val isTv: Boolean = bufferConfigForDevice(context).isTvDevice
-
-        assertEquals(
-            isTv,
-            TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = false, refusedByAudioSink = false),
-            "a direct MP4 on this form factor",
-        )
-        assertFalse(
-            TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = true, refusedByAudioSink = false),
-            "HLS must never tunnel, on any device",
-        )
-    }
+		assertEquals(
+			isTv,
+			TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = false, refusedByAudioSink = false),
+			"a direct MP4 on this form factor",
+		)
+		assertFalse(
+			TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = true, refusedByAudioSink = false),
+			"HLS must never tunnel, on any device",
+		)
+	}
 }

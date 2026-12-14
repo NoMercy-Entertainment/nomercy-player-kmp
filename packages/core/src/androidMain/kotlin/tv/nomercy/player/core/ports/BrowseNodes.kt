@@ -21,28 +21,31 @@ import tv.nomercy.player.core.plugin.EmptyBrowseTree
 // whether a row opens or starts playing, and a node with neither set is drawn
 // and then does nothing when tapped — which is the single most common way a
 // browse tree looks finished and is not.
-internal fun BrowseNode.toMediaItem(): MediaItem = MediaItem.Builder()
-    .setMediaId(id)
-    .setMediaMetadata(
-        MediaMetadata.Builder()
-            .setTitle(title)
-            .setSubtitle(subtitle)
-            // Android Auto fetches every row's cover from its own process, so
-            // it gets a link it can open rather than the server's address.
-            .setArtworkUri(SystemArtwork.linkFor(artworkUrl)?.let(Uri::parse))
-            .setIsPlayable(playable)
-            .setIsBrowsable(browsable)
-            .setMediaType(mediaType())
-            .build(),
-    )
-    .build()
+internal fun BrowseNode.toMediaItem(): MediaItem =
+	MediaItem
+		.Builder()
+		.setMediaId(id)
+		.setMediaMetadata(
+			MediaMetadata
+				.Builder()
+				.setTitle(title)
+				.setSubtitle(subtitle)
+				// Android Auto fetches every row's cover from its own process, so
+				// it gets a link it can open rather than the server's address.
+				.setArtworkUri(SystemArtwork.linkFor(artworkUrl)?.let(Uri::parse))
+				.setIsPlayable(playable)
+				.setIsBrowsable(browsable)
+				.setMediaType(mediaType())
+				.build(),
+		).build()
 
 // Auto groups and titles rows by type, and a tree that leaves it unset gets a
 // generic treatment on the head unit that looks nothing like the phone.
-private fun BrowseNode.mediaType(): Int = when {
-    browsable -> MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-    else -> MediaMetadata.MEDIA_TYPE_MIXED
-}
+private fun BrowseNode.mediaType(): Int =
+	when {
+		browsable -> MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
+		else -> MediaMetadata.MEDIA_TYPE_MIXED
+	}
 
 // Where the catalogue a car asks for comes from, installed the same way and
 // read the same way as [MediaNotificationBranding] beside it.
@@ -56,7 +59,7 @@ private fun BrowseNode.mediaType(): Int = when {
 private var installedBrowseTree: BrowseTreeProvider? = null
 
 public fun PlatformEnvironment.installBrowseTree(provider: BrowseTreeProvider) {
-    installedBrowseTree = provider
+	installedBrowseTree = provider
 }
 
 // Never null: a car that connects to an app which supplied no catalogue finds
@@ -64,7 +67,7 @@ public fun PlatformEnvironment.installBrowseTree(provider: BrowseTreeProvider) {
 // reason for existing. Bluetooth AVRCP needs the service to be discoverable,
 // not to have anything in it.
 public val PlatformEnvironment.browseTree: BrowseTreeProvider
-    get() = installedBrowseTree ?: FALLBACK_BROWSE_TREE
+	get() = installedBrowseTree ?: FALLBACK_BROWSE_TREE
 
 private val FALLBACK_BROWSE_TREE: BrowseTreeProvider = EmptyBrowseTree()
 
@@ -74,12 +77,15 @@ private val FALLBACK_BROWSE_TREE: BrowseTreeProvider = EmptyBrowseTree()
 // which is why the arithmetic is done in Long and clamped back: computed in Int
 // the end index overflows negative and subList throws on exactly the request
 // that asked for everything.
-internal fun <T> List<T>.browsePage(page: Int, pageSize: Int): List<T> {
-    if (page < 0 || pageSize <= 0) return emptyList()
-    val from: Long = page.toLong() * pageSize.toLong()
-    if (from >= size) return emptyList()
-    val until: Long = minOf(from + pageSize.toLong(), size.toLong())
-    return subList(from.toInt(), until.toInt())
+internal fun <T> List<T>.browsePage(
+	page: Int,
+	pageSize: Int,
+): List<T> {
+	if (page < 0 || pageSize <= 0) return emptyList()
+	val from: Long = page.toLong() * pageSize.toLong()
+	if (from >= size) return emptyList()
+	val until: Long = minOf(from + pageSize.toLong(), size.toLong())
+	return subList(from.toInt(), until.toInt())
 }
 
 // The other half of browsing: what happens when a car taps one of these.
@@ -93,8 +99,8 @@ internal fun <T> List<T>.browsePage(page: Int, pageSize: Int): List<T> {
 private var installedBrowseSelection: ((String) -> Unit)? = null
 
 public fun PlatformEnvironment.installBrowseSelection(onChosen: (mediaId: String) -> Unit) {
-    installedBrowseSelection = onChosen
+	installedBrowseSelection = onChosen
 }
 
 public val PlatformEnvironment.browseSelection: ((String) -> Unit)?
-    get() = installedBrowseSelection
+	get() = installedBrowseSelection

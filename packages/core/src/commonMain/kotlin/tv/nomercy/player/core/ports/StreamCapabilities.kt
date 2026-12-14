@@ -17,12 +17,12 @@ package tv.nomercy.player.core.ports
  * never excluded.
  */
 public data class StreamCapabilities(
-    val width: Int? = null,
-    val height: Int? = null,
-    val bitrate: Int? = null,
-    val framerate: Double? = null,
-    /** Which way to lean when a device can decode a rendition but not comfortably. */
-    val preferred: StreamPreference? = null,
+	val width: Int? = null,
+	val height: Int? = null,
+	val bitrate: Int? = null,
+	val framerate: Double? = null,
+	/** Which way to lean when a device can decode a rendition but not comfortably. */
+	val preferred: StreamPreference? = null,
 )
 
 /**
@@ -32,7 +32,9 @@ public data class StreamCapabilities(
  * carries, asked the other way round: there it is what the device answers, here
  * it is what the caller wants when the two disagree.
  */
-public enum class StreamPreference(public val id: String) {
-    SMOOTH("smooth"),
-    POWER_EFFICIENT("powerEfficient"),
+public enum class StreamPreference(
+	public val id: String,
+) {
+	SMOOTH("smooth"),
+	POWER_EFFICIENT("powerEfficient"),
 }

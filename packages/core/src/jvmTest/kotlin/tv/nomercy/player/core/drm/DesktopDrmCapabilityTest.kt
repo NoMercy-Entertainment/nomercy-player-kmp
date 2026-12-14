@@ -18,21 +18,20 @@ import kotlin.test.assertTrue
 // a change to it that contradicts the matrix reddens the build rather than
 // quietly disagreeing with a test that never sees it.
 class DesktopDrmCapabilityTest {
+	private val desktop = DesktopDrmCapability()
 
-    private val desktop = DesktopDrmCapability()
+	@Test
+	fun itPlaysTheSchemeThatNeedsNoKeyBox() {
+		assertTrue(desktop.supports(DrmScheme.AES_128))
+		assertTrue(desktop.supports(DrmScheme.CLEAR))
+	}
 
-    @Test
-    fun itPlaysTheSchemeThatNeedsNoKeyBox() {
-        assertTrue(desktop.supports(DrmScheme.AES_128))
-        assertTrue(desktop.supports(DrmScheme.CLEAR))
-    }
-
-    @Test
-    fun itClaimsNoStudioSchemeAtAll() {
-        // Not a gap to be closed later. A studio key box on a desktop is a
-        // vendor SDK and a signed application, which is a different product.
-        assertFalse(desktop.supports(DrmScheme.WIDEVINE))
-        assertFalse(desktop.supports(DrmScheme.FAIRPLAY))
-        assertFalse(desktop.supports(DrmScheme.PLAYREADY))
-    }
+	@Test
+	fun itClaimsNoStudioSchemeAtAll() {
+		// Not a gap to be closed later. A studio key box on a desktop is a
+		// vendor SDK and a signed application, which is a different product.
+		assertFalse(desktop.supports(DrmScheme.WIDEVINE))
+		assertFalse(desktop.supports(DrmScheme.FAIRPLAY))
+		assertFalse(desktop.supports(DrmScheme.PLAYREADY))
+	}
 }

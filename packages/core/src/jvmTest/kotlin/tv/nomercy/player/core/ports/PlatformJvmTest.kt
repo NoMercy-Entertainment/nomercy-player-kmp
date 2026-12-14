@@ -16,70 +16,71 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlatformJvmTest {
+	@Test
+	fun theDefaultPlatformAnswersEveryQuestionWithoutBeingConfigured() {
+		val platform = defaultPlatform()
 
-    @Test
-    fun theDefaultPlatformAnswersEveryQuestionWithoutBeingConfigured() {
-        val platform = defaultPlatform()
+		assertEquals(NetworkType.UNKNOWN, platform.network.type())
+		assertTrue(platform.network.isOnline())
+		assertTrue(platform.visibility.isVisible())
+	}
 
-        assertEquals(NetworkType.UNKNOWN, platform.network.type())
-        assertTrue(platform.network.isOnline())
-        assertTrue(platform.visibility.isVisible())
-    }
+	@Test
+	fun theDefaultWakeLockSaysItIsUnsupportedRatherThanPretending() {
+		val wakeLock = defaultPlatform().wakeLock
 
-    @Test
-    fun theDefaultWakeLockSaysItIsUnsupportedRatherThanPretending() {
-        val wakeLock = defaultPlatform().wakeLock
+		assertFalse(wakeLock.isSupported())
+		assertFalse(wakeLock.isHeld())
+	}
 
-        assertFalse(wakeLock.isSupported())
-        assertFalse(wakeLock.isHeld())
-    }
+	@Test
+	fun holdingTheNoopWakeLockDoesNotMakeItClaimToBeHeld() =
+		runTest {
+			val wakeLock = defaultPlatform().wakeLock
 
-    @Test
-    fun holdingTheNoopWakeLockDoesNotMakeItClaimToBeHeld() = runTest {
-        val wakeLock = defaultPlatform().wakeLock
+			wakeLock.acquire()
 
-        wakeLock.acquire()
+			// Reporting held after a no-op acquire is the lie that would make a
+			// chrome draw a control that does nothing.
+			assertFalse(wakeLock.isHeld())
+			wakeLock.release()
+		}
 
-        // Reporting held after a no-op acquire is the lie that would make a
-        // chrome draw a control that does nothing.
-        assertFalse(wakeLock.isHeld())
-        wakeLock.release()
-    }
+	@Test
+	fun anUnmeasuredLinkReportsNullRatherThanAGuess() {
+		val network = defaultPlatform().network
 
-    @Test
-    fun anUnmeasuredLinkReportsNullRatherThanAGuess() {
-        val network = defaultPlatform().network
+		assertNull(network.downlinkMbps())
+		assertNull(network.rttMs())
+	}
 
-        assertNull(network.downlinkMbps())
-        assertNull(network.rttMs())
-    }
+	@Test
+	fun theVideoOnlyControllersAreAbsentOnTheDefault() {
+		val platform = defaultPlatform()
 
-    @Test
-    fun theVideoOnlyControllersAreAbsentOnTheDefault() {
-        val platform = defaultPlatform()
+		assertNull(platform.fullscreen)
+		assertNull(platform.pip)
+	}
 
-        assertNull(platform.fullscreen)
-        assertNull(platform.pip)
-    }
+	@Test
+	fun subscribingToTheStaticMonitorsGivesADisposableThatIsSafeToCallTwice() {
+		val platform = defaultPlatform()
 
-    @Test
-    fun subscribingToTheStaticMonitorsGivesADisposableThatIsSafeToCallTwice() {
-        val platform = defaultPlatform()
+		val network = platform.network.subscribe { }
+		val visibility = platform.visibility.subscribe { }
+		network.dispose()
+		network.dispose()
+		visibility.dispose()
 
-        val network = platform.network.subscribe { }
-        val visibility = platform.visibility.subscribe { }
-        network.dispose()
-        network.dispose()
-        visibility.dispose()
+		assertTrue(platform.network.isOnline())
+	}
 
-        assertTrue(platform.network.isOnline())
-    }
+	@Test
+	fun thePermissiveProbeAllowsEverythingButDoesNotClaimEfficiency() =
+		runTest {
+			val capability = defaultPlatform().capabilities.canDecode(DecodeProfile("video/mp4"))
 
-    @Test
-    fun thePermissiveProbeAllowsEverythingButDoesNotClaimEfficiency() = runTest {
-        val capability = defaultPlatform().capabilities.canDecode(DecodeProfile("video/mp4"))
-
-        assertTrue(capability.supported)
-        assertFalse(capability.powerEfficient)
-    }
+			assertTrue(capability.supported)
+			assertFalse(capability.powerEfficient)
+		}
 }

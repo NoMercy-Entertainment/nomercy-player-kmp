@@ -14,8 +14,8 @@ import tv.nomercy.player.core.ports.PlatformContext
 // androidMain's own doc comment describes for Android TV — so this always
 // applies the industry figure, same as androidMain's actual.
 public actual fun platformOverscan(context: PlatformContext): SafeAreaInsets =
-    if (platformDeviceCapabilities(context).formFactor == FormFactor.Tv) {
-        DEFAULT_TV_OVERSCAN
-    } else {
-        SafeAreaInsets()
-    }
+	if (platformDeviceCapabilities(context).formFactor == FormFactor.Tv) {
+		DEFAULT_TV_OVERSCAN
+	} else {
+		SafeAreaInsets()
+	}

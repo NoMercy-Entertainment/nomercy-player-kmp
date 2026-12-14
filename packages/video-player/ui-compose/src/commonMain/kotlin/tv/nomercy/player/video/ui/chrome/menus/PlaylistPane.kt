@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
@@ -29,8 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -82,65 +81,70 @@ import tv.nomercy.player.video.ui.chrome.ChromeState
  */
 @Composable
 internal fun PlaylistPane(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
-    // Unset draws no picture, which is the case for every host that has not
-    // furnished the slot — see ChromeSlots.artwork.
-    artwork: ChromeArtwork? = null,
-    // The `data-orientation='portrait'` layout: the rails stack instead of
-    // sitting side by side, and the cards change shape. See PlaylistPortrait.kt.
-    portrait: Boolean = false,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
+	// Unset draws no picture, which is the case for every host that has not
+	// furnished the slot — see ChromeSlots.artwork.
+	artwork: ChromeArtwork? = null,
+	// The `data-orientation='portrait'` layout: the rails stack instead of
+	// sitting side by side, and the cards change shape. See PlaylistPortrait.kt.
+	portrait: Boolean = false,
 ) {
-    val seasons: List<Int> = sidebarSeasons(state.queue)
-    val picks = PlaylistPicks(state.queue, state.queueIndex, strings, artwork, playlistCards(portrait)) { item ->
-        item.id?.let(commands::playQueueItem)
-        onMenuChange(MenuState.Hidden)
-    }
+	val seasons: List<Int> = sidebarSeasons(state.queue)
+	val picks =
+		PlaylistPicks(state.queue, state.queueIndex, strings, artwork, playlistCards(portrait)) { item ->
+			item.id?.let(commands::playQueueItem)
+			onMenuChange(MenuState.Hidden)
+		}
 
-    when {
-        portrait -> PortraitPlaylist(picks, seasons, state)
-        seasons.isEmpty() -> EpisodeRail(picks, state.queue.indices.toList(), Modifier.fillMaxWidth())
-        else -> SeasonedRails(picks, seasons, state)
-    }
+	when {
+		portrait -> PortraitPlaylist(picks, seasons, state)
+		seasons.isEmpty() -> EpisodeRail(picks, state.queue.indices.toList(), Modifier.fillMaxWidth())
+		else -> SeasonedRails(picks, seasons, state)
+	}
 }
 
 // The landscape two-column layout: seasons beside episodes, split by the
 // hairline `.seasons-pane` carries as its right border.
 @Composable
-private fun SeasonedRails(picks: PlaylistPicks, seasons: List<Int>, state: ChromeState) {
-    // Seeded from what is playing, which is what the web does: the pane opens on
-    // the season somebody is already watching rather than on the first one.
-    var chosen: Int by remember(seasons, state.queueIndex) {
-        mutableStateOf(openingSeason(state, seasons))
-    }
+private fun SeasonedRails(
+	picks: PlaylistPicks,
+	seasons: List<Int>,
+	state: ChromeState,
+) {
+	// Seeded from what is playing, which is what the web does: the pane opens on
+	// the season somebody is already watching rather than on the first one.
+	var chosen: Int by remember(seasons, state.queueIndex) {
+		mutableStateOf(openingSeason(state, seasons))
+	}
 
-    Row(modifier = Modifier.fillMaxWidth()) {
-        // Weighted 16:36, not 1:1.
-        //
-        // `flex: 1` with `flex-basis: 0` splits the free space evenly, and the
-        // two widths are what pull it apart: the web asks for 16rem and 36rem
-        // as each rail's basis, and they add up to the 52rem the frame caps at.
-        // `weight(1f)` splits evenly too, but a Compose `min`
-        // only raises a child that fell under it — so on a rail wider than the
-        // card's cap the seasons column kept half the width and the episodes
-        // were squeezed into the rest. The ratio the mins produce is the rule.
-        SeasonsRail(picks, seasons, chosen, Modifier.weight(SEASONS_WEIGHT).widthIn(min = SEASONS_MIN_WIDTH)) {
-            chosen = it
-        }
+	Row(modifier = Modifier.fillMaxWidth()) {
+		// Weighted 16:36, not 1:1.
+		//
+		// `flex: 1` with `flex-basis: 0` splits the free space evenly, and the
+		// two widths are what pull it apart: the web asks for 16rem and 36rem
+		// as each rail's basis, and they add up to the 52rem the frame caps at.
+		// `weight(1f)` splits evenly too, but a Compose `min`
+		// only raises a child that fell under it — so on a rail wider than the
+		// card's cap the seasons column kept half the width and the episodes
+		// were squeezed into the rest. The ratio the mins produce is the rule.
+		SeasonsRail(picks, seasons, chosen, Modifier.weight(SEASONS_WEIGHT).widthIn(min = SEASONS_MIN_WIDTH)) {
+			chosen = it
+		}
 
-        // `border-right: 2px solid rgba(107, 114, 128, 0.2)` on `.seasons-pane`,
-        // which is a content-box element — the rule really does take two pixels
-        // out of the row rather than out of the rail's own width.
-        Box(Modifier.width(RAIL_BORDER).fillMaxHeight().background(RAIL_BORDER_COLOR))
+		// `border-right: 2px solid rgba(107, 114, 128, 0.2)` on `.seasons-pane`,
+		// which is a content-box element — the rule really does take two pixels
+		// out of the row rather than out of the rail's own width.
+		Box(Modifier.width(RAIL_BORDER).fillMaxHeight().background(RAIL_BORDER_COLOR))
 
-        EpisodeRail(
-            picks,
-            episodeRows(state.queue, chosen),
-            Modifier.weight(EPISODES_WEIGHT).widthIn(min = EPISODES_MIN_WIDTH),
-        )
-    }
+		EpisodeRail(
+			picks,
+			episodeRows(state.queue, chosen),
+			Modifier.weight(EPISODES_WEIGHT).widthIn(min = EPISODES_MIN_WIDTH),
+		)
+	}
 }
 
 /**
@@ -152,12 +156,12 @@ private fun SeasonedRails(picks: PlaylistPicks, seasons: List<Int>, state: Chrom
  * is a number nobody can check.
  */
 internal data class PlaylistPicks(
-    val queue: List<TvChromeItem>,
-    val currentIndex: Int,
-    val strings: MenuStrings,
-    val artwork: ChromeArtwork?,
-    val cards: CardLayout = LANDSCAPE_CARDS,
-    val onPick: (TvChromeItem) -> Unit,
+	val queue: List<TvChromeItem>,
+	val currentIndex: Int,
+	val strings: MenuStrings,
+	val artwork: ChromeArtwork?,
+	val cards: CardLayout = LANDSCAPE_CARDS,
+	val onPick: (TvChromeItem) -> Unit,
 )
 
 // The season the pane opens on: the playing item's, or the lowest there is.
@@ -165,37 +169,49 @@ internal data class PlaylistPicks(
 // `seasons` is sorted (specials included), so `first()` is the web's
 // `seasons[0] ?? 1` without a fallback that cannot happen — the rail is only
 // drawn when the rule found two real seasons.
-internal fun openingSeason(state: ChromeState, seasons: List<Int>): Int =
-    state.queue.getOrNull(state.queueIndex)?.season?.takeIf { it in seasons } ?: seasons.first()
+internal fun openingSeason(
+	state: ChromeState,
+	seasons: List<Int>,
+): Int =
+	state.queue
+		.getOrNull(state.queueIndex)
+		?.season
+		?.takeIf { it in seasons } ?: seasons.first()
 
 // `renderSeasonEpisodes` — the items of one season, by their position in the
 // WHOLE queue. The position is what a row's tag keys on, so a row keeps its name
 // when the season filter changes what is on screen.
-internal fun episodeRows(queue: List<TvChromeItem>, season: Int): List<Int> =
-    queue.indices.filter { queue[it].season == season }
+internal fun episodeRows(
+	queue: List<TvChromeItem>,
+	season: Int,
+): List<Int> = queue.indices.filter { queue[it].season == season }
 
 // The left rail. Season buttons, the current one marked, and choosing one filters
 // the right rail rather than navigating anywhere — the web keeps both panes up.
 @Composable
 private fun SeasonsRail(
-    picks: PlaylistPicks,
-    seasons: List<Int>,
-    chosen: Int,
-    modifier: Modifier = Modifier,
-    onChoose: (Int) -> Unit,
+	picks: PlaylistPicks,
+	seasons: List<Int>,
+	chosen: Int,
+	modifier: Modifier = Modifier,
+	onChoose: (Int) -> Unit,
 ) {
-    ScrollingRail(modifier.testTag(SEASONS_RAIL_TAG), seasons, SEASONS_RAIL_STYLE, scrollTo = chosen) { season ->
-        MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
-            onChoose(season)
-        }
-    }
+	ScrollingRail(modifier.testTag(SEASONS_RAIL_TAG), seasons, SEASONS_RAIL_STYLE, scrollTo = chosen) { season ->
+		MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
+			onChoose(season)
+		}
+	}
 }
 
 @Composable
-internal fun EpisodeRail(picks: PlaylistPicks, rows: List<Int>, modifier: Modifier) {
-    ScrollingRail(modifier.testTag(EPISODES_RAIL_TAG), rows, picks.cards.rail, scrollTo = picks.currentIndex) { index ->
-        PlaylistCard(picks, index)
-    }
+internal fun EpisodeRail(
+	picks: PlaylistPicks,
+	rows: List<Int>,
+	modifier: Modifier,
+) {
+	ScrollingRail(modifier.testTag(EPISODES_RAIL_TAG), rows, picks.cards.rail, scrollTo = picks.currentIndex) { index ->
+		PlaylistCard(picks, index)
+	}
 }
 
 /**
@@ -210,49 +226,49 @@ internal fun EpisodeRail(picks: PlaylistPicks, rows: List<Int>, modifier: Modifi
  */
 @Composable
 private fun ScrollingRail(
-    modifier: Modifier,
-    values: List<Int>,
-    rail: RailStyle,
-    // Where the list should already be looking when it opens. A viewer on
-    // episode 19 who opens the list to find episode 1 has to scroll to where
-    // they already are before they can do anything, and on a remote that is
-    // eighteen presses.
-    scrollTo: Int = -1,
-    row: @Composable (Int) -> Unit,
+	modifier: Modifier,
+	values: List<Int>,
+	rail: RailStyle,
+	// Where the list should already be looking when it opens. A viewer on
+	// episode 19 who opens the list to find episode 1 has to scroll to where
+	// they already are before they can do anything, and on a remote that is
+	// eighteen presses.
+	scrollTo: Int = -1,
+	row: @Composable (Int) -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier) {
-        if (maxHeight == Dp.Infinity) {
-            Column(
-                modifier = Modifier.padding(rail.padding),
-                verticalArrangement = Arrangement.spacedBy(rail.gap),
-            ) {
-                values.forEach { row(it) }
-            }
-        } else {
-            val scroll: LazyListState = rememberLazyListState()
+	BoxWithConstraints(modifier = modifier) {
+		if (maxHeight == Dp.Infinity) {
+			Column(
+				modifier = Modifier.padding(rail.padding),
+				verticalArrangement = Arrangement.spacedBy(rail.gap),
+			) {
+				values.forEach { row(it) }
+			}
+		} else {
+			val scroll: LazyListState = rememberLazyListState()
 
-            // Once per opening, not on every recomposition: scrolling again
-            // after the viewer has moved the list would drag them back.
-            LaunchedEffect(scrollTo) {
-                val index: Int = values.indexOf(scrollTo)
-                if (index >= 0) scroll.scrollToItem(index)
-            }
+			// Once per opening, not on every recomposition: scrolling again
+			// after the viewer has moved the list would drag them back.
+			LaunchedEffect(scrollTo) {
+				val index: Int = values.indexOf(scrollTo)
+				if (index >= 0) scroll.scrollToItem(index)
+			}
 
-            LazyColumn(
-                state = scroll,
-                contentPadding = rail.padding,
-                verticalArrangement = Arrangement.spacedBy(rail.gap),
-            ) {
-                items(values) { row(it) }
-            }
+			LazyColumn(
+				state = scroll,
+				contentPadding = rail.padding,
+				verticalArrangement = Arrangement.spacedBy(rail.gap),
+			) {
+				items(values) { row(it) }
+			}
 
-            // The trailing edge is clear because `padding: 8px 0 8px 8px` leaves
-            // it clear for this. Without it the list ran past the bottom of the
-            // card with nothing to say there was more, and the reserved strip
-            // read as a missing margin.
-            ScrollRailIndicator(scroll)
-        }
-    }
+			// The trailing edge is clear because `padding: 8px 0 8px 8px` leaves
+			// it clear for this. Without it the list ran past the bottom of the
+			// card with nothing to say there was more, and the reserved strip
+			// read as a missing margin.
+			ScrollRailIndicator(scroll)
+		}
+	}
 }
 
 /**
@@ -269,36 +285,44 @@ private fun ScrollingRail(
  * the middle of.
  */
 @Composable
-private fun PlaylistCard(picks: PlaylistPicks, index: Int) {
-    val item: TvChromeItem = picks.queue.getOrNull(index) ?: return
-    var focused: Boolean by remember { mutableStateOf(false) }
-    val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
+private fun PlaylistCard(
+	picks: PlaylistPicks,
+	index: Int,
+) {
+	val item: TvChromeItem = picks.queue.getOrNull(index) ?: return
+	var focused: Boolean by remember { mutableStateOf(false) }
+	val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("$ROW_EPISODE$index")
-            .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(cardBackground(index == picks.currentIndex, focused))
-            .menuNavEntry(LocalMenuNav.current)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = interaction, indication = null) { picks.onPick(item) }
-            .padding(CARD_PADDING),
-        // `gap: 8px`, and 10px in portrait — the one place the two card rules
-        // differ about spacing.
-        horizontalArrangement = Arrangement.spacedBy(picks.cards.gap),
-    ) {
-        CardThumbnail(picks, item, index)
-        CardText(picks.cards, item, index)
-    }
+	Row(
+		modifier =
+			Modifier
+				.fillMaxWidth()
+				.testTag("$ROW_EPISODE$index")
+				.clip(RoundedCornerShape(CARD_RADIUS))
+				.background(cardBackground(index == picks.currentIndex, focused))
+				.menuNavEntry(LocalMenuNav.current)
+				.onFocusChanged { focused = it.isFocused }
+				.clickable(interactionSource = interaction, indication = null) { picks.onPick(item) }
+				.padding(CARD_PADDING),
+		// `gap: 8px`, and 10px in portrait — the one place the two card rules
+		// differ about spacing.
+		horizontalArrangement = Arrangement.spacedBy(picks.cards.gap),
+	) {
+		CardThumbnail(picks, item, index)
+		CardText(picks.cards, item, index)
+	}
 }
 
 // `background: transparent`, and the two states that are not.
-private fun cardBackground(active: Boolean, focused: Boolean): Color = when {
-    active -> CARD_ACTIVE
-    focused -> CARD_HOVER
-    else -> Color.Transparent
-}
+private fun cardBackground(
+	active: Boolean,
+	focused: Boolean,
+): Color =
+	when {
+		active -> CARD_ACTIVE
+		focused -> CARD_HOVER
+		else -> Color.Transparent
+	}
 
 /**
  * The left half.
@@ -315,27 +339,32 @@ private fun cardBackground(active: Boolean, focused: Boolean): Color = when {
  * keeps the tint the web falls back to when an `img` fails to load.
  */
 @Composable
-private fun RowScope.CardThumbnail(picks: PlaylistPicks, item: TvChromeItem, index: Int) {
-    Box(
-        modifier = Modifier
-            // `align-self: center`, and `flex-start` in portrait — a taller text
-            // block hangs below a top-aligned thumbnail there.
-            .align(if (picks.cards.thumbAlignTop) Alignment.Top else Alignment.CenterVertically)
-            // Portrait caps the share at 180px; landscape has no cap.
-            .rowShare(picks.cards.thumbShare, picks.cards.thumbMaxWidth)
-            .aspectRatio(THUMBNAIL_ASPECT)
-            .clip(RoundedCornerShape(THUMBNAIL_RADIUS))
-            .background(THUMBNAIL_BACKGROUND)
-            .testTag("$EPISODE_THUMB_TAG$index"),
-    ) {
-        item.image?.let { url -> picks.artwork?.invoke(url, Modifier.fillMaxSize()) }
+private fun RowScope.CardThumbnail(
+	picks: PlaylistPicks,
+	item: TvChromeItem,
+	index: Int,
+) {
+	Box(
+		modifier =
+			Modifier
+				// `align-self: center`, and `flex-start` in portrait — a taller text
+				// block hangs below a top-aligned thumbnail there.
+				.align(if (picks.cards.thumbAlignTop) Alignment.Top else Alignment.CenterVertically)
+				// Portrait caps the share at 180px; landscape has no cap.
+				.rowShare(picks.cards.thumbShare, picks.cards.thumbMaxWidth)
+				.aspectRatio(THUMBNAIL_ASPECT)
+				.clip(RoundedCornerShape(THUMBNAIL_RADIUS))
+				.background(THUMBNAIL_BACKGROUND)
+				.testTag("$EPISODE_THUMB_TAG$index"),
+	) {
+		item.image?.let { url -> picks.artwork?.invoke(url, Modifier.fillMaxSize()) }
 
-        // `.episode-menu-button-shadow` — inset 0, and what keeps the label and
-        // the duration legible over a bright frame.
-        Box(Modifier.fillMaxSize().background(THUMBNAIL_SHADOW))
+		// `.episode-menu-button-shadow` — inset 0, and what keeps the label and
+		// the duration legible over a bright frame.
+		Box(Modifier.fillMaxSize().background(THUMBNAIL_SHADOW))
 
-        ThumbnailOverlay(picks.strings, item, index)
-    }
+		ThumbnailOverlay(picks.strings, item, index)
+	}
 }
 
 /**
@@ -350,42 +379,48 @@ private fun RowScope.CardThumbnail(picks: PlaylistPicks, item: TvChromeItem, ind
  *                                       color: rgba(255, 255, 255, 0.85) }
  */
 @Composable
-private fun BoxScope.ThumbnailOverlay(strings: MenuStrings, item: TvChromeItem, index: Int) {
-    Column(
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .fillMaxWidth()
-            .padding(horizontal = OVERLAY_PADDING),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = OVERLAY_BOX_PADDING,
-                    end = OVERLAY_BOX_PADDING,
-                    bottom = OVERLAY_BOX_GAP,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            BasicText(text = episodeToken(strings, item, index), style = OVERLAY_TEXT, maxLines = 1)
-            // An empty string rather than "0:00" when the duration is missing —
-            // a card reading "0:00" claims the episode is empty.
-            BasicText(
-                text = formatDuration(item.durationSeconds),
-                style = OVERLAY_TEXT,
-                maxLines = 1,
-            )
-        }
+private fun BoxScope.ThumbnailOverlay(
+	strings: MenuStrings,
+	item: TvChromeItem,
+	index: Int,
+) {
+	Column(
+		modifier =
+			Modifier
+				.align(Alignment.BottomStart)
+				.fillMaxWidth()
+				.padding(horizontal = OVERLAY_PADDING),
+	) {
+		Row(
+			modifier =
+				Modifier
+					.fillMaxWidth()
+					.padding(
+						start = OVERLAY_BOX_PADDING,
+						end = OVERLAY_BOX_PADDING,
+						bottom = OVERLAY_BOX_GAP,
+					),
+			horizontalArrangement = Arrangement.SpaceBetween,
+		) {
+			BasicText(text = episodeToken(strings, item, index), style = OVERLAY_TEXT, maxLines = 1)
+			// An empty string rather than "0:00" when the duration is missing —
+			// a card reading "0:00" claims the episode is empty.
+			BasicText(
+				text = formatDuration(item.durationSeconds),
+				style = OVERLAY_TEXT,
+				maxLines = 1,
+			)
+		}
 
-        // Absent rather than empty without progress. `.slider-container` is
-        // `display: none` until `has-progress`, which the web adds only above
-        // zero percent — an always-drawn empty track reads as "not started" on
-        // every item including the ones nobody has any state for.
-        val percent: Int = item.progressPercent ?: 0
-        if (percent > 0) {
-            ProgressTrack(percent)
-        }
-    }
+		// Absent rather than empty without progress. `.slider-container` is
+		// `display: none` until `has-progress`, which the web adds only above
+		// zero percent — an always-drawn empty track reads as "not started" on
+		// every item including the ones nobody has any state for.
+		val percent: Int = item.progressPercent ?: 0
+		if (percent > 0) {
+			ProgressTrack(percent)
+		}
+	}
 }
 
 /**
@@ -395,27 +430,28 @@ private fun BoxScope.ThumbnailOverlay(strings: MenuStrings, item: TvChromeItem, 
  */
 @Composable
 private fun ProgressTrack(percent: Int) {
-    Box(
-        modifier = Modifier
-            .padding(
-                start = OVERLAY_BOX_PADDING,
-                end = OVERLAY_BOX_PADDING,
-                bottom = TRACK_BOTTOM_MARGIN,
-            )
-            .fillMaxWidth()
-            .height(TRACK_THICKNESS)
-            .clip(RoundedCornerShape(TRACK_RADIUS))
-            .background(TRACK_COLOR),
-    ) {
-        // `Math.min(100, percentage)` — a host that stored 103 must not draw a
-        // bar wider than its own track.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(percent.coerceAtMost(FULL_PERCENT) / FULL_PERCENT.toFloat())
-                .fillMaxHeight()
-                .background(Color.White),
-        )
-    }
+	Box(
+		modifier =
+			Modifier
+				.padding(
+					start = OVERLAY_BOX_PADDING,
+					end = OVERLAY_BOX_PADDING,
+					bottom = TRACK_BOTTOM_MARGIN,
+				).fillMaxWidth()
+				.height(TRACK_THICKNESS)
+				.clip(RoundedCornerShape(TRACK_RADIUS))
+				.background(TRACK_COLOR),
+	) {
+		// `Math.min(100, percentage)` — a host that stored 103 must not draw a
+		// bar wider than its own track.
+		Box(
+			modifier =
+				Modifier
+					.fillMaxWidth(percent.coerceAtMost(FULL_PERCENT) / FULL_PERCENT.toFloat())
+					.fillMaxHeight()
+					.background(Color.White),
+		)
+	}
 }
 
 /**
@@ -431,30 +467,34 @@ private fun ProgressTrack(percent: Int) {
  * such a card is the height of its title instead of carrying a gap under it.
  */
 @Composable
-private fun RowScope.CardText(cards: CardLayout, item: TvChromeItem, index: Int) {
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP)) {
-        BasicText(
-            // `item.title ?? \`Item ${index + 1}\`` — a row with no name is still
-            // a row somebody has to be able to aim at.
-            text = item.title?.takeIf { it.isNotBlank() } ?: "${index + 1}",
-            // The inherited 13px, and portrait's own `font-size: 0.95rem` with
-            // its extra `margin-bottom: 4px` under the flex gap.
-            style = TITLE_TEXT.copy(fontSize = cards.titleSize, lineHeight = cards.titleLineHeight),
-            maxLines = TITLE_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = cards.titleBottomPad),
-        )
+private fun RowScope.CardText(
+	cards: CardLayout,
+	item: TvChromeItem,
+	index: Int,
+) {
+	Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TEXT_GAP)) {
+		BasicText(
+			// `item.title ?? \`Item ${index + 1}\`` — a row with no name is still
+			// a row somebody has to be able to aim at.
+			text = item.title?.takeIf { it.isNotBlank() } ?: "${index + 1}",
+			// The inherited 13px, and portrait's own `font-size: 0.95rem` with
+			// its extra `margin-bottom: 4px` under the flex gap.
+			style = TITLE_TEXT.copy(fontSize = cards.titleSize, lineHeight = cards.titleLineHeight),
+			maxLines = TITLE_LINES,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.padding(bottom = cards.titleBottomPad),
+		)
 
-        item.description?.takeIf { it.isNotBlank() }?.let { overview ->
-            BasicText(
-                text = overview,
-                style = OVERVIEW_TEXT,
-                // `-webkit-line-clamp: 4`, and 3 in portrait.
-                maxLines = cards.overviewLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+		item.description?.takeIf { it.isNotBlank() }?.let { overview ->
+			BasicText(
+				text = overview,
+				style = OVERVIEW_TEXT,
+				// `-webkit-line-clamp: 4`, and 3 in portrait.
+				maxLines = cards.overviewLines,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
+	}
 }
 
 // ── The numbers, every one off a `.playlist-*` or `.episode-*` rule ───────────
@@ -513,12 +553,13 @@ private val THUMBNAIL_BACKGROUND = Color(red = 255, green = 255, blue = 255, alp
 // Explicit fractions rather than an even four, which is what Compose does with a
 // bare colour list — that would put the third stop at 66% and lift the shade a
 // sixth of the frame higher than the browser does.
-private val THUMBNAIL_SHADOW: Brush = Brush.verticalGradient(
-    0f to Color.Transparent,
-    0.5f to Color.Transparent,
-    0.75f to Color.Black.copy(alpha = 0.7f),
-    1f to Color.Black.copy(alpha = 0.85f),
-)
+private val THUMBNAIL_SHADOW: Brush =
+	Brush.verticalGradient(
+		0f to Color.Transparent,
+		0.5f to Color.Transparent,
+		0.75f to Color.Black.copy(alpha = 0.7f),
+		1f to Color.Black.copy(alpha = 0.85f),
+	)
 
 // `.episode-menu-progress-container { padding: 0 12px }`,
 // `.episode-menu-progress-box { margin-bottom: 4px; padding: 0 4px }`.
@@ -539,25 +580,28 @@ private val TEXT_GAP = 4.dp
 
 // `.progress-item-text, .progress-duration { font-size: 0.7rem;
 //  color: rgba(255, 255, 255, 0.85) }`.
-private val OVERLAY_TEXT = TextStyle(
-    color = Color.White.copy(alpha = 0.85f),
-    fontSize = 11.2.sp,
-)
+private val OVERLAY_TEXT =
+	TextStyle(
+		color = Color.White.copy(alpha = 0.85f),
+		fontSize = 11.2.sp,
+	)
 
 // `.playlist-menu-button-title { font-weight: 700; line-height: 1.25 }`, clamped
 // to two lines. The size comes off CardLayout: the inherited 13px, or portrait's
 // own 0.95rem.
-private val TITLE_TEXT = TextStyle(
-    color = Color.White,
-    fontWeight = FontWeight.Bold,
-)
+private val TITLE_TEXT =
+	TextStyle(
+		color = Color.White,
+		fontWeight = FontWeight.Bold,
+	)
 private const val TITLE_LINES = 2
 
 // `.playlist-menu-button-overview { font-size: 0.7rem; line-height: 1rem;
 //  color: rgba(255, 255, 255, 0.8) }`. The clamp is CardLayout's: four lines,
 // three in portrait.
-private val OVERVIEW_TEXT = TextStyle(
-    color = Color.White.copy(alpha = 0.8f),
-    fontSize = 11.2.sp,
-    lineHeight = 16.sp,
-)
+private val OVERVIEW_TEXT =
+	TextStyle(
+		color = Color.White.copy(alpha = 0.8f),
+		fontSize = 11.2.sp,
+		lineHeight = 16.sp,
+	)

@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.core.format
 
-/**
+/*
  * A duration, as a person reads it.
  *
  * Core rather than video, because the web declares it in `core/format.ts` and
@@ -27,28 +27,28 @@ package tv.nomercy.player.core.format
  * have ever used writes it the short way.
  */
 public fun formatSeconds(seconds: Double): String {
-    // Non-finite and negative both read as zero.
-    //
-    // Negative arrives from a remaining-time subtraction that crossed zero at
-    // the end of a file, and a bar reading "-0:-1" gets reported as a playback
-    // bug rather than a formatting one.
-    //
-    // Infinite arrives from a live stream, whose duration genuinely is. Kotlin
-    // SATURATES on the conversion rather than overflowing, so the naive version
-    // of this rendered Int.MAX_VALUE seconds as "596523:14:07" — a number that
-    // looks like a corrupted file rather than a stream without an end.
-    if (!seconds.isFinite() || seconds < 0.0) return ZERO
+	// Non-finite and negative both read as zero.
+	//
+	// Negative arrives from a remaining-time subtraction that crossed zero at
+	// the end of a file, and a bar reading "-0:-1" gets reported as a playback
+	// bug rather than a formatting one.
+	//
+	// Infinite arrives from a live stream, whose duration genuinely is. Kotlin
+	// SATURATES on the conversion rather than overflowing, so the naive version
+	// of this rendered Int.MAX_VALUE seconds as "596523:14:07" — a number that
+	// looks like a corrupted file rather than a stream without an end.
+	if (!seconds.isFinite() || seconds < 0.0) return ZERO
 
-    val whole: Int = seconds.toInt()
-    val hours: Int = whole / SECONDS_PER_HOUR
-    val minutes: Int = (whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
-    val remainder: Int = whole % SECONDS_PER_MINUTE
+	val whole: Int = seconds.toInt()
+	val hours: Int = whole / SECONDS_PER_HOUR
+	val minutes: Int = (whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+	val remainder: Int = whole % SECONDS_PER_MINUTE
 
-    return if (hours > 0) {
-        "$hours:${twoDigits(minutes)}:${twoDigits(remainder)}"
-    } else {
-        "$minutes:${twoDigits(remainder)}"
-    }
+	return if (hours > 0) {
+		"$hours:${twoDigits(minutes)}:${twoDigits(remainder)}"
+	} else {
+		"$minutes:${twoDigits(remainder)}"
+	}
 }
 
 /**
@@ -63,14 +63,14 @@ public fun formatSeconds(seconds: Double): String {
  * case, and a playlist row claiming every unknown-length track is zero seconds
  * long reads as a library that failed to scan.
  */
-public fun formatDuration(seconds: Double?): String = when {
-    seconds == null || !seconds.isFinite() || seconds <= 0.0 -> ""
-    else -> formatSeconds(seconds)
-}
+public fun formatDuration(seconds: Double?): String =
+	when {
+		seconds == null || !seconds.isFinite() || seconds <= 0.0 -> ""
+		else -> formatSeconds(seconds)
+	}
 
 /** The wire's own `HH:MM:SS`, with a zero hours field dropped. */
-public fun formatDuration(wire: String?): String =
-    wire?.removePrefix(LEADING_ZERO_HOUR).orEmpty()
+public fun formatDuration(wire: String?): String = wire?.removePrefix(LEADING_ZERO_HOUR).orEmpty()
 
 // Minutes and seconds always carry two digits once there is a field to their
 // left, or 1:5 reads as one minute five rather than one minute and five seconds.

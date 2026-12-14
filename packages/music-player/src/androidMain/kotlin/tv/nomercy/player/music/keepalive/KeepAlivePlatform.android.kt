@@ -14,8 +14,8 @@ import tv.nomercy.player.core.ports.PlatformEnvironment
 // same way `defaultCastWaker`/`defaultSystemTransport` do: a host test with
 // no installed context is not a reason for a player to refuse to start.
 public actual fun defaultKeepAliveTone(): KeepAliveTone =
-    if (PlatformEnvironment.isInstalled()) {
-        AndroidKeepAliveTone(PlatformEnvironment.requireContext().androidContext)
-    } else {
-        NoKeepAliveTone
-    }
+	if (PlatformEnvironment.isInstalled()) {
+		AndroidKeepAliveTone(PlatformEnvironment.requireContext().androidContext)
+	} else {
+		NoKeepAliveTone
+	}

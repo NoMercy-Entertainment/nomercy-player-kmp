@@ -21,23 +21,24 @@ import kotlin.test.assertEquals
 // imports the library's source tree, so a green run here is the acceptance:
 // the shipped surface is enough to write AND test a real plugin.
 class WatchCountPluginTest {
+	@Test
+	fun countsEachPlayAndLeavesNothingBehind() =
+		runTest {
+			val player = FakePlayer()
+			var lastCount = 0
+			player.on(WatchCountEvents.Changed) { lastCount = it }
 
-    @Test
-    fun countsEachPlayAndLeavesNothingBehind() = runTest {
-        val player = FakePlayer()
-        var lastCount = 0
-        player.on(WatchCountEvents.Changed) { lastCount = it }
+			val result =
+				testPlugin(WatchCountPlugin(), player = player) { host, _ ->
+					repeat(3) { host.emit(CoreEvents.Play, PlaySource("user")) }
+				}
 
-        val result = testPlugin(WatchCountPlugin(), player = player) { host, _ ->
-            repeat(3) { host.emit(CoreEvents.Play, PlaySource("user")) }
-        }
+			assertEquals(3, lastCount)
+			assertEquals(0, result.leaked)
+		}
 
-        assertEquals(3, lastCount)
-        assertEquals(0, result.leaked)
-    }
-
-    @Test
-    fun theEventIsNamespacedToThePlugin() {
-        assertEquals("plugin:watch-count:changed", WatchCountEvents.Changed.name)
-    }
+	@Test
+	fun theEventIsNamespacedToThePlugin() {
+		assertEquals("plugin:watch-count:changed", WatchCountEvents.Changed.name)
+	}
 }

@@ -20,41 +20,52 @@ import tv.nomercy.player.core.player.ActionOptions
  * event a public API the day it was added.
  */
 public sealed interface EmbedForwardedEvent {
+	/** The wire name, exactly as the host reads it. */
+	public val name: String
 
-    /** The wire name, exactly as the host reads it. */
-    public val name: String
+	/** The player is ready. No payload. */
+	public data object Ready : EmbedForwardedEvent {
+		override val name: String = "ready"
+	}
 
-    /** The player is ready. No payload. */
-    public data object Ready : EmbedForwardedEvent {
-        override val name: String = "ready"
-    }
+	public data class Play(
+		val options: ActionOptions = ActionOptions(),
+	) : EmbedForwardedEvent {
+		override val name: String = "play"
+	}
 
-    public data class Play(val options: ActionOptions = ActionOptions()) : EmbedForwardedEvent {
-        override val name: String = "play"
-    }
+	public data class Pause(
+		val options: ActionOptions = ActionOptions(),
+	) : EmbedForwardedEvent {
+		override val name: String = "pause"
+	}
 
-    public data class Pause(val options: ActionOptions = ActionOptions()) : EmbedForwardedEvent {
-        override val name: String = "pause"
-    }
+	/** Playback reached the end. No payload. */
+	public data object Ended : EmbedForwardedEvent {
+		override val name: String = "ended"
+	}
 
-    /** Playback reached the end. No payload. */
-    public data object Ended : EmbedForwardedEvent {
-        override val name: String = "ended"
-    }
+	public data class Time(
+		val time: Double,
+	) : EmbedForwardedEvent {
+		override val name: String = "time"
+	}
 
-    public data class Time(val time: Double) : EmbedForwardedEvent {
-        override val name: String = "time"
-    }
+	public data class Volume(
+		val level: Double,
+	) : EmbedForwardedEvent {
+		override val name: String = "volume"
+	}
 
-    public data class Volume(val level: Double) : EmbedForwardedEvent {
-        override val name: String = "volume"
-    }
+	public data class Mute(
+		val muted: Boolean,
+	) : EmbedForwardedEvent {
+		override val name: String = "mute"
+	}
 
-    public data class Mute(val muted: Boolean) : EmbedForwardedEvent {
-        override val name: String = "mute"
-    }
-
-    public data class Error(val error: EmbedSerializedError) : EmbedForwardedEvent {
-        override val name: String = "error"
-    }
+	public data class Error(
+		val error: EmbedSerializedError,
+	) : EmbedForwardedEvent {
+		override val name: String = "error"
+	}
 }

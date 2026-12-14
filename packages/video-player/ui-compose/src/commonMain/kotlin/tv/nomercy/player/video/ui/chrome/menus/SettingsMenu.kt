@@ -8,8 +8,6 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
-import androidx.compose.foundation.layout.PaddingValues
-import tv.nomercy.player.video.ui.chrome.trimRate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +15,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,12 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.i18n.languageDisplayName
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.core.i18n.languageDisplayName
-import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
@@ -49,8 +43,9 @@ import tv.nomercy.player.video.ui.chrome.ChromeSlot
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
+import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
+import tv.nomercy.player.video.ui.chrome.trimRate
 import tv.nomercy.player.video.ui.rememberDeviceCapabilities
-import tv.nomercy.player.core.ports.DynamicRange
 
 // Which list is open, if any.
 //
@@ -61,16 +56,16 @@ import tv.nomercy.player.core.ports.DynamicRange
 // straight to the episode rail, AND a row inside Main, because the web lists it
 // there too — reading only the button was how it ended up reachable one way.
 public enum class MenuState {
-    Hidden,
-    Main,
-    Quality,
-    Audio,
-    Subtitle,
-    Speed,
-    Playlist,
-    AspectRatio,
-    SubtitleSettings,
-    AutoSkip,
+	Hidden,
+	Main,
+	Quality,
+	Audio,
+	Subtitle,
+	Speed,
+	Playlist,
+	AspectRatio,
+	SubtitleSettings,
+	AutoSkip,
 }
 
 // The settings surface: a main list that opens the others.
@@ -81,74 +76,74 @@ public enum class MenuState {
 // wrong audio language, silently, on exactly the streams that adapt most.
 @Composable
 public fun SettingsMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    menu: MenuState,
-    onMenuChange: (MenuState) -> Unit,
-    modifier: Modifier = Modifier,
-    strings: MenuStrings = MenuStrings(),
-    buttons: ChromeButtons = ChromeButtons(),
-    slots: ChromeSlots = LocalChromeSlots.current,
+	state: ChromeState,
+	commands: ChromeCommands,
+	menu: MenuState,
+	onMenuChange: (MenuState) -> Unit,
+	modifier: Modifier = Modifier,
+	strings: MenuStrings = MenuStrings(),
+	buttons: ChromeButtons = ChromeButtons(),
+	slots: ChromeSlots = LocalChromeSlots.current,
 ) {
-    if (menu == MenuState.Hidden) return
+	if (menu == MenuState.Hidden) return
 
-    // A panel in the bottom-right corner, not a sheet across the player.
-    //
-    // This filled the width and grew to whatever height its rows wanted, so the
-    // settings list covered the picture and its rows landed on top of the
-    // transport — the subtitle pane's "Off" row sat directly over the play
-    // button. The web is a card:
-    //
-    //     .menu-frame { position: absolute; top: 16px; right: 16px; bottom: 52px;
-    //                   width: min-content; height: auto;
-    //                   max-width: min(52rem, calc(100% - 2rem));
-    //                   max-height: calc(100% - 2rem) }
-    //     .main-menu  { min-width: 16rem; max-height: 60vh; border-radius: 8px;
-    //                   background: rgba(20, 20, 25, 0.95); gap: 4px }
-    //
-    // The frame is inset on three sides and `margin-top: auto` pushes the card to
-    // the bottom of it, which is what puts the panel above the settings button
-    // rather than over the film. 52px of bottom inset is the bar's own height.
-    //
-    // The constraints are read OUTSIDE the insets, which is what makes them the
-    // player's own width and height rather than what is left after the padding.
-    // `max-width: calc(100% - 2rem)` is a percentage of the player, and the 16px
-    // start inset is what enforces it: the card is right-aligned, so it can grow
-    // leftwards until 16px from the far edge and no further.
-    // Fills the player, not just its width. With a wrap-content height there is
-    // no room below the card for `BottomEnd` to push it into, so the panel hung
-    // from the top of the player instead of sitting above the settings button —
-    // and `maxHeight`, which decides portrait vs landscape and the card's size,
-    // was measuring the card rather than the picture.
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // The web reads `(orientation: portrait)` off the window and writes it
-        // onto the container as `data-orientation`; the player's own box is the
-        // nearest thing this composable can measure.
-        val portrait: Boolean = isPortrait(maxWidth, maxHeight)
-        val panel: PanelBox = panelBoxOf(menu, state.queue, maxWidth, maxHeight, portrait)
+	// A panel in the bottom-right corner, not a sheet across the player.
+	//
+	// This filled the width and grew to whatever height its rows wanted, so the
+	// settings list covered the picture and its rows landed on top of the
+	// transport — the subtitle pane's "Off" row sat directly over the play
+	// button. The web is a card:
+	//
+	//     .menu-frame { position: absolute; top: 16px; right: 16px; bottom: 52px;
+	//                   width: min-content; height: auto;
+	//                   max-width: min(52rem, calc(100% - 2rem));
+	//                   max-height: calc(100% - 2rem) }
+	//     .main-menu  { min-width: 16rem; max-height: 60vh; border-radius: 8px;
+	//                   background: rgba(20, 20, 25, 0.95); gap: 4px }
+	//
+	// The frame is inset on three sides and `margin-top: auto` pushes the card to
+	// the bottom of it, which is what puts the panel above the settings button
+	// rather than over the film. 52px of bottom inset is the bar's own height.
+	//
+	// The constraints are read OUTSIDE the insets, which is what makes them the
+	// player's own width and height rather than what is left after the padding.
+	// `max-width: calc(100% - 2rem)` is a percentage of the player, and the 16px
+	// start inset is what enforces it: the card is right-aligned, so it can grow
+	// leftwards until 16px from the far edge and no further.
+	// Fills the player, not just its width. With a wrap-content height there is
+	// no room below the card for `BottomEnd` to push it into, so the panel hung
+	// from the top of the player instead of sitting above the settings button —
+	// and `maxHeight`, which decides portrait vs landscape and the card's size,
+	// was measuring the card rather than the picture.
+	BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+		// The web reads `(orientation: portrait)` off the window and writes it
+		// onto the container as `data-orientation`; the player's own box is the
+		// nearest thing this composable can measure.
+		val portrait: Boolean = isPortrait(maxWidth, maxHeight)
+		val panel: PanelBox = panelBoxOf(menu, state.queue, maxWidth, maxHeight, portrait)
 
-        Box(
-            modifier = Modifier.fillMaxSize().padding(panelInsets(panel)),
-            contentAlignment = Alignment.BottomEnd,
-        ) {
-            SettingsPanel(panel, MenuHeaderSpec(strings, menu, onMenuChange, state.queue)) {
-                when (menu) {
-                    MenuState.Main -> MainMenu(state, strings, buttons, onMenuChange)
-                    MenuState.Quality -> QualityMenu(state, commands, strings, onMenuChange)
-                    MenuState.Audio -> AudioMenu(state, commands, onMenuChange)
-                    MenuState.Subtitle ->
-                        SubtitleMenu(state, commands, strings, onMenuChange, slots.subtitleExtras)
-                    MenuState.Speed -> SpeedMenu(state, commands, strings, onMenuChange)
-                    MenuState.Playlist ->
-                        PlaylistPane(state, commands, strings, onMenuChange, slots.artwork, portrait)
-                    MenuState.AspectRatio -> AspectRatioMenu(state, commands, strings, onMenuChange)
-                    MenuState.SubtitleSettings -> SubtitleSettingsMenu(state, commands, strings)
-                    MenuState.AutoSkip -> AutoSkipMenu(state, commands, strings, onMenuChange)
-                    MenuState.Hidden -> Unit
-                }
-            }
-        }
-    }
+		Box(
+			modifier = Modifier.fillMaxSize().padding(panelInsets(panel)),
+			contentAlignment = Alignment.BottomEnd,
+		) {
+			SettingsPanel(panel, MenuHeaderSpec(strings, menu, onMenuChange, state.queue)) {
+				when (menu) {
+					MenuState.Main -> MainMenu(state, strings, buttons, onMenuChange)
+					MenuState.Quality -> QualityMenu(state, commands, strings, onMenuChange)
+					MenuState.Audio -> AudioMenu(state, commands, onMenuChange)
+					MenuState.Subtitle ->
+						SubtitleMenu(state, commands, strings, onMenuChange, slots.subtitleExtras)
+					MenuState.Speed -> SpeedMenu(state, commands, strings, onMenuChange)
+					MenuState.Playlist ->
+						PlaylistPane(state, commands, strings, onMenuChange, slots.artwork, portrait)
+					MenuState.AspectRatio -> AspectRatioMenu(state, commands, strings, onMenuChange)
+					MenuState.SubtitleSettings -> SubtitleSettingsMenu(state, commands, strings)
+					MenuState.AutoSkip -> AutoSkipMenu(state, commands, strings, onMenuChange)
+					MenuState.Hidden -> Unit
+				}
+			}
+		}
+	}
 }
 
 // What the header needs, as one value.
@@ -159,10 +154,10 @@ public fun SettingsMenu(
 // playlist pane's own header names itself from it: "Episodes" over television,
 // "Playlist" over a collection of films.
 internal data class MenuHeaderSpec(
-    val strings: MenuStrings,
-    val menu: MenuState,
-    val onMenuChange: (MenuState) -> Unit,
-    val queue: List<TvChromeItem> = emptyList(),
+	val strings: MenuStrings,
+	val menu: MenuState,
+	val onMenuChange: (MenuState) -> Unit,
+	val queue: List<TvChromeItem> = emptyList(),
 )
 
 /**
@@ -179,200 +174,203 @@ internal data class MenuHeaderSpec(
  */
 @Composable
 private fun SettingsPanel(
-    panel: PanelBox,
-    header: MenuHeaderSpec,
-    rows: @Composable ColumnScope.() -> Unit,
+	panel: PanelBox,
+	header: MenuHeaderSpec,
+	rows: @Composable ColumnScope.() -> Unit,
 ) {
-    // One walk per pane. Rebuilt on a pane switch so the rows of the last pane
-    // cannot linger on it, which is `querySelectorAll` run fresh per press.
-    val nav: MenuNav = remember(header.menu) { MenuNav() }
-    val keyboard: Boolean = LocalMenuKeyboard.current
-    val returnFocus: MenuReturnFocus = LocalMenuReturnFocus.current
+	// One walk per pane. Rebuilt on a pane switch so the rows of the last pane
+	// cannot linger on it, which is `querySelectorAll` run fresh per press.
+	val nav: MenuNav = remember(header.menu) { MenuNav() }
+	val keyboard: Boolean = LocalMenuKeyboard.current
+	val returnFocus: MenuReturnFocus = LocalMenuReturnFocus.current
 
-    // `dialog.show()` — focus lands on the pane's first button, and again on a
-    // pane switch, where the browser drops focus on the floor when the pane a
-    // row lived in disappears. Landing it on the header keeps the arrows alive.
-    LaunchedEffect(nav, keyboard) { if (keyboard) nav.focusHeader() }
+	// `dialog.show()` — focus lands on the pane's first button, and again on a
+	// pane switch, where the browser drops focus on the floor when the pane a
+	// row lived in disappears. Landing it on the header keeps the arrows alive.
+	LaunchedEffect(nav, keyboard) { if (keyboard) nav.focusHeader() }
 
-    // `dialog.close()` — focus goes back to whoever opened the menu, however the
-    // menu went: Escape, the close cross, or a row that picked something.
-    DisposableEffect(returnFocus) { onDispose { returnFocus.restore() } }
+	// `dialog.close()` — focus goes back to whoever opened the menu, however the
+	// menu went: Escape, the close cross, or a row that picked something.
+	DisposableEffect(returnFocus) { onDispose { returnFocus.restore() } }
 
-    Column(
-        modifier = Modifier
-            // A resolved width, not a minimum.
-            //
-            // `widthIn(min = 256.dp)` sets a floor and no ceiling, and every row
-            // inside fills its width — so the card expanded to the whole player
-            // and the bottom-right alignment had nothing left to align. On the web
-            // `min-width: 16rem` bounds a flex column of `width: min-content`,
-            // whose rows do not stretch. So the width is computed once, from the
-            // pane's content and the player's room, and applied — see panelBoxOf.
-            .width(panel.width)
-            .then(panelHeight(panel))
-            .clip(RoundedCornerShape(panel.radius))
-            .background(PANEL_BACKGROUND)
-            // Preview rather than bubble, so an open menu answers Up, Down and
-            // Escape before the player's own bindings do — the web stops
-            // propagation on the frame for exactly this.
-            .onPreviewKeyEvent { event ->
-                nav.onMenuKey(event) { header.onMenuChange(MenuState.Hidden) }
-            }
-            .testTag(SETTINGS_MENU_TAG),
-        verticalArrangement = Arrangement.spacedBy(PANEL_GAP),
-    ) {
-        CompositionLocalProvider(LocalMenuNav provides nav) {
-            MenuHeader(header)
+	Column(
+		modifier =
+			Modifier
+				// A resolved width, not a minimum.
+				//
+				// `widthIn(min = 256.dp)` sets a floor and no ceiling, and every row
+				// inside fills its width — so the card expanded to the whole player
+				// and the bottom-right alignment had nothing left to align. On the web
+				// `min-width: 16rem` bounds a flex column of `width: min-content`,
+				// whose rows do not stretch. So the width is computed once, from the
+				// pane's content and the player's room, and applied — see panelBoxOf.
+				.width(panel.width)
+				.then(panelHeight(panel))
+				.clip(RoundedCornerShape(panel.radius))
+				.background(PANEL_BACKGROUND)
+				// Preview rather than bubble, so an open menu answers Up, Down and
+				// Escape before the player's own bindings do — the web stops
+				// propagation on the frame for exactly this.
+				.onPreviewKeyEvent { event ->
+					nav.onMenuKey(event) { header.onMenuChange(MenuState.Hidden) }
+				}.testTag(SETTINGS_MENU_TAG),
+		verticalArrangement = Arrangement.spacedBy(PANEL_GAP),
+	) {
+		CompositionLocalProvider(LocalMenuNav provides nav) {
+			MenuHeader(header)
 
-            // No scroller here, and that is not a shortcut.
-            //
-            // Several panes are LazyColumns already — the subtitle list, the episode
-            // rail — and a LazyColumn inside a Column(verticalScroll) is the nested
-            // scroll Compose refuses outright. Wrapping the rows took the whole menu
-            // down with it.
-            //
-            // So the card carries the ceiling and each pane scrolls its own list,
-            // which is also the web's shape: `max-height: 60vh` with `overflow:
-            // hidden` on `.main-menu`, and the list inside doing the scrolling.
-            rows()
-        }
-    }
+			// No scroller here, and that is not a shortcut.
+			//
+			// Several panes are LazyColumns already — the subtitle list, the episode
+			// rail — and a LazyColumn inside a Column(verticalScroll) is the nested
+			// scroll Compose refuses outright. Wrapping the rows took the whole menu
+			// down with it.
+			//
+			// So the card carries the ceiling and each pane scrolls its own list,
+			// which is also the web's shape: `max-height: 60vh` with `overflow:
+			// hidden` on `.main-menu`, and the list inside doing the scrolling.
+			rows()
+		}
+	}
 }
-
 
 // The four fittings, in the order the web lists them and the same order the
 // button cycles through. A menu that ordered them differently from the button
 // would make the same player disagree with itself.
 @Composable
 private fun AspectRatioMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    MenuPane {
-        items(ASPECT_RATIOS) { mode ->
-            MenuRow(
-                aspectLabel(mode, strings),
-                isCurrent = mode == state.aspectRatio,
-                tag = "$ROW_ASPECT${mode.token}",
-            ) {
-                commands.setAspectRatio(mode)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
-    }
+	MenuPane {
+		items(ASPECT_RATIOS) { mode ->
+			MenuRow(
+				aspectLabel(mode, strings),
+				isCurrent = mode == state.aspectRatio,
+				tag = "$ROW_ASPECT${mode.token}",
+			) {
+				commands.setAspectRatio(mode)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
+	}
 }
 
-private fun aspectLabel(mode: Stretching, strings: MenuStrings): String = when (mode) {
-    Stretching.Uniform -> strings.aspectOriginal
-    Stretching.Fill -> strings.aspectStretch
-    Stretching.ExactFit -> strings.aspectCrop
-    Stretching.None -> strings.aspectNative
-}
+private fun aspectLabel(
+	mode: Stretching,
+	strings: MenuStrings,
+): String =
+	when (mode) {
+		Stretching.Uniform -> strings.aspectOriginal
+		Stretching.Fill -> strings.aspectStretch
+		Stretching.ExactFit -> strings.aspectCrop
+		Stretching.None -> strings.aspectNative
+	}
 
 @Composable
 private fun QualityMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    val offerable: List<QualityLevel> =
-        offerableRungs(state.qualityLevels, rememberDeviceCapabilities().hasHdrDisplay)
+	val offerable: List<QualityLevel> =
+		offerableRungs(state.qualityLevels, rememberDeviceCapabilities().hasHdrDisplay)
 
-    MenuPane {
-        // Automatic first, because it is what most viewers should stay on and
-        // the list below it exists for the ones who know they want otherwise.
-        item {
-            MenuRow(
-                strings.automatic,
-                isCurrent = state.qualityAuto,
-                tag = ROW_AUTO,
-                subLabel = autoQualitySubLabel(state),
-            ) {
-                commands.selectQuality(null)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
+	MenuPane {
+		// Automatic first, because it is what most viewers should stay on and
+		// the list below it exists for the ones who know they want otherwise.
+		item {
+			MenuRow(
+				strings.automatic,
+				isCurrent = state.qualityAuto,
+				tag = ROW_AUTO,
+				subLabel = autoQualitySubLabel(state),
+			) {
+				commands.selectQuality(null)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
 
-        items(offerable) { level ->
-            MenuRow(qualityLabel(level), isCurrent = !state.qualityAuto && level == state.activeQuality) {
-                commands.selectQuality(level)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
-    }
+		items(offerable) { level ->
+			MenuRow(qualityLabel(level), isCurrent = !state.qualityAuto && level == state.activeQuality) {
+				commands.selectQuality(level)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
+	}
 }
 
 @Composable
 private fun AudioMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	commands: ChromeCommands,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    // The locale that chose the header is the one that names the rows.
-    val locale: String = rememberChromeLocale()
+	// The locale that chose the header is the one that names the rows.
+	val locale: String = rememberChromeLocale()
 
-    MenuPane {
-        itemsIndexed(state.audioTracks) { index, track ->
-            MenuRow(audioLabel(track, index, locale), isCurrent = track == state.activeAudio) {
-                commands.selectAudioTrack(track)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
-    }
+	MenuPane {
+		itemsIndexed(state.audioTracks) { index, track ->
+			MenuRow(audioLabel(track, index, locale), isCurrent = track == state.activeAudio) {
+				commands.selectAudioTrack(track)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
+	}
 }
 
 @Composable
 private fun SubtitleMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
-    extras: ChromeSlot? = null,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
+	extras: ChromeSlot? = null,
 ) {
-    val locale: String = rememberChromeLocale()
+	val locale: String = rememberChromeLocale()
 
-    MenuPane {
-        // Off is a row rather than an absence. A viewer turning subtitles off
-        // has to be able to say so, and a list with no way back is one they
-        // leave by restarting the film.
-        item {
-            MenuRow(strings.subtitlesOff, isCurrent = state.activeSubtitle == null, tag = ROW_SUBTITLE_OFF) {
-                commands.selectSubtitleTrack(null)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
+	MenuPane {
+		// Off is a row rather than an absence. A viewer turning subtitles off
+		// has to be able to say so, and a list with no way back is one they
+		// leave by restarting the film.
+		item {
+			MenuRow(strings.subtitlesOff, isCurrent = state.activeSubtitle == null, tag = ROW_SUBTITLE_OFF) {
+				commands.selectSubtitleTrack(null)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
 
-        itemsIndexed(state.subtitleTracks) { index, track ->
-            MenuRow(subtitleLabel(track, index, locale), isCurrent = track == state.activeSubtitle) {
-                commands.selectSubtitleTrack(track)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
+		itemsIndexed(state.subtitleTracks) { index, track ->
+			MenuRow(subtitleLabel(track, index, locale), isCurrent = track == state.activeSubtitle) {
+				commands.selectSubtitleTrack(track)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
 
-        // Last, under the tracks the item already carries: anything the host can
-        // add to that list belongs after it, not competing with it.
-        if (extras != null) item { extras(state, commands) }
-    }
+		// Last, under the tracks the item already carries: anything the host can
+		// add to that list belongs after it, not competing with it.
+		if (extras != null) item { extras(state, commands) }
+	}
 }
 
 @Composable
 private fun SpeedMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    MenuPane {
-        items(SPEEDS) { speed ->
-            MenuRow(speedLabel(speed, strings), isCurrent = speed == state.rate, tag = "$ROW_SPEED_VALUE$speed") {
-                commands.setRate(speed)
-                onMenuChange(MenuState.Hidden)
-            }
-        }
-    }
+	MenuPane {
+		items(SPEEDS) { speed ->
+			MenuRow(speedLabel(speed, strings), isCurrent = speed == state.rate, tag = "$ROW_SPEED_VALUE$speed") {
+				commands.setRate(speed)
+				onMenuChange(MenuState.Hidden)
+			}
+		}
+	}
 }
 
 // Height and dynamic range, because the same height in HDR is a different stream
@@ -383,6 +381,7 @@ private fun SpeedMenu(
 // actually watching.
 // The label the stream gave, because "English" and "English (Commentary)" are
 // different tracks somebody chooses between and the language alone hides that.
+
 /**
  * What a language row is called, which is four answers deep in the web:
  *
@@ -397,29 +396,40 @@ private fun SpeedMenu(
  * chose between rows called "und" where the browser offers "Nederlands" and
  * "Track 2".
  */
-internal fun audioLabel(track: AudioTrack, index: Int, locale: String): String =
-    trackLabel(track.label, track.language, index, locale)
+internal fun audioLabel(
+	track: AudioTrack,
+	index: Int,
+	locale: String,
+): String = trackLabel(track.label, track.language, index, locale)
 
-internal fun subtitleLabel(track: SubtitleTrack, index: Int, locale: String): String =
-    trackLabel(track.label, track.language, index, locale)
+internal fun subtitleLabel(
+	track: SubtitleTrack,
+	index: Int,
+	locale: String,
+): String = trackLabel(track.label, track.language, index, locale)
 
 // The chain itself, shared because a subtitle row and an audio row are the same
 // question about two track types - and because the two panes had drifted, one
 // reading `label` through a helper and the other reading it directly.
-private fun trackLabel(label: String?, language: String?, index: Int, locale: String): String {
-    val named: String? = label?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
-    if (named != null && !named.equals(language, ignoreCase = true)) return named
+private fun trackLabel(
+	label: String?,
+	language: String?,
+	index: Int,
+	locale: String,
+): String {
+	val named: String? = label?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
+	if (named != null && !named.equals(language, ignoreCase = true)) return named
 
-    val tag: String? = language?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
-    // Named in the CHROME's language, not the operating system's.
-    //
-    // `displayLanguage(tag)` takes no locale, so it answered from the platform
-    // default: a Dutch menu headed `Ondertiteling` listed `English (Full)` and
-    // `Croatian (Full)` on a machine whose OS is English. The locale that picked
-    // the header is the one that must name the rows.
-    val spelled: String? = tag?.let { languageDisplayName(it, locale) }
+	val tag: String? = language?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
+	// Named in the CHROME's language, not the operating system's.
+	//
+	// `displayLanguage(tag)` takes no locale, so it answered from the platform
+	// default: a Dutch menu headed `Ondertiteling` listed `English (Full)` and
+	// `Croatian (Full)` on a machine whose OS is English. The locale that picked
+	// the header is the one that must name the rows.
+	val spelled: String? = tag?.let { languageDisplayName(it, locale) }
 
-    return spelled ?: tag ?: "Track ${index + 1}"
+	return spelled ?: tag ?: "Track ${index + 1}"
 }
 
 // libVLC's answer for a track that declares no language, and the value the
@@ -430,8 +440,10 @@ private const val UNKNOWN_LANGUAGE = "und"
 // `rate === 1 ? t('menu.normal') : `${rate}×`` — the multiplication sign, and a whole
 // rate without its decimal. This wrote the letter x and rendered 2f as "2.0x", so the
 // menu row and the transport button disagreed about the same number in two ways.
-internal fun speedLabel(speed: Float, strings: MenuStrings): String =
-    if (speed == 1f) strings.normalSpeed else "${trimRate(speed)}×"
+internal fun speedLabel(
+	speed: Float,
+	strings: MenuStrings,
+): String = if (speed == 1f) strings.normalSpeed else "${trimRate(speed)}×"
 
 // The rates every player offers. Written here rather than asked of the engine,
 // because an engine reports what it can do and this is what a viewer should be
@@ -440,7 +452,6 @@ internal fun speedLabel(speed: Float, strings: MenuStrings): String =
 // This carried an extra 1.75 that the web never offers — an invented option, which is
 // the one kind of divergence a viewer cannot report because nothing looks broken.
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-
 
 internal const val SETTINGS_MENU_TAG = "nm-settings-menu"
 internal const val MENU_HEADER_TAG = "nm-menu-header"
@@ -467,12 +478,13 @@ internal const val SUBTITLE_PROPERTY_TAG = "nm-subtitle-property"
 // Stretching.entries would read the same and is not: the enum's order is the
 // cycle order and this is the menu's, and pinning it here means a value added
 // to the enum has to be given a label rather than appearing unlabelled.
-private val ASPECT_RATIOS = listOf(
-    Stretching.Uniform,
-    Stretching.Fill,
-    Stretching.ExactFit,
-    Stretching.None,
-)
+private val ASPECT_RATIOS =
+	listOf(
+		Stretching.Uniform,
+		Stretching.Fill,
+		Stretching.ExactFit,
+		Stretching.None,
+	)
 internal const val ROW_AUTO = "nm-row-auto"
 
 // The frame and card geometry — FRAME_INSET, PANEL_MIN_WIDTH and the rest —

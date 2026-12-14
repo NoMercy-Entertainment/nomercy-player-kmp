@@ -66,197 +66,239 @@ private const val LOG_TAG = "nm-cast-waker"
 // Sender integration — this library asks `CastContext` for the selector it
 // was already configured with rather than taking an id parameter, so a
 // library call site never repeats what the app's manifest already states.
-public open class ChromecastCastWaker(private val context: Context) : CastWaker {
+public open class ChromecastCastWaker(
+	private val context: Context,
+) : CastWaker {
+	private val warmScan =
+		WarmScan<Pair<MediaRouteSelector, MediaRouter.Callback>>(
+			scope = CoroutineScope(Dispatchers.Main),
+			windowMs = WAKE_TIMEOUT_MS,
+			create = {
+				CastContext.getSharedInstance(context).mergedSelector?.let { it to object : MediaRouter.Callback() {} }
+			},
+			add = { (selector, callback) ->
+				runCatching {
+					MediaRouter
+						.getInstance(context)
+						.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+				}
+			},
+			remove = { (_, callback) -> runCatching { MediaRouter.getInstance(context).removeCallback(callback) } },
+		)
 
-    private val warmScan = WarmScan<Pair<MediaRouteSelector, MediaRouter.Callback>>(
-        scope = CoroutineScope(Dispatchers.Main),
-        windowMs = WAKE_TIMEOUT_MS,
-        create = {
-            CastContext.getSharedInstance(context).mergedSelector?.let { it to object : MediaRouter.Callback() {} }
-        },
-        add = { (selector, callback) ->
-            runCatching {
-                MediaRouter.getInstance(context)
-                    .addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-            }
-        },
-        remove = { (_, callback) -> runCatching { MediaRouter.getInstance(context).removeCallback(callback) } },
-    )
+	override suspend fun warmUp() {
+		withContext(Dispatchers.Main) { runCatching { warmScan.start() } }
+	}
 
-    override suspend fun warmUp() {
-        withContext(Dispatchers.Main) { runCatching { warmScan.start() } }
-    }
+	override suspend fun wake(deviceId: String): WakeOutcome =
+		withMulticastLock {
+			runCatching { selectAndAwait() }.getOrDefault(WakeOutcome.NO_ROUTE)
+		}
 
-    override suspend fun wake(deviceId: String): WakeOutcome = withMulticastLock {
-        runCatching { selectAndAwait() }.getOrDefault(WakeOutcome.NO_ROUTE)
-    }
+	// The wake itself: clear a stale session, scan for the route, select it,
+	// and wait for a session. Separate from [wake] so the failure policy —
+	// anything thrown is NO_ROUTE — reads as one line rather than wrapping
+	// the whole procedure.
+	private suspend fun selectAndAwait(): WakeOutcome {
+		val castContext = CastContext.getSharedInstance(context)
+		val sessionManager: SessionManager = castContext.sessionManager
+		val mediaRouter: MediaRouter = MediaRouter.getInstance(context)
+		val selector: MediaRouteSelector = castContext.mergedSelector ?: return WakeOutcome.NO_ROUTE
 
-    // The wake itself: clear a stale session, scan for the route, select it,
-    // and wait for a session. Separate from [wake] so the failure policy —
-    // anything thrown is NO_ROUTE — reads as one line rather than wrapping
-    // the whole procedure.
-    private suspend fun selectAndAwait(): WakeOutcome {
-        val castContext = CastContext.getSharedInstance(context)
-        val sessionManager: SessionManager = castContext.sessionManager
-        val mediaRouter: MediaRouter = MediaRouter.getInstance(context)
-        val selector: MediaRouteSelector = castContext.mergedSelector ?: return WakeOutcome.NO_ROUTE
+		endStaleSession(sessionManager)
 
-        endStaleSession(sessionManager)
+		val targetRoute: MediaRouter.RouteInfo = awaitRoute(mediaRouter, selector) ?: return WakeOutcome.NO_ROUTE
 
-        val targetRoute: MediaRouter.RouteInfo = awaitRoute(mediaRouter, selector) ?: return WakeOutcome.NO_ROUTE
+		val started: Boolean? =
+			awaitSessionStart(sessionManager, routeId = targetRoute.id) {
+				mediaRouter.selectRoute(targetRoute)
+			}
+		return if (started == true) WakeOutcome.CAST_FALLBACK else WakeOutcome.NO_ROUTE
+	}
 
-        val started: Boolean? = awaitSessionStart(sessionManager, routeId = targetRoute.id) {
-            mediaRouter.selectRoute(targetRoute)
-        }
-        return if (started == true) WakeOutcome.CAST_FALLBACK else WakeOutcome.NO_ROUTE
-    }
+	// A session pointer left over from a TV panel that went to standby while
+	// the session stayed open never fires a fresh CEC One-Touch-Play on
+	// reselect. Ending it and letting cast_shell settle before scanning is what
+	// makes the wake reliable rather than a coin flip.
+	private suspend fun endStaleSession(sessionManager: SessionManager) {
+		sessionManager.currentCastSession ?: return
 
-    // A session pointer left over from a TV panel that went to standby while
-    // the session stayed open never fires a fresh CEC One-Touch-Play on
-    // reselect. Ending it and letting cast_shell settle before scanning is what
-    // makes the wake reliable rather than a coin flip.
-    private suspend fun endStaleSession(sessionManager: SessionManager) {
-        sessionManager.currentCastSession ?: return
+		withContext(Dispatchers.Main) {
+			runCatching { sessionManager.endCurrentSession(false) }
+		}
+		delay(SESSION_SETTLE_MS)
+	}
 
-        withContext(Dispatchers.Main) {
-            runCatching { sessionManager.endCurrentSession(false) }
-        }
-        delay(SESSION_SETTLE_MS)
-    }
+	// An active scan, until a selectable Cast route appears or the deadline
+	// passes. The callback is what makes MediaRouter publish routes at all, so
+	// it comes off in a finally rather than after the loop.
+	private suspend fun awaitRoute(
+		mediaRouter: MediaRouter,
+		selector: MediaRouteSelector,
+	): MediaRouter.RouteInfo? =
+		withContext(Dispatchers.Main) {
+			val callback = object : MediaRouter.Callback() {}
+			mediaRouter.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+			try {
+				var found: MediaRouter.RouteInfo? = null
+				val deadline: Long = System.currentTimeMillis() + ROUTE_SCAN_TIMEOUT_MS
+				while (System.currentTimeMillis() < deadline && found == null) {
+					found =
+						mediaRouter.routes.firstOrNull { route ->
+							route.matchesSelector(selector) &&
+								isSelectableCastRoute(isDefault = route.isDefault, isBluetooth = route.isBluetooth)
+						}
+					if (found == null) delay(ROUTE_SCAN_POLL_MS)
+				}
+				found
+			} finally {
+				mediaRouter.removeCallback(callback)
+			}
+		}
 
-    // An active scan, until a selectable Cast route appears or the deadline
-    // passes. The callback is what makes MediaRouter publish routes at all, so
-    // it comes off in a finally rather than after the loop.
-    private suspend fun awaitRoute(
-        mediaRouter: MediaRouter,
-        selector: MediaRouteSelector,
-    ): MediaRouter.RouteInfo? = withContext(Dispatchers.Main) {
-        val callback = object : MediaRouter.Callback() {}
-        mediaRouter.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-        try {
-            var found: MediaRouter.RouteInfo? = null
-            val deadline: Long = System.currentTimeMillis() + ROUTE_SCAN_TIMEOUT_MS
-            while (System.currentTimeMillis() < deadline && found == null) {
-                found = mediaRouter.routes.firstOrNull { route ->
-                    route.matchesSelector(selector) &&
-                        isSelectableCastRoute(isDefault = route.isDefault, isBluetooth = route.isBluetooth)
-                }
-                if (found == null) delay(ROUTE_SCAN_POLL_MS)
-            }
-            found
-        } finally {
-            mediaRouter.removeCallback(callback)
-        }
-    }
+	/**
+	 * Holds a WifiManager multicast lock for the duration of Cast session
+	 * negotiation. Without an active lock, some phones' WiFi chips filter
+	 * incoming multicast/mDNS traffic during aggressive power-save states,
+	 * which can silently starve the mDNS-SD hostname resolution the Cast v2
+	 * session handshake depends on mid-negotiation.
+	 */
+	private suspend fun <T> withMulticastLock(block: suspend () -> T): T {
+		val wifiManager =
+			context.applicationContext
+				.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+		val lock = wifiManager?.createMulticastLock("NoMercyCastWake")
+		try {
+			// Guarded: acquire() can throw SecurityException — confirmed live,
+			// real device, 2026-08-15 (CHANGE_WIFI_MULTICAST_STATE missing).
+			// A denied lock makes mDNS resolution flakier during negotiation,
+			// which is what this lock exists to prevent — not a reason to
+			// crash a wake attempt that might still succeed without it.
+			runCatching { lock?.acquire() }
+			return block()
+		} finally {
+			runCatching { if (lock?.isHeld == true) lock.release() }
+		}
+	}
 
-    /**
-     * Holds a WifiManager multicast lock for the duration of Cast session
-     * negotiation. Without an active lock, some phones' WiFi chips filter
-     * incoming multicast/mDNS traffic during aggressive power-save states,
-     * which can silently starve the mDNS-SD hostname resolution the Cast v2
-     * session handshake depends on mid-negotiation.
-     */
-    private suspend fun <T> withMulticastLock(block: suspend () -> T): T {
-        val wifiManager = context.applicationContext
-            .getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val lock = wifiManager?.createMulticastLock("NoMercyCastWake")
-        try {
-            // Guarded: acquire() can throw SecurityException — confirmed live,
-            // real device, 2026-08-15 (CHANGE_WIFI_MULTICAST_STATE missing).
-            // A denied lock makes mDNS resolution flakier during negotiation,
-            // which is what this lock exists to prevent — not a reason to
-            // crash a wake attempt that might still succeed without it.
-            runCatching { lock?.acquire() }
-            return block()
-        } finally {
-            runCatching { if (lock?.isHeld == true) lock.release() }
-        }
-    }
+	/**
+	 * Races `onSessionStarted` against polling `currentCastSession.isConnected`
+	 * for the selected route — `onSessionStarted` has been observed live to
+	 * simply never fire for a genuinely successful connection, so the wait
+	 * never trusts a single GMS callback on its own.
+	 */
+	private suspend fun awaitSessionStart(
+		sessionManager: SessionManager,
+		routeId: String,
+		selectRoute: () -> Unit,
+	): Boolean? =
+		withTimeoutOrNull(WAKE_TIMEOUT_MS) {
+			suspendCancellableCoroutine { cont ->
+				val mediaRouter = MediaRouter.getInstance(context)
+				// Not inside wake()'s outer runCatching — guarded separately.
+				val pollJob =
+					CoroutineScope(Dispatchers.Main).launch {
+						pollUntilConnected(mediaRouter, sessionManager, routeId, cont)
+					}
 
-    /**
-     * Races `onSessionStarted` against polling `currentCastSession.isConnected`
-     * for the selected route — `onSessionStarted` has been observed live to
-     * simply never fire for a genuinely successful connection, so the wait
-     * never trusts a single GMS callback on its own.
-     */
-    private suspend fun awaitSessionStart(
-        sessionManager: SessionManager,
-        routeId: String,
-        selectRoute: () -> Unit,
-    ): Boolean? = withTimeoutOrNull(WAKE_TIMEOUT_MS) {
-        suspendCancellableCoroutine { cont ->
-            val mediaRouter = MediaRouter.getInstance(context)
-            // Not inside wake()'s outer runCatching — guarded separately.
-            val pollJob = CoroutineScope(Dispatchers.Main).launch {
-                pollUntilConnected(mediaRouter, sessionManager, routeId, cont)
-            }
+				val listener =
+					object : SessionManagerListener<CastSession> {
+						override fun onSessionStarted(
+							session: CastSession,
+							sessionId: String,
+						) {
+							sessionManager.removeSessionManagerListener(this, CastSession::class.java)
+							pollJob.cancel()
+							if (cont.isActive) cont.resume(true)
+						}
 
-            val listener = object : SessionManagerListener<CastSession> {
-                override fun onSessionStarted(session: CastSession, sessionId: String) {
-                    sessionManager.removeSessionManagerListener(this, CastSession::class.java)
-                    pollJob.cancel()
-                    if (cont.isActive) cont.resume(true)
-                }
+						override fun onSessionStartFailed(
+							session: CastSession,
+							error: Int,
+						) {
+							sessionManager.removeSessionManagerListener(this, CastSession::class.java)
+							pollJob.cancel()
+							if (cont.isActive) cont.resume(false)
+						}
 
-                override fun onSessionStartFailed(session: CastSession, error: Int) {
-                    sessionManager.removeSessionManagerListener(this, CastSession::class.java)
-                    pollJob.cancel()
-                    if (cont.isActive) cont.resume(false)
-                }
+						override fun onSessionEnded(
+							session: CastSession,
+							error: Int,
+						) = Unit
 
-                override fun onSessionEnded(session: CastSession, error: Int) = Unit
-                override fun onSessionEnding(session: CastSession) = Unit
-                override fun onSessionResumeFailed(session: CastSession, error: Int) = Unit
-                override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = Unit
-                override fun onSessionResuming(session: CastSession, sessionId: String) = Unit
-                override fun onSessionStarting(session: CastSession) = Unit
-                override fun onSessionSuspended(session: CastSession, reason: Int) = Unit
-            }
+						override fun onSessionEnding(session: CastSession) = Unit
 
-            sessionManager.addSessionManagerListener(listener, CastSession::class.java)
+						override fun onSessionResumeFailed(
+							session: CastSession,
+							error: Int,
+						) = Unit
 
-            // Cast SDK requires SessionManager calls on the main thread, and
-            // invokeOnCancellation runs on the cancelling dispatcher — route the
-            // listener removal back to the main looper so a timed-out wait does
-            // not crash the app with "Must be called from the main thread".
-            cont.invokeOnCancellation {
-                pollJob.cancel()
-                Handler(Looper.getMainLooper()).post {
-                    runCatching { sessionManager.removeSessionManagerListener(listener, CastSession::class.java) }
-                }
-            }
+						override fun onSessionResumed(
+							session: CastSession,
+							wasSuspended: Boolean,
+						) = Unit
 
-            selectRoute()
-        }
-    }
+						override fun onSessionResuming(
+							session: CastSession,
+							sessionId: String,
+						) = Unit
 
-    // The polling half of that race, on its own so the listener above reads as
-    // the other half rather than as the tail of a loop.
-    private suspend fun CoroutineScope.pollUntilConnected(
-        mediaRouter: MediaRouter,
-        sessionManager: SessionManager,
-        routeId: String,
-        cont: CancellableContinuation<Boolean>,
-    ) {
-        while (isActive) {
-            val connected: Boolean = runCatching {
-                mediaRouter.selectedRoute?.id == routeId &&
-                    sessionManager.currentCastSession?.isConnected == true
-            }.getOrElse { error ->
-                Log.w(LOG_TAG, "session poll failed: ${error.message}")
-                resumeOnce(cont, false)
-                return
-            }
+						override fun onSessionStarting(session: CastSession) = Unit
 
-            if (connected) {
-                resumeOnce(cont, true)
-                return
-            }
-            delay(SESSION_POLL_MS)
-        }
-    }
+						override fun onSessionSuspended(
+							session: CastSession,
+							reason: Int,
+						) = Unit
+					}
 
-    private fun resumeOnce(cont: CancellableContinuation<Boolean>, answer: Boolean) {
-        if (cont.isActive) cont.resume(answer)
-    }
+				sessionManager.addSessionManagerListener(listener, CastSession::class.java)
+
+				// Cast SDK requires SessionManager calls on the main thread, and
+				// invokeOnCancellation runs on the cancelling dispatcher — route the
+				// listener removal back to the main looper so a timed-out wait does
+				// not crash the app with "Must be called from the main thread".
+				cont.invokeOnCancellation {
+					pollJob.cancel()
+					Handler(Looper.getMainLooper()).post {
+						runCatching { sessionManager.removeSessionManagerListener(listener, CastSession::class.java) }
+					}
+				}
+
+				selectRoute()
+			}
+		}
+
+	// The polling half of that race, on its own so the listener above reads as
+	// the other half rather than as the tail of a loop.
+	private suspend fun CoroutineScope.pollUntilConnected(
+		mediaRouter: MediaRouter,
+		sessionManager: SessionManager,
+		routeId: String,
+		cont: CancellableContinuation<Boolean>,
+	) {
+		while (isActive) {
+			val connected: Boolean =
+				runCatching {
+					mediaRouter.selectedRoute?.id == routeId &&
+						sessionManager.currentCastSession?.isConnected == true
+				}.getOrElse { error ->
+					Log.w(LOG_TAG, "session poll failed: ${error.message}")
+					resumeOnce(cont, false)
+					return
+				}
+
+			if (connected) {
+				resumeOnce(cont, true)
+				return
+			}
+			delay(SESSION_POLL_MS)
+		}
+	}
+
+	private fun resumeOnce(
+		cont: CancellableContinuation<Boolean>,
+		answer: Boolean,
+	) {
+		if (cont.isActive) cont.resume(answer)
+	}
 }

@@ -16,10 +16,8 @@ import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.ports.AudioTrack
-import tv.nomercy.player.core.ports.DynamicRange
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.RecordingChromeCommands
 import kotlin.test.assertEquals
@@ -33,129 +31,129 @@ import kotlin.test.assertTrue
 // a film somebody has just changed is one they dismiss by pressing back into
 // something else.
 class SettingsMenuTest {
+	@get:Rule
+	val compose = createComposeRule()
 
-    @get:Rule
-    val compose = createComposeRule()
+	private val commands = RecordingChromeCommands()
+	private val strings = MenuStrings()
+	private var menu: MenuState = MenuState.Main
 
+	private val hd = QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264")
+	private val sd = QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264")
+	private val english = AudioTrack(id = "en", language = "en", label = "English")
+	private val commentary = AudioTrack(id = "en2", language = "en", label = "English (Commentary)")
+	private val dutchSubs = SubtitleTrack(id = "nl", language = "nl", label = "Nederlands")
 
+	private fun render(
+		state: ChromeState,
+		open: MenuState,
+	) {
+		menu = open
+		compose.setContent {
+			SettingsMenu(state, commands, menu, onMenuChange = { menu = it }, strings = strings)
+		}
+	}
 
-    private val commands = RecordingChromeCommands()
-    private val strings = MenuStrings()
-    private var menu: MenuState = MenuState.Main
+	@Test
+	fun aHiddenMenuDrawsNothing() {
+		render(ChromeState(), MenuState.Hidden)
 
-    private val hd = QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264")
-    private val sd = QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264")
-    private val english = AudioTrack(id = "en", language = "en", label = "English")
-    private val commentary = AudioTrack(id = "en2", language = "en", label = "English (Commentary)")
-    private val dutchSubs = SubtitleTrack(id = "nl", language = "nl", label = "Nederlands")
+		compose.onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+	}
 
-    private fun render(state: ChromeState, open: MenuState) {
-        menu = open
-        compose.setContent {
-            SettingsMenu(state, commands, menu, onMenuChange = { menu = it }, strings = strings)
-        }
-    }
+	@Test
+	fun aListWithOneOptionIsNotOffered() {
+		// A row that opens onto one option costs a press and gives no choice.
+		render(ChromeState(qualityLevels = listOf(hd)), MenuState.Main)
 
-    @Test
-    fun aHiddenMenuDrawsNothing() {
-        render(ChromeState(), MenuState.Hidden)
+		compose.onNodeWithTag(ROW_QUALITY).assertDoesNotExist()
+	}
 
-        compose.onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
-    }
+	@Test
+	fun aListWithAChoiceIs() {
+		render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Main)
 
-    @Test
-    fun aListWithOneOptionIsNotOffered() {
-        // A row that opens onto one option costs a press and gives no choice.
-        render(ChromeState(qualityLevels = listOf(hd)), MenuState.Main)
+		compose.onNodeWithTag(ROW_QUALITY).assertIsDisplayed()
+	}
 
-        compose.onNodeWithTag(ROW_QUALITY).assertDoesNotExist()
-    }
+	@Test
+	fun choosingAQualitySendsTheLevelRatherThanItsPosition() {
+		// A track list changes when a stream switches rendition, and an index
+		// into a changed list selects whatever moved into that slot.
+		render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
 
-    @Test
-    fun aListWithAChoiceIs() {
-        render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Main)
+		compose.onNodeWithContentDescription("1080p").performClick()
 
-        compose.onNodeWithTag(ROW_QUALITY).assertIsDisplayed()
-    }
+		assertEquals(hd, commands.lastQuality)
+	}
 
-    @Test
-    fun choosingAQualitySendsTheLevelRatherThanItsPosition() {
-        // A track list changes when a stream switches rendition, and an index
-        // into a changed list selects whatever moved into that slot.
-        render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
+	@Test
+	fun andClosesTheMenuBehindIt() {
+		render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
 
-        compose.onNodeWithContentDescription("1080p").performClick()
+		compose.onNodeWithContentDescription("1080p").performClick()
 
-        assertEquals(hd, commands.lastQuality)
-    }
+		assertEquals(MenuState.Hidden, menu)
+	}
 
-    @Test
-    fun andClosesTheMenuBehindIt() {
-        render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
+	@Test
+	fun automaticIsOfferedAndIsNotATrack() {
+		// What most viewers should stay on. Sending null rather than a level is
+		// what tells the engine to keep adapting.
+		render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
 
-        compose.onNodeWithContentDescription("1080p").performClick()
+		compose.onNodeWithTag(ROW_AUTO).performClick()
 
-        assertEquals(MenuState.Hidden, menu)
-    }
+		assertTrue(commands.qualityWasSet)
+		assertNull(commands.lastQuality)
+	}
 
-    @Test
-    fun automaticIsOfferedAndIsNotATrack() {
-        // What most viewers should stay on. Sending null rather than a level is
-        // what tells the engine to keep adapting.
-        render(ChromeState(qualityLevels = listOf(hd, sd)), MenuState.Quality)
+	@Test
+	fun turningSubtitlesOffIsARowRatherThanAnAbsence() {
+		// A list with no way back is one a viewer leaves by restarting the film.
+		render(ChromeState(subtitleTracks = listOf(dutchSubs)), MenuState.Subtitle)
 
-        compose.onNodeWithTag(ROW_AUTO).performClick()
+		compose.onNodeWithTag(ROW_SUBTITLE_OFF).performClick()
 
-        assertTrue(commands.qualityWasSet)
-        assertNull(commands.lastQuality)
-    }
+		assertTrue(commands.subtitleWasSet)
+		assertNull(commands.lastSubtitle)
+	}
 
-    @Test
-    fun turningSubtitlesOffIsARowRatherThanAnAbsence() {
-        // A list with no way back is one a viewer leaves by restarting the film.
-        render(ChromeState(subtitleTracks = listOf(dutchSubs)), MenuState.Subtitle)
+	@Test
+	fun choosingASubtitleTrackSendsIt() {
+		render(ChromeState(subtitleTracks = listOf(dutchSubs)), MenuState.Subtitle)
 
-        compose.onNodeWithTag(ROW_SUBTITLE_OFF).performClick()
+		compose.onNodeWithContentDescription("Nederlands").performClick()
 
-        assertTrue(commands.subtitleWasSet)
-        assertNull(commands.lastSubtitle)
-    }
+		assertEquals(dutchSubs, commands.lastSubtitle)
+	}
 
-    @Test
-    fun choosingASubtitleTrackSendsIt() {
-        render(ChromeState(subtitleTracks = listOf(dutchSubs)), MenuState.Subtitle)
+	@Test
+	fun twoTracksInOneLanguageAreToldApartByTheirLabel() {
+		// "English" and "English (Commentary)" are different tracks somebody
+		// chooses between, and the language alone hides that.
+		render(ChromeState(audioTracks = listOf(english, commentary)), MenuState.Audio)
 
-        compose.onNodeWithContentDescription("Nederlands").performClick()
+		compose.onNodeWithContentDescription("English (Commentary)").performClick()
 
-        assertEquals(dutchSubs, commands.lastSubtitle)
-    }
+		assertEquals(commentary, commands.lastAudio)
+	}
 
-    @Test
-    fun twoTracksInOneLanguageAreToldApartByTheirLabel() {
-        // "English" and "English (Commentary)" are different tracks somebody
-        // chooses between, and the language alone hides that.
-        render(ChromeState(audioTracks = listOf(english, commentary)), MenuState.Audio)
+	@Test
+	fun normalSpeedIsNamedRatherThanNumbered() {
+		// "1.0x" is a setting; "Normal" is what a viewer is looking for when
+		// they want to undo whatever they did.
+		render(ChromeState(rate = 1.5f), MenuState.Speed)
 
-        compose.onNodeWithContentDescription("English (Commentary)").performClick()
+		compose.onNodeWithContentDescription(strings.normalSpeed).performClick()
 
-        assertEquals(commentary, commands.lastAudio)
-    }
+		assertEquals(1f, commands.lastRate)
+	}
 
-    @Test
-    fun normalSpeedIsNamedRatherThanNumbered() {
-        // "1.0x" is a setting; "Normal" is what a viewer is looking for when
-        // they want to undo whatever they did.
-        render(ChromeState(rate = 1.5f), MenuState.Speed)
+	@Test
+	fun theCurrentChoiceIsMarkedRatherThanOnlyColoured() {
+		render(ChromeState(rate = 1.5f), MenuState.Speed)
 
-        compose.onNodeWithContentDescription(strings.normalSpeed).performClick()
-
-        assertEquals(1f, commands.lastRate)
-    }
-
-    @Test
-    fun theCurrentChoiceIsMarkedRatherThanOnlyColoured() {
-        render(ChromeState(rate = 1.5f), MenuState.Speed)
-
-        compose.onNodeWithContentDescription("1.5x").assertIsDisplayed()
-    }
+		compose.onNodeWithContentDescription("1.5x").assertIsDisplayed()
+	}
 }

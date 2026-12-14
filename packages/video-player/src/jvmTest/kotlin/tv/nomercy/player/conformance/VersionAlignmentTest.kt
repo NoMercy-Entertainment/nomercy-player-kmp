@@ -25,38 +25,38 @@ import kotlin.test.assertTrue
 // has moved on — that is the sweep's job, and it needs every repository at once,
 // which no single repository's CI has.
 class VersionAlignmentTest {
+	private fun declared(): String {
+		// The property lives in the repository root; the tests run from a package folder.
+		val file =
+			generateSequence(File("").absoluteFile) { it.parentFile }
+				.map { File(it, "gradle.properties") }
+				.firstOrNull { it.exists() && it.readText().contains("CONTRACT_VERSION") }
+				?: File("gradle.properties")
+		assertTrue(file.exists(), "no gradle.properties at ${file.absolutePath}")
 
-    private fun declared(): String {
-        // The property lives in the repository root; the tests run from a package folder.
-        val file = generateSequence(File("").absoluteFile) { it.parentFile }
-            .map { File(it, "gradle.properties") }
-            .firstOrNull { it.exists() && it.readText().contains("CONTRACT_VERSION") }
-            ?: File("gradle.properties")
-        assertTrue(file.exists(), "no gradle.properties at ${file.absolutePath}")
+		val properties = Properties()
+		file.inputStream().use(properties::load)
 
-        val properties = Properties()
-        file.inputStream().use(properties::load)
+		val version: String? = properties.getProperty("CONTRACT_VERSION")
+		assertTrue(!version.isNullOrBlank(), "this repository declares no CONTRACT_VERSION")
+		return version!!
+	}
 
-        val version: String? = properties.getProperty("CONTRACT_VERSION")
-        assertTrue(!version.isNullOrBlank(), "this repository declares no CONTRACT_VERSION")
-        return version!!
-    }
+	@Test
+	fun theRepositoryAndItsFixtureAgreeOnAContractVersion() {
+		assertEquals(
+			declared(),
+			ContractFixture.version(),
+			"gradle.properties says one contract version and the vendored fixture says another",
+		)
+	}
 
-    @Test
-    fun theRepositoryAndItsFixtureAgreeOnAContractVersion() {
-        assertEquals(
-            declared(),
-            ContractFixture.version(),
-            "gradle.properties says one contract version and the vendored fixture says another",
-        )
-    }
-
-    @Test
-    fun theScenariosWereWrittenAgainstThatSameContract() {
-        assertEquals(
-            declared(),
-            loadScenarios().contractVersion,
-            "the scenarios describe a different contract version than this repository declares",
-        )
-    }
+	@Test
+	fun theScenariosWereWrittenAgainstThatSameContract() {
+		assertEquals(
+			declared(),
+			loadScenarios().contractVersion,
+			"the scenarios describe a different contract version than this repository declares",
+		)
+	}
 }

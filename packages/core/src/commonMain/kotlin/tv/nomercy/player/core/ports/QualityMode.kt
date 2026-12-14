@@ -14,7 +14,9 @@ package tv.nomercy.player.core.ports
 // than showing none: it invites them to "fix" a setting that was never set, and
 // on the engines where pinning is a ceiling rather than a selection it would be
 // claiming more than the engine can deliver.
-public enum class QualityMode(public val wire: String) {
-    AUTO("auto"),
-    MANUAL("manual"),
+public enum class QualityMode(
+	public val wire: String,
+) {
+	AUTO("auto"),
+	MANUAL("manual"),
 }

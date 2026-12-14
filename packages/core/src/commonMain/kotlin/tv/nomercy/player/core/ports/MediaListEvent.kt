@@ -16,15 +16,17 @@ package tv.nomercy.player.core.ports
  * a television, losing focus mid-queue puts the D-pad somewhere nobody chose.
  * [CHANGE] is still there for a listener that genuinely wants all of them.
  */
-public enum class MediaListEvent(public val id: String) {
-    CHANGE("change"),
-    APPEND("append"),
-    PREPEND("prepend"),
-    INSERT("insert"),
-    REMOVE("remove"),
-    MOVE("move"),
-    CLEAR("clear"),
-    SHUFFLE("shuffle"),
-    SORT("sort"),
-    ITEM("item"),
+public enum class MediaListEvent(
+	public val id: String,
+) {
+	CHANGE("change"),
+	APPEND("append"),
+	PREPEND("prepend"),
+	INSERT("insert"),
+	REMOVE("remove"),
+	MOVE("move"),
+	CLEAR("clear"),
+	SHUFFLE("shuffle"),
+	SORT("sort"),
+	ITEM("item"),
 }

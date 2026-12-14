@@ -8,18 +8,22 @@
 
 package tv.nomercy.player.core.ports
 
-public enum class StreamKind(public val wire: String) {
-    NATIVE("native"),
-    HLS("hls"),
-    DASH("dash"),
+public enum class StreamKind(
+	public val wire: String,
+) {
+	NATIVE("native"),
+	HLS("hls"),
+	DASH("dash"),
 }
 
-public enum class StreamSourceState(public val wire: String) {
-    IDLE("idle"),
-    LOADING("loading"),
-    READY("ready"),
-    PLAYING("playing"),
-    ERROR("error"),
+public enum class StreamSourceState(
+	public val wire: String,
+) {
+	IDLE("idle"),
+	LOADING("loading"),
+	READY("ready"),
+	PLAYING("playing"),
+	ERROR("error"),
 }
 
 // One rendition as an adaptive manifest describes it.
@@ -29,9 +33,9 @@ public enum class StreamSourceState(public val wire: String) {
 // nothing outside the implementation should switch on it — QualityLevel is what
 // the player and the viewer choose between.
 public data class StreamLevel(
-    val bitrate: Int,
-    val label: String,
-    val width: Int? = null,
-    val height: Int? = null,
-    val index: Int? = null,
+	val bitrate: Int,
+	val label: String,
+	val width: Int? = null,
+	val height: Int? = null,
+	val index: Int? = null,
 )

@@ -28,28 +28,27 @@ import kotlin.test.assertEquals
  * than constructing a TvChromeItem directly.
  */
 class ChromeItemEpisodeLineTest {
+	private data class Episode(
+		override val id: String = "s01e04",
+		override val title: String = "The Quiet Earth",
+		override val url: String = "file://one.mkv",
+		override val show: String? = "Rail Wars",
+		override val season: Int? = 1,
+		override val episode: Int? = 4,
+		override val durationSeconds: Double? = 1_800.0,
+		override val progress: WatchProgress? = null,
+	) : VideoPlaylistItem
 
-    private data class Episode(
-        override val id: String = "s01e04",
-        override val title: String = "The Quiet Earth",
-        override val url: String = "file://one.mkv",
-        override val show: String? = "Rail Wars",
-        override val season: Int? = 1,
-        override val episode: Int? = 4,
-        override val durationSeconds: Double? = 1_800.0,
-        override val progress: WatchProgress? = null,
-    ) : VideoPlaylistItem
+	@Test
+	fun anEpisodeGetsItsSecondLine() {
+		assertEquals("S1E4 • The Quiet Earth", episodeLabel(chromeItemOf(Episode())))
+	}
 
-    @Test
-    fun anEpisodeGetsItsSecondLine() {
-        assertEquals("S1E4 • The Quiet Earth", episodeLabel(chromeItemOf(Episode())))
-    }
-
-    @Test
-    fun andAFilmDoesNot() {
-        // The empty case, kept beside the one above because the line is
-        // deliberately absent on a film — its name is already across the top,
-        // and a blank second line reads as something that failed to load.
-        assertEquals("", episodeLabel(chromeItemOf(ChromeTestItem())))
-    }
+	@Test
+	fun andAFilmDoesNot() {
+		// The empty case, kept beside the one above because the line is
+		// deliberately absent on a film — its name is already across the top,
+		// and a blank second line reads as something that failed to load.
+		assertEquals("", episodeLabel(chromeItemOf(ChromeTestItem())))
+	}
 }
