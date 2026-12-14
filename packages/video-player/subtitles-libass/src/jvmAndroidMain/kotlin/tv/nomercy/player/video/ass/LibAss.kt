@@ -21,7 +21,12 @@ import com.sun.jna.Structure
 // Every pointer is opaque. The structs behind ASS_Library, ASS_Renderer and
 // ASS_Track are private to libass, and reaching into them is how a binding
 // breaks on a point release.
-@Suppress("FunctionNaming", "FunctionParameterNaming", "LongParameterList")
+@Suppress(
+    "FunctionNaming",
+    "FunctionParameterNaming",
+    "LongParameterList",
+    "ktlint:standard:function-naming",
+)
 internal interface LibAss : Library {
     fun ass_library_init(): Pointer?
 

@@ -19,7 +19,7 @@ import tv.nomercy.player.core.natives.HostPlatform
 import tv.nomercy.player.core.natives.NativeRuntimeKind
 import tv.nomercy.player.core.natives.NativeRuntimes
 
-/**
+/*
  * libmpv, as much of it as a player needs.
  *
  * Seven functions against vlcj's whole object graph, because mpv's API is a
@@ -61,7 +61,7 @@ public object MpvFormat {
 // needs. A binding that renamed mpv_get_property_string to getPropertyString
 // would be one more thing to translate when reading mpv's own documentation
 // beside this file.
-@Suppress("FunctionNaming", "ComplexInterface")
+@Suppress("FunctionNaming", "ComplexInterface", "ktlint:standard:function-naming")
 public interface LibMpv : Library {
     public fun mpv_create(): MpvHandle?
 

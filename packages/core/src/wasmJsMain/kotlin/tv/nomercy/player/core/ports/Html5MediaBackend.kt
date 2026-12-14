@@ -145,7 +145,9 @@ public class Html5MediaBackend internal constructor(
             hadError -> BackendState.ERROR
             !loadStarted -> BackendState.IDLE
             !element.paused && !element.ended -> BackendState.PLAYING
-            element.paused && element.readyState >= READY_STATE_HAVE_CURRENT_DATA && !element.ended -> BackendState.PAUSED
+            element.paused &&
+                element.readyState >= READY_STATE_HAVE_CURRENT_DATA &&
+                !element.ended -> BackendState.PAUSED
             element.readyState >= READY_STATE_HAVE_METADATA -> BackendState.READY
             else -> BackendState.LOADING
         }

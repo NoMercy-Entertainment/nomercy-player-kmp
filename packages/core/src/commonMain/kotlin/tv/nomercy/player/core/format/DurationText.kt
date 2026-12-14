@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.core.format
 
-/**
+/*
  * A duration, as a person reads it.
  *
  * Core rather than video, because the web declares it in `core/format.ts` and

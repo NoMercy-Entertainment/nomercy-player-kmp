@@ -29,7 +29,9 @@ class NoSingleLetterIdent(
         Issue(
             id = "NoSingleLetterIdent",
             severity = Severity.Warning,
-            description = "A one-letter name has to be held in your head; loop counters and coordinates are the exception.",
+            description =
+                "A one-letter name has to be held in your head; " +
+                    "loop counters and coordinates are the exception.",
             debt = Debt.FIVE_MINS,
         )
 

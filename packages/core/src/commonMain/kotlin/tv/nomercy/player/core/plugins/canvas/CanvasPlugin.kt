@@ -169,7 +169,7 @@ public open class CanvasPlugin<S : Any>(
         emit(CanvasEvents.Resized, size)
     }
 
-    /**
+    /*
      * Add a renderer. It runs once per accepted frame, in the order it was
      * added, inside the consumer's draw pass.
      *

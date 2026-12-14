@@ -87,7 +87,7 @@ public open class AutoAdvancePlugin(
         on(CoreEvents.Item) { pendingNext = null }
     }
 
-    /**
+    /*
      * Warm the next track and, when configured, start the crossfade into it.
      *
      * Public for the same reason [advance] is: a chrome that shows an "up next"

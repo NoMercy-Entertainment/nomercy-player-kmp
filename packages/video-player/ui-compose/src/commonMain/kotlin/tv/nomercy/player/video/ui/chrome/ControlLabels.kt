@@ -10,7 +10,7 @@ package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.ports.QualityLevel
 
-/**
+/*
  * The labels that carry a VALUE, not just a name.
  *
  * Named `...ButtonLabel` because the settings menu already has a `speedLabel` and a

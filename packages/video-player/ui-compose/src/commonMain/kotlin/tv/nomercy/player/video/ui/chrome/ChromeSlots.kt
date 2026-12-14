@@ -44,14 +44,6 @@ public data class ChromeSlots(
     // instead would put a sign pinned to a character's shirt on top of the
     // transport controls.
     val styledSubtitles: ChromeSlot? = null,
-    // Any single image the chrome has a URL for and a box to put it in — today
-    // the playlist card's thumbnail. Same reasoning as `backdrop` one field up,
-    // and the same reason it is a slot rather than a fetcher: the card knows
-    // where the picture goes and an application knows how to get one.
-    //
-    // Left unset the box keeps the web's own empty state, which is what the
-    // browser shows when an `img` fails to load: the tinted panel, the shadow
-    // and the progress overlay, without a broken-image glyph.
     /**
      * Extra rows appended to the subtitle pane, for a host that can offer more
      * than the tracks already on the item — fetching subtitles from a provider,

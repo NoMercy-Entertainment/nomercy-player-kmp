@@ -41,7 +41,9 @@ class NoSequencedCollectionApi(
         Issue(
             id = "NoSequencedCollectionApi",
             severity = Severity.Defect,
-            description = "Java 21's SequencedCollection methods shadow Kotlin's and are missing on some Android runtimes.",
+            description =
+                "Java 21's SequencedCollection methods shadow Kotlin's and are missing " +
+                    "on some Android runtimes.",
             debt = Debt.FIVE_MINS,
         )
 

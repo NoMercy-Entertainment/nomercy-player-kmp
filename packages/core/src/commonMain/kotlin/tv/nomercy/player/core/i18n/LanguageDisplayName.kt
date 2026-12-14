@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.core.i18n
 
-/**
+/*
  * A language code, in the viewer's language.
  *
  * The reference composes this AT RENDER TIME and never stores it on the track,

@@ -73,7 +73,7 @@ public object VideoEngines {
      */
     public fun select(requested: String? = requestedId()): EngineSelection = selectFrom(registered, requested)
 
-    /**
+    /*
      * The same decision over a given list, which is how it is tested.
      *
      * Whether libVLC or libmpv is installed is a property of the machine the

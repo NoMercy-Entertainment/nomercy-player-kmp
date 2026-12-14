@@ -108,7 +108,7 @@ public open class MessagePlugin(
         showOne(text, ms)
     }
 
-    /** Hide the transient message now, and cancel its timer. */
+    // Hide the transient message now, and cancel its timer.
 
     /**
      * Show a message, by the name the reference gives this.

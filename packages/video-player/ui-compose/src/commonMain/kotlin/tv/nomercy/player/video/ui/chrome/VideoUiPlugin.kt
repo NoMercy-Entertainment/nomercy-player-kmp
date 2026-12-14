@@ -88,14 +88,6 @@ public data class VideoUiOptions(
     val kind: VideoUiKind = VideoUiKind.Full,
     val buttons: ChromeButtons = ChromeButtons.forKind(kind),
     val strings: TvChromeStrings = TvChromeStrings(),
-    // The rest of DesktopUiOptions, which this had four of.
-    //
-    // The web plugin takes fourteen, and the missing ten were not obscure: his
-    // own site passes buttonPriority, portraitHidden and buttonOrder, so the
-    // configuration the NoMercy player actually ships with could not be
-    // expressed through the plugin at all. A consumer moving the same line
-    // across got a chrome that ignored most of it — silently, because an
-    // unknown option in Kotlin is a compile error only if the field exists.
     /** `inactivityMs`. Four seconds is the web's; his mobile player uses three. */
     val inactivityMs: Long = DEFAULT_INACTIVITY_MS,
     /**

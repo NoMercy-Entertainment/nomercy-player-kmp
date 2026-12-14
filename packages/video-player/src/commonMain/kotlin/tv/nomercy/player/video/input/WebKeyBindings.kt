@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.input
 
-/**
+/*
  * Every key the web player binds, and what it does.
  *
  * Extracted from `plugins/key-handler/index.ts` rather than remembered. Fifty-

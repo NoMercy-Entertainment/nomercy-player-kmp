@@ -12,7 +12,7 @@
 // runtime.
 // pa_simple_new's nine arguments are PulseAudio's signature, not a shape this
 // binding chose, so LongParameterList is a property of the C API here.
-@file:Suppress("FunctionNaming", "LongParameterList")
+@file:Suppress("FunctionNaming", "LongParameterList", "ktlint:standard:function-naming")
 
 package tv.nomercy.player.core.ports
 

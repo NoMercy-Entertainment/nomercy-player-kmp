@@ -33,8 +33,8 @@ import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
  * goes out once and nothing else happens. Playback is never blocked by a casting
  * scheme that could not run.
  */
-// One entry point per transport command plus the web's routing hooks; split, the two halves would share all state.
 @Suppress("TooManyFunctions")
+// One entry point per transport command plus the web's routing hooks; split, the two halves would share all state.
 public open class CastSenderPlugin(
     private val commands: TransportCommands,
     private val volume: VolumeCommands,

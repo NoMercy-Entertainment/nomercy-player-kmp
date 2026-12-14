@@ -97,11 +97,12 @@ public open class LyricsPlugin(
     private val tracker = CueTracker<TextPayload>()
     private var itemGeneration: Long = 0
 
-    /** Every line of the current track, in order. Empty when there are none. */
     // `all` and `current`, because those are the reference's names for these.
     // They shipped as lines()/line(), which is the same pair renamed, so a
     // consumer written against the documented API called all() and found
     // nothing.
+
+    /** Every line of the current track, in order. Empty when there are none. */
     public fun all(): List<Cue<TextPayload>> = tracker.cues()
 
     /** The line at the current position, or null between lines. */

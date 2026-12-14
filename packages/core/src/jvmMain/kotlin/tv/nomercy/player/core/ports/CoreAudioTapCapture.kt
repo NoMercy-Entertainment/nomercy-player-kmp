@@ -14,7 +14,13 @@
 // The arities are Apple's too: AudioObjectGetPropertyData takes six arguments
 // and the vtable invoke that reaches it takes the same, so LongParameterList
 // here is a property of the C API, not of this binding.
-@file:Suppress("FunctionNaming", "TopLevelPropertyNaming", "LongParameterList")
+@file:Suppress(
+    "FunctionNaming",
+    "TopLevelPropertyNaming",
+    "LongParameterList",
+    "ktlint:standard:function-naming",
+    "ktlint:standard:property-naming",
+)
 
 package tv.nomercy.player.core.ports
 

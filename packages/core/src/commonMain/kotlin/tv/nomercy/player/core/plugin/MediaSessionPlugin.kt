@@ -391,7 +391,7 @@ public open class MediaSessionPlugin(
      */
     protected open fun isPassivelyMirroring(): Boolean = false
 
-    /**
+    /*
      * Publish a state this player's own engine cannot report.
      *
      * A device mirroring a session happening elsewhere has an idle engine, so

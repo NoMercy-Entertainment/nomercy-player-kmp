@@ -20,7 +20,9 @@ class NoRawFetchInPlugin(
         Issue(
             id = "NoRawFetchInPlugin",
             severity = Severity.Warning,
-            description = "A plugin's own HTTP client misses the token, the base url and the retry; this.fetch has them.",
+            description =
+                "A plugin's own HTTP client misses the token, the base url and the retry; " +
+                    "this.fetch has them.",
             debt = Debt.FIVE_MINS,
         )
 

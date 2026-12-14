@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.tv
 
-/**
+/*
  * Where the chapter buttons go, exactly as the web decides it.
  *
  * From `desktop-ui/helpers/chapters.ts`. Written out because the first native

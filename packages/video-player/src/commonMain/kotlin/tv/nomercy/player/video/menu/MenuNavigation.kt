@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.menu
 
-/**
+/*
  * How a menu moves under the arrow keys, and what closing one means.
  *
  * From `desktop-ui/helpers/menuControl.ts`. Four rules, and three of them are

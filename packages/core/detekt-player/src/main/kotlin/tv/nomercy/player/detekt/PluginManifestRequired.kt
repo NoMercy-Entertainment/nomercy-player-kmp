@@ -30,7 +30,9 @@ class PluginManifestRequired(
         Issue(
             id = "PluginManifestRequired",
             severity = Severity.Warning,
-            description = "A plugin needs a manifest: it is the id everything else — storage, events, errors, requires — hangs off.",
+            description =
+                "A plugin needs a manifest: it is the id everything else — " +
+                    "storage, events, errors, requires — hangs off.",
             debt = Debt.FIVE_MINS,
         )
 
@@ -53,7 +55,8 @@ class PluginManifestRequired(
                 issue,
                 Entity.from(klass),
                 "${klass.name ?: "This plugin"} has no manifest. Add " +
-                    "'companion object Manifest : PluginManifest { override val id = ...; override val version = ... }' " +
+                    "'companion object Manifest : PluginManifest { " +
+                    "override val id = ...; override val version = ... }' " +
                     "and 'override val manifest get() = Manifest'.",
             ),
         )

@@ -60,7 +60,7 @@ public interface VideoFrameSink {
     }
 }
 
-/**
+/*
  * A desktop engine that can hand its picture to a sink.
  *
  * Both engines here decode into a buffer rather than a window, and the view

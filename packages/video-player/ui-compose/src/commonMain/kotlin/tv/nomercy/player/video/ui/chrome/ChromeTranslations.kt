@@ -16,6 +16,7 @@
 // the source files it mirrors.
 @file:Suppress(
     "FunctionNaming",
+    "ktlint:standard:function-naming",
     "MaxLineLength",
     "LargeClass",
     "StringLiteralDuplication",

@@ -95,7 +95,8 @@ class RejectedScriptBlanksTheRendererTest {
         const val RENDERER = 2L
         const val TRACK = 3L
 
-        const val GOOD = "[Script Info]\nPlayResX: 1920\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,full"
-        const val REFUSED = "[Script Info]\nPlayResX: 1280\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,signs"
+        const val DIALOGUE = "Dialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,"
+        const val GOOD = "[Script Info]\nPlayResX: 1920\n[Events]\n" + DIALOGUE + "full"
+        const val REFUSED = "[Script Info]\nPlayResX: 1280\n[Events]\n" + DIALOGUE + "signs"
     }
 }
