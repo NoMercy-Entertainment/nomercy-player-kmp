@@ -31,7 +31,7 @@ public data class SubtitleOverlayOptions(
  *     player.addPlugin(SubtitleOverlayPlugin())
  *
  * This is WebVTT and SRT. ASS carries its own positioning and is drawn by the
- * `subtitles-libass` module, which is a module rather than a plugin because
+ * `libass` module, which is a module rather than a plugin because
  * libass arrives through cinterop.
  *
  * It publishes boxes and draws nothing, which is the seam the web has too: the

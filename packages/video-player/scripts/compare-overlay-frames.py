@@ -9,7 +9,7 @@
 
 """Compare captured subtitle overlay frames with the ffmpeg reference stills.
 
-The reference is subtitles-libass/testdata/moving-ass-s02e11 (manifest.json plus
+The reference is libass/testdata/moving-ass-s02e11 (manifest.json plus
 PNG crops on a 1920x1080 black canvas). A capture is a folder of PNG crops with
 the same manifest format, where pts_ms is the presented-frame time the player
 claims for that overlay.
@@ -34,7 +34,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_REF = os.path.join(HERE, '..', 'subtitles-libass', 'testdata', 'moving-ass-s02e11')
+DEFAULT_REF = os.path.join(HERE, '..', 'libass', 'testdata', 'moving-ass-s02e11')
 
 
 class Set:

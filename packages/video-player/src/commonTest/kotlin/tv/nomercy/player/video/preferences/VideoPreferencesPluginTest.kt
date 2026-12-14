@@ -534,8 +534,8 @@ class VideoPreferencesPluginTest {
 
         rig.backend.subtitleTracks = emptyList()
         rig.backend.chosenSubtitle = null
-        var announced = 0
-        rig.player.on(CoreEvents.Subtitle) { announced++ }
+        val announced = mutableListOf<Double?>()
+        rig.player.on(CoreEvents.Subtitle) { announced += it.track }
         rig.player.queue(listOf(SidecarItem(subtitles = listOf(sidecarEnglish))))
         rig.plugin.awaitWrites()
         repeat(4) {
@@ -544,7 +544,8 @@ class VideoPreferencesPluginTest {
         }
 
         assertEquals(sidecarEnglish.id, rig.player.subtitle()?.id, "the closest English track was not chosen")
-        assertEquals(1, announced, "the closest track was selected again on every tick")
+        // Item change announces off before preferences restore the closest available track.
+        assertEquals(listOf(null, 0.0), announced, "the closest track was selected again on every tick")
     }
 
     // What the viewer picked is what gets written down.

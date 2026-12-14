@@ -366,6 +366,7 @@ public open class NMVideoPlayer(
         // clear-on-item, because the tracker repaints immediately after it.
         // The epoch moves first: a selection that began before this point
         // sees it change and drops itself instead of announcing.
+        val carried = sidecarCues.active
         itemEpoch += 1
         sidecarCues.dispose()
         descriptionCues.dispose()
@@ -377,6 +378,13 @@ public open class NMVideoPlayer(
             .distinctBy { it.url }
         outgoingSidecarUrls = externalSubtitles.mapNotNull { it.url }.toSet() - next.mapNotNull { it.url }.toSet()
         externalSubtitles = next
+        // Match the incoming file before core announces the active index.
+        if (carried != null) {
+            val candidates = next.filter { it.kind == carried.kind && it.format == carried.format }
+            val replacement = candidates.firstOrNull { it.id == carried.id && it.language == carried.language }
+                ?: candidates.firstOrNull { it.language == carried.language && it.label == carried.label }
+            if (replacement != null) sidecarCues.select(replacement)
+        }
 
         emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
     }
@@ -781,14 +789,16 @@ public open class NMVideoPlayer(
         // landed and the menu closed normally.
         engineTrack(null)
         val index: Double = subtitles().indexOf(track).toDouble()
-        if (itemEpoch != epoch) {
+        // A standalone sidecar can be selected before any playlist is attached.
+        // Once an item is active, a missing index belongs to a stale selection.
+        if (itemEpoch != epoch || (index < 0 && item() != null)) {
             // Only this selection's own file comes off. A newer selection (the
             // restore for the item now loaded) may already own the tracker, and
             // disposing it would leave that item dark with nothing owed.
             if (sidecarCues.active == track) sidecarCues.dispose()
             return
         }
-        emit(CoreEvents.Subtitle, SubtitlePayload(index))
+        if (index >= 0) emit(CoreEvents.Subtitle, SubtitlePayload(index))
     }
 
     /** Fetch what a seek to [seconds] reads, ahead of the seek. A backend with nowhere to keep it does nothing. */

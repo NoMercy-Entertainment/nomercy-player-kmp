@@ -42,3 +42,17 @@ subprojects {
         }
     }
 }
+
+// A local Maven directory allows the app to test the packaged AARs before release.
+providers.gradleProperty("subtitleRepository").orNull?.let { directory ->
+    subprojects {
+        pluginManager.withPlugin("maven-publish") {
+            extensions.configure<PublishingExtension> {
+                repositories.maven {
+                    name = "staging"
+                    url = uri(rootProject.file(directory))
+                }
+            }
+        }
+    }
+}

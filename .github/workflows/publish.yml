@@ -167,7 +167,7 @@ jobs:
           # release on the engine and passed the two modules it was written
           # to watch.
           for task in ':core:publishToMavenCentral' ':core:testing:publishToMavenCentral' ':core:ui-compose:publishToMavenCentral' \
-            ':video-player:publishToMavenCentral' ':video-player:ui-compose:publishToMavenCentral' ':video-player:subtitles-libass:publishToMavenCentral' \
+            ':video-player:publishToMavenCentral' ':video-player:ui-compose:publishToMavenCentral' ':video-player:libass:publishToMavenCentral' \
             ':music-player:publishToMavenCentral' ':music-player:ui-compose:publishToMavenCentral'; do
             if ! ./gradlew "$task" --dry-run -q >/dev/null; then
               echo "$task does not exist: that artifact would not be published" >&2

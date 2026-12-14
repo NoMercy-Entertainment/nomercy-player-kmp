@@ -24,7 +24,7 @@ Group `tv.nomercy`, ids unchanged from the three old repositories:
 | `:core:ui-compose` | `nomercy-player-core-kmp-compose` |
 | `:video-player` | `nomercy-video-player-kmp` |
 | `:video-player:ui-compose` | `nomercy-video-player-compose` |
-| `:video-player:subtitles-libass` | `nomercy-video-player-subtitles-libass` |
+| `:video-player:libass` | `nomercy-video-player-libass` |
 | `:music-player` | `nomercy-music-player-kmp` |
 | `:music-player:ui-compose` | `nomercy-music-player-compose` |
 

@@ -25,7 +25,7 @@ import kotlin.math.min
 // at these coordinates with this text in it.
 //
 // Note this is NOT the libass path. ASS subtitles carry their own positioning
-// and are drawn by the subtitles-libass module; this is WebVTT and SRT, where
+// and are drawn by the libass module; this is WebVTT and SRT, where
 // the format specifies a line, an alignment and a size, and the player is
 // expected to lay them out.
 

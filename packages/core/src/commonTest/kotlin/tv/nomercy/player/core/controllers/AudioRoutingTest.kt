@@ -106,6 +106,24 @@ private class StubRouter(
 }
 
 class AudioRoutingTest {
+    @Test
+    fun subtitleEventOnItemChange() = runTest {
+        val backend = TrackedBackend()
+        val player = ComposedPlayer(backend = backend, video = backend)
+        val items = listOf("one", "two", "three").map { tv.nomercy.player.testing.TestItem(it, "/$it") }
+        player.queue(items)
+        player.seekToIndex(1)
+        player.subtitle(CAPTIONS.first())
+        val seen = mutableListOf<Double?>()
+        player.on(CoreEvents.Subtitle) { seen += it.track }
+        player.seekToIndex(2)
+        assertEquals(listOf<Double?>(0.0), seen)
+        player.subtitle(null)
+        seen.clear()
+        player.seekToIndex(3)
+        assertEquals(listOf<Double?>(null), seen)
+    }
+
 
     private fun playerRouting(router: AudioOutputRouter?): ComposedPlayer =
         ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router))

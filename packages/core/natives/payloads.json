@@ -1,32 +1,6 @@
 {
   "_comment": [
-    "Every native payload this library can install, and the only place any of",
-    "them is written down. The Kotlin catalogue (NativeArchives.published) is",
-    "GENERATED from this file, and the Gradle task that bundles payloads into",
-    "the published jar reads the same file — so a digest, a version or a new",
-    "platform is edited once and the runtime table, the bundle and the release",
-    "cannot disagree about it.",
-    "",
-    "Two hand-maintained copies is how the libass entry went missing for every",
-    "platform at once while the archives had been built and published for",
-    "months: nothing failed, styled subtitles simply drew nothing.",
-    "",
-    "bundle=true rides inside the published artifact and needs no network at",
-    "run time, which is the only arrangement that works for either of these.",
-    "libass comes from nomercy-libass, which is private, so a runtime fetch",
-    "404s for every consumer. libVLC had no release at all: the URL its digest",
-    "named has never existed, there is no system VLC on a stock Windows box,",
-    "and the desktop drew a black rectangle with nothing logged.",
-    "",
-    "libass is fetched from its release; libmpv is BUILT at build time by",
-    "tools/build-native-payload.sh from the upstream each platform has one of:",
-    "the dev package on Windows, Debian's in a container on Linux, Homebrew on",
-    "the Mac. Only the macOS payload is host-locked, because a Mach-O",
-    "dependency closure needs otool and install_name_tool.",
-    "",
-    "libVLC was here until libmpv replaced it. It is not a fallback that was",
-    "kept: an engine nothing constructs is an engine nobody tests, and its",
-    "payload was sixty megabytes of plugins."
+    "Desktop media backend payloads. The optional subtitle engine packages its own native libraries."
   ],
   "payloads": [
     {
@@ -67,22 +41,6 @@
       "version": "0.41.0",
       "sha256": "5fcb4bc4eb910272d182582133efea4e6742658cb500cb16e5b0a240ea6fe7ba",
       "marker": "libmpv.2.dylib",
-      "bundle": true
-    },
-    {
-      "kind": "LIB_ASS",
-      "platform": "WINDOWS_X64",
-      "version": "0.17.5-1",
-      "sha256": "3eb9e2d14efbcce698b3b9f770cd04e514b3ace44a9c289185bf4a6bb7c81045",
-      "marker": "libass-9.dll",
-      "bundle": true
-    },
-    {
-      "kind": "LIB_ASS",
-      "platform": "LINUX_X64",
-      "version": "0.17.5",
-      "sha256": "5bad7a3d2a23f2bb075b66cb90cc68857d899da9e62bfb9b32f5ffe236733a69",
-      "marker": "libass.so.9",
       "bundle": true
     }
   ]

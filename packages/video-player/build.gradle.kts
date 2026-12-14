@@ -113,6 +113,7 @@ kotlin {
         commonMain.dependencies {
             // A project dependency: the published POM still names core at this version.
             api(project(":core"))
+            api("tv.nomercy:engine-api:0.17.5-3")
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             // The television's control protocol is ordinary HTTP and an event

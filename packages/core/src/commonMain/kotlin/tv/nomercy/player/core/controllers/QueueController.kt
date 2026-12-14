@@ -42,6 +42,7 @@ public open class QueueController(private val ctx: PlayerContext) {
     // load overwrite the newer choice. Every load carries the epoch it started
     // in and drops out if it is no longer current.
     private var epoch: Int = 0
+    internal var announceSubtitle: (() -> Unit)? = null
 
     // Republishes the MediaList's own events on the player bus. Idempotent
     // because composition and a late setup both call it, and subscribing twice
@@ -201,5 +202,6 @@ public open class QueueController(private val ctx: PlayerContext) {
             ctx.internalDuration = 0.0
         }
         ctx.emit(CoreEvents.Item, ItemChange(item, index))
+        if (item === item()) announceSubtitle?.invoke()
     }
 }

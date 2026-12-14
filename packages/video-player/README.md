@@ -39,7 +39,7 @@ Apple gets SwiftUI instead: `apple/NoMercyPlayer` is an SPM package with the
 same view for iOS and tvOS. A Compose surface on iOS would fight the app it was
 embedded in.
 
-`:subtitles-libass` renders styled ASS subtitles through libass, on all three
+`:libass` renders styled ASS subtitles through libass, on all three
 platforms and through three different bindings: the published JNI binding on
 Android, JNA to a system library on the desktop, and Kotlin/Native cinterop to a
 prebuilt static framework on Apple. One contract, three implementations
@@ -134,8 +134,8 @@ The font manifest is a single point of failure on the server side. A missing
 substitute for the file being there; there is no client-side fallback that could
 supply a face the track was authored against.
 
-The Apple libass archive is built by us rather than shipped by upstream, from
-pinned sources, by `subtitles-libass/apple/libass-build/build-apple.sh`. Nobody
-upstream publishes tvOS slices, which is why this exists.
+The `nomercy-libass` repository builds Apple frameworks from pinned source archives.
+Its `native/scripts/build-apple.sh` assembles iOS, tvOS and macOS slices.
+The Kotlin engine resolves the resulting framework from the staged native release.
 
 [core]: https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp

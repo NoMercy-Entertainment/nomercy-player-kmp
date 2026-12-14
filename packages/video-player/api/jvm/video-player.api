@@ -1551,110 +1551,6 @@ public class tv/nomercy/player/video/session/VideoMediaSessionPlugin : tv/nomerc
 	protected fun nowPlayingFor (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/ports/NowPlaying;
 }
 
-public final class tv/nomercy/player/video/subtitles/AssChangedRows {
-	public final fun getBottom ()I
-	public final fun getTop ()I
-	public final fun isEmpty ()Z
-	public final fun leftAt (I)I
-	public final fun rightAt (I)I
-}
-
-public final class tv/nomercy/player/video/subtitles/AssCompositeKt {
-	public static final fun assArgbOf (I)I
-	public static final fun compositeAssFrame (Ljava/util/List;II)[I
-}
-
-public final class tv/nomercy/player/video/subtitles/AssFontNames {
-	public static final field INSTANCE Ltv/nomercy/player/video/subtitles/AssFontNames;
-	public final fun parse (Ljava/lang/String;)Ljava/util/List;
-}
-
-public final class tv/nomercy/player/video/subtitles/AssFrame {
-	public fun <init> (Ljava/util/List;Z)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()Z
-	public final fun copy (Ljava/util/List;Z)Ltv/nomercy/player/video/subtitles/AssFrame;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/subtitles/AssFrame;Ljava/util/List;ZILjava/lang/Object;)Ltv/nomercy/player/video/subtitles/AssFrame;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getChanged ()Z
-	public final fun getImages ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class tv/nomercy/player/video/subtitles/AssFrameCompositor {
-	public fun <init> ()V
-	public final fun composite (Ljava/util/List;II)[I
-	public final fun compositeParallel (Ljava/util/List;IIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun render (Ljava/util/List;II)Ltv/nomercy/player/video/subtitles/AssSurfaceFrame;
-	public final fun renderParallel (Ljava/util/List;IIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun renderParallel$default (Ltv/nomercy/player/video/subtitles/AssFrameCompositor;Ljava/util/List;IIILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public final class tv/nomercy/player/video/subtitles/AssImage {
-	public static final field HASH_FACTOR I
-	public fun <init> (IIIIII[B)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun component5 ()I
-	public final fun component6 ()I
-	public final fun component7 ()[B
-	public final fun copy (IIIIII[B)Ltv/nomercy/player/video/subtitles/AssImage;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/subtitles/AssImage;IIIIII[BILjava/lang/Object;)Ltv/nomercy/player/video/subtitles/AssImage;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColour ()I
-	public final fun getHeight ()I
-	public final fun getPixels ()[B
-	public final fun getStride ()I
-	public final fun getWidth ()I
-	public final fun getX ()I
-	public final fun getY ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class tv/nomercy/player/video/subtitles/AssRenderer {
-	public abstract fun addFont (Ljava/lang/String;[B)V
-	public abstract fun clearFonts ()V
-	public fun droppedRenders ()J
-	public fun fontScale (D)V
-	public abstract fun frameSize (II)V
-	public fun hasTrack ()Z
-	public abstract fun loadTrack (Ljava/lang/String;)V
-	public abstract fun release ()V
-	public abstract fun render (J)Ltv/nomercy/player/video/subtitles/AssFrame;
-	public abstract fun storageSize ()Ltv/nomercy/player/video/subtitles/AssSize;
-	public abstract fun storageSize (II)V
-}
-
-public final class tv/nomercy/player/video/subtitles/AssRenderer$DefaultImpls {
-	public static fun droppedRenders (Ltv/nomercy/player/video/subtitles/AssRenderer;)J
-	public static fun fontScale (Ltv/nomercy/player/video/subtitles/AssRenderer;D)V
-	public static fun hasTrack (Ltv/nomercy/player/video/subtitles/AssRenderer;)Z
-}
-
-public final class tv/nomercy/player/video/subtitles/AssSize {
-	public fun <init> (II)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun copy (II)Ltv/nomercy/player/video/subtitles/AssSize;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/subtitles/AssSize;IIILjava/lang/Object;)Ltv/nomercy/player/video/subtitles/AssSize;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHeight ()I
-	public final fun getWidth ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class tv/nomercy/player/video/subtitles/AssSurfaceFrame {
-	public final fun getChanged ()Ltv/nomercy/player/video/subtitles/AssChangedRows;
-	public final fun getGeneration ()I
-	public final fun getPixels ()[I
-	public final fun getSlot ()I
-}
-
 public final class tv/nomercy/player/video/subtitles/CueAlign : java/lang/Enum {
 	public static final field Center Ltv/nomercy/player/video/subtitles/CueAlign;
 	public static final field End Ltv/nomercy/player/video/subtitles/CueAlign;
@@ -1703,12 +1599,6 @@ public final class tv/nomercy/player/video/subtitles/CueLayoutKt {
 	public static final fun layOutCues (Ljava/util/List;DD)Ljava/util/List;
 	public static synthetic fun layOutCues$default (Ljava/util/List;DDILjava/lang/Object;)Ljava/util/List;
 	public static final fun layOutHorizontally (Ltv/nomercy/player/core/events/SubtitleCue;)Lkotlin/Pair;
-}
-
-public final class tv/nomercy/player/video/subtitles/FontManifest {
-	public static final field INSTANCE Ltv/nomercy/player/video/subtitles/FontManifest;
-	public final fun families (Ljava/lang/String;)Ljava/util/Map;
-	public final fun parse (Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;
 }
 
 public final class tv/nomercy/player/video/subtitles/SubtitleEdge {
@@ -1779,13 +1669,6 @@ public final class tv/nomercy/player/video/subtitles/SubtitlePaintKt {
 	public static final fun parseColorToHex (Ljava/lang/String;D)Ljava/lang/String;
 	public static final fun rgbToHex (Ljava/lang/String;D)Ljava/lang/String;
 	public static final fun subtitleEdgeOf (Ljava/lang/String;)Ltv/nomercy/player/video/subtitles/SubtitleEdge;
-}
-
-public final class tv/nomercy/player/video/subtitles/TtfNameParser {
-	public static final field INSTANCE Ltv/nomercy/player/video/subtitles/TtfNameParser;
-	public final fun extractFontName ([BLjava/lang/String;)Ljava/lang/String;
-	public final fun extractFontNames ([BLjava/lang/String;)Ljava/util/List;
-	public final fun fallbackNameFor (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/video/thumbnails/SpriteFramesKt {

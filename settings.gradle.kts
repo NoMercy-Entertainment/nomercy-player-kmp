@@ -76,7 +76,7 @@ val modules: Map<String, String> = linkedMapOf(
     ":video-player" to "packages/video-player",
     ":video-player:ui-compose" to "packages/video-player/ui-compose",
     // A native subtitle library is a dependency a consumer can decline.
-    ":video-player:subtitles-libass" to "packages/video-player/subtitles-libass",
+    ":video-player:libass" to "packages/video-player/libass",
     ":music-player" to "packages/music-player",
     ":music-player:ui-compose" to "packages/music-player/ui-compose",
 )
@@ -85,3 +85,7 @@ modules.forEach { (path, dir) ->
     include(path)
     project(path).projectDir = file(dir)
 }
+
+// Local development before the coordinated Maven release.
+val libass = file("../nomercy-libass")
+if (libass.resolve("settings.gradle.kts").isFile) includeBuild(libass)

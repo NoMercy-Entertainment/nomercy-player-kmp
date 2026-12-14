@@ -51,7 +51,7 @@ import tv.nomercy.player.core.events.SubtitleStyle
  * Plain-text cues — WebVTT, SRT — drawn as Compose text rather than rasterized.
  *
  * [AssSubtitleLayer]'s counterpart for the track that plugin will not draw:
- * `SubtitlePlugin.styled()` only accepts ASS/SSA, so a sidecar in any other
+ * `LibassPlugin` only accepts ASS/SSA, so a sidecar in any other
  * format reaches [CoreEvents.SubtitleCue] (the sidecar cue tracker already
  * emits it) with no consumer on the Android/desktop/iOS clients — every such
  * selection showed nothing (confirmed live, real TV, 2026-08-16).

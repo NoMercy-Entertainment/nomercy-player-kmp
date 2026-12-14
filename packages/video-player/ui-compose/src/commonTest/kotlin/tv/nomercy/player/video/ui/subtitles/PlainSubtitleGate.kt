@@ -25,7 +25,7 @@ import kotlin.test.Test
 
 // What a plain-text caption track actually puts on the picture.
 //
-// `SubtitlePlugin` only draws ASS/SSA, so every WebVTT and SRT sidecar reached
+// `LibassPlugin` only draws ASS/SSA, so every WebVTT and SRT sidecar reached
 // the shared cue channel with nothing listening and the viewer saw no subtitles
 // at all. These assert on the drawn text, not on the subscription: the bug was
 // a layer that existed and rendered nothing.

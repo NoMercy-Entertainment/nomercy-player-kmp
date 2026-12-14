@@ -148,7 +148,7 @@ class AssSubtitleLayerTest {
         // The old rule read PlayRes as a resolution. It is a COORDINATE SPACE,
         // and libass takes it separately as the storage size; the frame is what
         // it rasterises into. Measured on No-Rin's own script with
-        // subtitles-libass:assGeometryProbe, storage pinned to its 1280x720
+        // libass:assGeometryProbe, storage pinned to its 1280x720
         // PlayRes and the frame varied:
         //
         //   frame  640x360  ->  extent 104,17 .. 549,356    (549/640  = 0.858)

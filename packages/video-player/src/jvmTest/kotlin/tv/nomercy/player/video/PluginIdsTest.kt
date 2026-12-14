@@ -22,7 +22,7 @@ class PluginIdsTest {
 
     private val literalId = Regex("""\bval id: String = "([^"]*)"""")
 
-    private val sourceRoots = listOf("src", "subtitles-libass/src", "ui-compose/src")
+    private val sourceRoots = listOf("src", "libass/src", "ui-compose/src")
 
     private fun declaredIds(): List<Pair<String, String>> =
         sourceRoots.flatMap { path ->
@@ -40,7 +40,7 @@ class PluginIdsTest {
     @Test
     fun theScanFindsTheShippedPlugins() {
         val ids = declaredIds().map { it.second }
-        assertTrue("subtitles-ass" in ids, "SubtitlePlugin was not found: $ids")
+        assertTrue("libass" in ids, "LibassPlugin was not found: $ids")
         assertTrue(ids.size >= 15, "expected at least 15 declared ids, found ${ids.size}: $ids")
     }
 
