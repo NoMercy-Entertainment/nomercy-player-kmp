@@ -39,7 +39,10 @@ import kotlinx.coroutines.flow.first
  * going false rather than polling.
  */
 @Composable
-internal fun TvFocusWatchdog(root: FocusRequester, hasFocus: () -> Boolean) {
+internal fun TvFocusWatchdog(
+    root: FocusRequester,
+    hasFocus: () -> Boolean,
+) {
     LaunchedEffect(root) {
         // Focus has to start somewhere or the first press goes nowhere.
         runCatching { root.requestFocus() }

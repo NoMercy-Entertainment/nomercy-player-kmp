@@ -10,8 +10,8 @@ package tv.nomercy.player.core.stream
 
 import tv.nomercy.player.core.media.QualityDescriptor
 import kotlin.test.Test
-import kotlin.test.assertNull
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // Both halves of RESOLUTION, because the menu shows both.
 //
@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 // every rung reached the quality pane with a null width. The pane could name it
 // only "536p", beside a browser naming the same stream 1280x536.
 class MasterPlaylistWidthTest {
-
     @Test
     fun aVariantCarriesTheWidthItDeclares() {
         val line = "#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x536,CODECS=\"avc1.4d401e\""
@@ -37,6 +36,7 @@ class MasterPlaylistWidthTest {
         // rung of 0 by 0.
         assertEquals(null, MasterPlaylistRewriter.descriptorOf("#EXT-X-STREAM-INF:BANDWIDTH=2000000"))
     }
+
     // A rendition whose RESOLUTION is not <int>x<int> is off the ladder.
     //
     // Tears of Steel shipped RESOLUTION=video_3840x1714 — a directory name in
@@ -55,15 +55,15 @@ class MasterPlaylistWidthTest {
 
     @Test
     fun theRemainingVariantsAreTheOnesAPlayerCanDescribe() {
-        val manifest = """
+        val manifest =
+            """
             #EXTM3U
             #EXT-X-STREAM-INF:BANDWIDTH=734000,RESOLUTION=video_3840x1714
             video_video_3840x1714/x.m3u8
             #EXT-X-STREAM-INF:BANDWIDTH=734000,RESOLUTION=1920x1080
             video_1920x1080/x.m3u8
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(listOf(1080), MasterPlaylistRewriter.variants(manifest).map { it.height })
     }
-
 }

@@ -32,7 +32,6 @@ import kotlin.test.Test
 // can reach. Both are silent failures — the player still plays.
 @OptIn(ExperimentalTestApi::class)
 abstract class NMVideoPlayerViewRoutingGate {
-
     private fun ComposeUiTest.mount(formFactor: FormFactor) {
         val player = NMVideoPlayer(RecordingVideoBackend())
 
@@ -49,42 +48,47 @@ abstract class NMVideoPlayerViewRoutingGate {
     }
 
     @Test
-    fun aTelevisionGetsTheTenFootChrome() = runComposeUiTest {
-        mount(FormFactor.Tv)
+    fun aTelevisionGetsTheTenFootChrome() =
+        runComposeUiTest {
+            mount(FormFactor.Tv)
 
-        onNodeWithTag(ROOT_TAG).assertExists()
-    }
-
-    @Test
-    fun aPhoneGetsTheTouchChrome() = runComposeUiTest {
-        mount(FormFactor.Phone)
-
-        onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
-    }
+            onNodeWithTag(ROOT_TAG).assertExists()
+        }
 
     @Test
-    fun andSoDoesATablet() = runComposeUiTest {
-        mount(FormFactor.Tablet)
+    fun aPhoneGetsTheTouchChrome() =
+        runComposeUiTest {
+            mount(FormFactor.Phone)
 
-        onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
-    }
-
-    @Test
-    fun aDesktopGetsThePointerChrome() = runComposeUiTest {
-        mount(FormFactor.Desktop)
-
-        onNodeWithTag(DESKTOP_CHROME_TAG).assertExists()
-    }
+            onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
+        }
 
     @Test
-    fun andNoneOfThemGetsTwo() = runComposeUiTest {
-        // The failure this catches is a router that falls through: a when with a
-        // branch that renders and then carries on renders both, and on a
-        // television that is a touch chrome underneath a focus one, taking the
-        // presses meant for the chrome on top.
-        mount(FormFactor.Tv)
+    fun andSoDoesATablet() =
+        runComposeUiTest {
+            mount(FormFactor.Tablet)
 
-        onNodeWithTag(TOUCH_CHROME_TAG).assertDoesNotExist()
-        onNodeWithTag(DESKTOP_CHROME_TAG).assertDoesNotExist()
-    }
+            onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
+        }
+
+    @Test
+    fun aDesktopGetsThePointerChrome() =
+        runComposeUiTest {
+            mount(FormFactor.Desktop)
+
+            onNodeWithTag(DESKTOP_CHROME_TAG).assertExists()
+        }
+
+    @Test
+    fun andNoneOfThemGetsTwo() =
+        runComposeUiTest {
+            // The failure this catches is a router that falls through: a when with a
+            // branch that renders and then carries on renders both, and on a
+            // television that is a touch chrome underneath a focus one, taking the
+            // presses meant for the chrome on top.
+            mount(FormFactor.Tv)
+
+            onNodeWithTag(TOUCH_CHROME_TAG).assertDoesNotExist()
+            onNodeWithTag(DESKTOP_CHROME_TAG).assertDoesNotExist()
+        }
 }

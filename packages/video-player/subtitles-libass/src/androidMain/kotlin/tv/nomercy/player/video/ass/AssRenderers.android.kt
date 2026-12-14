@@ -14,7 +14,9 @@ import com.sun.jna.Native
 import tv.nomercy.player.video.ass.render.MemoryTier
 import tv.nomercy.player.video.subtitles.AssRenderer
 
-public actual class AssPlatformContext(public val android: Context)
+public actual class AssPlatformContext(
+    public val android: Context,
+)
 
 // libass on Android: OUR build, through the same JNA binding the desktop uses.
 //
@@ -28,7 +30,6 @@ public actual class AssPlatformContext(public val android: Context)
 // every other platform, so a sign drawn on a phone and one drawn in a browser
 // came out of the same code.
 public actual object AssRenderers {
-
     public actual fun create(context: AssPlatformContext): AssRenderer? {
         val lib: LibAss = loaded() ?: return null
         val library = lib.ass_library_init() ?: return null
@@ -63,20 +64,24 @@ public actual object AssRenderers {
     // for the running ABI, and JNA adds the prefix and suffix itself. A path
     // here would be a path that only exists on the machine that wrote it.
     @Suppress("TooGenericExceptionCaught")
-    private fun attempt(): LibAss? = try {
-        Native.load("ass", LibAss::class.java)
-    } catch (missing: UnsatisfiedLinkError) {
-        recordFailure("libass is not in this build's jniLibs", missing.message)
-        null
-    } catch (unloadable: LinkageError) {
-        recordFailure("libass could not be loaded", unloadable.message)
-        null
-    } catch (refused: RuntimeException) {
-        recordFailure("libass refused to load", refused.message)
-        null
-    }
+    private fun attempt(): LibAss? =
+        try {
+            Native.load("ass", LibAss::class.java)
+        } catch (missing: UnsatisfiedLinkError) {
+            recordFailure("libass is not in this build's jniLibs", missing.message)
+            null
+        } catch (unloadable: LinkageError) {
+            recordFailure("libass could not be loaded", unloadable.message)
+            null
+        } catch (refused: RuntimeException) {
+            recordFailure("libass refused to load", refused.message)
+            null
+        }
 
-    private fun recordFailure(what: String, detail: String?) {
+    private fun recordFailure(
+        what: String,
+        detail: String?,
+    ) {
         if (loadFailure == null) loadFailure = "$what: $detail"
     }
 }

@@ -55,9 +55,11 @@ public fun parseLrc(text: String): List<LrcCue> {
 
     // Sorted, because a repeated-line file writes its later timestamp on an
     // earlier line and the end time of every cue is the next one's start.
-    val ordered: List<Pair<Double, LrcBody>> = text.lines()
-        .flatMap { line -> timedBodies(line.trim()) }
-        .sortedBy { it.first }
+    val ordered: List<Pair<Double, LrcBody>> =
+        text
+            .lines()
+            .flatMap { line -> timedBodies(line.trim()) }
+            .sortedBy { it.first }
 
     return ordered.mapIndexed { index, entry ->
         val start: Double = entry.first
@@ -88,10 +90,16 @@ private fun timedBodies(trimmed: String): List<Pair<Double, LrcBody>> {
 }
 
 // The timestamps at the head of a line, and how far into it they reach.
-private class LrcHeading(val starts: List<Double>, val length: Int)
+private class LrcHeading(
+    val starts: List<Double>,
+    val length: Int,
+)
 
 // A line's text, and its words when it has timed ones.
-private class LrcBody(val text: String, val words: List<LrcWord>)
+private class LrcBody(
+    val text: String,
+    val words: List<LrcWord>,
+)
 
 // Only the timestamps a line STARTS with, and only while they are contiguous.
 //
@@ -126,10 +134,11 @@ private fun splitWords(body: String): LrcBody {
 
     for (match in WORD_TIMESTAMP.findAll(body)) {
         appendBetween(body.substring(cursor, match.range.first), words, untimed)
-        words += LrcWord(
-            start = toSeconds(match.groupValues[MINUTES], match.groupValues[SECONDS], match.groupValues[FRACTION]),
-            text = "",
-        )
+        words +=
+            LrcWord(
+                start = toSeconds(match.groupValues[MINUTES], match.groupValues[SECONDS], match.groupValues[FRACTION]),
+                text = "",
+            )
         cursor = match.range.last + 1
     }
 
@@ -139,14 +148,19 @@ private fun splitWords(body: String): LrcBody {
 
     // The whole line as well as its words, so a consumer drawing lines never has
     // to reassemble one from the pieces.
-    val whole: String = (listOf(untimed.toString().trim()) + words.map { it.text })
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
+    val whole: String =
+        (listOf(untimed.toString().trim()) + words.map { it.text })
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
 
     return LrcBody(text = whole.trim(), words = words.toList())
 }
 
-private fun appendBetween(between: String, words: MutableList<LrcWord>, untimed: StringBuilder) {
+private fun appendBetween(
+    between: String,
+    words: MutableList<LrcWord>,
+    untimed: StringBuilder,
+) {
     if (words.isNotEmpty() && between.isNotEmpty()) {
         words[words.lastIndex] = words.last().copy(text = between.trim())
     } else {
@@ -154,7 +168,11 @@ private fun appendBetween(between: String, words: MutableList<LrcWord>, untimed:
     }
 }
 
-private fun toSeconds(minutes: String, seconds: String, fraction: String): Double =
+private fun toSeconds(
+    minutes: String,
+    seconds: String,
+    fraction: String,
+): Double =
     (minutes.toLongOrNull() ?: 0L) * SECONDS_PER_MINUTE + (seconds.toLongOrNull() ?: 0L) + fractionSeconds(fraction)
 
 // However many digits are written, they are a fraction of a second. `.5` is half
@@ -163,12 +181,13 @@ private fun toSeconds(minutes: String, seconds: String, fraction: String): Doubl
 private fun fractionSeconds(raw: String): Double {
     if (raw.isEmpty()) return 0.0
 
-    val millis: String = when (raw.length) {
-        1 -> raw + "00"
-        2 -> raw + "0"
-        MILLIS_DIGITS -> raw
-        else -> raw.substring(0, MILLIS_DIGITS)
-    }
+    val millis: String =
+        when (raw.length) {
+            1 -> raw + "00"
+            2 -> raw + "0"
+            MILLIS_DIGITS -> raw
+            else -> raw.substring(0, MILLIS_DIGITS)
+        }
 
     return (millis.toLongOrNull() ?: 0L) / MILLIS_PER_SECOND
 }

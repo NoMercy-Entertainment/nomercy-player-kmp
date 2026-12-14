@@ -30,8 +30,9 @@ public data class KeyRequest(
 // The headers are asked for at each request rather than captured once, because
 // an access token expires and a stream outlives it. A key fetched an hour into a
 // film with the token the session started with is a 401 and a stall.
-public class DrmKeyAuthorizer(private val credentials: () -> Map<String, String>) {
-
+public class DrmKeyAuthorizer(
+    private val credentials: () -> Map<String, String>,
+) {
     // The request's own headers win. A caller that set one deliberately knows
     // something this does not, and silently replacing it would be the kind of
     // failure that only shows up against one server.

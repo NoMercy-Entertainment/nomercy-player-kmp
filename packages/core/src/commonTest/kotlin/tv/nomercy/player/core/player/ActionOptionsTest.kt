@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class ActionOptionsTest {
-
     @Test
     fun defaultsMatchTheWebActionOptions() {
         val opts = ActionOptions()

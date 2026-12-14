@@ -17,7 +17,6 @@ package tv.nomercy.player.core.errors
 // Plugin registration codes are not here; they live with the registry that
 // raises them, in PluginErrorCodes.
 public object CoreErrorCodes {
-
     public const val DISPOSED: String = "core:player/disposed"
     public const val NOT_READY: String = "core:player/not-ready"
     public const val ALREADY_SETUP: String = "core:lifecycle/already-setup"
@@ -118,39 +117,40 @@ public object CoreErrorCodes {
 
     // What the conformance gate measures against the contract, and what a
     // consumer can ask to know whether a code came from core or from a plugin.
-    public val all: Set<String> = setOf(
-        DISPOSED,
-        NOT_READY,
-        ALREADY_SETUP,
-        CLEANUP_FAILED,
-        NETWORK_TIMEOUT,
-        SERVER_ERROR,
-        NOT_FOUND,
-        REQUEST_TIMEOUT,
-        GONE,
-        RATE_LIMITED,
-        CLIENT_ERROR,
-        BAD_GATEWAY,
-        SERVICE_UNAVAILABLE,
-        GATEWAY_TIMEOUT,
-        SERVER_ERROR_OTHER,
-        OFFLINE,
-        PARSE_FAILED,
-        FRAGMENT_FAILED,
-        NO_VIDEO_TRACK,
-        NO_FACTORY_MATCH,
-        UNAUTHENTICATED,
-        FORBIDDEN,
-        REFRESH_FAILED,
-        CODEC_UNSUPPORTED,
-        MISSING_URL,
-        BACKEND_MISSING,
-        LOAD_FAILED,
-        CROSSFADE_UNSUPPORTED,
-        PLAYLIST_FETCH_FAILED,
-        NO_ACTIVE_ITEM,
-        QUEUE_EMPTY,
-        PLAYLIST_FETCH_ERROR,
-        PLAYLIST_PARSE_ERROR,
-    )
+    public val all: Set<String> =
+        setOf(
+            DISPOSED,
+            NOT_READY,
+            ALREADY_SETUP,
+            CLEANUP_FAILED,
+            NETWORK_TIMEOUT,
+            SERVER_ERROR,
+            NOT_FOUND,
+            REQUEST_TIMEOUT,
+            GONE,
+            RATE_LIMITED,
+            CLIENT_ERROR,
+            BAD_GATEWAY,
+            SERVICE_UNAVAILABLE,
+            GATEWAY_TIMEOUT,
+            SERVER_ERROR_OTHER,
+            OFFLINE,
+            PARSE_FAILED,
+            FRAGMENT_FAILED,
+            NO_VIDEO_TRACK,
+            NO_FACTORY_MATCH,
+            UNAUTHENTICATED,
+            FORBIDDEN,
+            REFRESH_FAILED,
+            CODEC_UNSUPPORTED,
+            MISSING_URL,
+            BACKEND_MISSING,
+            LOAD_FAILED,
+            CROSSFADE_UNSUPPORTED,
+            PLAYLIST_FETCH_FAILED,
+            NO_ACTIVE_ITEM,
+            QUEUE_EMPTY,
+            PLAYLIST_FETCH_ERROR,
+            PLAYLIST_PARSE_ERROR,
+        )
 }

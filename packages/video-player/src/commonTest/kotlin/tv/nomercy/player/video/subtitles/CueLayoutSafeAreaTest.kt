@@ -29,8 +29,12 @@ import kotlin.test.assertTrue
 // every other fixture here uses, which is exactly the input that escapes a
 // layout written only for `line:auto`.
 class CueLayoutSafeAreaTest {
-
-    private fun cue(line: Double?, position: Double?, size: Double, align: String) = SubtitleCue(
+    private fun cue(
+        line: Double?,
+        position: Double?,
+        size: Double,
+        align: String,
+    ) = SubtitleCue(
         text = "caption",
         plainText = "caption",
         line = line,
@@ -58,11 +62,12 @@ class CueLayoutSafeAreaTest {
 
         // Flattened into one sequence rather than four nested loops, which is
         // both the readable shape and the one detekt allows.
-        val every: List<SubtitleCue> = lines.flatMap { line ->
-            positions.flatMap { position ->
-                sizes.flatMap { size -> aligns.map { align -> cue(line, position, size, align) } }
+        val every: List<SubtitleCue> =
+            lines.flatMap { line ->
+                positions.flatMap { position ->
+                    sizes.flatMap { size -> aligns.map { align -> cue(line, position, size, align) } }
+                }
             }
-        }
 
         every.forEach { subject ->
             val (left: Double, width: Double) = layOutHorizontally(subject)

@@ -17,8 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MpvEventPumpTest {
-
-    private fun endFileEvent(reason: Int, error: Int): MpvEvent.ByReference {
+    private fun endFileEvent(
+        reason: Int,
+        error: Int,
+    ): MpvEvent.ByReference {
         val payload = MpvEndFile.ByReference(Memory(64))
         payload.reason = reason
         payload.error = error
@@ -36,8 +38,9 @@ class MpvEventPumpTest {
             arrayOf(LibMpv::class.java),
         ) { _, method, _ ->
             when (method.name) {
-                "mpv_wait_event" -> steps.getOrNull(next++)?.invoke()
-                    ?: MpvEvent.ByReference().apply { eventId = MpvEventId.SHUTDOWN }
+                "mpv_wait_event" ->
+                    steps.getOrNull(next++)?.invoke()
+                        ?: MpvEvent.ByReference().apply { eventId = MpvEventId.SHUTDOWN }
                 else -> null
             }
         } as LibMpv
@@ -47,16 +50,18 @@ class MpvEventPumpTest {
     fun aFailingReadDoesNotStopLaterEndFileEvents() {
         val seen = CountDownLatch(1)
         var reported = -1
-        val mpv = fakeMpv(
-            listOf(
-                { throw IllegalStateException("listener failed") },
-                { endFileEvent(MpvEndFileReason.ERROR, -13) },
-            ),
-        )
-        val pump = MpvEventPump(mpv, MpvHandle()) { reason, _ ->
-            reported = reason
-            seen.countDown()
-        }
+        val mpv =
+            fakeMpv(
+                listOf(
+                    { throw IllegalStateException("listener failed") },
+                    { endFileEvent(MpvEndFileReason.ERROR, -13) },
+                ),
+            )
+        val pump =
+            MpvEventPump(mpv, MpvHandle()) { reason, _ ->
+                reported = reason
+                seen.countDown()
+            }
 
         pump.start()
         val announced = seen.await(5, TimeUnit.SECONDS)

@@ -39,7 +39,6 @@ import tv.nomercy.player.core.media.Chapter
 // So cues are found by their timestamp lines rather than by blank lines. A
 // timestamp line is unambiguous; a missing blank line is not.
 public object ChapterCues {
-
     // Anything with an arrow between two timestamps, whether or not the
     // timestamps carry milliseconds — the library's files use HH:MM:SS and the
     // writer now emits HH:MM:SS.mmm.
@@ -56,7 +55,10 @@ public object ChapterCues {
     // Null for a line that is not a cue's timings, or whose start cannot be
     // read. Both are ordinary — most lines in the file are identifiers and
     // titles — so this is a filter rather than an error.
-    private fun chapterAt(lines: List<String>, index: Int): Chapter? {
+    private fun chapterAt(
+        lines: List<String>,
+        index: Int,
+    ): Chapter? {
         val timing = TIMING.find(lines[index]) ?: return null
         val start: Double = parseVttTimestamp(timing.groupValues[1]) ?: return null
 
@@ -70,7 +72,10 @@ public object ChapterCues {
     // after, so reading forward is right — but with no blank separators the
     // next cue's identifier is only one line further on, which is why this
     // stops at the first line it takes rather than gathering until blank.
-    private fun titleAfter(lines: List<String>, timingIndex: Int): String {
+    private fun titleAfter(
+        lines: List<String>,
+        timingIndex: Int,
+    ): String {
         val next: String = lines.getOrNull(timingIndex + 1)?.trim().orEmpty()
 
         return next.takeIf { it.isNotEmpty() && TIMING.find(it) == null } ?: UNTITLED

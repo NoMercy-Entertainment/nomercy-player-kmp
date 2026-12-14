@@ -37,7 +37,11 @@ public object SharedHttpClient {
 
     /** A client with the base's SSL setup and pool, plus the settings in [configure]. */
     public fun derive(configure: OkHttpClient.Builder.() -> Unit): OkHttpClient =
-        base.newBuilder().apply { interceptors().addAll(installed) }.apply(configure).build()
+        base
+            .newBuilder()
+            .apply { interceptors().addAll(installed) }
+            .apply(configure)
+            .build()
 
     /** Builds the base on a background thread, so the first playback does not wait for it. */
     public fun warm() {

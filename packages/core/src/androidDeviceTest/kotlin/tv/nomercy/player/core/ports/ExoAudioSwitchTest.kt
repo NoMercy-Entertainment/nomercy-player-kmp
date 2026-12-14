@@ -31,7 +31,6 @@ import kotlin.test.assertTrue
 // as on the code, and a gate that goes red for reasons outside the repository
 // is a gate people learn to ignore.
 class ExoAudioSwitchTest {
-
     private fun loadedBackend(name: String): Pair<ExoPlayerVideoBackend, File> {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
         val media: File = writeDualAudioClip(File(context.cacheDir, name))
@@ -83,10 +82,11 @@ class ExoAudioSwitchTest {
         val (backend, media) = loadedBackend("audio-select.mp4")
         try {
             val before: AudioTrack = assertNotNull(backend.audioTrack(), "no starting audio track")
-            val other: AudioTrack = assertNotNull(
-                backend.audioTracks().firstOrNull { it.id != before.id },
-                "only one audio track, so nothing to switch to",
-            )
+            val other: AudioTrack =
+                assertNotNull(
+                    backend.audioTracks().firstOrNull { it.id != before.id },
+                    "only one audio track, so nothing to switch to",
+                )
 
             backend.audioTrack(other)
             Thread.sleep(SETTLE_MS)
@@ -135,10 +135,11 @@ class ExoAudioSwitchTest {
         val (backend, media) = loadedBackend("audio-consistency.mp4")
         try {
             val tracks: List<AudioTrack> = backend.audioTracks()
-            val current: AudioTrack = assertNotNull(
-                backend.audioTrack(),
-                "the engine reports no current audio track on a file with $EXPECTED_TRACKS",
-            )
+            val current: AudioTrack =
+                assertNotNull(
+                    backend.audioTrack(),
+                    "the engine reports no current audio track on a file with $EXPECTED_TRACKS",
+                )
 
             assertTrue(
                 current.id in tracks.map { it.id },

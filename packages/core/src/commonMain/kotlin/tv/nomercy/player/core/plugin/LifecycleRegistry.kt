@@ -28,7 +28,9 @@ import kotlin.time.TimeSource
 // Whatever genuinely is not a coroutine — removing an event subscription,
 // releasing a native handle — goes through addCleanup and runs newest-first on
 // dispose, unwinding in the order things were set up.
-public open class LifecycleRegistry(scope: CoroutineScope) {
+public open class LifecycleRegistry(
+    scope: CoroutineScope,
+) {
     private val job: Job = SupervisorJob(scope.coroutineContext[Job])
     private val registryScope: CoroutineScope = CoroutineScope(scope.coroutineContext + job)
     private val cleanups: MutableList<() -> Unit> = mutableListOf()
@@ -56,37 +58,50 @@ public open class LifecycleRegistry(scope: CoroutineScope) {
         return registryScope.launch(block = block)
     }
 
-    public fun timeout(delayMs: Long, fn: () -> Unit): Job = launch {
-        delay(delayMs)
-        fn()
-    }
-
-    public fun interval(periodMs: Long, fn: () -> Unit): Job = launch {
-        while (isActive) {
-            delay(periodMs)
+    public fun timeout(
+        delayMs: Long,
+        fn: () -> Unit,
+    ): Job =
+        launch {
+            delay(delayMs)
             fn()
         }
-    }
+
+    public fun interval(
+        periodMs: Long,
+        fn: () -> Unit,
+    ): Job =
+        launch {
+            while (isActive) {
+                delay(periodMs)
+                fn()
+            }
+        }
 
     // Reports elapsed milliseconds since the previous tick. Not tied to a real
     // display refresh — commonMain has no such thing — so a visualiser that
     // needs true vsync takes it from its own platform surface and uses this
     // only as the fallback.
-    public fun frame(fn: (deltaMs: Long) -> Unit): Job = launch {
-        var last = TimeSource.Monotonic.markNow()
-        while (isActive) {
-            delay(FRAME_INTERVAL_MS)
-            val now = TimeSource.Monotonic.markNow()
-            fn((now - last).inWholeMilliseconds)
-            last = now
+    public fun frame(fn: (deltaMs: Long) -> Unit): Job =
+        launch {
+            var last = TimeSource.Monotonic.markNow()
+            while (isActive) {
+                delay(FRAME_INTERVAL_MS)
+                val now = TimeSource.Monotonic.markNow()
+                fn((now - last).inWholeMilliseconds)
+                last = now
+            }
         }
-    }
 
     // The Kotlin answer to adding a DOM listener: collection stops when the
     // plugin does.
-    public fun <T> listen(flow: Flow<T>, fn: (T) -> Unit): Job = launch {
-        flow.collect { value -> fn(value) }
-    }
+    public fun <T> listen(
+        flow: Flow<T>,
+        fn: (T) -> Unit,
+    ): Job =
+        launch {
+            flow.collect { value -> fn(value) }
+        }
 
     public fun dispose() {
         if (disposed) return

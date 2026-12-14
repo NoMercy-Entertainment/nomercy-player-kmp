@@ -37,14 +37,15 @@ public fun TvChapterProgressBar(
     val progress: Float = progressOf(timeSeconds, durationSeconds)
 
     Canvas(
-        modifier = modifier
-            .height(BAR_HEIGHT)
-            .testTag(TV_PROGRESS_TAG)
-            // Reported rather than only drawn, so a test can ask where the bar
-            // is and a screen reader can say it.
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-            },
+        modifier =
+            modifier
+                .height(BAR_HEIGHT)
+                .testTag(TV_PROGRESS_TAG)
+                // Reported rather than only drawn, so a test can ask where the bar
+                // is and a screen reader can say it.
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                },
     ) {
         drawRect(color = TRACK, size = size)
         drawRect(color = FILL, size = Size(size.width * progress, size.height))
@@ -66,8 +67,10 @@ public fun TvChapterProgressBar(
 
 // Zero rather than a division by zero, which is what a live stream is: the
 // duration is unknown and a bar has nothing to fill against.
-private fun progressOf(seconds: Double, duration: Double): Float =
-    if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
+private fun progressOf(
+    seconds: Double,
+    duration: Double,
+): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
 
 internal const val TV_PROGRESS_TAG = "tv-progress-bar"
 

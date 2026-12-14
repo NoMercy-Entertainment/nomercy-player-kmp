@@ -10,7 +10,9 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.media.DynamicRange as MediaDynamicRange
 
-public enum class DynamicRange(public val wire: String) {
+public enum class DynamicRange(
+    public val wire: String,
+) {
     SDR("sdr"),
     HDR10("hdr10"),
     HDR10_PLUS("hdr10+"),
@@ -82,9 +84,10 @@ public const val SUBTITLE_KIND_DESCRIPTIONS: String = "descriptions"
 // what a MENU shows, and they are allowed to diverge. The conversion between them
 // was written once per platform and was about to be written a third time, which
 // is the shape that guarantees the copies drift.
-public fun declaredRangeOf(range: MediaDynamicRange): DynamicRange = when (range) {
-    MediaDynamicRange.Sdr -> DynamicRange.SDR
-    MediaDynamicRange.Hdr10, MediaDynamicRange.HlG -> DynamicRange.HDR10
-    MediaDynamicRange.Hdr10Plus -> DynamicRange.HDR10_PLUS
-    MediaDynamicRange.DolbyVision -> DynamicRange.DOLBY_VISION
-}
+public fun declaredRangeOf(range: MediaDynamicRange): DynamicRange =
+    when (range) {
+        MediaDynamicRange.Sdr -> DynamicRange.SDR
+        MediaDynamicRange.Hdr10, MediaDynamicRange.HlG -> DynamicRange.HDR10
+        MediaDynamicRange.Hdr10Plus -> DynamicRange.HDR10_PLUS
+        MediaDynamicRange.DolbyVision -> DynamicRange.DOLBY_VISION
+    }

@@ -18,7 +18,6 @@ import kotlin.test.assertNull
 // this that cannot be checked at runtime. A typo in "com.widevine.alpha" is not
 // an error, it is a device reporting that it cannot play the film.
 class DrmConfigTest {
-
     @Test
     fun everyStudioSchemeCarriesTheIdentifierThePlatformsExpect() {
         assertEquals("com.widevine.alpha", DrmScheme.WIDEVINE.keySystem)
@@ -43,11 +42,12 @@ class DrmConfigTest {
 
     @Test
     fun aConfigCarriesTheFieldsTheContractNames() {
-        val config = DrmConfig(
-            scheme = DrmScheme.WIDEVINE,
-            licenseUrl = "https://server.example/license",
-            hdcpRequired = HdcpLevel.TYPE_1,
-        )
+        val config =
+            DrmConfig(
+                scheme = DrmScheme.WIDEVINE,
+                licenseUrl = "https://server.example/license",
+                hdcpRequired = HdcpLevel.TYPE_1,
+            )
 
         assertEquals(DrmScheme.WIDEVINE, config.scheme)
         assertEquals("https://server.example/license", config.licenseUrl)

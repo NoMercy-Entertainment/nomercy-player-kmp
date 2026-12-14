@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,22 +46,26 @@ internal fun Modifier.menuTriggerSemantics(
     expanded: Boolean,
     open: () -> Unit,
     close: () -> Unit,
-): Modifier = semantics {
-    if (expanded) {
-        collapse {
-            close()
-            true
-        }
-    } else {
-        expand {
-            open()
-            true
+): Modifier =
+    semantics {
+        if (expanded) {
+            collapse {
+                close()
+                true
+            }
+        } else {
+            expand {
+                open()
+                true
+            }
         }
     }
-}
 
 /** One trigger's identity: where focus returns to, and an open that says so. */
-internal class MenuTriggerRef(val requester: FocusRequester, val open: () -> Unit)
+internal class MenuTriggerRef(
+    val requester: FocusRequester,
+    val open: () -> Unit,
+)
 
 @Composable
 internal fun rememberMenuTrigger(open: () -> Unit): MenuTriggerRef {
@@ -87,7 +91,10 @@ internal class MenuTriggerSpec(
 )
 
 @Composable
-internal fun MenuTriggerButton(spec: MenuTriggerSpec, close: () -> Unit) {
+internal fun MenuTriggerButton(
+    spec: MenuTriggerSpec,
+    close: () -> Unit,
+) {
     val trigger: MenuTriggerRef = rememberMenuTrigger(spec.open)
 
     PlayerIconButton(
@@ -106,8 +113,9 @@ internal fun MenuTriggerButton(spec: MenuTriggerSpec, close: () -> Unit) {
         // trigger under the pointer is, which is what tells a viewer which of
         // the eighteen controls opened the card in front of them.
         active = spec.expanded,
-        modifier = (spec.tag?.let { Modifier.testTag(it) } ?: Modifier)
-            .menuTriggerSemantics(spec.expanded, trigger.open, close),
+        modifier =
+            (spec.tag?.let { Modifier.testTag(it) } ?: Modifier)
+                .menuTriggerSemantics(spec.expanded, trigger.open, close),
     )
 }
 
@@ -116,7 +124,11 @@ internal fun MenuTriggerButton(spec: MenuTriggerSpec, close: () -> Unit) {
 // when a pane closes. One instance per chrome, so two players on one screen do
 // not trade focus.
 @Composable
-internal fun ChromeMenuScope(keyboard: Boolean, menuOpen: Boolean, content: @Composable () -> Unit) {
+internal fun ChromeMenuScope(
+    keyboard: Boolean,
+    menuOpen: Boolean,
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(
         LocalMenuKeyboard provides keyboard,
         LocalMenuOpen provides menuOpen,

@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // are the library's rather than the platform's: what a viewer is shown, and what
 // a caller does with each outcome.
 class PlatformSeamTest {
-
     private fun device(
         serviceName: String = "Living Room-04217",
         loginState: String = "",
@@ -118,8 +117,8 @@ class PlatformSeamTest {
     }
 
     @Test
-    fun theSetThatWasAskedForIsTheSetThatIsWoken(): TestResult {
-        return runTest {
+    fun theSetThatWasAskedForIsTheSetThatIsWoken(): TestResult =
+        runTest {
             val waker = FakeCastWaker()
 
             waker.wake("dev-a")
@@ -127,5 +126,4 @@ class PlatformSeamTest {
 
             assertEquals(listOf("dev-a", "dev-b"), waker.woke)
         }
-    }
 }

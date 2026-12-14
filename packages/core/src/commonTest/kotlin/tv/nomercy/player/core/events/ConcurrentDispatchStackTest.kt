@@ -30,35 +30,36 @@ import kotlin.test.Test
  * library.
  */
 class ConcurrentDispatchStackTest {
-
     private object Probe {
         val ready: EventKey<BeforeEvent<Int>> = EventKey<BeforeEvent<Int>>("probe:ready")
         val tick: EventKey<Int> = EventKey<Int>("probe:tick")
     }
 
     @Test
-    fun theStackSurvivesDispatchesFromSeveralThreads() = runTest {
-        val emitter: EventEmitter<Any?> = EventEmitter()
+    fun theStackSurvivesDispatchesFromSeveralThreads() =
+        runTest {
+            val emitter: EventEmitter<Any?> = EventEmitter()
 
-        // Enough interleaving to make an unguarded pop certain rather than
-        // lucky: the failure needs two dispatches to overlap, and one pair in
-        // a few hundred is plenty.
-        val rounds = 400
+            // Enough interleaving to make an unguarded pop certain rather than
+            // lucky: the failure needs two dispatches to overlap, and one pair in
+            // a few hundred is plenty.
+            val rounds = 400
 
-        withContext(Dispatchers.Default) {
-            val work = (0 until rounds).map { round ->
-                async<Unit> {
-                    if (round % 2 == 0) {
-                        emitter.dispatchBefore(Probe.ready, round)
-                    } else {
-                        emitter.emit(Probe.tick, round)
+            withContext(Dispatchers.Default) {
+                val work =
+                    (0 until rounds).map { round ->
+                        async<Unit> {
+                            if (round % 2 == 0) {
+                                emitter.dispatchBefore(Probe.ready, round)
+                            } else {
+                                emitter.emit(Probe.tick, round)
+                            }
+                        }
                     }
-                }
-            }
 
-            // No assertion beyond "nothing threw". The defect is a crash, and a
-            // test that survives it is the whole proof.
-            work.awaitAll()
+                // No assertion beyond "nothing threw". The defect is a crash, and a
+                // test that survives it is the whole proof.
+                work.awaitAll()
+            }
         }
-    }
 }

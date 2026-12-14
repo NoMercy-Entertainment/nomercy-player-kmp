@@ -10,7 +10,9 @@ package tv.nomercy.player.core.player
 
 // Where the player is in its own lifecycle. Broader than PlayState: it covers
 // setup and disposal, which have no play/pause meaning.
-public enum class PlayerPhase(override val token: String) : TokenEnum {
+public enum class PlayerPhase(
+    override val token: String,
+) : TokenEnum {
     IDLE("idle"),
     SETUP("setup"),
     READY("ready"),
@@ -23,7 +25,8 @@ public enum class PlayerPhase(override val token: String) : TokenEnum {
     ENDED("ended"),
     STOPPED("stopped"),
     DISPOSING("disposing"),
-    DISPOSED("disposed");
+    DISPOSED("disposed"),
+    ;
 
     public companion object {
         public fun fromToken(token: String): PlayerPhase = entries.byToken(token, "PlayerPhase")

@@ -8,12 +8,12 @@
 
 package tv.nomercy.player.video.ass.fonts
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import okio.FileSystem
 import okio.HashingSink
 import okio.Path
 import okio.blackholeSink
 import okio.buffer
+import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.TtfNameParser
 
 // A font, and every name libass should be told to call it.
@@ -59,7 +59,6 @@ public class TwoTierFontCache(
     private val fileSystem: FileSystem,
     private val cacheDir: Path,
 ) {
-
     private val fontsDir: Path = cacheDir / FONTS_DIR
 
     // L1: the resolved family for a font already looked at this session.
@@ -83,7 +82,11 @@ public class TwoTierFontCache(
         var lastUsedMs: Long?,
     )
 
-    public fun put(displayName: String, bytes: ByteArray, assName: String? = null) {
+    public fun put(
+        displayName: String,
+        bytes: ByteArray,
+        assName: String? = null,
+    ) {
         if (bytes.isEmpty()) return
 
         // The content, not the name. A font attached to twelve episodes under
@@ -161,7 +164,11 @@ public class TwoTierFontCache(
     // The time is passed in rather than read here. This class owns no clock, so
     // the code that evicts and the code that marks a font used agree about now
     // by construction instead of by both reading a wall clock moments apart.
-    public fun registerInto(renderer: AssRenderer, requiredFamilies: Set<String>, nowMs: Long) {
+    public fun registerInto(
+        renderer: AssRenderer,
+        requiredFamilies: Set<String>,
+        nowMs: Long,
+    ) {
         for (name in index.keys.toList()) {
             var loaded: CachedFont? = null
             val names: List<String> = memory[name] ?: (get(name)?.also { loaded = it } ?: continue).registerNames
@@ -170,9 +177,11 @@ public class TwoTierFontCache(
             // test used to run against one name, so a script asking for the
             // family of a font whose full name differs skipped the font it was
             // asking for.
-            val wanted: Boolean = requiredFamilies.isEmpty() || names.any { candidate ->
-                requiredFamilies.any { normalise(it) == normalise(candidate) }
-            }
+            val wanted: Boolean =
+                requiredFamilies.isEmpty() ||
+                    names.any { candidate ->
+                        requiredFamilies.any { normalise(it) == normalise(candidate) }
+                    }
             if (!wanted) continue
 
             // A repeat request still means this font is in use, even when the
@@ -199,7 +208,10 @@ public class TwoTierFontCache(
     // Thirty days since last use. A font nobody has needed in a month is a show
     // that was watched and finished, and keeping it costs the disk of a series
     // nobody is returning to.
-    public fun evictStale(nowMs: Long, maxAgeMs: Long = THIRTY_DAYS_MS) {
+    public fun evictStale(
+        nowMs: Long,
+        maxAgeMs: Long = THIRTY_DAYS_MS,
+    ) {
         for ((key, entry) in index.entries.toList()) {
             // put/adopt have no clock. Start the age window when eviction first
             // sees a never-registered font instead of treating epoch zero as
@@ -248,7 +260,11 @@ public class TwoTierFontCache(
     // declaration answers the line that carried it and says nothing about the
     // other lines in the same script, which is how one declared name used to
     // hide the family every other style asked for.
-    private fun canonicalFamilies(displayName: String, bytes: ByteArray, assName: String?): List<String> {
+    private fun canonicalFamilies(
+        displayName: String,
+        bytes: ByteArray,
+        assName: String?,
+    ): List<String> {
         val declared: String? = assName?.takeIf { it.isNotBlank() }
         val fallback: String = TtfNameParser.fallbackNameFor(displayName)
         val reported: List<String> = TtfNameParser.extractFontNames(bytes, fallback)

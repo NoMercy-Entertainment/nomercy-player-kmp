@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
  * before anything asked for it.
  */
 class Html5AudioBackendTest {
-
     @Test
     fun anEngineThatHasLoadedNothingIsIdleRatherThanLoading() {
         // LOADING would put a spinner over a player nobody has asked to play

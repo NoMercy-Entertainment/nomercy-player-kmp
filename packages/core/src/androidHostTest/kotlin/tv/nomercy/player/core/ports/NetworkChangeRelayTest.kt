@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NetworkChangeRelayTest {
-
     private val received: MutableList<NetworkSnapshot> = mutableListOf()
     private var reading: NetworkSnapshot = NetworkSnapshot(online = true, type = NetworkType.WIFI)
     private val relay = NetworkChangeRelay(read = { reading }, fn = { received += it })

@@ -20,7 +20,6 @@ import kotlin.test.assertEquals
 
 // Headers a load carries sit on top of the host's provider and leave it asking.
 class AuthHeadersCarriedTest {
-
     private lateinit var server: MockWebServer
     private lateinit var auth: AuthHeaders
     private lateinit var client: OkHttpClient

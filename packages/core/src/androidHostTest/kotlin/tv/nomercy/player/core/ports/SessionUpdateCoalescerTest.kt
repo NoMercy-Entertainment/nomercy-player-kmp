@@ -17,12 +17,14 @@ import kotlin.test.assertTrue
 // a second ("Package enqueue rate ... Shedding", Xperia, 2026-10-23). Media3
 // posts one per state change, so these pin how many reach it.
 class SessionUpdateCoalescerTest {
-
     private class ManualTime : UpdateScheduler {
         var now = 0L
         private val due = mutableListOf<Triple<Long, () -> Unit, BooleanArray>>()
 
-        override fun schedule(delayMs: Long, task: () -> Unit): () -> Unit {
+        override fun schedule(
+            delayMs: Long,
+            task: () -> Unit,
+        ): () -> Unit {
             val canceled = BooleanArray(1)
             due += Triple(now + delayMs, task, canceled)
             return { canceled[0] = true }
@@ -44,10 +46,11 @@ class SessionUpdateCoalescerTest {
     private var published = 0
     private var lastState = ""
     private val statesSeen = mutableListOf<String>()
-    private val coalescer = UpdateCoalescer(WINDOW_MS, time) {
-        published++
-        statesSeen += lastState
-    }
+    private val coalescer =
+        UpdateCoalescer(WINDOW_MS, time) {
+            published++
+            statesSeen += lastState
+        }
 
     private fun change(state: String) {
         lastState = state
@@ -150,7 +153,9 @@ class SessionUpdateCoalescerTest {
         assertEquals(listOf("one"), statesSeen)
     }
 
-    private class Clock(var now: Long = 0L)
+    private class Clock(
+        var now: Long = 0L,
+    )
 
     private val clock = Clock()
     private val progress = PlaybackProgress { clock.now }

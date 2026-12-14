@@ -55,7 +55,6 @@ public interface TaggedMusicItem : PlaylistItem {
 public class SmartShuffleGenerator(
     private val random: () -> Double = { kotlin.random.Random.nextDouble() },
 ) : PlaylistGenerator {
-
     override val id: String = "smart-shuffle"
 
     private val played: MutableList<Int> = mutableListOf()
@@ -64,11 +63,20 @@ public class SmartShuffleGenerator(
     // uniform pick rather than pretending. Stated rather than silent: a
     // consumer calling the count-only form gets a plain shuffle and should be
     // able to find out why from here.
-    override fun next(size: Int, currentIndex: Int): Int? = uniformPick(size, currentIndex)
+    override fun next(
+        size: Int,
+        currentIndex: Int,
+    ): Int? = uniformPick(size, currentIndex)
 
-    override fun previous(size: Int, currentIndex: Int): Int? = backlogPick(size)
+    override fun previous(
+        size: Int,
+        currentIndex: Int,
+    ): Int? = backlogPick(size)
 
-    override fun next(items: List<PlaylistItem>, currentIndex: Int): Int? {
+    override fun next(
+        items: List<PlaylistItem>,
+        currentIndex: Int,
+    ): Int? {
         if (items.isEmpty()) return null
         if (items.size == 1) return 0
 
@@ -80,9 +88,10 @@ public class SmartShuffleGenerator(
         val currentGenres: Set<String> = current?.genres.orEmpty().toSet()
         val currentDecade: String? = current?.decade
 
-        val scored: List<Pair<Int, Double>> = candidates
-            .map { index -> index to score(items[index], currentGenres, currentDecade) }
-            .sortedByDescending { it.second }
+        val scored: List<Pair<Int, Double>> =
+            candidates
+                .map { index -> index to score(items[index], currentGenres, currentDecade) }
+                .sortedByDescending { it.second }
 
         val best: Double = scored.first().second
         val pool: List<Int> = scored.filter { it.second >= best - TIE_BAND }.map { it.first }
@@ -100,9 +109,16 @@ public class SmartShuffleGenerator(
      * one in the list is one the listener has never heard, so going there is
      * worse than going somewhere new.
      */
-    override fun previous(items: List<PlaylistItem>, currentIndex: Int): Int? = backlogPick(items.size)
+    override fun previous(
+        items: List<PlaylistItem>,
+        currentIndex: Int,
+    ): Int? = backlogPick(items.size)
 
-    private fun score(item: PlaylistItem, currentGenres: Set<String>, currentDecade: String?): Double {
+    private fun score(
+        item: PlaylistItem,
+        currentGenres: Set<String>,
+        currentDecade: String?,
+    ): Double {
         val tagged: TaggedMusicItem? = item as? TaggedMusicItem
         val sharesGenre: Boolean = tagged?.genres.orEmpty().any { it in currentGenres }
         // Only when both are known. Two untagged tracks are not "the same
@@ -116,7 +132,10 @@ public class SmartShuffleGenerator(
         return -penalty + random() * JITTER
     }
 
-    private fun uniformPick(size: Int, currentIndex: Int): Int? {
+    private fun uniformPick(
+        size: Int,
+        currentIndex: Int,
+    ): Int? {
         if (size <= 0) return null
         if (size == 1) return 0
 

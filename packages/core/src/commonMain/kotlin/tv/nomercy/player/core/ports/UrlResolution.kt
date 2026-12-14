@@ -14,7 +14,9 @@ package tv.nomercy.player.core.ports
 // categories, whether being left relative is a problem. A plugin may pass
 // anything; an unrecognised category resolves like media rather than failing,
 // because a plugin inventing a category is not an error.
-public enum class UrlCategory(public val token: String) {
+public enum class UrlCategory(
+    public val token: String,
+) {
     MEDIA("media"),
     SUBTITLE("subtitle"),
     FONT("font"),
@@ -55,7 +57,8 @@ public data class ResolvedUrl(
     // Repeated keys keep every value: a playlist url with two `t` parameters is
     // malformed, and silently dropping one hides that.
     public fun queryParameters(): List<Pair<String, String>> =
-        query.removePrefix("?")
+        query
+            .removePrefix("?")
             .split("&")
             .filter { it.isNotEmpty() }
             .map { pair ->
@@ -76,7 +79,10 @@ public class UrlResolverContext(
 )
 
 public fun interface UrlResolver {
-    public suspend fun resolve(url: String, context: UrlResolverContext): ResolvedUrl
+    public suspend fun resolve(
+        url: String,
+        context: UrlResolverContext,
+    ): ResolvedUrl
 }
 
 // The scheme test, and the reason a base is a prefix rather than a URL base.
@@ -89,7 +95,6 @@ private val ABSOLUTE = Regex("""^[a-zA-Z][a-zA-Z0-9+\-.]*:""")
 private val EXTENSION = Regex("""\.([a-zA-Z0-9]+)$""")
 
 public object UrlResolution {
-
     // Joins [url] to [base] and parses the result.
     //
     // The base is concatenated, not resolved. Standard resolution drops the
@@ -100,13 +105,19 @@ public object UrlResolution {
     // Which base to pass is the caller's decision: artwork joins to the image
     // base and everything else to the media base, and that choice belongs where
     // the config is read rather than buried in a parser.
-    public fun resolve(url: String, base: String?): ResolvedUrl {
+    public fun resolve(
+        url: String,
+        base: String?,
+    ): ResolvedUrl {
         if (ABSOLUTE.containsMatchIn(url)) return parse(raw = url, href = url)
         if (base.isNullOrEmpty()) return parse(raw = url, href = url)
         return parse(raw = url, href = base.trimEnd('/') + "/" + url.trimStart('/'))
     }
 
-    private fun parse(raw: String, href: String): ResolvedUrl {
+    private fun parse(
+        raw: String,
+        href: String,
+    ): ResolvedUrl {
         val fragmentAt: Int = href.indexOf('#')
         val fragment: String = if (fragmentAt >= 0) href.substring(fragmentAt) else ""
         val withoutFragment: String = if (fragmentAt >= 0) href.take(fragmentAt) else href
@@ -115,7 +126,12 @@ public object UrlResolution {
         val query: String = if (queryAt >= 0) withoutFragment.substring(queryAt) else ""
         val beforeQuery: String = if (queryAt >= 0) withoutFragment.take(queryAt) else withoutFragment
 
-        val scheme: String = ABSOLUTE.find(beforeQuery)?.value?.dropLast(1).orEmpty()
+        val scheme: String =
+            ABSOLUTE
+                .find(beforeQuery)
+                ?.value
+                ?.dropLast(1)
+                .orEmpty()
         val origin: String = originOf(beforeQuery, scheme)
         val path: String = if (origin.isEmpty()) beforeQuery else beforeQuery.removePrefix(origin)
 
@@ -125,7 +141,13 @@ public object UrlResolution {
             scheme = scheme,
             origin = origin,
             path = path,
-            extension = EXTENSION.find(path)?.groupValues?.get(1)?.lowercase().orEmpty(),
+            extension =
+                EXTENSION
+                    .find(path)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.lowercase()
+                    .orEmpty(),
             query = query,
             fragment = fragment,
             relative = scheme.isEmpty(),
@@ -136,7 +158,10 @@ public object UrlResolution {
     // authority at all — data: and blob: urls are one opaque string, and
     // inventing an origin for them would have a caller compare two blobs by a
     // host neither has.
-    private fun originOf(url: String, scheme: String): String {
+    private fun originOf(
+        url: String,
+        scheme: String,
+    ): String {
         if (scheme.isEmpty()) return ""
         val afterScheme: String = url.substring(scheme.length + 1)
         if (!afterScheme.startsWith("//")) return ""

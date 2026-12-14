@@ -26,7 +26,6 @@ package tv.nomercy.player.core.ports
 // consumer across the trio and the app, to say the same thing in two names.
 @Suppress("ComplexInterface")
 public interface SystemTransport {
-
     // What is playing. Called when the item changes rather than on every tick:
     // a notification that rebuilds itself once a second is a notification that
     // flickers and a radio that never sleeps.
@@ -57,7 +56,10 @@ public interface SystemTransport {
      * Defaulted to nothing so an existing implementation keeps compiling, and
      * because a lock screen has no such list to fill.
      */
-    public fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?): Unit = Unit
+    public fun setQueueNeighbours(
+        previous: NowPlaying?,
+        next: NowPlaying?,
+    ): Unit = Unit
 
     // How it is going. Position is in milliseconds, which is Media3's unit and
     // the one most of these systems want; the two that do not convert once in
@@ -214,7 +216,6 @@ public data class TransportActions(
     val onNext: (() -> Unit)? = null,
     val onPrevious: (() -> Unit)? = null,
     val onSeekTo: ((Long) -> Unit)? = null,
-
     // A jump of a known length, which is a different button from the scrubber
     // and from next/previous: Android draws seek-back and seek-forward, Apple
     // draws MPSkipIntervalCommand, and both hide theirs when nothing is

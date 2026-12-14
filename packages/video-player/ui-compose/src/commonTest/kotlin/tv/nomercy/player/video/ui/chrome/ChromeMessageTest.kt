@@ -35,7 +35,6 @@ import kotlin.time.TestTimeSource
 // a field and no mapping — so `loading` read "Loading" in all seventy-nine locales
 // that already carry the translation.
 class ChromeMessageTest {
-
     @Test
     fun theThreeMessageWordsAreReadFromTheLocaleTable() {
         val dutch: TvChromeStrings = tvChromeStrings("nl")
@@ -93,12 +92,13 @@ class ChromeMessageTest {
     // and no subtitle ever appeared. The subtitle file had failed to load and
     // nothing said so; the viewer saw the choice confirmed and then a blank
     // picture.
-    private fun warning(code: String): PlayerErrorEvent = PlayerErrorEvent(
-        code = code,
-        message = "",
-        severity = Severity.WARNING,
-        scope = ErrorScope(ScopeKind.CUE),
-    )
+    private fun warning(code: String): PlayerErrorEvent =
+        PlayerErrorEvent(
+            code = code,
+            message = "",
+            severity = Severity.WARNING,
+            scope = ErrorScope(ScopeKind.CUE),
+        )
 
     @Test
     fun aSubtitleThatFailedToLoadIsSaidOnScreen() {

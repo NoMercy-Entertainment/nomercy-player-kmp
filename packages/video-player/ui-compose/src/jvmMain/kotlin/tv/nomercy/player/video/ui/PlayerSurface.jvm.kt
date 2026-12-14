@@ -8,20 +8,11 @@
 
 package tv.nomercy.player.video.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.IntState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
-import tv.nomercy.player.video.Stretching
 import androidx.compose.ui.layout.onSizeChanged
+import tv.nomercy.player.video.Stretching
 
 /**
  * Draws whatever the surface's sink last decoded.
@@ -48,9 +39,10 @@ public actual fun PlayerSurface(
         frame = surface.sink.frame.value,
         version = surface.sink.version,
         onPainted = surface.sink::drawn,
-        modifier = modifier.onSizeChanged { size ->
-            surface.backend?.surfaceSize(size.width, size.height)
-        },
+        modifier =
+            modifier.onSizeChanged { size ->
+                surface.backend?.surfaceSize(size.width, size.height)
+            },
         scale = contentScaleOf(stretching),
     )
 }
@@ -61,9 +53,10 @@ public actual fun PlayerSurface(
 // cycling the aspect ratio changed a field, raised an event and watched the same
 // letterboxed picture. `none` is Compose's None, which draws the frame at its own
 // size rather than scaling it at all.
-private fun contentScaleOf(stretching: Stretching): ContentScale = when (stretching) {
-    Stretching.Uniform -> ContentScale.Fit
-    Stretching.Fill -> ContentScale.FillBounds
-    Stretching.ExactFit -> ContentScale.Crop
-    Stretching.None -> ContentScale.None
-}
+private fun contentScaleOf(stretching: Stretching): ContentScale =
+    when (stretching) {
+        Stretching.Uniform -> ContentScale.Fit
+        Stretching.Fill -> ContentScale.FillBounds
+        Stretching.ExactFit -> ContentScale.Crop
+        Stretching.None -> ContentScale.None
+    }

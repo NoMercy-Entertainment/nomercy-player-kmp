@@ -99,7 +99,10 @@ internal fun FrameCanvas(
  * every frame would rebuild the painter and re-measure the layout to arrive at
  * the same size it already was.
  */
-private fun Modifier.repaintOnEachFrame(version: IntState, onPainted: (Int) -> Unit): Modifier =
+private fun Modifier.repaintOnEachFrame(
+    version: IntState,
+    onPainted: (Int) -> Unit,
+): Modifier =
     drawWithContent {
         val painted: Int = version.intValue
         FrameStats.painted(painted)

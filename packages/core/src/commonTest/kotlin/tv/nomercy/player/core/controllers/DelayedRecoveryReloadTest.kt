@@ -22,11 +22,13 @@ import kotlin.test.assertEquals
 
 // The reload a network failure schedules, and what happens while it waits.
 class DelayedRecoveryReloadTest {
-
     private class FlakyBackend : FakeMediaBackend() {
         var refuseLoads: Boolean = false
 
-        override suspend fun load(url: String, opts: LoadOptions) {
+        override suspend fun load(
+            url: String,
+            opts: LoadOptions,
+        ) {
             if (refuseLoads) error("server is down")
             super.load(url, opts)
         }
@@ -35,59 +37,62 @@ class DelayedRecoveryReloadTest {
     private val networkDrop = "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED"
 
     @Test
-    fun aNetworkFailureReloadsTheSameItemAtThePositionItDiedOn() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.queue(listOf(TestItem("a")))
-        player.setup()
-        player.play()
-        val loadsBeforeTheDrop: Int = backend.loadedUrls.size
-        backend.currentTimeValue = 42.5
+    fun aNetworkFailureReloadsTheSameItemAtThePositionItDiedOn() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+            player.queue(listOf(TestItem("a")))
+            player.setup()
+            player.play()
+            val loadsBeforeTheDrop: Int = backend.loadedUrls.size
+            backend.currentTimeValue = 42.5
 
-        backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
-        advanceTimeBy(StreamRecovery.FIRST_RETRY_DELAY_MS + 1)
+            backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+            advanceTimeBy(StreamRecovery.FIRST_RETRY_DELAY_MS + 1)
 
-        assertEquals(loadsBeforeTheDrop + 1, backend.loadedUrls.size)
-        assertEquals("https://example.test/a", backend.loadedUrls.last())
-        assertEquals(42_500L, backend.loadedOptions.last().startPositionMs)
-        assertEquals(true, backend.loadedOptions.last().autoplay)
-    }
-
-    @Test
-    fun aPendingReloadIsDroppedOnceTheViewerMovedToAnotherItem() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.queue(listOf(TestItem("a"), TestItem("b")))
-        player.setup()
-        player.play()
-
-        backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
-        player.next()
-        advanceTimeBy(5_000)
-
-        assertEquals(
-            listOf("https://example.test/a", "https://example.test/b"),
-            backend.loadedUrls,
-        )
-    }
+            assertEquals(loadsBeforeTheDrop + 1, backend.loadedUrls.size)
+            assertEquals("https://example.test/a", backend.loadedUrls.last())
+            assertEquals(42_500L, backend.loadedOptions.last().startPositionMs)
+            assertEquals(true, backend.loadedOptions.last().autoplay)
+        }
 
     @Test
-    fun aFailedReloadIsReportedThroughTheErrorPath() = runTest {
-        val backend = FlakyBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.queue(listOf(TestItem("a")))
-        player.setup()
-        player.play()
-        val errors: MutableList<PlayerErrorEvent> = mutableListOf()
-        var backendErrors = 0
-        player.on(CoreEvents.Error) { errors += it }
-        player.on(CoreEvents.BackendError) { backendErrors += 1 }
+    fun aPendingReloadIsDroppedOnceTheViewerMovedToAnotherItem() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+            player.queue(listOf(TestItem("a"), TestItem("b")))
+            player.setup()
+            player.play()
 
-        backend.refuseLoads = true
-        backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
-        advanceTimeBy(5_000)
+            backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+            player.next()
+            advanceTimeBy(5_000)
 
-        assertEquals(listOf(CoreErrorCodes.LOAD_FAILED), errors.map { it.code })
-        assertEquals(1, backendErrors)
-    }
+            assertEquals(
+                listOf("https://example.test/a", "https://example.test/b"),
+                backend.loadedUrls,
+            )
+        }
+
+    @Test
+    fun aFailedReloadIsReportedThroughTheErrorPath() =
+        runTest {
+            val backend = FlakyBackend()
+            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+            player.queue(listOf(TestItem("a")))
+            player.setup()
+            player.play()
+            val errors: MutableList<PlayerErrorEvent> = mutableListOf()
+            var backendErrors = 0
+            player.on(CoreEvents.Error) { errors += it }
+            player.on(CoreEvents.BackendError) { backendErrors += 1 }
+
+            backend.refuseLoads = true
+            backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+            advanceTimeBy(5_000)
+
+            assertEquals(listOf(CoreErrorCodes.LOAD_FAILED), errors.map { it.code })
+            assertEquals(1, backendErrors)
+        }
 }

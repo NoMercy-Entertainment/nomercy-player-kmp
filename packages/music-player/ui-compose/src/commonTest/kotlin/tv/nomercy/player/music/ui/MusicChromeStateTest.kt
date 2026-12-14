@@ -24,16 +24,16 @@ import kotlin.test.assertTrue
 // against a length nobody knows is a bar that is either always full or always
 // empty, and neither looks like an error.
 class MusicChromeStateTest {
-
     @Test
-    fun selectingTheFirstQueueRowUsesThePlayersOneBasedPosition() = runTest {
-        val player = NMMusicPlayer()
-        player.queue(listOf(BlankItem, NamedItem))
+    fun selectingTheFirstQueueRowUsesThePlayersOneBasedPosition() =
+        runTest {
+            val player = NMMusicPlayer()
+            player.queue(listOf(BlankItem, NamedItem))
 
-        musicCommandsOf(player, this).playQueueIndex(0)
+            musicCommandsOf(player, this).playQueueIndex(0)
 
-        assertEquals(BlankItem.id, player.item()?.id)
-    }
+            assertEquals(BlankItem.id, player.item()?.id)
+        }
 
     @Test
     fun blankTitlesStillOccupyTheirQueuePositions() {

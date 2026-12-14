@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // player set to `error` writes trace lines in production or one set to `trace`
 // writes nothing during an investigation.
 class LogLevelTest {
-
     @Test
     fun theLadderRunsFromLeastToMostVerbose() {
         assertEquals(

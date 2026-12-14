@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // request; the only thing a client adds is the credentials, and getting that
 // wrong is a film that plays for whoever has the link.
 class DrmKeyAuthorizerTest {
-
     private val keyRequest = KeyRequest(url = "https://server.example/key/abc")
 
     @Test

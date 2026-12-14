@@ -25,14 +25,12 @@ import tv.nomercy.player.core.plugin.BrowseTreeProvider
 // what should be in the list.
 public class CarPlayContent(
     private val tree: BrowseTreeProvider,
-
     // Supplied by the caller because the system decides it, not us. CarPlay
     // truncates a list according to the vehicle and whether it is moving, and
     // there is no constant in the SDK to read. A library inventing a number
     // would be wrong in one car and wrong differently in the next.
     private val limit: Int? = null,
 ) {
-
     public suspend fun root(): BrowseNode = tree.root()
 
     // Entries a car can do something with. A node that neither plays nor opens

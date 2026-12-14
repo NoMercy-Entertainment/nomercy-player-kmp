@@ -17,7 +17,6 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // rather than spelled by hand, because a listener built from the wrong one is
 // not an error, it is a listener that never fires.
 public object TabLeaderEvents {
-
     public val LeaderAcquired: EventKey<Unit> = EventKey("leader-acquired")
 
     public val LeaderReleased: EventKey<Unit> = EventKey("leader-released")

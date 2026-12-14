@@ -23,14 +23,14 @@ import kotlin.test.assertTrue
 // DECODING and an adaptive engine always reports one. So a viewer in Auto was
 // told they had picked the worst rung, and never saw which one was playing.
 class AutoQualityRowTest {
-
-    private val playing = QualityLevel(
-        height = 536,
-        bitrate = 1_000_000,
-        codec = "avc1",
-        dynamicRange = DynamicRange.SDR,
-        width = 1280,
-    )
+    private val playing =
+        QualityLevel(
+            height = 536,
+            bitrate = 1_000_000,
+            codec = "avc1",
+            dynamicRange = DynamicRange.SDR,
+            width = 1280,
+        )
 
     @Test
     fun autoNamesTheRungTheEngineSettledOn() {

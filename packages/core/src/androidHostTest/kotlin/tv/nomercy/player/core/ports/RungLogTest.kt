@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 
 // The `nm-rung` lines, against plain values (a Format needs an Android runtime).
 class RungLogTest {
-
     private val lines: MutableList<String> = mutableListOf()
     private val log = RungLog { line -> lines += line }
 

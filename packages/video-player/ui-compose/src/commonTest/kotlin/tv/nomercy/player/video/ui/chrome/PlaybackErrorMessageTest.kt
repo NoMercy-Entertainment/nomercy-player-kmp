@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class PlaybackErrorMessageTest {
-
     @Test
     fun androidDecoderCodeNameDescribesTheDeviceLimit() {
         assertEquals(
@@ -48,31 +47,32 @@ class PlaybackErrorMessageTest {
 
     @Test
     fun knownBackendCodeNamesDoNotFallThrough() {
-        val codes = listOf(
-            "core:stream/media-absent",
-            "ERROR_CODE_IO_UNSPECIFIED",
-            "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED",
-            "ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT",
-            "ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE",
-            "ERROR_CODE_IO_BAD_HTTP_STATUS",
-            "ERROR_CODE_IO_FILE_NOT_FOUND",
-            "ERROR_CODE_PARSING_CONTAINER_MALFORMED",
-            "ERROR_CODE_PARSING_MANIFEST_MALFORMED",
-            "ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED",
-            "ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED",
-            "ERROR_CODE_DECODER_INIT_FAILED",
-            "ERROR_CODE_DECODER_QUERY_FAILED",
-            "ERROR_CODE_DECODING_FAILED",
-            "ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES",
-            "ERROR_CODE_DECODING_FORMAT_UNSUPPORTED",
-            "ERROR_CODE_AUDIO_TRACK_INIT_FAILED",
-            "ERROR_CODE_AUDIO_TRACK_WRITE_FAILED",
-            "ERROR_CODE_DRM_UNSPECIFIED",
-            "ERROR_CODE_DRM_SCHEME_UNSUPPORTED",
-            "ERROR_CODE_DRM_PROVISIONING_FAILED",
-            "ERROR_CODE_DRM_CONTENT_ERROR",
-            "ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED",
-        )
+        val codes =
+            listOf(
+                "core:stream/media-absent",
+                "ERROR_CODE_IO_UNSPECIFIED",
+                "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED",
+                "ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT",
+                "ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE",
+                "ERROR_CODE_IO_BAD_HTTP_STATUS",
+                "ERROR_CODE_IO_FILE_NOT_FOUND",
+                "ERROR_CODE_PARSING_CONTAINER_MALFORMED",
+                "ERROR_CODE_PARSING_MANIFEST_MALFORMED",
+                "ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED",
+                "ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED",
+                "ERROR_CODE_DECODER_INIT_FAILED",
+                "ERROR_CODE_DECODER_QUERY_FAILED",
+                "ERROR_CODE_DECODING_FAILED",
+                "ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES",
+                "ERROR_CODE_DECODING_FORMAT_UNSUPPORTED",
+                "ERROR_CODE_AUDIO_TRACK_INIT_FAILED",
+                "ERROR_CODE_AUDIO_TRACK_WRITE_FAILED",
+                "ERROR_CODE_DRM_UNSPECIFIED",
+                "ERROR_CODE_DRM_SCHEME_UNSUPPORTED",
+                "ERROR_CODE_DRM_PROVISIONING_FAILED",
+                "ERROR_CODE_DRM_CONTENT_ERROR",
+                "ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED",
+            )
 
         codes.forEach { code ->
             assertNotEquals("Unknown error", PlaybackErrorMessage.forError(code, null), code)

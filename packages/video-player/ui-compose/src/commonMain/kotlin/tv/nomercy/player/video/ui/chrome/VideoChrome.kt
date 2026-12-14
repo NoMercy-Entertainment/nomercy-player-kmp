@@ -8,38 +8,15 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -51,35 +28,33 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import kotlinx.coroutines.CoroutineScope
-import tv.nomercy.player.core.cues.SpriteCue
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import tv.nomercy.player.core.device.FormFactor
-import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.errors.Severity
-import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.core.events.Subscription
-import tv.nomercy.player.video.subtitles.CueBox
-import tv.nomercy.player.video.subtitles.SubtitleOverlayPlugin
-import tv.nomercy.player.core.input.KeyCombo
-import tv.nomercy.player.core.player.PlayState
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.core.device.FormFactor
+import tv.nomercy.player.core.errors.Severity
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.video.NMVideoPlayer
-import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 import tv.nomercy.player.video.input.playerCommandsOf
+import tv.nomercy.player.video.tv.Scheduler
+import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import tv.nomercy.player.video.ui.chrome.menus.MenuStrings
 import tv.nomercy.player.video.ui.chrome.menus.SettingsMenu
-import tv.nomercy.player.video.tv.Scheduler
-import tv.nomercy.player.video.tv.TvChapter
+import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 
 // The whole chrome for a screen somebody touches or points at.
@@ -94,6 +69,7 @@ import tv.nomercy.player.video.ui.tv.TvChromeStrings
 // draw the same bars in the same places and disagree about two things — a finger
 // has tap zones and no pointer, a pointer has a keyboard and no zones — so a
 // second composable for the second one would be the same layout written twice.
+@Suppress("LongMethod")
 @Composable
 public fun VideoChrome(
     player: NMVideoPlayer,
@@ -156,8 +132,9 @@ public fun VideoChrome(
     // `menu` rides along so the bar's trigger buttons can carry the web's
     // aria-expanded state — see MenuTriggers.kt.
     val message: String? = rememberChromeMessage(player, strings)?.text
-    val state: ChromeState = rememberChromeState(player, message, rememberPlayerError(player))
-        .copy(autoSkipChapters = autoSkip.enabled, showRemaining = clock.showRemaining, menu = menu)
+    val state: ChromeState =
+        rememberChromeState(player, message, rememberPlayerError(player))
+            .copy(autoSkipChapters = autoSkip.enabled, showRemaining = clock.showRemaining, menu = menu)
 
     val controller: ChromeController = rememberChromeController(player, scheduler, inactivityMs)
     val commands: ChromeCommands = rememberVideoCommands(player, autoSkip, clock) { menu = it }
@@ -166,14 +143,15 @@ public fun VideoChrome(
     ChromeBindings(controller, state.playing, menu)
     AutoSkipBinding(state, commands)
 
-    val input = ChromeInput(
-        rememberVideoKeys(player, formFactor),
-        controller,
-        TouchZoneInput(state, commands, player::now),
-        gestures,
-        panel,
-        remember { FocusRequester() },
-    )
+    val input =
+        ChromeInput(
+            rememberVideoKeys(player, formFactor),
+            controller,
+            TouchZoneInput(state, commands, player::now),
+            gestures,
+            panel,
+            remember { FocusRequester() },
+        )
 
     val slotContext = ChromeSlotContext(state, commands)
     val picture: @Composable BoxScope.() -> Unit = { ChromePicture(player, slotContext, slots, surface) }
@@ -181,10 +159,18 @@ public fun VideoChrome(
     ChromeFrame(input = input, modifier = modifier, picture = picture) {
         ChromeMenuScope(keyboard = input.pointerDriven, menuOpen = menu != MenuState.Hidden) {
             ChromeLayers(
-                scene = ChromeScene(
-                    state, commands, controller, strings, rememberMenuStrings(), buttons, layout, formFactor,
-                    player,
-                ),
+                scene =
+                    ChromeScene(
+                        state,
+                        commands,
+                        controller,
+                        strings,
+                        rememberMenuStrings(),
+                        buttons,
+                        layout,
+                        formFactor,
+                        player,
+                    ),
                 host = ChromeHost(sprite, previewSprite, onClose, onBack, onCast, slots),
                 menu = menu,
                 onMenuChange = { menu = it },
@@ -209,13 +195,14 @@ private fun rememberChromeController(
     player: NMVideoPlayer,
     scheduler: Scheduler,
     inactivityMs: Long,
-): ChromeController = remember(player, scheduler, inactivityMs) {
-    ChromeController(
-        isPlaying = { player.playState() == PlayState.PLAYING },
-        scheduler = scheduler,
-        inactivityMs = inactivityMs,
-    )
-}
+): ChromeController =
+    remember(player, scheduler, inactivityMs) {
+        ChromeController(
+            isPlaying = { player.playState() == PlayState.PLAYING },
+            scheduler = scheduler,
+            inactivityMs = inactivityMs,
+        )
+    }
 
 /**
  * How the bar arranges itself, as one value.
@@ -252,6 +239,7 @@ public data class ChromeLayout(
 // The zones and the pointer are mutually exclusive on purpose. A lifted finger
 // reports an exit exactly like a pointer leaving the window, so wiring both
 // would hide the controls every time somebody tapped to show them.
+@Suppress("LongMethod")
 @Composable
 private fun ChromeFrame(
     input: ChromeInput,
@@ -263,14 +251,15 @@ private fun ChromeFrame(
 
     CompositionLocalProvider(LocalPlayerBounds provides bounds) {
         Box(
-            modifier = modifier
-                .fillMaxSize()
-                .onGloballyPositioned { bounds = it.boundsInWindow() }
-                .testTag(if (input.pointerDriven) DESKTOP_CHROME_TAG else TOUCH_CHROME_TAG)
-                // Keys before focus, deliberately. A handler placed after the focus
-                // target sits inside it and never sees the press that reached it.
-                .then(input.keyModifier())
-                .then(input.pointerModifier()),
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { bounds = it.boundsInWindow() }
+                    .testTag(if (input.pointerDriven) DESKTOP_CHROME_TAG else TOUCH_CHROME_TAG)
+                    // Keys before focus, deliberately. A handler placed after the focus
+                    // target sits inside it and never sees the press that reached it.
+                    .then(input.keyModifier())
+                    .then(input.pointerModifier()),
         ) {
             // Window-scoped keys, which is what the reference defaults to. A
             // no-op under Container scope, and a no-op on a platform that
@@ -305,13 +294,14 @@ private fun ChromeFrame(
                 // anywhere wakes the controls.
                 input.gestures?.let { gestures ->
                     ChromeGestureGrid(
-                        gestures = gestures.copy(
-                            // The middle row belongs to the zones below. Binding it
-                            // here too would fire both on one double tap.
-                            onTogglePlay = null,
-                            onSeekBack = null,
-                            onSeekForward = null,
-                        ),
+                        gestures =
+                            gestures.copy(
+                                // The middle row belongs to the zones below. Binding it
+                                // here too would fire both on one double tap.
+                                onTogglePlay = null,
+                                onSeekBack = null,
+                                onSeekForward = null,
+                            ),
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -453,7 +443,12 @@ private fun ChromeLayers(
 // carries `opacity: var(--visibility, 0)` over a `transition: opacity 0.12s ease`,
 // so a pointer crossing the bar makes it appear rather than snap.
 @Composable
-internal fun ScrubBubble(scene: ChromeScene, host: ChromeHost, scrub: Double?, barWidth: Dp) {
+internal fun ScrubBubble(
+    scene: ChromeScene,
+    host: ChromeHost,
+    scrub: Double?,
+    barWidth: Dp,
+) {
     // The last position it was told, held so the fade OUT has somewhere to point.
     // The web's bubble keeps its place while its opacity runs down; recomputing
     // from a null would slide it to the playhead on the way out.
@@ -497,30 +492,34 @@ internal fun ScrubBubble(scene: ChromeScene, host: ChromeHost, scrub: Double?, b
             // A share of the bar, then, keeping the sheet's own aspect. Capped
             // at the native tile so it is never upscaled past the pixels that
             // exist, and floored so it stays readable on a narrow phone.
-            frameSize = sprite?.let {
-                with(density) {
-                    previewFrameSize(
-                        barWidth = barWidth,
-                        share = PREVIEW_BAR_SHARE,
-                        minWidth = PREVIEW_MIN_WIDTH,
-                        tile = DpSize(it.frameWidthPx.toDp(), it.frameHeightPx.toDp()),
-                    )
-                }
-            },
+            frameSize =
+                sprite?.let {
+                    with(density) {
+                        previewFrameSize(
+                            barWidth = barWidth,
+                            share = PREVIEW_BAR_SHARE,
+                            minWidth = PREVIEW_MIN_WIDTH,
+                            tile = DpSize(it.frameWidthPx.toDp(), it.frameHeightPx.toDp()),
+                        )
+                    }
+                },
             chapterTitle = chapterTitleAt(scene.state, seconds),
         )
     }
 }
 
-
-internal fun scrubFraction(seconds: Double, duration: Double): Float =
-    if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
+internal fun scrubFraction(
+    seconds: Double,
+    duration: Double,
+): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
 
 // The chapter a position falls in, which is what `.chapter-text` names. The last
 // one whose start is at or before the position, so a time inside a chapter reads
 // that chapter and not the one after it.
-private fun chapterTitleAt(state: ChromeState, seconds: Double): String? =
-    state.chapters.lastOrNull { it.startSeconds <= seconds }?.title
+private fun chapterTitleAt(
+    state: ChromeState,
+    seconds: Double,
+): String? = state.chapters.lastOrNull { it.startSeconds <= seconds }?.title
 
 // Everything that has to be told when something else changed.
 //
@@ -528,7 +527,11 @@ private fun chapterTitleAt(state: ChromeState, seconds: Double): String? =
 // next to the widget it happens to concern is one that runs whenever that widget
 // recomposes.
 @Composable
-private fun ChromeBindings(controller: ChromeController, playing: Boolean, menu: MenuState) {
+private fun ChromeBindings(
+    controller: ChromeController,
+    playing: Boolean,
+    menu: MenuState,
+) {
     LaunchedEffect(controller, playing) { controller.setPlaying(playing) }
 
     LaunchedEffect(controller, menu) { controller.setMenuOpen(menu != MenuState.Hidden) }
@@ -551,13 +554,15 @@ private fun rememberPlayerError(player: NMVideoPlayer): ChromeError? {
     var error: ChromeError? by remember { mutableStateOf(null) }
 
     DisposableEffect(player) {
-        val failed: Subscription = player.on(CoreEvents.Error) { event ->
-            error = ChromeError(
-                code = event.code,
-                technicalMessage = event.message,
-                fatal = event.severity == Severity.FATAL,
-            )
-        }
+        val failed: Subscription =
+            player.on(CoreEvents.Error) { event ->
+                error =
+                    ChromeError(
+                        code = event.code,
+                        technicalMessage = event.message,
+                        fatal = event.severity == Severity.FATAL,
+                    )
+            }
         // Cleared when the player moves on, and again when new media is ready.
         //
         // `item` alone was not enough: a consumer that swaps the queue rather
@@ -585,7 +590,10 @@ private fun rememberPlayerError(player: NMVideoPlayer): ChromeError? {
 // belongs to the player, and a second chrome on the same player would install a
 // second copy of the same table; built here it goes when the screen goes.
 @Composable
-internal fun rememberVideoKeys(player: NMVideoPlayer, formFactor: FormFactor): VideoKeyHandlerPlugin? {
+internal fun rememberVideoKeys(
+    player: NMVideoPlayer,
+    formFactor: FormFactor,
+): VideoKeyHandlerPlugin? {
     if (formFactor != FormFactor.Desktop) return null
 
     val scope: CoroutineScope = rememberCoroutineScope()
@@ -605,7 +613,8 @@ internal fun rememberVideoKeys(player: NMVideoPlayer, formFactor: FormFactor): V
         // switches, and this one, which is what actually saw the key events. So
         // disabling the plugin changed nothing, enabling it did nothing, and the
         // row describing it was describing the wrong object.
-        player.plugins.plugins()
+        player.plugins
+            .plugins()
             .filterIsInstance<VideoKeyHandlerPlugin>()
             .firstOrNull()
             ?: VideoKeyHandlerPlugin(
@@ -630,6 +639,7 @@ internal const val DESKTOP_CHROME_TAG = "nm-desktop-chrome"
  * the reference addresses needs a name here or the comparison invents one.
  */
 internal const val BOTTOM_STACK_TAG = "nm-bottom-stack"
+
 // How much of the bar the scrub bubble takes.
 //
 // A fraction rather than a size, so the preview grows with the player the way
@@ -650,8 +660,11 @@ internal const val MESSAGE_TAG = "nm-chrome-message"
 // is a self-contained decision: whether there is an image, and whether now is a
 // moment that needs one.
 @Composable
-private fun ChromeBackdropLayer(scene: ChromeScene, host: ChromeHost) {
-        // Behind the picture, and only until there is one.
+private fun ChromeBackdropLayer(
+    scene: ChromeScene,
+    host: ChromeHost,
+) {
+    // Behind the picture, and only until there is one.
     //
     // The slot drew unconditionally before, which is a still sitting over
     // the film for as long as the host supplied one. His trailer plugin
@@ -675,12 +688,13 @@ internal fun skipOffer(state: ChromeState): SkipKind? {
     val chapter: TvChapter = SkipPrompt.chapterAt(state.chapters, state.timeSeconds) ?: return null
     val title: String = chapter.title ?: return null
 
-    val position = SkipPosition(
-        durationSeconds = state.durationSeconds,
-        currentSeconds = state.timeSeconds,
-        index = state.queueIndex,
-        playlistSize = state.queueSize,
-    )
+    val position =
+        SkipPosition(
+            durationSeconds = state.durationSeconds,
+            currentSeconds = state.timeSeconds,
+            index = state.queueIndex,
+            playlistSize = state.queueSize,
+        )
 
     return if (SkipPrompt.shouldOffer(title, position)) SkipPrompt.typeOf(title) else null
 }
@@ -697,11 +711,12 @@ internal fun skipTargetOf(state: ChromeState): Double? =
 // listed the way Compose paints — top of the fade first. The same three stops
 // the top bar uses, reversed, and the middle one is what keeps it from reading
 // as a grey band laid over the picture.
-internal val BOTTOM_SCRIM: List<Color> = listOf(
-    Color.Transparent,
-    Color.Black.copy(alpha = 0.40f),
-    Color.Black.copy(alpha = 0.85f),
-)
+internal val BOTTOM_SCRIM: List<Color> =
+    listOf(
+        Color.Transparent,
+        Color.Black.copy(alpha = 0.40f),
+        Color.Black.copy(alpha = 0.85f),
+    )
 
 // `height: calc(100% + 24px)`. The fade begins above the stack, so the strip has
 // something behind it before the controls do.

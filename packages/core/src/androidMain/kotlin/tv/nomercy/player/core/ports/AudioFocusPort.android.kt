@@ -35,8 +35,9 @@ public actual fun defaultAudioFocusPort(): AudioFocusPort =
 // fresh request built around the caller's current callback rather than one
 // still closing over whichever listener happened to be active when the
 // object was first built.
-public class AndroidAudioFocusPort(context: Context) : AudioFocusPort {
-
+public class AndroidAudioFocusPort(
+    context: Context,
+) : AudioFocusPort {
     private val manager: AudioManager =
         context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
@@ -59,16 +60,19 @@ public class AndroidAudioFocusPort(context: Context) : AudioFocusPort {
         // exactly what a caller that already holds focus wants.
         if (current != null) return FocusRequestResult.GRANTED
 
-        val attributes: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-            .build()
+        val attributes: AudioAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                .build()
 
-        val built: AudioFocusRequest = AudioFocusRequest
-            .Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener { change -> onChange(mapFocusChange(change)) }
-            .build()
+        val built: AudioFocusRequest =
+            AudioFocusRequest
+                .Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener { change -> onChange(mapFocusChange(change)) }
+                .build()
 
         val outcome: Int = manager.requestAudioFocus(built)
         // Only remembered once actually granted. A DENIED request delivers no
@@ -97,15 +101,16 @@ public class AndroidAudioFocusPort(context: Context) : AudioFocusPort {
 // its duck-capable sibling map onto FocusLossKind's own two transient cases
 // directly — the OS already drew the distinction this library needs, and a
 // third mapping in between would only be a place for the two to drift.
-private fun mapFocusChange(change: Int): FocusChange = when (change) {
-    AudioManager.AUDIOFOCUS_GAIN -> FocusChange.Gained
-    AudioManager.AUDIOFOCUS_LOSS -> FocusChange.Lost(FocusLossKind.PERMANENT)
-    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> FocusChange.Lost(FocusLossKind.TRANSIENT)
-    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK)
-    // Everything else — AUDIOFOCUS_REQUEST_FAILED and any future constant
-    // this library does not yet know about — is treated as a permanent loss
-    // rather than ignored. A viewer hearing nothing is a bug; a viewer hearing
-    // a pause they did not expect is a smaller one to have caused by an
-    // unmapped value.
-    else -> FocusChange.Lost(FocusLossKind.PERMANENT)
-}
+private fun mapFocusChange(change: Int): FocusChange =
+    when (change) {
+        AudioManager.AUDIOFOCUS_GAIN -> FocusChange.Gained
+        AudioManager.AUDIOFOCUS_LOSS -> FocusChange.Lost(FocusLossKind.PERMANENT)
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> FocusChange.Lost(FocusLossKind.TRANSIENT)
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK)
+        // Everything else — AUDIOFOCUS_REQUEST_FAILED and any future constant
+        // this library does not yet know about — is treated as a permanent loss
+        // rather than ignored. A viewer hearing nothing is a bug; a viewer hearing
+        // a pause they did not expect is a smaller one to have caused by an
+        // unmapped value.
+        else -> FocusChange.Lost(FocusLossKind.PERMANENT)
+    }

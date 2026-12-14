@@ -19,8 +19,9 @@ import kotlin.test.assertTrue
 // A car that opens NoMercy cold binds the service before any player exists.
 // What it is answered with decides whether it ever asks for the catalog.
 class BrowseSessionCoordinatorTest {
-
-    private class Session(val label: String) {
+    private class Session(
+        val label: String,
+    ) {
         var released = false
     }
 
@@ -28,7 +29,9 @@ class BrowseSessionCoordinatorTest {
     // on a second add, the way a duplicate session id answers.
     // [shared] stands in for the one long-lived session the host hands both the
     // service and the transport; without it every build is a new session.
-    private class Registry(shared: Session? = null) {
+    private class Registry(
+        shared: Session? = null,
+    ) {
         val registered = mutableListOf<Session>()
         var maxRegistered = 0
         var duplicateAttempts = 0
@@ -36,25 +39,26 @@ class BrowseSessionCoordinatorTest {
         var buildCalls = 0
         var removals = 0
 
-        val coordinator = BrowseSessionCoordinator(
-            build = {
-                buildCalls++
-                shared ?: Session("browse-${++built}")
-            },
-            add = { session ->
-                if (registered.any { it === session }) {
-                    duplicateAttempts++
-                    error("Session ID must be unique")
-                }
-                registered += session
-                maxRegistered = maxOf(maxRegistered, registered.size)
-            },
-            remove = { session ->
-                removals++
-                registered.removeAll { it === session }
-            },
-            release = { session -> session.released = true },
-        )
+        val coordinator =
+            BrowseSessionCoordinator(
+                build = {
+                    buildCalls++
+                    shared ?: Session("browse-${++built}")
+                },
+                add = { session ->
+                    if (registered.any { it === session }) {
+                        duplicateAttempts++
+                        error("Session ID must be unique")
+                    }
+                    registered += session
+                    maxRegistered = maxOf(maxRegistered, registered.size)
+                },
+                remove = { session ->
+                    removals++
+                    registered.removeAll { it === session }
+                },
+                release = { session -> session.released = true },
+            )
     }
 
     @Test
@@ -188,12 +192,13 @@ class BrowseSessionCoordinatorTest {
 
     @Test
     fun aBrowseSessionThatCannotBeBuiltAnswersNullInsteadOfThrowing() {
-        val coordinator = BrowseSessionCoordinator<Session>(
-            build = { error("builder refused") },
-            add = {},
-            remove = {},
-            release = {},
-        )
+        val coordinator =
+            BrowseSessionCoordinator<Session>(
+                build = { error("builder refused") },
+                add = {},
+                remove = {},
+                release = {},
+            )
         coordinator.onBind()
 
         assertNull(coordinator.sessionForBrowser())

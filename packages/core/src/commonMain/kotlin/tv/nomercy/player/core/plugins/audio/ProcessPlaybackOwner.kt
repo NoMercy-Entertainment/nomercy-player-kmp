@@ -23,7 +23,6 @@ package tv.nomercy.player.core.plugins.audio
 // invariant permits two live sessions." A singleton is the one shape that
 // invariant can hold across two hosts that otherwise share nothing.
 public object ProcessPlaybackOwner {
-
     // The current holder's own way to stop. Reassigned rather than queued —
     // there is only ever one owner, never a waiting line, because a second
     // claim always means "something new is about to make sound now."

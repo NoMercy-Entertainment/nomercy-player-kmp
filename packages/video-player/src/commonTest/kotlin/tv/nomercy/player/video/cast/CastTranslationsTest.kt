@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
 // The cast strings were the one plugin bundle with no native table at all, so
 // every string a cast UI needed came back as its own key.
 class CastTranslationsTest {
-
     @Test
     fun everyLocaleTheWebShipsIsHere() {
         // 79, the same count the chrome and the remote handler tables carry. A

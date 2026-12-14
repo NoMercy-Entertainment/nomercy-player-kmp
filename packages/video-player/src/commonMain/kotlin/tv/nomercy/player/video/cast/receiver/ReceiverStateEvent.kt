@@ -43,26 +43,29 @@ public data class ReceiverStateEvent(
 // projectPlayerState reads TvControlServer's PlayerStore without touching it.
 public fun projectReceiverState(player: ComposedPlayer): ReceiverStateEvent {
     val time = player.timeData()
-    val quality = player.qualityLevels()
-        .filter { it.height > 0 }
-        .let { levels ->
-            val current = player.quality()
-            when {
-                current == null -> "auto"
-                levels.isEmpty() -> "auto"
-                current.height >= HIGH_HEIGHT -> "high"
-                current.height >= MEDIUM_HEIGHT -> "medium"
-                else -> "low"
+    val quality =
+        player
+            .qualityLevels()
+            .filter { it.height > 0 }
+            .let { levels ->
+                val current = player.quality()
+                when {
+                    current == null -> "auto"
+                    levels.isEmpty() -> "auto"
+                    current.height >= HIGH_HEIGHT -> "high"
+                    current.height >= MEDIUM_HEIGHT -> "medium"
+                    else -> "low"
+                }
             }
-        }
     val playlist = player.queue()
     return ReceiverStateEvent(
-        playbackState = when (player.playState()) {
-            PlayState.PLAYING -> "playing"
-            PlayState.LOADING -> "buffering"
-            PlayState.PAUSED, PlayState.STOPPED -> "paused"
-            PlayState.IDLE, PlayState.ERROR -> "idle"
-        },
+        playbackState =
+            when (player.playState()) {
+                PlayState.PLAYING -> "playing"
+                PlayState.LOADING -> "buffering"
+                PlayState.PAUSED, PlayState.STOPPED -> "paused"
+                PlayState.IDLE, PlayState.ERROR -> "idle"
+            },
         positionMs = (time.time * MS_PER_SECOND).toLong().coerceAtLeast(0L),
         durationMs = (time.duration * MS_PER_SECOND).toLong().coerceAtLeast(0L),
         itemId = playlist.getOrNull(player.index())?.id,

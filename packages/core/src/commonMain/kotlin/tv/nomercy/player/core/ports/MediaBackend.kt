@@ -20,14 +20,21 @@ package tv.nomercy.player.core.ports
 // claim to be a backend while being unable to report its own duration.
 @Suppress("ComplexInterface", "TooManyFunctions")
 public interface MediaBackend {
-    public suspend fun load(url: String, opts: LoadOptions = LoadOptions())
+    public suspend fun load(
+        url: String,
+        opts: LoadOptions = LoadOptions(),
+    )
+
     public suspend fun play()
+
     public fun pause()
+
     public fun stop()
 
     // Seconds, matching the contract and the media element. The bare-noun
     // getter/setter pair is the contract's shape.
     public fun currentTime(): Double
+
     public fun currentTime(seconds: Double)
 
     // Media time of the picture on screen, from the decoder's frame reports; null
@@ -45,8 +52,11 @@ public interface MediaBackend {
     // 0..1, unlike the player's 0..100: this is the engine's own scale and
     // converting at the boundary is the controller's job, not every engine's.
     public fun volume(): Float
+
     public fun volume(value: Float)
+
     public fun mute()
+
     public fun unmute()
 
     // The absolute timeline position, in seconds, that buffered data reaches.
@@ -84,6 +94,7 @@ public interface MediaBackend {
     public fun seekableRanges(): List<TimeRange> = emptyList()
 
     public fun playbackRate(): Double
+
     public fun playbackRate(rate: Double)
 
     /**
@@ -112,9 +123,15 @@ public interface MediaBackend {
     public fun isPrerolled(seconds: Double): Boolean = false
 
     // The same for a whole source: a later load with this url and start becomes a swap.
-    public fun prerollSource(url: String, opts: LoadOptions) {}
+    public fun prerollSource(
+        url: String,
+        opts: LoadOptions,
+    ) {}
 
-    public fun isSourcePrerolled(url: String, opts: LoadOptions): Boolean = false
+    public fun isSourcePrerolled(
+        url: String,
+        opts: LoadOptions,
+    ): Boolean = false
 
     public fun state(): BackendState
 
@@ -122,8 +139,15 @@ public interface MediaBackend {
     // CoreEvents.FirstFrame for it; false keeps the PLAYING fallback.
     public val reportsRenderedFirstFrame: Boolean get() = false
 
-    public fun on(event: String, fn: (Any?) -> Unit)
-    public fun off(event: String, fn: (Any?) -> Unit)
+    public fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    )
+
+    public fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    )
 
     /**
      * Gives back everything the engine holds. The instance is finished afterwards.

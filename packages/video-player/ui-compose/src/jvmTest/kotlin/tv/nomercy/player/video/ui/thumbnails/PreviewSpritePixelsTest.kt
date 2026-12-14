@@ -21,7 +21,6 @@ import kotlin.test.assertSame
 // that throws unless Robolectric has stood up a graphics stack. On the JVM
 // target Skiko is already present and one costs nothing.
 class PreviewSpritePixelsTest {
-
     @Test
     fun theFramesPixelsReachTheCallerUntouched() {
         // A sprite that re-wrapped or copied what the source handed back would
@@ -44,7 +43,9 @@ class PreviewSpritePixelsTest {
     }
 }
 
-private class FixedTiles(private val pixels: ImageBitmap) : SpriteTileSource {
+private class FixedTiles(
+    private val pixels: ImageBitmap,
+) : SpriteTileSource {
     var releases: Int = 0
 
     override fun frame(index: Int): ImageBitmap = pixels
@@ -54,7 +55,8 @@ private class FixedTiles(private val pixels: ImageBitmap) : SpriteTileSource {
     }
 }
 
-private val FRAMES = listOf(
-    SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 178),
-    SpriteCue(start = 10.0, end = 20.0, url = "s.webp", x = 320, y = 0, width = 320, height = 178),
-)
+private val FRAMES =
+    listOf(
+        SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 178),
+        SpriteCue(start = 10.0, end = 20.0, url = "s.webp", x = 320, y = 0, width = 320, height = 178),
+    )

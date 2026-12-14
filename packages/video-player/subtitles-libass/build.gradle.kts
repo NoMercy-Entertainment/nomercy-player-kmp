@@ -1,7 +1,7 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.konan.target.HostManager
 import java.net.URI
 import java.security.MessageDigest
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -61,11 +61,12 @@ kotlin {
     // The rest of the library still declares them everywhere; only the module
     // that needs Xcode is gated. The macOS job is where the Apple surface is
     // compiled, tested and API-checked.
-    val appleTargets = if (HostManager.hostIsMac) {
-        listOf(iosArm64(), iosSimulatorArm64(), iosX64(), tvosArm64(), tvosSimulatorArm64())
-    } else {
-        emptyList()
-    }
+    val appleTargets =
+        if (HostManager.hostIsMac) {
+            listOf(iosArm64(), iosSimulatorArm64(), iosX64(), tvosArm64(), tvosSimulatorArm64())
+        } else {
+            emptyList()
+        }
 
     // libass for Apple is a prebuilt XCFramework, fetched rather than compiled.
     //
@@ -85,21 +86,30 @@ kotlin {
     // for, and the linker refuses the mix outright: "building for
     // 'tvOS-simulator', but linking in object file built for 'iOS-simulator'".
     appleTargets.forEach { target ->
-        val slice: String = when (target.konanTarget.name) {
-            "ios_arm64" -> "ios-arm64"
-            "tvos_arm64" -> "tvos-arm64"
-            "tvos_simulator_arm64" -> "tvos-arm64-simulator"
-            else -> "ios-arm64_x86_64-simulator"
-        }
+        val slice: String =
+            when (target.konanTarget.name) {
+                "ios_arm64" -> "ios-arm64"
+                "tvos_arm64" -> "tvos-arm64"
+                "tvos_simulator_arm64" -> "tvos-arm64-simulator"
+                else -> "ios-arm64_x86_64-simulator"
+            }
         target.compilations.getByName("main").cinterops.create("libass") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/libass.def"))
-            val root: java.io.File = project.layout.buildDirectory.get().asFile.resolve("libass")
+            val root: java.io.File =
+                project.layout.buildDirectory
+                    .get()
+                    .asFile
+                    .resolve("libass")
             compilerOpts("-I${root.resolve("ass.xcframework/$slice/Headers")}")
             extraOpts(
-                "-libraryPath", root.resolve("ass.xcframework/$slice").path,
-                "-libraryPath", root.resolve("freetype.xcframework/$slice").path,
-                "-libraryPath", root.resolve("fribidi.xcframework/$slice").path,
-                "-libraryPath", root.resolve("harfbuzz.xcframework/$slice").path,
+                "-libraryPath",
+                root.resolve("ass.xcframework/$slice").path,
+                "-libraryPath",
+                root.resolve("freetype.xcframework/$slice").path,
+                "-libraryPath",
+                root.resolve("fribidi.xcframework/$slice").path,
+                "-libraryPath",
+                root.resolve("harfbuzz.xcframework/$slice").path,
             )
         }
     }
@@ -182,8 +192,16 @@ val fetchAppleLibass by tasks.registering {
     description = "Downloads the prebuilt libass XCFrameworks for Apple targets."
     group = "build setup"
 
-    val target: java.io.File = layout.buildDirectory.get().asFile.resolve("libass")
-    val archive: java.io.File = layout.buildDirectory.get().asFile.resolve("libass-apple.tar.gz")
+    val target: java.io.File =
+        layout.buildDirectory
+            .get()
+            .asFile
+            .resolve("libass")
+    val archive: java.io.File =
+        layout.buildDirectory
+            .get()
+            .asFile
+            .resolve("libass-apple.tar.gz")
     outputs.dir(target)
 
     doLast {
@@ -201,16 +219,20 @@ val fetchAppleLibass by tasks.registering {
             archive.outputStream().use { output -> input.copyTo(output) }
         }
 
-        val digest: String = MessageDigest.getInstance("SHA-256")
-            .digest(archive.readBytes())
-            .joinToString("") { byte -> "%02x".format(byte) }
+        val digest: String =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(archive.readBytes())
+                .joinToString("") { byte -> "%02x".format(byte) }
         check(digest == libassDigest) {
             "libass archive digest mismatch: expected $libassDigest but got $digest"
         }
 
-        providers.exec {
-            commandLine("tar", "xzf", archive.path, "-C", target.path)
-        }.result.get()
+        providers
+            .exec {
+                commandLine("tar", "xzf", archive.path, "-C", target.path)
+            }.result
+            .get()
 
         stamp.writeText(libassDigest)
     }
@@ -241,11 +263,11 @@ tasks.withType<Test>().configureEach {
     // not know the test depends on them. Without this a swapped .so leaves the
     // task UP-TO-DATE and the gate reports the previous file's verdict: seen on
     // 2026-09-30, where the 4 KB build copied back in place ran green.
-    inputs.files(
-        fileTree("src/androidMain/jniLibs") { include("**/*.so") },
-        file("libass-android.sha256"),
-    )
-        .withPropertyName("androidNativeLibraries")
+    inputs
+        .files(
+            fileTree("src/androidMain/jniLibs") { include("**/*.so") },
+            file("libass-android.sha256"),
+        ).withPropertyName("androidNativeLibraries")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -270,7 +292,11 @@ tasks.withType<Test>().configureEach {
 // So a dump on a host that cannot compile the targets is not a dump. Skipped
 // rather than allowed to write a partial answer over a complete one.
 tasks.matching { it.name == "klibApiCheck" || it.name == "klibApiDump" }.configureEach {
-    onlyIf { org.gradle.internal.os.OperatingSystem.current().isMacOsX }
+    onlyIf {
+        org.gradle.internal.os.OperatingSystem
+            .current()
+            .isMacOsX
+    }
 }
 
 // Where a cue actually lands, off-screen, so a geometry bug can be told apart

@@ -20,20 +20,24 @@ import kotlin.test.assertTrue
 // thing under test is the DECISION, which must be the same on a machine with
 // both engines and a machine with neither.
 class VideoEnginesTest {
-
     private class StubEngine(
         override val id: String,
         private val available: Boolean,
         private val refuses: String? = null,
     ) : VideoEngineProvider {
         override fun isAvailable(): Boolean = available
+
         override fun whyUnavailable(): String? = if (available) null else "$id is not installed here"
+
         override fun canDecode(codec: String?): Boolean = refuses == null || codec != refuses
+
         override fun create(): Nothing = error("no engine is constructed in this test")
     }
 
-    private fun select(requested: String?, vararg engines: VideoEngineProvider): EngineSelection =
-        VideoEngines.selectFrom(engines.toList(), requested)
+    private fun select(
+        requested: String?,
+        vararg engines: VideoEngineProvider,
+    ): EngineSelection = VideoEngines.selectFrom(engines.toList(), requested)
 
     @Test
     fun anExplicitRequestThatCannotRunIsRefusedRatherThanSwappedOut() {

@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 // agreement rather than availability — the version that skipped on a host with
 // no library would have been silent on exactly the host that had the problem.
 class AssAvailabilityAgreementTest {
-
     @Test
     fun aRefusalToCreateComesWithAReason() {
         val renderer: AssRenderer? = AssRenderers.create(AssPlatformContext())

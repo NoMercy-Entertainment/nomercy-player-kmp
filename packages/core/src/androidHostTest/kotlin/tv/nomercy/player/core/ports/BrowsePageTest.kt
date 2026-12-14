@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // themselves — a page asserted as [3, 4, 5] says nothing about whether 3 is an
 // entry or an index.
 class BrowsePageTest {
-
     private val catalogue: List<String> = ('a'..'j').map(Char::toString)
 
     @Test

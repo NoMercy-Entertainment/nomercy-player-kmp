@@ -22,11 +22,26 @@ import kotlin.test.assertTrue
 class HttpRouteSeamTest {
     private lateinit var server: MockWebServer
     private val seen = mutableListOf<String>()
-    private val rewrite = Interceptor { chain ->
-        seen += chain.request().url.host
-        val live = chain.request().url.newBuilder().host(server.hostName).port(server.port).scheme("http").build()
-        chain.proceed(chain.request().newBuilder().url(live).build())
-    }
+    private val rewrite =
+        Interceptor { chain ->
+            seen += chain.request().url.host
+            val live =
+                chain
+                    .request()
+                    .url
+                    .newBuilder()
+                    .host(server.hostName)
+                    .port(server.port)
+                    .scheme("http")
+                    .build()
+            chain.proceed(
+                chain
+                    .request()
+                    .newBuilder()
+                    .url(live)
+                    .build(),
+            )
+        }
 
     @Before
     fun start() {

@@ -25,7 +25,9 @@ public typealias KeyBindings<P> = Map<String, (P) -> Unit>
  * host attaches its own focus scope through the toolkit. [CONTAINER] is that
  * case — keys fire only when the player has focus — and there is no third.
  */
-public enum class KeyScope(public val id: String) {
+public enum class KeyScope(
+    public val id: String,
+) {
     /** Anywhere, whether or not the player has focus. */
     DOCUMENT("document"),
 
@@ -45,19 +47,15 @@ public enum class KeyScope(public val id: String) {
 public data class KeyHandlerOptions<P>(
     /** Where the listener is attached. */
     val scope: KeyScope = KeyScope.DOCUMENT,
-
     /** Bindings merged over the defaults. Same combo here wins. */
     val bindings: KeyBindings<P> = emptyMap(),
-
     /** Keep the default bindings, or start from nothing. */
     val extend: Boolean = true,
-
     /**
      * Consulted before any binding fires. Return false to suppress key handling
      * entirely — a modal, a chat overlay, a text field.
      */
     val whenAllowed: ((KeyPress) -> Boolean)? = null,
-
     /**
      * Least time between consecutive fires, in milliseconds.
      *
@@ -65,7 +63,6 @@ public data class KeyHandlerOptions<P>(
      * seek per frame. Zero disables the throttle for a consumer that wants that.
      */
     val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
-
     /**
      * Ignore the hardware media keys.
      *

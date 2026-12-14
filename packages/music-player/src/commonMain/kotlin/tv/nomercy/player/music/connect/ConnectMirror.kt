@@ -24,7 +24,6 @@ public data class ConnectMirror(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
 ) {
-
     // Whether the bar has anywhere left to go. A mirror that is paused, or that
     // has arrived at the end of the track, is finished — and the ticker reads
     // this rather than deciding for itself, so there is one answer to what makes
@@ -36,9 +35,10 @@ public data class ConnectMirror(
     // is, which is a partial frame from an older server rather than an error. The
     // bar keeps counting up in that case, because elapsed time is still true even
     // when the proportion is unknown.
-    internal fun advancedBy(millis: Long): ConnectMirror = when {
-        !isAdvancing -> this
-        durationMs > 0 -> copy(positionMs = (positionMs + millis).coerceAtMost(durationMs))
-        else -> copy(positionMs = positionMs + millis)
-    }
+    internal fun advancedBy(millis: Long): ConnectMirror =
+        when {
+            !isAdvancing -> this
+            durationMs > 0 -> copy(positionMs = (positionMs + millis).coerceAtMost(durationMs))
+            else -> copy(positionMs = positionMs + millis)
+        }
 }

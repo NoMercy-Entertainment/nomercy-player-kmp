@@ -16,21 +16,18 @@ package tv.nomercy.player.core.plugins.session
  * and cannot hand to a voice assistant as "who is this". The web keeps them
  * apart for the same reason and so does every native session API.
  */
+@Suppress("ForbiddenClassName")
 // The name is the WEB'S, and the type conformance ratchet requires it exactly.
 // detekt forbids "Data" in a class name and is right in general; here the
 // alternative is a port whose type a consumer cannot find by the name the
 // documentation gives it.
-@Suppress("ForbiddenClassName")
 public data class MediaSessionMetadata(
     /** Track or episode title. */
     val title: String? = null,
-
     /** Artist, or the creator. */
     val artist: String? = null,
-
     /** Album, or the series. */
     val album: String? = null,
-
     /**
      * Artwork, several sizes.
      *
@@ -39,10 +36,8 @@ public data class MediaSessionMetadata(
      * sending one forces the OS to rescale for two of them.
      */
     val artwork: List<MediaImage> = emptyList(),
-
     /** Backdrop image URL; the cast receiver shows it. The OS media session ignores it. */
     val backdrop: String? = null,
-
     /** CSS color the cast receiver uses as its accent. The OS media session ignores it. */
     val themeColor: String? = null,
 )

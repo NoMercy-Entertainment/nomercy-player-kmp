@@ -16,7 +16,6 @@ package tv.nomercy.player.video.cast.receiver
 // logic — a rule that cannot live in ReceiverSession is a sign this seam is
 // drawn in the wrong place.
 public interface ReceiverTransport {
-
     // Start listening. commandHandler is called once per decoded command with
     // the sender that sent it; its return value is what the transport reports
     // back over its own wire (a WebSocket frame, a Cast reply — the transport

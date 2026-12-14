@@ -39,70 +39,90 @@ import kotlin.test.assertTrue
  * and a slow earlier request finished after a later one and replaced it.
  */
 class SubtitleSwitchBlanksTheOldTrackTest {
+    @Test
+    fun aSwitchToATrackThatCannotBeFetchedLeavesNothingDrawn() =
+        runTest {
+            val warnings: MutableList<String> = mutableListOf()
+            val player =
+                play { url ->
+                    if (url ==
+                        FULL
+                    ) {
+                        FetchResponse(status = OK, body = FULL_BODY)
+                    } else {
+                        FetchResponse(status = MISSING, body = "")
+                    }
+                }
+            player.on(CoreEvents.Warning) { event: PlayerErrorEvent -> warnings += event.code }
+            player.on(CoreEvents.PluginWarning) { event: PlayerErrorEvent -> warnings += event.code }
+            val renderer = HeldTrackRenderer()
+            val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
+
+            assertTrue(plugin.load(FULL, null))
+            assertEquals(FULL_BODY, renderer.held)
+
+            assertFalse(plugin.load(SIGNS, null), "the signs file does not exist")
+
+            assertFalse(renderer.hasTrack(), "the full track is still in the renderer: ${renderer.held}")
+            assertNull(plugin.subtitle(), "the plugin reports a url nothing is drawing")
+            assertTrue(
+                warnings.any { it == "plugin:octopus/load-failed" },
+                "the failure was not reported; got $warnings",
+            )
+        }
 
     @Test
-    fun aSwitchToATrackThatCannotBeFetchedLeavesNothingDrawn() = runTest {
-        val warnings: MutableList<String> = mutableListOf()
-        val player = play { url ->
-            if (url == FULL) FetchResponse(status = OK, body = FULL_BODY) else FetchResponse(status = MISSING, body = "")
+    fun theOldTrackIsGoneBeforeTheNewOneHasArrived() =
+        runTest {
+            val signsGate = CompletableDeferred<Unit>()
+            val player =
+                play { url ->
+                    if (url == SIGNS) signsGate.await()
+                    FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
+                }
+            val renderer = HeldTrackRenderer()
+            val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
+            plugin.load(FULL, null)
+
+            val switching = launch { plugin.load(SIGNS, null) }
+            runCurrent()
+
+            assertFalse(
+                renderer.hasTrack(),
+                "the full track kept drawing while the signs file downloaded: ${renderer.held}",
+            )
+
+            signsGate.complete(Unit)
+            switching.join()
+            assertEquals(SIGNS_BODY, renderer.held)
         }
-        player.on(CoreEvents.Warning) { event: PlayerErrorEvent -> warnings += event.code }
-        player.on(CoreEvents.PluginWarning) { event: PlayerErrorEvent -> warnings += event.code }
-        val renderer = HeldTrackRenderer()
-        val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
-
-        assertTrue(plugin.load(FULL, null))
-        assertEquals(FULL_BODY, renderer.held)
-
-        assertFalse(plugin.load(SIGNS, null), "the signs file does not exist")
-
-        assertFalse(renderer.hasTrack(), "the full track is still in the renderer: ${renderer.held}")
-        assertNull(plugin.subtitle(), "the plugin reports a url nothing is drawing")
-        assertTrue(warnings.any { it == "plugin:octopus/load-failed" }, "the failure was not reported; got $warnings")
-    }
 
     @Test
-    fun theOldTrackIsGoneBeforeTheNewOneHasArrived() = runTest {
-        val signsGate = CompletableDeferred<Unit>()
-        val player = play { url ->
-            if (url == SIGNS) signsGate.await()
-            FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
+    fun aSlowEarlierRequestCannotReplaceALaterOne() =
+        runTest {
+            val fullGate = CompletableDeferred<Unit>()
+            val player =
+                play { url ->
+                    if (url == FULL) fullGate.await()
+                    FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
+                }
+            val renderer = HeldTrackRenderer()
+            val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
+
+            val slow = launch { plugin.load(FULL, null) }
+            runCurrent()
+            assertTrue(plugin.load(SIGNS, null), "the last request must install")
+
+            fullGate.complete(Unit)
+            slow.join()
+
+            assertEquals(SIGNS_BODY, renderer.held, "the earlier, slower request finished last and won")
+            assertFalse(
+                renderer.installed.contains(FULL_BODY),
+                "the dropped request was installed at some point: ${renderer.installed}",
+            )
+            assertEquals(SIGNS, plugin.subtitle())
         }
-        val renderer = HeldTrackRenderer()
-        val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
-        plugin.load(FULL, null)
-
-        val switching = launch { plugin.load(SIGNS, null) }
-        runCurrent()
-
-        assertFalse(renderer.hasTrack(), "the full track kept drawing while the signs file downloaded: ${renderer.held}")
-
-        signsGate.complete(Unit)
-        switching.join()
-        assertEquals(SIGNS_BODY, renderer.held)
-    }
-
-    @Test
-    fun aSlowEarlierRequestCannotReplaceALaterOne() = runTest {
-        val fullGate = CompletableDeferred<Unit>()
-        val player = play { url ->
-            if (url == FULL) fullGate.await()
-            FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
-        }
-        val renderer = HeldTrackRenderer()
-        val plugin = SubtitlePlugin(renderer).also { player.addPlugin(it) }
-
-        val slow = launch { plugin.load(FULL, null) }
-        runCurrent()
-        assertTrue(plugin.load(SIGNS, null), "the last request must install")
-
-        fullGate.complete(Unit)
-        slow.join()
-
-        assertEquals(SIGNS_BODY, renderer.held, "the earlier, slower request finished last and won")
-        assertFalse(renderer.installed.contains(FULL_BODY), "the dropped request was installed at some point: ${renderer.installed}")
-        assertEquals(SIGNS, plugin.subtitle())
-    }
 
     private suspend fun play(answer: suspend (String) -> FetchResponse): ComposedPlayer =
         ComposedPlayer(backend = null, fetcher = { url, _ -> answer(url) }).also { it.setup(PlayerConfig()) }
@@ -115,7 +135,10 @@ class SubtitleSwitchBlanksTheOldTrackTest {
             private set
         val installed: MutableList<String> = mutableListOf()
 
-        override fun addFont(name: String, data: ByteArray): Unit = Unit
+        override fun addFont(
+            name: String,
+            data: ByteArray,
+        ): Unit = Unit
 
         override fun clearFonts(): Unit = Unit
 
@@ -126,9 +149,15 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 
         override fun hasTrack(): Boolean = held.isNotBlank()
 
-        override fun frameSize(width: Int, height: Int): Unit = Unit
+        override fun frameSize(
+            width: Int,
+            height: Int,
+        ): Unit = Unit
 
-        override fun storageSize(width: Int, height: Int): Unit = Unit
+        override fun storageSize(
+            width: Int,
+            height: Int,
+        ): Unit = Unit
 
         override fun storageSize(): AssSize? = null
 

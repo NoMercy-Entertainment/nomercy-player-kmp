@@ -19,7 +19,6 @@ import kotlin.test.assertNull
 // 3840x1635 nine seconds in, and delivery sat at 6.5 frames a second against a
 // 24 frame clip.
 class SizeAbrConstraintTest {
-
     @Test
     fun aSmallPaneCapsBelowTheFourKRungs() {
         val ceiling: QualityLevel? = SizeAbrConstraint.abrCeiling(SINTEL, PANE_WIDTH, PANE_HEIGHT)
@@ -37,11 +36,12 @@ class SizeAbrConstraintTest {
         // also the top of the ladder, so there is nothing for a SIZE constraint to
         // say. Which of the two plays is the dynamic-range decision's business, and
         // answering it from here would cap an HDR display to an SDR rendition.
-        val ceiling: QualityLevel? = SizeAbrConstraint.abrCeiling(
-            listOf(HDR_1080, SDR_1080),
-            PANE_WIDTH,
-            PANE_HEIGHT,
-        )
+        val ceiling: QualityLevel? =
+            SizeAbrConstraint.abrCeiling(
+                listOf(HDR_1080, SDR_1080),
+                PANE_WIDTH,
+                PANE_HEIGHT,
+            )
 
         assertNull(ceiling)
     }
@@ -90,11 +90,12 @@ class SizeAbrConstraintTest {
     fun aDeclaredWidthTooNarrowForThePaneIsRejected() {
         // The other half of the same rule: a width that IS declared and does not
         // reach across the pane is not a rung that covers it.
-        val ceiling: QualityLevel? = SizeAbrConstraint.abrCeiling(
-            listOf(SDR_1080.copy(width = 640)),
-            WIDE_PANE_WIDTH,
-            WIDE_PANE_HEIGHT,
-        )
+        val ceiling: QualityLevel? =
+            SizeAbrConstraint.abrCeiling(
+                listOf(SDR_1080.copy(width = 640)),
+                WIDE_PANE_WIDTH,
+                WIDE_PANE_HEIGHT,
+            )
 
         assertNull(ceiling)
     }
@@ -121,34 +122,38 @@ class SizeAbrConstraintTest {
 }
 
 // Sintel's shipped ladder, attribute for attribute.
-private val SDR_1080 = QualityLevel(
-    height = 818,
-    bitrate = 743_922,
-    codec = "avc1",
-    dynamicRange = DynamicRange.SDR,
-    width = 1920,
-)
-private val HDR_1080 = QualityLevel(
-    height = 818,
-    bitrate = 821_147,
-    codec = "avc1",
-    dynamicRange = DynamicRange.HDR10,
-    width = 1920,
-)
-private val SDR_2160 = QualityLevel(
-    height = 1635,
-    bitrate = 2_077_179,
-    codec = "avc1",
-    dynamicRange = DynamicRange.SDR,
-    width = 3840,
-)
-private val HDR_2160 = QualityLevel(
-    height = 1635,
-    bitrate = 2_402_870,
-    codec = "avc1",
-    dynamicRange = DynamicRange.HDR10,
-    width = 3840,
-)
+private val SDR_1080 =
+    QualityLevel(
+        height = 818,
+        bitrate = 743_922,
+        codec = "avc1",
+        dynamicRange = DynamicRange.SDR,
+        width = 1920,
+    )
+private val HDR_1080 =
+    QualityLevel(
+        height = 818,
+        bitrate = 821_147,
+        codec = "avc1",
+        dynamicRange = DynamicRange.HDR10,
+        width = 1920,
+    )
+private val SDR_2160 =
+    QualityLevel(
+        height = 1635,
+        bitrate = 2_077_179,
+        codec = "avc1",
+        dynamicRange = DynamicRange.SDR,
+        width = 3840,
+    )
+private val HDR_2160 =
+    QualityLevel(
+        height = 1635,
+        bitrate = 2_402_870,
+        codec = "avc1",
+        dynamicRange = DynamicRange.HDR10,
+        width = 3840,
+    )
 
 private val SINTEL = listOf(SDR_1080, HDR_1080, SDR_2160, HDR_2160)
 

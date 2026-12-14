@@ -23,8 +23,9 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 //
 // The binding is the only part of this file that needs Windows. Everything above
 // it is the mapping, and it is tested against a fake.
-public class WindowsSmtcTransport(private val controls: SmtcControls) : SystemTransport {
-
+public class WindowsSmtcTransport(
+    private val controls: SmtcControls,
+) : SystemTransport {
     override fun setNowPlaying(nowPlaying: NowPlaying) {
         controls.showMusic(
             title = nowPlaying.title,
@@ -72,7 +73,10 @@ public class WindowsSmtcTransport(private val controls: SmtcControls) : SystemTr
         controls.close()
     }
 
-    private fun dispatch(button: SmtcButton, actions: TransportActions) {
+    private fun dispatch(
+        button: SmtcButton,
+        actions: TransportActions,
+    ) {
         when (button) {
             SmtcButton.PLAY -> actions.onPlay
             SmtcButton.PAUSE -> actions.onPause
@@ -86,7 +90,9 @@ public class WindowsSmtcTransport(private val controls: SmtcControls) : SystemTr
 // The numbers Windows uses for MediaPlaybackStatus. Named here so the mapping is
 // one thing to read rather than a magic number at the call site, and so the
 // values can be checked without a Windows machine.
-public enum class SmtcStatus(public val winrtValue: Int) {
+public enum class SmtcStatus(
+    public val winrtValue: Int,
+) {
     CLOSED(0),
     CHANGING(1),
     STOPPED(2),
@@ -101,11 +107,12 @@ public enum class SmtcButton { PLAY, PAUSE, STOP, NEXT, PREVIOUS }
 // The player's own states do not map one to one: buffering and seeking are both
 // still playing as far as the flyout is concerned, and drawing them as stopped
 // makes the controls flicker on every seek.
-public fun smtcStatusOf(state: TransportPlaybackState): SmtcStatus = when (state) {
-    TransportPlaybackState.PLAYING -> SmtcStatus.PLAYING
-    TransportPlaybackState.PAUSED -> SmtcStatus.PAUSED
-    TransportPlaybackState.STOPPED -> SmtcStatus.STOPPED
-}
+public fun smtcStatusOf(state: TransportPlaybackState): SmtcStatus =
+    when (state) {
+        TransportPlaybackState.PLAYING -> SmtcStatus.PLAYING
+        TransportPlaybackState.PAUSED -> SmtcStatus.PAUSED
+        TransportPlaybackState.STOPPED -> SmtcStatus.STOPPED
+    }
 
 // The WinRT surface, which is all that is left to write against the platform.
 //
@@ -113,8 +120,11 @@ public fun smtcStatusOf(state: TransportPlaybackState): SmtcStatus = when (state
 // is tested anywhere, and the part that needs Windows is small enough to read in
 // one sitting.
 public interface SmtcControls {
-
-    public fun showMusic(title: String, artist: String, album: String)
+    public fun showMusic(
+        title: String,
+        artist: String,
+        album: String,
+    )
 
     public fun showArtwork(url: String?)
 

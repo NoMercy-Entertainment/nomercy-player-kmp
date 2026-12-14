@@ -1,0 +1,6 @@
+{
+  "languages": ["kotlin", "shell"],
+  "overrides": {
+    "config/detekt/detekt.yml": "the license header check stays on, with the license.template beside it; the standard file keeps it off"
+  }
+}

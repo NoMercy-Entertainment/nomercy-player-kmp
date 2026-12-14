@@ -21,11 +21,9 @@ private data class TestItem(
 
 private fun items(vararg ids: String): List<TestItem> = ids.map { TestItem(it) }
 
-private fun listOfItems(vararg ids: String): MediaList<TestItem> =
-    MediaList<TestItem>().apply { set(items(*ids)) }
+private fun listOfItems(vararg ids: String): MediaList<TestItem> = MediaList<TestItem>().apply { set(items(*ids)) }
 
 class MediaListTest {
-
     @Test
     fun aShuffleStrategyInstalledAfterTheListExistsIsTheOneThatOrders() {
         // The reason this exists: a smart shuffle is chosen by a consumer while
@@ -33,12 +31,16 @@ class MediaListTest {
         // constructor value. A generator nothing could install is a generator
         // nothing uses.
         var asked = 0
-        val reversing = object : ShuffleStrategy {
-            override fun <T : PlaylistItem> order(items: List<T>, currentIndex: Int): List<T> {
-                asked += 1
-                return items.reversed()
+        val reversing =
+            object : ShuffleStrategy {
+                override fun <T : PlaylistItem> order(
+                    items: List<T>,
+                    currentIndex: Int,
+                ): List<T> {
+                    asked += 1
+                    return items.reversed()
+                }
             }
-        }
 
         val list = listOfItems("a", "b", "c", "d", "e", "f")
         list.setShuffleStrategy(reversing)

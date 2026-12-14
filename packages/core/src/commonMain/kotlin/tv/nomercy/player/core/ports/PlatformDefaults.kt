@@ -16,7 +16,9 @@ import tv.nomercy.player.core.events.Subscription
 
 public object NoopWakeLock : WakeLock {
     override suspend fun acquire(): Unit = Unit
+
     override suspend fun release(): Unit = Unit
+
     override fun isHeld(): Boolean = false
 
     // False, not true-with-no-effect: a chrome that trusts this will not draw a
@@ -32,14 +34,19 @@ public class StaticNetworkMonitor(
     private val kind: NetworkType = NetworkType.UNKNOWN,
 ) : NetworkMonitor {
     override fun isOnline(): Boolean = online
+
     override fun type(): NetworkType = kind
+
     override fun downlinkMbps(): Double? = null
+
     override fun rttMs(): Double? = null
+
     override fun subscribe(fn: (NetworkSnapshot) -> Unit): Subscription = Subscription {}
 }
 
 public object AlwaysVisible : VisibilityMonitor {
     override fun isVisible(): Boolean = true
+
     override fun subscribe(fn: (Boolean) -> Unit): Subscription = Subscription {}
 }
 

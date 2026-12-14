@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 // that the declared size is available before any pixels are. The real decoders
 // are platform I/O and are proven on hardware.
 class PreviewSpriteTest {
-
     private val frames: List<SpriteCue> = parseVttSprite(REAL_SPRITE_VTT)
 
     @Test
@@ -110,7 +109,8 @@ private class RecordingTiles : SpriteTileSource {
     }
 }
 
-private val REAL_SPRITE_VTT = """
+private val REAL_SPRITE_VTT =
+    """
 WEBVTT
 
 00:00:00.000 --> 00:00:10.000
@@ -121,4 +121,4 @@ sprite.webp#xywh=320,0,320,178
 
 00:00:20.000 --> 00:00:30.000
 sprite.webp#xywh=640,0,320,178
-""".trimIndent()
+    """.trimIndent()

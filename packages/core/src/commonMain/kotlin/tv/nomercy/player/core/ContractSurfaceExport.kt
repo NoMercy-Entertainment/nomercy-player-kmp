@@ -9,8 +9,8 @@
 package tv.nomercy.player.core
 
 import tv.nomercy.player.core.errors.CoreErrorCodes
-import tv.nomercy.player.core.plugin.PluginErrorCodes
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.plugin.PluginErrorCodes
 
 // What this library declares, as plain lists.
 //
@@ -22,7 +22,6 @@ import tv.nomercy.player.core.events.CoreEvents
 // Derived from the registries rather than restated. A second list would be a
 // second place to forget, and the whole point is that these cannot disagree.
 public object ContractSurfaceExport {
-
     public val eventNames: List<String> = CoreEvents.all.map { it.name }.sorted()
 
     // Both catalogues. The plugin codes are raised by the runtime rather than

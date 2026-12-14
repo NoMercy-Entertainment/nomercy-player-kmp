@@ -33,15 +33,15 @@ import kotlin.test.assertEquals
 // through the real sink, renders again, and reads the pixels back. There is no
 // way to satisfy it except by the new frame being what gets drawn.
 class FrameCanvasAdvancesTest {
-
     @Test
     fun aSecondFrameReplacesTheFirstOnScreen() {
         val sink = ComposeFrameSink()
         sink.format(CANVAS_SIDE, CANVAS_SIDE)
 
-        val scene = ImageComposeScene(width = CANVAS_SIDE, height = CANVAS_SIDE) {
-            FrameCanvas(sink.frame.value, sink.version, Modifier.fillMaxSize())
-        }
+        val scene =
+            ImageComposeScene(width = CANVAS_SIDE, height = CANVAS_SIDE) {
+                FrameCanvas(sink.frame.value, sink.version, Modifier.fillMaxSize())
+            }
 
         try {
             sink.deliver(solidFrame(GREEN))
@@ -91,9 +91,10 @@ class FrameCanvasAdvancesTest {
     // One flat colour, in the byte order libVLC's RV32 delivers: BGRA in memory
     // on a little-endian machine, which is what the sink is written against.
     private fun solidFrame(argb: Int): ByteBuffer {
-        val buffer: ByteBuffer = ByteBuffer
-            .allocateDirect(CANVAS_SIDE * CANVAS_SIDE * PIXEL_BYTES)
-            .order(ByteOrder.LITTLE_ENDIAN)
+        val buffer: ByteBuffer =
+            ByteBuffer
+                .allocateDirect(CANVAS_SIDE * CANVAS_SIDE * PIXEL_BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN)
 
         repeat(CANVAS_SIDE * CANVAS_SIDE) { buffer.putInt(argb) }
         buffer.rewind()

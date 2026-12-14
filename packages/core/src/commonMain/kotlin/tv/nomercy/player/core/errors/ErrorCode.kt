@@ -38,7 +38,10 @@ public data class ErrorCode(
                     "malformed error code: '$code' (expected namespace:category/reason)",
                 )
 
-        public fun make(namespace: String, category: String, reason: String): String =
-            ErrorCode(namespace, category, reason).toString()
+        public fun make(
+            namespace: String,
+            category: String,
+            reason: String,
+        ): String = ErrorCode(namespace, category, reason).toString()
     }
 }

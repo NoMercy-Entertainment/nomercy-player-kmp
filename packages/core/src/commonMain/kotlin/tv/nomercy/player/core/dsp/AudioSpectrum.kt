@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.core.dsp
 
-import kotlin.math.log10
 import tv.nomercy.player.core.plugins.audio.BandEnergies
 import tv.nomercy.player.core.plugins.audio.VisualizationFrame
+import kotlin.math.log10
 
 // A block of samples turned into the frame a visualiser draws.
 //
@@ -24,7 +24,6 @@ import tv.nomercy.player.core.plugins.audio.VisualizationFrame
 // pulsed differently per platform would be the kind of difference nobody can
 // reproduce.
 public object AudioSpectrum {
-
     // The whole reduction, in the order the web player does it: window, then
     // transform, then steady against the last frame, then normalise, then split
     // into bands.
@@ -55,18 +54,20 @@ public object AudioSpectrum {
         // normalisation, so the numbers mean the same thing at any FFT size —
         // and so the smoothing below blends comparable frames when the size
         // changes under it.
-        val scaled: DoubleArray = Fft.magnitudes(windowed).also { magnitudes ->
-            for (bin in magnitudes.indices) magnitudes[bin] = magnitudes[bin] / pcm.size
-        }
+        val scaled: DoubleArray =
+            Fft.magnitudes(windowed).also { magnitudes ->
+                for (bin in magnitudes.indices) magnitudes[bin] = magnitudes[bin] / pcm.size
+            }
 
         val steadied: DoubleArray = history?.smooth(scaled) ?: scaled
         val normalised: DoubleArray = toDecibelScale(steadied)
 
-        val bands = BandEnergies(
-            bass = bandEnergy(normalised, binHz, BASS_LOW_HZ, BASS_HIGH_HZ),
-            mid = bandEnergy(normalised, binHz, MID_LOW_HZ, MID_HIGH_HZ),
-            treble = bandEnergy(normalised, binHz, TREBLE_LOW_HZ, TREBLE_HIGH_HZ),
-        )
+        val bands =
+            BandEnergies(
+                bass = bandEnergy(normalised, binHz, BASS_LOW_HZ, BASS_HIGH_HZ),
+                mid = bandEnergy(normalised, binHz, MID_LOW_HZ, MID_HIGH_HZ),
+                treble = bandEnergy(normalised, binHz, TREBLE_LOW_HZ, TREBLE_HIGH_HZ),
+            )
 
         val peaks: BandEnergies = held(history?.peaks, bands)
         history?.peaks = peaks
@@ -120,7 +121,12 @@ public object AudioSpectrum {
     // An average rather than a sum, because a sum makes a band's reading depend
     // on how wide it is — treble spans twelve kilohertz and bass two hundred
     // hertz, so summing would light treble on any music at all.
-    public fun bandEnergy(magnitudes: DoubleArray, binHz: Double, loHz: Double, hiHz: Double): Double {
+    public fun bandEnergy(
+        magnitudes: DoubleArray,
+        binHz: Double,
+        loHz: Double,
+        hiHz: Double,
+    ): Double {
         if (binHz <= 0.0) return 0.0
 
         val first: Int = (loHz / binHz).toInt().coerceIn(0, magnitudes.size)
@@ -133,7 +139,10 @@ public object AudioSpectrum {
     }
 
     // Where the loudest bin sits, in hertz.
-    private fun peakFrequency(magnitudes: DoubleArray, binHz: Double): Double {
+    private fun peakFrequency(
+        magnitudes: DoubleArray,
+        binHz: Double,
+    ): Double {
         var loudestBin = 0
         var loudest = 0.0
         for (bin in magnitudes.indices) {
@@ -150,7 +159,10 @@ public object AudioSpectrum {
     // A peak that tracked the bar exactly would draw the same line twice and
     // show nothing; one that never fell would climb to full scale in the first
     // loud moment and stay there for the rest of the album.
-    private fun held(previous: BandEnergies?, now: BandEnergies): BandEnergies {
+    private fun held(
+        previous: BandEnergies?,
+        now: BandEnergies,
+    ): BandEnergies {
         if (previous == null) return now
 
         return BandEnergies(

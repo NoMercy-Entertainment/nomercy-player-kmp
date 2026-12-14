@@ -41,12 +41,28 @@ private fun named(tag: String?): String? {
 // enumerate ISO 639-2/B codes to build this from, so it is duplicated rather
 // than derived, exactly as jvmMain's own doc comment already accepts for the
 // Android/JVM split.
-private val THREE_TO_TWO: Map<String, String> = mapOf(
-    "alb" to "sq", "arm" to "hy", "baq" to "eu", "bur" to "my", "chi" to "zh",
-    "cze" to "cs", "dut" to "nl", "fre" to "fr", "geo" to "ka", "ger" to "de",
-    "gre" to "el", "ice" to "is", "mac" to "mk", "mao" to "mi", "may" to "ms",
-    "per" to "fa", "rum" to "ro", "slo" to "sk", "tib" to "bo", "wel" to "cy",
-)
+private val THREE_TO_TWO: Map<String, String> =
+    mapOf(
+        "alb" to "sq",
+        "arm" to "hy",
+        "baq" to "eu",
+        "bur" to "my",
+        "chi" to "zh",
+        "cze" to "cs",
+        "dut" to "nl",
+        "fre" to "fr",
+        "geo" to "ka",
+        "ger" to "de",
+        "gre" to "el",
+        "ice" to "is",
+        "mac" to "mk",
+        "mao" to "mi",
+        "may" to "ms",
+        "per" to "fa",
+        "rum" to "ro",
+        "slo" to "sk",
+        "tib" to "bo",
+        "wel" to "cy",
+    )
 
-private fun threeToTwo(code: String): String? =
-    code.takeIf { it.length == 3 }?.lowercase()?.let { THREE_TO_TWO[it] }
+private fun threeToTwo(code: String): String? = code.takeIf { it.length == 3 }?.lowercase()?.let { THREE_TO_TWO[it] }

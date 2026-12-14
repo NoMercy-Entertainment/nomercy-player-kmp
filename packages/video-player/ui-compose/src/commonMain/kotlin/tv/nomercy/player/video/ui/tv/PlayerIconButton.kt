@@ -10,19 +10,16 @@ package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import tv.nomercy.player.video.ui.chrome.ControlTooltip
-import tv.nomercy.player.video.ui.chrome.rememberTooltipVisible
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,24 +27,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.video.ui.chrome.ControlTooltip
+import tv.nomercy.player.video.ui.chrome.rememberTooltipVisible
 
 // A round button on a television.
 //
@@ -144,51 +144,50 @@ public fun PlayerIconButton(
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            // requiredSize, not size. size() is still coerced by the parent's
-            // constraints, so a 40dp button inside a shorter bar row measured
-            // 40 wide and however tall the row allowed — and CircleShape over a
-            // 40x32 box is an OVAL, which is what a viewer sees the moment they
-            // hover or focus one.
-            .requiredSize(buttonSize)
-            .hoverPaint(pointedAt, hoverFill, shape)
-            .focusPaint(focusVisible, focusStyle, shape)
-            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-            .onFocusChanged { state ->
-                focused = state.isFocused
-                // Cleared when focus LEAVES, so one mouse click does not
-                // suppress the ring for every keyboard focus that follows. The
-                // flag describes how THIS focus arrived, not that the button
-                // was ever clicked.
-                if (!state.isFocused) pointerFocus = false
-                onFocused(state.isFocused)
-            }
-            .markingPointerFocus { pointerFocus = true }
-            // One activation path for a remote, a keyboard and a finger. It was
-            // key events only, which is correct on a television and means a
-            // pointer click does nothing — the same button is used by the touch
-            // chrome, and that is where it was found.
-            //
-            // clickable already answers the centre of a pad and enter, so adding
-            // a second handler for those would fire twice per press.
-            // Focus is given back after a press, which is the whole of the web's
-            // `:focus-visible` rule expressed here.
-            //
-            // `clickable` focuses the node it is on, and it also answers SPACE by
-            // activating that node. So a pointer press on Pause left Pause holding
-            // focus, and the next Space re-pressed the button instead of reaching
-            // the player — playback control was lost to whatever was clicked last,
-            // and the ring appeared on a control nobody had tabbed to. Clearing
-            // returns focus to the chrome, which is where the key handler lives.
-            // Tab never runs onClick, so keyboard navigation keeps its focus and
-            // its ring exactly as before.
-            .clickable(
-                enabled = enabled,
-                interactionSource = interaction,
-                indication = null,
-                onClick = pressHandler(onClick, focusStyle, focus),
-            )
-            .announcedAs(description, enabled),
+        modifier =
+            modifier
+                // requiredSize, not size. size() is still coerced by the parent's
+                // constraints, so a 40dp button inside a shorter bar row measured
+                // 40 wide and however tall the row allowed — and CircleShape over a
+                // 40x32 box is an OVAL, which is what a viewer sees the moment they
+                // hover or focus one.
+                .requiredSize(buttonSize)
+                .hoverPaint(pointedAt, hoverFill, shape)
+                .focusPaint(focusVisible, focusStyle, shape)
+                .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .onFocusChanged { state ->
+                    focused = state.isFocused
+                    // Cleared when focus LEAVES, so one mouse click does not
+                    // suppress the ring for every keyboard focus that follows. The
+                    // flag describes how THIS focus arrived, not that the button
+                    // was ever clicked.
+                    if (!state.isFocused) pointerFocus = false
+                    onFocused(state.isFocused)
+                }.markingPointerFocus { pointerFocus = true }
+                // One activation path for a remote, a keyboard and a finger. It was
+                // key events only, which is correct on a television and means a
+                // pointer click does nothing — the same button is used by the touch
+                // chrome, and that is where it was found.
+                //
+                // clickable already answers the centre of a pad and enter, so adding
+                // a second handler for those would fire twice per press.
+                // Focus is given back after a press, which is the whole of the web's
+                // `:focus-visible` rule expressed here.
+                //
+                // `clickable` focuses the node it is on, and it also answers SPACE by
+                // activating that node. So a pointer press on Pause left Pause holding
+                // focus, and the next Space re-pressed the button instead of reaching
+                // the player — playback control was lost to whatever was clicked last,
+                // and the ring appeared on a control nobody had tabbed to. Clearing
+                // returns focus to the chrome, which is where the key handler lives.
+                // Tab never runs onClick, so keyboard navigation keeps its focus and
+                // its ring exactly as before.
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = pressHandler(onClick, focusStyle, focus),
+                ).announcedAs(description, enabled),
     ) {
         Glyph(
             glyphFor(icon, pointedAt || (active && enabled)),
@@ -221,7 +220,10 @@ private fun focusRingShows(
 
 // Announced as disabled, not merely drawn dim. A screen reader that read this as
 // an ordinary button would send somebody to press it.
-private fun Modifier.announcedAs(description: String, enabled: Boolean): Modifier =
+private fun Modifier.announcedAs(
+    description: String,
+    enabled: Boolean,
+): Modifier =
     semantics {
         contentDescription = description
         if (!enabled) disabled()
@@ -256,8 +258,10 @@ private fun Modifier.markingPointerFocus(onPress: () -> Unit): Modifier =
 // Falls back to the normal drawing rather than failing: an icon a consumer
 // supplied has no variant in the table, and a control with one drawing is a
 // control that does not invert.
-internal fun glyphFor(icon: ImageVector, inverted: Boolean): ImageVector =
-    if (inverted) FluentIcons.hoverFor(icon) ?: icon else icon
+internal fun glyphFor(
+    icon: ImageVector,
+    inverted: Boolean,
+): ImageVector = if (inverted) FluentIcons.hoverFor(icon) ?: icon else icon
 
 // The glyph inside a control: tinted, and grown while a pointer is on it.
 //
@@ -312,29 +316,42 @@ private fun pressHandler(
     onClick: () -> Unit,
     focusStyle: PlayerFocusStyle,
     focus: FocusManager,
-): () -> Unit = {
-    onClick()
-    if (focusStyle != PlayerFocusStyle.Filled) focus.clearFocus()
-}
+): () -> Unit =
+    {
+        onClick()
+        if (focusStyle != PlayerFocusStyle.Filled) focus.clearFocus()
+    }
 
-private fun Modifier.hoverPaint(hovered: Boolean, fill: Color, shape: Shape): Modifier =
-    if (hovered) background(fill, shape) else this
+private fun Modifier.hoverPaint(
+    hovered: Boolean,
+    fill: Color,
+    shape: Shape,
+): Modifier = if (hovered) background(fill, shape) else this
 
-private fun Modifier.focusPaint(focused: Boolean, style: PlayerFocusStyle, shape: Shape): Modifier = when {
-    style == PlayerFocusStyle.None -> this
-    focused && style == PlayerFocusStyle.Filled -> background(Color.White, shape)
-    focused -> border(FOCUS_RING_WIDTH, FOCUS_RING_COLOR, shape)
-    else -> this
-}
+private fun Modifier.focusPaint(
+    focused: Boolean,
+    style: PlayerFocusStyle,
+    shape: Shape,
+): Modifier =
+    when {
+        style == PlayerFocusStyle.None -> this
+        focused && style == PlayerFocusStyle.Filled -> background(Color.White, shape)
+        focused -> border(FOCUS_RING_WIDTH, FOCUS_RING_COLOR, shape)
+        else -> this
+    }
 
 // Black on the filled circle, dimmed when there is nothing to press, white
 // otherwise. One decision rather than three conditions that happen to read the
 // same state.
-private fun glyphTint(enabled: Boolean, filled: Boolean): Color = when {
-    !enabled -> DISABLED_TINT
-    filled -> Color.Black
-    else -> Color.White
-}
+private fun glyphTint(
+    enabled: Boolean,
+    filled: Boolean,
+): Color =
+    when {
+        !enabled -> DISABLED_TINT
+        filled -> Color.Black
+        else -> Color.White
+    }
 
 /** Which of the two focus treatments a surface wants. */
 public enum class PlayerFocusStyle {
@@ -373,6 +390,7 @@ private const val HOVER_MS = 180
 // and a control below it is one people lean forward to identify.
 // The web's, measured on the running player.
 internal val WEB_BUTTON_SIZE: Dp = 40.dp
+
 // Twenty-two, which is what `svgFromIcon(icon, size = 22)` writes as an SVG width attribute on
 // every transport control. `.btn-icon` declares no width in CSS at all, so the stylesheet cannot
 // tell you this number — deriving it from `.btn`'s 40px box minus its border and padding gives

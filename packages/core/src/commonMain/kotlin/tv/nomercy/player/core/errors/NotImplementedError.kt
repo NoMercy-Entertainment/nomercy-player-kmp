@@ -25,8 +25,8 @@ public open class NotImplementedError(
     message: String,
     feature: String = "unknown",
 ) : PlayerError(
-    code = "core:not-implemented/$feature",
-    scope = ErrorScope.core(),
-    severity = Severity.ERROR,
-    message = message,
-)
+        code = "core:not-implemented/$feature",
+        scope = ErrorScope.core(),
+        severity = Severity.ERROR,
+        message = message,
+    )

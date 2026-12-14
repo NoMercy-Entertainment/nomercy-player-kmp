@@ -9,24 +9,27 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
-import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
 
 // Who this player is, what it was configured with, and what it says out loud.
 class IdentityAndAnnounceTest {
-
     private fun player(): ComposedPlayer = ComposedPlayer(backend = FakeMediaBackend())
 
     // What the chrome would do with a platform accessibility API, recorded.
     private class RecordingAnnouncer : Announcer {
         val spoken: MutableList<Pair<String, AnnouncementLevel>> = mutableListOf()
-        override fun announce(text: String, level: AnnouncementLevel) {
+
+        override fun announce(
+            text: String,
+            level: AnnouncementLevel,
+        ) {
             spoken += text to level
         }
     }
@@ -54,17 +57,18 @@ class IdentityAndAnnounceTest {
     }
 
     @Test
-    fun theConfigurationIsReadableBeforeSetupRuns() = runTest {
-        // A chrome asking how long the autohide window is should get the answer
-        // it will have, not a null it has to handle on every field.
-        val player: ComposedPlayer = player()
+    fun theConfigurationIsReadableBeforeSetupRuns() =
+        runTest {
+            // A chrome asking how long the autohide window is should get the answer
+            // it will have, not a null it has to handle on every field.
+            val player: ComposedPlayer = player()
 
-        assertEquals(PlayerConfig(), player.options())
+            assertEquals(PlayerConfig(), player.options())
 
-        player.setup(PlayerConfig(inactivityMs = 9_000L))
+            player.setup(PlayerConfig(inactivityMs = 9_000L))
 
-        assertEquals(9_000L, player.options().inactivityMs)
-    }
+            assertEquals(9_000L, player.options().inactivityMs)
+        }
 
     @Test
     fun anAnnouncementReachesTheChromeWithItsUrgency() {

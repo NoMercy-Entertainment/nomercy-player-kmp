@@ -15,7 +15,9 @@ package tv.nomercy.player.core.drm
 // and no key system at all, and clear content is not protected. Carrying the
 // string here rather than at each engine is what keeps one spelling of
 // "com.widevine.alpha" in the library instead of one per backend.
-public enum class DrmScheme(public val keySystem: String?) {
+public enum class DrmScheme(
+    public val keySystem: String?,
+) {
     AES_128(null),
     WIDEVINE("com.widevine.alpha"),
     FAIRPLAY("com.apple.fps"),
@@ -24,7 +26,9 @@ public enum class DrmScheme(public val keySystem: String?) {
 }
 
 // What the output has to guarantee before the content will play.
-public enum class HdcpLevel(public val wireValue: String) {
+public enum class HdcpLevel(
+    public val wireValue: String,
+) {
     TYPE_0("type-0"),
     TYPE_1("type-1"),
     NONE("none"),
@@ -38,18 +42,14 @@ public enum class HdcpLevel(public val wireValue: String) {
 // frame that mentions it.
 public class DrmConfig(
     public val scheme: DrmScheme,
-
     // Null for AES-128, which has no licence server. The web contract requires
     // it because it only describes studio systems; this one covers the scheme
     // that is realistic today as well.
     public val licenseUrl: String? = null,
-
     // FairPlay's service certificate. Optional for the others, which fetch
     // theirs as part of the exchange.
     public val certificate: ByteArray? = null,
-
     public val hdcpRequired: HdcpLevel? = null,
-
     // The three hooks a consumer needs to sign or reshape a licence exchange
     // without subclassing anything. They exist because licence servers disagree
     // about everything except that they want a challenge and return a licence:

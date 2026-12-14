@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // settings screen offering "press a key for skip forward" could not be built
 // against that at all — which is why the reference puts these on the plugin.
 class KeyHandlerRebindingTest {
-
     private object TestManifest : PluginManifest {
         override val id: String = "test/key-handler"
         override val version: String = "0.0.0"
@@ -30,6 +29,7 @@ class KeyHandlerRebindingTest {
     private class Handler : KeyHandlerPlugin<Unit>(nowMs = { 0L }) {
         override val manifest: PluginManifest = TestManifest
         override val options: Unit = Unit
+
         override fun addDefaults() = Unit
     }
 

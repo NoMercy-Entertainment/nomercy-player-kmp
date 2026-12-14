@@ -19,7 +19,6 @@ import kotlin.test.assertFalse
 // what a desktop adds is another way to produce the same named keys, not another
 // set of behaviours.
 class DesktopInputTest {
-
     @Test
     fun aDirectionalPadIsADirectionalPadWhateverItIsAttachedTo() {
         assertEquals(PlayerKey.Left, playerKeyOf(GamepadButton.Left))

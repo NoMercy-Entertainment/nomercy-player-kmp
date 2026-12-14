@@ -28,7 +28,8 @@ tasks.named<JavaExec>("run") {
     // Inherited so the check can be pointed at a staged payload, run offline,
     // or given a cache directory of its own.
     systemProperties(
-        System.getProperties()
+        System
+            .getProperties()
             .filterKeys { key -> key.toString().startsWith("nomercy.player.natives") }
             .mapKeys { entry -> entry.key.toString() },
     )

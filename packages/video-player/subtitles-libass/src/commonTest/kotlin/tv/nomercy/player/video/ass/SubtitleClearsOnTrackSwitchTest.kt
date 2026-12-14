@@ -34,50 +34,52 @@ import kotlin.test.assertNull
  * than to the queue.
  */
 class SubtitleClearsOnTrackSwitchTest {
+    @Test
+    fun turningCaptionsOffTakesTheTrackDown() =
+        runTest {
+            val renderer = RecordingRenderer()
+            val plugin = installed(renderer)
+
+            plugin.load(ASS, null)
+            emitSelection(plugin, track = null)
+
+            // The synchronous half. The native teardown is launched and its proof
+            // is a photograph of the running player, not a call count a test
+            // scheduler cannot wait for.
+            assertNull(plugin.subtitle(), "captions were turned off and the track is still loaded")
+        }
 
     @Test
-    fun turningCaptionsOffTakesTheTrackDown() = runTest {
-        val renderer = RecordingRenderer()
-        val plugin = installed(renderer)
+    fun choosingATrackThisRendererDoesNotDrawTakesItDown() =
+        runTest {
+            val renderer = RecordingRenderer()
+            val plugin = installed(renderer)
 
-        plugin.load(ASS, null)
-        emitSelection(plugin, track = null)
+            plugin.load(ASS, null)
+            // A WebVTT track is drawn by the cue overlay, not by libass. From this
+            // plugin's side it is indistinguishable from any other selection it was
+            // not asked to load — which is exactly why the rule is "anything I was
+            // not handed, I stop drawing".
+            emitSelection(plugin, track = 1.0)
 
-        // The synchronous half. The native teardown is launched and its proof
-        // is a photograph of the running player, not a call count a test
-        // scheduler cannot wait for.
-        assertNull(plugin.subtitle(), "captions were turned off and the track is still loaded")
-    }
-
-    @Test
-    fun choosingATrackThisRendererDoesNotDrawTakesItDown() = runTest {
-        val renderer = RecordingRenderer()
-        val plugin = installed(renderer)
-
-        plugin.load(ASS, null)
-        // A WebVTT track is drawn by the cue overlay, not by libass. From this
-        // plugin's side it is indistinguishable from any other selection it was
-        // not asked to load — which is exactly why the rule is "anything I was
-        // not handed, I stop drawing".
-        emitSelection(plugin, track = 1.0)
-
-        assertNull(plugin.subtitle(), "another renderer's track is showing and this one is still drawn")
-    }
+            assertNull(plugin.subtitle(), "another renderer's track is showing and this one is still drawn")
+        }
 
     @Test
-    fun aSelectionThisPluginIsHandedSurvives() = runTest {
-        val renderer = RecordingRenderer()
-        val plugin = installed(renderer)
+    fun aSelectionThisPluginIsHandedSurvives() =
+        runTest {
+            val renderer = RecordingRenderer()
+            val plugin = installed(renderer)
 
-        plugin.load(ASS, null)
-        // The consumer answers the selection by handing this plugin the new
-        // styled track. Clearing unconditionally would wipe the track that was
-        // just loaded, which is the ASS-to-ASS case that already worked and
-        // must keep working.
-        emitSelectionThenLoad(plugin, OTHER_ASS)
+            plugin.load(ASS, null)
+            // The consumer answers the selection by handing this plugin the new
+            // styled track. Clearing unconditionally would wipe the track that was
+            // just loaded, which is the ASS-to-ASS case that already worked and
+            // must keep working.
+            emitSelectionThenLoad(plugin, OTHER_ASS)
 
-        assertEquals(OTHER_ASS, plugin.subtitle())
-    }
+            assertEquals(OTHER_ASS, plugin.subtitle())
+        }
 
     private suspend fun installed(renderer: RecordingRenderer): SubtitlePlugin {
         // A file that exists: a load that cannot fetch ends with no url.
@@ -91,11 +93,17 @@ class SubtitleClearsOnTrackSwitchTest {
 
     private var held: ComposedPlayer? = null
 
-    private fun emitSelection(plugin: SubtitlePlugin, track: Double?) {
+    private fun emitSelection(
+        plugin: SubtitlePlugin,
+        track: Double?,
+    ) {
         held?.emit(CoreEvents.Subtitle, SubtitlePayload(track = track))
     }
 
-    private suspend fun emitSelectionThenLoad(plugin: SubtitlePlugin, url: String) {
+    private suspend fun emitSelectionThenLoad(
+        plugin: SubtitlePlugin,
+        url: String,
+    ) {
         held?.emit(CoreEvents.Subtitle, SubtitlePayload(track = 2.0))
         plugin.load(url, null)
     }

@@ -21,14 +21,18 @@ private class ExtensionParser(
     private val extension: String,
     private val label: String = id,
 ) : CueParser<String> {
-    override fun canParse(url: String, contentType: String?): Boolean = url.endsWith(extension)
+    override fun canParse(
+        url: String,
+        contentType: String?,
+    ): Boolean = url.endsWith(extension)
 
-    override fun parse(raw: String, baseUrl: String?): List<Cue<String>> =
-        listOf(Cue(start = 0.0, end = 1.0, payload = label))
+    override fun parse(
+        raw: String,
+        baseUrl: String?,
+    ): List<Cue<String>> = listOf(Cue(start = 0.0, end = 1.0, payload = label))
 }
 
 class CueParserRegistryTest {
-
     private fun registry(): CueParserRegistry = CueParserRegistry()
 
     @Test
@@ -83,7 +87,14 @@ class CueParserRegistryTest {
         subject.register(ExtensionParser("vtt", ".vtt", label = "second"))
 
         assertEquals(listOf("vtt"), subject.list())
-        assertEquals("second", subject.resolve("subs.vtt")?.parse("")?.single()?.payload)
+        assertEquals(
+            "second",
+            subject
+                .resolve("subs.vtt")
+                ?.parse("")
+                ?.single()
+                ?.payload,
+        )
     }
 
     @Test
@@ -123,8 +134,16 @@ class CueParserRegistryTest {
         subject.register(
             object : CueParser<String> {
                 override val id: String = "by-type"
-                override fun canParse(url: String, contentType: String?): Boolean = contentType == "text/vtt"
-                override fun parse(raw: String, baseUrl: String?): List<Cue<String>> = emptyList()
+
+                override fun canParse(
+                    url: String,
+                    contentType: String?,
+                ): Boolean = contentType == "text/vtt"
+
+                override fun parse(
+                    raw: String,
+                    baseUrl: String?,
+                ): List<Cue<String>> = emptyList()
             },
         )
 

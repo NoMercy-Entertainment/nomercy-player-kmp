@@ -22,7 +22,6 @@ import kotlin.test.assertEquals
 // key for both would look correct from inside - the list changed, an event
 // fired - and every backlog listener in every consumer would be silent.
 class BacklogEventsTest {
-
     private fun player(): ComposedPlayer =
         ComposedPlayer(backend = FakeMediaBackend()).also {
             it.queue(listOf(TestItem("a"), TestItem("b")))

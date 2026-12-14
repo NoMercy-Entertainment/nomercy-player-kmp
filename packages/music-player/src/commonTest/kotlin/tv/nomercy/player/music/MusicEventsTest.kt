@@ -25,7 +25,6 @@ internal data class Track(
 ) : PlaylistItem
 
 class MusicEventsTest {
-
     @Test
     fun everyKeyNameIsTheWebMusicEventMapKeyVerbatim() {
         assertEquals(
@@ -68,32 +67,36 @@ class MusicEventsTest {
     }
 
     @Test
-    fun aCrossfadeIsRefusableLikeEveryOtherPlayerAction() = runTest {
-        val bus = EventEmitter<Unit>()
-        bus.on(MusicEvents.BeforeCrossfade) { it.preventDefault() }
+    fun aCrossfadeIsRefusableLikeEveryOtherPlayerAction() =
+        runTest {
+            val bus = EventEmitter<Unit>()
+            bus.on(MusicEvents.BeforeCrossfade) { it.preventDefault() }
 
-        val outcome = bus.dispatchBefore(
-            MusicEvents.BeforeCrossfade,
-            Crossfade(from = Track("a"), to = Track("b"), duration = 3.0),
-        )
+            val outcome =
+                bus.dispatchBefore(
+                    MusicEvents.BeforeCrossfade,
+                    Crossfade(from = Track("a"), to = Track("b"), duration = 3.0),
+                )
 
-        assertTrue(outcome.prevented)
-        assertEquals(PreventReason.ListenerPrevented, outcome.reason)
-    }
+            assertTrue(outcome.prevented)
+            assertEquals(PreventReason.ListenerPrevented, outcome.reason)
+        }
 
     @Test
-    fun aListenerCanShortenACrossfadeRatherThanOnlyRefusingIt() = runTest {
-        val bus = EventEmitter<Unit>()
-        bus.on(MusicEvents.BeforeCrossfade) { it.data = it.data.copy(duration = 1.0) }
+    fun aListenerCanShortenACrossfadeRatherThanOnlyRefusingIt() =
+        runTest {
+            val bus = EventEmitter<Unit>()
+            bus.on(MusicEvents.BeforeCrossfade) { it.data = it.data.copy(duration = 1.0) }
 
-        val outcome = bus.dispatchBefore(
-            MusicEvents.BeforeCrossfade,
-            Crossfade(from = Track("a"), to = Track("b"), duration = 8.0),
-        )
+            val outcome =
+                bus.dispatchBefore(
+                    MusicEvents.BeforeCrossfade,
+                    Crossfade(from = Track("a"), to = Track("b"), duration = 8.0),
+                )
 
-        assertTrue(!outcome.prevented)
-        assertEquals(1.0, outcome.data.duration)
-    }
+            assertTrue(!outcome.prevented)
+            assertEquals(1.0, outcome.data.duration)
+        }
 
     @Test
     fun noNameIsRegisteredTwice() {

@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 
 // The factory, the registry, and the defaults setup fills in.
 class FactoryTest {
-
     private val ids: MutableList<String> = mutableListOf()
 
     private fun named(id: String): NMMusicPlayer {
@@ -72,60 +71,64 @@ class FactoryTest {
     }
 
     @Test
-    fun setupCrossfadesByDefaultBecauseThatIsWhatMusicDoes() = runTest {
-        // A music player that crossfades out of the box is what everyone
-        // expects, and a video player that did would be wrong — which is why
-        // this default lives here and not in core.
-        val player: NMMusicPlayer = named("defaults")
+    fun setupCrossfadesByDefaultBecauseThatIsWhatMusicDoes() =
+        runTest {
+            // A music player that crossfades out of the box is what everyone
+            // expects, and a video player that did would be wrong — which is why
+            // this default lives here and not in core.
+            val player: NMMusicPlayer = named("defaults")
 
-        player.setup(PlayerConfig(crossfadeLeadSeconds = 3.0, crossfadeTailSeconds = 3.0))
+            player.setup(PlayerConfig(crossfadeLeadSeconds = 3.0, crossfadeTailSeconds = 3.0))
 
-        assertTrue(player.crossfadeEnabled())
-        assertTrue(player.transitionStrategy() is CrossfadeTransitionStrategy)
-    }
-
-    @Test
-    fun aConsumersOwnStrategySurvivesSetup() = runTest {
-        // Someone who set a strategy asked for it. A library that overwrote it
-        // at setup would be answering a question nobody asked.
-        val player: NMMusicPlayer = named("consumer-strategy")
-        val chosen = GaplessTransitionStrategy()
-        player.setTransitionStrategy(chosen)
-
-        player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
-
-        assertSame(chosen, player.transitionStrategy())
-    }
+            assertTrue(player.crossfadeEnabled())
+            assertTrue(player.transitionStrategy() is CrossfadeTransitionStrategy)
+        }
 
     @Test
-    fun aConsumersOwnDurationSurvivesSetup() = runTest {
-        // Read through the engine, because the duration is configuration rather
-        // than state and there is no getter for it: what a crossfade actually
-        // asks the backend to fade for is the only honest measure.
-        val backend = TwoTrackBackend()
-        val player = NMMusicPlayer(backend, backend, id = "consumer-duration")
-        ids += "consumer-duration"
-        player.configureCrossfade(8.0)
+    fun aConsumersOwnStrategySurvivesSetup() =
+        runTest {
+            // Someone who set a strategy asked for it. A library that overwrote it
+            // at setup would be answering a question nobody asked.
+            val player: NMMusicPlayer = named("consumer-strategy")
+            val chosen = GaplessTransitionStrategy()
+            player.setTransitionStrategy(chosen)
 
-        player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
-        player.queue(listOf(Track("a"), Track("b")))
-        player.play()
-        player.crossfadeTo(Track("b"))
+            player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
 
-        assertEquals(8_000L, backend.fadedForMs, "setup overwrote a duration the consumer chose")
-    }
+            assertSame(chosen, player.transitionStrategy())
+        }
 
     @Test
-    fun setupFillsInTheDurationWhenTheConsumerDidNot() = runTest {
-        val backend = TwoTrackBackend()
-        val player = NMMusicPlayer(backend, backend, id = "default-duration")
-        ids += "default-duration"
+    fun aConsumersOwnDurationSurvivesSetup() =
+        runTest {
+            // Read through the engine, because the duration is configuration rather
+            // than state and there is no getter for it: what a crossfade actually
+            // asks the backend to fade for is the only honest measure.
+            val backend = TwoTrackBackend()
+            val player = NMMusicPlayer(backend, backend, id = "consumer-duration")
+            ids += "consumer-duration"
+            player.configureCrossfade(8.0)
 
-        player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
-        player.queue(listOf(Track("a"), Track("b")))
-        player.play()
-        player.crossfadeTo(Track("b"))
+            player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
+            player.queue(listOf(Track("a"), Track("b")))
+            player.play()
+            player.crossfadeTo(Track("b"))
 
-        assertEquals(3_000L, backend.fadedForMs)
-    }
+            assertEquals(8_000L, backend.fadedForMs, "setup overwrote a duration the consumer chose")
+        }
+
+    @Test
+    fun setupFillsInTheDurationWhenTheConsumerDidNot() =
+        runTest {
+            val backend = TwoTrackBackend()
+            val player = NMMusicPlayer(backend, backend, id = "default-duration")
+            ids += "default-duration"
+
+            player.setup(PlayerConfig(crossfadeTailSeconds = 3.0))
+            player.queue(listOf(Track("a"), Track("b")))
+            player.play()
+            player.crossfadeTo(Track("b"))
+
+            assertEquals(3_000L, backend.fadedForMs)
+        }
 }

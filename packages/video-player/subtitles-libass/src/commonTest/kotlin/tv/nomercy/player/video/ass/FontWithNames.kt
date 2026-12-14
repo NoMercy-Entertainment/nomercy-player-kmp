@@ -3,7 +3,11 @@ package tv.nomercy.player.video.ass
 // A minimal sfnt holding only a name table, enough for TtfNameParser: ID 4 is
 // the full name and ID 1 the family. [padding] makes two files of one face
 // differ in bytes, as ArialUnicodeMS.ttf and arialuni.ttf do.
-fun fontWithNames(fullName: String, family: String, padding: Int = 0): ByteArray {
+fun fontWithNames(
+    fullName: String,
+    family: String,
+    padding: Int = 0,
+): ByteArray {
     val full: ByteArray = utf16Be(fullName)
     val fam: ByteArray = utf16Be(family)
     val records = 2

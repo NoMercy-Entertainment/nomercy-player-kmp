@@ -39,7 +39,6 @@ import tv.nomercy.player.core.ports.defaultAudioFocusPort
 public open class AudioFocusPlugin(
     private val pause: () -> Unit,
     private val resume: () -> Unit,
-
     // Ducking needs a gain, not a transport verb — TransportCommands has no
     // volume, deliberately: a lock screen has never been able to change it,
     // and giving this plugin the one thing lock screens cannot touch is worse
@@ -48,7 +47,6 @@ public open class AudioFocusPlugin(
     private val openPort: () -> AudioFocusPort = ::defaultAudioFocusPort,
     private val arbiter: AudioFocusArbiter = AudioFocusArbiter(),
 ) : Plugin<Unit>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "audio-focus"
         override val version: String = "1.0.0"
@@ -131,12 +129,14 @@ public open class AudioFocusPlugin(
         source.source != ActionSource.AUDIO_FOCUS && source.source != ActionSource.BACKEND_SETTLE
 
     private fun onFocusChange(change: FocusChange) {
-        val action: FocusAction = when (change) {
-            is FocusChange.Lost -> arbiter.onFocusLost(change.kind).also {
-                if (change.kind == FocusLossKind.PERMANENT) port?.abandon()
+        val action: FocusAction =
+            when (change) {
+                is FocusChange.Lost ->
+                    arbiter.onFocusLost(change.kind).also {
+                        if (change.kind == FocusLossKind.PERMANENT) port?.abandon()
+                    }
+                FocusChange.Gained -> arbiter.onFocusGained()
             }
-            FocusChange.Gained -> arbiter.onFocusGained()
-        }
         apply(action)
     }
 

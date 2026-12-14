@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // its memory budget — sending FreeType back to re-rasterize glyphs it already
 // had, for 1834ms of frame time.
 class MemoryTierTest {
-
     @Test
     fun aTelevisionSizedHeapGetsTheSmallestBudget() {
         // The case all of this exists for. A 256MB heap with libass on its

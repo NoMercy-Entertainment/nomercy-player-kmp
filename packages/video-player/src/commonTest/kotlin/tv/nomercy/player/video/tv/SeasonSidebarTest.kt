@@ -20,12 +20,13 @@ import kotlin.test.assertTrue
 // empty rail beside a film collection and a one-button rail beside a run of
 // specials both read as layout bugs to whoever finds them.
 class SeasonSidebarTest {
+    private fun episode(
+        season: Int?,
+        playlistType: String? = "tv",
+        videoType: String? = "tv",
+    ) = TvChromeItem(title = "e", season = season, playlistType = playlistType, videoType = videoType)
 
-    private fun episode(season: Int?, playlistType: String? = "tv", videoType: String? = "tv") =
-        TvChromeItem(title = "e", season = season, playlistType = playlistType, videoType = videoType)
-
-    private fun movie() =
-        TvChromeItem(title = "m", season = null, playlistType = "movie", videoType = "movie")
+    private fun movie() = TvChromeItem(title = "m", season = null, playlistType = "movie", videoType = "movie")
 
     @Test
     fun twoSeasonsShowTheRail() {
@@ -78,14 +79,16 @@ class SeasonSidebarTest {
     // it is. Checking only one lets a movie through as a season.
     @Test
     fun aMovieLabelledOnEitherFieldIsExcluded() {
-        val byPlaylist = listOf(
-            episode(1, playlistType = "movie", videoType = "tv"),
-            episode(2, playlistType = "movie", videoType = "tv"),
-        )
-        val byVideo = listOf(
-            episode(1, playlistType = "tv", videoType = "movie"),
-            episode(2, playlistType = "tv", videoType = "movie"),
-        )
+        val byPlaylist =
+            listOf(
+                episode(1, playlistType = "movie", videoType = "tv"),
+                episode(2, playlistType = "movie", videoType = "tv"),
+            )
+        val byVideo =
+            listOf(
+                episode(1, playlistType = "tv", videoType = "movie"),
+                episode(2, playlistType = "tv", videoType = "movie"),
+            )
 
         assertFalse(shouldShowSeasonSidebar(byPlaylist))
         assertFalse(shouldShowSeasonSidebar(byVideo))

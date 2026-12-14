@@ -22,7 +22,6 @@ private val FONT_OVERRIDE = Regex("""\\fn([^\\}]+)""")
 // spec, because the Android one has been in front of real files for a year and
 // this must not disagree with it.
 public object AssFontNames {
-
     // Fonts are named in two places and both matter. A style names one for every
     // line that uses it; an inline \fn override names one for a single line, and
     // a file whose styles all say Arial can still need three others.
@@ -45,23 +44,28 @@ public object AssFontNames {
 
     private enum class Section { Styles, Events, Other }
 
-    private fun sectionOf(line: String): Section? = when {
-        line.equals("[V4+ Styles]", ignoreCase = true) -> Section.Styles
-        line.equals("[V4 Styles]", ignoreCase = true) -> Section.Styles
-        line.equals("[Events]", ignoreCase = true) -> Section.Events
-        line.startsWith("[") && line.endsWith("]") -> Section.Other
-        else -> null
-    }
+    private fun sectionOf(line: String): Section? =
+        when {
+            line.equals("[V4+ Styles]", ignoreCase = true) -> Section.Styles
+            line.equals("[V4 Styles]", ignoreCase = true) -> Section.Styles
+            line.equals("[Events]", ignoreCase = true) -> Section.Events
+            line.startsWith("[") && line.endsWith("]") -> Section.Other
+            else -> null
+        }
 
-    private fun fontsIn(line: String, section: Section): List<String> = when {
-        section == Section.Styles && line.startsWith("Style:", ignoreCase = true) ->
-            listOfNotNull(styleFont(line))
+    private fun fontsIn(
+        line: String,
+        section: Section,
+    ): List<String> =
+        when {
+            section == Section.Styles && line.startsWith("Style:", ignoreCase = true) ->
+                listOfNotNull(styleFont(line))
 
-        section == Section.Events && isEventLine(line) ->
-            FONT_OVERRIDE.findAll(line).mapNotNull { keep(it.groupValues[1]) }.toList()
+            section == Section.Events && isEventLine(line) ->
+                FONT_OVERRIDE.findAll(line).mapNotNull { keep(it.groupValues[1]) }.toList()
 
-        else -> emptyList()
-    }
+            else -> emptyList()
+        }
 
     // Style: Name,Fontname,Fontsize,... — the font is the second field, and a
     // style line with fewer is malformed rather than fontless.

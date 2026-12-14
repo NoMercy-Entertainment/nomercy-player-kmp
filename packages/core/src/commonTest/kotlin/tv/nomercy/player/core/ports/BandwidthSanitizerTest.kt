@@ -18,18 +18,18 @@ private const val CEILING = 50_000_000L
 // lists with BANDWIDTH among other keys, and the URI on its own line after each
 // STREAM-INF. A sanitizer that only worked on a bare attribute would pass a test
 // and corrupt a real manifest.
-private val PLAYLIST = """
+private val PLAYLIST =
+    """
     #EXTM3U
     #EXT-X-VERSION:6
     #EXT-X-STREAM-INF:BANDWIDTH=6000000,AVERAGE-BANDWIDTH=5500000,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=1920x1080
     1080p/index.m3u8
     #EXT-X-STREAM-INF:BANDWIDTH=3000000,CODECS="avc1.4d401f",RESOLUTION=1280x720
     720p/index.m3u8
-""".trimIndent()
+    """.trimIndent()
 
 // Three problems in one costume, and each one breaks something different.
 class BandwidthSanitizerTest {
-
     @Test
     fun aPlaylistWithinTheLimitsIsUntouched() {
         val result = BandwidthSanitizer.sanitize(PLAYLIST, CEILING)

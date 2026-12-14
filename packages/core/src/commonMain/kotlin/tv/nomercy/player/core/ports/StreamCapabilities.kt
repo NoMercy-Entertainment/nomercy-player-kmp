@@ -32,7 +32,9 @@ public data class StreamCapabilities(
  * carries, asked the other way round: there it is what the device answers, here
  * it is what the caller wants when the two disagree.
  */
-public enum class StreamPreference(public val id: String) {
+public enum class StreamPreference(
+    public val id: String,
+) {
     SMOOTH("smooth"),
     POWER_EFFICIENT("powerEfficient"),
 }

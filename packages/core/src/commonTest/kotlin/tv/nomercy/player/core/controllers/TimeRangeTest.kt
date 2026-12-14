@@ -11,11 +11,11 @@ package tv.nomercy.player.core.controllers
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.covers
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
 
 // An engine that reports real ranges, which is what AVFoundation does.
 private class RangeReportingBackend : FakeMediaBackend() {
@@ -23,6 +23,7 @@ private class RangeReportingBackend : FakeMediaBackend() {
     var reachable: List<TimeRange> = emptyList()
 
     override fun bufferedRanges(): List<TimeRange> = loaded
+
     override fun seekableRanges(): List<TimeRange> = reachable
 }
 
@@ -33,7 +34,6 @@ private class RangeReportingBackend : FakeMediaBackend() {
 // about the player filling in what it can from what it does know, rather than
 // making every engine implement a shape it has no data for.
 class TimeRangeTest {
-
     @Test
     fun anEnginesOwnRangesArePassedThroughUntouched() {
         val backend = RangeReportingBackend()

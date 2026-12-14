@@ -27,7 +27,10 @@ import kotlin.math.abs
 // The scope is the caller's. Half the transport is suspending and a key press is
 // not, so something has to hold the coroutines, and a binding that made its own
 // scope would keep running after the screen it belongs to has gone.
-public fun playerCommandsOf(player: NMVideoPlayer, scope: CoroutineScope): PlayerCommands =
+public fun playerCommandsOf(
+    player: NMVideoPlayer,
+    scope: CoroutineScope,
+): PlayerCommands =
     PlayerCommands(
         transport = PlayerTransport(player, scope),
         presentation = PlayerPresentation(player, scope),
@@ -40,7 +43,6 @@ private class PlayerTransport(
     private val player: NMVideoPlayer,
     private val scope: CoroutineScope,
 ) : VideoTransport {
-
     override fun togglePlay() {
         scope.launch { player.togglePlayback() }
     }
@@ -86,8 +88,9 @@ private class PlayerTransport(
     }
 }
 
-private class PlayerStateReader(private val player: NMVideoPlayer) : VideoState {
-
+private class PlayerStateReader(
+    private val player: NMVideoPlayer,
+) : VideoState {
     override fun time(): Double = player.time()
 
     override fun duration(): Double = player.duration()
@@ -103,7 +106,6 @@ private class PlayerPresentation(
     private val player: NMVideoPlayer,
     private val scope: CoroutineScope,
 ) : VideoPresentation {
-
     // Launched on the scope this was built with, the same way every other
     // suspending command here is: a key press cannot wait for a before-listener
     // to answer.
@@ -136,8 +138,9 @@ private class PlayerPresentation(
 // The window seam, answered by the flag the player keeps. It cannot put itself
 // fullscreen — that is the Activity's or the browser's — and this is the record
 // of what it was told, which is exactly what Escape has to read.
-private class PlayerWindow(private val player: NMVideoPlayer) : VideoWindow {
-
+private class PlayerWindow(
+    private val player: NMVideoPlayer,
+) : VideoWindow {
     override fun toggleFullscreen(): Unit = player.toggleFullscreen()
 
     override fun isFullscreen(): Boolean = player.fullscreen()
@@ -147,7 +150,6 @@ private class PlayerVolume(
     private val player: NMVideoPlayer,
     private val scope: CoroutineScope,
 ) : VideoVolume {
-
     override fun volumeUp() {
         scope.launch { player.volumeUp() }
     }

@@ -25,8 +25,9 @@ import kotlinx.coroutines.launch
 //
 // Nothing here touches the engine. That is what makes a second stream impossible
 // on a passive device rather than merely unlikely.
-internal class ConnectMirrorTicker(private val scope: CoroutineScope) {
-
+internal class ConnectMirrorTicker(
+    private val scope: CoroutineScope,
+) {
     private val state = MutableStateFlow(ConnectMirror())
 
     val mirror: StateFlow<ConnectMirror> = state.asStateFlow()
@@ -76,12 +77,13 @@ internal class ConnectMirrorTicker(private val scope: CoroutineScope) {
     private fun start() {
         if (ticking?.isActive == true) return
 
-        ticking = scope.launch {
-            while (isActive && state.value.isAdvancing) {
-                delay(MIRROR_TICK_MS)
-                state.value = state.value.advancedBy(MIRROR_TICK_MS)
+        ticking =
+            scope.launch {
+                while (isActive && state.value.isAdvancing) {
+                    delay(MIRROR_TICK_MS)
+                    state.value = state.value.advancedBy(MIRROR_TICK_MS)
+                }
             }
-        }
     }
 
     private fun stop() {

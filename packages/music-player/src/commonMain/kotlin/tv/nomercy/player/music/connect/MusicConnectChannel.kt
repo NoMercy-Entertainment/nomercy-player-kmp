@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.Flow
 // a thin shared one and a rich Android one, and they double-play against each
 // other; one contract means one authority.
 public interface MusicConnectChannel {
-
     // This device's stable identity, matching what a frame calls the active
     // device when it is this one.
     public val deviceId: String
@@ -33,7 +32,10 @@ public interface MusicConnectChannel {
     // A transport command, in the player's own unit: a seek carries seconds,
     // and everything else carries nothing. The application encodes both onto
     // whatever the hub expects.
-    public suspend fun playbackCommand(command: String, dataSeconds: Double? = null)
+    public suspend fun playbackCommand(
+        command: String,
+        dataSeconds: Double? = null,
+    )
 
     // Hand playback to another device.
     public suspend fun changeDevice(targetDeviceId: String)
@@ -44,7 +46,11 @@ public interface MusicConnectChannel {
     // reads as "session over" — the device playing stops itself on its own next
     // frame and a handoff hands over nothing. Type is the hub's singular
     // vocabulary (track/playlist/album/artist/genre), not the REST route.
-    public suspend fun startPlayback(type: String, listId: String, trackId: String)
+    public suspend fun startPlayback(
+        type: String,
+        listId: String,
+        trackId: String,
+    )
 
     // Where this device has actually got to, in seconds, tagged with the item it
     // is a position in — a report that arrives after a track change would
@@ -54,7 +60,10 @@ public interface MusicConnectChannel {
     //
     // It is also the session's proof of life, which is why it is on a cadence
     // rather than sent when something happens.
-    public suspend fun reportPosition(positionSeconds: Double, itemId: String)
+    public suspend fun reportPosition(
+        positionSeconds: Double,
+        itemId: String,
+    )
 
     // The server's clock, for measuring the offset from this device's. Null on a
     // transport that cannot answer, which is a reason to fall back to local time

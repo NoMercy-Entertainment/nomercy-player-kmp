@@ -60,11 +60,12 @@ internal fun MenuHeader(spec: MenuHeaderSpec) {
         if (LocalMenuKeyboard.current) PlayerFocusStyle.None else PlayerFocusStyle.Outline
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = HEADER_MIN_HEIGHT)
-            .padding(HEADER_PADDING)
-            .testTag(MENU_HEADER_TAG),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = HEADER_MIN_HEIGHT)
+                .padding(HEADER_PADDING)
+                .testTag(MENU_HEADER_TAG),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PANEL_GAP),
     ) {
@@ -83,9 +84,10 @@ internal fun MenuHeader(spec: MenuHeaderSpec) {
             // `:first-child` in the web's selector, which is why the inset goes
             // only when there is no back button: with one present the title is
             // not the first child and the browser gives it nothing.
-            modifier = Modifier
-                .padding(start = if (sub) 0.dp else TITLE_INSET)
-                .weight(1f),
+            modifier =
+                Modifier
+                    .padding(start = if (sub) 0.dp else TITLE_INSET)
+                    .weight(1f),
         )
 
         HeaderClose(spec, nav, ring, sub)
@@ -98,7 +100,12 @@ internal fun MenuHeader(spec: MenuHeaderSpec) {
 // The way out of the menu entirely, drawn on every pane. On the main list it is also the
 // pane-open focus, since there is no back arrow ahead of it to take that.
 @Composable
-private fun HeaderClose(spec: MenuHeaderSpec, nav: MenuNav?, ring: PlayerFocusStyle, sub: Boolean) {
+private fun HeaderClose(
+    spec: MenuHeaderSpec,
+    nav: MenuNav?,
+    ring: PlayerFocusStyle,
+    sub: Boolean,
+) {
     PlayerIconButton(
         icon = FluentIcons.Close,
         description = spec.strings.close,
@@ -115,7 +122,11 @@ private fun HeaderClose(spec: MenuHeaderSpec, nav: MenuNav?, ring: PlayerFocusSt
 
 // The way back to the main list, drawn on every pane that is not it.
 @Composable
-private fun HeaderBack(spec: MenuHeaderSpec, nav: MenuNav?, ring: PlayerFocusStyle) {
+private fun HeaderBack(
+    spec: MenuHeaderSpec,
+    nav: MenuNav?,
+    ring: PlayerFocusStyle,
+) {
     PlayerIconButton(
         icon = FluentIcons.Back,
         description = spec.strings.back,
@@ -136,7 +147,11 @@ private fun HeaderBack(spec: MenuHeaderSpec, nav: MenuNav?, ring: PlayerFocusSty
 // The playlist is the one that cannot answer from the pane alone: `.playlist-title`
 // is rewritten per render from what is IN the queue, so the same pane is headed
 // "Episodes" over a run of television and "Playlist" over a shelf of films.
-private fun menuTitle(strings: MenuStrings, menu: MenuState, queue: List<TvChromeItem>): String =
+private fun menuTitle(
+    strings: MenuStrings,
+    menu: MenuState,
+    queue: List<TvChromeItem>,
+): String =
     when (menu) {
         MenuState.Quality -> strings.quality
         MenuState.Audio -> strings.audio
@@ -158,6 +173,7 @@ private val HEADER_PADDING = 6.dp
 private val HEADER_SIZE = 13.sp
 private val HEADER_BUTTON = 28.dp
 private val HEADER_ICON = 16.dp
+
 // `border-bottom: 1px solid rgba(209, 213, 219, 0.2)`.
 private val HEADER_RULE = 1.dp
 private val HEADER_RULE_COLOR = Color(red = 209, green = 213, blue = 219, alpha = 51)

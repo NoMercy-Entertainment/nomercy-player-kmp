@@ -21,35 +21,37 @@ import kotlin.test.assertTrue
 // one `supports10Bit` boolean has no way to say HEVC opens 10-bit while AVC
 // does not, which is exactly what this device does.
 class ClientCapabilitiesTest {
-
-    private val samsungPhone = DeviceDecodeProfile(
-        video = listOf(
-            VideoCodecCapability(
-                codec = DecodeCodec.H264,
-                profiles = listOf("high", "main"),
-                maxBitDepth = 8,
-                maxWidth = DecodeResolution.UHD,
-                maxHeight = DecodeResolution.UHD,
-                maxFramerate = 60,
-                hdrFormats = emptyList(),
-            ),
-            VideoCodecCapability(
-                codec = DecodeCodec.H265,
-                profiles = listOf("main", "main10"),
-                maxBitDepth = 10,
-                maxWidth = DecodeResolution.UHD,
-                maxHeight = DecodeResolution.UHD,
-                maxFramerate = 60,
-                hdrFormats = listOf(HdrFormat.HDR10, HdrFormat.HLG),
-            ),
-        ),
-        audio = listOf(
-            AudioCodecCapability(codec = DecodeCodec.AAC, maxChannels = 2, passthrough = false, decode = true),
-            AudioCodecCapability(codec = DecodeCodec.AC3, maxChannels = 6, passthrough = true, decode = false),
-        ),
-        containers = listOf(DecodeContainer.MP4, DecodeContainer.MKV, DecodeContainer.TS),
-        supportsHdr = true,
-    )
+    private val samsungPhone =
+        DeviceDecodeProfile(
+            video =
+                listOf(
+                    VideoCodecCapability(
+                        codec = DecodeCodec.H264,
+                        profiles = listOf("high", "main"),
+                        maxBitDepth = 8,
+                        maxWidth = DecodeResolution.UHD,
+                        maxHeight = DecodeResolution.UHD,
+                        maxFramerate = 60,
+                        hdrFormats = emptyList(),
+                    ),
+                    VideoCodecCapability(
+                        codec = DecodeCodec.H265,
+                        profiles = listOf("main", "main10"),
+                        maxBitDepth = 10,
+                        maxWidth = DecodeResolution.UHD,
+                        maxHeight = DecodeResolution.UHD,
+                        maxFramerate = 60,
+                        hdrFormats = listOf(HdrFormat.HDR10, HdrFormat.HLG),
+                    ),
+                ),
+            audio =
+                listOf(
+                    AudioCodecCapability(codec = DecodeCodec.AAC, maxChannels = 2, passthrough = false, decode = true),
+                    AudioCodecCapability(codec = DecodeCodec.AC3, maxChannels = 6, passthrough = true, decode = false),
+                ),
+            containers = listOf(DecodeContainer.MP4, DecodeContainer.MKV, DecodeContainer.TS),
+            supportsHdr = true,
+        )
 
     @Test
     fun aCodecThatDecodes10BitNamesTheProfileTheOtherCodecCannotClaim() {

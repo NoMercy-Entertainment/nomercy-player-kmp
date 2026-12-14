@@ -60,7 +60,6 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 // narrower base would just mean authors importing what it left out.
 @Suppress("TooManyFunctions")
 public abstract class Plugin<O : Any> {
-
     public abstract val manifest: PluginManifest
 
     // The author's default options. A consumer's options at registration win.
@@ -81,11 +80,12 @@ public abstract class Plugin<O : Any> {
     private var wiring: Wiring<O>? = null
 
     private val wired: Wiring<O>
-        get() = wiring ?: throw PlayerError(
-            code = PluginErrorCodes.STATE_UNINITIALIZED,
-            scope = ErrorScope.plugin(id),
-            message = "Plugin \"$id\" was used before it was registered. Construct it, then register it.",
-        )
+        get() =
+            wiring ?: throw PlayerError(
+                code = PluginErrorCodes.STATE_UNINITIALIZED,
+                scope = ErrorScope.plugin(id),
+                message = "Plugin \"$id\" was used before it was registered. Construct it, then register it.",
+            )
 
     // Prefixed [nmplayer][<id>], so a log line says which plugin was talking.
     protected val logger: Logger get() = wired.logger
@@ -99,14 +99,19 @@ public abstract class Plugin<O : Any> {
     // Called by the registry after construction and before use(). Not for
     // plugin authors: it is internal, and calling it twice replaces the wiring
     // of a plugin that may already be running.
-    internal fun initialize(host: PluginHost, opts: O?, lifecycle: LifecycleRegistry) {
-        wiring = Wiring(
-            host = host,
-            lifecycle = lifecycle,
-            logger = host.rootLogger.child(id),
-            storage = NamespacedStorage(host.rootStorage, "nmplayer-$id-"),
-            options = opts,
-        )
+    internal fun initialize(
+        host: PluginHost,
+        opts: O?,
+        lifecycle: LifecycleRegistry,
+    ) {
+        wiring =
+            Wiring(
+                host = host,
+                lifecycle = lifecycle,
+                logger = host.rootLogger.child(id),
+                storage = NamespacedStorage(host.rootStorage, "nmplayer-$id-"),
+                options = opts,
+            )
     }
 
     // Wire up here rather than in a constructor: at construction time the
@@ -149,13 +154,14 @@ public abstract class Plugin<O : Any> {
     // point is to be able to ask a plugin what it is, and a snapshot that threw
     // for a plugin that had not been wired yet would be least useful exactly
     // when somebody most wants it.
-    public fun state(): PluginState<O> = PluginState(
-        id = manifest.id,
-        version = manifest.version,
-        enabled = active,
-        opts = wiring?.options ?: options,
-        runtime = getRuntimeState(),
-    )
+    public fun state(): PluginState<O> =
+        PluginState(
+            id = manifest.id,
+            version = manifest.version,
+            enabled = active,
+            opts = wiring?.options ?: options,
+            runtime = getRuntimeState(),
+        )
 
     // Override to say what this plugin is currently doing.
     //
@@ -167,7 +173,12 @@ public abstract class Plugin<O : Any> {
     // Both the generic event and the plugin-scoped one, because a consumer
     // watching every plugin and one watching this plugin are different
     // listeners and neither should have to filter the other's stream.
-    private fun <T> announceState(key: EventKey<T>, payload: T, scoped: String, scopedPayload: T) {
+    private fun <T> announceState(
+        key: EventKey<T>,
+        payload: T,
+        scoped: String,
+        scopedPayload: T,
+    ) {
         val host: PluginHost = wiring?.host ?: return
         host.emit(key, payload)
         host.emit(pluginEventKey<T>(manifest, scoped), scopedPayload)
@@ -183,7 +194,10 @@ public abstract class Plugin<O : Any> {
     //
     // A bare key listens to a core event; another plugin's key is already
     // namespaced, so listening across plugins is the same call.
-    protected fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription {
+    protected fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription {
         // The short-circuit the paragraph above promises, in the one place every
         // plugin's handlers pass through. It was documented and not implemented,
         // which made disable() an announcement rather than an off switch: a
@@ -204,13 +218,17 @@ public abstract class Plugin<O : Any> {
     //
     // Disposed before the body runs, so a handler that emits the same event
     // does not re-enter itself.
-    protected fun <T> once(key: EventKey<T>, fn: (T) -> Unit): Subscription {
+    protected fun <T> once(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription {
         var handle: Subscription? = null
 
-        val subscription: Subscription = on(key) { data ->
-            handle?.dispose()
-            fn(data)
-        }
+        val subscription: Subscription =
+            on(key) { data ->
+                handle?.dispose()
+                fn(data)
+            }
         handle = subscription
 
         return subscription
@@ -219,7 +237,10 @@ public abstract class Plugin<O : Any> {
     // Emits under this plugin's namespace. A key that is already namespaced
     // goes out verbatim, so re-emitting your own registry key is not
     // double-prefixed.
-    protected fun <T> emit(key: EventKey<T>, data: T) {
+    protected fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    ) {
         // Silent before registration, rather than fatal.
         //
         // A plugin's setters are callable on a plugin nobody has registered --
@@ -281,7 +302,10 @@ public abstract class Plugin<O : Any> {
         onError[error.code]?.let { recover(it, error) }
     }
 
-    private fun recover(action: PluginRecoveryAction, error: PlayerError) {
+    private fun recover(
+        action: PluginRecoveryAction,
+        error: PlayerError,
+    ) {
         when (action) {
             PluginRecoveryAction.IGNORE -> Unit
             PluginRecoveryAction.DISABLE -> disable("onError:${error.code}")
@@ -317,15 +341,19 @@ public abstract class Plugin<O : Any> {
         throw error
     }
 
-    protected suspend fun fetch(url: String, opts: FetchOptions = FetchOptions()): FetchResponse =
-        wired.host.fetch(url, opts)
+    protected suspend fun fetch(
+        url: String,
+        opts: FetchOptions = FetchOptions(),
+    ): FetchResponse = wired.host.fetch(url, opts)
 
     // The host's cue-parser registry, not a private one the plugin carries
     // itself. A plugin that kept its own could never see a format the host
     // registered — this is how a subtitle, lyric or sprite plugin reaches the
     // same answer `player.resolveCueParser(url)` would give a consumer.
-    protected fun resolveCueParser(url: String, contentType: String? = null): CueParser<*>? =
-        wired.host.resolveCueParser(url, contentType)
+    protected fun resolveCueParser(
+        url: String,
+        contentType: String? = null,
+    ): CueParser<*>? = wired.host.resolveCueParser(url, contentType)
 
     // The item that is already playing when this plugin is installed. Null when
     // nothing is, or when the host has no queue at all — see PluginHost.item.
@@ -344,7 +372,10 @@ public abstract class Plugin<O : Any> {
     protected fun selectedSubtitle(): SubtitleTrack? = wired.host.subtitle()
 
     // Closes itself when the plugin goes away, unless it is already closing.
-    protected fun websocket(url: String, opts: RealtimeFactoryOptions = RealtimeFactoryOptions()): RealtimeChannel {
+    protected fun websocket(
+        url: String,
+        opts: RealtimeFactoryOptions = RealtimeFactoryOptions(),
+    ): RealtimeChannel {
         val channel: RealtimeChannel = wired.host.websocket(url, opts)
         wired.lifecycle.addCleanup {
             if (channel.readyState != RealtimeState.CLOSED && channel.readyState != RealtimeState.CLOSING) {
@@ -356,8 +387,10 @@ public abstract class Plugin<O : Any> {
 
     // Looks up plugin.<id>.<key>, so a plugin ships translations under its own
     // namespace and cannot shadow a core string.
-    protected fun t(key: String, vars: Map<String, String> = emptyMap()): String =
-        wired.host.t("plugin.$id.$key", vars)
+    protected fun t(
+        key: String,
+        vars: Map<String, String> = emptyMap(),
+    ): String = wired.host.t("plugin.$id.$key", vars)
 
     // Anything suspending, scoped to this plugin.
     //
@@ -373,13 +406,22 @@ public abstract class Plugin<O : Any> {
     // was for lands on a player that has moved on.
     protected fun launch(block: suspend CoroutineScope.() -> Unit): Job = wired.lifecycle.launch(block)
 
-    protected fun timeout(delayMs: Long, fn: () -> Unit): Job = wired.lifecycle.timeout(delayMs, fn)
+    protected fun timeout(
+        delayMs: Long,
+        fn: () -> Unit,
+    ): Job = wired.lifecycle.timeout(delayMs, fn)
 
-    protected fun interval(periodMs: Long, fn: () -> Unit): Job = wired.lifecycle.interval(periodMs, fn)
+    protected fun interval(
+        periodMs: Long,
+        fn: () -> Unit,
+    ): Job = wired.lifecycle.interval(periodMs, fn)
 
     protected fun frame(fn: (deltaMs: Long) -> Unit): Job = wired.lifecycle.frame(fn)
 
-    protected fun <T> listen(flow: Flow<T>, fn: (T) -> Unit): Job = wired.lifecycle.listen(flow, fn)
+    protected fun <T> listen(
+        flow: Flow<T>,
+        fn: (T) -> Unit,
+    ): Job = wired.lifecycle.listen(flow, fn)
 
     private fun buildError(
         code: String,
@@ -387,17 +429,17 @@ public abstract class Plugin<O : Any> {
         severity: Severity,
         cause: Throwable? = null,
         context: Map<String, Any?> = emptyMap(),
-    ): PlayerError = PlayerError(
-        code = code,
-        scope = ErrorScope.plugin(id),
-        severity = severity,
-        message = message,
-        cause = cause,
-        context = context,
-    )
+    ): PlayerError =
+        PlayerError(
+            code = code,
+            scope = ErrorScope.plugin(id),
+            severity = severity,
+            message = message,
+            cause = cause,
+            context = context,
+        )
 
-    private fun scopedName(name: String): String =
-        if (name.startsWith("plugin:")) name else "plugin:$id:$name"
+    private fun scopedName(name: String): String = if (name.startsWith("plugin:")) name else "plugin:$id:$name"
 
     // One nullable field instead of five lateinits: a plugin used before
     // registration then fails with a message naming the plugin, rather than an
@@ -413,8 +455,16 @@ public abstract class Plugin<O : Any> {
 
 // Every key a plugin writes goes through here, which is what makes two plugins
 // storing "enabled" safe.
-internal class NamespacedStorage(private val backend: Storage, private val prefix: String) : Storage {
+internal class NamespacedStorage(
+    private val backend: Storage,
+    private val prefix: String,
+) : Storage {
     override suspend fun get(key: String): String? = backend.get(prefix + key)
-    override suspend fun set(key: String, value: String) = backend.set(prefix + key, value)
+
+    override suspend fun set(
+        key: String,
+        value: String,
+    ) = backend.set(prefix + key, value)
+
     override suspend fun remove(key: String) = backend.remove(prefix + key)
 }

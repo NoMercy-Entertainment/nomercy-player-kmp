@@ -17,9 +17,9 @@ import tv.nomercy.player.conformance.scenarioItems
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
-import tv.nomercy.player.music.TwoTrackBackend
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.music.Track
+import tv.nomercy.player.music.TwoTrackBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -31,7 +31,6 @@ import kotlin.test.assertTrue
 // library" mean anything. A name that exists and emits nothing passes the first
 // gate and fails a viewer.
 class MusicBehavioralConformanceTest {
-
     private val file = loadScenarios()
 
     // Scenarios naming a capability this library does not own yet. Listed by id
@@ -43,10 +42,13 @@ class MusicBehavioralConformanceTest {
     private val notYetOwned = setOf<String>()
 
     private fun relevant(): List<Scenario> =
-        file.scenarios.filter { it.medium == "both" }
+        file.scenarios
+            .filter { it.medium == "both" }
             .filterNot { it.id in notYetOwned }
 
-    private class Capture(player: NMMusicPlayer) {
+    private class Capture(
+        player: NMMusicPlayer,
+    ) {
         private val order: MutableList<String> = mutableListOf()
 
         init {
@@ -68,7 +70,12 @@ class MusicBehavioralConformanceTest {
     // The scenario being driven, so a queue action can re-read its playlist.
     private lateinit var current: Scenario
 
-    private suspend fun drive(player: NMMusicPlayer, backend: TwoTrackBackend, action: ScenarioAction) {
+    @Suppress("LongMethod")
+    private suspend fun drive(
+        player: NMMusicPlayer,
+        backend: TwoTrackBackend,
+        action: ScenarioAction,
+    ) {
         // A cancellation is registered, not called: the scenario says "this next
         // command will be prevented", so the listener has to be in place before
         // the command runs. Ignored, every prevented scenario reports the
@@ -97,16 +104,39 @@ class MusicBehavioralConformanceTest {
             "stop" -> player.stop()
             "next" -> player.next()
             "previous" -> player.previous()
-            "time" -> player.time(action.args.firstOrNull()?.toString()?.trim('"')?.toDouble() ?: 0.0)
-            "volume" -> player.volume(action.args.firstOrNull()?.toString()?.trim('"')?.toDouble()?.toInt() ?: 0)
+            "time" ->
+                player.time(
+                    action.args
+                        .firstOrNull()
+                        ?.toString()
+                        ?.trim('"')
+                        ?.toDouble() ?: 0.0,
+                )
+            "volume" ->
+                player.volume(
+                    action.args
+                        .firstOrNull()
+                        ?.toString()
+                        ?.trim('"')
+                        ?.toDouble()
+                        ?.toInt() ?: 0,
+                )
             "mute" -> player.mute()
-            "playbackRate" -> player.playbackRate(action.args.firstOrNull()?.toString()?.trim('"')?.toDouble() ?: 1.0)
+            "playbackRate" ->
+                player.playbackRate(
+                    action.args
+                        .firstOrNull()
+                        ?.toString()
+                        ?.trim('"')
+                        ?.toDouble() ?: 1.0,
+                )
             // Re-queued, not ignored. The scenario is about replacing what is
             // loaded, and a driver that treated it as already-done would assert
             // an event nothing emitted.
-            "queue" -> player.queue(
-                scenarioItems(current).map { Track(id = it.id, url = it.url, title = it.title) },
-            )
+            "queue" ->
+                player.queue(
+                    scenarioItems(current).map { Track(id = it.id, url = it.url, title = it.title) },
+                )
             // Never silently skipped. A verb nobody implemented that passes by
             // doing nothing is a scenario asserting an event order produced by
             // an empty run.
@@ -138,20 +168,21 @@ class MusicBehavioralConformanceTest {
     }
 
     @Test
-    fun everyScenarioProducesTheCanonicalEventOrder() = runTest {
-        val failures: MutableList<String> = mutableListOf()
+    fun everyScenarioProducesTheCanonicalEventOrder() =
+        runTest {
+            val failures: MutableList<String> = mutableListOf()
 
-        for (scenario in relevant()) {
-            val observed = run(scenario)
-            val at = firstUnmatched(scenario.expect, observed)
-            if (at != -1) {
-                failures += "${scenario.id}: expected '${scenario.expect[at]}' after " +
-                    scenario.expect.take(at).joinToString(", ") + " — observed ${observed.joinToString(", ")}"
+            for (scenario in relevant()) {
+                val observed = run(scenario)
+                val at = firstUnmatched(scenario.expect, observed)
+                if (at != -1) {
+                    failures += "${scenario.id}: expected '${scenario.expect[at]}' after " +
+                        scenario.expect.take(at).joinToString(", ") + " — observed ${observed.joinToString(", ")}"
+                }
             }
-        }
 
-        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
-    }
+            assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+        }
 
     @Test
     fun theComparisonRejectsAReorderedExpectation() {

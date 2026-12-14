@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // with a 4096 alignment and nothing noticed until the Play upload failed.
 // Play applies the rule to 64-bit ABIs only.
 class NativeLibraryAlignmentTest {
-
     @Test
     fun everySixtyFourBitLibraryIsSixteenKilobyteAligned() {
         val jniLibs = File("src/androidMain/jniLibs")
@@ -41,14 +40,19 @@ class NativeLibraryAlignmentTest {
     // exact release file libass-android.sha256 names.
     @Test
     fun everyLibraryIsTheReleaseFileTheManifestNames() {
-        val expected = File("libass-android.sha256").readLines()
-            .filter { it.isNotBlank() && !it.startsWith("#") }
-            .associate { line -> line.split(Regex("\\s+")).let { it[1] to it[0] } }
+        val expected =
+            File("libass-android.sha256")
+                .readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+                .associate { line -> line.split(Regex("\\s+")).let { it[1] to it[0] } }
         val shipped = File("src/androidMain/jniLibs").listFiles().orEmpty().filter { File(it, "libass.so").isFile }
         assertEquals(expected.keys, shipped.map { it.name }.toSet())
         for (abi in shipped) {
-            val digest = MessageDigest.getInstance("SHA-256").digest(File(abi, "libass.so").readBytes())
-                .joinToString("") { "%02x".format(it) }
+            val digest =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(File(abi, "libass.so").readBytes())
+                    .joinToString("") { "%02x".format(it) }
             assertEquals(expected[abi.name], digest, "${abi.name}/libass.so is not the release file")
         }
     }

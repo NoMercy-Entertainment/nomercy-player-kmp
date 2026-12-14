@@ -8,13 +8,13 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 
 /**
  * Every fixture the testbed offers, through the mpv engine, one at a time.
@@ -31,12 +31,14 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * frames on both sides.
  */
 class MpvFixtureProbeTest {
-
     private class FrameCounter : VideoFrameSink {
         var frames: Int = 0
         var lit: Int = 0
 
-        override fun format(width: Int, height: Int): Unit = Unit
+        override fun format(
+            width: Int,
+            height: Int,
+        ): Unit = Unit
 
         override fun display(picture: ByteBuffer) {
             frames += 1
@@ -63,13 +65,14 @@ class MpvFixtureProbeTest {
         val seeked: Boolean get() = playheadAfterSeek > SEEK_TO - SEEK_TOLERANCE && framesAfterSeek > 0
         val ok: Boolean get() = decoded && seeked
 
-        override fun toString(): String = buildString {
-            append(if (ok) "PASS " else "FAIL ")
-            append(id.padEnd(28))
-            append("duration ${"%.1f".format(duration).padStart(8)}  ")
-            append("frames ${framesBeforeSeek.toString().padStart(4)} (${litBeforeSeek} with picture)  ")
-            append("after seek ${"%.1f".format(playheadAfterSeek).padStart(6)} +$framesAfterSeek")
-        }
+        override fun toString(): String =
+            buildString {
+                append(if (ok) "PASS " else "FAIL ")
+                append(id.padEnd(28))
+                append("duration ${"%.1f".format(duration).padStart(8)}  ")
+                append("frames ${framesBeforeSeek.toString().padStart(4)} ($litBeforeSeek with picture)  ")
+                append("after seek ${"%.1f".format(playheadAfterSeek).padStart(6)} +$framesAfterSeek")
+            }
     }
 
     @Test
@@ -80,9 +83,11 @@ class MpvFixtureProbeTest {
         val listing: String? = System.getProperty("nomercy.mpv.fixtures")
         if (listing == null) return println("SKIPPED: no -Dnomercy.mpv.fixtures=<tsv of id and url>")
 
-        val fixtures: List<Pair<String, String>> = File(listing).readLines()
-            .filter { line -> line.isNotBlank() }
-            .map { line -> line.substringBefore('\t') to line.substringAfter('\t') }
+        val fixtures: List<Pair<String, String>> =
+            File(listing)
+                .readLines()
+                .filter { line -> line.isNotBlank() }
+                .map { line -> line.substringBefore('\t') to line.substringAfter('\t') }
 
         val verdicts: List<Verdict> = fixtures.map { (id, url) -> probe(id, url) }
         verdicts.forEach(::println)
@@ -92,26 +97,30 @@ class MpvFixtureProbeTest {
         assertTrue(failed.isEmpty(), "${failed.size} of ${verdicts.size} failed: ${failed.map { it.id }}")
     }
 
-    private fun probe(id: String, url: String): Verdict = runBlocking {
-        val engine = MpvVideoBackend()
-        val sink = FrameCounter()
-        try {
-            engine.videoFrameSink(sink)
-            engine.load(url, LoadOptions(autoplay = true))
-            delay(OPEN_MS)
+    private fun probe(
+        id: String,
+        url: String,
+    ): Verdict =
+        runBlocking {
+            val engine = MpvVideoBackend()
+            val sink = FrameCounter()
+            try {
+                engine.videoFrameSink(sink)
+                engine.load(url, LoadOptions(autoplay = true))
+                delay(OPEN_MS)
 
-            val duration: Double = engine.duration()
-            val framesBefore: Int = sink.frames
-            val litBefore: Int = sink.lit
+                val duration: Double = engine.duration()
+                val framesBefore: Int = sink.frames
+                val litBefore: Int = sink.lit
 
-            engine.currentTime(SEEK_TO)
-            delay(SEEK_MS)
+                engine.currentTime(SEEK_TO)
+                delay(SEEK_MS)
 
-            Verdict(id, duration, framesBefore, litBefore, engine.currentTime(), sink.frames - framesBefore)
-        } finally {
-            engine.release()
+                Verdict(id, duration, framesBefore, litBefore, engine.currentTime(), sink.frames - framesBefore)
+            } finally {
+                engine.release()
+            }
         }
-    }
 
     private companion object {
         // Twenty seconds, not nine. Cosmos Laundromat's master carries three

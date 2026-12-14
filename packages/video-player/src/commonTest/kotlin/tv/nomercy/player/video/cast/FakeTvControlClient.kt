@@ -23,7 +23,6 @@ class FakeTvControlClient(
     var server: RemoteServer = RemoteServer(serverName = "Living Room"),
     var launchAccepted: Boolean = true,
 ) : TvControlClient {
-
     val commands: MutableList<String> = mutableListOf()
 
     // Replay of zero: a collector that subscribes late should not be handed a
@@ -41,7 +40,11 @@ class FakeTvControlClient(
         return session
     }
 
-    override suspend fun launch(url: String, autoplay: Boolean, source: String): Boolean {
+    override suspend fun launch(
+        url: String,
+        autoplay: Boolean,
+        source: String,
+    ): Boolean {
         commands += "launch:$url:$autoplay:$source"
         return launchAccepted
     }
@@ -70,7 +73,11 @@ class FakeTvControlClient(
         commands += "seek:$positionMs"
     }
 
-    override suspend fun setVolume(level: Double?, delta: Double?, muted: Boolean?) {
+    override suspend fun setVolume(
+        level: Double?,
+        delta: Double?,
+        muted: Boolean?,
+    ) {
         commands += "volume:$level:$delta:$muted"
     }
 

@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // source with no chapters, and one that appears on the wrong chapter offers to
 // skip the film. Neither shows up in a screenshot.
 class SkipPromptTest {
-
     @Test
     fun theAnimeShorthandIsRecognisedAtBothEnds() {
         assertEquals(SkipKind.Intro, SkipPrompt.typeOf("OP"))
@@ -96,11 +95,12 @@ class SkipPromptTest {
     // would put the prompt on the chapter next door.
     @Test
     fun theChapterAtAPositionRunsUntilTheNextOne() {
-        val chapters = listOf(
-            TvChapter(startSeconds = 0.0, title = "OP"),
-            TvChapter(startSeconds = 90.0, title = "Act One"),
-            TvChapter(startSeconds = 600.0, title = "ED"),
-        )
+        val chapters =
+            listOf(
+                TvChapter(startSeconds = 0.0, title = "OP"),
+                TvChapter(startSeconds = 90.0, title = "Act One"),
+                TvChapter(startSeconds = 600.0, title = "ED"),
+            )
 
         assertEquals("OP", SkipPrompt.chapterAt(chapters, 10.0)?.title)
         assertEquals("Act One", SkipPrompt.chapterAt(chapters, 300.0)?.title)

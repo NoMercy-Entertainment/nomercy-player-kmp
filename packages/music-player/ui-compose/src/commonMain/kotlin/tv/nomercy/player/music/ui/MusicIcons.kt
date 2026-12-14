@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 // in the trio, and web-music-fidelity-spec.md says so rather than letting them
 // look finished.
 public object MusicIcons {
-
     // The way back to the row. A chevron pointing down, because that is the
     // direction the full player goes when it closes.
     public val Collapse: ImageVector by lazy {
@@ -116,7 +115,6 @@ public object MusicIcons {
             close()
         }
     }
-
 }
 
 // One button, with the label a screen reader announces and a test finds it by.
@@ -135,10 +133,11 @@ public fun MusicIconButton(
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(BUTTON_SIZE)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .semantics { contentDescription = description },
+        modifier =
+            modifier
+                .size(BUTTON_SIZE)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .semantics { contentDescription = description },
     ) {
         Image(
             painter = rememberVectorPainter(icon),
@@ -149,14 +148,19 @@ public fun MusicIconButton(
     }
 }
 
-private fun glyph(name: String, block: PathBuilder.() -> Unit): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = GLYPH_SIZE,
-        defaultHeight = GLYPH_SIZE,
-        viewportWidth = VIEWPORT,
-        viewportHeight = VIEWPORT,
-    ).apply { path(fill = SolidColor(Color.White), pathBuilder = block) }.build()
+private fun glyph(
+    name: String,
+    block: PathBuilder.() -> Unit,
+): ImageVector =
+    ImageVector
+        .Builder(
+            name = name,
+            defaultWidth = GLYPH_SIZE,
+            defaultHeight = GLYPH_SIZE,
+            viewportWidth = VIEWPORT,
+            viewportHeight = VIEWPORT,
+        ).apply { path(fill = SolidColor(Color.White), pathBuilder = block) }
+        .build()
 
 private val BUTTON_SIZE = 40.dp
 private val GLYPH_SIZE = 24.dp

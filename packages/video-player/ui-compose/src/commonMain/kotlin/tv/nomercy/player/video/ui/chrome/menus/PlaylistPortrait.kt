@@ -9,13 +9,13 @@
 package tv.nomercy.player.video.ui.chrome.menus
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +50,11 @@ import kotlin.math.roundToInt
  * same grey, `border-bottom` instead of `border-right`.
  */
 @Composable
-internal fun PortraitPlaylist(picks: PlaylistPicks, seasons: List<Int>, state: ChromeState) {
+internal fun PortraitPlaylist(
+    picks: PlaylistPicks,
+    seasons: List<Int>,
+    state: ChromeState,
+) {
     if (seasons.isEmpty()) {
         EpisodeRail(picks, picks.queue.indices.toList(), Modifier.fillMaxSize())
         return
@@ -90,8 +94,7 @@ private fun PortraitSeasons(
 }
 
 /** Which card rule applies: the base one, or the portrait override. */
-internal fun playlistCards(portrait: Boolean): CardLayout =
-    if (portrait) PORTRAIT_CARDS else LANDSCAPE_CARDS
+internal fun playlistCards(portrait: Boolean): CardLayout = if (portrait) PORTRAIT_CARDS else LANDSCAPE_CARDS
 
 /**
  * `width: 38%; flex-basis: 38%; max-width: 180px` — a share of the row with a
@@ -99,14 +102,20 @@ internal fun playlistCards(portrait: Boolean): CardLayout =
  * either side of it is overruled by the fixed constraints the fraction sets, so
  * the width is resolved here in one place.
  */
-internal fun Modifier.rowShare(share: Float, cap: Dp?): Modifier = layout { measurable, constraints ->
-    val room: Int = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
-    val width: Int = (room * share).roundToInt()
-        .let { wanted -> cap?.let { minOf(wanted, it.roundToPx()) } ?: wanted }
+internal fun Modifier.rowShare(
+    share: Float,
+    cap: Dp?,
+): Modifier =
+    layout { measurable, constraints ->
+        val room: Int = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+        val width: Int =
+            (room * share)
+                .roundToInt()
+                .let { wanted -> cap?.let { minOf(wanted, it.roundToPx()) } ?: wanted }
 
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-}
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /**
  * Everything the portrait block rewrites about a card, and the base values it
@@ -133,21 +142,25 @@ internal data class CardLayout(
     val rail: RailStyle,
 )
 
-internal data class RailStyle(val padding: PaddingValues, val gap: Dp)
+internal data class RailStyle(
+    val padding: PaddingValues,
+    val gap: Dp,
+)
 
 // The base card, every number from the un-overridden rules PlaylistPane.kt
 // quotes beside its own constants.
-internal val LANDSCAPE_CARDS: CardLayout = CardLayout(
-    thumbShare = 0.375f,
-    thumbMaxWidth = null,
-    thumbAlignTop = false,
-    gap = 8.dp,
-    overviewLines = 4,
-    titleSize = 13.sp,
-    titleLineHeight = 16.25.sp,
-    titleBottomPad = 0.dp,
-    rail = RailStyle(padding = RAIL_PADDING, gap = 0.dp),
-)
+internal val LANDSCAPE_CARDS: CardLayout =
+    CardLayout(
+        thumbShare = 0.375f,
+        thumbMaxWidth = null,
+        thumbAlignTop = false,
+        gap = 8.dp,
+        overviewLines = 4,
+        titleSize = 13.sp,
+        titleLineHeight = 16.25.sp,
+        titleBottomPad = 0.dp,
+        rail = RailStyle(padding = RAIL_PADDING, gap = 0.dp),
+    )
 
 // The portrait overrides, number for number:
 //
@@ -160,14 +173,15 @@ internal val LANDSCAPE_CARDS: CardLayout = CardLayout(
 //
 // 0.95rem is 15.2 at the stylesheet's 16px rem, and its inherited line-height
 // of 1.25 makes 19.
-internal val PORTRAIT_CARDS: CardLayout = CardLayout(
-    thumbShare = 0.38f,
-    thumbMaxWidth = 180.dp,
-    thumbAlignTop = true,
-    gap = 10.dp,
-    overviewLines = 3,
-    titleSize = 15.2.sp,
-    titleLineHeight = 19.sp,
-    titleBottomPad = 4.dp,
-    rail = RailStyle(padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), gap = 6.dp),
-)
+internal val PORTRAIT_CARDS: CardLayout =
+    CardLayout(
+        thumbShare = 0.38f,
+        thumbMaxWidth = 180.dp,
+        thumbAlignTop = true,
+        gap = 10.dp,
+        overviewLines = 3,
+        titleSize = 15.2.sp,
+        titleLineHeight = 19.sp,
+        titleBottomPad = 4.dp,
+        rail = RailStyle(padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), gap = 6.dp),
+    )

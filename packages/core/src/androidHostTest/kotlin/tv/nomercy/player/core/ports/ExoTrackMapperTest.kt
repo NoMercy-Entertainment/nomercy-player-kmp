@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
 // to keep. Those take values directly and are provable anywhere. Walking a real
 // Tracks object is the thin part, and it belongs on a device.
 class ExoTrackMapperTest {
-
     @Test
     fun theCodecIsTheFamilyRatherThanTheWholeDescriptor() {
         // "hvc1.2.4.L153.B0" is what a manifest carries. Keeping the profile

@@ -25,7 +25,6 @@ import java.nio.ByteBuffer
  * blues swapped on whichever one lost the argument.
  */
 public interface VideoFrameSink {
-
     /**
      * The byte order this sink wants its pixels in.
      *
@@ -40,7 +39,10 @@ public interface VideoFrameSink {
     public val pixelOrder: PixelOrder get() = PixelOrder.BGRA
 
     /** A new picture size, before the first frame of it. */
-    public fun format(width: Int, height: Int)
+    public fun format(
+        width: Int,
+        height: Int,
+    )
 
     /** One complete frame, positioned at zero. */
     public fun display(picture: ByteBuffer)
@@ -58,7 +60,7 @@ public interface VideoFrameSink {
     }
 }
 
-/**
+/*
  * A desktop engine that can hand its picture to a sink.
  *
  * Both engines here decode into a buffer rather than a window, and the view
@@ -66,6 +68,7 @@ public interface VideoFrameSink {
  * surface named one engine's type and an mpv backend could play with nowhere to
  * draw — which is the state the frame path was in for exactly one commit.
  */
+
 /**
  * The two four-byte orders a sink on any of our platforms asks for.
  *
@@ -73,13 +76,14 @@ public interface VideoFrameSink {
  * spells them: the fourth byte is padding an engine leaves alone, so `bgr0`
  * and `rgb0` are what mpv is asked for and what the sinks receive.
  */
-public enum class PixelOrder(public val mpvSwFormat: String) {
+public enum class PixelOrder(
+    public val mpvSwFormat: String,
+) {
     BGRA("bgr0"),
     RGBA("rgb0"),
 }
 
 public interface FrameSourceBackend {
-
     /**
      * Attached once, before anything plays. Both engines pick a video output
      * when they first open a file, and a sink attached after that moment takes
@@ -87,4 +91,3 @@ public interface FrameSourceBackend {
      */
     public fun videoFrameSink(sink: VideoFrameSink)
 }
-

@@ -39,7 +39,6 @@ public open class RemoteVideoController(
     private val client: TvControlClient,
     private val scope: CoroutineScope,
 ) {
-
     private val currentState = MutableStateFlow<RemotePlayerState?>(null)
 
     public val state: StateFlow<RemotePlayerState?> = currentState.asStateFlow()
@@ -71,17 +70,18 @@ public open class RemoteVideoController(
         if (id != connectionId) return
         currentStatus.value = RemoteStatus.CONNECTED
 
-        subscription = scope.launch {
-            try {
-                client.events().collect(::apply)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // A failed stream is a lost connection, just like a clean end.
-            } finally {
-                if (id == connectionId) currentStatus.value = RemoteStatus.DISCONNECTED
+        subscription =
+            scope.launch {
+                try {
+                    client.events().collect(::apply)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // A failed stream is a lost connection, just like a clean end.
+                } finally {
+                    if (id == connectionId) currentStatus.value = RemoteStatus.DISCONNECTED
+                }
             }
-        }
     }
 
     public open fun disconnect() {
@@ -101,22 +101,28 @@ public open class RemoteVideoController(
         when (event) {
             is RemoteEvent.State -> currentState.value = event.state
 
-            is RemoteEvent.Transport -> currentState.value = currentState.value?.copy(
-                playbackState = playbackStateOf(event.transport) ?: return,
-            )
+            is RemoteEvent.Transport ->
+                currentState.value =
+                    currentState.value?.copy(
+                        playbackState = playbackStateOf(event.transport) ?: return,
+                    )
 
-            is RemoteEvent.Track -> currentState.value = currentState.value?.let { known ->
-                known.copy(
-                    audioTrackId = event.audioTrackId ?: known.audioTrackId,
-                    subtitleTrackId = event.subtitleTrackId ?: known.subtitleTrackId,
-                    subtitleEnabled = event.subtitleTrackId != null,
-                )
-            }
+            is RemoteEvent.Track ->
+                currentState.value =
+                    currentState.value?.let { known ->
+                        known.copy(
+                            audioTrackId = event.audioTrackId ?: known.audioTrackId,
+                            subtitleTrackId = event.subtitleTrackId ?: known.subtitleTrackId,
+                            subtitleEnabled = event.subtitleTrackId != null,
+                        )
+                    }
 
-            is RemoteEvent.Playlist -> currentState.value = currentState.value?.copy(
-                playlistActiveIndex = event.playlist.activeIndex,
-                playlistLength = event.playlist.items.size,
-            )
+            is RemoteEvent.Playlist ->
+                currentState.value =
+                    currentState.value?.copy(
+                        playlistActiveIndex = event.playlist.activeIndex,
+                        playlistLength = event.playlist.items.size,
+                    )
 
             // The set saying it is done with us — switched off, switched input,
             // or another phone took it. Carrying on would leave a chrome
@@ -142,7 +148,10 @@ public open class RemoteVideoController(
     // was faked for the tests, and nothing called it: startCast took a url and
     // dropped it, so beginning a cast connected to the set and never told it
     // what to show.
-    public open suspend fun launch(url: String, positionSeconds: Double = 0.0): Boolean {
+    public open suspend fun launch(
+        url: String,
+        positionSeconds: Double = 0.0,
+    ): Boolean {
         val accepted: Boolean = client.launch(url)
 
         if (accepted && positionSeconds > 0.0) seek(positionSeconds)
@@ -191,14 +200,15 @@ public open class RemoteVideoController(
     // Null for a word this build does not know. Returning a default would draw
     // a set that is doing something unfamiliar as idle, which is worse than
     // leaving the last known state up until the next frame corrects it.
-    private fun playbackStateOf(transport: String): RemotePlaybackState? = when (transport) {
-        "playing" -> RemotePlaybackState.PLAYING
-        "paused" -> RemotePlaybackState.PAUSED
-        "buffering" -> RemotePlaybackState.BUFFERING
-        "ended" -> RemotePlaybackState.ENDED
-        "idle" -> RemotePlaybackState.IDLE
-        else -> null
-    }
+    private fun playbackStateOf(transport: String): RemotePlaybackState? =
+        when (transport) {
+            "playing" -> RemotePlaybackState.PLAYING
+            "paused" -> RemotePlaybackState.PAUSED
+            "buffering" -> RemotePlaybackState.BUFFERING
+            "ended" -> RemotePlaybackState.ENDED
+            "idle" -> RemotePlaybackState.IDLE
+            else -> null
+        }
 
     private companion object {
         const val DISCONNECTED = "disconnected"
@@ -211,8 +221,9 @@ public open class RemoteVideoController(
 // The volume conversion lives here rather than at the client: the player counts
 // out of a hundred and the set out of one, and a chrome should be able to hand
 // over the number its slider already has.
-public open class RemotePresentation(private val client: TvPresentation) {
-
+public open class RemotePresentation(
+    private val client: TvPresentation,
+) {
     public open suspend fun setVolumePercent(percent: Int) {
         client.setVolume(level = percent.coerceIn(0, FULL_PERCENT) / FULL_PERCENT.toDouble())
     }

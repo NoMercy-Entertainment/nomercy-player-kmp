@@ -24,12 +24,12 @@ import kotlin.test.assertNull
 // them sitting on the item it had passed in. A test on the normaliser alone stays
 // green through all of that.
 class ChromeItemProgressTest {
-
     @Test
     fun anOlderServersProgressReachesTheCard() {
-        val card: TvChromeItem? = chromeItemOf(
-            LegacyEpisode(progress = WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0)),
-        )
+        val card: TvChromeItem? =
+            chromeItemOf(
+                LegacyEpisode(progress = WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0)),
+            )
 
         // A quarter of twenty minutes. Read straight off the item this is null,
         // because the older shape carries no percentage at all.

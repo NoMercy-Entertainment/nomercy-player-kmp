@@ -54,33 +54,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 // wire by hand.
 @UnstableApi
 public class NoMercyPlaybackService : MediaLibraryService() {
-
     private var scopeJob: Job? = null
 
-    private val startClock = StartClock(
-        media3Notification = { media3Notification() },
-        promote = { existing ->
-            runCatching {
-                if (existing != null) {
-                    startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, existing)
-                    // A paused session stays dismissable, as Media3 leaves it.
-                    if (!playbackWanted()) stopForeground(STOP_FOREGROUND_DETACH)
-                } else {
-                    startForeground(STARTUP_NOTIFICATION_ID, startupNotification())
+    private val startClock =
+        StartClock(
+            media3Notification = { media3Notification() },
+            promote = { existing ->
+                runCatching {
+                    if (existing != null) {
+                        startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, existing)
+                        // A paused session stays dismissable, as Media3 leaves it.
+                        if (!playbackWanted()) stopForeground(STOP_FOREGROUND_DETACH)
+                    } else {
+                        startForeground(STARTUP_NOTIFICATION_ID, startupNotification())
+                    }
                 }
-            }
-        },
-        startRequested = PlaybackForegroundSession.startRequested,
-    )
+            },
+            startRequested = PlaybackForegroundSession.startRequested,
+        )
 
     // A browser (car, watch) can bind before any player exists. It is answered
     // with the shared session, which playback later attaches its player to.
-    private val sessions = BrowseSessionCoordinator<MediaLibrarySession>(
-        build = { SharedLibrarySession.obtain(this) },
-        add = { session -> addSession(session) },
-        remove = { session -> removeSession(session) },
-        release = { SharedLibrarySession.releaseIfIdle() },
-    )
+    private val sessions =
+        BrowseSessionCoordinator<MediaLibrarySession>(
+            build = { SharedLibrarySession.obtain(this) },
+            add = { session -> addSession(session) },
+            remove = { session -> removeSession(session) },
+            release = { SharedLibrarySession.releaseIfIdle() },
+        )
 
     override fun onCreate() {
         super.onCreate()
@@ -92,7 +93,8 @@ public class NoMercyPlaybackService : MediaLibraryService() {
         // installed and read through — not a second static holder.
         PlatformEnvironment.mediaNotificationBranding?.let { branding ->
             setMediaNotificationProvider(
-                DefaultMediaNotificationProvider.Builder(this)
+                DefaultMediaNotificationProvider
+                    .Builder(this)
                     .setChannelId(branding.channelId)
                     .setChannelName(branding.channelNameResId)
                     .build()
@@ -139,7 +141,11 @@ public class NoMercyPlaybackService : MediaLibraryService() {
     // So a backstop is armed here instead: [promoteIfMedia3HasNot] promotes
     // with a placeholder, but only once Media3 has demonstrably not done it
     // first, and only for as long as it takes Media3 to catch up.
-    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: android.content.Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         startClock.onStartCommand()
         mainHandler.removeCallbacks(promoteIfMedia3HasNot)
         mainHandler.postDelayed(promoteIfMedia3HasNot, BACKSTOP_PROMOTION_MS)
@@ -158,26 +164,28 @@ public class NoMercyPlaybackService : MediaLibraryService() {
     // Media3 does not re-post a notification whose state it believes is
     // already current. So when Media3 has posted, the clock is answered with
     // Media3's own notification instead (a second start sees the old one).
-    private val promoteIfMedia3HasNot: Runnable = Runnable {
-        val placeholder = !media3HasPosted()
-        if (startClock.answer() && placeholder) {
-            // Media3 promotes onto its own id once the source finally opens; this
-            // placeholder is then just a second notification nobody asked for.
-            mainHandler.postDelayed(retireePlaceholder, HANDOVER_POLL_MS)
-        }
-    }
-
-    private val retireePlaceholder: Runnable = object : Runnable {
-        override fun run() {
-            if (media3HasPosted()) {
-                runCatching {
-                    getSystemService(NotificationManager::class.java).cancel(STARTUP_NOTIFICATION_ID)
-                }
-                return
+    private val promoteIfMedia3HasNot: Runnable =
+        Runnable {
+            val placeholder = !media3HasPosted()
+            if (startClock.answer() && placeholder) {
+                // Media3 promotes onto its own id once the source finally opens; this
+                // placeholder is then just a second notification nobody asked for.
+                mainHandler.postDelayed(retireePlaceholder, HANDOVER_POLL_MS)
             }
-            if (sessions.transport != null) mainHandler.postDelayed(this, HANDOVER_POLL_MS)
         }
-    }
+
+    private val retireePlaceholder: Runnable =
+        object : Runnable {
+            override fun run() {
+                if (media3HasPosted()) {
+                    runCatching {
+                        getSystemService(NotificationManager::class.java).cancel(STARTUP_NOTIFICATION_ID)
+                    }
+                    return
+                }
+                if (sessions.transport != null) mainHandler.postDelayed(this, HANDOVER_POLL_MS)
+            }
+        }
 
     private fun media3HasPosted(): Boolean = media3Notification() != null
 
@@ -205,7 +213,8 @@ public class NoMercyPlaybackService : MediaLibraryService() {
         val branding = PlatformEnvironment.mediaNotificationBranding
         val channelId =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) STARTUP_CHANNEL_ID else ""
-        return Notification.Builder(this, channelId)
+        return Notification
+            .Builder(this, channelId)
             .setSmallIcon(branding?.smallIconResId ?: android.R.drawable.ic_media_play)
             .setOngoing(true)
             .build()
@@ -213,22 +222,23 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 
     private val mainHandler: android.os.Handler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private val stopIfNeverPromoted: Runnable = Runnable {
-        // NEVER promoted is the whole condition, and it used to be missing.
-        // onStartCommand re-arms this on every start, and a cast remote starts
-        // the service again whenever its transport is rebuilt — so a session
-        // that had been showing its notification for a minute still had a
-        // fresh four-second timer running. Pausing the TV then failed the
-        // `wanted` test below and this stopped a service that had promoted
-        // long ago: the widget vanished four seconds after every pause, where
-        // local playback keeps its notification and its resume button.
-        // Confirmed live, real phone and TV, 2026-09-20.
-        //
-        // Once Media3 has posted, the backstop has answered the start clock
-        // and this guard has nothing left to guard. A playback that really
-        // ends still tears the service down through reconcile(null).
-        if (!playbackWanted() && !media3HasPosted()) stopWithoutLeavingAPromotionPending()
-    }
+    private val stopIfNeverPromoted: Runnable =
+        Runnable {
+            // NEVER promoted is the whole condition, and it used to be missing.
+            // onStartCommand re-arms this on every start, and a cast remote starts
+            // the service again whenever its transport is rebuilt — so a session
+            // that had been showing its notification for a minute still had a
+            // fresh four-second timer running. Pausing the TV then failed the
+            // `wanted` test below and this stopped a service that had promoted
+            // long ago: the widget vanished four seconds after every pause, where
+            // local playback keeps its notification and its resume button.
+            // Confirmed live, real phone and TV, 2026-09-20.
+            //
+            // Once Media3 has posted, the backstop has answered the start clock
+            // and this guard has nothing left to guard. A playback that really
+            // ends still tears the service down through reconcile(null).
+            if (!playbackWanted() && !media3HasPosted()) stopWithoutLeavingAPromotionPending()
+        }
 
     // Stopping is only a safe answer to the platform's clock once something
     // has actually called `startForeground` for the start command that
@@ -357,7 +367,10 @@ internal class StartClock<N : Any>(
 }
 
 // A rejected request starts no clock, so it must not leave one pending.
-internal fun requestStart(flag: AtomicBoolean, request: () -> Unit) {
+internal fun requestStart(
+    flag: AtomicBoolean,
+    request: () -> Unit,
+) {
     val before = flag.getAndSet(true)
     runCatching(request).onFailure { flag.set(before) }.getOrThrow()
 }

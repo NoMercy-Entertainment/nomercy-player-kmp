@@ -31,7 +31,6 @@ private const val FULL = 1.0f
 // the right one playing, or that a listener registered before the transition is
 // still hearing events after it. Those are the things a device answers.
 class ExoCrossfadeTest {
-
     private fun media(name: String): File {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
         return writeLadderClip(File(context.cacheDir, name))
@@ -40,7 +39,10 @@ class ExoCrossfadeTest {
     private fun backend(): ExoPlayerAudioBackend =
         ExoPlayerAudioBackend(InstrumentationRegistry.getInstrumentation().targetContext)
 
-    private fun awaitReady(backend: MediaBackend, media: File) {
+    private fun awaitReady(
+        backend: MediaBackend,
+        media: File,
+    ) {
         val ready = CountDownLatch(1)
         backend.on(BackendEvents.LOADED_METADATA) { ready.countDown() }
         runBlocking { backend.load(media.absolutePath, LoadOptions()) }

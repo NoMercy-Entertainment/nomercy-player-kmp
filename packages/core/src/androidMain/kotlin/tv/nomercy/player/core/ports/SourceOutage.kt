@@ -27,7 +27,6 @@ import androidx.media3.datasource.HttpDataSource
  * fails for a reason nobody chose.
  */
 public object SourceOutage {
-
     /**
      * Backoff for re-preparing after the server drops out mid-playback. Starts
      * tight so a momentary blip is invisible, then settles to a steady 15 s
@@ -36,18 +35,19 @@ public object SourceOutage {
      * ladder's length IS the give-up budget (~105 s); past that the failure is
      * real and the error surfaces.
      */
-    public val BACKOFF_MS: LongArray = longArrayOf(
-        1_000,
-        2_000,
-        4_000,
-        8_000,
-        15_000,
-        15_000,
-        15_000,
-        15_000,
-        15_000,
-        15_000,
-    )
+    public val BACKOFF_MS: LongArray =
+        longArrayOf(
+            1_000,
+            2_000,
+            4_000,
+            8_000,
+            15_000,
+            15_000,
+            15_000,
+            15_000,
+            15_000,
+            15_000,
+        )
 
     /**
      * Rungs an HTTP-status failure gets when nothing connection-level preceded
@@ -80,16 +80,17 @@ public object SourceOutage {
      * True for the source failures that mean "the bytes are not there right
      * now", as opposed to "this media is broken".
      */
-    public fun isTransient(errorCode: Int): Boolean = when (errorCode) {
-        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-        PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
-        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-        -> true
+    public fun isTransient(errorCode: Int): Boolean =
+        when (errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+            -> true
 
-        else -> false
-    }
+            else -> false
+        }
 
     /**
      * True for a status that means the server answered, and answered that this
@@ -100,16 +101,17 @@ public object SourceOutage {
      * strategy for it, and the viewer is the only one who can decide what to do
      * instead. 410 is the same answer said more firmly.
      */
-    public fun isMediaAbsentStatus(httpStatus: Int): Boolean =
-        httpStatus == HTTP_NOT_FOUND || httpStatus == HTTP_GONE
+    public fun isMediaAbsentStatus(httpStatus: Int): Boolean = httpStatus == HTTP_NOT_FOUND || httpStatus == HTTP_GONE
 
     /** A 5xx from a live server; the origin-down statuses stay on the ladder. */
     public fun isServerFaultStatus(httpStatus: Int): Boolean =
         httpStatus in HTTP_SERVER_ERROR_RANGE && !isOriginDownStatus(httpStatus)
 
     /** While an item loads, a 401 or a server fault skips the ladder. */
-    public fun endsLoadAtOnce(httpStatus: Int, loading: Boolean): Boolean =
-        loading && (httpStatus == HTTP_UNAUTHORIZED || isServerFaultStatus(httpStatus))
+    public fun endsLoadAtOnce(
+        httpStatus: Int,
+        loading: Boolean,
+    ): Boolean = loading && (httpStatus == HTTP_UNAUTHORIZED || isServerFaultStatus(httpStatus))
 
     /**
      * How many rungs this failure is allowed.
@@ -126,18 +128,23 @@ public object SourceOutage {
      *
      * [httpStatus] is 0 when the failure carried no HTTP response.
      */
-    public fun retryLimitFor(errorCode: Int, httpStatus: Int, sawConnectionFailure: Boolean): Int = when {
-        // A connection failure first means the host went away; the 404 that
-        // follows is a route table still warming up, not a missing file.
-        sawConnectionFailure -> BACKOFF_MS.size
-        isOriginDownStatus(httpStatus) -> BACKOFF_MS.size
-        isMediaAbsentStatus(httpStatus) -> NO_RETRIES
+    public fun retryLimitFor(
+        errorCode: Int,
+        httpStatus: Int,
+        sawConnectionFailure: Boolean,
+    ): Int =
+        when {
+            // A connection failure first means the host went away; the 404 that
+            // follows is a route table still warming up, not a missing file.
+            sawConnectionFailure -> BACKOFF_MS.size
+            isOriginDownStatus(httpStatus) -> BACKOFF_MS.size
+            isMediaAbsentStatus(httpStatus) -> NO_RETRIES
 
-        errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
-            errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> HTTP_STATUS_RETRY_LIMIT
+            errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> HTTP_STATUS_RETRY_LIMIT
 
-        else -> BACKOFF_MS.size
-    }
+            else -> BACKOFF_MS.size
+        }
 
     /** No rung at all: the answer will not change by asking again. */
     public const val NO_RETRIES: Int = 0

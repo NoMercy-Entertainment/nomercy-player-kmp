@@ -33,7 +33,6 @@ public actual class VideoSurface internal constructor(
     internal val backend: VideoBackend?,
     public val exoPlayer: ExoPlayer?,
 ) {
-
     // The backend can hand playback to a second engine mid-item; the view follows it.
     internal val activeExoPlayer: StateFlow<ExoPlayer>? =
         (backend as? ExoPlayerVideoBackend)?.activeExoPlayer
@@ -46,12 +45,12 @@ public actual class VideoSurface internal constructor(
 
 // The one line an app writes to mount the view, for either engine. Nobody has
 // to learn which one they were given, which is the point of the registry.
-public fun VideoSurface(backend: VideoBackend): VideoSurface = VideoSurface(
-    backend = backend,
-    exoPlayer = (backend as? ExoPlayerVideoBackend)?.exoPlayer,
-)
+public fun VideoSurface(backend: VideoBackend): VideoSurface =
+    VideoSurface(
+        backend = backend,
+        exoPlayer = (backend as? ExoPlayerVideoBackend)?.exoPlayer,
+    )
 
 // Kept because apps and tests hold an ExoPlayer directly, from before there was
 // a second engine to choose between.
-public fun VideoSurface(exoPlayer: ExoPlayer): VideoSurface =
-    VideoSurface(backend = null, exoPlayer = exoPlayer)
+public fun VideoSurface(exoPlayer: ExoPlayer): VideoSurface = VideoSurface(backend = null, exoPlayer = exoPlayer)

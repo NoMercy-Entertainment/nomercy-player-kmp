@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // in the library looks like this, so a parser tested against tidy WebVTT would
 // pass and then show an empty chapter menu for the entire collection.
 class ChapterCuesTest {
-
     @Test
     fun aRealLibraryFileYieldsItsSevenChapters() {
         val chapters: List<Chapter> = ChapterCues.parse(REAL)
@@ -77,15 +76,16 @@ class ChapterCuesTest {
     fun millisecondTimestampsAreReadToo() {
         // The current writer formats HH:MM:SS.mmm. The library's files are
         // HH:MM:SS. Both are WebVTT and both have to work.
-        val chapters: List<Chapter> = ChapterCues.parse(
-            """
-            WEBVTT
+        val chapters: List<Chapter> =
+            ChapterCues.parse(
+                """
+                WEBVTT
 
-            Chapter 1
-            00:00:00.000 --> 00:00:33.500
-            Prologue
-            """.trimIndent(),
-        )
+                Chapter 1
+                00:00:00.000 --> 00:00:33.500
+                Prologue
+                """.trimIndent(),
+            )
 
         assertEquals(1, chapters.size)
         assertEquals(0.0, chapters[0].startTime)
@@ -95,14 +95,15 @@ class ChapterCuesTest {
     fun aCueWithNoTitleIsStillAChapter() {
         // A viewer can still skip to it. Dropping it because the source left
         // the name out loses a real division of the episode.
-        val chapters: List<Chapter> = ChapterCues.parse(
-            """
-            WEBVTT
+        val chapters: List<Chapter> =
+            ChapterCues.parse(
+                """
+                WEBVTT
 
-            00:00:00 --> 00:00:33
-            00:00:33 --> 00:01:00
-            """.trimIndent(),
-        )
+                00:00:00 --> 00:00:33
+                00:00:33 --> 00:01:00
+                """.trimIndent(),
+            )
 
         assertEquals(2, chapters.size)
         assertTrue(chapters.all { it.title.isNotBlank() })
@@ -120,7 +121,8 @@ class ChapterCuesTest {
 
 // Copied verbatim from /Libraries/Anime/11eyes.(2009)/11eyes.S00E01/chapters.vtt.
 // One blank line in the whole file, after the header — the cues run together.
-private val REAL = """
+private val REAL =
+    """
 WEBVTT
 
 Chapter 1
@@ -144,4 +146,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-""".trimIndent()
+    """.trimIndent()

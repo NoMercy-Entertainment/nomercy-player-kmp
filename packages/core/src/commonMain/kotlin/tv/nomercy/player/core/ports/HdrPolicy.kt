@@ -34,7 +34,6 @@ public enum class HdrOnSdrFallback {
  * nothing consulted and nothing converted, which is what a viewer reported.
  */
 public sealed interface HdrDecision {
-
     /** Nothing to do: an HDR screen, or an item with no HDR in it. */
     public data object AsIs : HdrDecision
 
@@ -56,7 +55,9 @@ public sealed interface HdrDecision {
      * the HDR rungs on its own the moment the connection allows, handing a viewer
      * with good bandwidth a worse picture as a reward.
      */
-    public data class CapTo(val level: QualityLevel) : HdrDecision
+    public data class CapTo(
+        val level: QualityLevel,
+    ) : HdrDecision
 
     /** No SDR rung, no tone-mapping, and the consumer chose to show it anyway. */
     public data object PlayUnconverted : HdrDecision

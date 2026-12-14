@@ -1,0 +1,31 @@
+name: lint
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    uses: NoMercy-Entertainment/code-standards/.github/workflows/lint.yml@master
+    with:
+      kotlin: true
+      detekt-command: bash tools/detekt.sh
+
+  # The detekt debt is zero. A committed baseline would hide a violation, so none may appear.
+  no-detekt-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No detekt baseline file
+        run: |
+          found="$(git ls-files '*detekt-baseline*.xml' '*baseline.xml')"
+          test -z "$found" || { echo "baseline file committed: $found"; exit 1; }

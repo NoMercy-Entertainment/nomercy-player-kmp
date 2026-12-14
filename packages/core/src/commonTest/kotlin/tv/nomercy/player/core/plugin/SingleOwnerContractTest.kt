@@ -10,8 +10,8 @@ package tv.nomercy.player.core.plugin
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.plugin.fakes.RecordingTransportCommands
@@ -30,7 +30,6 @@ import kotlin.test.assertTrue
 // the contract layer, where it is a property of the plugin rather than of
 // Media3.
 class SingleOwnerContractTest {
-
     private class Opened(
         val player: ComposedPlayer,
         val transports: MutableList<FakeSystemTransport>,
@@ -39,10 +38,11 @@ class SingleOwnerContractTest {
     private suspend fun open(): Opened {
         val transports: MutableList<FakeSystemTransport> = mutableListOf()
         val player = ComposedPlayer(backend = null)
-        val plugin = MediaSessionPlugin(
-            commands = RecordingTransportCommands(),
-            openTransport = { FakeSystemTransport().also { transports += it } },
-        )
+        val plugin =
+            MediaSessionPlugin(
+                commands = RecordingTransportCommands(),
+                openTransport = { FakeSystemTransport().also { transports += it } },
+            )
 
         player.setup(PlayerConfig())
         player.addPlugin(plugin)
@@ -74,16 +74,17 @@ class SingleOwnerContractTest {
             player.setup(PlayerConfig())
             player.addPlugin(MediaSessionPlugin(RecordingTransportCommands(), build))
 
-            val refused: Boolean = try {
-                player.addPlugin(MediaSessionPlugin(RecordingTransportCommands(), build))
-                false
-            } catch (rejected: PlayerError) {
-                assertTrue(
-                    rejected.message.orEmpty().contains(MediaSessionPlugin.id),
-                    "the refusal did not name the plugin: ${rejected.message}",
-                )
-                true
-            }
+            val refused: Boolean =
+                try {
+                    player.addPlugin(MediaSessionPlugin(RecordingTransportCommands(), build))
+                    false
+                } catch (rejected: PlayerError) {
+                    assertTrue(
+                        rejected.message.orEmpty().contains(MediaSessionPlugin.id),
+                        "the refusal did not name the plugin: ${rejected.message}",
+                    )
+                    true
+                }
 
             assertTrue(refused, "a second media-session plugin was accepted")
             assertEquals(
@@ -120,7 +121,10 @@ class SingleOwnerContractTest {
             opened.player.emit(CoreEvents.Play, PlaySource())
 
             assertTrue(
-                opened.transports.single().pushes.any { it.startsWith("state:") },
+                opened.transports
+                    .single()
+                    .pushes
+                    .any { it.startsWith("state:") },
                 "the live transport was never told anything",
             )
         }

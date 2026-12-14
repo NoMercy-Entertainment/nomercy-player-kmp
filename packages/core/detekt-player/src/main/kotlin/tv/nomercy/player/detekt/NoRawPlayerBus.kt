@@ -27,14 +27,18 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 //
 // Advisory. @Suppress("NoRawPlayerBus") silences it and nothing changes at
 // runtime — a consumer who means it is not blocked.
-class NoRawPlayerBus(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoRawPlayerBus",
-        severity = Severity.Warning,
-        description = "on/once/off/emit through a held player skips scoping and auto-dispose; " +
-            "the plugin base has the same four.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoRawPlayerBus(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoRawPlayerBus",
+            severity = Severity.Warning,
+            description =
+                "on/once/off/emit through a held player skips scoping and auto-dispose; " +
+                    "the plugin base has the same four.",
+            debt = Debt.FIVE_MINS,
+        )
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)

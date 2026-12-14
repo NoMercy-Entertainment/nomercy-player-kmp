@@ -12,24 +12,23 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Looper
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], shadows = [NsdDeviceDiscoveryTest.FakeNsdManager::class])
 class NsdDeviceDiscoveryTest {
-
     @BeforeTest
     fun reset() {
         FakeNsdManager.reset()
@@ -46,7 +45,12 @@ class NsdDeviceDiscoveryTest {
         FakeNsdManager.completeActive()
         FakeNsdManager.completeIfActive()
 
-        assertEquals(setOf("Living Room", "Bedroom"), discovery.devices.value.map { it.serviceName }.toSet())
+        assertEquals(
+            setOf("Living Room", "Bedroom"),
+            discovery.devices.value
+                .map { it.serviceName }
+                .toSet(),
+        )
         discovery.stop()
     }
 
@@ -95,7 +99,12 @@ class NsdDeviceDiscoveryTest {
 
         shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
         FakeNsdManager.completeActive()
-        assertEquals(setOf("Living Room", "Bedroom"), discovery.devices.value.map { it.serviceName }.toSet())
+        assertEquals(
+            setOf("Living Room", "Bedroom"),
+            discovery.devices.value
+                .map { it.serviceName }
+                .toSet(),
+        )
         discovery.stop()
     }
 
@@ -117,16 +126,24 @@ class NsdDeviceDiscoveryTest {
         discovery.stop()
     }
 
-    private fun service(name: String, address: String): NsdServiceInfo = NsdServiceInfo().apply {
-        serviceName = name
-        host = InetAddress.getByName(address)
-        port = 8096
-    }
+    private fun service(
+        name: String,
+        address: String,
+    ): NsdServiceInfo =
+        NsdServiceInfo().apply {
+            serviceName = name
+            host = InetAddress.getByName(address)
+            port = 8096
+        }
 
     @Implements(NsdManager::class)
     class FakeNsdManager {
         @Implementation
-        fun discoverServices(serviceType: String, protocolType: Int, listener: NsdManager.DiscoveryListener) {
+        fun discoverServices(
+            serviceType: String,
+            protocolType: Int,
+            listener: NsdManager.DiscoveryListener,
+        ) {
             discoveryListener = listener
         }
 
@@ -136,7 +153,10 @@ class NsdDeviceDiscoveryTest {
         }
 
         @Implementation
-        fun resolveService(service: NsdServiceInfo, listener: NsdManager.ResolveListener) {
+        fun resolveService(
+            service: NsdServiceInfo,
+            listener: NsdManager.ResolveListener,
+        ) {
             resolveCalls++
             if (active != null) {
                 listener.onResolveFailed(service, NsdManager.FAILURE_ALREADY_ACTIVE)

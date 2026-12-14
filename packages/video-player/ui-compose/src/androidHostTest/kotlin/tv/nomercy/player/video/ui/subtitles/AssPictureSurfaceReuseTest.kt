@@ -24,15 +24,19 @@ import kotlin.test.assertNotSame
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [SDK_UNDER_TEST])
 class AssPictureSurfaceReuseTest {
-
-    private fun drawnBitmaps(frames: Int, width: Int, height: Int): List<Bitmap> = runBlocking {
-        val compositor = AssFrameCompositor()
-        val surface = AssPictureSurface()
-        (1..frames).map {
-            val frame = compositor.renderParallel(emptyList(), width, height)
-            surface.bitmap(frame, width, height).asAndroidBitmap()
+    private fun drawnBitmaps(
+        frames: Int,
+        width: Int,
+        height: Int,
+    ): List<Bitmap> =
+        runBlocking {
+            val compositor = AssFrameCompositor()
+            val surface = AssPictureSurface()
+            (1..frames).map {
+                val frame = compositor.renderParallel(emptyList(), width, height)
+                surface.bitmap(frame, width, height).asAndroidBitmap()
+            }
         }
-    }
 
     @Test
     fun twelveFramesDrawIntoOneBitmapPerSlot() {
@@ -49,17 +53,18 @@ class AssPictureSurfaceReuseTest {
     }
 
     @Test
-    fun aResizedSurfaceGetsBitmapsOfTheNewSize() = runBlocking {
-        val compositor = AssFrameCompositor()
-        val surface = AssPictureSurface()
-        surface.bitmap(compositor.renderParallel(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
-        val frame = compositor.renderParallel(emptyList(), RESIZED_WIDTH, RESIZED_HEIGHT)
-        val resized: Bitmap = surface.bitmap(frame, RESIZED_WIDTH, RESIZED_HEIGHT).asAndroidBitmap()
+    fun aResizedSurfaceGetsBitmapsOfTheNewSize() =
+        runBlocking {
+            val compositor = AssFrameCompositor()
+            val surface = AssPictureSurface()
+            surface.bitmap(compositor.renderParallel(emptyList(), WIDTH, HEIGHT), WIDTH, HEIGHT)
+            val frame = compositor.renderParallel(emptyList(), RESIZED_WIDTH, RESIZED_HEIGHT)
+            val resized: Bitmap = surface.bitmap(frame, RESIZED_WIDTH, RESIZED_HEIGHT).asAndroidBitmap()
 
-        val drawnSize = resized.width to resized.height
+            val drawnSize = resized.width to resized.height
 
-        assertEquals(RESIZED_WIDTH to RESIZED_HEIGHT, drawnSize, "a resize drew into the old size")
-    }
+            assertEquals(RESIZED_WIDTH to RESIZED_HEIGHT, drawnSize, "a resize drew into the old size")
+        }
 }
 
 private const val SDK_UNDER_TEST = 34

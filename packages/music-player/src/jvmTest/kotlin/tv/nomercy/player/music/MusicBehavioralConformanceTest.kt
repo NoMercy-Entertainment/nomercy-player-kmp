@@ -57,7 +57,6 @@ private data class ScenarioFile(
 // sequence core does. A crossfade that broke the ordinary transport would be a
 // library that is worse than the thing it composes.
 class MusicBehavioralConformanceTest {
-
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun scenarios(): ScenarioFile {
@@ -90,18 +89,20 @@ class MusicBehavioralConformanceTest {
     }
 
     @Test
-    fun everyScenarioAMusicPlayerOwnsPasses() = runTest {
-        val owned: List<Scenario> = scenarios().scenarios.filter(::ownedByMusic)
+    fun everyScenarioAMusicPlayerOwnsPasses() =
+        runTest {
+            val owned: List<Scenario> = scenarios().scenarios.filter(::ownedByMusic)
 
-        assertTrue(owned.isNotEmpty(), "no scenarios were selected, so this gate measures nothing")
+            assertTrue(owned.isNotEmpty(), "no scenarios were selected, so this gate measures nothing")
 
-        val failures: List<String> = owned
-            .map { runScenario(it) }
-            .filterNot { it.second }
-            .map { it.first }
+            val failures: List<String> =
+                owned
+                    .map { runScenario(it) }
+                    .filterNot { it.second }
+                    .map { it.first }
 
-        assertEquals(emptyList(), failures)
-    }
+            assertEquals(emptyList(), failures)
+        }
 
     private suspend fun runScenario(scenario: Scenario): Pair<String, Boolean> {
         val backend = TwoTrackBackend()
@@ -130,16 +131,20 @@ class MusicBehavioralConformanceTest {
     ) {
         when {
             action.method == "queue" -> player.queue(playlistOf(scenario))
-            action.preventVia != null -> player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
-                (event as? BeforeEvent<*>)?.preventDefault()
-            }
+            action.preventVia != null ->
+                player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
+                    (event as? BeforeEvent<*>)?.preventDefault()
+                }
             action.backend != null -> backend.fire(action.backend)
             else -> applyMethod(player, action)
         }
     }
 
     @Suppress("CyclomaticComplexMethod")
-    private suspend fun applyMethod(player: NMMusicPlayer, action: ScenarioAction) {
+    private suspend fun applyMethod(
+        player: NMMusicPlayer,
+        action: ScenarioAction,
+    ) {
         val args = action.args
         when (action.method) {
             "play" -> player.play()
@@ -170,7 +175,10 @@ class MusicBehavioralConformanceTest {
     // A subsequence, like the web runner and core's. A scenario says what must
     // happen and in what order, not that nothing else may happen — what else
     // happens legitimately differs between engines.
-    private fun firstUnmatched(expected: List<String>, observed: List<String>): Int {
+    private fun firstUnmatched(
+        expected: List<String>,
+        observed: List<String>,
+    ): Int {
         var cursor = 0
         for (index in expected.indices) {
             val found = observed.subList(cursor, observed.size).indexOf(expected[index])
@@ -183,9 +191,10 @@ class MusicBehavioralConformanceTest {
     private companion object {
         // Scenarios about a picture. A music player has no video track, and a
         // gate that ran them would be asserting on events nothing can emit.
-        val NOT_A_MUSIC_CONCERN = setOf(
-            "lifecycle/video-reports-duration-and-canplay",
-            "backend/level-switched",
-        )
+        val NOT_A_MUSIC_CONCERN =
+            setOf(
+                "lifecycle/video-reports-duration-and-canplay",
+                "backend/level-switched",
+            )
     }
 }

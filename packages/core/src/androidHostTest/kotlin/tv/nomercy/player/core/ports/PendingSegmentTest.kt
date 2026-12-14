@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
  * whole minute before being told anything.
  */
 class PendingSegmentTest {
-
     @Test
     fun `a media segment 404 is a promise the encoder has not reached`() {
         assertTrue(PendingSegment.isPending(C.DATA_TYPE_MEDIA, 404))

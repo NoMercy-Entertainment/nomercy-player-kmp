@@ -18,8 +18,9 @@ import tv.nomercy.player.core.ports.appleDisplayIsHdr
 // Kept apart from the television rather than branched at runtime: they are
 // separate source sets and separate binaries, so this is decided when the build
 // is made rather than every time something asks.
-internal class AppleTouchCapabilities(override val formFactor: FormFactor) : DeviceCapabilities {
-
+internal class AppleTouchCapabilities(
+    override val formFactor: FormFactor,
+) : DeviceCapabilities {
     override val hasDpad: Boolean = false
 
     override val hasTouch: Boolean = true

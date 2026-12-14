@@ -15,7 +15,8 @@ import kotlin.test.assertTrue
 // A real .ass file's shape, not a minimal one. The sections, the Format line
 // before the Style lines, an override tag mid-dialogue, and a Comment — all of
 // which appear in files that come off a disc.
-private val SUBTITLE = """
+private val SUBTITLE =
+    """
     [Script Info]
     Title: Something
     ScriptType: v4.00+
@@ -31,10 +32,9 @@ private val SUBTITLE = """
     Dialogue: 0,0:00:01.00,0:00:03.00,Default,,Hello there
     Dialogue: 0,0:00:04.00,0:00:06.00,Default,,{\fnNoto Sans JP\b1}Inline override
     Comment: 0,0:00:07.00,0:00:08.00,Sign,,{\fnComment Only}Not shown
-""".trimIndent()
+    """.trimIndent()
 
 class AssFontNamesTest {
-
     @Test
     fun everyFontAStyleNamesIsFound() {
         val fonts = AssFontNames.parse(SUBTITLE)
@@ -64,11 +64,12 @@ class AssFontNamesTest {
 
     @Test
     fun aFontNamedTwiceIsOneFont() {
-        val twice = """
+        val twice =
+            """
             [V4+ Styles]
             Style: A,Roboto,48
             Style: B,Roboto,64
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(listOf("Roboto"), AssFontNames.parse(twice))
     }
@@ -85,23 +86,25 @@ class AssFontNamesTest {
 
     @Test
     fun aStyleLineOutsideAStyleSectionIsNotAStyle() {
-        val misplaced = """
+        val misplaced =
+            """
             [Script Info]
             Style: Ignored,Should Not Appear,48
 
             [V4+ Styles]
             Style: Real,Roboto,48
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(listOf("Roboto"), AssFontNames.parse(misplaced))
     }
 
     @Test
     fun anOverrideTagStopsAtTheNextTagOrTheClosingBrace() {
-        val tricky = """
+        val tricky =
+            """
             [Events]
             Dialogue: 0,0,0,D,,{\fnFirst Font\i1}text{\fnSecond Font}more
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(listOf("First Font", "Second Font"), AssFontNames.parse(tricky))
     }

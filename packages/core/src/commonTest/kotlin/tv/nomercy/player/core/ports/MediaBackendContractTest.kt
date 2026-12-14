@@ -27,11 +27,17 @@ private open class FakeAudioBackend : AudioBackend {
     private var rate: Double = 1.0
     private val listeners = mutableMapOf<String, MutableList<(Any?) -> Unit>>()
 
-    private fun fire(event: String, data: Any?) {
+    private fun fire(
+        event: String,
+        data: Any?,
+    ) {
         listeners[event]?.toList()?.forEach { it(data) }
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         backendState = BackendState.LOADING
         fire(BackendEvents.LOAD_START, url)
         position = opts.startPositionMs / 1_000.0
@@ -96,11 +102,17 @@ private open class FakeAudioBackend : AudioBackend {
 
     override fun state(): BackendState = backendState
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners.getOrPut(event) { mutableListOf() }.add(fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners[event]?.remove(fn)
     }
 
@@ -110,7 +122,10 @@ private open class FakeAudioBackend : AudioBackend {
 
     override suspend fun primeSecondary(seekMs: Long) = Unit
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         secondary = curve.gain(1.0).toFloat()
     }
 
@@ -134,7 +149,6 @@ private class RangeReportingBackend(
 }
 
 class MediaBackendContractTest {
-
     // The revert-proof for the Apple backend's own override, which took the
     // furthest end out of every range and so read the list below as 3600.
     //
@@ -173,94 +187,101 @@ class MediaBackendContractTest {
     }
 
     @Test
-    fun transportMovesTheBackendThroughItsStates() = runTest {
-        val backend = FakeAudioBackend()
-        assertEquals(BackendState.IDLE, backend.state())
+    fun transportMovesTheBackendThroughItsStates() =
+        runTest {
+            val backend = FakeAudioBackend()
+            assertEquals(BackendState.IDLE, backend.state())
 
-        backend.load("https://example.test/a.m3u8")
-        assertEquals(BackendState.READY, backend.state())
+            backend.load("https://example.test/a.m3u8")
+            assertEquals(BackendState.READY, backend.state())
 
-        backend.play()
-        assertEquals(BackendState.PLAYING, backend.state())
+            backend.play()
+            assertEquals(BackendState.PLAYING, backend.state())
 
-        backend.pause()
-        assertEquals(BackendState.PAUSED, backend.state())
-    }
-
-    @Test
-    fun loadingEmitsTheWebMediaElementEventNamesInOrder() = runTest {
-        val backend = FakeAudioBackend()
-        val seen = mutableListOf<String>()
-        listOf(BackendEvents.LOAD_START, BackendEvents.CAN_PLAY, BackendEvents.PLAYING)
-            .forEach { name -> backend.on(name) { seen.add(name) } }
-
-        backend.load("https://example.test/a.m3u8", LoadOptions(autoplay = true))
-
-        // The conformance runners compare these sequences against the web trio,
-        // so the names and their order are contract.
-        assertEquals(listOf("loadstart", "canplay", "playing"), seen)
-    }
+            backend.pause()
+            assertEquals(BackendState.PAUSED, backend.state())
+        }
 
     @Test
-    fun aRemovedListenerStopsHearingEvents() = runTest {
-        val backend = FakeAudioBackend()
-        var calls = 0
-        val listener: (Any?) -> Unit = { calls++ }
-        backend.on(BackendEvents.TIME_UPDATE, listener)
+    fun loadingEmitsTheWebMediaElementEventNamesInOrder() =
+        runTest {
+            val backend = FakeAudioBackend()
+            val seen = mutableListOf<String>()
+            listOf(BackendEvents.LOAD_START, BackendEvents.CAN_PLAY, BackendEvents.PLAYING)
+                .forEach { name -> backend.on(name) { seen.add(name) } }
 
-        backend.currentTime(5.0)
-        backend.off(BackendEvents.TIME_UPDATE, listener)
-        backend.currentTime(10.0)
+            backend.load("https://example.test/a.m3u8", LoadOptions(autoplay = true))
 
-        assertEquals(1, calls)
-        assertEquals(10.0, backend.currentTime())
-    }
-
-    @Test
-    fun loadHonoursItsStartPositionAndAutoplay() = runTest {
-        val backend = FakeAudioBackend()
-
-        backend.load("https://example.test/a.m3u8", LoadOptions(startPositionMs = 30_000, autoplay = true))
-
-        assertEquals(30.0, backend.currentTime())
-        assertEquals(BackendState.PLAYING, backend.state())
-    }
+            // The conformance runners compare these sequences against the web trio,
+            // so the names and their order are contract.
+            assertEquals(listOf("loadstart", "canplay", "playing"), seen)
+        }
 
     @Test
-    fun unmutingRestoresTheLevelThatWasSetBefore() = runTest {
-        val backend = FakeAudioBackend()
-        backend.volume(0.4f)
+    fun aRemovedListenerStopsHearingEvents() =
+        runTest {
+            val backend = FakeAudioBackend()
+            var calls = 0
+            val listener: (Any?) -> Unit = { calls++ }
+            backend.on(BackendEvents.TIME_UPDATE, listener)
 
-        backend.mute()
-        assertEquals(0.0f, backend.volume())
+            backend.currentTime(5.0)
+            backend.off(BackendEvents.TIME_UPDATE, listener)
+            backend.currentTime(10.0)
 
-        backend.unmute()
-        assertEquals(0.4f, backend.volume())
-    }
-
-    @Test
-    fun theBackendVolumeScaleIsZeroToOneAndClamps() = runTest {
-        val backend = FakeAudioBackend()
-
-        backend.volume(2.0f)
-
-        // The player's own scale is 0..100; converting at the boundary is the
-        // controller's job, so an engine never has to know about both.
-        assertEquals(1.0f, backend.volume())
-    }
+            assertEquals(1, calls)
+            assertEquals(10.0, backend.currentTime())
+        }
 
     @Test
-    fun crossfadeEndsWithTheSecondaryAtFullGain() = runTest {
-        val backend = FakeAudioBackend()
-        backend.secondaryGain(2.0f)
-        assertEquals(1.0f, backend.secondaryGain())
+    fun loadHonoursItsStartPositionAndAutoplay() =
+        runTest {
+            val backend = FakeAudioBackend()
 
-        backend.crossfade(3_000, CrossfadeCurve.EQUAL_POWER)
+            backend.load("https://example.test/a.m3u8", LoadOptions(startPositionMs = 30_000, autoplay = true))
 
-        assertTrue(backend.secondaryGain() > 0.99f)
-        backend.disposeSecondary()
-        assertEquals(0.0f, backend.secondaryGain())
-    }
+            assertEquals(30.0, backend.currentTime())
+            assertEquals(BackendState.PLAYING, backend.state())
+        }
+
+    @Test
+    fun unmutingRestoresTheLevelThatWasSetBefore() =
+        runTest {
+            val backend = FakeAudioBackend()
+            backend.volume(0.4f)
+
+            backend.mute()
+            assertEquals(0.0f, backend.volume())
+
+            backend.unmute()
+            assertEquals(0.4f, backend.volume())
+        }
+
+    @Test
+    fun theBackendVolumeScaleIsZeroToOneAndClamps() =
+        runTest {
+            val backend = FakeAudioBackend()
+
+            backend.volume(2.0f)
+
+            // The player's own scale is 0..100; converting at the boundary is the
+            // controller's job, so an engine never has to know about both.
+            assertEquals(1.0f, backend.volume())
+        }
+
+    @Test
+    fun crossfadeEndsWithTheSecondaryAtFullGain() =
+        runTest {
+            val backend = FakeAudioBackend()
+            backend.secondaryGain(2.0f)
+            assertEquals(1.0f, backend.secondaryGain())
+
+            backend.crossfade(3_000, CrossfadeCurve.EQUAL_POWER)
+
+            assertTrue(backend.secondaryGain() > 0.99f)
+            backend.disposeSecondary()
+            assertEquals(0.0f, backend.secondaryGain())
+        }
 
     @Test
     fun anAudioBackendIsAMediaBackendAndATransitionBackend() {

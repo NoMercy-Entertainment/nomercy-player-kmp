@@ -29,7 +29,6 @@ import java.nio.ByteBuffer
  * that will open one.
  */
 internal actual class ComposeFrameSink actual constructor() : VideoFrameSink {
-
     // RGBA, because ARGB_8888 is RGBA in memory despite its name, and mpv is
     // asked for `rgb0` rather than the desktop's `bgr0`. Swizzling four bytes
     // per pixel per frame on the CPU is the alternative, and on a phone it is
@@ -50,7 +49,10 @@ internal actual class ComposeFrameSink actual constructor() : VideoFrameSink {
 
     // The picture on screen is left alone until a frame of the new size lands:
     // blanking here would put a black flash into every resize.
-    override fun format(width: Int, height: Int) {
+    override fun format(
+        width: Int,
+        height: Int,
+    ) {
         if (width <= 0 || height <= 0) return
         pixels = ByteArray(width * height * BYTES_PER_PIXEL)
         bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -90,10 +92,10 @@ internal actual class ComposeFrameSink actual constructor() : VideoFrameSink {
     private companion object {
         const val BYTES_PER_PIXEL = 4
     }
+
     // Nothing to release: one bitmap is refilled for the whole of a playback,
     // so there is no pile of decoded pictures waiting for somebody to free them.
     @Suppress("EmptyFunctionBlock")
     actual fun drawn(painted: Int) {
     }
-
 }

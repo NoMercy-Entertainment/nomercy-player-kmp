@@ -11,11 +11,11 @@ package tv.nomercy.player.core.conformance
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tv.nomercy.player.conformance.ContractFixture
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
-import tv.nomercy.player.conformance.ContractFixture
 
 /**
  * Every type the web trio exports, and whether this port has one.
@@ -32,7 +32,6 @@ import tv.nomercy.player.conformance.ContractFixture
  * unfinished port, and only one of them was walled until now.
  */
 class TypeSurfaceConformanceTest {
-
     /**
      * Types the web has because the web is a browser, with what stands in their
      * place here.
@@ -42,42 +41,38 @@ class TypeSurfaceConformanceTest {
      * the rule is that the CAPABILITY must exist under this port's own name —
      * otherwise the entry belongs in the missing list, not this one.
      */
-    private val webOnly: Map<String, String> = mapOf(
-        // The DOM element factory. There is no document to create nodes in; the
-        // Compose and SwiftUI chromes build their own views.
-        "CreateElement" to "no DOM; the toolkit builds views",
-        "AddClasses" to "no DOM; styling is the toolkit's",
-        "AppendTo" to "no DOM; the toolkit owns the tree",
-
-        // Browser storage engines. The capability is Storage, whose actual per
-        // platform is DataStore, UserDefaults and a file on the desktop.
-        "IndexedDBBackend" to STORAGE_PORT,
-        "LocalStorageBackend" to STORAGE_PORT,
-        "MemoryStorageBackend" to "Storage port; InMemoryStorage in the testing kit",
-
-        // hls.js. The native engines demux HLS themselves — ExoPlayer, mpv and
-        // AVFoundation each read a master playlist without help.
-        "HlsHandle" to ENGINE_DEMUXES_HLS,
-        "HlsLoaderConfig" to ENGINE_DEMUXES_HLS,
-        "HlsStreamSource" to ENGINE_DEMUXES_HLS,
-
-        // A <video> element and the bridge to it.
-        "MediaElementBackend" to "VideoBackend; per-engine actual replaces it",
-        "DomBridgeHandler" to "no DOM to bridge to",
-
-        // The event map. The web's BaseEventMap pairs each event NAME with its
-        // payload type at compile time; here that pairing is CoreEvents, whose
-        // every entry is an EventKey<Payload>. Same guarantee, expressed the way
-        // Kotlin expresses it — a listener still cannot subscribe to `time` and
-        // receive a track.
-        "BaseEventMap" to "CoreEvents: EventKey<Payload> per event",
-
-        // Vite's import.meta.glob. Kotlin has no build-time module glob; the
-        // translator loads from resources.
-        "GlobModule" to NO_MODULE_GLOB,
-        "GlobLazyLoader" to NO_MODULE_GLOB,
-        "LazyTranslationLoader" to NO_MODULE_GLOB,
-    )
+    private val webOnly: Map<String, String> =
+        mapOf(
+            // The DOM element factory. There is no document to create nodes in; the
+            // Compose and SwiftUI chromes build their own views.
+            "CreateElement" to "no DOM; the toolkit builds views",
+            "AddClasses" to "no DOM; styling is the toolkit's",
+            "AppendTo" to "no DOM; the toolkit owns the tree",
+            // Browser storage engines. The capability is Storage, whose actual per
+            // platform is DataStore, UserDefaults and a file on the desktop.
+            "IndexedDBBackend" to STORAGE_PORT,
+            "LocalStorageBackend" to STORAGE_PORT,
+            "MemoryStorageBackend" to "Storage port; InMemoryStorage in the testing kit",
+            // hls.js. The native engines demux HLS themselves — ExoPlayer, mpv and
+            // AVFoundation each read a master playlist without help.
+            "HlsHandle" to ENGINE_DEMUXES_HLS,
+            "HlsLoaderConfig" to ENGINE_DEMUXES_HLS,
+            "HlsStreamSource" to ENGINE_DEMUXES_HLS,
+            // A <video> element and the bridge to it.
+            "MediaElementBackend" to "VideoBackend; per-engine actual replaces it",
+            "DomBridgeHandler" to "no DOM to bridge to",
+            // The event map. The web's BaseEventMap pairs each event NAME with its
+            // payload type at compile time; here that pairing is CoreEvents, whose
+            // every entry is an EventKey<Payload>. Same guarantee, expressed the way
+            // Kotlin expresses it — a listener still cannot subscribe to `time` and
+            // receive a track.
+            "BaseEventMap" to "CoreEvents: EventKey<Payload> per event",
+            // Vite's import.meta.glob. Kotlin has no build-time module glob; the
+            // translator loads from resources.
+            "GlobModule" to NO_MODULE_GLOB,
+            "GlobLazyLoader" to NO_MODULE_GLOB,
+            "LazyTranslationLoader" to NO_MODULE_GLOB,
+        )
 
     private val contract = ContractFixture.read()
 
@@ -112,28 +107,30 @@ class TypeSurfaceConformanceTest {
      * fifteen in [webOnly] each name the native capability that replaces them.
      * A gap appearing now fails the build on the day it appears.
      */
-    private val notPortedYet: Set<String> = setOf(
-    )
+    private val notPortedYet: Set<String> =
+        setOf()
 
     @Test
     fun theMissingSetIsExactlyTheOneWeHaveAccountedFor() {
         val declared: Set<String> = kotlinDeclarations()
 
-        val missing: Set<String> = webTypes
-            .map { it.jsonObject["name"]!!.jsonPrimitive.content }
-            .filterNot { name -> name in webOnly }
-            .filterNot { name -> isPresent(name, declared) }
-            .toSet()
+        val missing: Set<String> =
+            webTypes
+                .map { it.jsonObject["name"]!!.jsonPrimitive.content }
+                .filterNot { name -> name in webOnly }
+                .filterNot { name -> isPresent(name, declared) }
+                .toSet()
 
         val appeared: Set<String> = missing - notPortedYet
         val ported: Set<String> = notPortedYet - missing
 
         if (appeared.isNotEmpty() || ported.isNotEmpty()) {
             val total: Int = webTypes.size
-            val lines: MutableList<String> = mutableListOf(
-                "web type surface: ${total - missing.size - webOnly.size} ported, " +
-                    "${missing.size} outstanding, ${webOnly.size} web-only",
-            )
+            val lines: MutableList<String> =
+                mutableListOf(
+                    "web type surface: ${total - missing.size - webOnly.size} ported, " +
+                        "${missing.size} outstanding, ${webOnly.size} web-only",
+                )
 
             if (appeared.isNotEmpty()) {
                 lines += "NEW GAPS - port them, or adjudicate them as web-only with a reason:"
@@ -154,9 +151,10 @@ class TypeSurfaceConformanceTest {
     // day that type comes back under the same name.
     @Test
     fun everyAdjudicatedTypeIsStillOneTheWebExports() {
-        val exported: Set<String> = webTypes
-            .map { it.jsonObject["name"]!!.jsonPrimitive.content }
-            .toSet()
+        val exported: Set<String> =
+            webTypes
+                .map { it.jsonObject["name"]!!.jsonPrimitive.content }
+                .toSet()
 
         assertEquals(
             emptySet(),
@@ -174,8 +172,10 @@ class TypeSurfaceConformanceTest {
      * wrong in the port's favour is bad; one wrong against it is just as bad,
      * because it sends work at something already done.
      */
-    private fun isPresent(webName: String, declared: Set<String>): Boolean =
-        candidateNames(webName).any { candidate -> candidate in declared }
+    private fun isPresent(
+        webName: String,
+        declared: Set<String>,
+    ): Boolean = candidateNames(webName).any { candidate -> candidate in declared }
 
     /**
      * The names this type could carry in Kotlin.
@@ -187,14 +187,15 @@ class TypeSurfaceConformanceTest {
      * copy of a type the port already had, which broke the tests using the
      * original.
      */
-    private fun candidateNames(webName: String): Set<String> = buildSet<String> {
-        add(webName)
-        add(kotlinName(webName))
-        ACRONYM_PREFIX.find(webName)?.let { match ->
-            val acronym: String = match.value
-            add(acronym.first() + acronym.drop(1).lowercase() + webName.substring(acronym.length))
+    private fun candidateNames(webName: String): Set<String> =
+        buildSet<String> {
+            add(webName)
+            add(kotlinName(webName))
+            ACRONYM_PREFIX.find(webName)?.let { match ->
+                val acronym: String = match.value
+                add(acronym.first() + acronym.drop(1).lowercase() + webName.substring(acronym.length))
+            }
         }
-    }
 
     private fun kotlinName(webName: String): String =
         if (HUNGARIAN_INTERFACE.matches(webName)) webName.substring(1) else webName
@@ -203,9 +204,10 @@ class TypeSurfaceConformanceTest {
     // and correct without ever appearing on ComposedPlayer's signature — most of
     // these are payloads, options and enums that only a consumer names.
     private fun kotlinDeclarations(): Set<String> {
-        val keyword = Regex(
-            """\b(?:class|interface|object|enum class|value class|typealias|fun interface)\s+`?(\w+)`?""",
-        )
+        val keyword =
+            Regex(
+                """\b(?:class|interface|object|enum class|value class|typealias|fun interface)\s+`?(\w+)`?""",
+            )
 
         return sources()
             .flatMap { file -> keyword.findAll(file.readText()).map { match -> match.groupValues[1] } }
@@ -213,13 +215,15 @@ class TypeSurfaceConformanceTest {
     }
 
     private fun sources(): Sequence<File> {
-        val roots: List<File> = listOf(
-            File("src"),
-            File("../video-player"),
-            File("../music-player/src"),
-        ).filter(File::isDirectory)
+        val roots: List<File> =
+            listOf(
+                File("src"),
+                File("../video-player"),
+                File("../music-player/src"),
+            ).filter(File::isDirectory)
 
-        return roots.asSequence()
+        return roots
+            .asSequence()
             .flatMap { root -> root.walkTopDown() }
             .filter { file -> file.isFile && file.extension == "kt" }
             .filterNot { file -> file.path.replace('\\', '/').contains("/build/") }

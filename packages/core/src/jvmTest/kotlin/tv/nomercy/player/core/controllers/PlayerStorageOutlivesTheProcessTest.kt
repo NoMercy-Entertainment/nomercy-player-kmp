@@ -29,43 +29,44 @@ import kotlin.test.assertNotNull
 // the closest a test in one process can stand to a relaunch, and it is the line
 // an in-memory default cannot cross.
 class PlayerStorageOutlivesTheProcessTest {
-
     @Test
-    fun whatOnePlayerStoresTheNextPlayerCanRead() = kotlinx.coroutines.test.runTest {
-        val key = "outlives-${kotlin.random.Random.nextLong()}"
+    fun whatOnePlayerStoresTheNextPlayerCanRead() =
+        kotlinx.coroutines.test.runTest {
+            val key = "outlives-${kotlin.random.Random.nextLong()}"
 
-        ComposedPlayer().rootStorage.set(key, "nld")
+            ComposedPlayer().rootStorage.set(key, "nld")
 
-        // A different instance, constructed the way a consumer constructs one:
-        // no storage argument, so it takes whatever the default is. An
-        // InMemoryStorage default makes this null however correct the plugin is.
-        val next: Storage = ComposedPlayer().rootStorage
-        assertNotNull(next.get(key), "a second player could not read what the first one stored")
-        assertEquals("nld", next.get(key), "the value came back changed")
+            // A different instance, constructed the way a consumer constructs one:
+            // no storage argument, so it takes whatever the default is. An
+            // InMemoryStorage default makes this null however correct the plugin is.
+            val next: Storage = ComposedPlayer().rootStorage
+            assertNotNull(next.get(key), "a second player could not read what the first one stored")
+            assertEquals("nld", next.get(key), "the value came back changed")
 
-        next.remove(key)
-    }
+            next.remove(key)
+        }
 
     // Two plugins that both store "enabled" must not overwrite each other, and
     // that separation has to survive the same crossing.
     @Test
-    fun twoPluginsKeysStaySeparateAcrossPlayers() = kotlinx.coroutines.test.runTest {
-        val stamp = kotlin.random.Random.nextLong()
+    fun twoPluginsKeysStaySeparateAcrossPlayers() =
+        kotlinx.coroutines.test.runTest {
+            val stamp = kotlin.random.Random.nextLong()
 
-        // The shape NamespacedStorage writes: the library's namespace, then the
-        // plugin's id, then the plugin's own key.
-        val equalizer = "nmplayer-equalizer-enabled-$stamp"
-        val preferences = "nmplayer-video-preferences-enabled-$stamp"
+            // The shape NamespacedStorage writes: the library's namespace, then the
+            // plugin's id, then the plugin's own key.
+            val equalizer = "nmplayer-equalizer-enabled-$stamp"
+            val preferences = "nmplayer-video-preferences-enabled-$stamp"
 
-        val first: Storage = ComposedPlayer().rootStorage
-        first.set(equalizer, "true")
-        first.set(preferences, "false")
+            val first: Storage = ComposedPlayer().rootStorage
+            first.set(equalizer, "true")
+            first.set(preferences, "false")
 
-        val next: Storage = ComposedPlayer().rootStorage
-        assertEquals("true", next.get(equalizer), "the equaliser's key did not survive")
-        assertEquals("false", next.get(preferences), "the preferences key did not survive")
+            val next: Storage = ComposedPlayer().rootStorage
+            assertEquals("true", next.get(equalizer), "the equaliser's key did not survive")
+            assertEquals("false", next.get(preferences), "the preferences key did not survive")
 
-        next.remove(equalizer)
-        next.remove(preferences)
-    }
+            next.remove(equalizer)
+            next.remove(preferences)
+        }
 }

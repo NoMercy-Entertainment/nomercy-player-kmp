@@ -26,7 +26,6 @@ import kotlin.test.assertNotNull
 // renderer: a payload that exists and is not listed is indistinguishable from
 // one that was never built.
 class NativeArchivesTest {
-
     @Test
     fun libassIsPublishedForEveryDesktopPlatformTheLoaderRunsOn() {
         for (platform in listOf(HostPlatform.WINDOWS_X64, HostPlatform.LINUX_X64)) {

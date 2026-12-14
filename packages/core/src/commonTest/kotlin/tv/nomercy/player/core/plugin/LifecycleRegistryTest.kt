@@ -24,122 +24,129 @@ import kotlin.test.assertTrue
 // cancellation against.
 @OptIn(ExperimentalCoroutinesApi::class)
 class LifecycleRegistryTest {
+    @Test
+    fun cleanupsRunNewestFirstLikeAStackUnwind() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            val order = mutableListOf<Int>()
+            registry.addCleanup { order.add(1) }
+            registry.addCleanup { order.add(2) }
+            registry.addCleanup { order.add(3) }
+
+            registry.dispose()
+
+            assertEquals(listOf(3, 2, 1), order)
+        }
 
     @Test
-    fun cleanupsRunNewestFirstLikeAStackUnwind() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        val order = mutableListOf<Int>()
-        registry.addCleanup { order.add(1) }
-        registry.addCleanup { order.add(2) }
-        registry.addCleanup { order.add(3) }
+    fun aScheduledCallbackDoesNotFireAfterDispose() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            var fired = false
+            registry.timeout(1_000) { fired = true }
 
-        registry.dispose()
+            registry.dispose()
+            advanceTimeBy(5_000)
+            runCurrent()
 
-        assertEquals(listOf(3, 2, 1), order)
-    }
-
-    @Test
-    fun aScheduledCallbackDoesNotFireAfterDispose() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        var fired = false
-        registry.timeout(1_000) { fired = true }
-
-        registry.dispose()
-        advanceTimeBy(5_000)
-        runCurrent()
-
-        assertFalse(fired)
-    }
+            assertFalse(fired)
+        }
 
     @Test
-    fun aScheduledCallbackFiresWhenTheRegistryIsStillAlive() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        var fired = false
-        registry.timeout(1_000) { fired = true }
+    fun aScheduledCallbackFiresWhenTheRegistryIsStillAlive() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            var fired = false
+            registry.timeout(1_000) { fired = true }
 
-        advanceTimeBy(1_001)
-        runCurrent()
+            advanceTimeBy(1_001)
+            runCurrent()
 
-        assertTrue(fired)
-        registry.dispose()
-    }
-
-    @Test
-    fun anIntervalStopsAtDisposeRatherThanRunningForever() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        var ticks = 0
-        registry.interval(100) { ticks++ }
-
-        advanceTimeBy(350)
-        runCurrent()
-        val beforeDispose = ticks
-
-        registry.dispose()
-        advanceTimeBy(1_000)
-        runCurrent()
-
-        assertEquals(3, beforeDispose)
-        assertEquals(beforeDispose, ticks)
-    }
+            assertTrue(fired)
+            registry.dispose()
+        }
 
     @Test
-    fun aCollectorStopsAtDispose() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        val source = MutableSharedFlow<Int>(extraBufferCapacity = 8)
-        val seen = mutableListOf<Int>()
-        registry.listen(source) { seen.add(it) }
-        runCurrent()
+    fun anIntervalStopsAtDisposeRatherThanRunningForever() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            var ticks = 0
+            registry.interval(100) { ticks++ }
 
-        source.emit(1)
-        runCurrent()
-        registry.dispose()
-        source.emit(2)
-        runCurrent()
+            advanceTimeBy(350)
+            runCurrent()
+            val beforeDispose = ticks
 
-        assertEquals(listOf(1), seen)
-    }
+            registry.dispose()
+            advanceTimeBy(1_000)
+            runCurrent()
 
-    @Test
-    fun launchingAfterDisposeGivesBackAJobThatIsAlreadyCancelled() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        registry.dispose()
-        var ran = false
-
-        val job = registry.launch { ran = true }
-        runCurrent()
-
-        assertTrue(job.isCancelled)
-        assertFalse(ran)
-    }
+            assertEquals(3, beforeDispose)
+            assertEquals(beforeDispose, ticks)
+        }
 
     @Test
-    fun disposeIsIdempotentAndLateCleanupRunsImmediately() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        var count = 0
+    fun aCollectorStopsAtDispose() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            val source = MutableSharedFlow<Int>(extraBufferCapacity = 8)
+            val seen = mutableListOf<Int>()
+            registry.listen(source) { seen.add(it) }
+            runCurrent()
 
-        registry.dispose()
-        registry.dispose()
-        registry.addCleanup { count++ }
+            source.emit(1)
+            runCurrent()
+            registry.dispose()
+            source.emit(2)
+            runCurrent()
 
-        assertTrue(registry.isDisposed())
-        assertEquals(1, count)
-    }
+            assertEquals(listOf(1), seen)
+        }
 
     @Test
-    fun aThrowingCleanupIsReportedAndTheRestStillRun() = runTest {
-        val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
-        val ran = mutableListOf<String>()
-        var reported: Throwable? = null
-        registry.onCleanupError = { reported = it }
-        registry.addCleanup { ran.add("first") }
-        registry.addCleanup { throw IllegalStateException("boom") }
-        registry.addCleanup { ran.add("third") }
+    fun launchingAfterDisposeGivesBackAJobThatIsAlreadyCancelled() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            registry.dispose()
+            var ran = false
 
-        registry.dispose()
+            val job = registry.launch { ran = true }
+            runCurrent()
 
-        // Newest-first, so "third" runs, then the thrower, then "first". One
-        // plugin's broken teardown must not strand the cleanups under it.
-        assertEquals(listOf("third", "first"), ran)
-        assertEquals("boom", reported?.message)
-    }
+            assertTrue(job.isCancelled)
+            assertFalse(ran)
+        }
+
+    @Test
+    fun disposeIsIdempotentAndLateCleanupRunsImmediately() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            var count = 0
+
+            registry.dispose()
+            registry.dispose()
+            registry.addCleanup { count++ }
+
+            assertTrue(registry.isDisposed())
+            assertEquals(1, count)
+        }
+
+    @Test
+    fun aThrowingCleanupIsReportedAndTheRestStillRun() =
+        runTest {
+            val registry = LifecycleRegistry(CoroutineScope(StandardTestDispatcher(testScheduler)))
+            val ran = mutableListOf<String>()
+            var reported: Throwable? = null
+            registry.onCleanupError = { reported = it }
+            registry.addCleanup { ran.add("first") }
+            registry.addCleanup { throw IllegalStateException("boom") }
+            registry.addCleanup { ran.add("third") }
+
+            registry.dispose()
+
+            // Newest-first, so "third" runs, then the thrower, then "first". One
+            // plugin's broken teardown must not strand the cleanups under it.
+            assertEquals(listOf("third", "first"), ran)
+            assertEquals("boom", reported?.message)
+        }
 }

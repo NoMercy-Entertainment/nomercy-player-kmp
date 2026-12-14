@@ -35,56 +35,59 @@ import kotlin.test.assertNull
  * `subtitles` and `mediaReady`.
  */
 class SubtitleCarriedSelectionTest {
+    @Test
+    fun theStyledTrackTheEngineCarriesIsDrawnOnTheNextItem() =
+        runTest {
+            val rig = rig()
+            rig.selectByHand(index = 1)
+            rig.advanceUntilIdle()
+            assertEquals(ASS_URL, rig.plugin.subtitle())
+
+            rig.moveToNextItem(engineTrack = TRACKS[1])
+            rig.advanceUntilIdle()
+
+            assertEquals(NEXT_ASS_URL, rig.plugin.subtitle(), "the carried styled track was not drawn on the next item")
+        }
 
     @Test
-    fun theStyledTrackTheEngineCarriesIsDrawnOnTheNextItem() = runTest {
-        val rig = rig()
-        rig.selectByHand(index = 1)
-        rig.advanceUntilIdle()
-        assertEquals(ASS_URL, rig.plugin.subtitle())
+    fun nothingIsDrawnWhenTheEngineCarriesNoTrack() =
+        runTest {
+            val rig = rig()
+            rig.selectByHand(index = 1)
+            rig.advanceUntilIdle()
 
-        rig.moveToNextItem(engineTrack = TRACKS[1])
-        rig.advanceUntilIdle()
+            rig.moveToNextItem(engineTrack = null)
+            rig.advanceUntilIdle()
 
-        assertEquals(NEXT_ASS_URL, rig.plugin.subtitle(), "the carried styled track was not drawn on the next item")
-    }
-
-    @Test
-    fun nothingIsDrawnWhenTheEngineCarriesNoTrack() = runTest {
-        val rig = rig()
-        rig.selectByHand(index = 1)
-        rig.advanceUntilIdle()
-
-        rig.moveToNextItem(engineTrack = null)
-        rig.advanceUntilIdle()
-
-        assertNull(rig.plugin.subtitle())
-    }
+            assertNull(rig.plugin.subtitle())
+        }
 
     @Test
-    fun aCarriedWebvttTrackDrawsNothingStyled() = runTest {
-        val rig = rig()
-        rig.selectByHand(index = 0)
+    fun aCarriedWebvttTrackDrawsNothingStyled() =
+        runTest {
+            val rig = rig()
+            rig.selectByHand(index = 0)
 
-        rig.moveToNextItem(engineTrack = TRACKS[0])
-        rig.advanceUntilIdle()
+            rig.moveToNextItem(engineTrack = TRACKS[0])
+            rig.advanceUntilIdle()
 
-        assertNull(rig.plugin.subtitle())
-    }
+            assertNull(rig.plugin.subtitle())
+        }
 
     @Test
-    fun aViewerChoiceOnTheNextItemBeatsTheCarriedOne() = runTest {
-        val rig = rig()
-        rig.selectByHand(index = 1)
-        rig.moveToNextItem(engineTrack = TRACKS[1])
-        rig.advanceUntilIdle()
+    fun aViewerChoiceOnTheNextItemBeatsTheCarriedOne() =
+        runTest {
+            val rig = rig()
+            rig.selectByHand(index = 1)
+            rig.moveToNextItem(engineTrack = TRACKS[1])
+            rig.advanceUntilIdle()
 
-        rig.selectByHand(index = null)
-        rig.mediaReady()
-        rig.advanceUntilIdle()
+            rig.selectByHand(index = null)
+            rig.mediaReady()
+            rig.advanceUntilIdle()
 
-        assertNull(rig.plugin.subtitle(), "mediaReady put back captions the viewer had just turned off")
-    }
+            assertNull(rig.plugin.subtitle(), "mediaReady put back captions the viewer had just turned off")
+        }
 
     private suspend fun TestScope.rig(): Rig {
         val rig = Rig(this)
@@ -93,7 +96,9 @@ class SubtitleCarriedSelectionTest {
         return rig
     }
 
-    private class Rig(private val scope: TestScope) {
+    private class Rig(
+        private val scope: TestScope,
+    ) {
         var engineTrack: SubtitleTrack? = null
 
         val player: ComposedPlayer =
@@ -139,14 +144,34 @@ class SubtitleCarriedSelectionTest {
         const val ASS_URL = "https://media.example.test/show/1/full.ass"
         const val NEXT_ASS_URL = "https://media.example.test/show/2/full.ass"
 
-        val TRACKS: List<SubtitleTrack> = listOf(
-            SubtitleTrack(id = "en-vtt", language = "en", label = "English", format = "vtt", url = "https://media.example.test/show/1/en.vtt"),
-            SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
-        )
+        val TRACKS: List<SubtitleTrack> =
+            listOf(
+                SubtitleTrack(
+                    id = "en-vtt",
+                    language = "en",
+                    label = "English",
+                    format = "vtt",
+                    url = "https://media.example.test/show/1/en.vtt",
+                ),
+                SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
+            )
 
-        val NEXT_TRACKS: List<SubtitleTrack> = listOf(
-            SubtitleTrack(id = "en-vtt", language = "en", label = "English", format = "vtt", url = "https://media.example.test/show/2/en.vtt"),
-            SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = NEXT_ASS_URL),
-        )
+        val NEXT_TRACKS: List<SubtitleTrack> =
+            listOf(
+                SubtitleTrack(
+                    id = "en-vtt",
+                    language = "en",
+                    label = "English",
+                    format = "vtt",
+                    url = "https://media.example.test/show/2/en.vtt",
+                ),
+                SubtitleTrack(
+                    id = "en-ass",
+                    language = "en",
+                    label = "English (Full)",
+                    format = "ass",
+                    url = NEXT_ASS_URL,
+                ),
+            )
     }
 }

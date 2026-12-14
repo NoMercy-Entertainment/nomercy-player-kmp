@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
  * Point it at one with -Djna.library.path=<dir containing libmpv-2.dll>.
  */
 class LibMpvBindingTest {
-
     private fun libraryOrNull(): LibMpv? = runCatching { LibMpv.load() }.getOrNull()
 
     @Test
@@ -67,18 +66,20 @@ class LibMpvBindingTest {
     // locale itself and then asks for a handle.
     @Test
     fun aHandleIsCreatedWhenTheProcessHasACommaDecimalLocale() {
-        val category: Int? = when {
-            System.getProperty("os.name").startsWith("Mac", ignoreCase = true) -> 4
-            System.getProperty("os.name").startsWith("Linux", ignoreCase = true) -> 1
-            else -> null
-        }
+        val category: Int? =
+            when {
+                System.getProperty("os.name").startsWith("Mac", ignoreCase = true) -> 4
+                System.getProperty("os.name").startsWith("Linux", ignoreCase = true) -> 1
+                else -> null
+            }
         if (category == null) {
             println("SKIPPED: mpv does not check the numeric locale on ${System.getProperty("os.name")}")
             return
         }
         val libc: TestLibC = Native.load(Platform.C_LIBRARY_NAME, TestLibC::class.java)
-        val hostile: String? = listOf("nl_NL.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8")
-            .firstNotNullOfOrNull { name -> libc.setlocale(category, name) }
+        val hostile: String? =
+            listOf("nl_NL.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8")
+                .firstNotNullOfOrNull { name -> libc.setlocale(category, name) }
         if (hostile == null) {
             println("SKIPPED: no comma-decimal locale installed")
             return
@@ -98,7 +99,10 @@ class LibMpvBindingTest {
 
     @Suppress("FunctionNaming")
     interface TestLibC : Library {
-        fun setlocale(category: Int, locale: String?): String?
+        fun setlocale(
+            category: Int,
+            locale: String?,
+        ): String?
     }
 
     @Test

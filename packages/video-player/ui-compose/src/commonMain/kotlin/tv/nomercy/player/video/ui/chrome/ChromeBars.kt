@@ -9,8 +9,8 @@
 package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,7 +36,10 @@ import tv.nomercy.player.video.NMVideoPlayer
 // reader following how the top bar is built should not have to scroll past the
 // whole chrome to reach it.
 @Composable
-internal fun ChromeTop(scene: ChromeScene, host: ChromeHost) {
+internal fun ChromeTop(
+    scene: ChromeScene,
+    host: ChromeHost,
+) {
     ChromeSlotResolution(
         player = scene.player,
         slot = tv.nomercy.player.core.plugin.ChromeSlot.TopBar,
@@ -56,22 +59,27 @@ internal fun ChromeTop(scene: ChromeScene, host: ChromeHost) {
 }
 
 @Composable
-internal fun ChromeBottom(scene: ChromeScene, host: ChromeHost, modifier: Modifier) {
+internal fun ChromeBottom(
+    scene: ChromeScene,
+    host: ChromeHost,
+    modifier: Modifier,
+) {
     var scrub: Double? by remember { mutableStateOf(null) }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val rowWidth: Dp = maxWidth
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(BOTTOM_STACK_TAG)
-                .bottomScrim()
-                // The gesture bar, for the same reason the top bar clears the
-                // cutout: the picture uses the whole screen and the controls
-                // must stay reachable. Nothing on a desktop.
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(bottom = BOTTOM_STACK_PADDING),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(BOTTOM_STACK_TAG)
+                    .bottomScrim()
+                    // The gesture bar, for the same reason the top bar clears the
+                    // cutout: the picture uses the whole screen and the controls
+                    // must stay reachable. Nothing on a desktop.
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(bottom = BOTTOM_STACK_PADDING),
             verticalArrangement = Arrangement.spacedBy(BOTTOM_STACK_GAP),
         ) {
             ChromeStrip(scene, host, rowWidth) { scrub = it }

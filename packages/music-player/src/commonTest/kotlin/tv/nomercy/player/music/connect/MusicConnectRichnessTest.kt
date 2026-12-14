@@ -27,7 +27,6 @@ import kotlin.test.assertEquals
 // something else: a device that forgets its own volume, a handoff that pauses
 // itself, a crossfade that restarts the song it just faded into.
 class MusicConnectRichnessTest {
-
     private class ClockedPlugin(
         player: NMMusicPlayer,
         channel: MusicConnectChannel,
@@ -35,6 +34,7 @@ class MusicConnectRichnessTest {
         private val clock: () -> Long,
     ) : MusicConnectPlugin(player, channel, scope) {
         override fun nowMs(): Long = clock()
+
         override fun serverNowMs(): Long = clock()
     }
 
@@ -63,7 +63,10 @@ class MusicConnectRichnessTest {
         return rig
     }
 
-    private suspend fun TestScope.send(rig: Rig, frame: MusicPlayerState) {
+    private suspend fun TestScope.send(
+        rig: Rig,
+        frame: MusicPlayerState,
+    ) {
         rig.channel.broadcast(frame)
         testScheduler.runCurrent()
     }
@@ -97,219 +100,232 @@ class MusicConnectRichnessTest {
      * avoid.
      */
     @Test
-    fun aHostThatOwnsTheDeviceVolumeGetsTheLevelInsteadOfTheEngine() = runTest {
-        val taken = mutableListOf<Int>()
-        val backend = TwoTrackBackend()
-        val channel = FakeMusicConnectChannel(deviceId = "dev-a")
-        val player = NMMusicPlayer(backend, backend)
-        val plugin = object : MusicConnectPlugin(player, channel, eager()) {
-            override suspend fun applyOwnVolume(percent: Int) {
-                taken += percent
-            }
+    fun aHostThatOwnsTheDeviceVolumeGetsTheLevelInsteadOfTheEngine() =
+        runTest {
+            val taken = mutableListOf<Int>()
+            val backend = TwoTrackBackend()
+            val channel = FakeMusicConnectChannel(deviceId = "dev-a")
+            val player = NMMusicPlayer(backend, backend)
+            val plugin =
+                object : MusicConnectPlugin(player, channel, eager()) {
+                    override suspend fun applyOwnVolume(percent: Int) {
+                        taken += percent
+                    }
+                }
+            player.setup()
+            player.addPlugin(plugin)
+            testScheduler.runCurrent()
+
+            val engineLevelBefore: Int = player.volume()
+
+            channel.broadcast(
+                MusicPlayerState(
+                    deviceId = "dev-b",
+                    seq = 1,
+                    item = Track("a"),
+                    volumePercentage = 20,
+                    deviceVolumes = mapOf("dev-a" to 73),
+                ),
+            )
+            testScheduler.runCurrent()
+
+            assertEquals(listOf(73), taken)
+            assertEquals(
+                engineLevelBefore,
+                player.volume(),
+                "the engine gain moved as well, so the device would be attenuated twice",
+            )
         }
-        player.setup()
-        player.addPlugin(plugin)
-        testScheduler.runCurrent()
-
-        val engineLevelBefore: Int = player.volume()
-
-        channel.broadcast(
-            MusicPlayerState(
-                deviceId = "dev-b",
-                seq = 1,
-                item = Track("a"),
-                volumePercentage = 20,
-                deviceVolumes = mapOf("dev-a" to 73),
-            ),
-        )
-        testScheduler.runCurrent()
-
-        assertEquals(listOf(73), taken)
-        assertEquals(
-            engineLevelBefore,
-            player.volume(),
-            "the engine gain moved as well, so the device would be attenuated twice",
-        )
-    }
 
     @Test
-    fun aDeviceAppliesItsOwnRememberedLevelRatherThanTheSessionsFigure() = runTest {
-        // A phone at thirty and a television at eighty are both correct. The
-        // session's single figure belongs to whichever device is playing, and
-        // adopting it would make one of them wrong every time focus moved.
-        val rig: Rig = rig()
+    fun aDeviceAppliesItsOwnRememberedLevelRatherThanTheSessionsFigure() =
+        runTest {
+            // A phone at thirty and a television at eighty are both correct. The
+            // session's single figure belongs to whichever device is playing, and
+            // adopting it would make one of them wrong every time focus moved.
+            val rig: Rig = rig()
 
-        send(
-            rig,
-            MusicPlayerState(
-                deviceId = "dev-b",
-                seq = 1,
-                item = Track("a"),
-                volumePercentage = 20,
-                deviceVolumes = mapOf("dev-a" to 73),
-            ),
-        )
+            send(
+                rig,
+                MusicPlayerState(
+                    deviceId = "dev-b",
+                    seq = 1,
+                    item = Track("a"),
+                    volumePercentage = 20,
+                    deviceVolumes = mapOf("dev-a" to 73),
+                ),
+            )
 
-        assertEquals(73, rig.player.volume())
-    }
-
-    @Test
-    fun aPassiveDeviceStillAppliesItsOwnLevel() = runTest {
-        // Volume is the one thing that is never about who is playing. A device
-        // watching another room still has its own hardware in someone's hand.
-        val rig: Rig = rig()
-
-        send(
-            rig,
-            MusicPlayerState(
-                deviceId = "dev-b",
-                seq = 1,
-                item = Track("a"),
-                deviceVolumes = mapOf("dev-a" to 41),
-            ),
-        )
-
-        assertEquals(41, rig.player.volume())
-    }
+            assertEquals(73, rig.player.volume())
+        }
 
     @Test
-    fun aLevelForSomeoneElseIsNotTakenAsOurs() = runTest {
-        val rig: Rig = rig()
-        val before: Int = rig.player.volume()
+    fun aPassiveDeviceStillAppliesItsOwnLevel() =
+        runTest {
+            // Volume is the one thing that is never about who is playing. A device
+            // watching another room still has its own hardware in someone's hand.
+            val rig: Rig = rig()
 
-        send(
-            rig,
-            MusicPlayerState(
-                deviceId = "dev-b",
-                seq = 1,
-                item = Track("a"),
-                deviceVolumes = mapOf("dev-b" to 9),
-            ),
-        )
+            send(
+                rig,
+                MusicPlayerState(
+                    deviceId = "dev-b",
+                    seq = 1,
+                    item = Track("a"),
+                    deviceVolumes = mapOf("dev-a" to 41),
+                ),
+            )
 
-        assertEquals(before, rig.player.volume(), "another device's level was adopted")
-    }
-
-    @Test
-    fun aReleaseStillInFlightDoesNotPauseTheDeviceThatJustTookOver() = runTest {
-        // Taking over is two messages and they cross: this device says it has
-        // the session, the old one says it has let go. The release lands second
-        // and pauses the track the viewer just moved, about half a second after
-        // they moved it.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, isPlaying = true))
-        val paused: Int = rig.backend.pauseCount
-
-        send(rig, here(seq = 2, isPlaying = false))
-
-        assertEquals(paused, rig.backend.pauseCount, "a stale release paused a promoted device")
-    }
+            assertEquals(41, rig.player.volume())
+        }
 
     @Test
-    fun aGenuinePauseAfterTheWindowStillApplies() = runTest {
-        // The other half, and the reason the window is short. Suppressing pauses
-        // for longer than a handoff takes is a pause button that does nothing.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, isPlaying = true))
-        val paused: Int = rig.backend.pauseCount
+    fun aLevelForSomeoneElseIsNotTakenAsOurs() =
+        runTest {
+            val rig: Rig = rig()
+            val before: Int = rig.player.volume()
 
-        rig.nowMs += SETTLEMENT_MS
-        send(rig, here(seq = 2, isPlaying = false))
+            send(
+                rig,
+                MusicPlayerState(
+                    deviceId = "dev-b",
+                    seq = 1,
+                    item = Track("a"),
+                    deviceVolumes = mapOf("dev-b" to 9),
+                ),
+            )
 
-        assertEquals(paused + 1, rig.backend.pauseCount, "the pause button stopped working")
-    }
-
-    @Test
-    fun theWindowDoesNotSuppressPlaying() = runTest {
-        // Only the pause direction is held. A stale frame still saying playing
-        // catches up harmlessly, and refusing it would leave a promoted device
-        // silent while every other one shows it playing.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, isPlaying = false))
-
-        send(rig, here(seq = 2, isPlaying = true))
-
-        assertEquals(1, rig.backend.playCount)
-    }
+            assertEquals(before, rig.player.volume(), "another device's level was adopted")
+        }
 
     @Test
-    fun theServerCatchingUpToACrossfadeDoesNotRestartTheTrack() = runTest {
-        // The audio is already on the new song and a few seconds into it.
-        // Reloading because the frame names a different track than the cursor is
-        // the song starting again under the viewer.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, id = "a"))
-        rig.player.emitCrossfadeStart(Track("b"))
-        testScheduler.runCurrent()
-        val loads: Int = rig.backend.loadedUrls.size
+    fun aReleaseStillInFlightDoesNotPauseTheDeviceThatJustTookOver() =
+        runTest {
+            // Taking over is two messages and they cross: this device says it has
+            // the session, the old one says it has let go. The release lands second
+            // and pauses the track the viewer just moved, about half a second after
+            // they moved it.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, isPlaying = true))
+            val paused: Int = rig.backend.pauseCount
 
-        send(rig, here(seq = 2, id = "b"))
+            send(rig, here(seq = 2, isPlaying = false))
 
-        assertEquals("b", rig.player.item()?.id, "the cursor did not follow the crossfade")
-        assertEquals(loads, rig.backend.loadedUrls.size, "the track the crossfade already swapped in was reloaded")
-    }
-
-    @Test
-    fun aFrameStillNamingTheTrackACrossfadeMovedPastIsDropped() = runTest {
-        // The server has not caught up yet. Applying it fades back to the song
-        // that just ended, and the frame after it moves forward again.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, id = "a"))
-        send(rig, here(seq = 2, id = "b"))
-        rig.player.emitCrossfadeStart(Track("c"))
-        testScheduler.runCurrent()
-
-        send(rig, here(seq = 3, id = "a", serverTimeMs = rig.nowMs - 1_000))
-
-        assertEquals("b", rig.player.item()?.id, "a stale frame reverted the track")
-        assertEquals(listOf("b"), rig.player.queue().map { it.id }, "a dropped frame still rewrote the queue")
-    }
+            assertEquals(paused, rig.backend.pauseCount, "a stale release paused a promoted device")
+        }
 
     @Test
-    fun aTrackChosenAfterTheMoveIsObeyedEvenIfItIsThePreviousOne() = runTest {
-        // The other half of the same test, and the reason it is a question about
-        // time rather than about which track. Someone on another device picking
-        // the song that just finished is a deliberate choice, not the hub
-        // lagging, and refusing it would make that track unplayable for a while.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, id = "a"))
-        send(rig, here(seq = 2, id = "b"))
-        rig.player.emitCrossfadeStart(Track("c"))
-        testScheduler.runCurrent()
+    fun aGenuinePauseAfterTheWindowStillApplies() =
+        runTest {
+            // The other half, and the reason the window is short. Suppressing pauses
+            // for longer than a handoff takes is a pause button that does nothing.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, isPlaying = true))
+            val paused: Int = rig.backend.pauseCount
 
-        send(rig, here(seq = 3, id = "a", serverTimeMs = rig.nowMs + 1_000))
+            rig.nowMs += SETTLEMENT_MS
+            send(rig, here(seq = 2, isPlaying = false))
 
-        assertEquals("a", rig.player.item()?.id, "a deliberate choice was dropped as stale")
-    }
+            assertEquals(paused + 1, rig.backend.pauseCount, "the pause button stopped working")
+        }
 
     @Test
-    fun aServerThatDoesNotStampItsFramesStillGetsItsTrackChanges() = runTest {
-        // An unstamped frame cannot be placed either side of the move. Holding a
-        // button through one costs a flicker; dropping a track change costs the
-        // wrong song, so this side gives an older server the benefit of the
-        // doubt and the button does not.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, id = "a"))
-        send(rig, here(seq = 2, id = "b"))
-        rig.player.emitCrossfadeStart(Track("c"))
-        testScheduler.runCurrent()
+    fun theWindowDoesNotSuppressPlaying() =
+        runTest {
+            // Only the pause direction is held. A stale frame still saying playing
+            // catches up harmlessly, and refusing it would leave a promoted device
+            // silent while every other one shows it playing.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, isPlaying = false))
 
-        send(rig, here(seq = 3, id = "a", serverTimeMs = null))
+            send(rig, here(seq = 2, isPlaying = true))
 
-        assertEquals("a", rig.player.item()?.id)
-    }
+            assertEquals(1, rig.backend.playCount)
+        }
 
     @Test
-    fun anOrdinaryTrackChangeStillLoads() = runTest {
-        // The guard is narrow on purpose. With no crossfade outstanding, a track
-        // change is a track change and the engine has to be given the new one.
-        val rig: Rig = rig()
-        send(rig, here(seq = 1, id = "a"))
+    fun theServerCatchingUpToACrossfadeDoesNotRestartTheTrack() =
+        runTest {
+            // The audio is already on the new song and a few seconds into it.
+            // Reloading because the frame names a different track than the cursor is
+            // the song starting again under the viewer.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, id = "a"))
+            rig.player.emitCrossfadeStart(Track("b"))
+            testScheduler.runCurrent()
+            val loads: Int = rig.backend.loadedUrls.size
 
-        send(rig, here(seq = 2, id = "b"))
+            send(rig, here(seq = 2, id = "b"))
 
-        assertEquals("b", rig.player.item()?.id)
-    }
+            assertEquals("b", rig.player.item()?.id, "the cursor did not follow the crossfade")
+            assertEquals(loads, rig.backend.loadedUrls.size, "the track the crossfade already swapped in was reloaded")
+        }
+
+    @Test
+    fun aFrameStillNamingTheTrackACrossfadeMovedPastIsDropped() =
+        runTest {
+            // The server has not caught up yet. Applying it fades back to the song
+            // that just ended, and the frame after it moves forward again.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, id = "a"))
+            send(rig, here(seq = 2, id = "b"))
+            rig.player.emitCrossfadeStart(Track("c"))
+            testScheduler.runCurrent()
+
+            send(rig, here(seq = 3, id = "a", serverTimeMs = rig.nowMs - 1_000))
+
+            assertEquals("b", rig.player.item()?.id, "a stale frame reverted the track")
+            assertEquals(listOf("b"), rig.player.queue().map { it.id }, "a dropped frame still rewrote the queue")
+        }
+
+    @Test
+    fun aTrackChosenAfterTheMoveIsObeyedEvenIfItIsThePreviousOne() =
+        runTest {
+            // The other half of the same test, and the reason it is a question about
+            // time rather than about which track. Someone on another device picking
+            // the song that just finished is a deliberate choice, not the hub
+            // lagging, and refusing it would make that track unplayable for a while.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, id = "a"))
+            send(rig, here(seq = 2, id = "b"))
+            rig.player.emitCrossfadeStart(Track("c"))
+            testScheduler.runCurrent()
+
+            send(rig, here(seq = 3, id = "a", serverTimeMs = rig.nowMs + 1_000))
+
+            assertEquals("a", rig.player.item()?.id, "a deliberate choice was dropped as stale")
+        }
+
+    @Test
+    fun aServerThatDoesNotStampItsFramesStillGetsItsTrackChanges() =
+        runTest {
+            // An unstamped frame cannot be placed either side of the move. Holding a
+            // button through one costs a flicker; dropping a track change costs the
+            // wrong song, so this side gives an older server the benefit of the
+            // doubt and the button does not.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, id = "a"))
+            send(rig, here(seq = 2, id = "b"))
+            rig.player.emitCrossfadeStart(Track("c"))
+            testScheduler.runCurrent()
+
+            send(rig, here(seq = 3, id = "a", serverTimeMs = null))
+
+            assertEquals("a", rig.player.item()?.id)
+        }
+
+    @Test
+    fun anOrdinaryTrackChangeStillLoads() =
+        runTest {
+            // The guard is narrow on purpose. With no crossfade outstanding, a track
+            // change is a track change and the engine has to be given the new one.
+            val rig: Rig = rig()
+            send(rig, here(seq = 1, id = "a"))
+
+            send(rig, here(seq = 2, id = "b"))
+
+            assertEquals("b", rig.player.item()?.id)
+        }
 }
 
 // The plugin watches the player for this rather than being told, so a test that

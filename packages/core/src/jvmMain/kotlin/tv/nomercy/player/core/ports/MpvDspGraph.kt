@@ -39,7 +39,6 @@ public class MpvDspGraph(
     private val channels: Int = DEFAULT_CHANNELS,
     private val capture: AudioLoopbackCapture = defaultAudioLoopbackCapture(),
 ) : AudioDspGraph {
-
     private var bands: List<EqBand> = EqBands.DEFAULT
     private var preGain: Double = 1.0
     private var enabled: Boolean = true
@@ -56,7 +55,10 @@ public class MpvDspGraph(
         apply()
     }
 
-    override fun bandGain(frequencyHz: Int, gainDb: Double) {
+    override fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    ) {
         val index: Int = bands.indexOfFirst { it.frequency == frequencyHz }
         if (index < 0) return
         bands = bands.toMutableList().also { it[index] = it[index].copy(gainDb = gainDb) }

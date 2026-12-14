@@ -32,33 +32,34 @@ import kotlin.test.assertEquals
  * the menu closing normally.
  */
 class SidecarSelectionIsAnnouncedTest {
+    @Test
+    fun aSidecarSelectionAnnouncesItsOwnIndex() =
+        runTest {
+            val player = ready()
+            val seen: MutableList<Double?> = mutableListOf()
+            player.on(CoreEvents.Subtitle) { seen += it.track }
+
+            player.addSubtitleTrack(SIDECAR)
+            player.subtitle(SIDECAR)
+
+            assertEquals(listOf<Double?>(player.subtitles().indexOf(SIDECAR).toDouble()), seen)
+        }
 
     @Test
-    fun aSidecarSelectionAnnouncesItsOwnIndex() = runTest {
-        val player = ready()
-        val seen: MutableList<Double?> = mutableListOf()
-        player.on(CoreEvents.Subtitle) { seen += it.track }
+    fun turningCaptionsOffAfterASidecarIsADifferentAnnouncement() =
+        runTest {
+            val player = ready()
+            player.addSubtitleTrack(SIDECAR)
+            player.subtitle(SIDECAR)
 
-        player.addSubtitleTrack(SIDECAR)
-        player.subtitle(SIDECAR)
+            val seen: MutableList<Double?> = mutableListOf()
+            player.on(CoreEvents.Subtitle) { seen += it.track }
+            player.subtitle(null)
 
-        assertEquals(listOf<Double?>(player.subtitles().indexOf(SIDECAR).toDouble()), seen)
-    }
-
-    @Test
-    fun turningCaptionsOffAfterASidecarIsADifferentAnnouncement() = runTest {
-        val player = ready()
-        player.addSubtitleTrack(SIDECAR)
-        player.subtitle(SIDECAR)
-
-        val seen: MutableList<Double?> = mutableListOf()
-        player.on(CoreEvents.Subtitle) { seen += it.track }
-        player.subtitle(null)
-
-        // Null, and distinguishable from the selection before it. Both being
-        // null is what made the off click a no-op.
-        assertEquals(listOf<Double?>(null), seen)
-    }
+            // Null, and distinguishable from the selection before it. Both being
+            // null is what made the off click a no-op.
+            assertEquals(listOf<Double?>(null), seen)
+        }
 
     private suspend fun ready(): NMVideoPlayer {
         val engine = FakeVideoBackend()
@@ -72,12 +73,13 @@ class SidecarSelectionIsAnnouncedTest {
     }
 
     private companion object {
-        val SIDECAR = SubtitleTrack(
-            id = "en-ass",
-            language = "en",
-            label = "English (Full)",
-            format = "ass",
-            url = "https://media.example.test/show/1/signs.ass",
-        )
+        val SIDECAR =
+            SubtitleTrack(
+                id = "en-ass",
+                language = "en",
+                label = "English (Full)",
+                format = "ass",
+                url = "https://media.example.test/show/1/signs.ass",
+            )
     }
 }

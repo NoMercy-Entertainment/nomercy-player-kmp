@@ -31,7 +31,6 @@ public open class PreviewSprite(
     public val frames: List<SpriteCue>,
     private val tiles: SpriteTileSource,
 ) {
-
     // What the sheet SAYS a frame measures.
     //
     // Kept because a chrome has to size and shape the preview box before any
@@ -42,14 +41,12 @@ public open class PreviewSprite(
 
     public val frameHeightPx: Int = spriteFrameHeight(frames)
 
-    public open fun cueAt(seconds: Double): SpriteCue? =
-        frameIndexAt(frames, seconds)?.let(frames::get)
+    public open fun cueAt(seconds: Double): SpriteCue? = frameIndexAt(frames, seconds)?.let(frames::get)
 
     // Null means "not yet", not "never". The band behind this frame is being
     // read; drawing nothing this pass and being recomposed when it lands is the
     // whole reason the sheet is not decoded up front.
-    public open fun frameAt(seconds: Double): ImageBitmap? =
-        frameIndexAt(frames, seconds)?.let(tiles::frame)
+    public open fun frameAt(seconds: Double): ImageBitmap? = frameIndexAt(frames, seconds)?.let(tiles::frame)
 
     public open fun release() {
         tiles.release()

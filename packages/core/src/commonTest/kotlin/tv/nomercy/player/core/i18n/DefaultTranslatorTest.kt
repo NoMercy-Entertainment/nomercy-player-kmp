@@ -21,22 +21,22 @@ import kotlin.test.assertNull
  * of `__tests__/translator-bcp47.test.ts`.
  */
 class DefaultTranslatorTest {
-
     private fun translator(
         language: String? = null,
         translations: Map<String, Map<String, String>> = emptyMap(),
         loader: TranslationLoader? = null,
         onMissing: ((String, String) -> String)? = null,
         fallback: String? = "en",
-    ): DefaultTranslator = DefaultTranslator(
-        DefaultTranslatorOptions(
-            language = language,
-            translations = translations,
-            loadTranslations = loader,
-            onMissingTranslation = onMissing,
-            fallbackLanguage = fallback,
-        ),
-    )
+    ): DefaultTranslator =
+        DefaultTranslator(
+            DefaultTranslatorOptions(
+                language = language,
+                translations = translations,
+                loadTranslations = loader,
+                onMissingTranslation = onMissing,
+                fallbackLanguage = fallback,
+            ),
+        )
 
     @Test
     fun theLanguageDefaultsToEnglish() {
@@ -72,10 +72,14 @@ class DefaultTranslatorTest {
     @Test
     fun theMissingHandlerDoesNotRunForAKeyThatIsThere() {
         var calls = 0
-        val subject = translator(
-            translations = mapOf("en" to mapOf("play" to "Play")),
-            onMissing = { _, _ -> calls += 1; "missed" },
-        )
+        val subject =
+            translator(
+                translations = mapOf("en" to mapOf("play" to "Play")),
+                onMissing = { _, _ ->
+                    calls += 1
+                    "missed"
+                },
+            )
 
         assertEquals("Play", subject.t("play"))
         assertEquals(0, calls)
@@ -90,9 +94,10 @@ class DefaultTranslatorTest {
 
     @Test
     fun everyVariableIsReplaced() {
-        val subject = translator(
-            translations = mapOf("en" to mapOf("ep" to "S{s}E{e}")),
-        )
+        val subject =
+            translator(
+                translations = mapOf("en" to mapOf("ep" to "S{s}E{e}")),
+            )
 
         assertEquals("S2E7", subject.t("ep", mapOf("s" to "2", "e" to "7")))
     }
@@ -118,39 +123,45 @@ class DefaultTranslatorTest {
 
     @Test
     fun aRegionalKeyComesFromTheRegionalBundle() {
-        val subject = translator(
-            language = "pt-BR",
-            translations = mapOf(
-                "pt-BR" to mapOf("play" to "Reproduzir"),
-                "pt" to mapOf("play" to "Reproduzir PT"),
-            ),
-        )
+        val subject =
+            translator(
+                language = "pt-BR",
+                translations =
+                    mapOf(
+                        "pt-BR" to mapOf("play" to "Reproduzir"),
+                        "pt" to mapOf("play" to "Reproduzir PT"),
+                    ),
+            )
 
         assertEquals("Reproduzir", subject.t("play"))
     }
 
     @Test
     fun aKeyTheRegionalBundleLacksComesFromItsParent() {
-        val subject = translator(
-            language = "pt-BR",
-            translations = mapOf(
-                "pt-BR" to mapOf("play" to "Reproduzir"),
-                "pt" to mapOf("pause" to "Pausar"),
-            ),
-        )
+        val subject =
+            translator(
+                language = "pt-BR",
+                translations =
+                    mapOf(
+                        "pt-BR" to mapOf("play" to "Reproduzir"),
+                        "pt" to mapOf("pause" to "Pausar"),
+                    ),
+            )
 
         assertEquals("Pausar", subject.t("pause"))
     }
 
     @Test
     fun aKeyNoVariantHasComesFromTheGlobalDefault() {
-        val subject = translator(
-            language = "pt-BR",
-            translations = mapOf(
-                "pt-BR" to emptyMap(),
-                "en" to mapOf("stop" to "Stop"),
-            ),
-        )
+        val subject =
+            translator(
+                language = "pt-BR",
+                translations =
+                    mapOf(
+                        "pt-BR" to emptyMap(),
+                        "en" to mapOf("stop" to "Stop"),
+                    ),
+            )
 
         assertEquals("Stop", subject.t("stop"))
     }
@@ -159,11 +170,12 @@ class DefaultTranslatorTest {
     fun aNullFallbackLanguageDisablesTheGlobalDefault() {
         // What a translator under test wants: a missing string is visible
         // rather than quietly English.
-        val subject = translator(
-            language = "pt-BR",
-            translations = mapOf("en" to mapOf("stop" to "Stop")),
-            fallback = null,
-        )
+        val subject =
+            translator(
+                language = "pt-BR",
+                translations = mapOf("en" to mapOf("stop" to "Stop")),
+                fallback = null,
+            )
 
         assertEquals("stop", subject.t("stop"))
     }
@@ -171,92 +183,117 @@ class DefaultTranslatorTest {
     // ── Switching language ───────────────────────────────────────────────────
 
     @Test
-    fun theActiveLanguageSwitches() = runTest {
-        val subject = translator()
+    fun theActiveLanguageSwitches() =
+        runTest {
+            val subject = translator()
 
-        subject.language("nl")
+            subject.language("nl")
 
-        assertEquals("nl", subject.language())
-    }
-
-    @Test
-    fun theLoaderRunsOnTheFirstSwitchToANewLanguage() = runTest {
-        val asked: MutableList<String> = mutableListOf()
-        val subject = translator(
-            loader = TranslationLoader { tag ->
-                asked += tag
-                mapOf("play" to "Afspelen")
-            },
-        )
-
-        subject.language("nl")
-
-        assertEquals(listOf("nl"), asked)
-        assertEquals("Afspelen", subject.t("play"))
-    }
+            assertEquals("nl", subject.language())
+        }
 
     @Test
-    fun theLoaderDoesNotRunAgainForALanguageAlreadyLoaded() = runTest {
-        val asked: MutableList<String> = mutableListOf()
-        val subject = translator(
-            loader = TranslationLoader { tag -> asked += tag; emptyMap() },
-        )
+    fun theLoaderRunsOnTheFirstSwitchToANewLanguage() =
+        runTest {
+            val asked: MutableList<String> = mutableListOf()
+            val subject =
+                translator(
+                    loader =
+                        TranslationLoader { tag ->
+                            asked += tag
+                            mapOf("play" to "Afspelen")
+                        },
+                )
 
-        subject.language("nl")
-        subject.language("en")
-        subject.language("nl")
+            subject.language("nl")
 
-        assertEquals(listOf("nl", "en"), asked)
-    }
-
-    @Test
-    fun theLoaderIsNotAskedForALanguageThatWasSeeded() = runTest {
-        val asked: MutableList<String> = mutableListOf()
-        val subject = translator(
-            translations = mapOf("nl" to mapOf("play" to "Afspelen")),
-            loader = TranslationLoader { tag -> asked += tag; emptyMap() },
-        )
-
-        subject.language("nl")
-
-        assertEquals(emptyList(), asked)
-    }
+            assertEquals(listOf("nl"), asked)
+            assertEquals("Afspelen", subject.t("play"))
+        }
 
     @Test
-    fun aLoaderWithNothingToOfferIsNotAFailure() = runTest {
-        val subject = translator(loader = TranslationLoader { null })
+    fun theLoaderDoesNotRunAgainForALanguageAlreadyLoaded() =
+        runTest {
+            val asked: MutableList<String> = mutableListOf()
+            val subject =
+                translator(
+                    loader =
+                        TranslationLoader { tag ->
+                            asked += tag
+                            emptyMap()
+                        },
+                )
 
-        subject.language("nl")
+            subject.language("nl")
+            subject.language("en")
+            subject.language("nl")
 
-        assertEquals("play", subject.t("play"))
-    }
-
-    @Test
-    fun aLoaderThatThrowsDoesNotBreakTheSwitch() = runTest {
-        // Losing a translation is cosmetic; an exception here would take down
-        // the surface that was mid-rebuild.
-        val subject = translator(
-            translations = mapOf("en" to mapOf("play" to "Play")),
-            loader = TranslationLoader { error("no network") },
-        )
-
-        subject.language("nl")
-
-        assertEquals("nl", subject.language())
-        assertEquals("Play", subject.t("play"))
-    }
+            assertEquals(listOf("nl", "en"), asked)
+        }
 
     @Test
-    fun switchingToARegionalTagLoadsItsParentToo() = runTest {
-        val asked: MutableList<String> = mutableListOf()
-        val subject = translator(
-            loader = TranslationLoader { tag -> asked += tag; emptyMap() },
-        )
+    fun theLoaderIsNotAskedForALanguageThatWasSeeded() =
+        runTest {
+            val asked: MutableList<String> = mutableListOf()
+            val subject =
+                translator(
+                    translations = mapOf("nl" to mapOf("play" to "Afspelen")),
+                    loader =
+                        TranslationLoader { tag ->
+                            asked += tag
+                            emptyMap()
+                        },
+                )
 
-        subject.language("pt-BR")
+            subject.language("nl")
 
-        assertEquals(listOf("pt-BR", "pt"), asked)
-    }
+            assertEquals(emptyList(), asked)
+        }
+
+    @Test
+    fun aLoaderWithNothingToOfferIsNotAFailure() =
+        runTest {
+            val subject = translator(loader = TranslationLoader { null })
+
+            subject.language("nl")
+
+            assertEquals("play", subject.t("play"))
+        }
+
+    @Test
+    fun aLoaderThatThrowsDoesNotBreakTheSwitch() =
+        runTest {
+            // Losing a translation is cosmetic; an exception here would take down
+            // the surface that was mid-rebuild.
+            val subject =
+                translator(
+                    translations = mapOf("en" to mapOf("play" to "Play")),
+                    loader = TranslationLoader { error("no network") },
+                )
+
+            subject.language("nl")
+
+            assertEquals("nl", subject.language())
+            assertEquals("Play", subject.t("play"))
+        }
+
+    @Test
+    fun switchingToARegionalTagLoadsItsParentToo() =
+        runTest {
+            val asked: MutableList<String> = mutableListOf()
+            val subject =
+                translator(
+                    loader =
+                        TranslationLoader { tag ->
+                            asked += tag
+                            emptyMap()
+                        },
+                )
+
+            subject.language("pt-BR")
+
+            assertEquals(listOf("pt-BR", "pt"), asked)
+        }
 
     // ── Contributed bundles ──────────────────────────────────────────────────
 
@@ -287,22 +324,25 @@ class DefaultTranslatorTest {
      * with one plugin translated and nothing else.
      */
     @Test
-    fun aContributedBundleDoesNotSatisfyTheLoader() = runTest {
-        val asked: MutableList<String> = mutableListOf()
-        val subject = translator(
-            loader = TranslationLoader { tag ->
-                asked += tag
-                mapOf("play" to "Afspelen")
-            },
-        )
+    fun aContributedBundleDoesNotSatisfyTheLoader() =
+        runTest {
+            val asked: MutableList<String> = mutableListOf()
+            val subject =
+                translator(
+                    loader =
+                        TranslationLoader { tag ->
+                            asked += tag
+                            mapOf("play" to "Afspelen")
+                        },
+                )
 
-        subject.addTranslations(mapOf("nl" to mapOf("cast" to "Casten")))
-        subject.language("nl")
+            subject.addTranslations(mapOf("nl" to mapOf("cast" to "Casten")))
+            subject.language("nl")
 
-        assertEquals(listOf("nl"), asked)
-        assertEquals("Afspelen", subject.t("play"))
-        assertEquals("Casten", subject.t("cast"))
-    }
+            assertEquals(listOf("nl"), asked)
+            assertEquals("Afspelen", subject.t("play"))
+            assertEquals("Casten", subject.t("cast"))
+        }
 
     // ── One key at a time ────────────────────────────────────────────────────
 
@@ -335,12 +375,14 @@ class DefaultTranslatorTest {
     @Test
     fun aPrefixLeavesEveryLanguageByDefault() {
         // How a plugin's strings leave with it.
-        val subject = translator(
-            translations = mapOf(
-                "en" to mapOf("cast.start" to "Cast", "play" to "Play"),
-                "nl" to mapOf("cast.start" to "Casten"),
-            ),
-        )
+        val subject =
+            translator(
+                translations =
+                    mapOf(
+                        "en" to mapOf("cast.start" to "Cast", "play" to "Play"),
+                        "nl" to mapOf("cast.start" to "Casten"),
+                    ),
+            )
 
         subject.removeTranslations("cast.")
 
@@ -351,12 +393,14 @@ class DefaultTranslatorTest {
 
     @Test
     fun removalIsScopedWhenALanguageIsNamed() {
-        val subject = translator(
-            translations = mapOf(
-                "en" to mapOf("cast.start" to "Cast"),
-                "nl" to mapOf("cast.start" to "Casten"),
-            ),
-        )
+        val subject =
+            translator(
+                translations =
+                    mapOf(
+                        "en" to mapOf("cast.start" to "Cast"),
+                        "nl" to mapOf("cast.start" to "Casten"),
+                    ),
+            )
 
         subject.removeTranslations("cast.", "en")
 

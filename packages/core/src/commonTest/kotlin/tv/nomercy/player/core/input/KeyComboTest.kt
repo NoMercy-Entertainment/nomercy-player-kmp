@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // and one of them never fires. Nothing about that failure looks like a spelling
 // problem from the outside: a key simply does nothing.
 class KeyComboTest {
-
     @Test
     fun theModifierOrderIsFixedRatherThanTheOrderTheyArrivedIn() {
         assertEquals(

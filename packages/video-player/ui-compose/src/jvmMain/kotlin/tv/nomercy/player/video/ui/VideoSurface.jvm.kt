@@ -35,7 +35,6 @@ public actual class VideoSurface(
     // measure.
     internal val backend: VideoBackend,
 ) {
-
     internal val sink: ComposeFrameSink = ComposeFrameSink()
 
     init {

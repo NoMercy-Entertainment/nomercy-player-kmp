@@ -27,8 +27,9 @@ import com.sun.jna.Structure
  * mpv owns; nothing here frees it and nothing may hold it past the next call.
  */
 @Structure.FieldOrder("eventId", "error", "replyUserdata", "data")
-public open class MpvEvent(pointer: Pointer? = null) : Structure(pointer) {
-
+public open class MpvEvent(
+    pointer: Pointer? = null,
+) : Structure(pointer) {
     @JvmField public var eventId: Int = 0
 
     /** Negative on failure, and only meaningful for the reply events. */
@@ -39,7 +40,9 @@ public open class MpvEvent(pointer: Pointer? = null) : Structure(pointer) {
     /** The event's own struct, whose type is decided by [eventId]. */
     @JvmField public var data: Pointer? = null
 
-    public class ByReference(pointer: Pointer? = null) : MpvEvent(pointer)
+    public class ByReference(
+        pointer: Pointer? = null,
+    ) : MpvEvent(pointer)
 }
 
 /**

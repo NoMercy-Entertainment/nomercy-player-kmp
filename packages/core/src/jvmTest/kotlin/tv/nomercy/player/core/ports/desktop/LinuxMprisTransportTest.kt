@@ -15,7 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 // What a Linux desktop reads off the session bus.
 //
@@ -24,7 +23,6 @@ import kotlin.test.assertTrue
 // factor of a thousand in either direction is a track that appears to last
 // seventeen minutes or a seek that lands past the end of every song.
 class LinuxMprisTransportTest {
-
     private class FakeBus : MprisBus {
         var metadata: Map<String, Any> = emptyMap()
         var published: String? = null

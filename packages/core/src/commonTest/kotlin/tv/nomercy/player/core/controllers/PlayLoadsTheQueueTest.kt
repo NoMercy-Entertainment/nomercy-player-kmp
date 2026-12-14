@@ -20,59 +20,62 @@ import kotlin.test.assertTrue
 // silence and a running clock. That is the hardest kind of bug to report and
 // the easiest to miss in a test that only counts playCount.
 class PlayLoadsTheQueueTest {
-
     private fun rig(): Rig = Rig().ready()
 
     @Test
-    fun playingAnUntouchedQueuePlaysItsFirstItem() = runTest {
-        val rig = rig()
-        rig.queue.queue(items("a", "b"))
+    fun playingAnUntouchedQueuePlaysItsFirstItem() =
+        runTest {
+            val rig = rig()
+            rig.queue.queue(items("a", "b"))
 
-        rig.transport.play()
+            rig.transport.play()
 
-        assertEquals(listOf("https://example.test/a"), rig.backend.loadedUrls)
-        assertEquals(1, rig.backend.playCount)
-        assertEquals(0, rig.queue.index())
-        assertEquals("a", rig.queue.item()?.id)
-    }
-
-    @Test
-    fun playingAgainDoesNotReloadWhatIsAlreadyPlaying() = runTest {
-        val rig = rig()
-        rig.queue.queue(items("a", "b"))
-
-        rig.transport.play()
-        rig.transport.pause()
-        rig.transport.play()
-
-        // Reloading would restart the item from zero, which is not what resume
-        // means.
-        assertEquals(1, rig.backend.loadedUrls.size)
-        assertEquals(2, rig.backend.playCount)
-    }
+            assertEquals(listOf("https://example.test/a"), rig.backend.loadedUrls)
+            assertEquals(1, rig.backend.playCount)
+            assertEquals(0, rig.queue.index())
+            assertEquals("a", rig.queue.item()?.id)
+        }
 
     @Test
-    fun playingAnEmptyQueueStillDrivesTheEngineWithoutLoadingAnything() = runTest {
-        val rig = rig()
+    fun playingAgainDoesNotReloadWhatIsAlreadyPlaying() =
+        runTest {
+            val rig = rig()
+            rig.queue.queue(items("a", "b"))
 
-        rig.transport.play()
+            rig.transport.play()
+            rig.transport.pause()
+            rig.transport.play()
 
-        // A consumer driving an engine that already has media — a live stream
-        // handed in directly — has no queue and must still be able to play.
-        assertTrue(rig.backend.loadedUrls.isEmpty())
-        assertEquals(1, rig.backend.playCount)
-        assertEquals(PlayerPhase.STARTING, rig.ctx.phase)
-    }
+            // Reloading would restart the item from zero, which is not what resume
+            // means.
+            assertEquals(1, rig.backend.loadedUrls.size)
+            assertEquals(2, rig.backend.playCount)
+        }
 
     @Test
-    fun anExplicitItemChoiceIsNotOverriddenByTheFallback() = runTest {
-        val rig = rig()
-        rig.queue.queue(items("a", "b"))
-        rig.queue.item("b")
+    fun playingAnEmptyQueueStillDrivesTheEngineWithoutLoadingAnything() =
+        runTest {
+            val rig = rig()
 
-        rig.transport.play()
+            rig.transport.play()
 
-        assertEquals(listOf("https://example.test/b"), rig.backend.loadedUrls)
-        assertEquals("b", rig.queue.item()?.id)
-    }
+            // A consumer driving an engine that already has media — a live stream
+            // handed in directly — has no queue and must still be able to play.
+            assertTrue(rig.backend.loadedUrls.isEmpty())
+            assertEquals(1, rig.backend.playCount)
+            assertEquals(PlayerPhase.STARTING, rig.ctx.phase)
+        }
+
+    @Test
+    fun anExplicitItemChoiceIsNotOverriddenByTheFallback() =
+        runTest {
+            val rig = rig()
+            rig.queue.queue(items("a", "b"))
+            rig.queue.item("b")
+
+            rig.transport.play()
+
+            assertEquals(listOf("https://example.test/b"), rig.backend.loadedUrls)
+            assertEquals("b", rig.queue.item()?.id)
+        }
 }

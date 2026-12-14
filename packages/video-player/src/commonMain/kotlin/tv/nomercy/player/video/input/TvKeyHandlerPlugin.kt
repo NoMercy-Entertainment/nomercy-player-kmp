@@ -46,16 +46,15 @@ public open class TvKeyHandlerPlugin(
     gate: ((KeyCombo) -> Boolean)? = null,
     disableMediaControls: Boolean = false,
 ) : VideoKeyHandlerPlugin(
-    commands,
-    capabilities,
-    scope,
-    extend,
-    cooldownMs,
-    gate,
-    disableMediaControls,
-    nowMs,
-) {
-
+        commands,
+        capabilities,
+        scope,
+        extend,
+        cooldownMs,
+        gate,
+        disableMediaControls,
+        nowMs,
+    ) {
     public companion object Manifest : PluginManifest {
         override val id: String = "tv-key-handler"
         override val version: String = "2.0.0"
@@ -67,25 +66,26 @@ public open class TvKeyHandlerPlugin(
 
     override val manifest: PluginManifest get() = Manifest
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "arrowSeekSeconds",
-            label = "Arrow seek (seconds)",
-            value = tvOptions.arrowSeekSeconds.toDouble(),
-            min = MIN_ARROW_SEEK,
-            max = MAX_ARROW_SEEK,
-            apply = { chosen -> tvOptions = tvOptions.copy(arrowSeekSeconds = chosen.toInt()) },
-        ),
-        PluginOptionField.Number(
-            key = "infoDisplayMs",
-            label = "Info panel duration (ms)",
-            value = tvOptions.infoDisplayMs.toDouble(),
-            min = MIN_INFO_MS,
-            max = MAX_INFO_MS,
-            step = INFO_STEP_MS,
-            apply = { chosen -> tvOptions = tvOptions.copy(infoDisplayMs = chosen.toLong()) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "arrowSeekSeconds",
+                label = "Arrow seek (seconds)",
+                value = tvOptions.arrowSeekSeconds.toDouble(),
+                min = MIN_ARROW_SEEK,
+                max = MAX_ARROW_SEEK,
+                apply = { chosen -> tvOptions = tvOptions.copy(arrowSeekSeconds = chosen.toInt()) },
+            ),
+            PluginOptionField.Number(
+                key = "infoDisplayMs",
+                label = "Info panel duration (ms)",
+                value = tvOptions.infoDisplayMs.toDouble(),
+                min = MIN_INFO_MS,
+                max = MAX_INFO_MS,
+                step = INFO_STEP_MS,
+                apply = { chosen -> tvOptions = tvOptions.copy(infoDisplayMs = chosen.toLong()) },
+            ),
+        )
 
     override fun addDefaults() {
         super.addDefaults()
@@ -158,11 +158,12 @@ public open class TvKeyHandlerPlugin(
             // Never negative. An engine reporting a position past a duration it
             // has not refreshed yet is ordinary at the end of an item.
             remainingSeconds = (total - position).coerceAtLeast(0.0),
-            chapterLabel = resolveChapterLabel(
-                commands.state.chapters(),
-                position,
-                tvOptions.chapterWord,
-            ),
+            chapterLabel =
+                resolveChapterLabel(
+                    commands.state.chapters(),
+                    position,
+                    tvOptions.chapterWord,
+                ),
         )
     }
 }
@@ -214,7 +215,9 @@ public data class TvPlaybackSummary(
     val title: String = "",
 )
 
-public data class TvBookmark(val timeSeconds: Double)
+public data class TvBookmark(
+    val timeSeconds: Double,
+)
 
 // The web plugin's own keys, so the two players read the same value for the same
 // thing rather than one of them a paraphrase of it.

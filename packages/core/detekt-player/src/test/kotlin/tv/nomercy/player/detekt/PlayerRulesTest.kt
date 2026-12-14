@@ -19,13 +19,18 @@ import kotlin.test.assertTrue
 // that cannot be suppressed is a wall, and this project decided not to build
 // walls.
 class PlayerRulesTest {
-
     private fun bus(code: String) = NoRawPlayerBus(Config.empty).lint(code)
+
     private fun timers(code: String) = NoRawTimersInPlugin(Config.empty).lint(code)
+
     private fun fetch(code: String) = NoRawFetchInPlugin(Config.empty).lint(code)
+
     private fun manifest(code: String) = PluginManifestRequired(Config.empty).lint(code)
+
     private fun casts(code: String) = NoUncheckedCast(Config.empty).lint(code)
+
     private fun idents(code: String) = NoSingleLetterIdent(Config.empty).lint(code)
+
     private fun sequenced(code: String) = NoSequencedCollectionApi(Config.empty).lint(code)
 
     // The shape a Kotlin plugin actually leaks through: it was handed the
@@ -33,15 +38,16 @@ class PlayerRulesTest {
     // and cleans up after them.
     @Test
     fun theRawBusIsFlaggedWhenThePluginHoldsThePlayer() {
-        val findings = bus(
-            """
-            class Lyrics(private val host: PluginHost) : Plugin<Options>() {
-                fun use() {
-                    host.on("play") { }
+        val findings =
+            bus(
+                """
+                class Lyrics(private val host: PluginHost) : Plugin<Options>() {
+                    fun use() {
+                        host.on("play") { }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertEquals(1, findings.size)
         assertTrue(findings.single().message.contains("this.on"))
@@ -51,16 +57,17 @@ class PlayerRulesTest {
     // as anything in the method shadows the name.
     @Test
     fun theRawBusIsFlaggedThroughThisToo() {
-        val findings = bus(
-            """
-            class Lyrics : Plugin<Options>() {
-                private val owner: ComposedPlayer = somePlayer()
-                fun use() {
-                    this.owner.emit(MyEvents.Line, line)
+        val findings =
+            bus(
+                """
+                class Lyrics : Plugin<Options>() {
+                    private val owner: ComposedPlayer = somePlayer()
+                    fun use() {
+                        this.owner.emit(MyEvents.Line, line)
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertEquals(1, findings.size)
     }
@@ -69,34 +76,36 @@ class PlayerRulesTest {
     // property, and the rule that fired on it would be firing on a name.
     @Test
     fun aReceiverThatIsNotAPlayerIsNotTheRulesBusiness() {
-        val findings = bus(
-            """
-            class Lyrics(private val channel: RealtimeChannel) : Plugin<Options>() {
-                private val player: LyricsAnimator = LyricsAnimator()
-                fun use() {
-                    channel.on(RealtimeEvent.MESSAGE) { }
-                    player.on("frame") { }
+        val findings =
+            bus(
+                """
+                class Lyrics(private val channel: RealtimeChannel) : Plugin<Options>() {
+                    private val player: LyricsAnimator = LyricsAnimator()
+                    fun use() {
+                        channel.on(RealtimeEvent.MESSAGE) { }
+                        player.on("frame") { }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun theScopedFormAndOrdinaryPlayerCallsAreLeftAlone() {
-        val findings = bus(
-            """
-            class Lyrics(private val host: PluginHost) : Plugin<Options>() {
-                fun use() {
-                    this.on("play") { }
-                    host.play()
-                    host.seekByPercentage(50)
+        val findings =
+            bus(
+                """
+                class Lyrics(private val host: PluginHost) : Plugin<Options>() {
+                    fun use() {
+                        this.on("play") { }
+                        host.play()
+                        host.seekByPercentage(50)
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
@@ -104,232 +113,249 @@ class PlayerRulesTest {
     @Test
     fun theSameCallOutsideAPluginIsNotTheRulesBusiness() {
         // Core's controllers reach the bus directly because they are the bus.
-        val findings = bus(
-            """
-            class TransportController(private val host: PluginHost) {
-                fun use() {
-                    host.on("play") { }
+        val findings =
+            bus(
+                """
+                class TransportController(private val host: PluginHost) {
+                    fun use() {
+                        host.on("play") { }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun theRawBusRuleCanBeSilenced() {
-        val findings = bus(
-            """
-            class Lyrics(private val host: PluginHost) : Plugin<Options>() {
-                @Suppress("NoRawPlayerBus")
-                fun use() {
-                    host.on("play") { }
+        val findings =
+            bus(
+                """
+                class Lyrics(private val host: PluginHost) : Plugin<Options>() {
+                    @Suppress("NoRawPlayerBus")
+                    fun use() {
+                        host.on("play") { }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun anUnscopedCoroutineInAPluginIsFlaggedAndTheScopedHelpersAreNot() {
-        val flagged = timers(
-            """
-            class Viz : Plugin<Options>() {
-                fun use() {
-                    launch { paint() }
+        val flagged =
+            timers(
+                """
+                class Viz : Plugin<Options>() {
+                    fun use() {
+                        launch { paint() }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertEquals(1, flagged.size)
 
-        val clean = timers(
-            """
-            class Viz : Plugin<Options>() {
-                fun use() {
-                    this.interval(16) { paint() }
-                    this.timeout(1000) { done() }
+        val clean =
+            timers(
+                """
+                class Viz : Plugin<Options>() {
+                    fun use() {
+                        this.interval(16) { paint() }
+                        this.timeout(1000) { done() }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertTrue(clean.isEmpty())
     }
 
     @Test
     fun theTimerRuleCanBeSilenced() {
-        val findings = timers(
-            """
-            class Viz : Plugin<Options>() {
-                @Suppress("NoRawTimersInPlugin")
-                fun use() {
-                    launch { paint() }
+        val findings =
+            timers(
+                """
+                class Viz : Plugin<Options>() {
+                    @Suppress("NoRawTimersInPlugin")
+                    fun use() {
+                        launch { paint() }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun aPluginsOwnHttpClientIsFlaggedAndTheHostsFetchIsNot() {
-        val flagged = fetch(
-            """
-            class Art : Plugin<Options>() {
-                suspend fun load() {
-                    val client = HttpClient()
+        val flagged =
+            fetch(
+                """
+                class Art : Plugin<Options>() {
+                    suspend fun load() {
+                        val client = HttpClient()
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertEquals(1, flagged.size)
 
-        val clean = fetch(
-            """
-            class Art : Plugin<Options>() {
-                suspend fun load() {
-                    this.fetch("https://example.test/art")
+        val clean =
+            fetch(
+                """
+                class Art : Plugin<Options>() {
+                    suspend fun load() {
+                        this.fetch("https://example.test/art")
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertTrue(clean.isEmpty())
     }
 
     @Test
     fun aPluginWithoutAManifestIsFlaggedAndOneWithItIsNot() {
-        val flagged = manifest(
-            """
-            class Nameless : Plugin<Options>() {
-                override fun use() { }
-            }
-            """.trimIndent(),
-        )
+        val flagged =
+            manifest(
+                """
+                class Nameless : Plugin<Options>() {
+                    override fun use() { }
+                }
+                """.trimIndent(),
+            )
         assertEquals(1, flagged.size)
         assertTrue(flagged.single().message.contains("PluginManifest"))
 
-        val clean = manifest(
-            """
-            class Named : Plugin<Options>() {
-                companion object Manifest : PluginManifest {
-                    override val id: String = "named"
-                    override val version: String = "1.0.0"
+        val clean =
+            manifest(
+                """
+                class Named : Plugin<Options>() {
+                    companion object Manifest : PluginManifest {
+                        override val id: String = "named"
+                        override val version: String = "1.0.0"
+                    }
+                    override val manifest: PluginManifest get() = Manifest
                 }
-                override val manifest: PluginManifest get() = Manifest
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertTrue(clean.isEmpty())
     }
 
     @Test
     fun anAbstractPluginBaseMayLeaveTheManifestToItsSubclasses() {
-        val findings = manifest(
-            """
-            abstract class BasePlugin : Plugin<Options>() {
-                open fun shared() { }
-            }
-            """.trimIndent(),
-        )
+        val findings =
+            manifest(
+                """
+                abstract class BasePlugin : Plugin<Options>() {
+                    open fun shared() { }
+                }
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun aSuppressedUncheckedCastIsFlaggedAndOtherSuppressionsAreNot() {
-        val flagged = casts(
-            """
-            class Thing {
-                @Suppress("UNCHECKED_CAST")
-                fun get(): List<String> = raw as List<String>
-            }
-            """.trimIndent(),
-        )
+        val flagged =
+            casts(
+                """
+                class Thing {
+                    @Suppress("UNCHECKED_CAST")
+                    fun get(): List<String> = raw as List<String>
+                }
+                """.trimIndent(),
+            )
         assertEquals(1, flagged.size)
 
-        val clean = casts(
-            """
-            class Thing {
-                @Suppress("TooManyFunctions")
-                fun get(): List<String> = emptyList()
-            }
-            """.trimIndent(),
-        )
+        val clean =
+            casts(
+                """
+                class Thing {
+                    @Suppress("TooManyFunctions")
+                    fun get(): List<String> = emptyList()
+                }
+                """.trimIndent(),
+            )
         assertTrue(clean.isEmpty())
     }
 
     @Test
     fun aOneLetterNameIsFlaggedButCountersAndCoordinatesAreNot() {
-        val flagged = idents(
-            """
-            class Thing {
-                fun go() {
-                    val p = buildPlayer()
+        val flagged =
+            idents(
+                """
+                class Thing {
+                    fun go() {
+                        val p = buildPlayer()
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertEquals(1, flagged.size)
 
-        val clean = idents(
-            """
-            class Thing {
-                fun go() {
-                    val i = 0
-                    val x = 1.0
-                    val n = count()
+        val clean =
+            idents(
+                """
+                class Thing {
+                    fun go() {
+                        val i = 0
+                        val x = 1.0
+                        val n = count()
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
         assertTrue(clean.isEmpty())
     }
 
     @Test
     fun anUnderscoreIsDeliberatelyUnusedRatherThanUninformative() {
-        val findings = idents(
-            """
-            class Thing {
-                fun go() {
-                    bus.onAll { name, _ -> record(name) }
+        val findings =
+            idents(
+                """
+                class Thing {
+                    fun go() {
+                        bus.onAll { name, _ -> record(name) }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun aLoopVariableIsNotAName() {
-        val findings = idents(
-            """
-            class Thing {
-                fun go() {
-                    for (a in list) { use(a) }
+        val findings =
+            idents(
+                """
+                class Thing {
+                    fun go() {
+                        for (a in list) { use(a) }
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
 
     @Test
     fun removingTheLastElementByItsJavaNameIsFlagged() {
-        val findings = sequenced(
-            """
-            class Emitter {
-                fun unwind() {
-                    stack.removeLast()
+        val findings =
+            sequenced(
+                """
+                class Emitter {
+                    fun unwind() {
+                        stack.removeLast()
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertEquals(1, findings.size)
         assertTrue(findings.single().message.contains("removeAt(lastIndex)"))
@@ -337,15 +363,16 @@ class PlayerRulesTest {
 
     @Test
     fun removingTheFirstElementIsFlaggedWithItsOwnReplacement() {
-        val findings = sequenced(
-            """
-            class Queue {
-                fun take() {
-                    pending.removeFirst()
+        val findings =
+            sequenced(
+                """
+                class Queue {
+                    fun take() {
+                        pending.removeFirst()
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertEquals(1, findings.size)
         assertTrue(findings.single().message.contains("removeAt(0)"))
@@ -353,16 +380,17 @@ class PlayerRulesTest {
 
     @Test
     fun theIndexedFormIsWhatTheRuleIsAskingFor() {
-        val findings = sequenced(
-            """
-            class Emitter {
-                fun unwind() {
-                    stack.removeAt(stack.lastIndex)
-                    pending.removeAt(0)
+        val findings =
+            sequenced(
+                """
+                class Emitter {
+                    fun unwind() {
+                        stack.removeAt(stack.lastIndex)
+                        pending.removeAt(0)
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }
@@ -372,15 +400,16 @@ class PlayerRulesTest {
         // Only the no-argument forms collide with java.util.List. Flagging
         // anything named removeFirst would catch functions that were never at
         // risk, and a rule that cries wolf gets switched off.
-        val findings = sequenced(
-            """
-            class Buffer {
-                fun drop() {
-                    frames.removeFirst(count)
+        val findings =
+            sequenced(
+                """
+                class Buffer {
+                    fun drop() {
+                        frames.removeFirst(count)
+                    }
                 }
-            }
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
 
         assertTrue(findings.isEmpty())
     }

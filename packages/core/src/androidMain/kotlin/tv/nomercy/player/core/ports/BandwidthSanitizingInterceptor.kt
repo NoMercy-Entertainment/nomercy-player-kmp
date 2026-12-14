@@ -9,10 +9,10 @@
 package tv.nomercy.player.core.ports
 
 import okhttp3.Interceptor
-import tv.nomercy.player.core.media.QualityDescriptor
-import tv.nomercy.player.core.stream.MasterPlaylistRewriter
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import tv.nomercy.player.core.media.QualityDescriptor
+import tv.nomercy.player.core.stream.MasterPlaylistRewriter
 
 private const val HLS_CONTENT_TYPE = "application/vnd.apple.mpegurl"
 
@@ -48,7 +48,6 @@ public class BandwidthSanitizingInterceptor(
     private val onVariants: (List<QualityDescriptor>) -> Unit = {},
     private val onAdjusted: (BandwidthSanitizer.Adjustment) -> Unit = {},
 ) : Interceptor {
-
     override fun intercept(chain: Interceptor.Chain): Response {
         val response: Response = chain.proceed(chain.request())
         val body = response.body ?: return response
@@ -71,7 +70,8 @@ public class BandwidthSanitizingInterceptor(
         val result = BandwidthSanitizer.sanitize(narrowed, ceiling, floor)
         result.adjustments.forEach(onAdjusted)
 
-        return response.newBuilder()
+        return response
+            .newBuilder()
             .body(result.playlist.toResponseBody(body.contentType()))
             .build()
     }
@@ -81,6 +81,7 @@ public class BandwidthSanitizingInterceptor(
         if (declared.contains(HLS_CONTENT_TYPE, ignoreCase = true)) return true
         // Servers that serve .m3u8 as text/plain are common enough that trusting
         // the header alone means the sanitizer silently never runs.
-        return response.request.url.encodedPath.endsWith(".m3u8", ignoreCase = true)
+        return response.request.url.encodedPath
+            .endsWith(".m3u8", ignoreCase = true)
     }
 }

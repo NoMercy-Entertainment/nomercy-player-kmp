@@ -15,14 +15,18 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 // the plugin goes away, and there is no teardown code to forget.
 //
 // The plugin base offers timeout, interval, frame and listen for exactly these.
-class NoRawTimersInPlugin(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoRawTimersInPlugin",
-        severity = Severity.Warning,
-        description = "A coroutine a plugin launches itself outlives the plugin; " +
-            "timeout/interval/frame/listen are cancelled for you.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoRawTimersInPlugin(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoRawTimersInPlugin",
+            severity = Severity.Warning,
+            description =
+                "A coroutine a plugin launches itself outlives the plugin; " +
+                    "timeout/interval/frame/listen are cancelled for you.",
+            debt = Debt.FIVE_MINS,
+        )
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
@@ -43,11 +47,12 @@ class NoRawTimersInPlugin(config: Config) : Rule(config) {
     }
 
     private companion object {
-        val SUGGESTIONS: Map<String, String> = mapOf(
-            "launch" to "this.timeout/interval/frame, or this.listen for a flow",
-            "delay" to "this.timeout(ms) { }",
-            "fixedRateTimer" to "this.interval(ms) { }",
-            "Timer" to "this.interval(ms) { }",
-        )
+        val SUGGESTIONS: Map<String, String> =
+            mapOf(
+                "launch" to "this.timeout/interval/frame, or this.listen for a flow",
+                "delay" to "this.timeout(ms) { }",
+                "fixedRateTimer" to "this.interval(ms) { }",
+                "Timer" to "this.interval(ms) { }",
+            )
     }
 }

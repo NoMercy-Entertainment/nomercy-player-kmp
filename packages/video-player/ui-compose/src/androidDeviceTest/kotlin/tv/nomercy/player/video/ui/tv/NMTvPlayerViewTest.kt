@@ -18,8 +18,6 @@ import androidx.compose.ui.test.requestFocus
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.input.PlayerKey
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.video.tv.Cancellable
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
@@ -28,6 +26,8 @@ import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTransportState
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // The acceptance gate: the whole chrome, driven by a directional pad, on an
 // actual television.
@@ -37,20 +37,35 @@ import tv.nomercy.player.video.tv.TvTransportState
 // reaches the state machine, whether the state machine's answer reaches the
 // widgets, and whether the presses it does not want are handed back.
 class NMTvPlayerViewTest {
-
     @get:Rule
     val compose = createComposeRule()
 
     private class Recording : TvChromeCallbacks {
         val calls: MutableList<String> = mutableListOf()
-        override fun play() { calls += "play" }
-        override fun pause() { calls += PAUSED }
-        override fun togglePlay() { calls += "togglePlay" }
+
+        override fun play() {
+            calls += "play"
+        }
+
+        override fun pause() {
+            calls += PAUSED
+        }
+
+        override fun togglePlay() {
+            calls += "togglePlay"
+        }
+
         override fun seek(seconds: Float) = Unit
+
         override fun overrideTime(seconds: Float?) = Unit
+
         override fun restart() = Unit
+
         override fun next() = Unit
-        override fun exitPlayer() { calls += "exitPlayer" }
+
+        override fun exitPlayer() {
+            calls += "exitPlayer"
+        }
     }
 
     private val callbacks = Recording()
@@ -63,12 +78,13 @@ class NMTvPlayerViewTest {
     ): TvChromeController {
         // A real scheduler, because this is asking whether the wiring works
         // rather than what happens after five seconds.
-        val controller = TvChromeController(
-            callbacks = callbacks,
-            scheduler = { _, _ -> Cancellable { } },
-            playing = playing,
-            startOnPreScreen = onPreScreen,
-        )
+        val controller =
+            TvChromeController(
+                callbacks = callbacks,
+                scheduler = { _, _ -> Cancellable { } },
+                playing = playing,
+                startOnPreScreen = onPreScreen,
+            )
 
         compose.setContent {
             NMTvPlayerView(
@@ -76,7 +92,10 @@ class NMTvPlayerViewTest {
                 transport = TvTransportState(isPlaying = playing, timeSeconds = 60.0, durationSeconds = WHOLE_FILM),
                 content = content,
                 strings = TvChromeStrings(),
-                onUnhandledKey = { unhandled += it; false },
+                onUnhandledKey = {
+                    unhandled += it
+                    false
+                },
             )
         }
         return controller
@@ -153,13 +172,15 @@ class NMTvPlayerViewTest {
 
     @Test
     fun openingAListTakesTheChromeOffTheScreen() {
-        val controller: TvChromeController = mount(
-            playing = true,
-            content = TvChromeContent(
-                item = TvChromeItem(show = FILM),
-                episodes = listOf(TvEpisode("e1", "One"), TvEpisode("e2", "Two", isCurrent = true)),
-            ),
-        )
+        val controller: TvChromeController =
+            mount(
+                playing = true,
+                content =
+                    TvChromeContent(
+                        item = TvChromeItem(show = FILM),
+                        episodes = listOf(TvEpisode("e1", "One"), TvEpisode("e2", "Two", isCurrent = true)),
+                    ),
+            )
 
         compose.runOnUiThread { controller.openDialog(TvDialog.Episodes) }
 

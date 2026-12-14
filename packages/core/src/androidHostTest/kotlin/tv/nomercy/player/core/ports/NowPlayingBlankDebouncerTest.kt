@@ -13,13 +13,20 @@ import kotlin.test.assertEquals
 
 class NowPlayingBlankDebouncerTest {
     private class ManualScheduler : UpdateScheduler {
-        private data class Scheduled(val atMs: Long, val task: () -> Unit, var canceled: Boolean = false)
+        private data class Scheduled(
+            val atMs: Long,
+            val task: () -> Unit,
+            var canceled: Boolean = false,
+        )
 
         var nowMs = 0L
             private set
         private val tasks = mutableListOf<Scheduled>()
 
-        override fun schedule(delayMs: Long, task: () -> Unit): () -> Unit {
+        override fun schedule(
+            delayMs: Long,
+            task: () -> Unit,
+        ): () -> Unit {
             val scheduled = Scheduled(nowMs + delayMs, task)
             tasks += scheduled
             return { scheduled.canceled = true }
@@ -28,8 +35,10 @@ class NowPlayingBlankDebouncerTest {
         fun advanceBy(ms: Long) {
             val target = nowMs + ms
             while (true) {
-                val next = tasks.filter { !it.canceled && it.atMs <= target }
-                    .minByOrNull { it.atMs } ?: break
+                val next =
+                    tasks
+                        .filter { !it.canceled && it.atMs <= target }
+                        .minByOrNull { it.atMs } ?: break
                 tasks.remove(next)
                 nowMs = next.atMs
                 next.task()
@@ -40,12 +49,13 @@ class NowPlayingBlankDebouncerTest {
 
     private val clock = ManualScheduler()
     private val published = mutableListOf<String?>()
-    private val debouncer = NowPlayingBlankDebouncer<String>(
-        delayMs = WINDOW_MS,
-        scheduler = clock,
-        publish = { item: String -> published += item },
-        blank = { published += null },
-    )
+    private val debouncer =
+        NowPlayingBlankDebouncer<String>(
+            delayMs = WINDOW_MS,
+            scheduler = clock,
+            publish = { item: String -> published += item },
+            blank = { published += null },
+        )
 
     @Test
     fun replacementInsideWindowCancelsBlankWithoutAnEmptyPublication() {

@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // the base's path segment as soon as the relative part starts with a slash, and
 // every artwork url this player handles starts with a slash.
 class UrlResolutionTest {
-
     private val imageBase = "https://image.tmdb.org/t/p/w500"
 
     @Test

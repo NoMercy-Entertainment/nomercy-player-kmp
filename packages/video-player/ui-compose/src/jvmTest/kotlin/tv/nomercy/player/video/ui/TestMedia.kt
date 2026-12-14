@@ -46,13 +46,18 @@ internal fun writeTestVideo(
 
 // A square that moves, so a decoder stuck on one frame is as visible as one that
 // decoded nothing.
-private fun lumaPlane(frame: Int, width: Int, height: Int): ByteArray {
+private fun lumaPlane(
+    frame: Int,
+    width: Int,
+    height: Int,
+): ByteArray {
     val offset: Int = frame % (width / 2)
     return ByteArray(width * height) { index ->
         val x: Int = index % width
         val y: Int = index / width
-        val inside: Boolean = x in offset until offset + width / 2 &&
-            y in height / 4 until height * 3 / 4
+        val inside: Boolean =
+            x in offset until offset + width / 2 &&
+                y in height / 4 until height * 3 / 4
         if (inside) LUMA_WHITE.toByte() else LUMA_BLACK.toByte()
     }
 }

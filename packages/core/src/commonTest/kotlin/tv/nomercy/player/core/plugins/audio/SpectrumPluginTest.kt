@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // plugin torn down while a view still holds a subscription. Each one is silent
 // and each one costs an FFT per frame forever.
 class SpectrumPluginTest {
-
     @Test
     fun oneTapServesEveryListener() {
         // Each visualiser opening its own tap means the same FFT run several
@@ -280,23 +279,26 @@ class SpectrumPluginTest {
         assertEquals(0.8, SpectrumPlugin(FakeDspGraph()).smoothingTimeConstant())
     }
 
-    private fun frameAt(seconds: Double): VisualizationFrame = VisualizationFrame(
-        frequency = DoubleArray(FRAME_BINS),
-        waveform = DoubleArray(FRAME_BINS),
-        time = seconds,
-        deltaMs = 16.0,
-        energy = 0.0,
-        bandEnergies = BandEnergies(0.0, 0.0, 0.0),
-        sampleRate = 48_000,
-        binHz = 11.7,
-        peakHz = 0.0,
-        peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
-    )
+    private fun frameAt(seconds: Double): VisualizationFrame =
+        VisualizationFrame(
+            frequency = DoubleArray(FRAME_BINS),
+            waveform = DoubleArray(FRAME_BINS),
+            time = seconds,
+            deltaMs = 16.0,
+            energy = 0.0,
+            bandEnergies = BandEnergies(0.0, 0.0, 0.0),
+            sampleRate = 48_000,
+            binHz = 11.7,
+            peakHz = 0.0,
+            peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
+        )
 }
 
 private const val FRAME_BINS = 8
 
-private class CountingVisualization(spectrum: SpectrumPlugin) : VisualizationPlugin(spectrum) {
+private class CountingVisualization(
+    spectrum: SpectrumPlugin,
+) : VisualizationPlugin(spectrum) {
     companion object Manifest : PluginManifest {
         override val id: String = "counting-visualization"
         override val version: String = "1.0.0"

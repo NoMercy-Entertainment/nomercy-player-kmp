@@ -23,8 +23,9 @@ import tv.nomercy.player.core.ports.CrossfadeCurve
  * and changes nothing would let an equaliser test pass while the control does
  * nothing.
  */
-public open class FakeAudioBackend : FakeMediaBackend(), AudioBackend {
-
+public open class FakeAudioBackend :
+    FakeMediaBackend(),
+    AudioBackend {
     /** Every crossfade the player asked for, in order. */
     public val crossfades: MutableList<Pair<Long, CrossfadeCurve>> = mutableListOf()
 
@@ -52,7 +53,10 @@ public open class FakeAudioBackend : FakeMediaBackend(), AudioBackend {
         secondaryPrimes += seekMs
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         crossfades += durationMs to curve
     }
 

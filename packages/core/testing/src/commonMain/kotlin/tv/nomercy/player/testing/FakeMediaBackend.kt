@@ -8,11 +8,9 @@
 
 package tv.nomercy.player.testing
 
-import tv.nomercy.player.core.ports.LoadOptions
-import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 
 // An engine that reports rather than decodes.
@@ -46,11 +44,17 @@ public open class FakeMediaBackend : MediaBackend {
     private var rate: Double = 1.0
     private val listeners = mutableMapOf<String, MutableList<(Any?) -> Unit>>()
 
-    public fun fire(event: String, data: Any? = null) {
+    public fun fire(
+        event: String,
+        data: Any? = null,
+    ) {
         listeners[event]?.toList()?.forEach { it(data) }
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         loadedUrls += url
         loadedOptions += opts
         // What a real engine reports once it has read the container.
@@ -72,7 +76,9 @@ public open class FakeMediaBackend : MediaBackend {
         fire(CanonicalBackendEvent.PAUSE)
     }
 
-    override fun stop() { stopCount += 1 }
+    override fun stop() {
+        stopCount += 1
+    }
 
     // Counted, because the defect this exists to catch is a seam that creates an
     // engine and never frees it — which is silent by construction, since what an
@@ -80,7 +86,9 @@ public open class FakeMediaBackend : MediaBackend {
     public var releaseCount: Int = 0
         private set
 
-    override fun release() { releaseCount += 1 }
+    override fun release() {
+        releaseCount += 1
+    }
 
     override fun currentTime(): Double = currentTimeValue
 
@@ -98,8 +106,13 @@ public open class FakeMediaBackend : MediaBackend {
         volumesSet += value
     }
 
-    override fun mute() { muteCount += 1 }
-    override fun unmute() { unmuteCount += 1 }
+    override fun mute() {
+        muteCount += 1
+    }
+
+    override fun unmute() {
+        unmuteCount += 1
+    }
 
     override fun buffered(): Double = bufferedValue
 
@@ -112,11 +125,17 @@ public open class FakeMediaBackend : MediaBackend {
 
     override fun state(): BackendState = stateValue
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners.getOrPut(event) { mutableListOf() }.add(fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners[event]?.remove(fn)
     }
 }

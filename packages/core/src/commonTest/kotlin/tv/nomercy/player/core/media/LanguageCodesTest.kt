@@ -14,7 +14,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LanguageCodesTest {
-
     // The whole reason the table exists: a muxer writes the bibliographic code
     // and the file beside it uses the 639-1 one, and comparing the raw strings
     // makes one language into two.

@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.tv
 
-/**
+/*
  * Where the chapter buttons go, exactly as the web decides it.
  *
  * From `desktop-ui/helpers/chapters.ts`. Written out because the first native
@@ -36,15 +36,19 @@ package tv.nomercy.player.video.tv
  * 445, 338, 207 and 107 and goes `aria-disabled="true"` at 0, and an item with
  * no chapters at all has both directions disabled from the first frame.
  */
-public fun previousChapterStart(starts: List<Double>, timeSeconds: Double): Double? =
-    starts.sorted().lastOrNull { it < timeSeconds - CHAPTER_GRACE_SECONDS }
+public fun previousChapterStart(
+    starts: List<Double>,
+    timeSeconds: Double,
+): Double? = starts.sorted().lastOrNull { it < timeSeconds - CHAPTER_GRACE_SECONDS }
 
 /**
  * The chapter to jump forward to, or null when the position is past the last
  * boundary — which is a no-op rather than a seek to the end.
  */
-public fun nextChapterStart(starts: List<Double>, timeSeconds: Double): Double? =
-    starts.sorted().firstOrNull { it > timeSeconds + CHAPTER_GRACE_SECONDS }
+public fun nextChapterStart(
+    starts: List<Double>,
+    timeSeconds: Double,
+): Double? = starts.sorted().firstOrNull { it > timeSeconds + CHAPTER_GRACE_SECONDS }
 
 /**
  * One second either side. The web's number, and the reason both directions

@@ -10,5 +10,4 @@ package tv.nomercy.player.core.ports
 
 import platform.AVFoundation.AVPlayer
 
-public actual fun makeExternalPlayback(player: AVPlayer): ExternalPlayback =
-    AVPlayerExternalPlayback(player)
+public actual fun makeExternalPlayback(player: AVPlayer): ExternalPlayback = AVPlayerExternalPlayback(player)

@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // An option that exists and changes nothing is worse than an absent one, so these
 // drive `visibleControls` rather than reading the field back.
 class VideoUiOptionsTest {
-
     private val everything: (ChromeControl) -> Boolean = { true }
 
     @Test
@@ -36,15 +35,17 @@ class VideoUiOptionsTest {
         assertTrue(ChromeControl.PLAYLIST !in byDefault, "playlist already fits at $width")
 
         // His site's move: raise what a thumb reaches for above the menus.
-        val raised = listOf(ChromeControl.PLAY, ChromeControl.PLAYLIST) +
-            CHROME_PRIORITY.filterNot { it == ChromeControl.PLAY || it == ChromeControl.PLAYLIST }
+        val raised =
+            listOf(ChromeControl.PLAY, ChromeControl.PLAYLIST) +
+                CHROME_PRIORITY.filterNot { it == ChromeControl.PLAY || it == ChromeControl.PLAYLIST }
 
-        val reordered = visibleControls(
-            width,
-            contentHidden = { false },
-            enabled = everything,
-            priority = raised,
-        )
+        val reordered =
+            visibleControls(
+                width,
+                contentHidden = { false },
+                enabled = everything,
+                priority = raised,
+            )
 
         assertTrue(ChromeControl.PLAYLIST in reordered, "the priority override did nothing: $reordered")
     }
@@ -52,13 +53,14 @@ class VideoUiOptionsTest {
     // The set is replaceable, not just present. His site hides a different six.
     @Test
     fun portraitHiddenIsTheConsumersSetNotTheLibrarys() {
-        val hidden = visibleControls(
-            1600,
-            portrait = true,
-            contentHidden = { false },
-            enabled = everything,
-            portraitHidden = setOf(ChromeControl.SETTINGS),
-        )
+        val hidden =
+            visibleControls(
+                1600,
+                portrait = true,
+                contentHidden = { false },
+                enabled = everything,
+                portraitHidden = setOf(ChromeControl.SETTINGS),
+            )
 
         assertTrue(ChromeControl.SETTINGS !in hidden, "the replacement set was ignored")
 

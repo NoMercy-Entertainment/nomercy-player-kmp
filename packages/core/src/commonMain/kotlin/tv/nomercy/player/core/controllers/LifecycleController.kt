@@ -56,7 +56,10 @@ public class LifecycleController(
     // setup — policies, metrics sampling, preload orchestration — live on the
     // player, and their unwiring has to happen inside the one dispose the host
     // calls rather than beside it.
-    public fun onCleanup(step: String, teardown: () -> Unit) {
+    public fun onCleanup(
+        step: String,
+        teardown: () -> Unit,
+    ) {
         policyCleanup += step to teardown
     }
 
@@ -145,7 +148,10 @@ public class LifecycleController(
     // Every step runs, every failure is reported, and the player always arrives
     // at DISPOSED.
     @Suppress("TooGenericExceptionCaught")
-    private inline fun cleanUp(step: String, body: () -> Unit) {
+    private inline fun cleanUp(
+        step: String,
+        body: () -> Unit,
+    ) {
         try {
             body()
         } catch (cause: Throwable) {
@@ -162,8 +168,9 @@ public class LifecycleController(
         }
     }
 
-    private fun alreadySetUp(): PlayerError = stateError(
-        CoreErrorCodes.ALREADY_SETUP,
-        "The player is already set up. Dispose it before setting it up again.",
-    )
+    private fun alreadySetUp(): PlayerError =
+        stateError(
+            CoreErrorCodes.ALREADY_SETUP,
+            "The player is already set up. Dispose it before setting it up again.",
+        )
 }

@@ -16,7 +16,6 @@ import org.junit.Test
 // F18 on real hardware: drives the straggling-release race for real.
 @UnstableApi
 class Media3SystemTransportDoubleReleaseTest {
-
     private fun context(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun onMainThread(block: () -> Unit) {

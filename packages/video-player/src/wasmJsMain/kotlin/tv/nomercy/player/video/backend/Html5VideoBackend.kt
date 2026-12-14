@@ -21,7 +21,10 @@ import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.VideoBackend
 
 @JsFun("(parent, child) => { parent.appendChild(child); }")
-private external fun jsAppendChild(parent: JsAny, child: JsAny)
+private external fun jsAppendChild(
+    parent: JsAny,
+    child: JsAny,
+)
 
 /**
  * A `<video>` element driven directly, as a [VideoBackend].
@@ -47,7 +50,6 @@ private external fun jsAppendChild(parent: JsAny, child: JsAny)
 public class Html5VideoBackend internal constructor(
     private val element: JsVideoElement,
 ) : VideoBackend {
-
     public constructor() : this(jsCreateVideoElement())
 
     /**
@@ -80,7 +82,10 @@ public class Html5VideoBackend internal constructor(
 
     // ---- loading -------------------------------------------------------
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         hadError = false
         loadStarted = true
         bus.emit(CanonicalBackendEvent.LOAD_START)
@@ -91,7 +96,9 @@ public class Html5VideoBackend internal constructor(
         element.src = url.toJsString()
         try {
             element.load()
-        } catch (@Suppress("SwallowedException") ignored: Throwable) {
+        } catch (
+            @Suppress("SwallowedException") ignored: Throwable,
+        ) {
             // Defensive, matching the web reference: some engines refuse a
             // load() call before the element has settled from the reset above.
         }
@@ -192,15 +199,18 @@ public class Html5VideoBackend internal constructor(
      */
     override fun bandwidthEstimate(): Int = 0
 
-    override fun state(): BackendState = when {
-        released -> BackendState.IDLE
-        hadError -> BackendState.ERROR
-        !loadStarted -> BackendState.IDLE
-        !element.paused && !element.ended -> BackendState.PLAYING
-        element.paused && element.readyState >= READY_STATE_HAVE_CURRENT_DATA && !element.ended -> BackendState.PAUSED
-        element.readyState >= READY_STATE_HAVE_METADATA -> BackendState.READY
-        else -> BackendState.LOADING
-    }
+    override fun state(): BackendState =
+        when {
+            released -> BackendState.IDLE
+            hadError -> BackendState.ERROR
+            !loadStarted -> BackendState.IDLE
+            !element.paused && !element.ended -> BackendState.PLAYING
+            element.paused &&
+                element.readyState >= READY_STATE_HAVE_CURRENT_DATA &&
+                !element.ended -> BackendState.PAUSED
+            element.readyState >= READY_STATE_HAVE_METADATA -> BackendState.READY
+            else -> BackendState.LOADING
+        }
 
     // ---- tracks -----------------------------------------------------------
 
@@ -227,7 +237,8 @@ public class Html5VideoBackend internal constructor(
 
     override fun audioTrack(): AudioTrack? {
         val list: JsAudioTrackList = element.audioTracks ?: return null
-        return (0 until list.length).firstOrNull { index -> jsAudioTrackAt(list, index).enabled }
+        return (0 until list.length)
+            .firstOrNull { index -> jsAudioTrackAt(list, index).enabled }
             ?.let { index -> audioTracks().getOrNull(index) }
     }
 
@@ -255,10 +266,11 @@ public class Html5VideoBackend internal constructor(
 
     override fun subtitleTrack(): SubtitleTrack? {
         val list: JsTextTrackList = element.textTracks
-        val showing: Int = (0 until list.length).indexOfFirst { index ->
-            val kind: String = jsTextTrackAt(list, index).kind.toString()
-            (kind == "subtitles" || kind == "captions") && jsTextTrackAt(list, index).mode.toString() == "showing"
-        }
+        val showing: Int =
+            (0 until list.length).indexOfFirst { index ->
+                val kind: String = jsTextTrackAt(list, index).kind.toString()
+                (kind == "subtitles" || kind == "captions") && jsTextTrackAt(list, index).mode.toString() == "showing"
+            }
         return if (showing < 0) null else subtitleTracks().getOrNull(subtitleIndexOf(list, showing))
     }
 
@@ -266,7 +278,10 @@ public class Html5VideoBackend internal constructor(
     // matching element in `textTracks` is not necessarily the Nth entry this
     // backend reports — this converts a raw `textTracks` index into that
     // filtered position.
-    private fun subtitleIndexOf(list: JsTextTrackList, rawIndex: Int): Int {
+    private fun subtitleIndexOf(
+        list: JsTextTrackList,
+        rawIndex: Int,
+    ): Int {
         var seen = -1
         for (index in 0..rawIndex) {
             val kind: String = jsTextTrackAt(list, index).kind.toString()
@@ -319,15 +334,28 @@ public class Html5VideoBackend internal constructor(
     // exists for on mpv and libVLC has nothing to act on without hls.js's
     // `autoLevelCapping` (see qualityLevels()), so this stays the interface's
     // own no-op default rather than pretending a call here does something.
-    override fun surfaceSize(widthPx: Int, heightPx: Int) {}
+    override fun surfaceSize(
+        widthPx: Int,
+        heightPx: Int,
+    ) {}
 
     // ---- events -------------------------------------------------------
 
-    override fun on(event: String, fn: (Any?) -> Unit): Unit = bus.on(event, fn)
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.on(event, fn)
 
-    override fun off(event: String, fn: (Any?) -> Unit): Unit = bus.off(event, fn)
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.off(event, fn)
 
-    private fun track(type: String, emit: String = type, payload: (JsAny) -> Any? = { null }) {
+    private fun track(
+        type: String,
+        emit: String = type,
+        payload: (JsAny) -> Any? = { null },
+    ) {
         val listener: (JsAny) -> Unit = { event -> bus.emit(emit, payload(event)) }
         element.addEventListener(type.toJsString(), listener)
         listeners.add(type to listener)

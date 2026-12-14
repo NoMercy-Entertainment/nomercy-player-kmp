@@ -17,7 +17,10 @@ package tv.nomercy.player.core.ports
  * its own spelling of "started playing", and this is where that stops.
  */
 public fun interface BackendLifecycleSource {
-    public fun on(event: MinimalBackendEvent, handler: (MinimalBackendEventPayload) -> Unit)
+    public fun on(
+        event: MinimalBackendEvent,
+        handler: (MinimalBackendEventPayload) -> Unit,
+    )
 }
 
 /**
@@ -39,23 +42,16 @@ public fun interface BackendLifecycleSource {
 public data class BackendLifecycleBridgeOptions(
     val isPlaying: () -> Boolean,
     val setPlaying: (Boolean) -> Unit,
-
     /** The engine was asked to play. */
     val onPlay: () -> Unit,
-
     /** The engine's own `play` notification, when it needs separate handling. */
     val onPlayEvent: (() -> Unit)? = null,
-
     /** Frames are actually moving. */
     val onPlaying: () -> Unit,
-
     val onPause: () -> Unit,
-
     val onReset: () -> Unit,
-
     /** Return false to swallow a pause the engine raised for its own reasons. */
     val pauseGuard: (() -> Boolean)? = null,
-
     /** Which events mean this engine is starting over. */
     val resetEvents: List<MinimalBackendEvent> = listOf(MinimalBackendEvent.LOAD_START),
 )

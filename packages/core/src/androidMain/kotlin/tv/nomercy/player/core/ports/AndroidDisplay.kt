@@ -24,8 +24,9 @@ import android.view.Display
 // An empty capability list is the answer for most phones and for every emulator,
 // which is why the constraint above defaults to capping rather than to allowing.
 public fun androidDisplayIsHdr(context: Context): Boolean {
-    val manager: DisplayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-        ?: return false
+    val manager: DisplayManager =
+        context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+            ?: return false
     val display: Display = manager.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
 
     // The current mode's own list, where the platform has one. Display-wide

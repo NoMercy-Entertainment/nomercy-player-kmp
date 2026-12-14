@@ -32,38 +32,38 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class AssLostFrameTest {
-
     // libass reports each change once. A frame rendered while the loop restarts
     // (a resize, the next episode) must still reach the screen, or the old cue stays.
     @Test
-    fun aCueThatEndsWhileTheLoopRestartsLeavesTheScreen() = runComposeUiTest {
-        val renderer = EndingCueRenderer()
-        var height: Int by mutableIntStateOf(HEIGHT)
-        var mounted: Boolean by mutableStateOf(true)
+    fun aCueThatEndsWhileTheLoopRestartsLeavesTheScreen() =
+        runComposeUiTest {
+            val renderer = EndingCueRenderer()
+            var height: Int by mutableIntStateOf(HEIGHT)
+            var mounted: Boolean by mutableStateOf(true)
 
-        setContent {
-            if (mounted) {
-                Box(modifier = Modifier.width(WIDTH.dp).height(height.dp)) {
-                    AssSubtitleLayer(renderer = renderer, positionMs = { 0L })
+            setContent {
+                if (mounted) {
+                    Box(modifier = Modifier.width(WIDTH.dp).height(height.dp)) {
+                        AssSubtitleLayer(renderer = renderer, positionMs = { 0L })
+                    }
                 }
             }
+
+            fun center() = onNodeWithTag(ASS_SUBTITLE_TAG).captureToImage().toPixelMap()[CENTER_X, CENTER_Y]
+            waitUntil(timeoutMillis = TIMEOUT_MS) { center().alpha == 1f }
+
+            renderer.end()
+            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.holding }
+            height = HEIGHT - RESIZE
+            repeat(SETTLE_FRAMES) { mainClock.advanceTimeByFrame() }
+            renderer.release.countDown()
+
+            try {
+                waitUntil(timeoutMillis = TIMEOUT_MS) { center().alpha == 0f }
+            } finally {
+                mounted = false
+            }
         }
-
-        fun center() = onNodeWithTag(ASS_SUBTITLE_TAG).captureToImage().toPixelMap()[CENTER_X, CENTER_Y]
-        waitUntil(timeoutMillis = TIMEOUT_MS) { center().alpha == 1f }
-
-        renderer.end()
-        waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.holding }
-        height = HEIGHT - RESIZE
-        repeat(SETTLE_FRAMES) { mainClock.advanceTimeByFrame() }
-        renderer.release.countDown()
-
-        try {
-            waitUntil(timeoutMillis = TIMEOUT_MS) { center().alpha == 0f }
-        } finally {
-            mounted = false
-        }
-    }
 }
 
 // One cue on screen, then the frame that ends it held until the test lets go.
@@ -96,7 +96,10 @@ private class EndingCueRenderer : AssRenderer {
         return AssFrame(images = emptyList(), changed = true)
     }
 
-    override fun addFont(name: String, data: ByteArray): Unit = Unit
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit = Unit
 
     override fun clearFonts(): Unit = Unit
 
@@ -104,22 +107,29 @@ private class EndingCueRenderer : AssRenderer {
 
     override fun storageSize(): AssSize? = null
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
-    override fun frameSize(width: Int, height: Int): Unit = Unit
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
     override fun release(): Unit = Unit
 
     // Positional: x, y, width, height, stride, the libass color, the coverage.
-    private fun cue(): AssImage = AssImage(
-        RUN_X,
-        RUN_Y,
-        RUN_WIDTH,
-        RUN_HEIGHT,
-        RUN_WIDTH,
-        OPAQUE_WHITE,
-        ByteArray(RUN_WIDTH * RUN_HEIGHT) { FULL_COVERAGE },
-    )
+    private fun cue(): AssImage =
+        AssImage(
+            RUN_X,
+            RUN_Y,
+            RUN_WIDTH,
+            RUN_HEIGHT,
+            RUN_WIDTH,
+            OPAQUE_WHITE,
+            ByteArray(RUN_WIDTH * RUN_HEIGHT) { FULL_COVERAGE },
+        )
 }
 
 private const val WIDTH = 640

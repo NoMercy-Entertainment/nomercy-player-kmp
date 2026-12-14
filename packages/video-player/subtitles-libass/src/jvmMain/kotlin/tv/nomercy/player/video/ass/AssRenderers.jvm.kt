@@ -8,11 +8,11 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import com.sun.jna.Native
-import java.io.File
 import tv.nomercy.player.core.natives.NativeRuntimeKind
 import tv.nomercy.player.core.natives.NativeRuntimes
+import tv.nomercy.player.video.subtitles.AssRenderer
+import java.io.File
 
 public actual class AssPlatformContext
 
@@ -32,7 +32,6 @@ public actual class AssPlatformContext
 // choice the caller makes, and a developer looking at blank subtitles needs a
 // sentence instead of a stack trace.
 public actual object AssRenderers {
-
     public actual fun create(context: AssPlatformContext): AssRenderer? {
         val lib: LibAss = loaded() ?: return null
 
@@ -44,11 +43,12 @@ public actual object AssRenderers {
         // why. It is a real state: the DLL is present and its dependencies
         // resolve, and libass still declines, which is a different fix from a
         // missing package.
-        val library = lib.ass_library_init() ?: run {
-            initFailure = "libass loaded from ${loadedFrom ?: "an unrecorded path"} " +
-                "and ass_library_init returned nothing"
-            return null
-        }
+        val library =
+            lib.ass_library_init() ?: run {
+                initFailure = "libass loaded from ${loadedFrom ?: "an unrecorded path"} " +
+                    "and ass_library_init returned nothing"
+                return null
+            }
         return NativeAssRenderer(lib, library, DESKTOP_GLYPH_MAX, DESKTOP_BITMAP_CACHE_MEGABYTES)
     }
 
@@ -61,7 +61,8 @@ public actual object AssRenderers {
     // is the whole diagnosis, and it was being thrown away.
     public actual fun whyUnavailable(): String? {
         if (loaded() != null) return initFailure
-        return NativeRuntimes.whyUnavailable(NativeRuntimeKind.LIB_ASS)
+        return NativeRuntimes
+            .whyUnavailable(NativeRuntimeKind.LIB_ASS)
             ?.let { payload -> "$payload (and no system libass: $loadFailure)" }
             ?: loadFailure
     }
@@ -92,13 +93,15 @@ public actual object AssRenderers {
     // has not been published for every platform yet. Homebrew installs into
     // /opt/homebrew on Apple silicon and /usr/local on Intel, and a JVM
     // searches neither.
-    private fun candidates(): List<String> = fromPayload() + listOf(
-        "ass",
-        "/opt/homebrew/lib/libass.dylib",
-        "/usr/local/lib/libass.dylib",
-        "/usr/lib/x86_64-linux-gnu/libass.so.9",
-        "/usr/lib64/libass.so.9",
-    )
+    private fun candidates(): List<String> =
+        fromPayload() +
+            listOf(
+                "ass",
+                "/opt/homebrew/lib/libass.dylib",
+                "/usr/local/lib/libass.dylib",
+                "/usr/lib/x86_64-linux-gnu/libass.so.9",
+                "/usr/lib64/libass.so.9",
+            )
 
     // The copy that arrived through the dependency, if one did. Empty when no
     // payload has been published for this platform, which is not an error — the
@@ -112,22 +115,26 @@ public actual object AssRenderers {
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun attempt(location: String): LibAss? = try {
-        Native.load(location, LibAss::class.java).also { loadedFrom = location }
-    } catch (missing: UnsatisfiedLinkError) {
-        recordFailure("libass is not installed on this machine", missing.message)
-        null
-    } catch (unloadable: LinkageError) {
-        recordFailure("libass could not be loaded", unloadable.message)
-        null
-    } catch (refused: RuntimeException) {
-        recordFailure("libass refused to load", refused.message)
-        null
-    }
+    private fun attempt(location: String): LibAss? =
+        try {
+            Native.load(location, LibAss::class.java).also { loadedFrom = location }
+        } catch (missing: UnsatisfiedLinkError) {
+            recordFailure("libass is not installed on this machine", missing.message)
+            null
+        } catch (unloadable: LinkageError) {
+            recordFailure("libass could not be loaded", unloadable.message)
+            null
+        } catch (refused: RuntimeException) {
+            recordFailure("libass refused to load", refused.message)
+            null
+        }
 
     // The first failure is the useful one — it names the plain lookup rather
     // than the last hardcoded path, which is what a reader wants to see.
-    private fun recordFailure(what: String, detail: String?) {
+    private fun recordFailure(
+        what: String,
+        detail: String?,
+    ) {
         if (loadFailure == null) loadFailure = "$what: $detail"
     }
 

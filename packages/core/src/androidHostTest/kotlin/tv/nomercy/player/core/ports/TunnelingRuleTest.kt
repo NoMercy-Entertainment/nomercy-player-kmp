@@ -19,9 +19,11 @@ import kotlin.test.assertTrue
 // reads as three arbitrary conditions until each one is named for the failure
 // it prevents.
 class TunnelingRuleTest {
-
-    private fun tunnel(isTv: Boolean, hls: Boolean = false, refused: Boolean = false): Boolean =
-        TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = hls, refusedByAudioSink = refused)
+    private fun tunnel(
+        isTv: Boolean,
+        hls: Boolean = false,
+        refused: Boolean = false,
+    ): Boolean = TunnelingRule.shouldTunnel(isTv = isTv, sourceIsHls = hls, refusedByAudioSink = refused)
 
     @Test
     fun aTelevisionPlayingAProgressiveFileTunnels() {
@@ -65,16 +67,17 @@ class TunnelingRuleTest {
     fun everyCombinationIsDecidedRatherThanLeftToChance() {
         // Eight rows, one assertion. A condition added later without a row here
         // would leave a combination nobody chose.
-        val expected: Map<Triple<Boolean, Boolean, Boolean>, Boolean> = mapOf(
-            Triple(true, false, false) to true,
-            Triple(true, false, true) to false,
-            Triple(true, true, false) to false,
-            Triple(true, true, true) to false,
-            Triple(false, false, false) to false,
-            Triple(false, false, true) to false,
-            Triple(false, true, false) to false,
-            Triple(false, true, true) to false,
-        )
+        val expected: Map<Triple<Boolean, Boolean, Boolean>, Boolean> =
+            mapOf(
+                Triple(true, false, false) to true,
+                Triple(true, false, true) to false,
+                Triple(true, true, false) to false,
+                Triple(true, true, true) to false,
+                Triple(false, false, false) to false,
+                Triple(false, false, true) to false,
+                Triple(false, true, false) to false,
+                Triple(false, true, true) to false,
+            )
 
         for ((inputs, want) in expected) {
             val (isTv, hls, refused) = inputs

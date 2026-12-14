@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 // The arithmetic rather than the gesture, because this is the part that produces
 // a seek to the wrong place and it is the same on every platform.
 class ScrubberPositionTest {
-
     @Test
     fun theMiddleOfTheStripIsTheMiddleOfTheFilm() {
         assertEquals(60.0, secondsAt(x = 50f, width = 100f, durationSeconds = 120.0))

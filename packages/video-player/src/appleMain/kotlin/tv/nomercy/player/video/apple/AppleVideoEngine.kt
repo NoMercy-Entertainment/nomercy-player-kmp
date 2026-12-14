@@ -19,8 +19,8 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
-import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.player.PlayerState
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.AVPlayerVideoBackend
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
@@ -91,7 +91,6 @@ public class AppleVideoEngine(
      */
     public val backend: AVPlayerVideoBackend = AVPlayerVideoBackend(),
 ) {
-
     /**
      * The player itself, so a host can add plugins to it.
      *
@@ -163,8 +162,9 @@ public class AppleVideoEngine(
      */
     @Suppress("UNCHECKED_CAST")
     public fun addPlugin(plugin: Any) {
-        val registrable: Plugin<Any> = plugin as? Plugin<Any>
-            ?: error("addPlugin takes a Plugin; got ${plugin::class.simpleName}")
+        val registrable: Plugin<Any> =
+            plugin as? Plugin<Any>
+                ?: error("addPlugin takes a Plugin; got ${plugin::class.simpleName}")
         player.plugins.register(registrable)
     }
 
@@ -188,11 +188,12 @@ public class AppleVideoEngine(
      * thing that owns the engine is built, and let [dispose] end them.
      */
     public fun observe(onState: (AppleVideoSnapshot) -> Unit) {
-        collectors += scope.launch {
-            player.stateFlow.collect { snapshot: PlayerState ->
-                onState(snapshotOf(snapshot))
+        collectors +=
+            scope.launch {
+                player.stateFlow.collect { snapshot: PlayerState ->
+                    onState(snapshotOf(snapshot))
+                }
             }
-        }
     }
 
     public fun play() {
@@ -240,7 +241,10 @@ public class AppleVideoEngine(
      * controller connects. An absent row would read as a library without
      * casting.
      */
-    public fun addCastSender(host: String, port: Int = DEFAULT_TV_PORT) {
+    public fun addCastSender(
+        host: String,
+        port: Int = DEFAULT_TV_PORT,
+    ) {
         player.plugins.register(videoCastPlugin(host = host, scope = scope, port = port))
     }
 
@@ -253,27 +257,28 @@ public class AppleVideoEngine(
 
     // The same mapping chromeStateOf makes for Compose, deliberately field for
     // field. Two mappings that drift are two players.
-    private fun snapshotOf(state: PlayerState): AppleVideoSnapshot = AppleVideoSnapshot(
-        playing = state.playState == PlayState.PLAYING,
-        // Anything other than idle means the picture is not advancing, which is
-        // the one question a spinner answers.
-        buffering = state.bufferState != BufferState.IDLE,
-        timeSeconds = state.time,
-        durationSeconds = state.duration,
-        bufferedFraction = fractionOf(state.buffered, state.duration),
-        volume = state.volume,
-        muted = state.muted,
-        rate = state.playbackRate,
-        queueSize = state.queueLength,
-        queueIndex = state.index,
-        title = state.item?.title,
-        qualityLevels = player.qualityLevels(),
-        activeQuality = player.quality(),
-        audioTracks = player.audioTracks(),
-        activeAudio = player.audioTrack(),
-        subtitleTracks = player.subtitles(),
-        activeSubtitle = player.subtitle(),
-    )
+    private fun snapshotOf(state: PlayerState): AppleVideoSnapshot =
+        AppleVideoSnapshot(
+            playing = state.playState == PlayState.PLAYING,
+            // Anything other than idle means the picture is not advancing, which is
+            // the one question a spinner answers.
+            buffering = state.bufferState != BufferState.IDLE,
+            timeSeconds = state.time,
+            durationSeconds = state.duration,
+            bufferedFraction = fractionOf(state.buffered, state.duration),
+            volume = state.volume,
+            muted = state.muted,
+            rate = state.playbackRate,
+            queueSize = state.queueLength,
+            queueIndex = state.index,
+            title = state.item?.title,
+            qualityLevels = player.qualityLevels(),
+            activeQuality = player.quality(),
+            audioTracks = player.audioTracks(),
+            activeAudio = player.audioTrack(),
+            subtitleTracks = player.subtitles(),
+            activeSubtitle = player.subtitle(),
+        )
 }
 
 /**
@@ -291,7 +296,6 @@ public class AppleVideoTracks internal constructor(
     private val player: NMVideoPlayer,
     private val scope: CoroutineScope,
 ) {
-
     public fun qualityLevels(): List<QualityLevel> = player.qualityLevels()
 
     public fun audioTracks(): List<AudioTrack> = player.audioTracks()
@@ -316,5 +320,7 @@ public class AppleVideoTracks internal constructor(
 
 // Zero rather than a division by zero, which is every live stream: the duration
 // is unknown and a bar has nothing to fill against.
-private fun fractionOf(part: Double, whole: Double): Double =
-    if (whole <= 0.0) 0.0 else (part / whole).coerceIn(0.0, 1.0)
+private fun fractionOf(
+    part: Double,
+    whole: Double,
+): Double = if (whole <= 0.0) 0.0 else (part / whole).coerceIn(0.0, 1.0)

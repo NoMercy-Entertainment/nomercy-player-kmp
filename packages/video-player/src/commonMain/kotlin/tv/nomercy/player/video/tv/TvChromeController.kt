@@ -47,7 +47,6 @@ public class TvChromeController(
      */
     private val autoHideMs: Long = AUTO_HIDE_MS,
 ) {
-
     private val state = MutableStateFlow(TvChromeUi(preScreenVisible = startOnPreScreen))
 
     public val ui: StateFlow<TvChromeUi> = state.asStateFlow()
@@ -58,26 +57,28 @@ public class TvChromeController(
     // Answers whether the press was consumed. False hands it back, which is what
     // lets a focused button take its own centre press and what lets the host
     // decide that a back press at the bottom means leaving.
-    public fun onKey(key: PlayerKey): Boolean = when {
-        // A dialog owns every key while it is open. The one this replaces
-        // checked one dialog and forgot the others, so a press meant for a list
-        // moved the film behind it.
-        state.value.dialog != TvDialog.None -> if (key == PlayerKey.Back) onBack() else false
+    public fun onKey(key: PlayerKey): Boolean =
+        when {
+            // A dialog owns every key while it is open. The one this replaces
+            // checked one dialog and forgot the others, so a press meant for a list
+            // moved the film behind it.
+            state.value.dialog != TvDialog.None -> if (key == PlayerKey.Back) onBack() else false
 
-        // So does the scrub bar. While it has focus the arrows are moving the
-        // preview, and the chrome interpreting them as well would move it twice.
-        state.value.seekMode -> false
+            // So does the scrub bar. While it has focus the arrows are moving the
+            // preview, and the chrome interpreting them as well would move it twice.
+            state.value.seekMode -> false
 
-        else -> onKeyWhileWatching(key)
-    }
+            else -> onKeyWhileWatching(key)
+        }
 
-    private fun onKeyWhileWatching(key: PlayerKey): Boolean = when (key) {
-        PlayerKey.Left, PlayerKey.Right -> enterSeek()
-        PlayerKey.Up, PlayerKey.Down -> revealControls()
-        PlayerKey.Center -> toggleWhenNothingElseWants()
-        PlayerKey.Back -> onBack()
-        else -> onTransportKey(key)
-    }
+    private fun onKeyWhileWatching(key: PlayerKey): Boolean =
+        when (key) {
+            PlayerKey.Left, PlayerKey.Right -> enterSeek()
+            PlayerKey.Up, PlayerKey.Down -> revealControls()
+            PlayerKey.Center -> toggleWhenNothingElseWants()
+            PlayerKey.Back -> onBack()
+            else -> onTransportKey(key)
+        }
 
     // The dedicated transport keys, which every television remote has and this
     // machine ignored: a Siri Remote's play/pause, an Android remote's transport
@@ -87,29 +88,30 @@ public class TvChromeController(
     // Unconditional rather than a toggle read from the chrome: Play means play
     // even when the film already is, which is what a headset sending MediaPlay
     // on reconnect means by it.
-    private fun onTransportKey(key: PlayerKey): Boolean = when (key) {
-        PlayerKey.Play, PlayerKey.MediaPlay -> {
-            callbacks.play()
-            revealControls()
-        }
+    private fun onTransportKey(key: PlayerKey): Boolean =
+        when (key) {
+            PlayerKey.Play, PlayerKey.MediaPlay -> {
+                callbacks.play()
+                revealControls()
+            }
 
-        PlayerKey.Pause, PlayerKey.MediaPause -> {
-            callbacks.pause()
-            revealControls()
-        }
+            PlayerKey.Pause, PlayerKey.MediaPause -> {
+                callbacks.pause()
+                revealControls()
+            }
 
-        PlayerKey.PlayPause, PlayerKey.MediaPlayPause -> {
-            callbacks.togglePlay()
-            revealControls()
-        }
+            PlayerKey.PlayPause, PlayerKey.MediaPlayPause -> {
+                callbacks.togglePlay()
+                revealControls()
+            }
 
-        PlayerKey.Stop, PlayerKey.MediaStop -> {
-            callbacks.exitPlayer()
-            true
-        }
+            PlayerKey.Stop, PlayerKey.MediaStop -> {
+                callbacks.exitPlayer()
+                true
+            }
 
-        else -> false
-    }
+            else -> false
+        }
 
     // A sideways press with nothing focused means scrubbing, and scrubbing means
     // pausing first. Letting it run while somebody hunts for a moment turns a
@@ -303,10 +305,11 @@ public class TvChromeController(
     public fun showVolume() {
         volumeHide?.cancel()
         state.value = state.value.copy(volumeIndicatorVisible = true)
-        volumeHide = scheduler.schedule(VOLUME_VISIBLE_MS) {
-            volumeHide = null
-            state.value = state.value.copy(volumeIndicatorVisible = false)
-        }
+        volumeHide =
+            scheduler.schedule(VOLUME_VISIBLE_MS) {
+                volumeHide = null
+                state.value = state.value.copy(volumeIndicatorVisible = false)
+            }
     }
 
     public fun dispose() {
@@ -325,9 +328,10 @@ public class TvChromeController(
         // scrub both cancel this, so a guard here could never be the thing that
         // saved the controls — removing it changed no test, which is what dead
         // defensiveness looks like from the outside.
-        autoHide = scheduler.schedule(autoHideMs) {
-            state.value = state.value.copy(controlsVisible = false)
-        }
+        autoHide =
+            scheduler.schedule(autoHideMs) {
+                state.value = state.value.copy(controlsVisible = false)
+            }
     }
 
     private fun cancelAutoHide() {

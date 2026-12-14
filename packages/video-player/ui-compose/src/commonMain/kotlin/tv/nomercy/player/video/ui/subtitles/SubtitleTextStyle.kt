@@ -50,7 +50,10 @@ public fun SubtitleStyle.toTextStyle(
  * for the first — and a single Compose [Shadow] cannot reach that density, so
  * a stroked outline of the same glyphs carries it instead.
  */
-public fun SubtitleStyle.toOutlineStyle(base: TextStyle, widthPx: Float): TextStyle? =
+public fun SubtitleStyle.toOutlineStyle(
+    base: TextStyle,
+    widthPx: Float,
+): TextStyle? =
     if (!isHaloEdge()) {
         null
     } else {
@@ -69,8 +72,7 @@ public fun SubtitleStyle.toBackgroundColor(): Color =
     parseColor(backgroundColor, Color.Black).withOpacity(backgroundOpacity)
 
 /** The window behind the whole cue area — the web's `areaColor`/`windowOpacity`. */
-public fun SubtitleStyle.toAreaColor(): Color =
-    parseColor(areaColor, Color.Black).withOpacity(windowOpacity)
+public fun SubtitleStyle.toAreaColor(): Color = parseColor(areaColor, Color.Black).withOpacity(windowOpacity)
 
 internal fun SubtitleStyle.fontSizeSp(containerWidthDp: Float): Float =
     (containerWidthDp * (CONTAINER_RATIO / PERCENT) * (fontSize / PERCENT)).coerceIn(MIN_FONT_SP, MAX_FONT_SP)
@@ -113,7 +115,10 @@ private fun Color.withOpacity(percent: Int): Color = copy(alpha = (percent / PER
  * The host is asked for every name before the generics are, because a host that
  * ships a face should win over a generic the stack names later.
  */
-private fun fontFamilyOf(stack: String, resolver: (String) -> FontFamily?): FontFamily {
+private fun fontFamilyOf(
+    stack: String,
+    resolver: (String) -> FontFamily?,
+): FontFamily {
     val names: List<String> = stack.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     names.forEach { name -> resolver(name)?.let { return it } }
     names.forEach { name -> genericFamilyOf(name)?.let { return it } }
@@ -121,15 +126,19 @@ private fun fontFamilyOf(stack: String, resolver: (String) -> FontFamily?): Font
 }
 
 /** The CSS generic families, which every platform can draw without a font file. */
-private fun genericFamilyOf(name: String): FontFamily? = when (name.lowercase()) {
-    "serif" -> FontFamily.Serif
-    "monospace" -> FontFamily.Monospace
-    "cursive", "casual" -> FontFamily.Cursive
-    "sans-serif" -> FontFamily.SansSerif
-    else -> null
-}
+private fun genericFamilyOf(name: String): FontFamily? =
+    when (name.lowercase()) {
+        "serif" -> FontFamily.Serif
+        "monospace" -> FontFamily.Monospace
+        "cursive", "casual" -> FontFamily.Cursive
+        "sans-serif" -> FontFamily.SansSerif
+        else -> null
+    }
 
-private fun parseColor(value: String, fallback: Color): Color {
+private fun parseColor(
+    value: String,
+    fallback: Color,
+): Color {
     val hex: String = if (value.startsWith("#")) value else namedToHex(value) ?: return fallback
     val digits: String = hex.removePrefix("#")
     val rgb: Long = digits.toLongOrNull(HEX_RADIX) ?: return fallback
@@ -142,21 +151,22 @@ private fun parseColor(value: String, fallback: Color): Color {
 // The two trios must offer the same colours, or a style set on one platform
 // lands on the other as a colour its picker cannot show. `orange` was in the
 // television's list and not the web's, which is exactly that divergence.
-private fun namedToHex(name: String): String? = when (name.lowercase()) {
-    "white" -> "#FFFFFF"
-    "black" -> "#000000"
-    "yellow" -> "#FFFF00"
-    "red" -> "#FF0000"
-    "green" -> "#00FF00"
-    "blue" -> "#0000FF"
-    "cyan" -> "#00FFFF"
-    "magenta" -> "#FF00FF"
-    "orange" -> "#FFA500"
-    "purple" -> "#800080"
-    "gray" -> "#808080"
-    "grey" -> "#808080"
-    else -> null
-}
+private fun namedToHex(name: String): String? =
+    when (name.lowercase()) {
+        "white" -> "#FFFFFF"
+        "black" -> "#000000"
+        "yellow" -> "#FFFF00"
+        "red" -> "#FF0000"
+        "green" -> "#00FF00"
+        "blue" -> "#0000FF"
+        "cyan" -> "#00FFFF"
+        "magenta" -> "#FF00FF"
+        "orange" -> "#FFA500"
+        "purple" -> "#800080"
+        "gray" -> "#808080"
+        "grey" -> "#808080"
+        else -> null
+    }
 
 private const val EDGE_TEXT_SHADOW = "textShadow"
 private const val EDGE_UNIFORM = "uniform"

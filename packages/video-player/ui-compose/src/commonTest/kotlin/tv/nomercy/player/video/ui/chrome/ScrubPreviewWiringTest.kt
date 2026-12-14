@@ -30,7 +30,6 @@ import kotlin.test.assertNull
 // sprite asks its source for. Asserting `previewSprite != null` would have passed
 // on all three of those bugs.
 class ScrubPreviewWiringTest {
-
     @Test
     fun theSpriteAsksForTheTileCoveringTheScrubTime() {
         val tiles = RecordingTiles()
@@ -77,15 +76,19 @@ class ScrubPreviewWiringTest {
 private const val FRAME_WIDTH = 320
 private const val FRAME_HEIGHT = 178
 
-private fun cue(start: Double, end: Double): SpriteCue = SpriteCue(
-    start = start,
-    end = end,
-    url = "thumbs.webp",
-    x = 0,
-    y = 0,
-    width = FRAME_WIDTH,
-    height = FRAME_HEIGHT,
-)
+private fun cue(
+    start: Double,
+    end: Double,
+): SpriteCue =
+    SpriteCue(
+        start = start,
+        end = end,
+        url = "thumbs.webp",
+        x = 0,
+        y = 0,
+        width = FRAME_WIDTH,
+        height = FRAME_HEIGHT,
+    )
 
 // Records which tile was wanted and hands back nothing.
 //

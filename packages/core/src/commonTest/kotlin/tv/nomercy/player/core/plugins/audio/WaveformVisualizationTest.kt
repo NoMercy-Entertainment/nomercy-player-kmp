@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 
 // The reference visualiser, and the one reduction everybody gets wrong.
 class WaveformVisualizationTest {
-
     private fun graphWith(samples: DoubleArray): Pair<FakeDspGraph, WaveformVisualization> {
         val graph = FakeDspGraph()
         val visualiser = WaveformVisualization(SpectrumPlugin(graph), columns = COLUMNS)
@@ -85,18 +84,19 @@ class WaveformVisualizationTest {
         assertEquals(1, told)
     }
 
-    private fun frameOf(samples: DoubleArray): VisualizationFrame = VisualizationFrame(
-        frequency = DoubleArray(samples.size / 2),
-        waveform = samples,
-        time = 0.0,
-        deltaMs = 16.0,
-        energy = 0.0,
-        bandEnergies = BandEnergies(0.0, 0.0, 0.0),
-        sampleRate = 48_000,
-        binHz = 11.7,
-        peakHz = 0.0,
-        peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
-    )
+    private fun frameOf(samples: DoubleArray): VisualizationFrame =
+        VisualizationFrame(
+            frequency = DoubleArray(samples.size / 2),
+            waveform = samples,
+            time = 0.0,
+            deltaMs = 16.0,
+            energy = 0.0,
+            bandEnergies = BandEnergies(0.0, 0.0, 0.0),
+            sampleRate = 48_000,
+            binHz = 11.7,
+            peakHz = 0.0,
+            peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
+        )
 }
 
 private const val COLUMNS = 16

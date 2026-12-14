@@ -24,14 +24,18 @@ package tv.nomercy.player.core.ports
  * The titles above are verbatim from a real run, not imagined.
  */
 public object MpvEditionTitle {
-
     public fun parse(title: String): QualityLevel {
         val dimensions: MatchResult? = DIMENSIONS.find(title)
 
         return QualityLevel(
             height = dimensions?.groupValues?.get(2)?.toIntOrNull() ?: 0,
             bitrate = bitrateOf(title),
-            codec = CODEC.find(title)?.groupValues?.get(1).orEmpty(),
+            codec =
+                CODEC
+                    .find(title)
+                    ?.groupValues
+                    ?.get(1)
+                    .orEmpty(),
             width = dimensions?.groupValues?.get(1)?.toIntOrNull(),
             label = title.takeIf { it.isNotBlank() },
         )
@@ -49,12 +53,13 @@ public object MpvEditionTitle {
     private fun bitrateOf(title: String): Int {
         val match: MatchResult = BITRATE.find(title) ?: return 0
         val value: Double = match.groupValues[1].toDoubleOrNull() ?: return 0
-        val multiplier: Int = when (match.groupValues[2].lowercase()) {
-            "gbps" -> GIGA
-            "mbps" -> MEGA
-            "kbps" -> KILO
-            else -> 1
-        }
+        val multiplier: Int =
+            when (match.groupValues[2].lowercase()) {
+                "gbps" -> GIGA
+                "mbps" -> MEGA
+                "kbps" -> KILO
+                else -> 1
+            }
         return (value * multiplier).toInt()
     }
 

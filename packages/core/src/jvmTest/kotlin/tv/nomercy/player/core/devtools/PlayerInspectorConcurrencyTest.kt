@@ -29,17 +29,17 @@ import kotlin.test.assertEquals
 // once cannot see this, and a single-threaded version would pass on the broken
 // code — which is the whole reason it survived.
 class PlayerInspectorConcurrencyTest {
-
     @Test
     fun everyRecordedEventGetsItsOwnSequence() {
         // The firehose the player would be, held so the test can raise events
         // from several threads the way libVLC's delivery thread and the chrome
         // do.
         var deliver: ((String, Any?) -> Unit)? = null
-        val firehose = EventFirehose { fn ->
-            deliver = fn
-            Subscription { deliver = null }
-        }
+        val firehose =
+            EventFirehose { fn ->
+                deliver = fn
+                Subscription { deliver = null }
+            }
 
         val inspector = PlayerInspector(firehose, capacity = TOTAL * 2)
         val raise: (String, Any?) -> Unit = requireNotNull(deliver) { "the inspector did not subscribe" }

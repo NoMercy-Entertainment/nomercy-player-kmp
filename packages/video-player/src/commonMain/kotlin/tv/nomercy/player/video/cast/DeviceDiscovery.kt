@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 // service type and the same records, because a house with a phone and a laptop
 // in it has to see the same list on both.
 public interface DeviceDiscovery {
-
     // A flow rather than a callback: sets appear and disappear as they sleep and
     // wake, and a picker showing a list has to follow that rather than sample it
     // once when it opened.

@@ -29,7 +29,6 @@ import kotlin.test.assertTrue
 // opened through the ContentResolver, the way that stack does both.
 @UnstableApi
 class NoMercyArtworkProviderTest {
-
     private fun context(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun authority(): String = context().packageName + ".nomercy-artwork"
@@ -41,9 +40,11 @@ class NoMercyArtworkProviderTest {
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val bridge = TransportSimpleBasePlayer(updateWindowMs = 0)
-            val built = androidx.media3.session.MediaSession.Builder(context(), bridge)
-                .setId("cover-address-a-car-can-open")
-                .build()
+            val built =
+                androidx.media3.session.MediaSession
+                    .Builder(context(), bridge)
+                    .setId("cover-address-a-car-can-open")
+                    .build()
             session = built
             controller = android.media.session.MediaController(context(), built.platformToken)
             bridge.setNowPlaying(
@@ -110,7 +111,10 @@ class NoMercyArtworkProviderTest {
         assertNull(boundedJpeg(ByteArray(0)))
     }
 
-    private fun image(width: Int, height: Int): ByteArray {
+    private fun image(
+        width: Int,
+        height: Int,
+    ): ByteArray {
         val bitmap: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out)

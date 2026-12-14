@@ -15,7 +15,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class PlayerErrorTest {
-
     @Test
     fun anErrorStartsUnhandledAndStaysHandledOnceAListenerClaimsIt() {
         val error = PlayerError("core:media/decode-fatal-all", scope = ErrorScope.core())
@@ -58,17 +57,18 @@ class PlayerErrorTest {
 
     @Test
     fun everyConcreteErrorCarriesAParseableCode() {
-        val errors: List<PlayerError> = listOf(
-            stateError("core:state/queue-empty", "queue empty"),
-            mediaFormatError("core:media/codec-unsupported", "no hevc"),
-            resourceError("core:resource/worker-init-failed", "boom"),
-            browserPolicyError("core:policy/autoplay-blocked", "tap to start", suggestion = "Tap to play."),
-            pluginError("lyrics:parse/bad-lrc", "bad lrc", pluginId = "lyrics"),
-            DrmError("core:drm/key-expired", ErrorScope.core()),
-            StreamError("core:stream/fragment-failed", ErrorScope.stream("hls")),
-            NotImplementedError("no subs", "subtitles"),
-            AuthError("core:auth/forbidden", ErrorScope(ScopeKind.AUTH)),
-        )
+        val errors: List<PlayerError> =
+            listOf(
+                stateError("core:state/queue-empty", "queue empty"),
+                mediaFormatError("core:media/codec-unsupported", "no hevc"),
+                resourceError("core:resource/worker-init-failed", "boom"),
+                browserPolicyError("core:policy/autoplay-blocked", "tap to start", suggestion = "Tap to play."),
+                pluginError("lyrics:parse/bad-lrc", "bad lrc", pluginId = "lyrics"),
+                DrmError("core:drm/key-expired", ErrorScope.core()),
+                StreamError("core:stream/fragment-failed", ErrorScope.stream("hls")),
+                NotImplementedError("no subs", "subtitles"),
+                AuthError("core:auth/forbidden", ErrorScope(ScopeKind.AUTH)),
+            )
 
         errors.forEach { error -> ErrorCode.parse(error.code) }
         assertEquals(errors.size, errors.map { it.code }.distinct().size)
@@ -85,12 +85,13 @@ class PlayerErrorTest {
 
     @Test
     fun aPluginErrorIsAttributedToThePluginNotToTheCore() {
-        val attributed = pluginError(
-            "lyrics:parse/bad-lrc",
-            "bad lrc",
-            severity = Severity.WARNING,
-            pluginId = "lyrics",
-        )
+        val attributed =
+            pluginError(
+                "lyrics:parse/bad-lrc",
+                "bad lrc",
+                severity = Severity.WARNING,
+                pluginId = "lyrics",
+            )
         assertEquals(ScopeKind.PLUGIN, attributed.scope.kind)
         assertEquals("lyrics", attributed.scope.id)
         assertEquals(Severity.WARNING, attributed.severity)
@@ -108,20 +109,22 @@ class PlayerErrorTest {
 
     @Test
     fun isHttpMatchesTheStatusCenturyAndOnlyARealInt() {
-        val serverSide = NetworkError(
-            "core:network/server-error",
-            ErrorScope(ScopeKind.NETWORK),
-            context = mapOf("httpStatus" to 503),
-        )
+        val serverSide =
+            NetworkError(
+                "core:network/server-error",
+                ErrorScope(ScopeKind.NETWORK),
+                context = mapOf("httpStatus" to 503),
+            )
         assertTrue(serverSide.isHttp(5))
         assertFalse(serverSide.isHttp(4))
 
         // The context bag is untyped, so a string status must not answer yes.
-        val stringed = NetworkError(
-            "core:network/server-error",
-            ErrorScope(ScopeKind.NETWORK),
-            context = mapOf("httpStatus" to "503"),
-        )
+        val stringed =
+            NetworkError(
+                "core:network/server-error",
+                ErrorScope(ScopeKind.NETWORK),
+                context = mapOf("httpStatus" to "503"),
+            )
         assertFalse(stringed.isHttp(5))
 
         val none = NetworkError("core:network/offline", ErrorScope(ScopeKind.NETWORK))
@@ -130,11 +133,12 @@ class PlayerErrorTest {
 
     @Test
     fun aPolicyErrorCarriesTheSentenceToShowTheViewer() {
-        val error = browserPolicyError(
-            "core:policy/autoplay-blocked",
-            "blocked",
-            suggestion = "Tap anywhere to play.",
-        )
+        val error =
+            browserPolicyError(
+                "core:policy/autoplay-blocked",
+                "blocked",
+                suggestion = "Tap anywhere to play.",
+            )
 
         assertEquals("Tap anywhere to play.", error.suggestion)
     }

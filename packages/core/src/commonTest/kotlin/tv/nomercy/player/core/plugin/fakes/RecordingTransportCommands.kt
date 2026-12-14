@@ -12,7 +12,6 @@ import tv.nomercy.player.core.plugin.TransportCommands
 
 // A player that records what the operating system asked it to do.
 class RecordingTransportCommands : TransportCommands {
-
     val calls: MutableList<String> = mutableListOf()
 
     override fun play() {

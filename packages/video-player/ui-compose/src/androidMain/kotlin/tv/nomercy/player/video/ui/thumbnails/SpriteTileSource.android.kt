@@ -46,7 +46,6 @@ private class BandedSpriteTileSource(
     private val frames: List<SpriteCue>,
     private val scope: CoroutineScope,
 ) : SpriteTileSource {
-
     // Observable so a frame arriving mid-scrub recomposes whatever is drawing
     // the strip. A draw pass that misses returns null and paints nothing; the
     // band lands a moment later.
@@ -104,7 +103,10 @@ private class BandedSpriteTileSource(
         band.recycle()
     }
 
-    private fun readBand(bandTop: Int, members: List<Int>): Bitmap? {
+    private fun readBand(
+        bandTop: Int,
+        members: List<Int>,
+    ): Bitmap? {
         val reader: BitmapRegionDecoder = decoder ?: openDecoder() ?: return null
 
         // The band is as tall as the tallest frame in the row and as wide as the
@@ -126,7 +128,10 @@ private class BandedSpriteTileSource(
         )
     }
 
-    private fun sliceOf(band: Bitmap, cue: SpriteCue): ImageBitmap? {
+    private fun sliceOf(
+        band: Bitmap,
+        cue: SpriteCue,
+    ): ImageBitmap? {
         val left: Int = cue.x.coerceIn(0, band.width)
         val width: Int = cue.width.coerceAtMost(band.width - left)
         val height: Int = cue.height.coerceAtMost(band.height)
@@ -139,7 +144,6 @@ private class BandedSpriteTileSource(
         runCatching {
             @Suppress("DEPRECATION")
             BitmapRegionDecoder.newInstance(encodedSheet, 0, encodedSheet.size, false)
-        }
-            .getOrNull()
+        }.getOrNull()
             ?.also { decoder = it }
 }

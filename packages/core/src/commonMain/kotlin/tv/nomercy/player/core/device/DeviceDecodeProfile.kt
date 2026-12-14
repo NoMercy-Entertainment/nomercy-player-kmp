@@ -36,10 +36,8 @@ public data class DeviceDecodeProfile(
     val video: List<VideoCodecCapability> = emptyList(),
     val audio: List<AudioCodecCapability> = emptyList(),
     val containers: List<String> = emptyList(),
-
     /** DISPLAY trait, not decoder — kept as-is. */
     val supportsHdr: Boolean = false,
-
     /** Zero means no client-imposed cap, and zero is nearly always right. */
     val maxBitrateKbps: Int = NO_CAP,
 ) {
@@ -56,9 +54,9 @@ public data class DeviceDecodeProfile(
  * this device, exactly the bug case a flat allow-list could not express.
  */
 public data class VideoCodecCapability(
-    val codec: String,                       // DecodeCodec.H264 / H265 / AV1 / VP9
+    val codec: String, // DecodeCodec.H264 / H265 / AV1 / VP9
     val profiles: List<String> = emptyList(), // e.g. "high10", "main10", "main"
-    val maxBitDepth: Int = 8,                 // 8 / 10 / 12
+    val maxBitDepth: Int = 8, // 8 / 10 / 12
     val maxWidth: Int,
     val maxHeight: Int,
     val maxFramerate: Int = 60,
@@ -68,10 +66,10 @@ public data class VideoCodecCapability(
 
 /** One codec's audio decode/passthrough answer — a device can have both, either, or neither. */
 public data class AudioCodecCapability(
-    val codec: String,                 // DecodeCodec.AAC / AC3 / EAC3 / DTS / TRUEHD / FLAC / OPUS / MP3
+    val codec: String, // DecodeCodec.AAC / AC3 / EAC3 / DTS / TRUEHD / FLAC / OPUS / MP3
     val maxChannels: Int = DeviceDecodeProfile.STEREO,
-    val passthrough: Boolean = false,  // bitstream to an external receiver, no decode
-    val decode: Boolean = true,        // device can decode+downmix itself
+    val passthrough: Boolean = false, // bitstream to an external receiver, no decode
+    val decode: Boolean = true, // device can decode+downmix itself
 )
 
 /** The HDR format names this library reports, lowercase and vendor-neutral. */
@@ -132,11 +130,12 @@ public object DecodeResolution {
     public const val FHD: Int = 1920
     public const val HD: Int = 1280
 
-    public fun clamp(raw: Int): Int = when {
-        raw >= UHD -> UHD
-        raw >= FHD -> FHD
-        else -> HD
-    }
+    public fun clamp(raw: Int): Int =
+        when {
+            raw >= UHD -> UHD
+            raw >= FHD -> FHD
+            else -> HD
+        }
 }
 
 /** What this platform reports. */

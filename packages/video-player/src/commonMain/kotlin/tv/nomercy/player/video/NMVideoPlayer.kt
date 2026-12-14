@@ -15,29 +15,29 @@ import tv.nomercy.player.core.cues.ChapterCues
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.core.ports.CastSender
-import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.events.SubtitlePayload
+import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.media.Chapter
+import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.Fetcher
-import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
-import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.core.ports.MediaBackend
-import tv.nomercy.player.core.events.SubtitlePayload
-import tv.nomercy.player.core.media.DynamicRange
-import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.QualityLevel
+import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
 import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
+import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 
@@ -47,7 +47,10 @@ import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 // counts in either direction — "en" answers to "en-US" and "en-GB" answers to
 // "en" — and the fallback order is the part that gets guessed wrong: an exact
 // match found later in the list still beats a prefix match found earlier.
-internal fun matchLanguage(candidates: List<String?>, target: String): Int? {
+internal fun matchLanguage(
+    candidates: List<String?>,
+    target: String,
+): Int? {
     val wanted: String = target.lowercase()
     var prefixMatch: Int? = null
 
@@ -64,22 +67,28 @@ internal fun matchLanguage(candidates: List<String?>, target: String): Int? {
 //
 // The server lists a signs or forced track ahead of the full one often enough
 // that "first track in the language" shows only the signs.
-internal fun preferFullVariant(tracks: List<SubtitleTrack>, matched: Int): Int {
+internal fun preferFullVariant(
+    tracks: List<SubtitleTrack>,
+    matched: Int,
+): Int {
     val language: String = tracks[matched].language
     val sameLanguage: List<IndexedValue<SubtitleTrack>> =
         tracks.withIndex().filter { it.value.language == language }
 
     return sameLanguage.firstOrNull { subtitleKindOf(it.value.label) == "Full" }?.index
-        ?: sameLanguage.firstOrNull {
-            !it.value.forced && subtitleKindOf(it.value.label).let { kind -> kind != "Signs" && kind != "Forced" }
-        }?.index
+        ?: sameLanguage
+            .firstOrNull {
+                !it.value.forced && subtitleKindOf(it.value.label).let { kind -> kind != "Signs" && kind != "Forced" }
+            }?.index
         ?: matched
 }
 
 // Either direction, because a viewer's "en" should find "en-US" and a viewer's
 // "en-GB" should fall back to a plain "en".
-private fun sharesPrefix(language: String, wanted: String): Boolean =
-    language.startsWith("$wanted-") || wanted.startsWith("$language-")
+private fun sharesPrefix(
+    language: String,
+    wanted: String,
+): Boolean = language.startsWith("$wanted-") || wanted.startsWith("$language-")
 
 // How two tracks from different sources are told apart, the reference's
 // `_subtitleTrackKey`.
@@ -98,12 +107,10 @@ private fun sharesPrefix(language: String, wanted: String): Boolean =
 // SubtitleTrack separates subtitles from captions and this one does not, so
 // there is no second half to key on, and adding a field to carry it would be
 // inventing a distinction no engine here reports.
-private fun subtitleTrackKey(track: SubtitleTrack): String =
-    normalizeLanguage(track.language).orEmpty()
+private fun subtitleTrackKey(track: SubtitleTrack): String = normalizeLanguage(track.language).orEmpty()
 
 // "und" is how an engine says it was not told.
-private fun SubtitleTrack.hasLanguage(): Boolean =
-    language.isNotBlank() && !language.equals("und", ignoreCase = true)
+private fun SubtitleTrack.hasLanguage(): Boolean = language.isNotBlank() && !language.equals("und", ignoreCase = true)
 
 // A video player.
 //
@@ -191,14 +198,13 @@ public open class NMVideoPlayer(
      */
     castSender: CastSender? = null,
 ) : ComposedPlayer(
-    backend,
-    video = video,
-    scope = scope,
-    fetcher = fetcher,
-    storage = storage,
-    castSender = castSender,
-) {
-
+        backend,
+        video = video,
+        scope = scope,
+        fetcher = fetcher,
+        storage = storage,
+        castSender = castSender,
+    ) {
     // A video backend is both, so a caller with one says so once.
     public constructor(video: VideoBackend) : this(video, video)
 
@@ -342,9 +348,10 @@ public open class NMVideoPlayer(
         // skip on while it is in flight, and publishing a previous item's
         // chapters over the current one is worse than publishing none.
         playerScope.launch {
-            val parsed: List<Chapter> = runCatching {
-                ChapterCues.parse(fetch(file, FetchOptions()).body)
-            }.getOrElse { emptyList() }
+            val parsed: List<Chapter> =
+                runCatching {
+                    ChapterCues.parse(fetch(file, FetchOptions()).body)
+                }.getOrElse { emptyList() }
 
             if (parsed.isNotEmpty() && (item() as? VideoPlaylistItem)?.id == current.id) {
                 chapters(parsed)
@@ -370,11 +377,12 @@ public open class NMVideoPlayer(
         sidecarCues.dispose()
         descriptionCues.dispose()
 
-        val next: List<SubtitleTrack> = (item() as? VideoPlaylistItem)
-            ?.subtitles
-            .orEmpty()
-            .filter { !it.url.isNullOrBlank() }
-            .distinctBy { it.url }
+        val next: List<SubtitleTrack> =
+            (item() as? VideoPlaylistItem)
+                ?.subtitles
+                .orEmpty()
+                .filter { !it.url.isNullOrBlank() }
+                .distinctBy { it.url }
         outgoingSidecarUrls = externalSubtitles.mapNotNull { it.url }.toSet() - next.mapNotNull { it.url }.toSet()
         externalSubtitles = next
 
@@ -586,9 +594,10 @@ public open class NMVideoPlayer(
         time(segment.startTime)
 
         val generation: Long = ++segmentGeneration
-        segmentWatch = on(CoreEvents.Time) { update ->
-            if (update.time >= segment.endTime) closeWindow(segment, onEnd, generation)
-        }
+        segmentWatch =
+            on(CoreEvents.Time) { update ->
+                if (update.time >= segment.endTime) closeWindow(segment, onEnd, generation)
+            }
     }
 
     // Announced first, then acted on — the reference's order, and the one a
@@ -599,7 +608,11 @@ public open class NMVideoPlayer(
     // The other two close it, but only if the listener that just ran did not
     // open a window of its own — hence the generation check, which is the whole
     // reason the old code cleared before announcing.
-    private fun closeWindow(segment: SegmentBoundary, onEnd: SegmentEndBehaviour, generation: Long) {
+    private fun closeWindow(
+        segment: SegmentBoundary,
+        onEnd: SegmentEndBehaviour,
+        generation: Long,
+    ) {
         emit(VideoEvents.SegmentBoundary, segment)
 
         playerScope.launch {
@@ -857,6 +870,7 @@ public open class NMVideoPlayer(
 
     private var subtitleChoice: AudioTrackState = AudioTrackState.DEFAULT
     private var cueStyle: SubtitleStyle = SubtitleStyle()
+
     @kotlin.concurrent.Volatile
     private var externalSubtitles: List<SubtitleTrack> = emptyList()
 
@@ -868,7 +882,10 @@ public open class NMVideoPlayer(
     @kotlin.concurrent.Volatile
     private var itemEpoch: Long = 0
 
-    public open fun message(text: String, ms: Double? = null) {
+    public open fun message(
+        text: String,
+        ms: Double? = null,
+    ) {
         emit(VideoEvents.DisplayMessage, DisplayMessage(text, ms))
     }
 

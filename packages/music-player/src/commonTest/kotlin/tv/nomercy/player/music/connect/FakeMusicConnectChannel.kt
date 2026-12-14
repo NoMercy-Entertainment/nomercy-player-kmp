@@ -20,7 +20,6 @@ class FakeMusicConnectChannel(
     override val deviceId: String = "device-a",
     var serverTime: Long? = 1_000_000,
 ) : MusicConnectChannel {
-
     // What each answer costs on the way there and back, in the units the test's
     // own clock counts in. A list rather than a number because the offset is a
     // best-of-N: one uncontended trip among several slow ones is the sample the
@@ -45,7 +44,10 @@ class FakeMusicConnectChannel(
 
     override val frames: Flow<MusicPlayerState> = broadcasts
 
-    override suspend fun playbackCommand(command: String, dataSeconds: Double?) {
+    override suspend fun playbackCommand(
+        command: String,
+        dataSeconds: Double?,
+    ) {
         sent += if (dataSeconds == null) command else "$command:$dataSeconds"
     }
 
@@ -53,11 +55,18 @@ class FakeMusicConnectChannel(
         sent += "changeDevice:$targetDeviceId"
     }
 
-    override suspend fun startPlayback(type: String, listId: String, trackId: String) {
+    override suspend fun startPlayback(
+        type: String,
+        listId: String,
+        trackId: String,
+    ) {
         sent += "startPlayback:$type:$listId:$trackId"
     }
 
-    override suspend fun reportPosition(positionSeconds: Double, itemId: String) {
+    override suspend fun reportPosition(
+        positionSeconds: Double,
+        itemId: String,
+    ) {
         reported += positionSeconds to itemId
     }
 

@@ -59,10 +59,11 @@ public fun PlayerInspectorOverlay(
     }
 
     Column(
-        modifier = modifier
-            .background(PANEL)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .semantics { contentDescription = "Player event inspector" },
+        modifier =
+            modifier
+                .background(PANEL)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .semantics { contentDescription = "Player event inspector" },
     ) {
         InspectorHeader(events.size, inspector.counts() + muffled)
 
@@ -82,11 +83,15 @@ public fun PlayerInspectorOverlay(
 // four hundred times. The three loudest are named because a full tally is a
 // second stream to read.
 @Composable
-private fun InspectorHeader(total: Int, counts: Map<String, Int>) {
-    val loudest: String = counts.entries
-        .sortedByDescending { it.value }
-        .take(HEADER_NAMES)
-        .joinToString("  ") { "${it.key}×${it.value}" }
+private fun InspectorHeader(
+    total: Int,
+    counts: Map<String, Int>,
+) {
+    val loudest: String =
+        counts.entries
+            .sortedByDescending { it.value }
+            .take(HEADER_NAMES)
+            .joinToString("  ") { "${it.key}×${it.value}" }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),

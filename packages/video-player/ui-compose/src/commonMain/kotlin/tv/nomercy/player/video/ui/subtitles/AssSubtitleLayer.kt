@@ -13,41 +13,41 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
-import kotlin.time.TimeSource
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.isActive
 import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssSize
-import tv.nomercy.player.video.ui.chrome.rememberFirstFrameShown
+import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.player.video.ui.chrome.rememberFirstFrameShown
 import kotlin.coroutines.coroutineContext
+import kotlin.time.TimeSource
 
 /**
  * Draws what libass rasterized.
@@ -69,6 +69,7 @@ import kotlin.coroutines.coroutineContext
  * well. Nothing here can read the picture back into words, and a screen reader
  * meeting an undescribed image gets nothing at all.
  */
+@Suppress("LongMethod")
 @Composable
 public fun AssSubtitleLayer(
     renderer: AssRenderer,
@@ -108,7 +109,14 @@ public fun AssSubtitleLayer(
 
     LaunchedEffect(renderer, surface, ready) {
         if (ready && hasSurface) {
-            val feed = AssFeed(positionMs, frames, { player?.stateFlow?.value?.item?.id }) { wantedScale }
+            val feed =
+                AssFeed(positionMs, frames, {
+                    player
+                        ?.stateFlow
+                        ?.value
+                        ?.item
+                        ?.id
+                }) { wantedScale }
             renderer.drive(drawing, surface, feed) { drawn ->
                 frame = drawn
                 shown += 1
@@ -136,12 +144,13 @@ public fun AssSubtitleLayer(
                 // is unreachable — the canvas draws one frame at a time and
                 // never goes back — so this is the only moment at which freeing
                 // is provably safe rather than probably safe.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        drawContent()
-                        drawing.picture.painted(shown)
-                    },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .drawWithContent {
+                            drawContent()
+                            drawing.picture.painted(shown)
+                        },
             )
         }
     }
@@ -214,11 +223,12 @@ private suspend fun AssRenderer.rasterise(
         // so a frame a restart dropped left the old cue up until the player closed.
         // Only a NEW picture is published; null means "keep what is on screen".
         val clear: Boolean = watch.changed()
-        val drawn: ImageBitmap? = withContext(NonCancellable + Dispatchers.Default) {
-            drawing.turn.withLock {
-                nextPicture(this@rasterise, drawing, now, target, repaint, clear)?.also(onFrame)
+        val drawn: ImageBitmap? =
+            withContext(NonCancellable + Dispatchers.Default) {
+                drawing.turn.withLock {
+                    nextPicture(this@rasterise, drawing, now, target, repaint, clear)?.also(onFrame)
+                }
             }
-        }
         repaint = repaintAfter(repaint, clear, drawn)
 
         // Paced by the display, not by a timer.
@@ -276,8 +286,11 @@ internal suspend fun AssRenderer.drive(
     feed: AssFeed,
     onFrame: (ImageBitmap) -> Unit,
 ) {
-    if (feed.frames != null) rasteriseOnFrames(drawing, surface, feed, onFrame)
-    else rasterise(drawing, surface, feed, onFrame)
+    if (feed.frames != null) {
+        rasteriseOnFrames(drawing, surface, feed, onFrame)
+    } else {
+        rasterise(drawing, surface, feed, onFrame)
+    }
 }
 
 private suspend fun AssRenderer.rasteriseOnFrames(
@@ -312,11 +325,12 @@ private suspend fun AssRenderer.rasteriseOnFrames(
             held = held.takeUnless { clear }
 
             val timeMs: Long = held ?: feed.positionMs()
-            val drawn: ImageBitmap? = withContext(NonCancellable + Dispatchers.Default) {
-                drawing.turn.withLock {
-                    nextPicture(this@rasteriseOnFrames, drawing, timeMs, geometry.target, geometry.repaint, clear)
+            val drawn: ImageBitmap? =
+                withContext(NonCancellable + Dispatchers.Default) {
+                    drawing.turn.withLock {
+                        nextPicture(this@rasteriseOnFrames, drawing, timeMs, geometry.target, geometry.repaint, clear)
+                    }
                 }
-            }
             geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
             if (drawn == null) continue
             rendered.send(RenderedPicture(tick, drawn))
@@ -325,7 +339,9 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 }
 
 // True once per change of the item key the loop is watching.
-internal class ItemWatch(private val key: () -> Any?) {
+internal class ItemWatch(
+    private val key: () -> Any?,
+) {
     private var last: Any? = key()
 
     fun changed(): Boolean {
@@ -337,11 +353,17 @@ internal class ItemWatch(private val key: () -> Any?) {
 }
 
 // A clear always repaints the next frame; otherwise a repaint stays owed until one is drawn.
-internal fun repaintAfter(repaint: Boolean, clear: Boolean, drawn: Any?): Boolean =
-    clear || (repaint && drawn == null)
+internal fun repaintAfter(
+    repaint: Boolean,
+    clear: Boolean,
+    drawn: Any?,
+): Boolean = clear || (repaint && drawn == null)
 
 // A picture and the frame it was rendered for; no tick means show it at once.
-private class RenderedPicture(val tick: AssFrameTick?, val bitmap: ImageBitmap)
+private class RenderedPicture(
+    val tick: AssFrameTick?,
+    val bitmap: ImageBitmap,
+)
 
 // What the loop has told libass so far: the frame size and the viewer's text scale.
 private class Geometry {
@@ -350,7 +372,12 @@ private class Geometry {
     var repaint: Boolean = false
 }
 
-private suspend fun AssRenderer.syncGeometry(drawing: AssDrawing, surface: IntSize, feed: AssFeed, geometry: Geometry) {
+private suspend fun AssRenderer.syncGeometry(
+    drawing: AssDrawing,
+    surface: IntSize,
+    feed: AssFeed,
+    geometry: Geometry,
+) {
     val next: IntSize = rasterSize(storageSize(), surface)
     if (next != geometry.target) {
         geometry.target = next
@@ -400,8 +427,9 @@ internal suspend fun nextPicture(
     // hasTrack() is the third answer. No track composites to a transparent
     // frame, because the layer has no way to say "draw nothing" other than by
     // drawing nothing.
-    val frame: AssFrame = renderer.render(timeMs)
-        ?: return if (renderer.hasTrack()) null else blank(drawing, target)
+    val frame: AssFrame =
+        renderer.render(timeMs)
+            ?: return if (renderer.hasTrack()) null else blank(drawing, target)
     // [repaint] draws the images libass handed back even though it called them
     // unchanged. Not when there are none: that is also the answer for a frame
     // skipped while a track switch held the renderer, and drawing it would wipe
@@ -418,7 +446,10 @@ internal suspend fun nextPicture(
 }
 
 // Nothing, drawn once. Every tick without a track drew a new full-screen empty frame.
-private suspend fun blank(drawing: AssDrawing, target: IntSize): ImageBitmap? {
+private suspend fun blank(
+    drawing: AssDrawing,
+    target: IntSize,
+): ImageBitmap? {
     if (drawing.cleared) return null
     drawing.cleared = true
     val empty: AssSurfaceFrame = drawing.compositor.renderParallel(emptyList(), target.width, target.height)
@@ -473,7 +504,11 @@ internal class AssDrawing(
 // So: storage stays the script's PlayRes (see NativeAssRenderer.applySize) and
 // the frame is the surface, capped so a 4K pane does not cost eight million
 // pixels a frame for a line of text.
-internal fun rasterSize(source: AssSize?, surface: IntSize, stretching: Stretching = Stretching.Uniform): IntSize {
+internal fun rasterSize(
+    source: AssSize?,
+    surface: IntSize,
+    stretching: Stretching = Stretching.Uniform,
+): IntSize {
     // Before the pane has been measured there is nothing to fit into, so the
     // track's own space stands in — it is the only size known at that point.
     val space: AssSize = source?.takeIf { it.width > 0 && it.height > 0 } ?: return surface
@@ -488,12 +523,18 @@ internal fun rasterSize(source: AssSize?, surface: IntSize, stretching: Stretchi
     }
 }
 
-private fun nativeBox(space: AssSize, surface: IntSize): IntSize {
+private fun nativeBox(
+    space: AssSize,
+    surface: IntSize,
+): IntSize {
     val inside: Boolean = space.width <= surface.width && space.height <= surface.height
     return if (inside) IntSize(space.width, space.height) else surface
 }
 
-private fun fittedBox(space: AssSize, surface: IntSize): IntSize {
+private fun fittedBox(
+    space: AssSize,
+    surface: IntSize,
+): IntSize {
     // The video's BOX, in screen pixels: the script's aspect, as large as fits.
     //
     // Both halves matter and each was shipped alone. Rasterising at the script's
@@ -507,14 +548,16 @@ private fun fittedBox(space: AssSize, surface: IntSize): IntSize {
     // The web has never had either problem because it maps the overlay onto the
     // video's displayed rect. This is that rect, and the ContentScale.Fit below
     // centres it exactly where the picture is.
-    val scale: Double = minOf(
-        surface.width.toDouble() / space.width.toDouble(),
-        surface.height.toDouble() / space.height.toDouble(),
-    )
-    val fitted = IntSize(
-        (space.width * scale).toInt().coerceAtLeast(1),
-        (space.height * scale).toInt().coerceAtLeast(1),
-    )
+    val scale: Double =
+        minOf(
+            surface.width.toDouble() / space.width.toDouble(),
+            surface.height.toDouble() / space.height.toDouble(),
+        )
+    val fitted =
+        IntSize(
+            (space.width * scale).toInt().coerceAtLeast(1),
+            (space.height * scale).toInt().coerceAtLeast(1),
+        )
 
     // No ceiling. The box is already bounded by the pane, so a cap can only
     // ever throttle the one case where the panel HAS the pixels — a 4K display,
@@ -525,7 +568,6 @@ private fun fittedBox(space: AssSize, surface: IntSize): IntSize {
     // on screen.
     return fitted
 }
-
 
 /**
  * Premultiplied ARGB pixels as the toolkit's own bitmap.
@@ -538,7 +580,11 @@ private fun fittedBox(space: AssSize, surface: IntSize): IntSize {
  * platform and an object on the other.
  */
 internal expect class AssPictureSurface() {
-    fun bitmap(frame: AssSurfaceFrame, frameWidth: Int, frameHeight: Int): ImageBitmap
+    fun bitmap(
+        frame: AssSurfaceFrame,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): ImageBitmap
 
     /**
      * The canvas reporting that it has painted every picture up to [painted].

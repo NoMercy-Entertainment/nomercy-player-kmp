@@ -10,7 +10,6 @@ package tv.nomercy.player.core.plugins.audio
 
 /** What a visualiser reports. */
 public sealed interface VisualizationEvents {
-
     /**
      * Emitted once, when there is no audio graph to visualise.
      *
@@ -19,8 +18,12 @@ public sealed interface VisualizationEvents {
      * declined to build — and a chrome showing "visualisation unavailable" with
      * no cause sends the person to the wrong place.
      */
-    public data class Unsupported(val reason: String) : VisualizationEvents
+    public data class Unsupported(
+        val reason: String,
+    ) : VisualizationEvents
 
     /** Emitted after each render. */
-    public data class Rendered(val frame: VisualizationFrame) : VisualizationEvents
+    public data class Rendered(
+        val frame: VisualizationFrame,
+    ) : VisualizationEvents
 }

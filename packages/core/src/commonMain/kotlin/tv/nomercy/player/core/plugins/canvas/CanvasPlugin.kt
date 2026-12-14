@@ -30,9 +30,7 @@ public data class CanvasOptions(
     // Frames per second the loop is capped to. The surface's own refresh rate
     // is still the ceiling; this only lowers it.
     val fps: Int = DEFAULT_CANVAS_FPS,
-
     val compositeMode: CompositeMode = CompositeMode.CLEAR,
-
     // A size the host wants regardless of the surface it mounted, which is
     // what makes [CanvasPlugin.resize] mean anything: without these, "use the
     // configured size" has no configured size to use. Null keeps whatever the
@@ -74,7 +72,6 @@ public data class CanvasOptions(
 public open class CanvasPlugin<S : Any>(
     opts: CanvasOptions = CanvasOptions(),
 ) : Plugin<CanvasOptions>() {
-
     // Held rather than fixed: the fps cap is the option most worth turning down
     // while watching what it costs, which means the loop has to read it again.
     private var opts: CanvasOptions = opts
@@ -90,25 +87,26 @@ public open class CanvasPlugin<S : Any>(
 
     override val options: CanvasOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "fps",
-            label = "Frame cap",
-            value = opts.fps.toDouble(),
-            min = MIN_CANVAS_FPS,
-            max = MAX_CANVAS_FPS,
-            apply = { chosen -> opts = opts.copy(fps = chosen.toInt()) },
-        ),
-        PluginOptionField.Choice(
-            key = "compositeMode",
-            label = "Between frames",
-            value = opts.compositeMode.name,
-            choices = CompositeMode.entries.map { mode -> mode.name },
-            apply = { chosen ->
-                opts = opts.copy(compositeMode = CompositeMode.valueOf(chosen))
-            },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "fps",
+                label = "Frame cap",
+                value = opts.fps.toDouble(),
+                min = MIN_CANVAS_FPS,
+                max = MAX_CANVAS_FPS,
+                apply = { chosen -> opts = opts.copy(fps = chosen.toInt()) },
+            ),
+            PluginOptionField.Choice(
+                key = "compositeMode",
+                label = "Between frames",
+                value = opts.compositeMode.name,
+                choices = CompositeMode.entries.map { mode -> mode.name },
+                apply = { chosen ->
+                    opts = opts.copy(compositeMode = CompositeMode.valueOf(chosen))
+                },
+            ),
+        )
 
     private val renderers: MutableList<CanvasRenderer<S>> = mutableListOf()
 
@@ -141,7 +139,11 @@ public open class CanvasPlugin<S : Any>(
      * visible as a visualiser that moves at double speed after the first
      * rotation.
      */
-    public fun mount(width: Double, height: Double, pixelRatio: Double = 1.0) {
+    public fun mount(
+        width: Double,
+        height: Double,
+        pixelRatio: Double = 1.0,
+    ) {
         val size = CanvasSize(width, height, pixelRatio)
         surface.value = size
         emit(CanvasEvents.Mounted, size)
@@ -155,7 +157,11 @@ public open class CanvasPlugin<S : Any>(
     }
 
     /** A new size for the surface already mounted. */
-    public fun size(width: Double, height: Double, pixelRatio: Double = 1.0) {
+    public fun size(
+        width: Double,
+        height: Double,
+        pixelRatio: Double = 1.0,
+    ) {
         val size = CanvasSize(width, height, pixelRatio)
         if (surface.value == size) return
 
@@ -163,13 +169,14 @@ public open class CanvasPlugin<S : Any>(
         emit(CanvasEvents.Resized, size)
     }
 
-    /**
+    /*
      * Add a renderer. It runs once per accepted frame, in the order it was
      * added, inside the consumer's draw pass.
      *
      * Returns the way to remove it, so a caller that owns one renderer does not
      * have to keep the reference to take it away again.
      */
+
     /**
      * Re-apply the configured size to the mounted surface.
      *
@@ -263,7 +270,10 @@ public open class CanvasPlugin<S : Any>(
         emit(CanvasEvents.Frame, lastFrame)
     }
 
-    private fun dropFailed(renderer: CanvasRenderer<S>, cause: Throwable) {
+    private fun dropFailed(
+        renderer: CanvasRenderer<S>,
+        cause: Throwable,
+    ) {
         removeRenderer(renderer)
         report(
             code = CANVAS_RENDERER_FAILED,
@@ -282,7 +292,11 @@ public open class CanvasPlugin<S : Any>(
  * which it can work out on its own from inside a draw pass.
  */
 public fun interface CanvasRenderer<S : Any> {
-    public fun render(surface: S, deltaMs: Double, timeMs: Double)
+    public fun render(
+        surface: S,
+        deltaMs: Double,
+        timeMs: Double,
+    )
 }
 
 /** The web's sixty. */

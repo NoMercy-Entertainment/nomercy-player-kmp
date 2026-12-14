@@ -36,21 +36,39 @@ private val ISO3_TO_ISO1: Map<String, String> by lazy {
         // to return, and the two disagree on exactly these.
         putAll(
             mapOf(
-                "fre" to "fr", "ger" to "de", "dut" to "nl", "chi" to "zh",
-                "cze" to "cs", "gre" to "el", "ice" to "is", "mac" to "mk",
-                "may" to "ms", "per" to "fa", "rum" to "ro", "slo" to "sk",
-                "alb" to "sq", "arm" to "hy", "baq" to "eu", "bur" to "my",
-                "geo" to "ka", "tib" to "bo", "wel" to "cy",
+                "fre" to "fr",
+                "ger" to "de",
+                "dut" to "nl",
+                "chi" to "zh",
+                "cze" to "cs",
+                "gre" to "el",
+                "ice" to "is",
+                "mac" to "mk",
+                "may" to "ms",
+                "per" to "fa",
+                "rum" to "ro",
+                "slo" to "sk",
+                "alb" to "sq",
+                "arm" to "hy",
+                "baq" to "eu",
+                "bur" to "my",
+                "geo" to "ka",
+                "tib" to "bo",
+                "wel" to "cy",
             ),
         )
     }
 }
 
-internal actual fun platformLanguageName(bcp47: String, locale: String): String? {
+internal actual fun platformLanguageName(
+    bcp47: String,
+    locale: String,
+): String? {
     val primary: String = bcp47.substringBefore('-').lowercase()
     val folded: String = ISO3_TO_ISO1[primary]?.let { bcp47.replaceFirst(primary, it, ignoreCase = true) } ?: bcp47
 
-    return Locale.forLanguageTag(folded)
+    return Locale
+        .forLanguageTag(folded)
         .getDisplayLanguage(Locale.forLanguageTag(locale))
         .takeIf { it.isNotBlank() }
 }

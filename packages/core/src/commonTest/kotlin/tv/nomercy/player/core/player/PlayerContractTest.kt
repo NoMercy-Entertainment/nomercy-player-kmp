@@ -90,15 +90,30 @@ private class FakePlayer : Player<Unit> {
 
     override fun index(): Int = holder.snapshot().index
 
-    override fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription = bus.on(key, fn)
+    override fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = bus.on(key, fn)
 
-    override fun <T> once(key: EventKey<T>, fn: (T) -> Unit): Subscription = bus.once(key, fn)
+    override fun <T> once(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = bus.once(key, fn)
 
-    override fun <T> off(key: EventKey<T>, fn: (T) -> Unit) = bus.off(key, fn)
+    override fun <T> off(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ) = bus.off(key, fn)
 
-    override fun on(name: String, fn: (Any?) -> Unit): Subscription = bus.on(name, fn)
+    override fun on(
+        name: String,
+        fn: (Any?) -> Unit,
+    ): Subscription = bus.on(name, fn)
 
-    override fun <P : Plugin<*>> addPlugin(plugin: P, opts: Any?): Player<Unit> {
+    override fun <P : Plugin<*>> addPlugin(
+        plugin: P,
+        opts: Any?,
+    ): Player<Unit> {
         plugins.add(plugin)
         return this
     }
@@ -106,24 +121,24 @@ private class FakePlayer : Player<Unit> {
     // KClass.isInstance has already checked it; Kotlin cannot see that the
     // check and the cast are about the same type.
     @Suppress("UNCHECKED_CAST", "NoUncheckedCast")
-    override fun <P : Plugin<*>> getPlugin(type: KClass<P>): P? =
-        plugins.firstOrNull { type.isInstance(it) } as? P
+    override fun <P : Plugin<*>> getPlugin(type: KClass<P>): P? = plugins.firstOrNull { type.isInstance(it) } as? P
 
     override fun state(): PlayerState = holder.snapshot()
 
     override val stateFlow: StateFlow<PlayerState> get() = holder.stateFlow
 
-    override fun dispose() =
-        holder.update { it.copy(phase = PlayerPhase.DISPOSED, setupState = SetupState.DISPOSED) }
+    override fun dispose() = holder.update { it.copy(phase = PlayerPhase.DISPOSED, setupState = SetupState.DISPOSED) }
 
     // Not on the Player surface: emitting is the implementation's job, and a
     // consumer holding a Player must not be able to fake its events. The test
     // needs a way to make one happen.
-    fun <T> emitForTest(key: EventKey<T>, data: T) = bus.emit(key, data)
+    fun <T> emitForTest(
+        key: EventKey<T>,
+        data: T,
+    ) = bus.emit(key, data)
 }
 
 class PlayerContractTest {
-
     @Test
     fun setupReturnsTheSameInstanceSoCallsChain() {
         val player = FakePlayer()

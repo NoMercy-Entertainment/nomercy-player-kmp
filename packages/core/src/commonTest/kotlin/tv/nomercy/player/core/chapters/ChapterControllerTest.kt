@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // arrive, and filling again when it appears must not stack a filler on top of
 // the last one.
 class ChapterControllerTest {
-
     private fun controller() = ChapterController { "Untitled" }
 
     @Test
@@ -167,7 +166,8 @@ class ChapterControllerTest {
 }
 
 // The first three cues of the library file ChapterCuesTest reads in full.
-private val REAL_VTT = """
+private val REAL_VTT =
+    """
 WEBVTT
 
 Chapter 1
@@ -191,4 +191,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-""".trimIndent()
+    """.trimIndent()

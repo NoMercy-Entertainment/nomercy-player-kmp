@@ -20,11 +20,13 @@ import kotlin.test.assertTrue
 // a screen with no pointer has to be decided against what was showing when the
 // finger landed rather than when it lifted.
 class ChromeControllerTest {
-
     private class ManualScheduler : Scheduler {
         private val pending: MutableList<Pair<Long, () -> Unit>> = mutableListOf()
 
-        override fun schedule(delayMs: Long, action: () -> Unit): Cancellable {
+        override fun schedule(
+            delayMs: Long,
+            action: () -> Unit,
+        ): Cancellable {
             val entry: Pair<Long, () -> Unit> = delayMs to action
             pending += entry
             return Cancellable { pending.remove(entry) }
@@ -213,6 +215,7 @@ class ChromeControllerTest {
     private fun assertEquals0(value: Int) {
         assertTrue(value == 0, "expected nothing scheduled, found $value")
     }
+
     // An overlay this controller does not own can pin the bars.
     //
     // Its own menus pin through setMenuOpen, but a cast panel or device picker
@@ -269,7 +272,6 @@ class ChromeControllerTest {
 
         assertTrue(chrome.ui.value.active)
     }
-
 
     @Test
     fun aHoldThatPassesDoesNotKillTheAutohideForever() {

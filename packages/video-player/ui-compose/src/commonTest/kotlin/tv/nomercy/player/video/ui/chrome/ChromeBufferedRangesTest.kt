@@ -23,16 +23,16 @@ import kotlin.test.assertEquals
 // promise over a hole. A test on the walk alone stays green with the call site
 // pointed at either source.
 class ChromeBufferedRangesTest {
-
     @Test
     fun theBarIsFilledToTheRangeHoldingThePlayheadNotToTheLastOne() {
         val player = NMVideoPlayer(SplitBufferBackend())
 
-        val state: ChromeState = chromeStateOf(
-            player,
-            PlayerState(time = 5.0, duration = 3600.0, buffered = 3600.0),
-            item = null,
-        )
+        val state: ChromeState =
+            chromeStateOf(
+                player,
+                PlayerState(time = 5.0, duration = 3600.0, buffered = 3600.0),
+                item = null,
+            )
 
         // 90 of 3600, against a snapshot that says 3600. The snapshot field is the
         // decoy: reading `buffered` off the per-frame state instead of off the
@@ -49,11 +49,12 @@ class ChromeBufferedRangesTest {
         // bar on Android and desktop at once.
         val player = NMVideoPlayer(RecordingVideoBackend())
 
-        val state: ChromeState = chromeStateOf(
-            player,
-            PlayerState(time = 30.0, duration = 240.0, buffered = 120.0),
-            item = null,
-        )
+        val state: ChromeState =
+            chromeStateOf(
+                player,
+                PlayerState(time = 30.0, duration = 240.0, buffered = 120.0),
+                item = null,
+            )
 
         assertEquals(0.5f, state.bufferedFraction)
     }
@@ -69,10 +70,11 @@ class ChromeBufferedRangesTest {
 // that reports them, so a fake that contradicted itself would be modelling an
 // engine the contract no longer allows.
 private class SplitBufferBackend : RecordingVideoBackend() {
-    override fun bufferedRanges(): List<TimeRange> = listOf(
-        TimeRange(0.0, 90.0),
-        TimeRange(3500.0, 3600.0),
-    )
+    override fun bufferedRanges(): List<TimeRange> =
+        listOf(
+            TimeRange(0.0, 90.0),
+            TimeRange(3500.0, 3600.0),
+        )
 
     // Restating the interface default, because the base fake overrides `buffered`
     // with a fixed number to stand in for a frontier-only engine and this one is

@@ -9,11 +9,11 @@
 package tv.nomercy.player.core.ports
 
 import okhttp3.OkHttpClient
-import tv.nomercy.player.core.media.QualityDescriptor
-import tv.nomercy.player.core.stream.MasterPlaylistRewriter
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import tv.nomercy.player.core.media.QualityDescriptor
+import tv.nomercy.player.core.stream.MasterPlaylistRewriter
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,11 +22,12 @@ import kotlin.test.assertTrue
 private const val CEILING = 4_000_000L
 private const val SHORT_RUNG = 720
 
-private val PLAYLIST = """
+private val PLAYLIST =
+    """
     #EXTM3U
     #EXT-X-STREAM-INF:BANDWIDTH=6000000,AVERAGE-BANDWIDTH=5500000,RESOLUTION=1920x1080
     1080p/index.m3u8
-""".trimIndent()
+    """.trimIndent()
 
 // The interceptor over a real HTTP exchange.
 //
@@ -36,7 +37,6 @@ private val PLAYLIST = """
 // searched for an attribute it cannot contain, and that a playlist served as
 // text/plain — which happens — is still sanitized.
 class BandwidthSanitizingInterceptorTest {
-
     private val server = MockWebServer()
 
     @AfterTest
@@ -45,11 +45,15 @@ class BandwidthSanitizingInterceptorTest {
     }
 
     private fun clientFor(adjustments: MutableList<BandwidthSanitizer.Adjustment>): OkHttpClient =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .addInterceptor(BandwidthSanitizingInterceptor(CEILING) { adjustments += it })
             .build()
 
-    private fun fetch(client: OkHttpClient, path: String): String {
+    private fun fetch(
+        client: OkHttpClient,
+        path: String,
+    ): String {
         val request = Request.Builder().url(server.url(path)).build()
         return client.newCall(request).execute().use { it.body?.string().orEmpty() }
     }
@@ -104,9 +108,11 @@ class BandwidthSanitizingInterceptorTest {
                 .setBody(PLAYLIST),
         )
         val adjustments: MutableList<BandwidthSanitizer.Adjustment> = mutableListOf()
-        val generous = OkHttpClient.Builder()
-            .addInterceptor(BandwidthSanitizingInterceptor(ceiling = Long.MAX_VALUE) { adjustments += it })
-            .build()
+        val generous =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(BandwidthSanitizingInterceptor(ceiling = Long.MAX_VALUE) { adjustments += it })
+                .build()
 
         val body: String = fetch(generous, "/master.m3u8")
 
@@ -133,9 +139,11 @@ class BandwidthSanitizingInterceptorTest {
                 .setHeader("Content-Type", "application/vnd.apple.mpegurl")
                 .setBody(TWO_RUNGS),
         )
-        val client = OkHttpClient.Builder()
-            .addInterceptor(BandwidthSanitizingInterceptor(ceiling = Long.MAX_VALUE, keep = shortRungOnly()))
-            .build()
+        val client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(BandwidthSanitizingInterceptor(ceiling = Long.MAX_VALUE, keep = shortRungOnly()))
+                .build()
 
         val body: String = fetch(client, "/master.m3u8")
 
@@ -153,9 +161,11 @@ class BandwidthSanitizingInterceptorTest {
                 .setBody(TWO_RUNGS),
         )
         val adjustments: MutableList<BandwidthSanitizer.Adjustment> = mutableListOf()
-        val client = OkHttpClient.Builder()
-            .addInterceptor(BandwidthSanitizingInterceptor(CEILING, keep = shortRungOnly()) { adjustments += it })
-            .build()
+        val client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(BandwidthSanitizingInterceptor(CEILING, keep = shortRungOnly()) { adjustments += it })
+                .build()
 
         fetch(client, "/master.m3u8")
 
@@ -165,10 +175,11 @@ class BandwidthSanitizingInterceptorTest {
     }
 }
 
-private val TWO_RUNGS = """
+private val TWO_RUNGS =
+    """
     #EXTM3U
     #EXT-X-STREAM-INF:BANDWIDTH=6000000,CODECS="avc1.640028",RESOLUTION=1920x1080
     1080p/index.m3u8
     #EXT-X-STREAM-INF:BANDWIDTH=3000000,CODECS="avc1.4d401f",RESOLUTION=1280x720
     720p/index.m3u8
-""".trimIndent()
+    """.trimIndent()

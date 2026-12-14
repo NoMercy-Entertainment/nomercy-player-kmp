@@ -13,11 +13,17 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 
-public data class RateChange(val rate: Double)
+public data class RateChange(
+    val rate: Double,
+)
 
-public data class RepeatChange(val state: RepeatState)
+public data class RepeatChange(
+    val state: RepeatState,
+)
 
-public data class ShuffleChange(val state: ShuffleState)
+public data class ShuffleChange(
+    val state: ShuffleState,
+)
 
 // The current item is close enough to the end that whoever is listening has
 // time to do something about it — preload the next one, start a crossfade, ask

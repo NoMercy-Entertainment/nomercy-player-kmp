@@ -35,7 +35,6 @@ import kotlin.test.assertTrue
 // the same path here that it takes against a set across the house — which is the
 // only reason a test can say anything about it at all.
 class KtorTvControlClientTest {
-
     private val requests: MutableList<HttpRequestData> = mutableListOf()
 
     private fun clientFor(
@@ -43,18 +42,20 @@ class KtorTvControlClientTest {
         respondWith: (HttpRequestData) -> Pair<String, String> = { "{}" to ContentType.Application.Json.toString() },
         status: HttpStatusCode = HttpStatusCode.OK,
     ): KtorTvControlClient {
-        val engine = MockEngine { request ->
-            requests += request
-            val (body, type) = respondWith(request)
-            respond(
-                content = ByteReadChannel(body),
-                status = status,
-                headers = headersOf(HttpHeaders.ContentType, type),
-            )
-        }
-        val http = HttpClient(engine) {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-        }
+        val engine =
+            MockEngine { request ->
+                requests += request
+                val (body, type) = respondWith(request)
+                respond(
+                    content = ByteReadChannel(body),
+                    status = status,
+                    headers = headersOf(HttpHeaders.ContentType, type),
+                )
+            }
+        val http =
+            HttpClient(engine) {
+                install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            }
         return KtorTvControlClient("192.168.1.40", 7626, http, token = { token })
     }
 
@@ -65,154 +66,171 @@ class KtorTvControlClientTest {
     private fun stream(vararg lines: String): Pair<String, String> =
         lines.joinToString(separator = "\n", postfix = "\n") to "text/event-stream"
 
-    private fun bodyOf(request: HttpRequestData): String =
-        (request.body as io.ktor.http.content.TextContent).text
+    private fun bodyOf(request: HttpRequestData): String = (request.body as io.ktor.http.content.TextContent).text
 
     @Test
-    fun everyRequestCarriesTheTokenAsItIsAtThatMoment() = runTest {
-        // Read per request rather than captured once. A token expires, and a
-        // client holding the one it was built with starts failing halfway
-        // through an evening with no way back short of being rebuilt.
-        val client = clientFor(token = "tok-1")
+    fun everyRequestCarriesTheTokenAsItIsAtThatMoment() =
+        runTest {
+            // Read per request rather than captured once. A token expires, and a
+            // client holding the one it was built with starts failing halfway
+            // through an evening with no way back short of being rebuilt.
+            val client = clientFor(token = "tok-1")
 
-        client.play()
+            client.play()
 
-        assertEquals("Bearer tok-1", requests.single().headers[HttpHeaders.Authorization])
-    }
-
-    @Test
-    fun withNoTokenNoHeaderIsSentAtAll() = runTest {
-        // An empty bearer turns "not signed in yet" into a malformed credential,
-        // and those need different messages to a viewer.
-        val client = clientFor(token = null)
-
-        client.getServer()
-
-        assertNull(requests.single().headers[HttpHeaders.Authorization])
-    }
+            assertEquals("Bearer tok-1", requests.single().headers[HttpHeaders.Authorization])
+        }
 
     @Test
-    fun aSeekIsSentAsMillisecondsInTheBody() = runTest {
-        val client = clientFor()
+    fun withNoTokenNoHeaderIsSentAtAll() =
+        runTest {
+            // An empty bearer turns "not signed in yet" into a malformed credential,
+            // and those need different messages to a viewer.
+            val client = clientFor(token = null)
 
-        client.seek(90_000)
+            client.getServer()
 
-        assertTrue(bodyOf(requests.single()).contains("\"positionMs\":90000"))
-    }
-
-    @Test
-    fun aVolumeChangeSendsOnlyWhatChanged() = runTest {
-        // A body naming every field would have a mute button overwrite a level
-        // the viewer had just set at the television itself.
-        val client = clientFor()
-
-        client.setVolume(muted = true)
-
-        val body: String = bodyOf(requests.single())
-        assertTrue(body.contains("\"muted\":true"))
-        assertFalse(body.contains("level"), "a level was sent for a mute: $body")
-    }
+            assertNull(requests.single().headers[HttpHeaders.Authorization])
+        }
 
     @Test
-    fun turningSubtitlesOffSendsANullRatherThanOmittingTheField() = runTest {
-        // Omitting means unchanged. This is the way they are turned off, so the
-        // null has to be on the wire.
-        val client = clientFor()
+    fun aSeekIsSentAsMillisecondsInTheBody() =
+        runTest {
+            val client = clientFor()
 
-        client.setSubtitleTrack(null)
+            client.seek(90_000)
 
-        assertTrue(bodyOf(requests.single()).contains("\"trackId\":null"))
-    }
-
-    @Test
-    fun aRefusedLaunchIsReportedRatherThanAssumed() = runTest {
-        val client = clientFor(status = HttpStatusCode.Conflict)
-
-        assertFalse(client.launch("https://media.example.test/a.mkv"))
-    }
+            assertTrue(bodyOf(requests.single()).contains("\"positionMs\":90000"))
+        }
 
     @Test
-    fun anAcceptedLaunchSaysSo() = runTest {
-        val client = clientFor(status = HttpStatusCode.Accepted)
+    fun aVolumeChangeSendsOnlyWhatChanged() =
+        runTest {
+            // A body naming every field would have a mute button overwrite a level
+            // the viewer had just set at the television itself.
+            val client = clientFor()
 
-        assertTrue(client.launch("https://media.example.test/a.mkv"))
-    }
+            client.setVolume(muted = true)
 
-    @Test
-    fun theSessionDecodesFromWhatTheSetSends() = runTest {
-        val client = clientFor(
-            respondWith = {
-                """{"sessionId":"s1","itemTitle":"Blade Runner 2049","positionMs":42000}""" to
-                    ContentType.Application.Json.toString()
-            },
-        )
-
-        val state: RemotePlayerState = client.getSession()
-
-        assertEquals("Blade Runner 2049", state.itemTitle)
-        assertEquals(42_000, state.positionMs)
-    }
+            val body: String = bodyOf(requests.single())
+            assertTrue(body.contains("\"muted\":true"))
+            assertFalse(body.contains("level"), "a level was sent for a mute: $body")
+        }
 
     @Test
-    fun theStreamIsReadFrameByFrameRatherThanWaitedForWhole() = runTest {
-        // A television emits frames for as long as it is playing. Anything that
-        // waits for a complete body waits until the set is switched off.
-        val client = clientFor(
-            respondWith = {
-                stream(
-                    "event:state",
-                    """data:{"itemTitle":"First"}""",
-                    "",
-                    "event:transport",
-                    """data:{"transport":"paused"}""",
-                    "",
+    fun turningSubtitlesOffSendsANullRatherThanOmittingTheField() =
+        runTest {
+            // Omitting means unchanged. This is the way they are turned off, so the
+            // null has to be on the wire.
+            val client = clientFor()
+
+            client.setSubtitleTrack(null)
+
+            assertTrue(bodyOf(requests.single()).contains("\"trackId\":null"))
+        }
+
+    @Test
+    fun aRefusedLaunchIsReportedRatherThanAssumed() =
+        runTest {
+            val client = clientFor(status = HttpStatusCode.Conflict)
+
+            assertFalse(client.launch("https://media.example.test/a.mkv"))
+        }
+
+    @Test
+    fun anAcceptedLaunchSaysSo() =
+        runTest {
+            val client = clientFor(status = HttpStatusCode.Accepted)
+
+            assertTrue(client.launch("https://media.example.test/a.mkv"))
+        }
+
+    @Test
+    fun theSessionDecodesFromWhatTheSetSends() =
+        runTest {
+            val client =
+                clientFor(
+                    respondWith = {
+                        """{"sessionId":"s1","itemTitle":"Blade Runner 2049","positionMs":42000}""" to
+                            ContentType.Application.Json.toString()
+                    },
                 )
-            },
-        )
 
-        val events: List<RemoteEvent> = client.events().take(2).toList()
+            val state: RemotePlayerState = client.getSession()
 
-        assertEquals("First", (events[0] as RemoteEvent.State).state.itemTitle)
-        assertEquals(RemoteEvent.Transport("paused"), events[1])
-    }
+            assertEquals("Blade Runner 2049", state.itemTitle)
+            assertEquals(42_000, state.positionMs)
+        }
 
     @Test
-    fun aMalformedFrameIsSkippedAndTheStreamCarriesOn() = runTest {
-        // One bad frame from a device across the house must not end the
-        // subscription — the set carries on playing and the phone would stop
-        // listening.
-        val client = clientFor(
-            respondWith = {
-                stream(
-                    "data:not json at all",
-                    "",
-                    "event:transport",
-                    """data:{"transport":"playing"}""",
-                    "",
+    fun theStreamIsReadFrameByFrameRatherThanWaitedForWhole() =
+        runTest {
+            // A television emits frames for as long as it is playing. Anything that
+            // waits for a complete body waits until the set is switched off.
+            val client =
+                clientFor(
+                    respondWith = {
+                        stream(
+                            "event:state",
+                            """data:{"itemTitle":"First"}""",
+                            "",
+                            "event:transport",
+                            """data:{"transport":"paused"}""",
+                            "",
+                        )
+                    },
                 )
-            },
-        )
 
-        val events: List<RemoteEvent> = client.events().take(1).toList()
+            val events: List<RemoteEvent> = client.events().take(2).toList()
 
-        assertEquals(RemoteEvent.Transport("playing"), events.single())
-    }
+            assertEquals("First", (events[0] as RemoteEvent.State).state.itemTitle)
+            assertEquals(RemoteEvent.Transport("paused"), events[1])
+        }
 
     @Test
-    fun theStreamIsAskedForOnTheEventsEndpointAndCarriesTheToken() = runTest {
-        // Taking a frame, because a flow nobody collects opens no connection —
-        // and a test that collected none would assert against an empty list and
-        // pass whatever the client did.
-        val client = clientFor(
-            respondWith = { stream("event:transport", """data:{"transport":"playing"}""", "") },
-        )
+    fun aMalformedFrameIsSkippedAndTheStreamCarriesOn() =
+        runTest {
+            // One bad frame from a device across the house must not end the
+            // subscription — the set carries on playing and the phone would stop
+            // listening.
+            val client =
+                clientFor(
+                    respondWith = {
+                        stream(
+                            "data:not json at all",
+                            "",
+                            "event:transport",
+                            """data:{"transport":"playing"}""",
+                            "",
+                        )
+                    },
+                )
 
-        client.events().take(1).toList()
+            val events: List<RemoteEvent> = client.events().take(1).toList()
 
-        assertTrue(
-            requests.single().url.encodedPath.endsWith("/v1/events"),
-            "the stream was opened against ${requests.single().url}",
-        )
-        assertEquals("Bearer tok-1", requests.single().headers[HttpHeaders.Authorization])
-    }
+            assertEquals(RemoteEvent.Transport("playing"), events.single())
+        }
+
+    @Test
+    fun theStreamIsAskedForOnTheEventsEndpointAndCarriesTheToken() =
+        runTest {
+            // Taking a frame, because a flow nobody collects opens no connection —
+            // and a test that collected none would assert against an empty list and
+            // pass whatever the client did.
+            val client =
+                clientFor(
+                    respondWith = { stream("event:transport", """data:{"transport":"playing"}""", "") },
+                )
+
+            client.events().take(1).toList()
+
+            assertTrue(
+                requests
+                    .single()
+                    .url.encodedPath
+                    .endsWith("/v1/events"),
+                "the stream was opened against ${requests.single().url}",
+            )
+            assertEquals("Bearer tok-1", requests.single().headers[HttpHeaders.Authorization])
+        }
 }

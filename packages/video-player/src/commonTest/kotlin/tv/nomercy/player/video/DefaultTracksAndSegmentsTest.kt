@@ -17,17 +17,16 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import tv.nomercy.player.testing.FakeVideoBackend
 
 // A foreign-language film opened with subtitles off, because
 // defaultSubtitleLanguage and defaultAudioLanguage did not exist and nothing
 // matched a language tag anywhere. The fallback order is the part that gets
 // guessed wrong, so it is enumerated here rather than sampled.
 class DefaultTracksAndSegmentsTest {
-
     private fun subtitles(vararg tags: String): List<SubtitleTrack> =
         tags.map { SubtitleTrack(id = it, language = it, label = it) }
 
@@ -57,87 +56,99 @@ class DefaultTracksAndSegmentsTest {
     }
 
     @Test
-    fun anExactTagWins() = runTest {
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "nl"), subtitles("en", "nl", "de"))
+    fun anExactTagWins() =
+        runTest {
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "nl"), subtitles("en", "nl", "de"))
 
-        assertEquals("nl", subject.subtitle()?.language)
-    }
-
-    @Test
-    fun aPrefixMatchIsTakenWhenNoTagIsExact() = runTest {
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), subtitles("nl", "en-US"))
-
-        assertEquals("en-US", subject.subtitle()?.language)
-    }
+            assertEquals("nl", subject.subtitle()?.language)
+        }
 
     @Test
-    fun theMatchAlsoRunsTheOtherDirection() = runTest {
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "en-GB"), subtitles("de", "en"))
+    fun aPrefixMatchIsTakenWhenNoTagIsExact() =
+        runTest {
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), subtitles("nl", "en-US"))
 
-        assertEquals("en", subject.subtitle()?.language)
-    }
-
-    @Test
-    fun anExactMatchLaterInTheListStillBeatsAnEarlierPrefixMatch() = runTest {
-        // The fallback order, stated. A first-match-wins loop would pick en-US.
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), subtitles("en-US", "en"))
-
-        assertEquals("en", subject.subtitle()?.language)
-    }
+            assertEquals("en-US", subject.subtitle()?.language)
+        }
 
     @Test
-    fun theFullTrackBeatsASignTrackListedFirstInTheSameLanguage() = runTest {
-        val tracks: List<SubtitleTrack> = listOf(
-            SubtitleTrack(id = "en-sign", language = "en", label = "English (Signs)"),
-            SubtitleTrack(id = "en-full", language = "en", label = "English (Full)"),
-        )
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), tracks)
+    fun theMatchAlsoRunsTheOtherDirection() =
+        runTest {
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "en-GB"), subtitles("de", "en"))
 
-        assertEquals("en-full", subject.subtitle()?.id)
-    }
+            assertEquals("en", subject.subtitle()?.language)
+        }
 
     @Test
-    fun aPlainlyLabelledTrackBeatsASignAndAForcedTrackListedFirst() = runTest {
-        val tracks: List<SubtitleTrack> = listOf(
-            SubtitleTrack(id = "en-sign", language = "en", label = "English (Signs)"),
-            SubtitleTrack(id = "en-forced", language = "en", label = "English", forced = true),
-            SubtitleTrack(id = "en-plain", language = "en", label = "English"),
-        )
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), tracks)
+    fun anExactMatchLaterInTheListStillBeatsAnEarlierPrefixMatch() =
+        runTest {
+            // The fallback order, stated. A first-match-wins loop would pick en-US.
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), subtitles("en-US", "en"))
 
-        assertEquals("en-plain", subject.subtitle()?.id)
-    }
+            assertEquals("en", subject.subtitle()?.language)
+        }
 
     @Test
-    fun theTagIsMatchedWithoutRegardToCase() = runTest {
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "EN"), subtitles("de", "en"))
+    fun theFullTrackBeatsASignTrackListedFirstInTheSameLanguage() =
+        runTest {
+            val tracks: List<SubtitleTrack> =
+                listOf(
+                    SubtitleTrack(id = "en-sign", language = "en", label = "English (Signs)"),
+                    SubtitleTrack(id = "en-full", language = "en", label = "English (Full)"),
+                )
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), tracks)
 
-        assertEquals("en", subject.subtitle()?.language)
-    }
-
-    @Test
-    fun noMatchLeavesTheSelectionAlone() = runTest {
-        // A viewer who asked for French on a film that has none is not owed an
-        // error, and turning captions off to signal the miss would make the
-        // absence worse than it is.
-        val subject = player(PlayerConfig(defaultSubtitleLanguage = "fr"), subtitles("en", "nl"))
-
-        assertNull(subject.subtitle())
-    }
+            assertEquals("en-full", subject.subtitle()?.id)
+        }
 
     @Test
-    fun theAudioTrackIsChosenTheSameWay() = runTest {
-        val subject = player(PlayerConfig(defaultAudioLanguage = "en"), audioTracks = audio("nl", "en-US"))
+    fun aPlainlyLabelledTrackBeatsASignAndAForcedTrackListedFirst() =
+        runTest {
+            val tracks: List<SubtitleTrack> =
+                listOf(
+                    SubtitleTrack(id = "en-sign", language = "en", label = "English (Signs)"),
+                    SubtitleTrack(id = "en-forced", language = "en", label = "English", forced = true),
+                    SubtitleTrack(id = "en-plain", language = "en", label = "English"),
+                )
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "en"), tracks)
 
-        assertEquals("en-US", subject.audioTrack()?.language)
-    }
+            assertEquals("en-plain", subject.subtitle()?.id)
+        }
 
     @Test
-    fun aHostWithNoOpinionGetsTheEnginesOwnPick() = runTest {
-        val subject = player(PlayerConfig(), subtitles("en", "nl"))
+    fun theTagIsMatchedWithoutRegardToCase() =
+        runTest {
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "EN"), subtitles("de", "en"))
 
-        assertNull(subject.subtitle())
-    }
+            assertEquals("en", subject.subtitle()?.language)
+        }
+
+    @Test
+    fun noMatchLeavesTheSelectionAlone() =
+        runTest {
+            // A viewer who asked for French on a film that has none is not owed an
+            // error, and turning captions off to signal the miss would make the
+            // absence worse than it is.
+            val subject = player(PlayerConfig(defaultSubtitleLanguage = "fr"), subtitles("en", "nl"))
+
+            assertNull(subject.subtitle())
+        }
+
+    @Test
+    fun theAudioTrackIsChosenTheSameWay() =
+        runTest {
+            val subject = player(PlayerConfig(defaultAudioLanguage = "en"), audioTracks = audio("nl", "en-US"))
+
+            assertEquals("en-US", subject.audioTrack()?.language)
+        }
+
+    @Test
+    fun aHostWithNoOpinionGetsTheEnginesOwnPick() =
+        runTest {
+            val subject = player(PlayerConfig(), subtitles("en", "nl"))
+
+            assertNull(subject.subtitle())
+        }
 
     // ── Segment windows ──────────────────────────────────────────────────────
 
@@ -153,59 +164,63 @@ class DefaultTracksAndSegmentsTest {
     }
 
     @Test
-    fun aLoopingWindowSeeksBackRatherThanRunningOn() = runTest {
-        val (subject, backend) = playing()
-        subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Loop)
-        runCurrent()
+    fun aLoopingWindowSeeksBackRatherThanRunningOn() =
+        runTest {
+            val (subject, backend) = playing()
+            subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Loop)
+            runCurrent()
 
-        backend.tick(21.0)
-        runCurrent()
+            backend.tick(21.0)
+            runCurrent()
 
-        assertEquals(10.0, subject.time(), "onEnd was ignored, so every window behaved as Advance")
-    }
-
-    @Test
-    fun aLoopingWindowStaysOpen() = runTest {
-        val (subject, backend) = playing()
-        subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Loop)
-        runCurrent()
-        var boundaries = 0
-        subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
-
-        backend.tick(21.0)
-        runCurrent()
-        backend.tick(21.0)
-        runCurrent()
-
-        assertEquals(2, boundaries)
-    }
+            assertEquals(10.0, subject.time(), "onEnd was ignored, so every window behaved as Advance")
+        }
 
     @Test
-    fun aHoldingWindowPausesOnTheLastFrame() = runTest {
-        val (subject, backend) = playing()
-        subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Hold)
-        runCurrent()
+    fun aLoopingWindowStaysOpen() =
+        runTest {
+            val (subject, backend) = playing()
+            subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Loop)
+            runCurrent()
+            var boundaries = 0
+            subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
 
-        backend.tick(21.0)
-        runCurrent()
+            backend.tick(21.0)
+            runCurrent()
+            backend.tick(21.0)
+            runCurrent()
 
-        assertEquals(PlayState.PAUSED, subject.playState())
-    }
+            assertEquals(2, boundaries)
+        }
 
     @Test
-    fun advanceSaysSoAndLetsPlaybackCarryOn() = runTest {
-        val (subject, backend) = playing()
-        subject.playSegment(SegmentBoundary("credits", "credits", 10.0, 20.0), SegmentEndBehaviour.Advance)
-        runCurrent()
-        var boundaries = 0
-        subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
+    fun aHoldingWindowPausesOnTheLastFrame() =
+        runTest {
+            val (subject, backend) = playing()
+            subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Hold)
+            runCurrent()
 
-        backend.tick(21.0)
-        runCurrent()
-        backend.tick(22.0)
-        runCurrent()
+            backend.tick(21.0)
+            runCurrent()
 
-        assertEquals(PlayState.PLAYING, subject.playState())
-        assertEquals(1, boundaries, "a closed window must not keep firing")
-    }
+            assertEquals(PlayState.PAUSED, subject.playState())
+        }
+
+    @Test
+    fun advanceSaysSoAndLetsPlaybackCarryOn() =
+        runTest {
+            val (subject, backend) = playing()
+            subject.playSegment(SegmentBoundary("credits", "credits", 10.0, 20.0), SegmentEndBehaviour.Advance)
+            runCurrent()
+            var boundaries = 0
+            subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
+
+            backend.tick(21.0)
+            runCurrent()
+            backend.tick(22.0)
+            runCurrent()
+
+            assertEquals(PlayState.PLAYING, subject.playState())
+            assertEquals(1, boundaries, "a closed window must not keep firing")
+        }
 }

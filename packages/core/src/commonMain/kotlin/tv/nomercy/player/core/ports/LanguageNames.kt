@@ -34,8 +34,7 @@ public expect fun displayLanguage(tag: String): String
 //
 // This is the rule the app had and it is worth keeping. It is pure, so it lives
 // here rather than beside any one engine's mapper.
-public fun labelsNeedQualifier(languages: List<String>): Boolean =
-    languages.size != languages.toSet().size
+public fun labelsNeedQualifier(languages: List<String>): Boolean = languages.size != languages.toSet().size
 
 // A subtitle rendition's label, when the source only gave a bare variant word.
 //
@@ -47,7 +46,10 @@ public fun labelsNeedQualifier(languages: List<String>): Boolean =
 // apart (confirmed live, real TV, 2026-08-15). Shared here rather than
 // duplicated per engine, because both paths hand this exact ambiguity to
 // exactly the same fix.
-public fun resolveSubtitleLabel(label: String?, language: String?): String {
+public fun resolveSubtitleLabel(
+    label: String?,
+    language: String?,
+): String {
     val kind: String? = subtitleKindOf(label)
 
     // Resolved once, used by both tiers below: a track with no kind word is
@@ -57,9 +59,10 @@ public fun resolveSubtitleLabel(label: String?, language: String?): String {
     // it is treated the same as no language at all rather than round-tripped
     // through displayLanguage (which mostly just echoes an unrecognised tag
     // back unchanged, per its own doc — including this one).
-    val langName: String? = language
-        ?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_SUBTITLE_LANGUAGE, ignoreCase = true) }
-        ?.let(::displayLanguage)
+    val langName: String? =
+        language
+            ?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_SUBTITLE_LANGUAGE, ignoreCase = true) }
+            ?.let(::displayLanguage)
 
     if (kind != null) {
         return if (langName != null) "$langName ($kind)" else kind
@@ -72,9 +75,12 @@ public fun resolveSubtitleLabel(label: String?, language: String?): String {
 // Whole tokens, not substrings — "Maltese" contains "alt", and a title named
 // "Sign of Four" would otherwise claim the signs variant.
 public fun subtitleKindOf(label: String?): String? {
-    val tokens: Set<String> = label.orEmpty().lowercase()
-        .split('.', ' ', '_', '-', '/', '(', ')', '[', ']')
-        .filterTo(mutableSetOf()) { it.isNotBlank() }
+    val tokens: Set<String> =
+        label
+            .orEmpty()
+            .lowercase()
+            .split('.', ' ', '_', '-', '/', '(', ')', '[', ']')
+            .filterTo(mutableSetOf()) { it.isNotBlank() }
     return when {
         "sdh" in tokens -> "SDH"
         "sign" in tokens || "signs" in tokens -> "Signs"

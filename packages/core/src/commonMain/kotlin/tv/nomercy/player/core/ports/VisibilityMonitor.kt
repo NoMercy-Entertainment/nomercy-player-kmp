@@ -14,5 +14,6 @@ import tv.nomercy.player.core.events.Subscription
 // off decoding when it is not; a music player carries on.
 public interface VisibilityMonitor {
     public fun isVisible(): Boolean
+
     public fun subscribe(fn: (Boolean) -> Unit): Subscription
 }

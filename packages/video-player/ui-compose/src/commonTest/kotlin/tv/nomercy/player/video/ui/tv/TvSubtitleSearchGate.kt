@@ -26,7 +26,6 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class TvSubtitleSearchGate {
-
     private val strings = TvChromeStrings()
     private var searches: Int = 0
     private var chosen: String? = null
@@ -44,29 +43,32 @@ abstract class TvSubtitleSearchGate {
     }
 
     @Test
-    fun aListWithNoTracksStillOffersTheSearchAndItTakesFocus() = runComposeUiTest {
-        open(emptyList())
+    fun aListWithNoTracksStillOffersTheSearchAndItTakesFocus() =
+        runComposeUiTest {
+            open(emptyList())
 
-        onNodeWithContentDescription(strings.searchSubtitles).assertIsFocused()
-    }
-
-    @Test
-    fun pressingTheSearchRowAsksTheHostToSearch() = runComposeUiTest {
-        open(emptyList())
-
-        onNodeWithContentDescription(strings.searchSubtitles).performKeyInput { pressKey(Key.DirectionCenter) }
-
-        assertEquals(1, searches, "the search row did not reach searchSubtitlesOnline")
-    }
+            onNodeWithContentDescription(strings.searchSubtitles).assertIsFocused()
+        }
 
     @Test
-    fun theSearchRowSitsBesideTheTracksAndChoosingATrackIsUnchanged() = runComposeUiTest {
-        open(listOf(TvTrack(id = "s1", label = "English", isCurrent = true)))
+    fun pressingTheSearchRowAsksTheHostToSearch() =
+        runComposeUiTest {
+            open(emptyList())
 
-        onNodeWithContentDescription("English").performKeyInput { pressKey(Key.DirectionCenter) }
-        onNodeWithContentDescription(strings.searchSubtitles).assertExists()
+            onNodeWithContentDescription(strings.searchSubtitles).performKeyInput { pressKey(Key.DirectionCenter) }
 
-        assertEquals("s1", chosen)
-        assertEquals(0, searches)
-    }
+            assertEquals(1, searches, "the search row did not reach searchSubtitlesOnline")
+        }
+
+    @Test
+    fun theSearchRowSitsBesideTheTracksAndChoosingATrackIsUnchanged() =
+        runComposeUiTest {
+            open(listOf(TvTrack(id = "s1", label = "English", isCurrent = true)))
+
+            onNodeWithContentDescription("English").performKeyInput { pressKey(Key.DirectionCenter) }
+            onNodeWithContentDescription(strings.searchSubtitles).assertExists()
+
+            assertEquals("s1", chosen)
+            assertEquals(0, searches)
+        }
 }

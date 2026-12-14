@@ -14,9 +14,9 @@ import tv.nomercy.player.core.events.StreamLevelConsideredPayload
 import tv.nomercy.player.core.events.StreamLevelSwitchedPayload
 import tv.nomercy.player.core.events.StreamManifestLoadedPayload
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import tv.nomercy.player.testing.FakeMediaBackend
 
 // What the adaptive pipeline says about itself.
 //
@@ -26,7 +26,6 @@ import tv.nomercy.player.testing.FakeMediaBackend
 // binding to them for state rather than for a support log would be wrong on two
 // platforms out of three.
 class AdaptationTelemetryTest {
-
     @Test
     fun aManifestLoadingReachesTheConsumerUnchanged() {
         val backend = FakeMediaBackend()

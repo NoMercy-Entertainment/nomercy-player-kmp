@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StandbySwapTest {
-
     @Test
     fun theSeekThatWasPrerolledSwaps() {
         assertTrue(StandbySwap.matches(prerolledMs = 142_058L, requestedMs = 142_058L))

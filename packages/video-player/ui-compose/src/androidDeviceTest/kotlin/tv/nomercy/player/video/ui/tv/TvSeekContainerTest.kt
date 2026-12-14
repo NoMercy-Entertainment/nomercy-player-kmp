@@ -9,18 +9,18 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // Scrubbing with a remote, on a remote.
 //
@@ -28,20 +28,31 @@ import tv.nomercy.player.video.tv.TvTransportState
 // commits. A scrubber that seeked on every press would make hunting for a scene
 // a series of jumps through a film that is also playing.
 class TvSeekContainerTest {
-
     @get:Rule
     val compose = createComposeRule()
 
     private class Recording : TvChromeCallbacks {
         val overrides: MutableList<Float?> = mutableListOf()
         val seeks: MutableList<Float> = mutableListOf()
+
         override fun play() = Unit
+
         override fun pause() = Unit
+
         override fun togglePlay() = Unit
-        override fun seek(seconds: Float) { seeks += seconds }
-        override fun overrideTime(seconds: Float?) { overrides += seconds }
+
+        override fun seek(seconds: Float) {
+            seeks += seconds
+        }
+
+        override fun overrideTime(seconds: Float?) {
+            overrides += seconds
+        }
+
         override fun restart() = Unit
+
         override fun next() = Unit
+
         override fun exitPlayer() = Unit
     }
 
@@ -65,7 +76,8 @@ class TvSeekContainerTest {
     }
 
     private fun shown(): String =
-        compose.onNodeWithTag(SEEK_TAG)
+        compose
+            .onNodeWithTag(SEEK_TAG)
             .fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription]
             .first()

@@ -13,7 +13,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AudioFocusArbiterTest {
-
     @Test
     fun transientLossPausesAndGainResumesIt() {
         val arbiter = AudioFocusArbiter()

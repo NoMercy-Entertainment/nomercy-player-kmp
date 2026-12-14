@@ -39,7 +39,6 @@ import kotlin.test.assertEquals
  * every width, with padding on top of both rather than out of them.
  */
 class BarBandMetricsTest {
-
     @Test
     fun theNarrowestBandMatchesTheBrowser() {
         assertEquals(2.dp, barMetricsFor(158).paddingHorizontal, "player 158 resolves 2px")

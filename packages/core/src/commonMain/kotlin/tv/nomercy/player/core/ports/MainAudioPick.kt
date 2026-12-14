@@ -22,11 +22,14 @@ internal data class AudioPickCandidate(
 
 // Which track of one language plays when nobody chose one.
 internal object MainAudioPick {
-
     // The index into `candidates` to play, or null when none is playable.
     // The language is the one of `current` (what the engine selected from the
     // viewer's preference), so the language decision stays where it was.
-    fun pick(candidates: List<AudioPickCandidate>, current: Int, maxOutputChannels: Int): Int? {
+    fun pick(
+        candidates: List<AudioPickCandidate>,
+        current: Int,
+        maxOutputChannels: Int,
+    ): Int? {
         val language: String = candidates.getOrNull(current)?.language?.let(::primaryLanguage) ?: return null
         // sortedWith is stable, so the last key is the file order.
         return candidates.indices
@@ -36,8 +39,7 @@ internal object MainAudioPick {
                     .thenByDescending { candidates[it].isDefault }
                     .thenByDescending { minOf(candidates[it].channels, maxOutputChannels) }
                     .thenByDescending { candidates[it].decodesNatively },
-            )
-            .firstOrNull()
+            ).firstOrNull()
     }
 
     internal fun primaryLanguage(tag: String): String = tag.substringBefore('-').lowercase()

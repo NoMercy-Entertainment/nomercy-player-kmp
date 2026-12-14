@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // off the thing in the picture it was drawn to sit on, which is why the
 // override is selective rather than a plain font scale.
 class JvmAssFontScaleTest {
-
     @Test
     fun dialogueFollowsTheScaleAndAPositionedSignKeepsItsAuthoredSize() {
         val renderer: AssRenderer = LibassRequirement.rendererOrSkip() ?: return
@@ -54,7 +53,10 @@ class JvmAssFontScaleTest {
     private fun widthOf(images: List<AssImage>): Int =
         if (images.isEmpty()) 0 else images.maxOf { it.x + it.width } - images.minOf { it.x }
 
-    private data class Extents(val dialogue: Int, val sign: Int)
+    private data class Extents(
+        val dialogue: Int,
+        val sign: Int,
+    )
 }
 
 private const val FRAME_WIDTH = 1920

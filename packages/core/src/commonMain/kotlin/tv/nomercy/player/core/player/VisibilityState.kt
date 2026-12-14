@@ -9,9 +9,12 @@
 package tv.nomercy.player.core.player
 
 // Whether the surface the player renders into is on screen.
-public enum class VisibilityState(override val token: String) : TokenEnum {
+public enum class VisibilityState(
+    override val token: String,
+) : TokenEnum {
     VISIBLE("visible"),
-    HIDDEN("hidden");
+    HIDDEN("hidden"),
+    ;
 
     public companion object {
         public fun fromToken(token: String): VisibilityState = entries.byToken(token, "VisibilityState")

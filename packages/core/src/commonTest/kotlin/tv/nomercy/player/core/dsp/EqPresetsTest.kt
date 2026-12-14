@@ -19,7 +19,6 @@ private const val SAMPLE_RATE = 48_000
 private val FREQUENCIES = listOf(70, 180, 320, 600, 1_000, 3_000, 6_000, 12_000, 14_000, 16_000)
 
 class EqPresetsTest {
-
     @Test
     fun theBandLayoutIsTheWebPlayers() {
         // A listener who set up an equaliser on the web and opened the app
@@ -72,15 +71,18 @@ class EqPresetsTest {
         val rock: EqPreset = EqPresets.ROCK
         val loudest: EqBand = rock.bands.maxBy { it.gainDb }
 
-        val coefficients: BiquadCoefficients = BiquadPeaking.coefficients(
-            frequencyHz = loudest.frequency.toDouble(),
-            gainDb = loudest.gainDb,
-            bandwidth = loudest.bandwidth,
-            sampleRate = SAMPLE_RATE,
-        )
-        val measured: Double = 20.0 * log10(
-            BiquadPeaking.magnitudeAt(coefficients, loudest.frequency.toDouble(), SAMPLE_RATE),
-        )
+        val coefficients: BiquadCoefficients =
+            BiquadPeaking.coefficients(
+                frequencyHz = loudest.frequency.toDouble(),
+                gainDb = loudest.gainDb,
+                bandwidth = loudest.bandwidth,
+                sampleRate = SAMPLE_RATE,
+            )
+        val measured: Double =
+            20.0 *
+                log10(
+                    BiquadPeaking.magnitudeAt(coefficients, loudest.frequency.toDouble(), SAMPLE_RATE),
+                )
 
         assertTrue(
             abs(measured - loudest.gainDb) < 0.2,

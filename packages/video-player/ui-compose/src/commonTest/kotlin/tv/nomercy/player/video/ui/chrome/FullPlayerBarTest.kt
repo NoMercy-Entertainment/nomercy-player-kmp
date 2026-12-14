@@ -24,12 +24,14 @@ import kotlin.test.assertTrue
 // So this drives the same function the composable calls, with the preset the
 // drop-in uses, at a width where nothing is dropped for room.
 class FullPlayerBarTest {
-
     private val full: ChromeButtons = ChromeButtons.forKind(VideoUiKind.Full)
 
     // Everything the content supports. The gates that hide a control for missing
     // content are not what is being measured here.
-    private fun drawnAt(widthDp: Int, buttons: ChromeButtons): List<ChromeControl> =
+    private fun drawnAt(
+        widthDp: Int,
+        buttons: ChromeButtons,
+    ): List<ChromeControl> =
         visibleControls(
             widthDp = widthDp,
             contentHidden = { false },

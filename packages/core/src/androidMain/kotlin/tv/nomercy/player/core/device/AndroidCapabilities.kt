@@ -25,8 +25,9 @@ import tv.nomercy.player.core.ports.androidDisplayIsHdr
 // player read a string, and they disagreed about the same device.
 //
 // Merged here, once, so everything downstream reads one answer.
-internal class AndroidCapabilities(context: Context) : DeviceCapabilities {
-
+internal class AndroidCapabilities(
+    context: Context,
+) : DeviceCapabilities {
     private val packages: PackageManager = context.packageManager
 
     private val leanback: Boolean =
@@ -37,11 +38,12 @@ internal class AndroidCapabilities(context: Context) : DeviceCapabilities {
 
     private val configuration: Configuration = context.resources.configuration
 
-    override val formFactor: FormFactor = when {
-        television -> FormFactor.Tv
-        configuration.smallestScreenWidthDp >= TABLET_WIDTH_DP -> FormFactor.Tablet
-        else -> FormFactor.Phone
-    }
+    override val formFactor: FormFactor =
+        when {
+            television -> FormFactor.Tv
+            configuration.smallestScreenWidthDp >= TABLET_WIDTH_DP -> FormFactor.Tablet
+            else -> FormFactor.Phone
+        }
 
     // The declared feature or an attached one. A phone with a controller plugged
     // in genuinely has a directional pad, and refusing to route its presses

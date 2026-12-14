@@ -20,7 +20,6 @@ private class RecordingMusicCommands(
     var repeat: RepeatState = RepeatState.OFF,
     var shuffle: ShuffleState = ShuffleState.OFF,
 ) : MusicCommands {
-
     val calls: MutableList<String> = mutableListOf()
 
     override fun next() {
@@ -50,7 +49,6 @@ private class RecordingMusicCommands(
 // before this existed, and no key press could reach any of them. These press
 // keys.
 class MusicKeyHandlerPluginTest {
-
     /**
      * A clock that moves, because the binding table has a cooldown.
      *
@@ -63,7 +61,11 @@ class MusicKeyHandlerPluginTest {
      */
     private fun handler(commands: MusicCommands): MusicKeyHandlerPlugin {
         var now = 0L
-        val plugin = MusicKeyHandlerPlugin(commands, nowMs = { now += BETWEEN_PRESSES_MS; now })
+        val plugin =
+            MusicKeyHandlerPlugin(commands, nowMs = {
+                now += BETWEEN_PRESSES_MS
+                now
+            })
         plugin.use()
         return plugin
     }

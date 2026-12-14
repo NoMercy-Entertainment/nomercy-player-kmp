@@ -52,9 +52,10 @@ public fun SpriteFramePreview(
         // node it wraps against the constraints it was given, and a Canvas has
         // no intrinsic height — so the box came out the right size and drew into
         // nothing. The device gate is what caught that; every unit test passed.
-        modifier = modifier
-            .width(width)
-            .aspectRatio(aspect),
+        modifier =
+            modifier
+                .width(width)
+                .aspectRatio(aspect),
     ) {
         if (tile != null) {
             drawImage(

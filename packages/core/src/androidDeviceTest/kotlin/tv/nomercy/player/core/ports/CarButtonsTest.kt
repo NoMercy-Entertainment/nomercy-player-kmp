@@ -32,7 +32,6 @@ import kotlin.test.assertTrue
 // that the press still reaches the player and is not dropped on the way.
 @UnstableApi
 class CarButtonsTest {
-
     private val pressed = mutableListOf<String>()
 
     private fun context(): Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -41,13 +40,14 @@ class CarButtonsTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(block)
     }
 
-    private val actions = TransportActions(
-        onPlay = { pressed += "play" },
-        onPause = { pressed += "pause" },
-        onNext = { pressed += "next" },
-        onPrevious = { pressed += "previous" },
-        onSeekTo = { position -> pressed += "seek:$position" },
-    )
+    private val actions =
+        TransportActions(
+            onPlay = { pressed += "play" },
+            onPause = { pressed += "pause" },
+            onNext = { pressed += "next" },
+            onPrevious = { pressed += "previous" },
+            onSeekTo = { position -> pressed += "seek:$position" },
+        )
 
     @Test
     fun theCarIsToldBothButtonsWork() {
@@ -60,20 +60,22 @@ class CarButtonsTest {
 
     @Test
     fun aNextKeyFromBluetoothReachesThePlayerOnce() {
-        val seen: List<String> = withBareSession { controller ->
-            press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession { controller ->
+                press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
+                awaitPressed()
+            }
 
         assertEquals(listOf("next"), seen, "a next key did not arrive as one next")
     }
 
     @Test
     fun aPreviousKeyFromBluetoothReachesThePlayerOnce() {
-        val seen: List<String> = withBareSession { controller ->
-            press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession { controller ->
+                press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                awaitPressed()
+            }
 
         assertEquals(listOf("previous"), seen, "a previous key did not arrive as one previous")
     }
@@ -82,30 +84,33 @@ class CarButtonsTest {
     fun aPreviousKeyHalfwayThroughTheTrackIsStillPreviousAndNotASeek() {
         // Media3's own previous restarts the item once it is three seconds in.
         // The player decides that, not the session.
-        val seen: List<String> = withBareSession(positionMs = HALFWAY_MS) { controller ->
-            press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession(positionMs = HALFWAY_MS) { controller ->
+                press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                awaitPressed()
+            }
 
         assertEquals(listOf("previous"), seen, "previous halfway through a track became something else")
     }
 
     @Test
     fun skipToNextFromAndroidAutoReachesThePlayer() {
-        val seen: List<String> = withBareSession { controller ->
-            controller.transportControls.skipToNext()
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession { controller ->
+                controller.transportControls.skipToNext()
+                awaitPressed()
+            }
 
         assertEquals(listOf("next"), seen, "skipToNext reached nothing")
     }
 
     @Test
     fun skipToPreviousFromAndroidAutoReachesThePlayer() {
-        val seen: List<String> = withBareSession(positionMs = HALFWAY_MS) { controller ->
-            controller.transportControls.skipToPrevious()
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession(positionMs = HALFWAY_MS) { controller ->
+                controller.transportControls.skipToPrevious()
+                awaitPressed()
+            }
 
         assertEquals(listOf("previous"), seen, "skipToPrevious reached nothing")
     }
@@ -113,55 +118,64 @@ class CarButtonsTest {
     @Test
     fun theListACarShowsHasTheRowBeforeThePlayingOneAndTheRowAfter() {
         var active: Long = -1
-        val rows: List<String> = withBareSession(neighbours = true) { controller ->
-            val queue = awaitQueue(controller, size = 3)
-            active = controller.playbackState?.activeQueueItemId ?: -1
-            queue.map { "${it.queueId}:${it.description.title}" }
-        }
+        val rows: List<String> =
+            withBareSession(neighbours = true) { controller ->
+                val queue = awaitQueue(controller, size = 3)
+                active = controller.playbackState?.activeQueueItemId ?: -1
+                queue.map { "${it.queueId}:${it.description.title}" }
+            }
 
-        assertEquals(listOf("0:Harbour Lights", "1:First Light", "2:Last Ferry"), rows, "the car's list is not the three rows")
+        assertEquals(
+            listOf("0:Harbour Lights", "1:First Light", "2:Last Ferry"),
+            rows,
+            "the car's list is not the three rows",
+        )
         assertEquals(1L, active, "the car is not told which row is playing")
     }
 
     @Test
     fun withNothingEitherSideTheListIsThePlayingRowAlone() {
         // Never an empty row: a head unit prints "Not Provided" for one.
-        val rows: List<String> = withBareSession { controller ->
-            awaitQueue(controller, size = 1).map { it.description.title.toString() }
-        }
+        val rows: List<String> =
+            withBareSession { controller ->
+                awaitQueue(controller, size = 1).map { it.description.title.toString() }
+            }
 
         assertEquals(listOf("First Light"), rows)
     }
 
     @Test
     fun pickingTheRowAfterThePlayingOneIsNext() {
-        val seen: List<String> = withBareSession(neighbours = true) { controller ->
-            controller.transportControls.skipToQueueItem(awaitQueue(controller, size = 3)[2].queueId)
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession(neighbours = true) { controller ->
+                controller.transportControls.skipToQueueItem(awaitQueue(controller, size = 3)[2].queueId)
+                awaitPressed()
+            }
 
         assertEquals(listOf("next"), seen, "picking the next row in the car's list did not move on")
     }
 
     @Test
     fun pickingTheRowBeforeThePlayingOneIsPrevious() {
-        val seen: List<String> = withBareSession(positionMs = HALFWAY_MS, neighbours = true) { controller ->
-            controller.transportControls.skipToQueueItem(awaitQueue(controller, size = 3)[0].queueId)
-            awaitPressed()
-        }
+        val seen: List<String> =
+            withBareSession(positionMs = HALFWAY_MS, neighbours = true) { controller ->
+                controller.transportControls.skipToQueueItem(awaitQueue(controller, size = 3)[0].queueId)
+                awaitPressed()
+            }
 
         assertEquals(listOf("previous"), seen, "picking the previous row in the car's list did not go back")
     }
 
     @Test
     fun theKeysStillArriveOnceWhenTheListHasThreeRows() {
-        val seen: List<String> = withBareSession(positionMs = HALFWAY_MS, neighbours = true) { controller ->
-            press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
-            val afterNext: List<String> = awaitPressed()
-            press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            Thread.sleep(SETTLE_MS)
-            afterNext + awaitPressed().drop(afterNext.size)
-        }
+        val seen: List<String> =
+            withBareSession(positionMs = HALFWAY_MS, neighbours = true) { controller ->
+                press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
+                val afterNext: List<String> = awaitPressed()
+                press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                Thread.sleep(SETTLE_MS)
+                afterNext + awaitPressed().drop(afterNext.size)
+            }
 
         assertEquals(listOf("next", "previous"), seen, "a key with rows either side did not arrive as one press each")
     }
@@ -218,7 +232,13 @@ class CarButtonsTest {
                 )
             }
             bridge.setPlayback(TransportPlaybackState.PLAYING, positionMs)
-            val built = MediaSession.Builder(context(), bridge).setId("car-buttons-${SystemClock.elapsedRealtime()}").build()
+            val built =
+                MediaSession
+                    .Builder(
+                        context(),
+                        bridge,
+                    ).setId("car-buttons-${SystemClock.elapsedRealtime()}")
+                    .build()
             session = built
             controller = MediaController(context(), built.platformToken)
         }
@@ -230,7 +250,10 @@ class CarButtonsTest {
     }
 
     // Down and up, as a real key arrives. A press handled on both would skip two tracks.
-    private fun press(controller: MediaController, keyCode: Int) {
+    private fun press(
+        controller: MediaController,
+        keyCode: Int,
+    ) {
         controller.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         controller.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }
@@ -245,7 +268,10 @@ class CarButtonsTest {
         return state
     }
 
-    private fun awaitQueue(controller: MediaController, size: Int): List<android.media.session.MediaSession.QueueItem> {
+    private fun awaitQueue(
+        controller: MediaController,
+        size: Int,
+    ): List<android.media.session.MediaSession.QueueItem> {
         val deadline: Long = SystemClock.elapsedRealtime() + AWAIT_MS
         var queue: List<android.media.session.MediaSession.QueueItem> = controller.queue.orEmpty()
         while (queue.size != size && SystemClock.elapsedRealtime() < deadline) {

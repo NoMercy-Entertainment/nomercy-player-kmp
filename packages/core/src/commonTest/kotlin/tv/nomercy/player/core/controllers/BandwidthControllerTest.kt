@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BandwidthControllerTest {
-
     @Test
     fun nobodyHasAnsweredYetIsZeroRatherThanAGuess() {
         // A guessed number makes adaptation decide on a measurement that never

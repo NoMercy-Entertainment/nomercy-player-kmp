@@ -22,7 +22,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 // An engine that remembers which fallback it was handed, and nothing else.
-private class FallbackRecordingBackend : FakeMediaBackend(), VideoBackend {
+private class FallbackRecordingBackend :
+    FakeMediaBackend(),
+    VideoBackend {
     var received: HdrOnSdrFallback? = null
 
     override fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {
@@ -30,27 +32,45 @@ private class FallbackRecordingBackend : FakeMediaBackend(), VideoBackend {
     }
 
     override fun qualityLevels(): List<QualityLevel> = emptyList()
+
     override fun quality(): QualityLevel? = null
+
     override fun quality(level: QualityLevel?) = Unit
+
     override fun audioTracks(): List<AudioTrack> = emptyList()
+
     override fun audioTrack(): AudioTrack? = null
+
     override fun audioTrack(track: AudioTrack) = Unit
+
     override fun subtitleTracks(): List<SubtitleTrack> = emptyList()
+
     override fun subtitleTrack(): SubtitleTrack? = null
+
     override fun subtitleTrack(track: SubtitleTrack?) = Unit
 }
 
 // An engine that overrides none of the dynamic-range contract, which is what a
 // consumer's own backend looks like the day this ships.
-private class SilentBackend : FakeMediaBackend(), VideoBackend {
+private class SilentBackend :
+    FakeMediaBackend(),
+    VideoBackend {
     override fun qualityLevels(): List<QualityLevel> = emptyList()
+
     override fun quality(): QualityLevel? = null
+
     override fun quality(level: QualityLevel?) = Unit
+
     override fun audioTracks(): List<AudioTrack> = emptyList()
+
     override fun audioTrack(): AudioTrack? = null
+
     override fun audioTrack(track: AudioTrack) = Unit
+
     override fun subtitleTracks(): List<SubtitleTrack> = emptyList()
+
     override fun subtitleTrack(): SubtitleTrack? = null
+
     override fun subtitleTrack(track: SubtitleTrack?) = Unit
 }
 
@@ -61,47 +81,50 @@ private class SilentBackend : FakeMediaBackend(), VideoBackend {
 // and called from no playback path, so HDR played on an SDR screen with nothing
 // consulted and nothing converted.
 class PlayerHdrPolicySurfaceTest {
+    @Test
+    fun theConfiguredFallbackReachesTheEngine() =
+        runTest {
+            val backend = FallbackRecordingBackend()
+            val player = ComposedPlayer(backend = backend, video = backend)
+
+            player.setup(PlayerConfig(hdrOnSdr = HdrOnSdrFallback.Refuse))
+
+            assertEquals(HdrOnSdrFallback.Refuse, backend.received)
+        }
 
     @Test
-    fun theConfiguredFallbackReachesTheEngine() = runTest {
-        val backend = FallbackRecordingBackend()
-        val player = ComposedPlayer(backend = backend, video = backend)
+    fun theDefaultIsToPlayRatherThanToRefuse() =
+        runTest {
+            // A library that refused by default would turn a colour problem into a
+            // black screen for every consumer who never thought about dynamic range.
+            val backend = FallbackRecordingBackend()
+            val player = ComposedPlayer(backend = backend, video = backend)
 
-        player.setup(PlayerConfig(hdrOnSdr = HdrOnSdrFallback.Refuse))
+            player.setup(PlayerConfig())
 
-        assertEquals(HdrOnSdrFallback.Refuse, backend.received)
-    }
-
-    @Test
-    fun theDefaultIsToPlayRatherThanToRefuse() = runTest {
-        // A library that refused by default would turn a colour problem into a
-        // black screen for every consumer who never thought about dynamic range.
-        val backend = FallbackRecordingBackend()
-        val player = ComposedPlayer(backend = backend, video = backend)
-
-        player.setup(PlayerConfig())
-
-        assertEquals(HdrOnSdrFallback.Play, backend.received)
-    }
+            assertEquals(HdrOnSdrFallback.Play, backend.received)
+        }
 
     @Test
-    fun anEngineThatWasNeverAskedIsNotSetUpAsAbleToConvert() = runTest {
-        // The default has to be false. An engine that inherited "yes" would have
-        // hdrDecision answer ToneMap and then convert nothing, which is the one
-        // outcome worse than refusing: a promise with no picture behind it.
-        val backend = SilentBackend()
+    fun anEngineThatWasNeverAskedIsNotSetUpAsAbleToConvert() =
+        runTest {
+            // The default has to be false. An engine that inherited "yes" would have
+            // hdrDecision answer ToneMap and then convert nothing, which is the one
+            // outcome worse than refusing: a promise with no picture behind it.
+            val backend = SilentBackend()
 
-        assertFalse(backend.canToneMapHdrToSdr)
-    }
+            assertFalse(backend.canToneMapHdrToSdr)
+        }
 
     @Test
-    fun anAudioOnlyPlayerIsNotHandedADynamicRangeDecision() = runTest {
-        // Music players are built on this same config. Pushing the fallback at a
-        // player with no video engine must not throw on the way past.
-        val player = ComposedPlayer(backend = FakeMediaBackend())
+    fun anAudioOnlyPlayerIsNotHandedADynamicRangeDecision() =
+        runTest {
+            // Music players are built on this same config. Pushing the fallback at a
+            // player with no video engine must not throw on the way past.
+            val player = ComposedPlayer(backend = FakeMediaBackend())
 
-        player.setup(PlayerConfig(hdrOnSdr = HdrOnSdrFallback.Refuse))
+            player.setup(PlayerConfig(hdrOnSdr = HdrOnSdrFallback.Refuse))
 
-        assertNull(player.quality())
-    }
+            assertNull(player.quality())
+        }
 }

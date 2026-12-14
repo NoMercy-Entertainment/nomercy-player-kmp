@@ -22,7 +22,9 @@ import kotlin.test.assertEquals
 
 private val LATE_TRACKS = listOf(SubtitleTrack(id = "sub-1", language = "nl", label = "Nederlands"))
 
-private class LateTracksBackend : FakeMediaBackend(), VideoBackend {
+private class LateTracksBackend :
+    FakeMediaBackend(),
+    VideoBackend {
     var tracks: List<SubtitleTrack> = emptyList()
 
     fun learnTracks(learned: List<SubtitleTrack>) {
@@ -31,27 +33,35 @@ private class LateTracksBackend : FakeMediaBackend(), VideoBackend {
     }
 
     override fun audioTracks(): List<AudioTrack> = emptyList()
+
     override fun audioTrack(): AudioTrack? = null
+
     override fun audioTrack(track: AudioTrack) = Unit
+
     override fun qualityLevels(): List<QualityLevel> = emptyList()
+
     override fun quality(): QualityLevel? = null
+
     override fun quality(level: QualityLevel?) = Unit
+
     override fun subtitleTracks(): List<SubtitleTrack> = tracks
+
     override fun subtitleTrack(): SubtitleTrack? = null
+
     override fun subtitleTrack(track: SubtitleTrack?) = Unit
 }
 
 class LateSubtitleTracksTest {
-
     @Test
-    fun aTrackListLearnedAfterLoadReachesTheSubtitlesEvent() = runTest {
-        val backend = LateTracksBackend()
-        val player = ComposedPlayer(backend = backend, video = backend)
-        val seen = mutableListOf<SubtitlesPayload>()
-        player.on(CoreEvents.Subtitles) { seen += it }
+    fun aTrackListLearnedAfterLoadReachesTheSubtitlesEvent() =
+        runTest {
+            val backend = LateTracksBackend()
+            val player = ComposedPlayer(backend = backend, video = backend)
+            val seen = mutableListOf<SubtitlesPayload>()
+            player.on(CoreEvents.Subtitles) { seen += it }
 
-        backend.learnTracks(LATE_TRACKS)
+            backend.learnTracks(LATE_TRACKS)
 
-        assertEquals(listOf(SubtitlesPayload(LATE_TRACKS)), seen)
-    }
+            assertEquals(listOf(SubtitlesPayload(LATE_TRACKS)), seen)
+        }
 }

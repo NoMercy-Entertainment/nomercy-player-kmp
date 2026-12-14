@@ -13,20 +13,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -107,10 +107,11 @@ private fun HorizontalVolume(
                 percent = displayedPercent(state),
                 onSet = commands::setVolume,
                 label = spec.label,
-                modifier = Modifier
-                    .padding(horizontal = TRACK_MARGIN)
-                    .width(width)
-                    .height(TRACK_THICKNESS),
+                modifier =
+                    Modifier
+                        .padding(horizontal = TRACK_MARGIN)
+                        .width(width)
+                        .height(TRACK_THICKNESS),
             )
         }
     }
@@ -139,25 +140,26 @@ private fun VerticalVolume(
                 popupPositionProvider = AboveAnchorPosition(POPUP_OFFSET, LocalPlayerBounds.current),
                 onDismissRequest = { open = false },
             ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(POPUP_GAP),
-                modifier = Modifier
-                    .background(POPUP_BACKGROUND, RoundedCornerShape(POPUP_RADIUS))
-                    .padding(horizontal = POPUP_PADDING_HORIZONTAL, vertical = POPUP_PADDING_VERTICAL)
-                    .testTag(VOLUME_POPUP_TAG),
-            ) {
-                // The popup carries its own mute button — `.vol-popup-mute` — so a
-                // viewer who opened the card can silence it without closing it
-                // again to reach the one underneath.
-                MuteButton(state, commands, spec.label, buttonSize = POPUP_MUTE_SIZE)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(POPUP_GAP),
+                    modifier =
+                        Modifier
+                            .background(POPUP_BACKGROUND, RoundedCornerShape(POPUP_RADIUS))
+                            .padding(horizontal = POPUP_PADDING_HORIZONTAL, vertical = POPUP_PADDING_VERTICAL)
+                            .testTag(VOLUME_POPUP_TAG),
+                ) {
+                    // The popup carries its own mute button — `.vol-popup-mute` — so a
+                    // viewer who opened the card can silence it without closing it
+                    // again to reach the one underneath.
+                    MuteButton(state, commands, spec.label, buttonSize = POPUP_MUTE_SIZE)
 
-                VerticalVolumeTrack(
-                    percent = displayedPercent(state),
-                    onSet = commands::setVolume,
-                    label = spec.label,
-                )
-            }
+                    VerticalVolumeTrack(
+                        percent = displayedPercent(state),
+                        onSet = commands::setVolume,
+                        label = spec.label,
+                    )
+                }
             }
         }
     }
@@ -193,13 +195,14 @@ private fun VolumeTrack(
     modifier: Modifier = Modifier,
 ) {
     Canvas(
-        modifier = modifier
-            .semantics { contentDescription = "$label $percent%" }
-            .testTag(VOLUME_TRACK_TAG)
-            .pointerInput(Unit) { detectTapGestures { at -> onSet(percentAt(at.x / size.width)) } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ -> onSet(percentAt(change.position.x / size.width)) }
-            },
+        modifier =
+            modifier
+                .semantics { contentDescription = "$label $percent%" }
+                .testTag(VOLUME_TRACK_TAG)
+                .pointerInput(Unit) { detectTapGestures { at -> onSet(percentAt(at.x / size.width)) } }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { change, _ -> onSet(percentAt(change.position.x / size.width)) }
+                },
     ) {
         val filled: Float = size.width * (percent / PERCENT_MAX)
         val radius = CornerRadius(size.height / 2f, size.height / 2f)
@@ -220,21 +223,25 @@ private fun VolumeTrack(
 // `writing-mode: vertical-lr; direction: rtl` with a 4px width and 80px height:
 // full at the top, empty at the bottom, so dragging up is louder.
 @Composable
-private fun VerticalVolumeTrack(percent: Int, onSet: (Int) -> Unit, label: String) {
+private fun VerticalVolumeTrack(
+    percent: Int,
+    onSet: (Int) -> Unit,
+    label: String,
+) {
     Canvas(
-        modifier = Modifier
-            .width(VERTICAL_TRACK_THICKNESS)
-            .height(VERTICAL_TRACK_LENGTH)
-            .semantics { contentDescription = "$label $percent%" }
-            .testTag(VOLUME_TRACK_TAG)
-            .pointerInput(Unit) {
-                detectTapGestures { at -> onSet(percentAt(1f - at.y / size.height)) }
-            }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { change, _ ->
-                    onSet(percentAt(1f - change.position.y / size.height))
-                }
-            },
+        modifier =
+            Modifier
+                .width(VERTICAL_TRACK_THICKNESS)
+                .height(VERTICAL_TRACK_LENGTH)
+                .semantics { contentDescription = "$label $percent%" }
+                .testTag(VOLUME_TRACK_TAG)
+                .pointerInput(Unit) {
+                    detectTapGestures { at -> onSet(percentAt(1f - at.y / size.height)) }
+                }.pointerInput(Unit) {
+                    detectVerticalDragGestures { change, _ ->
+                        onSet(percentAt(1f - change.position.y / size.height))
+                    }
+                },
     ) {
         val filled: Float = size.height * (percent / PERCENT_MAX)
         val radius = CornerRadius(size.width / 2f, size.width / 2f)
@@ -295,7 +302,6 @@ internal const val VOLUME_CONTROL_TAG = "nm-volume-control"
 internal const val VOLUME_TRACK_TAG = "nm-volume-track"
 internal const val VOLUME_POPUP_TAG = "nm-volume-popup"
 
-
 // The label and the layout inputs as one value, so the bar hands the control a
 // decision rather than five arguments.
 internal fun volumeSpecFor(
@@ -304,9 +310,10 @@ internal fun volumeSpecFor(
     mode: VolumeSliderMode,
     playerWidthDp: Int,
     hasHover: Boolean = true,
-): VolumeSpec = VolumeSpec(
-    label = if (state.muted) strings.unmute else strings.mute,
-    mode = mode,
-    playerWidthDp = playerWidthDp,
-    hasHover = hasHover,
-)
+): VolumeSpec =
+    VolumeSpec(
+        label = if (state.muted) strings.unmute else strings.mute,
+        mode = mode,
+        playerWidthDp = playerWidthDp,
+        hasHover = hasHover,
+    )

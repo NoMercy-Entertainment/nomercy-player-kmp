@@ -58,7 +58,6 @@ public open class AutoAdvancePlugin(
     private val player: ComposedPlayer,
     private val opts: AutoAdvanceOptions = AutoAdvanceOptions(),
 ) : Plugin<AutoAdvanceOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "auto-advance"
 
@@ -88,12 +87,13 @@ public open class AutoAdvancePlugin(
         on(CoreEvents.Item) { pendingNext = null }
     }
 
-    /**
+    /*
      * Warm the next track and, when configured, start the crossfade into it.
      *
      * Public for the same reason [advance] is: a chrome that shows an "up next"
      * card wants the same preparation the timer would have done.
      */
+
     /**
      * Load the coming track into the next slot.
      *

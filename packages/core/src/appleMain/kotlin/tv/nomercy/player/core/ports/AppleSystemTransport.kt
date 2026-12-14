@@ -24,7 +24,6 @@ import platform.MediaPlayer.MPNowPlayingPlaybackStatePaused
 import platform.MediaPlayer.MPNowPlayingPlaybackStatePlaying
 import platform.MediaPlayer.MPNowPlayingPlaybackStateStopped
 import platform.MediaPlayer.MPRemoteCommandCenter
-import platform.MediaPlayer.MPRemoteCommandHandlerStatus
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.MediaPlayer.MPSkipIntervalCommand
@@ -45,7 +44,6 @@ import platform.MediaPlayer.MPSkipIntervalCommandEvent
 internal class AppleSystemTransport(
     private val artwork: AppleArtworkLoader = AppleArtworkLoader(),
 ) : SystemTransport {
-
     private val center: MPNowPlayingInfoCenter = MPNowPlayingInfoCenter.defaultCenter()
 
     private val commands: MPRemoteCommandCenter = MPRemoteCommandCenter.sharedCommandCenter()
@@ -65,9 +63,10 @@ internal class AppleSystemTransport(
     private val targets: MutableList<Pair<platform.MediaPlayer.MPRemoteCommand, Any>> = mutableListOf()
 
     override fun setNowPlaying(nowPlaying: NowPlaying) {
-        info = mutableMapOf<Any?, Any?>(
-            MPMediaItemPropertyTitle to nowPlaying.title,
-        )
+        info =
+            mutableMapOf<Any?, Any?>(
+                MPMediaItemPropertyTitle to nowPlaying.title,
+            )
         nowPlaying.artist?.let { info[MPMediaItemPropertyArtist] = it }
         nowPlaying.album?.let { info[MPMediaItemPropertyAlbumTitle] = it }
         if (nowPlaying.durationMs > 0) {
@@ -109,9 +108,10 @@ internal class AppleSystemTransport(
 
         // Rate is how the lock screen knows to run its own clock on. Zero while
         // paused, or the scrubber keeps travelling with nothing playing.
-        info[MPNowPlayingInfoPropertyPlaybackRate] = NSNumber.numberWithDouble(
-            if (state == TransportPlaybackState.PLAYING) playbackRate else 0.0,
-        )
+        info[MPNowPlayingInfoPropertyPlaybackRate] =
+            NSNumber.numberWithDouble(
+                if (state == TransportPlaybackState.PLAYING) playbackRate else 0.0,
+            )
         center.setNowPlayingInfo(info)
         center.setPlaybackState(
             when (state) {
@@ -152,14 +152,18 @@ internal class AppleSystemTransport(
         clear()
     }
 
-    private fun add(command: platform.MediaPlayer.MPRemoteCommand, handler: (() -> Unit)?) {
+    private fun add(
+        command: platform.MediaPlayer.MPRemoteCommand,
+        handler: (() -> Unit)?,
+    ) {
         command.enabled = handler != null
         if (handler == null) return
 
-        val target: Any = command.addTargetWithHandler { _ ->
-            handler()
-            MPRemoteCommandHandlerStatusSuccess
-        }
+        val target: Any =
+            command.addTargetWithHandler { _ ->
+                handler()
+                MPRemoteCommandHandlerStatusSuccess
+            }
         targets += command to target
     }
 
@@ -168,17 +172,18 @@ internal class AppleSystemTransport(
         command.enabled = handler != null
         if (handler == null) return
 
-        val target: Any = command.addTargetWithHandler { event ->
-            val position: MPChangePlaybackPositionCommandEvent? =
-                event as? MPChangePlaybackPositionCommandEvent
+        val target: Any =
+            command.addTargetWithHandler { event ->
+                val position: MPChangePlaybackPositionCommandEvent? =
+                    event as? MPChangePlaybackPositionCommandEvent
 
-            if (position == null) {
-                MPRemoteCommandHandlerStatusCommandFailed
-            } else {
-                handler((position.positionTime * MILLIS_PER_SECOND).toLong())
-                MPRemoteCommandHandlerStatusSuccess
+                if (position == null) {
+                    MPRemoteCommandHandlerStatusCommandFailed
+                } else {
+                    handler((position.positionTime * MILLIS_PER_SECOND).toLong())
+                    MPRemoteCommandHandlerStatusSuccess
+                }
             }
-        }
         targets += command to target
     }
 
@@ -186,24 +191,29 @@ internal class AppleSystemTransport(
     // offered: MPSkipIntervalCommand with an empty preferredIntervals shows
     // nothing at all, so the interval is set here rather than left to the
     // system, and the number on the button is the number the handler is given.
-    private fun addSkip(command: MPSkipIntervalCommand, handler: ((Long) -> Unit)?) {
+    private fun addSkip(
+        command: MPSkipIntervalCommand,
+        handler: ((Long) -> Unit)?,
+    ) {
         command.enabled = handler != null
         if (handler == null) return
 
-        command.preferredIntervals = listOf(
-            NSNumber.numberWithDouble(DEFAULT_SKIP_OFFSET_MS / MILLIS_PER_SECOND),
-        )
+        command.preferredIntervals =
+            listOf(
+                NSNumber.numberWithDouble(DEFAULT_SKIP_OFFSET_MS / MILLIS_PER_SECOND),
+            )
 
-        val target: Any = command.addTargetWithHandler { event ->
-            val skip: MPSkipIntervalCommandEvent? = event as? MPSkipIntervalCommandEvent
+        val target: Any =
+            command.addTargetWithHandler { event ->
+                val skip: MPSkipIntervalCommandEvent? = event as? MPSkipIntervalCommandEvent
 
-            if (skip == null) {
-                MPRemoteCommandHandlerStatusCommandFailed
-            } else {
-                handler((skip.interval * MILLIS_PER_SECOND).toLong())
-                MPRemoteCommandHandlerStatusSuccess
+                if (skip == null) {
+                    MPRemoteCommandHandlerStatusCommandFailed
+                } else {
+                    handler((skip.interval * MILLIS_PER_SECOND).toLong())
+                    MPRemoteCommandHandlerStatusSuccess
+                }
             }
-        }
         targets += command to target
     }
 

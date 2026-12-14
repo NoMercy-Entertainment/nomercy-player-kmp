@@ -32,7 +32,6 @@ public data class BrowseNode(
 // core owns is the fact that a car will ask, and that the answer has to arrive
 // without blocking the thread the car asked on.
 public interface BrowseTreeProvider {
-
     public suspend fun root(): BrowseNode
 
     public suspend fun children(parentId: String): List<BrowseNode>
@@ -46,12 +45,12 @@ public interface BrowseTreeProvider {
 public open class EmptyBrowseTree(
     private val rootTitle: String = "NoMercy",
 ) : BrowseTreeProvider {
-
-    override suspend fun root(): BrowseNode = BrowseNode(
-        id = ROOT_ID,
-        title = rootTitle,
-        browsable = true,
-    )
+    override suspend fun root(): BrowseNode =
+        BrowseNode(
+            id = ROOT_ID,
+            title = rootTitle,
+            browsable = true,
+        )
 
     override suspend fun children(parentId: String): List<BrowseNode> = emptyList()
 

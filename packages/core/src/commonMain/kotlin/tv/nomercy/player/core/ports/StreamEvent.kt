@@ -15,7 +15,9 @@ package tv.nomercy.player.core.ports
  * to earn a name in the contract first, because a seventh added here is a
  * message no web consumer can handle and no other engine will ever send.
  */
-public enum class StreamEvent(public val id: String) {
+public enum class StreamEvent(
+    public val id: String,
+) {
     /** Manifest or metadata parsed; quality levels are now available. */
     MANIFEST_LOADED("manifest-loaded"),
 

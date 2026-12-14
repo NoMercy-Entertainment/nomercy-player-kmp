@@ -31,12 +31,16 @@ internal const val OPTIMISTIC_SHIELD_MS = 2_000L
 // A frame with no server stamp cannot be placed either side of the press, so it
 // is held. The alternative is adopting it and flickering, and the shield expires
 // on its own either way.
-internal fun OptimisticShield?.holds(frameServerTimeMs: Long?, nowMs: Long): Boolean = when {
-    this == null -> false
-    nowMs - sentAtLocalMs >= OPTIMISTIC_SHIELD_MS -> false
-    frameServerTimeMs != null -> frameServerTimeMs < sentAtServerMs
-    else -> true
-}
+internal fun OptimisticShield?.holds(
+    frameServerTimeMs: Long?,
+    nowMs: Long,
+): Boolean =
+    when {
+        this == null -> false
+        nowMs - sentAtLocalMs >= OPTIMISTIC_SHIELD_MS -> false
+        frameServerTimeMs != null -> frameServerTimeMs < sentAtServerMs
+        else -> true
+    }
 
 // The same question asked about a track rather than a button, and stricter by
 // one case: an unstamped frame is applied here rather than held.
@@ -45,9 +49,13 @@ internal fun OptimisticShield?.holds(frameServerTimeMs: Long?, nowMs: Long): Boo
 // a flicker and corrects itself; dropping a track change costs the wrong song
 // playing, so a server too old to stamp its frames gets the benefit of the doubt
 // on this side and not on the other.
-internal fun OptimisticShield?.precedes(frameServerTimeMs: Long?, nowMs: Long): Boolean = when {
-    this == null -> false
-    nowMs - sentAtLocalMs >= OPTIMISTIC_SHIELD_MS -> false
-    frameServerTimeMs == null -> false
-    else -> frameServerTimeMs < sentAtServerMs
-}
+internal fun OptimisticShield?.precedes(
+    frameServerTimeMs: Long?,
+    nowMs: Long,
+): Boolean =
+    when {
+        this == null -> false
+        nowMs - sentAtLocalMs >= OPTIMISTIC_SHIELD_MS -> false
+        frameServerTimeMs == null -> false
+        else -> frameServerTimeMs < sentAtServerMs
+    }

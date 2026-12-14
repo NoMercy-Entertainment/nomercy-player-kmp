@@ -34,10 +34,11 @@ public fun browserPolicyError(
     message: String,
     suggestion: String? = null,
     context: Map<String, Any?> = emptyMap(),
-): BrowserPolicyError = BrowserPolicyError(
-    code = code,
-    scope = ErrorScope.core(),
-    message = "$code: $message",
-    context = context,
-    suggestion = suggestion,
-)
+): BrowserPolicyError =
+    BrowserPolicyError(
+        code = code,
+        scope = ErrorScope.core(),
+        message = "$code: $message",
+        context = context,
+        suggestion = suggestion,
+    )

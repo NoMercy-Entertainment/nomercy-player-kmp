@@ -22,16 +22,16 @@ import kotlin.test.assertNull
 // update on their own schedule, so the two ends being different ages is the
 // normal case rather than the edge one.
 class RemoteEventTest {
-
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
     fun aStateFrameDecodesToWhatTheTelevisionIsDoing() {
-        val event: RemoteEvent? = decodeRemoteEvent(
-            "state",
-            """{"sessionId":"s1","playbackState":"playing","positionMs":42000,"itemTitle":"Blade Runner 2049"}""",
-            json,
-        )
+        val event: RemoteEvent? =
+            decodeRemoteEvent(
+                "state",
+                """{"sessionId":"s1","playbackState":"playing","positionMs":42000,"itemTitle":"Blade Runner 2049"}""",
+                json,
+            )
 
         val state = assertIs<RemoteEvent.State>(event)
         assertEquals(RemotePlaybackState.PLAYING, state.state.playbackState)
@@ -53,15 +53,15 @@ class RemoteEventTest {
     }
 
     @Test
-    fun aNewerTelevisionsExtraFieldsAreIgnoredRatherThanFatal()
-    {
+    fun aNewerTelevisionsExtraFieldsAreIgnoredRatherThanFatal() {
         // The other direction of the same problem: the set is ahead of the
         // phone. An unknown key must not take the frame down.
-        val event: RemoteEvent? = decodeRemoteEvent(
-            "state",
-            """{"sessionId":"s1","somethingAddedLater":{"nested":true}}""",
-            json,
-        )
+        val event: RemoteEvent? =
+            decodeRemoteEvent(
+                "state",
+                """{"sessionId":"s1","somethingAddedLater":{"nested":true}}""",
+                json,
+            )
 
         assertEquals("s1", assertIs<RemoteEvent.State>(event).state.sessionId)
     }
@@ -95,11 +95,12 @@ class RemoteEventTest {
 
     @Test
     fun aPlaylistFrameCarriesItsItemsAndWhichIsPlaying() {
-        val event: RemoteEvent? = decodeRemoteEvent(
-            "playlist",
-            """{"activeIndex":1,"items":[{"id":"a","title":"One"},{"id":"b","title":"Two"}]}""",
-            json,
-        )
+        val event: RemoteEvent? =
+            decodeRemoteEvent(
+                "playlist",
+                """{"activeIndex":1,"items":[{"id":"a","title":"One"},{"id":"b","title":"Two"}]}""",
+                json,
+            )
 
         val playlist = assertIs<RemoteEvent.Playlist>(event)
         assertEquals(1, playlist.playlist.activeIndex)

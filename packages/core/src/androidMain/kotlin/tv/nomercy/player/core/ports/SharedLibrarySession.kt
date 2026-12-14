@@ -60,14 +60,18 @@ internal object SharedLibrarySession {
     private var artworkLoader: ArtworkLoaderExecutor? = null
     private var controls: TransportControls? = null
 
-    private val slot = SwappableSession<MediaLibrarySession, TransportSimpleBasePlayer>(
-        newIdle = { TransportSimpleBasePlayer() },
-        build = ::buildSession,
-        setPlayer = { session, player -> onMain { session.setPlayer(player) } },
-        dispose = ::disposeSession,
-    )
+    private val slot =
+        SwappableSession<MediaLibrarySession, TransportSimpleBasePlayer>(
+            newIdle = { TransportSimpleBasePlayer() },
+            build = ::buildSession,
+            setPlayer = { session, player -> onMain { session.setPlayer(player) } },
+            dispose = ::disposeSession,
+        )
 
-    fun obtain(context: Context, dispatcher: CoroutineDispatcher = Dispatchers.Default): MediaLibrarySession {
+    fun obtain(
+        context: Context,
+        dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ): MediaLibrarySession {
         appContext = context.applicationContext
         browseDispatcher = dispatcher
         return slot.obtain()
@@ -106,7 +110,8 @@ internal object SharedLibrarySession {
         val context: Context = checkNotNull(appContext) { "obtain() sets the context first" }
         val loader = ArtworkLoaderExecutor().also { artworkLoader = it }
         val scope = CoroutineScope(browseDispatcher + SupervisorJob()).also { browseScope = it }
-        return MediaLibrarySession.Builder(context, player, SharedSessionCallback(scope))
+        return MediaLibrarySession
+            .Builder(context, player, SharedSessionCallback(scope))
             .setId(SESSION_ID)
             .setBitmapLoader(DataSourceBitmapLoader(loader.service, artworkDataSourceFactory(context)))
             .build()
@@ -127,8 +132,9 @@ internal object SharedLibrarySession {
         return DefaultDataSource.Factory(context, OkHttpDataSource.Factory(client))
     }
 
-    private class SharedSessionCallback(private val scope: CoroutineScope) : MediaLibrarySession.Callback {
-
+    private class SharedSessionCallback(
+        private val scope: CoroutineScope,
+    ) : MediaLibrarySession.Callback {
         // A car asks on a binder thread and expects an immediate future, so each
         // answer resolves off the main thread; a tree that throws is an error
         // result rather than a future nobody completes.
@@ -168,9 +174,10 @@ internal object SharedLibrarySession {
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<MediaItem>> = answer {
-            LibraryResult.ofItem(PlatformEnvironment.browseTree.root().toMediaItem(), params)
-        }
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            answer {
+                LibraryResult.ofItem(PlatformEnvironment.browseTree.root().toMediaItem(), params)
+            }
 
         override fun onGetChildren(
             session: MediaLibrarySession,
@@ -179,11 +186,12 @@ internal object SharedLibrarySession {
             page: Int,
             pageSize: Int,
             params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer {
-            val tree: BrowseTreeProvider = PlatformEnvironment.browseTree
-            val all: List<BrowseNode> = tree.children(parentId)
-            LibraryResult.ofItemList(all.browsePage(page, pageSize).map { it.toMediaItem() }, params)
-        }
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+            answer {
+                val tree: BrowseTreeProvider = PlatformEnvironment.browseTree
+                val all: List<BrowseNode> = tree.children(parentId)
+                LibraryResult.ofItemList(all.browsePage(page, pageSize).map { it.toMediaItem() }, params)
+            }
 
         // The bridge has no queue of its own, so nothing is added to it; the app
         // plays the selection through its own path and the metadata comes back

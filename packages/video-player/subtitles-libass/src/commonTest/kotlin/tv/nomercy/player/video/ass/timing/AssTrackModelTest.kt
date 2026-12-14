@@ -15,7 +15,8 @@ import kotlin.test.assertTrue
 
 // A script shaped like the ones this player actually gets: two styles, a sign
 // overlapping dialogue, a karaoke line, and override tags full of commas.
-private val SCRIPT = """
+private val SCRIPT =
+    """
 [Script Info]
 Title: Fixture
 PlayResX: 1920
@@ -32,10 +33,9 @@ Dialogue: 0,0:00:05.00,0:00:09.00,Default,,0,0,0,,A plain line of dialogue.
 Dialogue: 1,0:00:07.50,0:00:12.00,Sign,,0,0,0,,{\pos(960,120)}A sign on the wall
 Dialogue: 0,0:00:11.00,0:00:15.00,Default,,0,0,0,,{\k30}Ka{\k25}ra{\k40}o{\k35}ke
 Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\fad(300,300)}A line that fades in.
-""".trimIndent()
+    """.trimIndent()
 
 class AssTrackModelTest {
-
     private val model: AssTrackModel = AssTrackModel.parse(SCRIPT)
 
     @Test

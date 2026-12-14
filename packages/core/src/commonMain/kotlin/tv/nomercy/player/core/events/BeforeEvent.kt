@@ -15,7 +15,9 @@ package tv.nomercy.player.core.events
 // payload by assigning data, refuse the action with preventDefault(), take the
 // event away from later listeners with stopImmediatePropagation(), or hold the
 // action open with delay { } until an async decision lands.
-public class BeforeEvent<T>(public var data: T) {
+public class BeforeEvent<T>(
+    public var data: T,
+) {
     private var prevented: Boolean = false
     private var propagationStopped: Boolean = false
     private val delays: MutableList<suspend () -> Unit> = mutableListOf()

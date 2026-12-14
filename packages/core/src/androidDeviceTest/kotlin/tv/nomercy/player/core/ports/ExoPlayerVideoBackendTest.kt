@@ -31,7 +31,6 @@ private const val PLAY_MS = 1_500L
 // no ffmpeg: a WAV header is forty-four bytes and every Android decoder plays
 // one, so the gate runs anywhere the device does.
 class ExoPlayerVideoBackendTest {
-
     // Built per test rather than in a fixture. A fixture that fails leaves
     // every test reporting an uninitialised field from its teardown, which
     // hides the real error — that is how the first run of this gate read.
@@ -56,64 +55,69 @@ class ExoPlayerVideoBackendTest {
     }
 
     @Test
-    fun aRealEngineReportsTheCanonicalSpineInOrder(): Unit = withBackend { backend, recorder, media ->
-        runBlocking {
-        backend.load(media.toURI().toString(), LoadOptions())
-        Thread.sleep(SETTLE_MS)
+    fun aRealEngineReportsTheCanonicalSpineInOrder(): Unit =
+        withBackend { backend, recorder, media ->
+            runBlocking {
+                backend.load(media.toURI().toString(), LoadOptions())
+                Thread.sleep(SETTLE_MS)
 
-        backend.play()
-        Thread.sleep(PLAY_MS)
-        val whilePlaying: Double = backend.currentTime()
+                backend.play()
+                Thread.sleep(PLAY_MS)
+                val whilePlaying: Double = backend.currentTime()
 
-        backend.pause()
-        Thread.sleep(SETTLE_MS)
+                backend.pause()
+                Thread.sleep(SETTLE_MS)
 
-        // The point of the whole spike: one vocabulary, three engines. This is
-        // the same assertion the desktop and Apple gates make, against the same
-        // ruler.
-        assertCanonicalSubsequence(recorder.names(), CanonicalBackendEvent.PLAY_PAUSE_SPINE)
-        assertTrue(whilePlaying > 0.0, "the playhead did not move: $whilePlaying")
+                // The point of the whole spike: one vocabulary, three engines. This is
+                // the same assertion the desktop and Apple gates make, against the same
+                // ruler.
+                assertCanonicalSubsequence(recorder.names(), CanonicalBackendEvent.PLAY_PAUSE_SPINE)
+                assertTrue(whilePlaying > 0.0, "the playhead did not move: $whilePlaying")
+            }
         }
-    }
 
     @Test
-    fun theEngineKnowsHowLongTheMediaIsOnceItHasReadIt(): Unit = withBackend { backend, _, media ->
-        runBlocking { backend.load(media.toURI().toString(), LoadOptions()) }
-        Thread.sleep(SETTLE_MS)
+    fun theEngineKnowsHowLongTheMediaIsOnceItHasReadIt(): Unit =
+        withBackend { backend, _, media ->
+            runBlocking { backend.load(media.toURI().toString(), LoadOptions()) }
+            Thread.sleep(SETTLE_MS)
 
-        // Media3 answers TIME_UNSET before it has read the container, which is a
-        // large negative a scrubber would try to divide by.
-        assertTrue(backend.duration() > 0.0, "duration was ${backend.duration()}")
-    }
-
-    @Test
-    fun seekingMovesThePlayheadWhereItWasAsked(): Unit = withBackend { backend, _, media ->
-        runBlocking { backend.load(media.toURI().toString(), LoadOptions()) }
-        Thread.sleep(SETTLE_MS)
-
-        backend.currentTime(2.0)
-        Thread.sleep(SETTLE_MS)
-
-        assertEquals(2.0, backend.currentTime(), absoluteTolerance = 0.5)
-    }
+            // Media3 answers TIME_UNSET before it has read the container, which is a
+            // large negative a scrubber would try to divide by.
+            assertTrue(backend.duration() > 0.0, "duration was ${backend.duration()}")
+        }
 
     @Test
-    fun startingAtAPositionStartsThere(): Unit = withBackend { backend, _, media ->
-        runBlocking { backend.load(media.toURI().toString(), LoadOptions(startPositionMs = 1_500L)) }
-        Thread.sleep(SETTLE_MS)
+    fun seekingMovesThePlayheadWhereItWasAsked(): Unit =
+        withBackend { backend, _, media ->
+            runBlocking { backend.load(media.toURI().toString(), LoadOptions()) }
+            Thread.sleep(SETTLE_MS)
 
-        // A resume that started from zero would be the bug nobody reports
-        // because they just seek again.
-        assertTrue(backend.currentTime() >= 1.0, "resumed at ${backend.currentTime()}")
-    }
+            backend.currentTime(2.0)
+            Thread.sleep(SETTLE_MS)
+
+            assertEquals(2.0, backend.currentTime(), absoluteTolerance = 0.5)
+        }
 
     @Test
-    fun volumeRoundTripsThroughTheZeroToOneContract(): Unit = withBackend { backend, _, _ ->
-        backend.volume(0.5f)
-        Thread.sleep(SETTLE_MS)
+    fun startingAtAPositionStartsThere(): Unit =
+        withBackend { backend, _, media ->
+            runBlocking { backend.load(media.toURI().toString(), LoadOptions(startPositionMs = 1_500L)) }
+            Thread.sleep(SETTLE_MS)
 
-        assertEquals(0.5f, backend.volume(), absoluteTolerance = 0.01f)
-    }
+            // A resume that started from zero would be the bug nobody reports
+            // because they just seek again.
+            assertTrue(backend.currentTime() >= 1.0, "resumed at ${backend.currentTime()}")
+        }
+
+    @Test
+    fun volumeRoundTripsThroughTheZeroToOneContract(): Unit =
+        withBackend { backend, _, _ ->
+            backend.volume(0.5f)
+            Thread.sleep(SETTLE_MS)
+
+            assertEquals(0.5f, backend.volume(), absoluteTolerance = 0.01f)
+        }
 
     // A WAV of silence: forty-four bytes of header and the rest zeroes. Real
     // media for the decoder, and nothing to download.
@@ -125,21 +129,32 @@ class ExoPlayerVideoBackendTest {
         val out = java.io.ByteArrayOutputStream()
 
         fun ascii(text: String) = out.write(text.toByteArray(Charsets.US_ASCII))
+
         fun int32(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
             out.write((value shr 16) and 0xFF)
             out.write((value shr 24) and 0xFF)
         }
+
         fun int16(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
         }
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(channels)
-        int32(SAMPLE_RATE); int32(byteRate); int16(channels * bitsPerSample / 8); int16(bitsPerSample)
-        ascii("data"); int32(dataSize)
+        ascii("RIFF")
+        int32(36 + dataSize)
+        ascii("WAVE")
+        ascii("fmt ")
+        int32(16)
+        int16(1)
+        int16(channels)
+        int32(SAMPLE_RATE)
+        int32(byteRate)
+        int16(channels * bitsPerSample / 8)
+        int16(bitsPerSample)
+        ascii("data")
+        int32(dataSize)
         out.write(ByteArray(dataSize))
 
         return out.toByteArray()

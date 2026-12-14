@@ -9,7 +9,6 @@
 package tv.nomercy.player.video.ui.thumbnails
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.toPixelMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,11 +17,12 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
+import tv.nomercy.player.core.cues.SpriteCue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import tv.nomercy.player.core.cues.SpriteCue
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 // The desktop decoder, against bytes it actually has to decode.
 //
@@ -32,7 +32,6 @@ import tv.nomercy.player.core.cues.SpriteCue
 // image. So the sheet is built, encoded, and read back — a frame coming out the
 // wrong colour means the crop is off by a frame.
 class SkiaSpriteTileSourceTest {
-
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
     @Test
@@ -71,9 +70,10 @@ class SkiaSpriteTileSourceTest {
         // A VTT and a sheet that disagree, which happens when one is regenerated
         // and the other is still cached. Reading past the edge is a crash in the
         // native layer rather than a Kotlin exception.
-        val past = listOf(
-            SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 9_000, y = 0, width = 320, height = 178),
-        )
+        val past =
+            listOf(
+                SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 9_000, y = 0, width = 320, height = 178),
+            )
 
         assertNull(spriteTileSource(twoTonedSheet(), past, scope)?.frame(0))
     }
@@ -92,8 +92,7 @@ class SkiaSpriteTileSourceTest {
     }
 }
 
-private fun ImageBitmap.middlePixel(): ComposeColor =
-    toPixelMap()[width / 2, height / 2]
+private fun ImageBitmap.middlePixel(): ComposeColor = toPixelMap()[width / 2, height / 2]
 
 // Two frames side by side, one red and one blue, encoded as a real PNG.
 private fun twoTonedSheet(): ByteArray {
@@ -108,7 +107,8 @@ private fun twoTonedSheet(): ByteArray {
         Paint().apply { color = BLUE },
     )
 
-    return surface.makeImageSnapshot()
+    return surface
+        .makeImageSnapshot()
         .encodeToData(EncodedImageFormat.PNG)
         ?.bytes
         ?: error("the test sheet did not encode, so nothing below measures anything")
@@ -119,23 +119,24 @@ private const val FRAME_EDGE = 32
 private val RED: Int = Color.makeRGB(255, 0, 0)
 private val BLUE: Int = Color.makeRGB(0, 0, 255)
 
-private val FRAMES = listOf(
-    SpriteCue(
-        start = 0.0,
-        end = 10.0,
-        url = SHEET_URL,
-        x = 0,
-        y = 0,
-        width = FRAME_EDGE,
-        height = FRAME_EDGE,
-    ),
-    SpriteCue(
-        start = 10.0,
-        end = 20.0,
-        url = SHEET_URL,
-        x = FRAME_EDGE,
-        y = 0,
-        width = FRAME_EDGE,
-        height = FRAME_EDGE,
-    ),
-)
+private val FRAMES =
+    listOf(
+        SpriteCue(
+            start = 0.0,
+            end = 10.0,
+            url = SHEET_URL,
+            x = 0,
+            y = 0,
+            width = FRAME_EDGE,
+            height = FRAME_EDGE,
+        ),
+        SpriteCue(
+            start = 10.0,
+            end = 20.0,
+            url = SHEET_URL,
+            x = FRAME_EDGE,
+            y = 0,
+            width = FRAME_EDGE,
+            height = FRAME_EDGE,
+        ),
+    )

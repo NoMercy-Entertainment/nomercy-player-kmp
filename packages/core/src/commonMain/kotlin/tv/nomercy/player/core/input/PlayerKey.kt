@@ -20,8 +20,9 @@ package tv.nomercy.player.core.input
 // keyboard has too many of them to enumerate, and they are expressible as a
 // combo string instead. What belongs here is the set a remote can send, because
 // those are the ones that must mean the same thing on every device.
-public enum class PlayerKey(public val combo: String) {
-
+public enum class PlayerKey(
+    public val combo: String,
+) {
     Play("Play"),
     Pause("Pause"),
     PlayPause("PlayPause"),

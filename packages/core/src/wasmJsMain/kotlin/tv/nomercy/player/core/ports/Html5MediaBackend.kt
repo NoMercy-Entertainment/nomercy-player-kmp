@@ -26,7 +26,6 @@ package tv.nomercy.player.core.ports
 public class Html5MediaBackend internal constructor(
     internal val element: JsAudioElement,
 ) : MediaBackend {
-
     public constructor() : this(jsCreateAudioElement())
 
     private val bus = StringEventBus()
@@ -52,7 +51,10 @@ public class Html5MediaBackend internal constructor(
 
     // ---- loading -------------------------------------------------------
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         hadError = false
         loadStarted = true
         bus.emit(CanonicalBackendEvent.LOAD_START)
@@ -137,23 +139,36 @@ public class Html5MediaBackend internal constructor(
      */
     override fun bandwidthEstimate(): Int = 0
 
-    override fun state(): BackendState = when {
-        released -> BackendState.IDLE
-        hadError -> BackendState.ERROR
-        !loadStarted -> BackendState.IDLE
-        !element.paused && !element.ended -> BackendState.PLAYING
-        element.paused && element.readyState >= READY_STATE_HAVE_CURRENT_DATA && !element.ended -> BackendState.PAUSED
-        element.readyState >= READY_STATE_HAVE_METADATA -> BackendState.READY
-        else -> BackendState.LOADING
-    }
+    override fun state(): BackendState =
+        when {
+            released -> BackendState.IDLE
+            hadError -> BackendState.ERROR
+            !loadStarted -> BackendState.IDLE
+            !element.paused && !element.ended -> BackendState.PLAYING
+            element.paused &&
+                element.readyState >= READY_STATE_HAVE_CURRENT_DATA &&
+                !element.ended -> BackendState.PAUSED
+            element.readyState >= READY_STATE_HAVE_METADATA -> BackendState.READY
+            else -> BackendState.LOADING
+        }
 
     // ---- events -------------------------------------------------------
 
-    override fun on(event: String, fn: (Any?) -> Unit): Unit = bus.on(event, fn)
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.on(event, fn)
 
-    override fun off(event: String, fn: (Any?) -> Unit): Unit = bus.off(event, fn)
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.off(event, fn)
 
-    private fun track(type: String, emit: String = type, payload: (JsAny) -> Any? = { null }) {
+    private fun track(
+        type: String,
+        emit: String = type,
+        payload: (JsAny) -> Any? = { null },
+    ) {
         val listener: (JsAny) -> Unit = { event -> bus.emit(emit, payload(event)) }
         element.addEventListener(type.toJsString(), listener)
         listeners.add(type to listener)

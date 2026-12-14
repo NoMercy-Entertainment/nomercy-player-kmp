@@ -14,8 +14,6 @@ import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CastTarget
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.EventKey
-import tv.nomercy.player.core.events.SeekPosition
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
@@ -40,8 +38,8 @@ public open class VideoCastPlugin(
     private val controller: RemoteVideoController,
     private val scope: CoroutineScope,
     private val waker: CastWaker = UnsupportedCastWaker(),
-) : Plugin<Unit>(), CastSender {
-
+) : Plugin<Unit>(),
+    CastSender {
     public companion object Manifest : PluginManifest {
         // "cast-sender", the web's id, not "video-cast".
         //
@@ -114,7 +112,11 @@ public open class VideoCastPlugin(
     // apart. What is left here is the launch, and its answer is the set's:
     // false when it refused, so a chrome does not draw a casting state over a
     // television that never started.
-    override suspend fun transfer(target: CastTarget, item: PlaylistItem?, position: Double): Boolean {
+    override suspend fun transfer(
+        target: CastTarget,
+        item: PlaylistItem?,
+        position: Double,
+    ): Boolean {
         val url: String = item?.url ?: return false
 
         if (waker.wake(target.id) == WakeOutcome.NO_ROUTE) return false
@@ -145,7 +147,10 @@ public open class VideoCastPlugin(
     // The wake comes first and its outcome is answered rather than assumed: a
     // set with no route is one a viewer has to be told about, and launching at
     // it would leave a phone in a casting state with a dark screen in the room.
-    public open suspend fun startCast(device: RemoteDevice, url: String): WakeOutcome {
+    public open suspend fun startCast(
+        device: RemoteDevice,
+        url: String,
+    ): WakeOutcome {
         val outcome: WakeOutcome = waker.wake(device.id)
         if (outcome == WakeOutcome.NO_ROUTE) return outcome
 
@@ -168,7 +173,10 @@ public open class VideoCastPlugin(
         controller.disconnect()
     }
 
-    private fun route(event: BeforeEvent<ActionOptions>, command: suspend () -> Unit) {
+    private fun route(
+        event: BeforeEvent<ActionOptions>,
+        command: suspend () -> Unit,
+    ) {
         if (!shouldRoute(event.data.source)) return
 
         event.preventDefault()
@@ -180,8 +188,7 @@ public open class VideoCastPlugin(
     // The second half is the loop guard. A pause frame from the set updates the
     // local player, which raises its own before-pause, which without this would
     // be sent straight back to the set that sent it.
-    private fun shouldRoute(source: String?): Boolean =
-        casting && source != ActionSource.REMOTE
+    private fun shouldRoute(source: String?): Boolean = casting && source != ActionSource.REMOTE
 }
 
 private const val MILLIS_PER_SECOND = 1_000

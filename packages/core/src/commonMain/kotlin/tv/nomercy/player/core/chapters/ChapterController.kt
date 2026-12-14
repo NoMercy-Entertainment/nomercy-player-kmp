@@ -28,7 +28,6 @@ import tv.nomercy.player.core.media.fillChapterGaps
 public class ChapterController(
     private val makeFillerTitle: () -> String = { DEFAULT_FILLER_TITLE },
 ) {
-
     public companion object {
         // Named rather than left to the caller, because every caller would pick
         // a different word for the same thing and a viewer would see two.

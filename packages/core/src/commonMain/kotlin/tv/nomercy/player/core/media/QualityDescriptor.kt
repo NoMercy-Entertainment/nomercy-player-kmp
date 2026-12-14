@@ -11,7 +11,9 @@ package tv.nomercy.player.core.media
 // Whether a rendition carries more range than SDR, and which system it uses to
 // say so. Kept as a closed set because a chrome badges them and a probe asks
 // about them by name.
-public enum class DynamicRange(public val token: String) {
+public enum class DynamicRange(
+    public val token: String,
+) {
     Sdr("sdr"),
     Hdr10("hdr10"),
     Hdr10Plus("hdr10+"),
@@ -53,7 +55,6 @@ public data class QualityDescriptor(
      */
     val width: Int? = null,
 ) : Comparable<QualityDescriptor> {
-
     // Height first, then bitrate, then range. A ladder sorted this way reads the
     // way a quality menu is drawn, and sorting is what lets three engines'
     // different orderings become one.
@@ -67,12 +68,13 @@ public data class QualityDescriptor(
 
     // What a quality menu shows. Not a format anything parses — the descriptor
     // is the identity, this is for humans.
-    public fun label(): String = buildString {
-        append(height)
-        append('p')
-        if (dynamicRange != DynamicRange.Sdr) {
-            append(' ')
-            append(dynamicRange.token.uppercase())
+    public fun label(): String =
+        buildString {
+            append(height)
+            append('p')
+            if (dynamicRange != DynamicRange.Sdr) {
+                append(' ')
+                append(dynamicRange.token.uppercase())
+            }
         }
-    }
 }

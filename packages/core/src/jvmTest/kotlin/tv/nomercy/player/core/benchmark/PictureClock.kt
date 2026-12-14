@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.core.benchmark
 
-import java.nio.ByteBuffer
 import tv.nomercy.player.core.ports.VideoFrameSink
+import java.nio.ByteBuffer
 
 /**
  * When a picture first arrived, and how many have arrived since.
@@ -24,8 +24,8 @@ import tv.nomercy.player.core.ports.VideoFrameSink
  * and a full pass over a 1080p frame there would be measuring the measurement.
  */
 internal class PictureClock : VideoFrameSink {
-
     @Volatile private var markedAt: Long = System.nanoTime()
+
     @Volatile private var litAt: Long? = null
 
     @Volatile var frames: Int = 0
@@ -37,7 +37,10 @@ internal class PictureClock : VideoFrameSink {
     @Volatile var height: Int = 0
         private set
 
-    override fun format(width: Int, height: Int) {
+    override fun format(
+        width: Int,
+        height: Int,
+    ) {
         this.width = width
         this.height = height
     }

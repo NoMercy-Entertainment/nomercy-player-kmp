@@ -8,24 +8,13 @@
 
 package tv.nomercy.player.music
 
-
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.BackendState
-import tv.nomercy.player.core.ports.CrossfadeCurve
-import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import tv.nomercy.player.core.ports.TransitionBackend
 
 // A backend that answers on its own event stream, the way a real one does.
 //
@@ -56,11 +45,17 @@ internal open class SilentBackend : MediaBackend {
 
     private val listeners: MutableMap<String, MutableList<(Any?) -> Unit>> = mutableMapOf()
 
-    fun fire(event: String, data: Any? = null) {
+    fun fire(
+        event: String,
+        data: Any? = null,
+    ) {
         listeners[event]?.toList()?.forEach { it(data) }
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         loadedUrls += url
         // What a real engine reports once it has read the container.
         fire(CanonicalBackendEvent.LOAD_START)
@@ -89,6 +84,7 @@ internal open class SilentBackend : MediaBackend {
     }
 
     override fun release(): Unit = stop()
+
     // Honours its own seeks.
     //
     // It used to record a seek and keep reporting 0.0, which is an engine that
@@ -104,20 +100,36 @@ internal open class SilentBackend : MediaBackend {
         seekedTo += seconds
         positionSeconds = seconds
     }
+
     override fun duration(): Double = 0.0
+
     override fun volume(): Float = 1.0f
+
     override fun volume(value: Float) = Unit
+
     override fun mute() = Unit
+
     override fun unmute() = Unit
+
     override fun buffered(): Double = 0.0
+
     override fun playbackRate(): Double = 1.0
+
     override fun playbackRate(rate: Double) = Unit
+
     override fun state(): BackendState = BackendState.IDLE
-    override fun on(event: String, fn: (Any?) -> Unit) {
+
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners.getOrPut(event) { mutableListOf() }.add(fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners[event]?.remove(fn)
     }
 }
@@ -128,7 +140,9 @@ internal open class SilentBackend : MediaBackend {
 // this checks is the sequence the music player drives — load the next track,
 // prime it, then fade — because loading after the fade starts is a transition
 // that begins with silence and nothing reports it.
-internal class TwoTrackBackend : SilentBackend(), TransitionBackend {
+internal class TwoTrackBackend :
+    SilentBackend(),
+    TransitionBackend {
     val calls: MutableList<String> = mutableListOf()
     var fadedForMs: Long = 0
         private set
@@ -144,7 +158,10 @@ internal class TwoTrackBackend : SilentBackend(), TransitionBackend {
         calls += "primeSecondary"
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         calls += "crossfade:$curve"
         fadedForMs = durationMs
     }
@@ -163,36 +180,54 @@ internal class TwoTrackBackend : SilentBackend(), TransitionBackend {
 // re-entrancy guard.
 // An engine that fails partway through, which real ones do: a device
 // disappearing mid-fade takes the secondary buffer with it.
-internal class ThrowingFadeBackend : SilentBackend(), TransitionBackend {
+internal class ThrowingFadeBackend :
+    SilentBackend(),
+    TransitionBackend {
     override fun supportsCrossfade(): Boolean = true
+
     override suspend fun loadSecondary(url: String) = Unit
+
     override suspend fun primeSecondary(seekMs: Long) = Unit
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve): Unit =
-        error("the output device went away")
+
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ): Unit = error("the output device went away")
+
     override fun disposeSecondary() = Unit
+
     override fun secondaryGain(): Float = 0f
+
     override fun secondaryGain(value: Float) = Unit
 }
 
-internal class SlowFadeBackend : SilentBackend(), TransitionBackend {
+internal class SlowFadeBackend :
+    SilentBackend(),
+    TransitionBackend {
     val gate: CompletableDeferred<Unit> = CompletableDeferred()
     var fades: Int = 0
         private set
 
     override fun supportsCrossfade(): Boolean = true
+
     override suspend fun loadSecondary(url: String) = Unit
+
     override suspend fun primeSecondary(seekMs: Long) = Unit
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         fades += 1
         gate.await()
     }
 
     override fun disposeSecondary() = Unit
+
     override fun secondaryGain(): Float = 0f
+
     override fun secondaryGain(value: Float) = Unit
 }
-
 
 // An engine that can be caught mid-load.
 //
@@ -213,7 +248,10 @@ internal class ConnectBackend : SilentBackend() {
         opening = null
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         opening?.await()
         super.load(url, opts)
     }

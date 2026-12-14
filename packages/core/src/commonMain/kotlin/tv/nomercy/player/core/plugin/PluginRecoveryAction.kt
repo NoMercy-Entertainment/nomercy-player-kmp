@@ -15,7 +15,9 @@ package tv.nomercy.player.core.plugin
 // the error is surfaced; without it a native plugin that fails keeps failing
 // the same way on every event that reaches it, where the web one would have
 // turned itself off after the first.
-public enum class PluginRecoveryAction(public val token: String) {
+public enum class PluginRecoveryAction(
+    public val token: String,
+) {
     // Already surfaced. This exists so "we looked at this and it is fine" is
     // something an author can write down, rather than being indistinguishable
     // from having never considered it.
@@ -32,10 +34,10 @@ public enum class PluginRecoveryAction(public val token: String) {
     RETRY_ONCE("retry-once"),
 
     // Do the lesser thing instead, through [Plugin.activateFallback].
-    FALLBACK("fallback");
+    FALLBACK("fallback"),
+    ;
 
     public companion object {
-        public fun fromToken(token: String): PluginRecoveryAction? =
-            entries.firstOrNull { it.token == token }
+        public fun fromToken(token: String): PluginRecoveryAction? = entries.firstOrNull { it.token == token }
     }
 }

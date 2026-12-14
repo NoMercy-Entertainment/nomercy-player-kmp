@@ -8,16 +8,16 @@
 
 package tv.nomercy.player.video.ass
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
-import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.FetchResponse
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // A fetcher that answers with text and no bytes, which is what the reference
 // implementation did and what a consumer copying it will do.
@@ -27,23 +27,23 @@ import tv.nomercy.player.core.player.PlayerConfig
 // true, loadedFonts came back empty and the cue drew in a fallback face. Nothing
 // in the suite disagreed, and nothing on screen did either.
 class FontBytesMissingTest {
-
     @Test
-    fun aFontWithNoBytesIsReportedRatherThanSkipped(): TestResult {
-        return runTest {
+    fun aFontWithNoBytesIsReportedRatherThanSkipped(): TestResult =
+        runTest {
             val errors: MutableList<String> = mutableListOf()
-            val player = ComposedPlayer(
-                backend = null,
-                fetcher = { url, _ ->
-                    when (url) {
-                        SUBTITLE -> FetchResponse(status = OK, body = RAIL_ASS)
-                        MANIFEST -> FetchResponse(status = OK, body = RAIL_FONT_MANIFEST)
-                        // The font itself: a status of 200 and a body, and no
-                        // bytes at all. This is the shape that shipped.
-                        else -> FetchResponse(status = OK, body = "not the font")
-                    }
-                },
-            )
+            val player =
+                ComposedPlayer(
+                    backend = null,
+                    fetcher = { url, _ ->
+                        when (url) {
+                            SUBTITLE -> FetchResponse(status = OK, body = RAIL_ASS)
+                            MANIFEST -> FetchResponse(status = OK, body = RAIL_FONT_MANIFEST)
+                            // The font itself: a status of 200 and a body, and no
+                            // bytes at all. This is the shape that shipped.
+                            else -> FetchResponse(status = OK, body = "not the font")
+                        }
+                    },
+                )
             player.setup(PlayerConfig())
             player.on(CoreEvents.Warning) { error: PlayerErrorEvent -> errors += error.code }
             player.on(CoreEvents.PluginWarning) { error: PlayerErrorEvent -> errors += error.code }
@@ -58,7 +58,6 @@ class FontBytesMissingTest {
                 "an unreadable font was dropped without a word; errors were $errors",
             )
         }
-    }
 
     private companion object {
         const val OK = 200

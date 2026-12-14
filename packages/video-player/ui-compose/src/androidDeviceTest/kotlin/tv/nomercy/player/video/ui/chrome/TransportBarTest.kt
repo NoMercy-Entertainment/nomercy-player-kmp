@@ -16,8 +16,6 @@ import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.ports.AudioTrack
-import tv.nomercy.player.core.ports.QualityLevel
-import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 import kotlin.test.assertEquals
 
@@ -27,16 +25,16 @@ import kotlin.test.assertEquals
 // and whether pressing it reached the player, because neither can be seen from
 // reading the composable.
 class TransportBarTest {
-
     @get:Rule
     val compose = createComposeRule()
-
-
 
     private val commands = RecordingChromeCommands()
     private val strings = TvChromeStrings()
 
-    private fun render(state: ChromeState, buttons: ChromeButtons = ChromeButtons()) {
+    private fun render(
+        state: ChromeState,
+        buttons: ChromeButtons = ChromeButtons(),
+    ) {
         compose.setContent { TransportBar(state, commands, strings, buttons = buttons) }
     }
 
@@ -110,10 +108,11 @@ class TransportBarTest {
 
     @Test
     fun withTwoTracksItIs() {
-        val two = listOf(
-            AudioTrack(id = "en", language = "en", label = "English"),
-            AudioTrack(id = "nl", language = "nl", label = "Nederlands"),
-        )
+        val two =
+            listOf(
+                AudioTrack(id = "en", language = "en", label = "English"),
+                AudioTrack(id = "nl", language = "nl", label = "Nederlands"),
+            )
         render(ChromeState(audioTracks = two), ChromeButtons(audio = true))
 
         compose.onNodeWithContentDescription(strings.language).assertIsDisplayed()

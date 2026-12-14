@@ -61,25 +61,26 @@ rootProject.name = "nomercy-player-kmp"
 
 // One build for the three packages. Paths carry the package name so the three
 // ui-compose modules do not clash; Maven coordinates come from each module's gradle.properties.
-val modules: Map<String, String> = linkedMapOf(
-    ":core" to "packages/core",
-    // The advisory rule pack. A detekt ruleset is a plain jar detekt loads, not
-    // part of the multiplatform library it checks.
-    ":core:detekt-player" to "packages/core/detekt-player",
-    // The shipped fakes: a consumer shipping a player carries no stand-in backend.
-    ":core:testing" to "packages/core/testing",
-    // Compose surfaces that belong to the engine rather than to either player.
-    ":core:ui-compose" to "packages/core/ui-compose",
-    // The plugin a consumer copies. In the build so the scaffold keeps compiling;
-    // deliberately not published.
-    ":core:templates:plugin" to "packages/core/templates/plugin",
-    ":video-player" to "packages/video-player",
-    ":video-player:ui-compose" to "packages/video-player/ui-compose",
-    // A native subtitle library is a dependency a consumer can decline.
-    ":video-player:subtitles-libass" to "packages/video-player/subtitles-libass",
-    ":music-player" to "packages/music-player",
-    ":music-player:ui-compose" to "packages/music-player/ui-compose",
-)
+val modules: Map<String, String> =
+    linkedMapOf(
+        ":core" to "packages/core",
+        // The advisory rule pack. A detekt ruleset is a plain jar detekt loads, not
+        // part of the multiplatform library it checks.
+        ":core:detekt-player" to "packages/core/detekt-player",
+        // The shipped fakes: a consumer shipping a player carries no stand-in backend.
+        ":core:testing" to "packages/core/testing",
+        // Compose surfaces that belong to the engine rather than to either player.
+        ":core:ui-compose" to "packages/core/ui-compose",
+        // The plugin a consumer copies. In the build so the scaffold keeps compiling;
+        // deliberately not published.
+        ":core:templates:plugin" to "packages/core/templates/plugin",
+        ":video-player" to "packages/video-player",
+        ":video-player:ui-compose" to "packages/video-player/ui-compose",
+        // A native subtitle library is a dependency a consumer can decline.
+        ":video-player:subtitles-libass" to "packages/video-player/subtitles-libass",
+        ":music-player" to "packages/music-player",
+        ":music-player:ui-compose" to "packages/music-player/ui-compose",
+    )
 
 modules.forEach { (path, dir) ->
     include(path)

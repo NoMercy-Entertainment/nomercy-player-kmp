@@ -30,19 +30,15 @@ public enum class LeaderLostAction {
 
 public data class TabLeaderOptions(
     val onLost: LeaderLostAction = LeaderLostAction.PAUSE,
-
     // Whether returning to the screen tries to take leadership back. The web
     // plugin listens to `visibilitychange`; here it is the same core event the
     // rest of the library reacts to.
     val handoffOnVisible: Boolean = true,
-
     // Null takes [DEFAULT_LEADER_LOCK_KEY], which every player in the app
     // shares. Name a key to elect per screen, server or content item instead.
     val lockKey: String? = null,
-
     // True: a play() in a player that does not lead takes the lock. False: that play gets [onLost].
     val takeOverOnPlay: Boolean = false,
-
     // Players with the same scope and lock key lead and lose together. Null: one scope for all.
     val scope: String? = null,
 )
@@ -73,7 +69,6 @@ public open class TabLeaderPlugin(
     private val lock: LeaderLock? = InProcessLeaderLock.Shared,
     private val opts: TabLeaderOptions = TabLeaderOptions(),
 ) : Plugin<TabLeaderOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "tab-leader"
 
@@ -123,10 +118,11 @@ public open class TabLeaderPlugin(
      * a request nobody releases, and the queue behind it never moves again.
      */
     public fun requestLock() {
-        val authority: LeaderLock = lock ?: run {
-            emit(TabLeaderEvents.Unsupported, Unit)
-            return
-        }
+        val authority: LeaderLock =
+            lock ?: run {
+                emit(TabLeaderEvents.Unsupported, Unit)
+                return
+            }
         if (pending != null) return
 
         hold(authority.request(lockKey()) { acquired() })
@@ -258,7 +254,11 @@ public open class TabLeaderPlugin(
 }
 
 // The players that lead and lose together. By lock too: two locks are two authorities.
-private data class LeaderGroupId(val lock: LeaderLock?, val scope: String?, val key: String)
+private data class LeaderGroupId(
+    val lock: LeaderLock?,
+    val scope: String?,
+    val key: String,
+)
 
 private class LeaderGroup {
     val members: MutableSet<TabLeaderPlugin> = mutableSetOf()

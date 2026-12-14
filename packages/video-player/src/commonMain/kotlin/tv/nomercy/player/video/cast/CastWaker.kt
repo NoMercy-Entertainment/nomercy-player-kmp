@@ -36,7 +36,6 @@ public enum class WakeOutcome {
 // Desktop and Apple have no such path and do not need one: they reach the
 // television directly and answer UNSUPPORTED.
 public interface CastWaker {
-
     // Start looking for routes before anyone asks. Route discovery takes a
     // couple of seconds and a viewer who has just pressed cast should not spend
     // them watching a spinner.
@@ -62,7 +61,6 @@ public interface CastWaker {
 
 // The waker for a platform that has no panel to wake.
 public open class UnsupportedCastWaker : CastWaker {
-
     override suspend fun warmUp(): Unit = Unit
 
     override suspend fun wake(deviceId: String): WakeOutcome = WakeOutcome.UNSUPPORTED

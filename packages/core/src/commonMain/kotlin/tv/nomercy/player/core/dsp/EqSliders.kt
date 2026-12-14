@@ -43,7 +43,6 @@ public data class EqSliderValues(
     val pre: SliderRange,
     val band: SliderRange,
 ) {
-
     public fun sliderRangeFor(target: EqSliderTarget): SliderRange =
         if (target == EqSliderTarget.PRE_GAIN) pre else band
 
@@ -60,7 +59,10 @@ public data class EqSliderValues(
     // is not, so it shifts by half of max rounded down and zero lands at
     // twenty-five. Two different mappings on purpose, because the two sliders
     // do not have the same shape.
-    public fun bandSliderValue(target: EqSliderTarget, gain: Double): Double {
+    public fun bandSliderValue(
+        target: EqSliderTarget,
+        gain: Double,
+    ): Double {
         val range: SliderRange = sliderRangeFor(target)
         val offset: Double =
             if (target == EqSliderTarget.PRE_GAIN) floor(range.max / HALF) else range.max

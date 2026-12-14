@@ -38,7 +38,6 @@ internal expect val platformVideoEngines: List<VideoEngineProvider>
  * this host, and until then the default has to be the one that plays.
  */
 public object VideoEngines {
-
     /**
      * Every engine this build knows how to construct, in preference order.
      *
@@ -72,16 +71,16 @@ public object VideoEngines {
      * while never having run — the caller is told no, with the reason, and
      * decides.
      */
-    public fun select(requested: String? = requestedId()): EngineSelection =
-        selectFrom(registered, requested)
+    public fun select(requested: String? = requestedId()): EngineSelection = selectFrom(registered, requested)
 
-    /**
+    /*
      * The same decision over a given list, which is how it is tested.
      *
      * Whether libVLC or libmpv is installed is a property of the machine the
      * test happens to run on; the decision is not, and it has to be the same on
      * a desktop with both and a desktop with neither.
      */
+
     /**
      * The engine for a stream that declares [codec], honouring an explicit
      * request first.
@@ -97,7 +96,10 @@ public object VideoEngines {
      * when it cannot run. Somebody who asked for ExoPlayer and got mpv would
      * have no way to tell.
      */
-    public fun selectFor(codec: String?, requested: String? = requestedId()): EngineSelection =
+    public fun selectFor(
+        codec: String?,
+        requested: String? = requestedId(),
+    ): EngineSelection =
         if (requested != null) {
             selectFrom(registered, requested)
         } else {
@@ -110,14 +112,20 @@ public object VideoEngines {
         }
 
     /** The engine for a stream declaring [codec], built, or null when none can. */
-    public fun createFor(codec: String?, requested: String? = requestedId()): VideoBackend? =
-        (selectFor(codec, requested) as? EngineSelection.Chosen)?.provider?.create()
+    public fun createFor(
+        codec: String?,
+        requested: String? = requestedId(),
+    ): VideoBackend? = (selectFor(codec, requested) as? EngineSelection.Chosen)?.provider?.create()
 
-    public fun selectFrom(engines: List<VideoEngineProvider>, requested: String?): EngineSelection {
+    public fun selectFrom(
+        engines: List<VideoEngineProvider>,
+        requested: String?,
+    ): EngineSelection {
         val asked: String? = requested?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
         if (asked != null) {
-            val provider: VideoEngineProvider = engines.firstOrNull { engine -> engine.id == asked }
-                ?: return EngineSelection.None("no video engine is registered under \"$asked\"")
+            val provider: VideoEngineProvider =
+                engines.firstOrNull { engine -> engine.id == asked }
+                    ?: return EngineSelection.None("no video engine is registered under \"$asked\"")
 
             return if (provider.isAvailable()) {
                 EngineSelection.Chosen(provider)
@@ -154,6 +162,11 @@ public object VideoEngines {
 
 /** What [VideoEngines.select] decided, and why when it decided nothing. */
 public sealed interface EngineSelection {
-    public data class Chosen(val provider: VideoEngineProvider) : EngineSelection
-    public data class None(val reason: String) : EngineSelection
+    public data class Chosen(
+        val provider: VideoEngineProvider,
+    ) : EngineSelection
+
+    public data class None(
+        val reason: String,
+    ) : EngineSelection
 }

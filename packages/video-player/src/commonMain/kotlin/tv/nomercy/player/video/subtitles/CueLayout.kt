@@ -48,11 +48,12 @@ public enum class CueAnchor { Top, Bottom }
  * goes. A parser that produced a fourth spelling should not stop a line of
  * dialogue being drawn.
  */
-public fun cueAlignOf(align: String): CueAlign = when (align) {
-    ALIGN_START -> CueAlign.Start
-    ALIGN_END -> CueAlign.End
-    else -> CueAlign.Center
-}
+public fun cueAlignOf(align: String): CueAlign =
+    when (align) {
+        ALIGN_START -> CueAlign.Start
+        ALIGN_END -> CueAlign.End
+        else -> CueAlign.Center
+    }
 
 /** One laid-out box, in safe-area percentages. */
 public data class CueBox(
@@ -82,9 +83,18 @@ public fun layOutHorizontally(cue: SubtitleCue): Pair<Double, Double> {
     val anchor: Double
     val positionDefault: Double
     when (cueAlignOf(cue.align)) {
-        CueAlign.Start -> { anchor = 0.0; positionDefault = 0.0 }
-        CueAlign.End -> { anchor = 1.0; positionDefault = FULL_WIDTH }
-        CueAlign.Center -> { anchor = CENTRE_ANCHOR; positionDefault = MIDPOINT }
+        CueAlign.Start -> {
+            anchor = 0.0
+            positionDefault = 0.0
+        }
+        CueAlign.End -> {
+            anchor = 1.0
+            positionDefault = FULL_WIDTH
+        }
+        CueAlign.Center -> {
+            anchor = CENTRE_ANCHOR
+            positionDefault = MIDPOINT
+        }
     }
 
     val position: Double = cue.position ?: positionDefault
@@ -106,8 +116,7 @@ public fun layOutHorizontally(cue: SubtitleCue): Pair<Double, Double> {
  * edge and `line:100` on the bottom, where anchoring everything by the top
  * would push a `line:100` cue entirely off the picture.
  */
-public fun anchorFor(linePercent: Double): CueAnchor =
-    if (linePercent > MIDPOINT) CueAnchor.Bottom else CueAnchor.Top
+public fun anchorFor(linePercent: Double): CueAnchor = if (linePercent > MIDPOINT) CueAnchor.Bottom else CueAnchor.Top
 
 /**
  * Every active cue, laid out and pushed apart so none covers another.
@@ -142,25 +151,28 @@ public fun layOutCues(
 
         // Everything is compared as a top edge, whichever edge it anchors to,
         // because two boxes overlap by their extents and not by their anchors.
-        val requestedTop: Double = when (anchor) {
-            CueAnchor.Top -> requested
-            CueAnchor.Bottom -> FULL_WIDTH - requested - cueHeightPercent
-        }
+        val requestedTop: Double =
+            when (anchor) {
+                CueAnchor.Top -> requested
+                CueAnchor.Bottom -> FULL_WIDTH - requested - cueHeightPercent
+            }
 
         val top: Double = freeSlot(requestedTop, takenTops, cueHeightPercent)
         takenTops += top
 
-        placed += CueBox(
-            text = cue.text,
-            leftPercent = left,
-            widthPercent = width,
-            linePercent = when (anchor) {
-                CueAnchor.Top -> top
-                CueAnchor.Bottom -> FULL_WIDTH - top - cueHeightPercent
-            },
-            anchor = anchor,
-            align = cueAlignOf(cue.align),
-        )
+        placed +=
+            CueBox(
+                text = cue.text,
+                leftPercent = left,
+                widthPercent = width,
+                linePercent =
+                    when (anchor) {
+                        CueAnchor.Top -> top
+                        CueAnchor.Bottom -> FULL_WIDTH - top - cueHeightPercent
+                    },
+                anchor = anchor,
+                align = cueAlignOf(cue.align),
+            )
     }
 
     return placed
@@ -191,8 +203,11 @@ private fun freeSlot(
     }
 }
 
-private fun overlaps(topA: Double, topB: Double, height: Double): Boolean =
-    max(topA, topB) < min(topA, topB) + height
+private fun overlaps(
+    topA: Double,
+    topB: Double,
+    height: Double,
+): Boolean = max(topA, topB) < min(topA, topB) + height
 
 /** Percentages, so a full-width box is 100. */
 public const val FULL_WIDTH: Double = 100.0

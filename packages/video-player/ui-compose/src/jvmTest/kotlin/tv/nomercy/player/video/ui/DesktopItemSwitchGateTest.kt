@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui
 
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.FrameSourceBackend
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MpvVideoBackend
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.engines.EngineSelection
@@ -37,7 +37,6 @@ private const val SECOND_HEIGHT = 48
 // dimensions are the one property that cannot be produced by the previous item's
 // frames still being drawn.
 class DesktopItemSwitchGateTest {
-
     @Test
     fun theSecondItemsPictureReplacesTheFirsts() {
         // The registry's engine, so this gate covers whichever one the desktop
@@ -69,7 +68,12 @@ class DesktopItemSwitchGateTest {
         }
     }
 
-    private fun playAndAwait(backend: VideoBackend, sink: ComposeFrameSink, media: File, width: Int) {
+    private fun playAndAwait(
+        backend: VideoBackend,
+        sink: ComposeFrameSink,
+        media: File,
+        width: Int,
+    ) {
         runBlocking {
             // A path, not a file: URI. mpv opens either and libVLC opened
             // either; the path is the form both take without argument.
@@ -79,7 +83,10 @@ class DesktopItemSwitchGateTest {
         assertEquals(width, awaitWidth(sink, width), "the picture never became ${media.name}'s")
     }
 
-    private fun awaitWidth(sink: ComposeFrameSink, width: Int): Int {
+    private fun awaitWidth(
+        sink: ComposeFrameSink,
+        width: Int,
+    ): Int {
         val deadline: Long = System.currentTimeMillis() + SWITCH_WAIT_MS
         var seen = 0
         while (System.currentTimeMillis() < deadline) {

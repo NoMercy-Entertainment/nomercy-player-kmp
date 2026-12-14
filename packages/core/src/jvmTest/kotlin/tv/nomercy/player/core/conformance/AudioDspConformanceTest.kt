@@ -20,7 +20,6 @@ import kotlin.reflect.full.memberFunctions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.conformance.loadScenarios
 
 // The audio surface, held against the web player's.
 //
@@ -33,7 +32,6 @@ import tv.nomercy.player.conformance.loadScenarios
 // Names are the part of a contract that cannot be inferred from a passing test,
 // so they are asserted directly.
 class AudioDspConformanceTest {
-
     private fun methodsOf(type: KClass<*>): Set<String> =
         type.memberFunctions
             .filter { it.name !in INHERITED }
@@ -65,9 +63,11 @@ class AudioDspConformanceTest {
         // The whole point of the base class. If a consumer had to override more
         // than one thing, every visualiser would re-solve subscribing and
         // tearing down, and each would leak differently.
-        val abstracts: List<String> = VisualizationPlugin::class.memberFunctions
-            .filter { it.isAbstract }
-            .map { it.name }
+        val abstracts: List<String> =
+            VisualizationPlugin::class
+                .memberFunctions
+                .filter { it.isAbstract }
+                .map { it.name }
 
         assertEquals(listOf("render"), abstracts, "a visualiser now has to implement $abstracts")
     }
@@ -79,20 +79,21 @@ class AudioDspConformanceTest {
         // would guess.
         val present: Set<String> = VisualizationFrame::class.declaredMemberProperties.map { it.name }.toSet()
 
-        val required: Set<String> = setOf(
-            "frequency",
-            "waveform",
-            "time",
-            "deltaMs",
-            "energy",
-            "bandEnergies",
-            "sampleRate",
-            "binHz",
-            "peakHz",
-            "peakBandEnergies",
-            "beat",
-            "bpm",
-        )
+        val required: Set<String> =
+            setOf(
+                "frequency",
+                "waveform",
+                "time",
+                "deltaMs",
+                "energy",
+                "bandEnergies",
+                "sampleRate",
+                "binHz",
+                "peakHz",
+                "peakBandEnergies",
+                "beat",
+                "bpm",
+            )
 
         assertTrue((required - present).isEmpty(), "VisualizationFrame is missing ${required - present}")
     }
@@ -118,11 +119,28 @@ class AudioDspConformanceTest {
         // split "Laptop speakers/headphones" into two entries and reported the
         // implementation as wrong when the implementation was right — which is
         // the failure mode of writing a conformance table by recollection.
-        val required: List<String> = listOf(
-            "Custom", "Classical", "Club", "Dance", "Flat", "Laptop speakers/headphones",
-            "Large hall", "Party", "Pop", "Reggae", "Rock", "Soft", "Ska", "Full Bass",
-            "Soft Rock", "Full Treble", "Full Bass & Treble", "Live", "Techno",
-        )
+        val required: List<String> =
+            listOf(
+                "Custom",
+                "Classical",
+                "Club",
+                "Dance",
+                "Flat",
+                "Laptop speakers/headphones",
+                "Large hall",
+                "Party",
+                "Pop",
+                "Reggae",
+                "Rock",
+                "Soft",
+                "Ska",
+                "Full Bass",
+                "Soft Rock",
+                "Full Treble",
+                "Full Bass & Treble",
+                "Live",
+                "Techno",
+            )
 
         assertEquals(required, present, "the preset table has drifted from the web's")
     }
@@ -142,6 +160,14 @@ class AudioDspConformanceTest {
 
 // Kotlin puts these on everything. Filtering them keeps the assertion about the
 // surface this project designed rather than about the language.
-private val INHERITED: Set<String> = setOf(
-    "equals", "hashCode", "toString", "use", "dispose", "enable", "disable", "enabled",
-)
+private val INHERITED: Set<String> =
+    setOf(
+        "equals",
+        "hashCode",
+        "toString",
+        "use",
+        "dispose",
+        "enable",
+        "disable",
+        "enabled",
+    )

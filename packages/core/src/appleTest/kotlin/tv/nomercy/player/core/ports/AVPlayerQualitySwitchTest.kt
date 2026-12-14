@@ -8,9 +8,6 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
@@ -26,6 +23,9 @@ import platform.Foundation.create
 import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
 import platform.Foundation.writeToFile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // Capping adaptation on Apple, against real AVFoundation.
 //
@@ -50,7 +50,6 @@ import platform.Foundation.writeToFile
 // device QA rather than pretended at here.
 @OptIn(ExperimentalForeignApi::class)
 class AVPlayerQualitySwitchTest {
-
     private fun settle(seconds: Double) {
         NSRunLoop.mainRunLoop().runUntilDate(NSDate().dateByAddingTimeInterval(seconds))
     }
@@ -60,16 +59,18 @@ class AVPlayerQualitySwitchTest {
         AVAudioSession.sharedInstance().setActive(true, null)
 
         val path = "${NSTemporaryDirectory()}nomercy-ladder-gate.mp4"
-        val data: NSData = checkNotNull(NSData.create(base64EncodedString = DUAL_AUDIO_CLIP_BASE64, options = 0u)) {
-            "the shared clip is not valid base64"
-        }
+        val data: NSData =
+            checkNotNull(NSData.create(base64EncodedString = DUAL_AUDIO_CLIP_BASE64, options = 0u)) {
+                "the shared clip is not valid base64"
+            }
         assertTrue(data.writeToFile(path, true), "could not write the gate media to $path")
 
         // fileURLWithPath, not "file://" + path. A hand-built file URL is how a
         // path with anything needing escaping becomes a URL that parses and
         // then resolves to nothing, which reads as an engine reporting nothing.
-        val url: String = NSURL.fileURLWithPath(path).absoluteString
-            ?: error("could not build a file URL for $path")
+        val url: String =
+            NSURL.fileURLWithPath(path).absoluteString
+                ?: error("could not build a file URL for $path")
 
         val backend = AVPlayerVideoBackend()
         try {
@@ -94,44 +95,47 @@ class AVPlayerQualitySwitchTest {
     }
 
     @Test
-    fun aPlayingClipReportsTheRenditionItIsOn() = withPlayingClip { backend ->
-        val level: QualityLevel = checkNotNull(backend.quality())
+    fun aPlayingClipReportsTheRenditionItIsOn() =
+        withPlayingClip { backend ->
+            val level: QualityLevel = checkNotNull(backend.quality())
 
-        // Height comes from presentationSize, which stays zero until real
-        // frames have been decoded — so a reading here is evidence the clip
-        // genuinely played rather than that an object was constructed.
-        assertEquals(CLIP_HEIGHT, level.height, "the engine reports a rendition the clip does not have")
-        assertEquals(level, backend.qualityLevels().singleOrNull())
-    }
-
-    @Test
-    fun theCeilingIsWhatTheEngineWasActuallyTold() = withPlayingClip { backend ->
-        // Read back off AVPlayerItem rather than off the backend, because the
-        // question is whether the number crossed into the framework. A backend
-        // that stored it and answered from its own field would satisfy a
-        // behavioural assertion while capping nothing.
-        backend.quality(QualityLevel(height = CLIP_HEIGHT, bitrate = CAPPED_BITRATE, codec = "avc1"))
-
-        assertEquals(
-            CAPPED_BITRATE.toDouble(),
-            backend.avPlayer.currentItem?.preferredPeakBitRate,
-            "AVPlayerItem never received the ceiling",
-        )
-    }
+            // Height comes from presentationSize, which stays zero until real
+            // frames have been decoded — so a reading here is evidence the clip
+            // genuinely played rather than that an object was constructed.
+            assertEquals(CLIP_HEIGHT, level.height, "the engine reports a rendition the clip does not have")
+            assertEquals(level, backend.qualityLevels().singleOrNull())
+        }
 
     @Test
-    fun automaticLiftsTheCeilingRatherThanPinningZeroBitrate() = withPlayingClip { backend ->
-        // Zero is AVFoundation's "no limit", not "no bitrate". A backend that
-        // read null as a cap of zero would stall the stream completely, which
-        // looks like a network fault rather than a settings bug.
-        backend.quality(QualityLevel(height = CLIP_HEIGHT, bitrate = CAPPED_BITRATE, codec = "avc1"))
-        settle(SETTLE_SECONDS)
-        assertEquals(CAPPED_BITRATE.toDouble(), backend.avPlayer.currentItem?.preferredPeakBitRate)
+    fun theCeilingIsWhatTheEngineWasActuallyTold() =
+        withPlayingClip { backend ->
+            // Read back off AVPlayerItem rather than off the backend, because the
+            // question is whether the number crossed into the framework. A backend
+            // that stored it and answered from its own field would satisfy a
+            // behavioural assertion while capping nothing.
+            backend.quality(QualityLevel(height = CLIP_HEIGHT, bitrate = CAPPED_BITRATE, codec = "avc1"))
 
-        backend.quality(null)
+            assertEquals(
+                CAPPED_BITRATE.toDouble(),
+                backend.avPlayer.currentItem?.preferredPeakBitRate,
+                "AVPlayerItem never received the ceiling",
+            )
+        }
 
-        assertEquals(0.0, backend.avPlayer.currentItem?.preferredPeakBitRate, "the ceiling was never lifted")
-    }
+    @Test
+    fun automaticLiftsTheCeilingRatherThanPinningZeroBitrate() =
+        withPlayingClip { backend ->
+            // Zero is AVFoundation's "no limit", not "no bitrate". A backend that
+            // read null as a cap of zero would stall the stream completely, which
+            // looks like a network fault rather than a settings bug.
+            backend.quality(QualityLevel(height = CLIP_HEIGHT, bitrate = CAPPED_BITRATE, codec = "avc1"))
+            settle(SETTLE_SECONDS)
+            assertEquals(CAPPED_BITRATE.toDouble(), backend.avPlayer.currentItem?.preferredPeakBitRate)
+
+            backend.quality(null)
+
+            assertEquals(0.0, backend.avPlayer.currentItem?.preferredPeakBitRate, "the ceiling was never lifted")
+        }
 
     @Test
     fun aCeilingSurvivesBeingSetTwiceWithDifferentNumbers() {

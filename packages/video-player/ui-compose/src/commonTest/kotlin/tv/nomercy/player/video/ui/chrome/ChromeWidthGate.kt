@@ -38,7 +38,6 @@ import kotlin.test.Test
 // screen. There is no way to satisfy them except by the bar consulting the rule.
 @OptIn(ExperimentalTestApi::class)
 abstract class ChromeWidthGate {
-
     private fun ComposeUiTest.mountAt(widthDp: Int) {
         setContent {
             val player: NMVideoPlayer = NMVideoPlayer(RecordingVideoBackend())
@@ -64,24 +63,26 @@ abstract class ChromeWidthGate {
     }
 
     @Test
-    fun aPhoneWidthDropsTheControlsThatDoNotFit() = runComposeUiTest {
-        // 360 leaves 212 after the reserved width. Play costs 40 and the volume
-        // control costs 136 because the slider expands beside it, so fullscreen
-        // — ranked fourth — is the first thing that will not fit.
-        mountAt(PHONE_WIDTH)
+    fun aPhoneWidthDropsTheControlsThatDoNotFit() =
+        runComposeUiTest {
+            // 360 leaves 212 after the reserved width. Play costs 40 and the volume
+            // control costs 136 because the slider expands beside it, so fullscreen
+            // — ranked fourth — is the first thing that will not fit.
+            mountAt(PHONE_WIDTH)
 
-        onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
-        onNodeWithTag(FULLSCREEN_TAG).assertDoesNotExist()
-    }
+            onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
+            onNodeWithTag(FULLSCREEN_TAG).assertDoesNotExist()
+        }
 
     @Test
-    fun aDesktopWidthKeepsThemAll() = runComposeUiTest {
-        mountAt(DESKTOP_WIDTH)
+    fun aDesktopWidthKeepsThemAll() =
+        runComposeUiTest {
+            mountAt(DESKTOP_WIDTH)
 
-        onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
-        onNodeWithTag(FULLSCREEN_TAG).assertIsDisplayed()
-        onNodeWithTag(SETTINGS_TAG).assertIsDisplayed()
-    }
+            onNodeWithTag(PLAY_PAUSE_TAG).assertIsDisplayed()
+            onNodeWithTag(FULLSCREEN_TAG).assertIsDisplayed()
+            onNodeWithTag(SETTINGS_TAG).assertIsDisplayed()
+        }
 }
 
 private const val PHONE_WIDTH = 360

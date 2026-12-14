@@ -15,8 +15,9 @@ import tv.nomercy.player.core.ports.FocusRequestResult
 // A gatekeeper a test drives by hand, rather than one an OS drives on its own
 // schedule. [simulate] is the only way a change ever arrives, which is what
 // lets a test say "the OS just took focus away" as one line.
-class FakeAudioFocusPort(private val grant: FocusRequestResult = FocusRequestResult.GRANTED) : AudioFocusPort {
-
+class FakeAudioFocusPort(
+    private val grant: FocusRequestResult = FocusRequestResult.GRANTED,
+) : AudioFocusPort {
     var requested: Boolean = false
         private set
 

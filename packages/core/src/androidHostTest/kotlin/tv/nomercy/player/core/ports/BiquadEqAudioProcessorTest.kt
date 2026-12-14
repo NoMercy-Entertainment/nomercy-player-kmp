@@ -34,7 +34,6 @@ import kotlin.test.assertTrue
 // the boost measured by FFT — an actual decibel figure rather than a call that
 // returned without throwing.
 class BiquadEqAudioProcessorTest {
-
     private fun configured(): BiquadEqAudioProcessor {
         val processor = BiquadEqAudioProcessor()
         processor.configure(AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_16BIT))
@@ -43,10 +42,14 @@ class BiquadEqAudioProcessorTest {
     }
 
     // Interleaved stereo PCM16, little endian — what Media3 hands a processor.
-    private fun sine(hz: Double, frames: Int = FFT_SIZE): ByteBuffer {
-        val buffer: ByteBuffer = ByteBuffer
-            .allocateDirect(frames * CHANNELS * BYTES_PER_SAMPLE)
-            .order(ByteOrder.LITTLE_ENDIAN)
+    private fun sine(
+        hz: Double,
+        frames: Int = FFT_SIZE,
+    ): ByteBuffer {
+        val buffer: ByteBuffer =
+            ByteBuffer
+                .allocateDirect(frames * CHANNELS * BYTES_PER_SAMPLE)
+                .order(ByteOrder.LITTLE_ENDIAN)
 
         for (frame in 0 until frames) {
             val value: Double = sin(2.0 * PI * hz * frame / SAMPLE_RATE) * AMPLITUDE
@@ -57,7 +60,10 @@ class BiquadEqAudioProcessorTest {
     }
 
     // The level at one frequency, in decibels, from the left channel.
-    private fun levelDb(pcm: ByteBuffer, hz: Double): Double {
+    private fun levelDb(
+        pcm: ByteBuffer,
+        hz: Double,
+    ): Double {
         val samples = DoubleArray(FFT_SIZE)
         val reading: ByteBuffer = pcm.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         for (frame in 0 until FFT_SIZE) {

@@ -1,0 +1,9 @@
+# Shell checks for every NoMercy repo. Copy it unchanged to the repo root.
+# Checked by: shellcheck <files>   (layout by: shfmt -d <files>, which reads .editorconfig)
+shell=bash
+external-sources=true
+enable=avoid-nullary-conditions
+enable=require-double-brackets
+enable=check-unassigned-uppercase
+enable=check-extra-masked-returns
+enable=quote-safe-variables

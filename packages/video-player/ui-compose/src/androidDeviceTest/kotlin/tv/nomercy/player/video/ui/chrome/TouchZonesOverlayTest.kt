@@ -33,7 +33,6 @@ import kotlin.test.assertTrue
 // be testing a layout that no longer decides anything — and it is exactly what
 // let the volume zones stay missing while every assertion here passed.
 class TouchZonesOverlayTest {
-
     @get:Rule
     val compose = createComposeRule()
 
@@ -42,7 +41,10 @@ class TouchZonesOverlayTest {
 
     private fun zones() = compose.onNodeWithTag(TOUCH_ZONES_TAG)
 
-    private fun doubleTapAt(x: Float, y: Float) {
+    private fun doubleTapAt(
+        x: Float,
+        y: Float,
+    ) {
         zones().performTouchInput { doubleClick(percentOffset(x, y)) }
         compose.waitForIdle()
     }
@@ -51,7 +53,10 @@ class TouchZonesOverlayTest {
     // clock has to be moved for it to arrive at all. Without this the assertions
     // that follow a click run before anything has happened and pass on nothing,
     // which is how two of these were green while the third was not.
-    private fun tapAt(x: Float, y: Float) {
+    private fun tapAt(
+        x: Float,
+        y: Float,
+    ) {
         zones().performTouchInput { click(percentOffset(x, y)) }
         compose.mainClock.advanceTimeBy(TAP_SETTLE_MS)
         compose.waitForIdle()
@@ -177,7 +182,6 @@ class TouchZonesOverlayTest {
         assertEquals(null, commands.volume)
         assertEquals(null, commands.playing)
     }
-
 }
 
 private const val TAP_SETTLE_MS = 1_000L

@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
  * phone mid-episode on 2026-08-31.
  */
 class ReadableBytesTest {
-
     @Test
     fun stopsWhereLibassStopsRatherThanAtTheRectangle() {
         // A padded bitmap: 100 wide, rows aligned to 128.

@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerConfigTest {
-
     @Test
     fun everyDefaultMatchesTheWebBasePlayerConfig() {
         val config = PlayerConfig()

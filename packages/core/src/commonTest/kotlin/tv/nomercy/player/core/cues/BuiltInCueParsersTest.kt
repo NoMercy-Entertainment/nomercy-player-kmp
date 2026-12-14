@@ -30,17 +30,21 @@ private const val SECONDS_TOLERANCE = 1e-6
 private class KaraokeParser : CueParser<String> {
     override val id: String = "karaoke"
 
-    override fun canParse(url: String, contentType: String?): Boolean = url.endsWith(".vtt")
+    override fun canParse(
+        url: String,
+        contentType: String?,
+    ): Boolean = url.endsWith(".vtt")
 
-    override fun parse(raw: String, baseUrl: String?): List<Cue<String>> =
-        listOf(Cue(start = 0.0, end = 1.0, payload = "consumer"))
+    override fun parse(
+        raw: String,
+        baseUrl: String?,
+    ): List<Cue<String>> = listOf(Cue(start = 0.0, end = 1.0, payload = "consumer"))
 }
 
 // The gap this closes: the parsers existed and no player knew about them, so
 // every one of these resolved to null and nothing could read a subtitle or a
 // lyric file on any platform.
 class BuiltInCueParsersTest {
-
     @Test
     fun aPlayerReadsSubtitleVttWithoutAnyoneRegisteringAParser() {
         assertEquals("vtt", ComposedPlayer().resolveCueParser("https://server.test/a/subs.vtt")?.id)

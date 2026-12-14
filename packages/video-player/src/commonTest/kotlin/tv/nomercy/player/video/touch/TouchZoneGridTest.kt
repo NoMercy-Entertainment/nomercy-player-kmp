@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // and does NOT seek. Seeking on a single tap is the obvious design and it makes
 // a player that jumps every time somebody touches it to see where they are.
 class TouchZoneGridTest {
-
     @Test
     fun theOuterThirdsAreTheSeekZones() {
         assertEquals(TouchZone.SEEK_BACK, zoneAt(x = 0.1f, y = 0.5f, volumeZones = false))

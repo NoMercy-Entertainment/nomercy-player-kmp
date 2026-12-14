@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.core.benchmark
 
-import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
 import tv.nomercy.player.core.ports.engines.VideoEngineProvider
 import tv.nomercy.player.core.ports.engines.VideoEngines
+import kotlin.test.Test
 
 /**
  * Every registered desktop engine, over every testbed fixture, side by side.
@@ -29,7 +29,6 @@ import tv.nomercy.player.core.ports.engines.VideoEngines
  * a table someone reads, not a tick. MpvFixtureProbeTest is the wall.
  */
 class EnginePlaybackBenchmarkTest {
-
     @Test
     fun everyEngineOverEveryFixture() {
         val fixtures: List<BenchmarkFixture>? = BenchmarkFixtures.fromProperty()
@@ -38,26 +37,32 @@ class EnginePlaybackBenchmarkTest {
         val chosen: List<BenchmarkFixture> = BenchmarkFixtures.narrow(fixtures, System.getProperty(ONLY))
         if (chosen.isEmpty()) return println("SKIPPED: no fixture matched -D$ONLY")
 
-        val engines: List<VideoEngineProvider> = VideoEngines.registered.filter { engine ->
-            engine.isAvailable().also { available ->
-                if (!available) println("engine ${engine.id}: unavailable here — ${engine.whyUnavailable()}")
+        val engines: List<VideoEngineProvider> =
+            VideoEngines.registered.filter { engine ->
+                engine.isAvailable().also { available ->
+                    if (!available) println("engine ${engine.id}: unavailable here — ${engine.whyUnavailable()}")
+                }
             }
-        }
         if (engines.isEmpty()) return println("SKIPPED: no registered engine is available here")
 
         engines.forEach { engine -> report(engine, chosen) }
     }
 
-    private fun report(engine: VideoEngineProvider, fixtures: List<BenchmarkFixture>) {
-        val run = EngineBenchmarkRun(
-            engine,
-            openBudgetMs = budget(OPEN_MS, OPEN_DEFAULT),
-            seekBudgetMs = budget(SEEK_MS, SEEK_DEFAULT),
-        )
+    private fun report(
+        engine: VideoEngineProvider,
+        fixtures: List<BenchmarkFixture>,
+    ) {
+        val run =
+            EngineBenchmarkRun(
+                engine,
+                openBudgetMs = budget(OPEN_MS, OPEN_DEFAULT),
+                seekBudgetMs = budget(SEEK_MS, SEEK_DEFAULT),
+            )
 
-        val results: List<EngineBenchmarkResult> = runBlocking {
-            fixtures.map { fixture -> run.measure(fixture.id, fixture.url) }
-        }
+        val results: List<EngineBenchmarkResult> =
+            runBlocking {
+                fixtures.map { fixture -> run.measure(fixture.id, fixture.url) }
+            }
 
         println()
         println("engine ${engine.id} — ${fixtures.size} fixtures, milliseconds")
@@ -68,7 +73,10 @@ class EnginePlaybackBenchmarkTest {
 
     // Median rather than mean, because one fixture that never opens would
     // otherwise drag the headline number and hide where the rest of them sit.
-    private fun summarise(engineId: String, results: List<EngineBenchmarkResult>): String {
+    private fun summarise(
+        engineId: String,
+        results: List<EngineBenchmarkResult>,
+    ): String {
         val playable: List<EngineBenchmarkResult> = results.filter(EngineBenchmarkResult::playable)
         val pictures: List<Long> = playable.mapNotNull(EngineBenchmarkResult::firstPictureMs).sorted()
         val seeks: List<Long> = playable.mapNotNull(EngineBenchmarkResult::seekMs).sorted()
@@ -83,8 +91,10 @@ class EnginePlaybackBenchmarkTest {
 
     private fun median(sorted: List<Long>): String = if (sorted.isEmpty()) "-" else "${sorted[sorted.size / 2]}"
 
-    private fun budget(property: String, fallback: Long): Long =
-        System.getProperty(property)?.toLongOrNull() ?: fallback
+    private fun budget(
+        property: String,
+        fallback: Long,
+    ): Long = System.getProperty(property)?.toLongOrNull() ?: fallback
 
     private companion object {
         const val ONLY: String = "nomercy.benchmark.only"

@@ -9,17 +9,15 @@
 package tv.nomercy.player.core.conformance
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.conformance.Scenario
+import tv.nomercy.player.conformance.ScenarioAction
+import tv.nomercy.player.conformance.firstUnmatched
+import tv.nomercy.player.conformance.loadScenarios
 import tv.nomercy.player.core.events.CoreEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.conformance.ContractFixture
-import tv.nomercy.player.conformance.Scenario
-import tv.nomercy.player.conformance.ScenarioAction
-import tv.nomercy.player.conformance.ScenarioResult
-import tv.nomercy.player.conformance.firstUnmatched
-import tv.nomercy.player.conformance.loadScenarios
-import tv.nomercy.player.conformance.scenarioItems
 
 // The native player against the same scenarios the web harness runs.
 //
@@ -27,7 +25,6 @@ import tv.nomercy.player.conformance.scenarioItems
 // implementations, which is the only thing this suite is for. The scenario file
 // is vendored from the harness repo so both sides measure with one ruler.
 class ConformanceTest {
-
     private val file = loadScenarios()
 
     private val beforePlay = "beforePlay"
@@ -37,23 +34,24 @@ class ConformanceTest {
     // conformance failure — it is a scenario for something not built. Listing
     // them by id rather than by a "skip if it fails" rule keeps that honest:
     // this list can only be shortened, and shortening it is the work.
-    private val notYetOwnedByCore = setOf(
-        "backend/stalled",
-        "backend/waiting",
-        "backend/level-switched",
-        "lifecycle/video-reports-duration-and-canplay",
-        // Not core's, by a decision rather than an omission. An item ending
-        // advances the queue in the VIDEO library and does not in music, which
-        // is deliberate asymmetry in the reference — music advances only when
-        // its AutoAdvancePlugin is mounted. A bare ComposedPlayer is neither, so
-        // wiring ended -> next here would give music the behaviour it is
-        // specified not to have. NMVideoPlayer owns it and proves it.
-        "queue/auto-advance-on-ended",
-        // Core DOES own nextChapter, so this one is a driver gap and not a
-        // capability gap: this test's dispatch has no verb for it yet. It is on
-        // the list to be taken off, which is the only direction this list moves.
-        "chapters/next-chapter",
-    )
+    private val notYetOwnedByCore =
+        setOf(
+            "backend/stalled",
+            "backend/waiting",
+            "backend/level-switched",
+            "lifecycle/video-reports-duration-and-canplay",
+            // Not core's, by a decision rather than an omission. An item ending
+            // advances the queue in the VIDEO library and does not in music, which
+            // is deliberate asymmetry in the reference — music advances only when
+            // its AutoAdvancePlugin is mounted. A bare ComposedPlayer is neither, so
+            // wiring ended -> next here would give music the behaviour it is
+            // specified not to have. NMVideoPlayer owns it and proves it.
+            "queue/auto-advance-on-ended",
+            // Core DOES own nextChapter, so this one is a driver gap and not a
+            // capability gap: this test's dispatch has no verb for it yet. It is on
+            // the list to be taken off, which is the only direction this list moves.
+            "chapters/next-chapter",
+        )
 
     @Test
     fun theVendoredScenariosParseAndMatchTheContractTheyWereWrittenFor() {
@@ -64,7 +62,12 @@ class ConformanceTest {
         assertTrue(file.scenarios.isNotEmpty())
 
         val names = CoreEvents.all.map { it.name }.toSet()
-        val unknown = file.scenarios.flatMap { it.expect }.filterNot { it in names }.distinct().sorted()
+        val unknown =
+            file.scenarios
+                .flatMap { it.expect }
+                .filterNot { it in names }
+                .distinct()
+                .sorted()
 
         // canplay, stalled and waiting are video-map events, so they belong to
         // VideoEvents in the video library rather than here. Naming them keeps
@@ -88,15 +91,17 @@ class ConformanceTest {
     }
 
     @Test
-    fun everyScenarioCoreOwnsPassesAgainstTheNativePlayer() = runTest {
-        val owned = file.scenarios.filterNot { it.id in notYetOwnedByCore }
-        val failures = owned
-            .map { runScenario(it) }
-            .filterNot { it.ok }
-            .map { "${it.id}: ${it.reason}\n    observed: ${it.observed}" }
+    fun everyScenarioCoreOwnsPassesAgainstTheNativePlayer() =
+        runTest {
+            val owned = file.scenarios.filterNot { it.id in notYetOwnedByCore }
+            val failures =
+                owned
+                    .map { runScenario(it) }
+                    .filterNot { it.ok }
+                    .map { "${it.id}: ${it.reason}\n    observed: ${it.observed}" }
 
-        assertEquals(emptyList(), failures)
-    }
+            assertEquals(emptyList(), failures)
+        }
 
     @Test
     fun theNotYetOwnedListIsAboutBackendAndLifecycleAndNothingElse() {
@@ -115,20 +120,22 @@ class ConformanceTest {
     }
 
     @Test
-    fun aScenarioCallingAMethodThePlayerLacksFailsLoudly() = runTest {
-        val result = runScenario(
-            Scenario(
-                id = "invented/method",
-                name = "calls something that is not there",
-                medium = "video",
-                actions = listOf(ScenarioAction(method = "teleport")),
-                expect = listOf("play"),
-            ),
-        )
+    fun aScenarioCallingAMethodThePlayerLacksFailsLoudly() =
+        runTest {
+            val result =
+                runScenario(
+                    Scenario(
+                        id = "invented/method",
+                        name = "calls something that is not there",
+                        medium = "video",
+                        actions = listOf(ScenarioAction(method = "teleport")),
+                        expect = listOf("play"),
+                    ),
+                )
 
-        assertTrue(!result.ok)
-        assertTrue(result.reason.orEmpty().contains("teleport"))
-    }
+            assertTrue(!result.ok)
+            assertTrue(result.reason.orEmpty().contains("teleport"))
+        }
 
     @Test
     fun theMatcherRejectsAMissingEventAndTheRightEventsInTheWrongOrder() {

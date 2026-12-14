@@ -25,7 +25,10 @@ import tv.nomercy.player.core.cues.SpriteCue
 // generated at a fixed interval and stop where the encode stopped, so the tail
 // of an item routinely has no frame of its own, and a preview that empties out
 // there reads as broken rather than as finished.
-public fun frameIndexAt(frames: List<SpriteCue>, seconds: Double): Int? {
+public fun frameIndexAt(
+    frames: List<SpriteCue>,
+    seconds: Double,
+): Int? {
     if (frames.isEmpty()) return null
 
     // The cue whose window contains this second, and the LAST cue when none
@@ -44,19 +47,19 @@ public fun frameIndexAt(frames: List<SpriteCue>, seconds: Double): Int? {
     return if (containing >= 0) containing else frames.lastIndex
 }
 
-public fun frameAt(frames: List<SpriteCue>, seconds: Double): SpriteCue? =
-    frameIndexAt(frames, seconds)?.let(frames::get)
+public fun frameAt(
+    frames: List<SpriteCue>,
+    seconds: Double,
+): SpriteCue? = frameIndexAt(frames, seconds)?.let(frames::get)
 
 // The size a frame is declared to be, which is not the size it is decoded at.
 //
 // The sheet gets downsampled to fit a device's memory, so the drawn region has
 // to be scaled back from these numbers. Reading them off the first cue keeps
 // the declared space in one place; see the crop math for what uses it.
-public fun spriteFrameWidth(frames: List<SpriteCue>): Int =
-    frames.firstOrNull()?.width ?: FALLBACK_FRAME_WIDTH_PX
+public fun spriteFrameWidth(frames: List<SpriteCue>): Int = frames.firstOrNull()?.width ?: FALLBACK_FRAME_WIDTH_PX
 
-public fun spriteFrameHeight(frames: List<SpriteCue>): Int =
-    frames.firstOrNull()?.height ?: FALLBACK_FRAME_HEIGHT_PX
+public fun spriteFrameHeight(frames: List<SpriteCue>): Int = frames.firstOrNull()?.height ?: FALLBACK_FRAME_HEIGHT_PX
 
 // The shape of the preview box, which a chrome needs before any frame arrives.
 //

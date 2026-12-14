@@ -26,7 +26,6 @@ import kotlin.test.assertNull
 // then 401s partway through a film, and no test that fetches a single URL can
 // tell the two apart.
 class AuthHeadersTest {
-
     private lateinit var server: MockWebServer
     private lateinit var auth: AuthHeaders
     private lateinit var client: OkHttpClient
@@ -86,10 +85,12 @@ class AuthHeadersTest {
         auth.provider = { mapOf("Authorization" to "Bearer blanket") }
         server.enqueue(MockResponse().setBody("#EXTM3U"))
 
-        val request: Request = Request.Builder()
-            .url(server.url("/specific.m3u8"))
-            .header("Authorization", "Bearer specific")
-            .build()
+        val request: Request =
+            Request
+                .Builder()
+                .url(server.url("/specific.m3u8"))
+                .header("Authorization", "Bearer specific")
+                .build()
         client.newCall(request).execute().close()
 
         assertEquals("Bearer specific", server.takeRequest().getHeader("Authorization"))
@@ -102,12 +103,16 @@ class AuthHeadersTest {
         server.enqueue(MockResponse().setResponseCode(401))
         server.enqueue(MockResponse().setResponseCode(500))
 
-        val unauthorized: Boolean = client
-            .newCall(Request.Builder().url(server.url("/a")).build())
-            .execute().use { it.isAuthFailure() }
-        val broken: Boolean = client
-            .newCall(Request.Builder().url(server.url("/b")).build())
-            .execute().use { it.isAuthFailure() }
+        val unauthorized: Boolean =
+            client
+                .newCall(Request.Builder().url(server.url("/a")).build())
+                .execute()
+                .use { it.isAuthFailure() }
+        val broken: Boolean =
+            client
+                .newCall(Request.Builder().url(server.url("/b")).build())
+                .execute()
+                .use { it.isAuthFailure() }
 
         assertEquals(true, unauthorized)
         assertEquals(false, broken)

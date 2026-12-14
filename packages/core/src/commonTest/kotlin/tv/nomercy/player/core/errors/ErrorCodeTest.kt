@@ -14,7 +14,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ErrorCodeTest {
-
     @Test
     fun aWellFormedCodeSplitsIntoItsThreeParts() {
         val code = ErrorCode.parse("core:auth/forbidden")

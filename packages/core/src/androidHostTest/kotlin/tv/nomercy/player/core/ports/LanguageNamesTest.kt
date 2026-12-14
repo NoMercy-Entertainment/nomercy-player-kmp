@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // ours to keep, so the tests check the properties that matter rather than
 // asserting a hundred spellings back at the platform.
 class LanguageNamesTest {
-
     private val original: Locale = Locale.getDefault()
 
     @AfterTest

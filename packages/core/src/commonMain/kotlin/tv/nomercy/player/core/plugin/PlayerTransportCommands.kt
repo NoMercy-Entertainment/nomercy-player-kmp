@@ -38,7 +38,6 @@ public open class PlayerTransportCommands(
     private val player: ComposedPlayer,
     private val scope: CoroutineScope,
 ) : TransportCommands {
-
     // PLUGIN, not REMOTE: MusicConnectPlugin's own isEcho() reads source ==
     // REMOTE as "the Connect layer just re-applied a server frame, don't loop
     // it back out" (see ConnectProtocol.kt's isEcho and MusicConnectPlugin's

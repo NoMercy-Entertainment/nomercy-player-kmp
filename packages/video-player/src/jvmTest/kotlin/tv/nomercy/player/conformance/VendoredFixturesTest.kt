@@ -26,12 +26,12 @@ import kotlin.test.assertTrue
 // re-syncing updates the lock with it, which is correct, because then the source
 // moved and every repository moves together.
 class VendoredFixturesTest {
-
     private fun sha256(path: String): String {
         val file = File(path)
         assertTrue(file.exists(), "no vendored file at ${file.absolutePath} — run tools/sync-conformance.sh")
 
-        return MessageDigest.getInstance("SHA-256")
+        return MessageDigest
+            .getInstance("SHA-256")
             .digest(file.readBytes())
             .joinToString("") { "%02x".format(it) }
     }

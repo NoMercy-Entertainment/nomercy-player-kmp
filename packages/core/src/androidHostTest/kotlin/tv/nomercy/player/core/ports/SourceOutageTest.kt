@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SourceOutageTest {
-
     @Test
     fun `a restarting server's bad status is transient`() {
         assertTrue(SourceOutage.isTransient(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
@@ -26,7 +25,17 @@ class SourceOutageTest {
     @Test
     fun `a live server's 5xx is a fault and the origin-down statuses are not`() {
         listOf(500, 501, 505, 519, 531, 599).forEach { assertTrue(SourceOutage.isServerFaultStatus(it), "$it") }
-        listOf(502, 503, 504, 520, 525, 530, 404, 401, 200).forEach { assertFalse(SourceOutage.isServerFaultStatus(it), "$it") }
+        listOf(
+            502,
+            503,
+            504,
+            520,
+            525,
+            530,
+            404,
+            401,
+            200,
+        ).forEach { assertFalse(SourceOutage.isServerFaultStatus(it), "$it") }
     }
 
     @Test
@@ -123,16 +132,18 @@ class SourceOutageTest {
         // The two verdicts must not collapse into each other: a restarting
         // server and a missing episode both arrive as a bad HTTP status, and
         // one of them is worth waiting for.
-        val absent: Int = SourceOutage.retryLimitFor(
-            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-            httpStatus = 404,
-            sawConnectionFailure = false,
-        )
-        val originDown: Int = SourceOutage.retryLimitFor(
-            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-            httpStatus = 503,
-            sawConnectionFailure = false,
-        )
+        val absent: Int =
+            SourceOutage.retryLimitFor(
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                httpStatus = 404,
+                sawConnectionFailure = false,
+            )
+        val originDown: Int =
+            SourceOutage.retryLimitFor(
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                httpStatus = 503,
+                sawConnectionFailure = false,
+            )
 
         assertEquals(SourceOutage.NO_RETRIES, absent)
         assertEquals(SourceOutage.BACKOFF_MS.size, originDown)

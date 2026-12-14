@@ -11,17 +11,17 @@ package tv.nomercy.player.core.ports
 import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
-import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
-import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
 import tv.nomercy.player.core.natives.libmpv.MpvEventPump
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
+import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
+import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
 import tv.nomercy.player.core.natives.libmpv.property
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 /**
  * libmpv as a [VideoBackend].
@@ -46,8 +46,8 @@ import tv.nomercy.player.core.natives.libmpv.property
 @Suppress("TooManyFunctions")
 public class MpvVideoBackend internal constructor(
     private val mpv: LibMpv,
-) : VideoBackend, FrameSourceBackend {
-
+) : VideoBackend,
+    FrameSourceBackend {
     public constructor() : this(LibMpv.load())
 
     private val bus = StringEventBus()
@@ -65,9 +65,10 @@ public class MpvVideoBackend internal constructor(
         require(started >= 0) { "libmpv would not initialise: ${mpv.mpv_error_string(started)}" }
     }
 
-    private val poller: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
-        Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
-    }
+    private val poller: ScheduledExecutorService =
+        Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
+        }
 
     // What the last poll saw, so a change can be told from a repeat. Every
     // canonical event is a TRANSITION, and emitting on each poll instead would
@@ -97,23 +98,30 @@ public class MpvVideoBackend internal constructor(
     // error: STOP is this backend's own `stop()`, QUIT is shutdown, and REDIRECT
     // is mpv resolving a playlist — reporting any of those would put a failure
     // on screen every time an item changed.
-    private fun announceEndFile(reason: Int, error: Int) {
+    private fun announceEndFile(
+        reason: Int,
+        error: Int,
+    ) {
         if (released || reason != MpvEndFileReason.ERROR) return
         bus.emit(BackendEvents.STREAM_ERROR, mpv.mpv_error_string(error))
     }
 
     // ---- loading -----------------------------------------------------------
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         bus.emit(BackendEvents.LOAD_START)
 
         // Headers before the file, because mpv reads them when it opens the
         // stream and setting them afterwards applies to the next one.
         // Each entry is length-quoted (%bytes%text), mpv's list syntax, so a comma in a value stays in it.
-        val headers: String = opts.headers.entries.joinToString(",") { (name, value) ->
-            val line = "$name: $value"
-            "%${line.toByteArray(Charsets.UTF_8).size}%$line"
-        }
+        val headers: String =
+            opts.headers.entries.joinToString(",") { (name, value) ->
+                val line = "$name: $value"
+                "%${line.toByteArray(Charsets.UTF_8).size}%$line"
+            }
         mpv.mpv_set_property_string(handle, "http-header-fields", headers)
 
         // Paused unless asked otherwise, and the start position given to the
@@ -206,29 +214,30 @@ public class MpvVideoBackend internal constructor(
      * reading is not measuring, and a stale number would put an adaptation
      * decision on a measurement that never happened.
      */
-    override fun bandwidthEstimate(): Int =
-        ((number("cache-speed") ?: 0.0) * BITS_PER_BYTE).toInt().coerceAtLeast(0)
+    override fun bandwidthEstimate(): Int = ((number("cache-speed") ?: 0.0) * BITS_PER_BYTE).toInt().coerceAtLeast(0)
 
-    override fun state(): BackendState = when {
-        released -> BackendState.IDLE
-        flag("eof-reached") -> BackendState.IDLE
-        number(DURATION) == null -> BackendState.LOADING
-        flag(PAUSE) -> BackendState.PAUSED
-        flag("core-idle") -> BackendState.READY
-        else -> BackendState.PLAYING
-    }
+    override fun state(): BackendState =
+        when {
+            released -> BackendState.IDLE
+            flag("eof-reached") -> BackendState.IDLE
+            number(DURATION) == null -> BackendState.LOADING
+            flag(PAUSE) -> BackendState.PAUSED
+            flag("core-idle") -> BackendState.READY
+            else -> BackendState.PLAYING
+        }
 
     // ---- tracks ------------------------------------------------------------
 
-    override fun audioTracks(): List<AudioTrack> = tracksOfType("audio").map { index ->
-        AudioTrack(
-            id = trackField(index, "id").orEmpty(),
-            language = trackField(index, "lang") ?: "und",
-            label = trackField(index, "title") ?: trackField(index, "lang") ?: "Audio",
-            channels = trackField(index, "audio-channels")?.toIntOrNull() ?: DEFAULT_CHANNELS,
-            codec = trackField(index, "codec"),
-        )
-    }
+    override fun audioTracks(): List<AudioTrack> =
+        tracksOfType("audio").map { index ->
+            AudioTrack(
+                id = trackField(index, "id").orEmpty(),
+                language = trackField(index, "lang") ?: "und",
+                label = trackField(index, "title") ?: trackField(index, "lang") ?: "Audio",
+                channels = trackField(index, "audio-channels")?.toIntOrNull() ?: DEFAULT_CHANNELS,
+                codec = trackField(index, "codec"),
+            )
+        }
 
     override fun audioTrack(): AudioTrack? {
         val selected: String = property("aid") ?: return null
@@ -239,15 +248,16 @@ public class MpvVideoBackend internal constructor(
         mpv.mpv_set_property_string(handle, "aid", track.id)
     }
 
-    override fun subtitleTracks(): List<SubtitleTrack> = tracksOfType("sub").map { index ->
-        SubtitleTrack(
-            id = trackField(index, "id").orEmpty(),
-            language = trackField(index, "lang") ?: "und",
-            label = trackField(index, "title") ?: trackField(index, "lang") ?: "Subtitle",
-            format = trackField(index, "codec") ?: "vtt",
-            forced = trackField(index, "forced") == YES,
-        )
-    }
+    override fun subtitleTracks(): List<SubtitleTrack> =
+        tracksOfType("sub").map { index ->
+            SubtitleTrack(
+                id = trackField(index, "id").orEmpty(),
+                language = trackField(index, "lang") ?: "und",
+                label = trackField(index, "title") ?: trackField(index, "lang") ?: "Subtitle",
+                format = trackField(index, "codec") ?: "vtt",
+                forced = trackField(index, "forced") == YES,
+            )
+        }
 
     override fun subtitleTrack(): SubtitleTrack? {
         val selected: String = property("sid")?.takeIf { it != "no" } ?: return null
@@ -310,7 +320,10 @@ public class MpvVideoBackend internal constructor(
      * with a rewritten playlist for the same effect because it cannot be told
      * which variant to take.
      */
-    override fun surfaceSize(widthPx: Int, heightPx: Int) {
+    override fun surfaceSize(
+        widthPx: Int,
+        heightPx: Int,
+    ) {
         ladder.surfaceSize(widthPx, heightPx)
     }
 
@@ -361,14 +374,21 @@ public class MpvVideoBackend internal constructor(
      * under a different name, the master was a media playlist all along — and
      * they are indistinguishable from a count of zero.
      */
-    public fun describeRenditions(): String = RENDITION_PROPERTIES
-        .joinToString(", ") { name -> "$name=${property(name)}" }
+    public fun describeRenditions(): String =
+        RENDITION_PROPERTIES
+            .joinToString(", ") { name -> "$name=${property(name)}" }
 
     // ---- events ------------------------------------------------------------
 
-    override fun on(event: String, fn: (Any?) -> Unit): Unit = bus.on(event, fn)
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.on(event, fn)
 
-    override fun off(event: String, fn: (Any?) -> Unit): Unit = bus.off(event, fn)
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.off(event, fn)
 
     /**
      * Once the engine is released nothing else may touch the handle.
@@ -486,9 +506,10 @@ public class MpvVideoBackend internal constructor(
     private var pixelWidth: Int = 0
     private var pixelHeight: Int = 0
 
-    private val renderer: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
-        Thread(runnable, "nomercy-mpv-render").apply { isDaemon = true }
-    }
+    private val renderer: ScheduledExecutorService =
+        Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "nomercy-mpv-render").apply { isDaemon = true }
+        }
 
     // One frame, at the size mpv says the video is.
     //
@@ -509,18 +530,22 @@ public class MpvVideoBackend internal constructor(
         }
     }
 
-    private fun drawInto(context: Pointer, target: VideoFrameSink) {
+    private fun drawInto(
+        context: Pointer,
+        target: VideoFrameSink,
+    ) {
         val width: Int = number("video-params/w")?.toInt() ?: 0
         val height: Int = number("video-params/h")?.toInt() ?: 0
         if (width <= 0 || height <= 0) return report("no picture yet: video-params is ${width}x$height")
 
         val buffer: Memory = bufferFor(width, height, target)
         val stride: Long = width.toLong() * BYTES_PER_PIXEL
-        val params = MpvRenderParams()
-            .ints(MpvRenderParamType.SW_SIZE, width, height)
-            .string(MpvRenderParamType.SW_FORMAT, target.pixelOrder.mpvSwFormat)
-            .size(MpvRenderParamType.SW_STRIDE, stride)
-            .pointer(MpvRenderParamType.SW_POINTER, buffer)
+        val params =
+            MpvRenderParams()
+                .ints(MpvRenderParamType.SW_SIZE, width, height)
+                .string(MpvRenderParamType.SW_FORMAT, target.pixelOrder.mpvSwFormat)
+                .size(MpvRenderParamType.SW_STRIDE, stride)
+                .pointer(MpvRenderParamType.SW_POINTER, buffer)
 
         val drawn: Int = mpv.mpv_render_context_render(context, params.pack())
         if (drawn < 0) {
@@ -538,15 +563,24 @@ public class MpvVideoBackend internal constructor(
     // one covers "no video track", "mpv refused the render", "the sink was
     // never attached" and "the video output is null", which is the one it
     // actually was.
-    private val reported: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val reported: MutableSet<String> =
+        java.util.concurrent.ConcurrentHashMap
+            .newKeySet()
 
     private fun report(reason: String) {
         if (reported.add(reason)) println("[mpv-render] $reason")
     }
 
-    private fun sameSize(width: Int, height: Int): Boolean = width == pixelWidth && height == pixelHeight
+    private fun sameSize(
+        width: Int,
+        height: Int,
+    ): Boolean = width == pixelWidth && height == pixelHeight
 
-    private fun bufferFor(width: Int, height: Int, target: VideoFrameSink): Memory {
+    private fun bufferFor(
+        width: Int,
+        height: Int,
+        target: VideoFrameSink,
+    ): Memory {
         val existing: Memory? = pixels
         if (existing != null && sameSize(width, height)) return existing
 
@@ -572,7 +606,10 @@ public class MpvVideoBackend internal constructor(
         return (0 until count).filter { index -> trackField(index, "type") == type }
     }
 
-    private fun trackField(index: Int, field: String): String? = property("track-list/$index/$field")
+    private fun trackField(
+        index: Int,
+        field: String,
+    ): String? = property("track-list/$index/$field")
 
     private companion object {
         const val POLL_MS: Long = 250L
@@ -595,17 +632,18 @@ public class MpvVideoBackend internal constructor(
         // frames the decoder produced.
         const val FRAME_MS: Long = 16L
 
-        val RENDITION_PROPERTIES: List<String> = listOf(
-            "edition-list/count",
-            "editions",
-            "current-edition",
-            "track-list/count",
-            "hls-bitrate",
-            "video-params/w",
-            "video-params/h",
-            "file-format",
-            "path",
-        )
+        val RENDITION_PROPERTIES: List<String> =
+            listOf(
+                "edition-list/count",
+                "editions",
+                "current-edition",
+                "track-list/count",
+                "hls-bitrate",
+                "video-params/w",
+                "video-params/h",
+                "file-format",
+                "path",
+            )
 
         // A variant's own attributes, as mpv puts them in the edition title:
         // "1280x720" and a bandwidth in bits per second. Five digits or more so
@@ -617,35 +655,35 @@ public class MpvVideoBackend internal constructor(
         // No window system, no terminal, no OSD, and no config file from the
         // host's home directory — a player whose behaviour depends on the
         // developer's ~/.config/mpv is a player nobody can reproduce a bug on.
-        val HEADLESS_OPTIONS: List<Pair<String, String>> = listOf(
-            // libmpv, not null. The software render API draws through the
-            // "libmpv" video output and nothing else: with vo=null mpv decodes,
-            // reports its playhead and renders subtitles into the audio-only
-            // path, and mpv_render_context_render returns success having drawn
-            // nothing — a black picture with a running clock and live captions,
-            // photographed exactly once before this line was written.
-            //
-            // It still touches no window system. vo=libmpv displays through
-            // whatever render context is attached, and until one is it displays
-            // nowhere, which is what the headless gate needs.
-            "vo" to "libmpv",
-            "terminal" to NO,
-            "osc" to NO,
-            "osd-level" to "0",
-            "config" to NO,
-            "load-scripts" to NO,
-            "idle" to YES,
-            "keep-open" to YES,
-
-            // A host that never answers must not be an endless spinner.
-            //
-            // With no deadline, an unreachable server leaves mpv holding a
-            // connection that never opens: video-params stays 0x0, the playhead
-            // never moves, and nothing is ever reported — which reads as a
-            // player that cannot play the file rather than a server that is
-            // down. Ten seconds is long enough for a slow LAN mount and short
-            // enough that somebody watching learns something.
-            "network-timeout" to "10",
-        )
+        val HEADLESS_OPTIONS: List<Pair<String, String>> =
+            listOf(
+                // libmpv, not null. The software render API draws through the
+                // "libmpv" video output and nothing else: with vo=null mpv decodes,
+                // reports its playhead and renders subtitles into the audio-only
+                // path, and mpv_render_context_render returns success having drawn
+                // nothing — a black picture with a running clock and live captions,
+                // photographed exactly once before this line was written.
+                //
+                // It still touches no window system. vo=libmpv displays through
+                // whatever render context is attached, and until one is it displays
+                // nowhere, which is what the headless gate needs.
+                "vo" to "libmpv",
+                "terminal" to NO,
+                "osc" to NO,
+                "osd-level" to "0",
+                "config" to NO,
+                "load-scripts" to NO,
+                "idle" to YES,
+                "keep-open" to YES,
+                // A host that never answers must not be an endless spinner.
+                //
+                // With no deadline, an unreachable server leaves mpv holding a
+                // connection that never opens: video-params stays 0x0, the playhead
+                // never moves, and nothing is ever reported — which reads as a
+                // player that cannot play the file rather than a server that is
+                // down. Ten seconds is long enough for a slow LAN mount and short
+                // enough that somebody watching learns something.
+                "network-timeout" to "10",
+            )
     }
 }

@@ -170,7 +170,10 @@ private fun parseBlock(block: String): VttCue? {
 
 // The timing line's two halves: the range every cue needs, and the settings
 // only a styled one carries.
-private class VttTiming(val range: ClosedRange<Double>, val settings: VttCueSettings)
+private class VttTiming(
+    val range: ClosedRange<Double>,
+    val settings: VttCueSettings,
+)
 
 private fun parseTiming(line: String): VttTiming? {
     val halves: List<String> = line.split(ARROW)
@@ -213,12 +216,13 @@ private fun parseCueSettings(raw: String): VttCueSettings {
     return VttCueSettings(alignment = alignment, linePosition = linePosition, size = size)
 }
 
-private fun normaliseAlignment(raw: String): String? = when (raw.lowercase()) {
-    "start", "left" -> "start"
-    "end", "right" -> "end"
-    "center", "middle", "centre" -> "center"
-    else -> null
-}
+private fun normaliseAlignment(raw: String): String? =
+    when (raw.lowercase()) {
+        "start", "left" -> "start"
+        "end", "right" -> "end"
+        "center", "middle", "centre" -> "center"
+        else -> null
+    }
 
 // `line:auto` and negative line numbers are not meaningful here — only a
 // percentage 0-100 is, matching the web parser.
@@ -233,10 +237,15 @@ private fun parsePercent(raw: String): Int? {
 // Cues that are not sprites are skipped rather than returned empty. A subtitle
 // file handed to this by mistake should produce no thumbnails, not a scrubber
 // full of zero-sized images.
-public fun parseVttSprite(text: String, baseUrl: String? = null): List<SpriteCue> =
-    parseVtt(text).mapNotNull { spriteFrom(it, baseUrl) }
+public fun parseVttSprite(
+    text: String,
+    baseUrl: String? = null,
+): List<SpriteCue> = parseVtt(text).mapNotNull { spriteFrom(it, baseUrl) }
 
-private fun spriteFrom(cue: VttCue, baseUrl: String?): SpriteCue? {
+private fun spriteFrom(
+    cue: VttCue,
+    baseUrl: String?,
+): SpriteCue? {
     // Anchored, and the whole body has to be the reference. Searching for the
     // fragment and splitting what followed accepted a cue with trailing text
     // after the rectangle, and accepted a negative width or height — neither of
@@ -267,13 +276,17 @@ private fun spriteFrom(cue: VttCue, baseUrl: String?): SpriteCue? {
 // last slash. This appended to the whole thing, which resolved every relative
 // sheet to `.../sprite.vtt/sprite.webp` — a 404, so the scrub preview could not
 // have painted a frame no matter what else was right.
-private fun resolveAgainst(path: String, baseUrl: String?): String = when {
-    baseUrl.isNullOrEmpty() -> path
-    ABSOLUTE.containsMatchIn(path) -> path
-    // A root-relative sheet resolves against the ORIGIN, not the directory.
-    path.startsWith('/') -> (ORIGIN.find(baseUrl)?.value ?: "") + path
-    else -> directoryOf(baseUrl) + path
-}
+private fun resolveAgainst(
+    path: String,
+    baseUrl: String?,
+): String =
+    when {
+        baseUrl.isNullOrEmpty() -> path
+        ABSOLUTE.containsMatchIn(path) -> path
+        // A root-relative sheet resolves against the ORIGIN, not the directory.
+        path.startsWith('/') -> (ORIGIN.find(baseUrl)?.value ?: "") + path
+        else -> directoryOf(baseUrl) + path
+    }
 
 // Everything up to and including the base's last slash. A base with no slash at
 // all has no directory to resolve against, so the path stands alone.
@@ -288,7 +301,7 @@ private val ORIGIN = Regex("""^https?://[^/]+""")
 private val SPRITE_FRAGMENT = Regex("""([^#]+)#xywh=(-?\d+),(-?\d+),(\d+),(\d+)""")
 
 private const val ARROW = "-->"
-private const val BOM = "﻿"
+private const val BOM = ""
 
 // Two or more, so three blank lines between cues do not produce an empty block
 // the rest of this has to recognise as "not a cue".

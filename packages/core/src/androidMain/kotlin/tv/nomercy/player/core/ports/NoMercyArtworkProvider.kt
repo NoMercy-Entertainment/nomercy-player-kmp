@@ -36,12 +36,14 @@ import java.util.concurrent.TimeUnit
 // it answers only for keys [ArtworkLinks] handed out, so what another app can
 // read here is a cover this app already put on the lock screen.
 public class NoMercyArtworkProvider : ContentProvider() {
-
     override fun onCreate(): Boolean = true
 
     override fun getType(uri: Uri): String = "image/jpeg"
 
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor {
         // Reading only: any other mode has no key to open.
         val key: String? = uri.pathSegments.singleOrNull()?.takeIf { mode == "r" }
         val cacheDir: File? = context?.cacheDir
@@ -61,7 +63,10 @@ public class NoMercyArtworkProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor? = null
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
 
     override fun update(
         uri: Uri,
@@ -70,7 +75,11 @@ public class NoMercyArtworkProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
     ): Int = 0
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
 }
 
 // The one set of cover links of the process.
@@ -119,7 +128,10 @@ internal object SystemArtwork {
 
     fun linkFor(url: String?): String? = links.linkFor(url, authority())
 
-    fun fileFor(cacheDir: File, key: String): File? = filesIn(cacheDir).fileFor(key) { links.urlFor(key) }
+    fun fileFor(
+        cacheDir: File,
+        key: String,
+    ): File? = filesIn(cacheDir).fileFor(key) { links.urlFor(key) }
 
     private fun fetch(url: String): ByteArray? =
         runCatching {
@@ -140,18 +152,22 @@ private const val JPEG_QUALITY = 90
 // A car screen draws a cover a few centimetres wide, and the Bluetooth stack
 // decodes whatever it is handed in its own memory. An original of several
 // thousand pixels costs that process tens of megabytes for nothing.
-internal fun boundedJpeg(bytes: ByteArray, maxEdge: Int = MAX_EDGE_PX): ByteArray? {
+internal fun boundedJpeg(
+    bytes: ByteArray,
+    maxEdge: Int = MAX_EDGE_PX,
+): ByteArray? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     val longestSource: Int = maxOf(bounds.outWidth, bounds.outHeight)
 
     var sample = 1
     while (longestSource / (sample * 2) >= maxEdge) sample *= 2
-    val decoded: Bitmap? = if (longestSource <= 0) {
-        null
-    } else {
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-    }
+    val decoded: Bitmap? =
+        if (longestSource <= 0) {
+            null
+        } else {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        }
     return decoded?.let { bitmap -> bitmap.shrunkTo(maxEdge).toJpegAndRecycle(alsoRecycle = bitmap) }
 }
 

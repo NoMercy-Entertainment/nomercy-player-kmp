@@ -42,15 +42,15 @@ private const val TOLERANCE_PX = 2
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class MenuRowAlignmentTest {
-
     @Test
     fun everyRowPutsItsGlyphInTheSameColumn() {
-        val columns: Map<String, Int> = mapOf(
-            "quality" to FluentIcons.Quality,
-            "speed" to FluentIcons.Speed,
-            "playlist" to FluentIcons.Playlist,
-            "settings" to FluentIcons.Settings,
-        ).mapValues { (_, icon) -> firstPaintedColumn(render(icon)) }
+        val columns: Map<String, Int> =
+            mapOf(
+                "quality" to FluentIcons.Quality,
+                "speed" to FluentIcons.Speed,
+                "playlist" to FluentIcons.Playlist,
+                "settings" to FluentIcons.Settings,
+            ).mapValues { (_, icon) -> firstPaintedColumn(render(icon)) }
 
         // Within a pixel, not identical. Measured on 2026-08-04 the four came out
         // at 9, 9, 9 and 10: the slot is the same for every row and the last
@@ -76,11 +76,12 @@ class MenuRowAlignmentTest {
     }
 
     private fun render(icon: ImageVector): ImageBitmap {
-        val scene = ImageComposeScene(width = WIDTH, height = HEIGHT) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                MenuRow(label = "Row", icon = icon, onSelect = {})
+        val scene =
+            ImageComposeScene(width = WIDTH, height = HEIGHT) {
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    MenuRow(label = "Row", icon = icon, onSelect = {})
+                }
             }
-        }
         try {
             return scene.render().toComposeImageBitmap()
         } finally {

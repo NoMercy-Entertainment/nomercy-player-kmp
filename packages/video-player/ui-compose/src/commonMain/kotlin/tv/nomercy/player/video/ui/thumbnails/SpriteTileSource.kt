@@ -26,7 +26,6 @@ import tv.nomercy.player.core.cues.SpriteCue
 // null: the pixels are not in memory yet. Callers draw nothing that pass and are
 // recomposed when the frame arrives.
 public interface SpriteTileSource {
-
     // The frame at [index] at its stored resolution, or null while it is still
     // being read. Safe to call from a draw pass: it never blocks and never
     // decodes inline.

@@ -46,16 +46,26 @@ private class CapturingTransport : SystemTransport {
         lastNowPlaying = nowPlaying
     }
 
-    override fun setPlaybackState(state: TransportPlaybackState, positionMs: Long, playbackRate: Double) = Unit
+    override fun setPlaybackState(
+        state: TransportPlaybackState,
+        positionMs: Long,
+        playbackRate: Double,
+    ) = Unit
+
     override fun setActionHandlers(actions: TransportActions) = Unit
+
     override fun clear() = Unit
+
     override fun release() = Unit
 }
 
 private class SilentCommands : TransportCommands {
     override fun play() = Unit
+
     override fun pause() = Unit
+
     override fun stop() = Unit
+
     override fun seekTo(positionMs: Long) = Unit
 }
 
@@ -65,8 +75,10 @@ private class SilentCommands : TransportCommands {
 // whole thing this class does: which field of an episode becomes which line of
 // a Now Playing surface, and which of four image field names wins.
 class VideoMediaSessionPluginTest {
-
-    private suspend fun announce(item: PlaylistItem, locale: String = "en"): NowPlaying? {
+    private suspend fun announce(
+        item: PlaylistItem,
+        locale: String = "en",
+    ): NowPlaying? {
         val transport = CapturingTransport()
         val player = ComposedPlayer(backend = null)
         player.setup(PlayerConfig())
@@ -77,57 +89,63 @@ class VideoMediaSessionPluginTest {
     }
 
     @Test
-    fun aSeriesEpisodeReachesTheLockScreenAsTitleShowAndSeason() = runTest {
-        val playing: NowPlaying? = announce(
-            Episode(show = "Dark", season = 2, image = "https://images.example.test/dark.jpg"),
-        )
+    fun aSeriesEpisodeReachesTheLockScreenAsTitleShowAndSeason() =
+        runTest {
+            val playing: NowPlaying? =
+                announce(
+                    Episode(show = "Dark", season = 2, image = "https://images.example.test/dark.jpg"),
+                )
 
-        assertEquals("Lost and Found", playing?.title)
-        assertEquals("Dark", playing?.artist)
-        assertEquals("Season 2", playing?.album)
-        assertEquals("https://images.example.test/dark.jpg", playing?.artworkUrl)
-    }
-
-    @Test
-    fun theSeasonLabelIsASentenceInTheViewersLanguage() = runTest {
-        // "Season 2" is not a number with a word in front of it — Dutch puts the
-        // same two parts in the same order with a different word, and other
-        // locales do not. The table is generated from the web plugin's own i18n
-        // folder so a native viewer reads the string a web viewer reads.
-        assertEquals("Seizoen 2", announce(Episode(season = 2), locale = "nl")?.album)
-    }
+            assertEquals("Lost and Found", playing?.title)
+            assertEquals("Dark", playing?.artist)
+            assertEquals("Season 2", playing?.album)
+            assertEquals("https://images.example.test/dark.jpg", playing?.artworkUrl)
+        }
 
     @Test
-    fun aFilmHasNoSeasonLineRatherThanABlankOne() = runTest {
-        // These platforms draw an empty album as a blank row under the title.
-        assertNull(announce(Episode(show = null, season = null))?.album)
-    }
+    fun theSeasonLabelIsASentenceInTheViewersLanguage() =
+        runTest {
+            // "Season 2" is not a number with a word in front of it — Dutch puts the
+            // same two parts in the same order with a different word, and other
+            // locales do not. The table is generated from the web plugin's own i18n
+            // folder so a native viewer reads the string a web viewer reads.
+            assertEquals("Seizoen 2", announce(Episode(season = 2), locale = "nl")?.album)
+        }
 
     @Test
-    fun theCoverIsReadFromWhicheverOfTheThreeNamesTheHostUses() = runTest {
-        // Three field names for one picture, in the order the web item documents.
-        // A host whose backend calls it a poster and a host whose backend calls
-        // it a thumbnail both reach the lock screen.
-        assertEquals(
-            "poster.jpg",
-            announce(Episode(poster = "poster.jpg", thumbnail = "thumb.jpg"))?.artworkUrl,
-        )
-        assertEquals("thumb.jpg", announce(Episode(thumbnail = "thumb.jpg"))?.artworkUrl)
-        assertEquals(
-            "image.jpg",
-            announce(Episode(image = "image.jpg", poster = "poster.jpg"))?.artworkUrl,
-        )
-    }
+    fun aFilmHasNoSeasonLineRatherThanABlankOne() =
+        runTest {
+            // These platforms draw an empty album as a blank row under the title.
+            assertNull(announce(Episode(show = null, season = null))?.album)
+        }
 
     @Test
-    fun anItemThatIsNotAVideoItemKeepsTheCoreTitleRatherThanFailing() = runTest {
-        // A host can queue a bare PlaylistItem. It gets core's answer, which is
-        // the title or the file name, and none of the video lines.
-        val playing: NowPlaying? = announce(BareItem())
+    fun theCoverIsReadFromWhicheverOfTheThreeNamesTheHostUses() =
+        runTest {
+            // Three field names for one picture, in the order the web item documents.
+            // A host whose backend calls it a poster and a host whose backend calls
+            // it a thumbnail both reach the lock screen.
+            assertEquals(
+                "poster.jpg",
+                announce(Episode(poster = "poster.jpg", thumbnail = "thumb.jpg"))?.artworkUrl,
+            )
+            assertEquals("thumb.jpg", announce(Episode(thumbnail = "thumb.jpg"))?.artworkUrl)
+            assertEquals(
+                "image.jpg",
+                announce(Episode(image = "image.jpg", poster = "poster.jpg"))?.artworkUrl,
+            )
+        }
 
-        assertEquals("Blade Runner 2049", playing?.title)
-        assertNull(playing?.artist)
-    }
+    @Test
+    fun anItemThatIsNotAVideoItemKeepsTheCoreTitleRatherThanFailing() =
+        runTest {
+            // A host can queue a bare PlaylistItem. It gets core's answer, which is
+            // the title or the file name, and none of the video lines.
+            val playing: NowPlaying? = announce(BareItem())
+
+            assertEquals("Blade Runner 2049", playing?.title)
+            assertNull(playing?.artist)
+        }
 
     private data class BareItem(
         override val id: String = "1",

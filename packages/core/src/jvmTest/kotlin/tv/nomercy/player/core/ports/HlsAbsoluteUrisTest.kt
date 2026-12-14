@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 
 // Moving a playlist without breaking what it points at.
 class HlsAbsoluteUrisTest {
-
     @Test
     fun aVariantUriResolvesAgainstThePlaylistsOwnDirectory() {
         val absolute: String = HlsAbsoluteUris.rewrite(SINTEL_MASTER, SINTEL_MASTER_URL)
@@ -53,11 +52,12 @@ class HlsAbsoluteUrisTest {
 
     @Test
     fun anAlreadyAbsoluteUriIsUnchanged() {
-        val manifest: String = listOf(
-            "#EXTM3U",
-            "#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=64x36",
-            "https://cdn.example.com/a/b.m3u8",
-        ).joinToString("\n")
+        val manifest: String =
+            listOf(
+                "#EXTM3U",
+                "#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=64x36",
+                "https://cdn.example.com/a/b.m3u8",
+            ).joinToString("\n")
 
         assertEquals(manifest, HlsAbsoluteUris.rewrite(manifest, SINTEL_MASTER_URL))
     }

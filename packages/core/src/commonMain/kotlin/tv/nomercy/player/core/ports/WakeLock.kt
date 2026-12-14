@@ -15,7 +15,10 @@ package tv.nomercy.player.core.ports
 // draws one.
 public interface WakeLock {
     public suspend fun acquire()
+
     public suspend fun release()
+
     public fun isHeld(): Boolean
+
     public fun isSupported(): Boolean
 }

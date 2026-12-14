@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 // enough to fail — the player was simply English everywhere, in a build
 // carrying 79 locales.
 class ChromeLocaleTest {
-
     @Test
     fun aDutchViewerReadsDutch() {
         val dutch: TvChromeStrings = tvChromeStrings("nl")

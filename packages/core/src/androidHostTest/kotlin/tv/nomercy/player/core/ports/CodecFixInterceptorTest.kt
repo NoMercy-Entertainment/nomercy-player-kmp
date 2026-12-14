@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
 // the mistake this class is most likely to make, and it only shows up when
 // something downstream actually reads the stream.
 class CodecFixInterceptorTest {
-
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
 
@@ -35,9 +34,11 @@ class CodecFixInterceptorTest {
         server = MockWebServer()
         server.start()
         repairs = 0
-        client = OkHttpClient.Builder()
-            .addInterceptor(CodecFixInterceptor { count -> repairs += count })
-            .build()
+        client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(CodecFixInterceptor { count -> repairs += count })
+                .build()
     }
 
     @After
@@ -47,7 +48,10 @@ class CodecFixInterceptorTest {
 
     private var repairs: Int = 0
 
-    private fun fetch(body: String, contentType: String): String {
+    private fun fetch(
+        body: String,
+        contentType: String,
+    ): String {
         server.enqueue(MockResponse().setBody(body).setHeader("Content-Type", contentType))
         val request: Request = Request.Builder().url(server.url("/master.m3u8")).build()
         return client.newCall(request).execute().use { it.body?.string().orEmpty() }
@@ -76,14 +80,15 @@ class CodecFixInterceptorTest {
 
     @Test
     fun aMalformedProfileByteIsRepaired() {
-        val manifest: String = fetch(
-            """
-            #EXTM3U
-            #EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS="avc1.F40028,mp4a.40.2"
-            1080p.m3u8
-            """.trimIndent(),
-            PLAYLIST,
-        )
+        val manifest: String =
+            fetch(
+                """
+                #EXTM3U
+                #EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS="avc1.F40028,mp4a.40.2"
+                1080p.m3u8
+                """.trimIndent(),
+                PLAYLIST,
+            )
 
         // 0x64 is High profile. With an F there Media3 rejects the variant as
         // unplayable and the ladder silently loses a rung.
@@ -96,23 +101,25 @@ class CodecFixInterceptorTest {
         // Codec strings are hex and both cases occur in the wild. A gate that
         // only covered the uppercase one would pass while half the affected
         // library still refused to play.
-        val manifest: String = fetch(
-            """#EXT-X-STREAM-INF:CODECS="avc1.f4001f"""",
-            PLAYLIST,
-        )
+        val manifest: String =
+            fetch(
+                """#EXT-X-STREAM-INF:CODECS="avc1.f4001f"""",
+                PLAYLIST,
+            )
 
         assertTrue(manifest.contains("avc1.64001f"), "the lowercase spelling was left alone: $manifest")
     }
 
     @Test
     fun everythingElseInTheManifestIsUntouched() {
-        val source = """
+        val source =
+            """
             #EXTM3U
             #EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS="avc1.F40028,mp4a.40.2",RESOLUTION=1920x1080
             1080p.m3u8
             #EXT-X-STREAM-INF:BANDWIDTH=800000,CODECS="avc1.64001f,mp4a.40.2",RESOLUTION=640x360
             360p.m3u8
-        """.trimIndent()
+            """.trimIndent()
 
         val manifest: String = fetch(source, PLAYLIST)
 
@@ -127,11 +134,12 @@ class CodecFixInterceptorTest {
         // The no-change path re-attaches a body that has already been read.
         // Getting that wrong hands Media3 an empty manifest, which reads as a
         // server that returned nothing rather than as an interceptor bug.
-        val source = """
+        val source =
+            """
             #EXTM3U
             #EXT-X-STREAM-INF:BANDWIDTH=800000,CODECS="avc1.64001f,mp4a.40.2"
             360p.m3u8
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(source, fetch(source, PLAYLIST))
     }

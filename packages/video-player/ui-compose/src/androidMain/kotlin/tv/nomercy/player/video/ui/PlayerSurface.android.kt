@@ -45,9 +45,10 @@ public actual fun PlayerSurface(
         FrameCanvas(
             frame = sink.frame.value,
             version = sink.version,
-            modifier = modifier.onSizeChanged { size ->
-                surface.backend?.surfaceSize(size.width, size.height)
-            },
+            modifier =
+                modifier.onSizeChanged { size ->
+                    surface.backend?.surfaceSize(size.width, size.height)
+                },
             scale = contentScaleOf(stretching),
         )
         return
@@ -90,17 +91,19 @@ public actual fun PlayerSurface(
 // FIT is contain, FILL is fill, ZOOM is cover. `none` has no counterpart — a
 // PlayerView always scales — so it lands on FIT, which is the value that alters
 // the picture least.
-private fun resizeModeOf(stretching: Stretching): Int = when (stretching) {
-    Stretching.Uniform, Stretching.None -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-    Stretching.Fill -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-    Stretching.ExactFit -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-}
+private fun resizeModeOf(stretching: Stretching): Int =
+    when (stretching) {
+        Stretching.Uniform, Stretching.None -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        Stretching.Fill -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+        Stretching.ExactFit -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    }
 
 // The same values as Compose spells them, for the engine that has no view to
 // hand them to. None draws the frame at its own size rather than scaling it.
-private fun contentScaleOf(stretching: Stretching): ContentScale = when (stretching) {
-    Stretching.Uniform -> ContentScale.Fit
-    Stretching.None -> ContentScale.None
-    Stretching.Fill -> ContentScale.FillBounds
-    Stretching.ExactFit -> ContentScale.Crop
-}
+private fun contentScaleOf(stretching: Stretching): ContentScale =
+    when (stretching) {
+        Stretching.Uniform -> ContentScale.Fit
+        Stretching.None -> ContentScale.None
+        Stretching.Fill -> ContentScale.FillBounds
+        Stretching.ExactFit -> ContentScale.Crop
+    }

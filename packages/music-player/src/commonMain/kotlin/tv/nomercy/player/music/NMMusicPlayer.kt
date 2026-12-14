@@ -10,18 +10,18 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.ItemChange
-import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.AudioBackend
-import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemChange
+import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
-import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.TransitionBackend
+import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.music.cast.CastBackend
 
 // A music player.
@@ -50,7 +50,6 @@ public open class NMMusicPlayer(
     // Names this player, and is what the factory looks it up by.
     id: String = "nmmusic",
 ) : ComposedPlayer(backend, scope = scope, playerId = id) {
-
     // An audio backend is both, so a caller with one says so once.
     public constructor(audio: AudioBackend, id: String = "nmmusic") : this(audio, audio, id = id)
 
@@ -102,28 +101,36 @@ public open class NMMusicPlayer(
     // Returns true when the crossfade ran. A refusal is not a failure — it means
     // something knew better — so the caller gets false and plays the next track
     // the ordinary way.
-    public open suspend fun crossfadeTo(next: PlaylistItem, seconds: Double? = null): Boolean =
-        crossfadeTo(next, CrossfadeOptions(duration = seconds))
+    public open suspend fun crossfadeTo(
+        next: PlaylistItem,
+        seconds: Double? = null,
+    ): Boolean = crossfadeTo(next, CrossfadeOptions(duration = seconds))
 
-    public open suspend fun crossfadeTo(next: PlaylistItem, opts: CrossfadeOptions): Boolean {
+    @Suppress("LongMethod")
+    public open suspend fun crossfadeTo(
+        next: PlaylistItem,
+        opts: CrossfadeOptions,
+    ): Boolean {
         val seconds: Double? = opts.duration
         // Refused rather than queued. By the time a running crossfade finishes,
         // a second request is about a track that is no longer the one coming up.
         // A receiver plays one stream: no local crossfade while casting.
-        val early: String? = when {
-            transitioning -> ALREADY_TRANSITIONING
-            (backend() as? CastBackend)?.casting() == true -> CASTING
-            else -> null
-        }
+        val early: String? =
+            when {
+                transitioning -> ALREADY_TRANSITIONING
+                (backend() as? CastBackend)?.casting() == true -> CASTING
+                else -> null
+            }
         if (early != null) return refuse(early)
 
         rejectWhatCannotBeCrossfaded(next)
         transitioning = true
         try {
-            val outcome = dispatchBefore(
-                MusicEvents.BeforeCrossfade,
-                Crossfade(from = item(), to = next, duration = seconds ?: crossfadeSeconds),
-            )
+            val outcome =
+                dispatchBefore(
+                    MusicEvents.BeforeCrossfade,
+                    Crossfade(from = item(), to = next, duration = seconds ?: crossfadeSeconds),
+                )
             val resolved: Crossfade = outcome.data
             val engine: TransitionBackend? = transitions
 
@@ -133,12 +140,13 @@ public open class NMMusicPlayer(
             // reason. Emitting a start and a completion with nothing between them is
             // what this did before the transition seam existed, and it looked exactly
             // like a working crossfade.
-            val refusal: String? = when {
-                outcome.prevented -> outcome.reason
-                resolved.duration <= 0.0 -> "zero-duration"
-                engine == null -> "no-transition-backend"
-                else -> null
-            }
+            val refusal: String? =
+                when {
+                    outcome.prevented -> outcome.reason
+                    resolved.duration <= 0.0 -> "zero-duration"
+                    engine == null -> "no-transition-backend"
+                    else -> null
+                }
             if (engine == null || refusal != null) return refuse(refusal)
 
             val generation: Int = ++crossfadeGeneration
@@ -164,9 +172,16 @@ public open class NMMusicPlayer(
     private var crossfadeGeneration: Int = 0
 
     /** Fades to [url], a non-item file: the cursor stays; [SOURCE_LATE] when not ready by [CrossfadeOptions.at]. */
-    public open suspend fun crossfadeToSource(url: String, opts: CrossfadeOptions) {
-        val engine: TransitionBackend = transitions
-            ?: throw stateError(CoreErrorCodes.CROSSFADE_UNSUPPORTED, "crossfadeToSource() needs a transition backend.")
+    public open suspend fun crossfadeToSource(
+        url: String,
+        opts: CrossfadeOptions,
+    ) {
+        val engine: TransitionBackend =
+            transitions
+                ?: throw stateError(
+                    CoreErrorCodes.CROSSFADE_UNSUPPORTED,
+                    "crossfadeToSource() needs a transition backend.",
+                )
         val generation: Int = ++crossfadeGeneration
 
         loadSecondaryAuthorized(engine, url)
@@ -214,7 +229,10 @@ public open class NMMusicPlayer(
         }
     }
 
-    private suspend fun loadSecondaryAuthorized(engine: TransitionBackend, url: String) {
+    private suspend fun loadSecondaryAuthorized(
+        engine: TransitionBackend,
+        url: String,
+    ) {
         val auth = auth()
         val resolved: String = auth?.transformUrl(url) ?: url
         val headers: Map<String, String> = auth?.requestHeaders(resolved).orEmpty()
@@ -287,10 +305,11 @@ public open class NMMusicPlayer(
         super.setup(config)
         if (crossfadeSeconds <= 0.0) crossfadeSeconds = config.crossfadeTailSeconds
         if (!transitionChosen) {
-            val filled = CrossfadeTransitionStrategy(
-                leadSeconds = config.crossfadeLeadSeconds,
-                tailSeconds = config.crossfadeTailSeconds,
-            )
+            val filled =
+                CrossfadeTransitionStrategy(
+                    leadSeconds = config.crossfadeLeadSeconds,
+                    tailSeconds = config.crossfadeTailSeconds,
+                )
             super.setTransitionStrategy(filled)
         }
     }

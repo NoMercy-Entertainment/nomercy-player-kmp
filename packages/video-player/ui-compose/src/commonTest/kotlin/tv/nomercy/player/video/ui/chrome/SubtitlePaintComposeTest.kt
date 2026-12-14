@@ -21,7 +21,6 @@ import kotlin.test.assertEquals
 // and a size that ignored the picture's width draws fourteen pixels of text
 // across a television.
 class SubtitlePaintComposeTest {
-
     @Test
     fun aColourKeepsItsChannelsAndGetsItsOpacity() {
         assertEquals(Color(red = 0, green = 255, blue = 255, alpha = 255), subtitleColor("cyan", 100))

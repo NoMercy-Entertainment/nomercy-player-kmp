@@ -13,9 +13,7 @@ import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 // The Windows flyout and the keyboard's media keys.
 //
@@ -23,13 +21,13 @@ import kotlin.test.assertTrue
 // seam: the mapping is the part that goes wrong and it is ordinary code. What is
 // left needing Windows is the handful of calls the fake stands in for.
 class WindowsSmtcTransportTest {
-
     private class FakeControls : SmtcControls {
         var title: String? = null
         var artist: String? = null
         var album: String? = null
         var artwork: String? = null
         var commits: Int = 0
+
         // Not called "status": a property of that name generates the same JVM
         // signature as the interface method it records, and the two clash.
         var shownStatus: SmtcStatus? = null
@@ -38,7 +36,11 @@ class WindowsSmtcTransportTest {
         var cleared: Int = 0
         var closed: Int = 0
 
-        override fun showMusic(title: String, artist: String, album: String) {
+        override fun showMusic(
+            title: String,
+            artist: String,
+            album: String,
+        ) {
             this.title = title
             this.artist = artist
             this.album = album

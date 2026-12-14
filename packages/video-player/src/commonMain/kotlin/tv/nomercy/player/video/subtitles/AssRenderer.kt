@@ -25,7 +25,6 @@ package tv.nomercy.player.video.subtitles
 // surface two objects that must share one native handle and one lock.
 @Suppress("ComplexInterface")
 public interface AssRenderer {
-
     // Fonts must arrive before the track is drawn. libass resolves a font at the
     // moment it draws, and one added afterwards is a cue that rendered in the
     // wrong typeface with nothing reported.
@@ -35,7 +34,10 @@ public interface AssRenderer {
     // file, so attaching a font under an invented alias resolves nothing at all.
     // Whatever hands fonts to this has to read the family out of the TTF rather
     // than trust the manifest's filename.
-    public fun addFont(name: String, data: ByteArray)
+    public fun addFont(
+        name: String,
+        data: ByteArray,
+    )
 
     // Drops every font this renderer was given.
     //
@@ -51,7 +53,10 @@ public interface AssRenderer {
     // The size of the surface the cues will be drawn onto. Positions come back
     // in these coordinates, so getting it wrong puts the subtitle in the wrong
     // place rather than failing.
-    public fun frameSize(width: Int, height: Int)
+    public fun frameSize(
+        width: Int,
+        height: Int,
+    )
 
     // The size of the VIDEO the cues were authored against, which is not the
     // size they are drawn at.
@@ -66,7 +71,10 @@ public interface AssRenderer {
     // A host that knows the decoded video size should say so. A track's own
     // PlayResX/PlayResY is the fallback the renderer primes itself with, since
     // that is the space the author was working in.
-    public fun storageSize(width: Int, height: Int)
+    public fun storageSize(
+        width: Int,
+        height: Int,
+    )
 
     // The space in effect: what a host set, or what the loaded track declares,
     // or null before either is known.
@@ -162,8 +170,13 @@ public data class AssImage(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is AssImage) return false
-        return x == other.x && y == other.y && width == other.width && height == other.height &&
-            stride == other.stride && colour == other.colour && pixels.contentEquals(other.pixels)
+        return x == other.x &&
+            y == other.y &&
+            width == other.width &&
+            height == other.height &&
+            stride == other.stride &&
+            colour == other.colour &&
+            pixels.contentEquals(other.pixels)
     }
 
     override fun hashCode(): Int {

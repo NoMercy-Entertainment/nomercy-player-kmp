@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class WasapiLoopbackCaptureTest {
-
     @Test
     fun failedInitializeReleasesEveryHandleAndBalancesComOnEachRetry() {
         val com = FakeCom(Failure.INITIALIZE)
@@ -73,14 +72,19 @@ class WasapiLoopbackCaptureTest {
 
     private enum class Failure { COM_INITIALIZATION, DEVICE, INITIALIZE, START }
 
-    private class FakeCom(private val failure: Failure, private val mixFormatOnly: Boolean = false) : WasapiCom {
+    private class FakeCom(
+        private val failure: Failure,
+        private val mixFormatOnly: Boolean = false,
+    ) : WasapiCom {
         val released = mutableListOf<Long>()
         var uninitializations = 0
         var initializeFlags: Int? = null
 
         override fun initialize(): Boolean = failure != Failure.COM_INITIALIZATION
 
-        override fun uninitialize() { uninitializations++ }
+        override fun uninitialize() {
+            uninitializations++
+        }
 
         override fun createDeviceEnumerator(): Unknown = Unknown(Pointer.createConstant(1))
 
@@ -88,14 +92,19 @@ class WasapiLoopbackCaptureTest {
             released += Pointer.nativeValue(target.pointer)
         }
 
-        override fun invoke(target: Unknown, vtableIndex: Int, vararg args: Any?): Int =
+        override fun invoke(
+            target: Unknown,
+            vtableIndex: Int,
+            vararg args: Any?,
+        ): Int =
             when (Pointer.nativeValue(target.pointer)) {
                 1L -> openDevice(args.last())
                 2L -> returnHandle(args.last(), 3)
-                3L -> when (vtableIndex) {
-                    3 -> initialize(args[1] as Int)
-                    else -> invokeAudioClient(vtableIndex, args.lastOrNull())
-                }
+                3L ->
+                    when (vtableIndex) {
+                        3 -> initialize(args[1] as Int)
+                        else -> invokeAudioClient(vtableIndex, args.lastOrNull())
+                    }
                 else -> error("unexpected COM handle or call: ${target.pointer}, slot $vtableIndex")
             }
 
@@ -110,14 +119,21 @@ class WasapiLoopbackCaptureTest {
             return returnHandle(output, 2)
         }
 
-        private fun invokeAudioClient(vtableIndex: Int, output: Any?): Int = when (vtableIndex) {
-            3 -> if (failure == Failure.INITIALIZE) -1 else 0
-            14 -> returnHandle(output, 4)
-            10 -> -1 // IAudioClient.Start fails after the capture service is acquired.
-            else -> error("unexpected IAudioClient slot $vtableIndex")
-        }
+        private fun invokeAudioClient(
+            vtableIndex: Int,
+            output: Any?,
+        ): Int =
+            when (vtableIndex) {
+                3 -> if (failure == Failure.INITIALIZE) -1 else 0
+                14 -> returnHandle(output, 4)
+                10 -> -1 // IAudioClient.Start fails after the capture service is acquired.
+                else -> error("unexpected IAudioClient slot $vtableIndex")
+            }
 
-        private fun returnHandle(output: Any?, handle: Long): Int {
+        private fun returnHandle(
+            output: Any?,
+            handle: Long,
+        ): Int {
             (output as PointerByReference).value = Pointer.createConstant(handle)
             return 0
         }

@@ -41,7 +41,6 @@ private class OpinionatedProbe(
 }
 
 class QualityLadderTest {
-
     private val sd = QualityDescriptor(480, 1_000_000, codec = "h264")
     private val hd = QualityDescriptor(1080, 6_000_000, codec = "h264")
     private val hdHdr = QualityDescriptor(1080, 6_000_000, DynamicRange.Hdr10, codec = "hevc")
@@ -80,60 +79,65 @@ class QualityLadderTest {
     }
 
     @Test
-    fun aRungTheDeviceCannotDecodeLeavesTheLadder() = runTest {
-        val probe = OpinionatedProbe(unsupportedCodecs = setOf("av1"))
-        val ladder = QualityLadder(listOf(sd, hd, uhd))
+    fun aRungTheDeviceCannotDecodeLeavesTheLadder() =
+        runTest {
+            val probe = OpinionatedProbe(unsupportedCodecs = setOf("av1"))
+            val ladder = QualityLadder(listOf(sd, hd, uhd))
 
-        val usable = ladder.usable(probe)
+            val usable = ladder.usable(probe)
 
-        assertEquals(listOf(sd, hd), usable.map { it.descriptor })
-        assertEquals(3, probe.asked.size)
-    }
-
-    @Test
-    fun aRungTheDeviceCanDecodeButNotSmoothlyIsKeptAndMarked() = runTest {
-        val probe = OpinionatedProbe(unsmoothAbove = 1080)
-        val ladder = QualityLadder(listOf(sd, hd, uhd))
-
-        val usable = ladder.usable(probe)
-
-        // A stuttering 4K rung on a big screen is still a choice someone may
-        // want. Dropping it silently is not this library's decision to make.
-        assertEquals(3, usable.size)
-        assertTrue(usable.single { it.descriptor == uhd }.let { !it.smooth })
-        assertTrue(usable.single { it.descriptor == hd }.smooth)
-    }
+            assertEquals(listOf(sd, hd), usable.map { it.descriptor })
+            assertEquals(3, probe.asked.size)
+        }
 
     @Test
-    fun aDeviceThatRejectsEverythingLeavesAnEmptyLadderRatherThanAGuess() = runTest {
-        val probe = OpinionatedProbe(unsupportedCodecs = setOf("h264", "hevc", "av1"))
-        val ladder = QualityLadder(listOf(sd, hd, hdHdr, uhd))
+    fun aRungTheDeviceCanDecodeButNotSmoothlyIsKeptAndMarked() =
+        runTest {
+            val probe = OpinionatedProbe(unsmoothAbove = 1080)
+            val ladder = QualityLadder(listOf(sd, hd, uhd))
 
-        val usable = ladder.usable(probe)
+            val usable = ladder.usable(probe)
 
-        // Empty is the caller's cue to raise core:media/codec-unsupported. It
-        // must never fall back to playing something and seeing what happens.
-        assertTrue(usable.isEmpty())
-    }
-
-    @Test
-    fun theBestSmoothRungIsTheHighestOneTheDeviceKeepsUpWith() = runTest {
-        val ladder = QualityLadder(listOf(sd, hd, uhd))
-
-        val usable = ladder.usable(OpinionatedProbe(unsmoothAbove = 1080))
-
-        assertEquals(hd, ladder.bestSmooth(usable))
-    }
+            // A stuttering 4K rung on a big screen is still a choice someone may
+            // want. Dropping it silently is not this library's decision to make.
+            assertEquals(3, usable.size)
+            assertTrue(usable.single { it.descriptor == uhd }.let { !it.smooth })
+            assertTrue(usable.single { it.descriptor == hd }.smooth)
+        }
 
     @Test
-    fun nothingSmoothMeansNoAnswerRatherThanTheLeastBadOne() = runTest {
-        val ladder = QualityLadder(listOf(uhd))
+    fun aDeviceThatRejectsEverythingLeavesAnEmptyLadderRatherThanAGuess() =
+        runTest {
+            val probe = OpinionatedProbe(unsupportedCodecs = setOf("h264", "hevc", "av1"))
+            val ladder = QualityLadder(listOf(sd, hd, hdHdr, uhd))
 
-        val usable = ladder.usable(OpinionatedProbe(unsmoothAbove = 480))
+            val usable = ladder.usable(probe)
 
-        // Null is the caller's cue to ask the viewer, not to guess for them.
-        assertNull(ladder.bestSmooth(usable))
-    }
+            // Empty is the caller's cue to raise core:media/codec-unsupported. It
+            // must never fall back to playing something and seeing what happens.
+            assertTrue(usable.isEmpty())
+        }
+
+    @Test
+    fun theBestSmoothRungIsTheHighestOneTheDeviceKeepsUpWith() =
+        runTest {
+            val ladder = QualityLadder(listOf(sd, hd, uhd))
+
+            val usable = ladder.usable(OpinionatedProbe(unsmoothAbove = 1080))
+
+            assertEquals(hd, ladder.bestSmooth(usable))
+        }
+
+    @Test
+    fun nothingSmoothMeansNoAnswerRatherThanTheLeastBadOne() =
+        runTest {
+            val ladder = QualityLadder(listOf(uhd))
+
+            val usable = ladder.usable(OpinionatedProbe(unsmoothAbove = 480))
+
+            // Null is the caller's cue to ask the viewer, not to guess for them.
+            assertNull(ladder.bestSmooth(usable))
+        }
 
     @Test
     fun anEmptyLadderIsEmptyRatherThanNull() {

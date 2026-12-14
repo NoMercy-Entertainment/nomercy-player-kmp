@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 private const val YEAR_2020_MILLIS = 1_577_836_800_000L
 
 class ClockIdTest {
-
     @Test
     fun theDefaultClockIsAWallClockInMillisecondsNotAMonotonicCounter() {
         assertTrue(defaultClock().now() > YEAR_2020_MILLIS)

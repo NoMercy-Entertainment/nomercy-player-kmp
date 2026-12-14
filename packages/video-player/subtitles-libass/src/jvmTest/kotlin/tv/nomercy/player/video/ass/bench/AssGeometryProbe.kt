@@ -13,10 +13,10 @@ import com.sun.jna.Pointer
 import tv.nomercy.player.video.ass.AssImageStruct
 import tv.nomercy.player.video.ass.FONT_PROVIDER_AUTODETECT
 import tv.nomercy.player.video.ass.LibAss
+import tv.nomercy.player.video.ass.readableBytes
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
-import tv.nomercy.player.video.ass.readableBytes
 
 // Where a cue lands, at a given surface size, with storage set two different
 // ways.
@@ -27,7 +27,6 @@ import tv.nomercy.player.video.ass.readableBytes
 // separable off-screen: this renders the same cue with no window involved and
 // reports the extents in pixels.
 object AssGeometryProbe {
-
     @JvmStatic
     @Suppress("LongMethod")
     fun main(arguments: Array<String>) {
@@ -79,13 +78,20 @@ object AssGeometryProbe {
             }
 
             val label = "storage-${storage.first}x${storage.second}"
-            println("  $label: $runs runs, extent ${left},$top .. ${right},$bottom" +
-                (if (right > width) "  OVERFLOWS RIGHT by ${right - width}px" else ""))
-            if (runs > 0) ImageIO.write(picture, "png", out.resolve("probe-$label-${timeMs}.png"))
+            println(
+                "  $label: $runs runs, extent $left,$top .. $right,$bottom" +
+                    (if (right > width) "  OVERFLOWS RIGHT by ${right - width}px" else ""),
+            )
+            if (runs > 0) ImageIO.write(picture, "png", out.resolve("probe-$label-$timeMs.png"))
         }
     }
 
-    private fun paint(picture: BufferedImage, image: AssImageStruct, width: Int, height: Int) {
+    private fun paint(
+        picture: BufferedImage,
+        image: AssImageStruct,
+        width: Int,
+        height: Int,
+    ) {
         val size: Int = image.stride * image.h
         if (size <= 0) return
         val coverage = ByteArray(size)
@@ -114,8 +120,14 @@ object AssGeometryProbe {
     // as an absent one, and every default below would parse that as a number.
     private fun given(name: String): String? = System.getProperty("nomercy.probe.$name")?.ifBlank { null }
 
-    private fun valueOf(header: String, key: String): Int =
-        header.lineSequence()
+    private fun valueOf(
+        header: String,
+        key: String,
+    ): Int =
+        header
+            .lineSequence()
             .firstOrNull { it.trim().startsWith(key, ignoreCase = true) }
-            ?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0
+            ?.substringAfter(':')
+            ?.trim()
+            ?.toIntOrNull() ?: 0
 }

@@ -29,7 +29,10 @@ public actual fun displayLanguage(tag: String): String {
 // other spelling before giving up. getDisplayLanguage answers with the tag it
 // was handed in that case, which is indistinguishable from success until it is
 // compared back.
-private fun named(tag: String?, display: Locale): String? {
+private fun named(
+    tag: String?,
+    display: Locale,
+): String? {
     if (tag.isNullOrBlank()) return null
 
     val name: String = Locale.forLanguageTag(tag).getDisplayLanguage(display)
@@ -61,12 +64,29 @@ private val THREE_TO_TWO: Map<String, String> by lazy {
     }
 }
 
-private val BIBLIOGRAPHIC: Map<String, String> = mapOf(
-    "alb" to "sq", "arm" to "hy", "baq" to "eu", "bur" to "my", "chi" to "zh",
-    "cze" to "cs", "dut" to "nl", "fre" to "fr", "geo" to "ka", "ger" to "de",
-    "gre" to "el", "ice" to "is", "mac" to "mk", "mao" to "mi", "may" to "ms",
-    "per" to "fa", "rum" to "ro", "slo" to "sk", "tib" to "bo", "wel" to "cy",
-)
+private val BIBLIOGRAPHIC: Map<String, String> =
+    mapOf(
+        "alb" to "sq",
+        "arm" to "hy",
+        "baq" to "eu",
+        "bur" to "my",
+        "chi" to "zh",
+        "cze" to "cs",
+        "dut" to "nl",
+        "fre" to "fr",
+        "geo" to "ka",
+        "ger" to "de",
+        "gre" to "el",
+        "ice" to "is",
+        "mac" to "mk",
+        "mao" to "mi",
+        "may" to "ms",
+        "per" to "fa",
+        "rum" to "ro",
+        "slo" to "sk",
+        "tib" to "bo",
+        "wel" to "cy",
+    )
 
 private fun twoLetterFor(code: String): String? =
     code.takeIf { it.length == THREE }?.lowercase()?.let { THREE_TO_TWO[it] }

@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // keys and there was no way to find out they existed — a player with thirty-four
 // shortcuts and no list of them has thirty-four secrets.
 class ShortcutTableTest {
-
     private val groups: List<ShortcutGroup> = shortcutGroups("en")
 
     @Test
@@ -51,8 +50,16 @@ class ShortcutTableTest {
         // Every label translated…
         assertNotEquals(groups.first().title, dutch.first().title, "group titles are not translated")
         assertNotEquals(
-            groups.first().entries.first().label,
-            dutch.first().entries.first().label,
+            groups
+                .first()
+                .entries
+                .first()
+                .label,
+            dutch
+                .first()
+                .entries
+                .first()
+                .label,
             "shortcut labels are not translated",
         )
 
@@ -68,9 +75,10 @@ class ShortcutTableTest {
         // A missing key comes back as the key itself, which reads as a bug on screen
         // rather than as an absence. Nine groups times an average of four is a lot of
         // places for one typo to hide.
-        val untranslated: List<String> = groups
-            .flatMap { group -> listOf(group.title) + group.entries.map { it.label } }
-            .filter { it.startsWith("plugin.desktop-ui.") }
+        val untranslated: List<String> =
+            groups
+                .flatMap { group -> listOf(group.title) + group.entries.map { it.label } }
+                .filter { it.startsWith("plugin.desktop-ui.") }
 
         assertEquals(emptyList(), untranslated)
     }

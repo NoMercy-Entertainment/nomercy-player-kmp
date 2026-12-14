@@ -9,9 +9,8 @@
 package tv.nomercy.player.core.natives.libmpv
 
 import com.sun.jna.Library
-import com.sun.jna.NativeLibrary
-import com.sun.jna.Memory
 import com.sun.jna.Native
+import com.sun.jna.NativeLibrary
 import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import com.sun.jna.PointerType
@@ -20,7 +19,7 @@ import tv.nomercy.player.core.natives.HostPlatform
 import tv.nomercy.player.core.natives.NativeRuntimeKind
 import tv.nomercy.player.core.natives.NativeRuntimes
 
-/**
+/*
  * libmpv, as much of it as a player needs.
  *
  * Seven functions against vlcj's whole object graph, because mpv's API is a
@@ -62,9 +61,8 @@ public object MpvFormat {
 // needs. A binding that renamed mpv_get_property_string to getPropertyString
 // would be one more thing to translate when reading mpv's own documentation
 // beside this file.
-@Suppress("FunctionNaming", "ComplexInterface")
+@Suppress("FunctionNaming", "ComplexInterface", "ktlint:standard:function-naming")
 public interface LibMpv : Library {
-
     public fun mpv_create(): MpvHandle?
 
     public fun mpv_initialize(handle: MpvHandle): Int
@@ -76,9 +74,17 @@ public interface LibMpv : Library {
      * whole of mpv's error convention. A caller that ignores it gets a player
      * that silently did not do the thing it was asked to.
      */
-    public fun mpv_set_option_string(handle: MpvHandle, name: String, data: String): Int
+    public fun mpv_set_option_string(
+        handle: MpvHandle,
+        name: String,
+        data: String,
+    ): Int
 
-    public fun mpv_set_property_string(handle: MpvHandle, name: String, data: String): Int
+    public fun mpv_set_property_string(
+        handle: MpvHandle,
+        name: String,
+        data: String,
+    ): Int
 
     /**
      * Null when the property is unset or unknown. libmpv allocated the bytes and
@@ -90,13 +96,19 @@ public interface LibMpv : Library {
      * costs an evening's memory in a poll loop asking for the playhead four
      * times a second. Use [property] rather than calling this directly.
      */
-    public fun mpv_get_property_string(handle: MpvHandle, name: String): Pointer?
+    public fun mpv_get_property_string(
+        handle: MpvHandle,
+        name: String,
+    ): Pointer?
 
     /**
      * A command is an argv, NUL-terminated. `loadfile`, `seek`, `stop` — the
      * verbs that are not properties.
      */
-    public fun mpv_command(handle: MpvHandle, args: Array<String?>): Int
+    public fun mpv_command(
+        handle: MpvHandle,
+        args: Array<String?>,
+    ): Int
 
     public fun mpv_error_string(error: Int): String
 
@@ -125,10 +137,17 @@ public interface LibMpv : Library {
      * Returns 0 on success. The context and the handle are separate lifetimes:
      * the context must be freed BEFORE the handle it was made from.
      */
-    public fun mpv_render_context_create(context: PointerByReference, handle: MpvHandle, params: Pointer): Int
+    public fun mpv_render_context_create(
+        context: PointerByReference,
+        handle: MpvHandle,
+        params: Pointer,
+    ): Int
 
     /** Draws the current frame into whatever the params point at. */
-    public fun mpv_render_context_render(context: Pointer, params: Pointer): Int
+    public fun mpv_render_context_render(
+        context: Pointer,
+        params: Pointer,
+    ): Int
 
     public fun mpv_render_context_free(context: Pointer)
 
@@ -151,7 +170,10 @@ public interface LibMpv : Library {
      *
      * Must be called from ONE thread only. mpv's queue is not multi-consumer.
      */
-    public fun mpv_wait_event(handle: MpvHandle, timeoutSeconds: Double): MpvEvent.ByReference?
+    public fun mpv_wait_event(
+        handle: MpvHandle,
+        timeoutSeconds: Double,
+    ): MpvEvent.ByReference?
 
     /** Returns [mpv_wait_event] immediately, which is how the pump is stopped. */
     public fun mpv_wakeup(handle: MpvHandle)
@@ -165,12 +187,13 @@ public interface LibMpv : Library {
          * bare name, and the failure reads as "library not found" rather than
          * "you asked for the wrong name".
          */
-        public val SONAME: String = when {
-            System.getProperty("os.name").startsWith("Windows", ignoreCase = true) -> "libmpv-2"
-            System.getProperty("os.name").startsWith("Mac", ignoreCase = true) -> "mpv.2"
-            HostPlatform.isAndroid() -> "mpv"
-            else -> "mpv.so.2"
-        }
+        public val SONAME: String =
+            when {
+                System.getProperty("os.name").startsWith("Windows", ignoreCase = true) -> "libmpv-2"
+                System.getProperty("os.name").startsWith("Mac", ignoreCase = true) -> "mpv.2"
+                HostPlatform.isAndroid() -> "mpv"
+                else -> "mpv.so.2"
+            }
 
         // ffmpeg, in link order, before libmpv on Android.
         //
@@ -181,20 +204,21 @@ public interface LibMpv : Library {
         // time, so each dependency is opened by absolute path first and libmpv
         // finds them by soname afterwards. Order matters — a library loaded
         // before the one it needs fails on its own DT_NEEDED.
-        private val ANDROID_DEPENDENCIES: List<String> = listOf(
-            // The NDK's C++ runtime first, because everything else needs it and
-            // nothing on the device provides it. mpv-android links it
-            // dynamically, so libmpv.so carries a DT_NEEDED that fails with a
-            // message naming a library no Android system has ever had.
-            "libc++_shared.so",
-            "libavutil.so",
-            "libswresample.so",
-            "libswscale.so",
-            "libavcodec.so",
-            "libavformat.so",
-            "libavfilter.so",
-            "libavdevice.so",
-        )
+        private val ANDROID_DEPENDENCIES: List<String> =
+            listOf(
+                // The NDK's C++ runtime first, because everything else needs it and
+                // nothing on the device provides it. mpv-android links it
+                // dynamically, so libmpv.so carries a DT_NEEDED that fails with a
+                // message naming a library no Android system has ever had.
+                "libc++_shared.so",
+                "libavutil.so",
+                "libswresample.so",
+                "libswscale.so",
+                "libavcodec.so",
+                "libavformat.so",
+                "libavfilter.so",
+                "libavdevice.so",
+            )
 
         /**
          * The bundled payload first, then whatever the machine has.
@@ -239,12 +263,13 @@ public interface LibMpv : Library {
 
         // <locale.h> numbers the categories per C library: LC_NUMERIC is 4 in
         // the macOS SDK (locale.h) and 1 in glibc (bits/locale.h __LC_NUMERIC).
-        private fun numericCategory(): Int? = when {
-            HostPlatform.isAndroid() -> null
-            Platform.isWindows() -> null
-            Platform.isMac() -> LC_NUMERIC_DARWIN
-            else -> LC_NUMERIC_GLIBC
-        }
+        private fun numericCategory(): Int? =
+            when {
+                HostPlatform.isAndroid() -> null
+                Platform.isWindows() -> null
+                Platform.isMac() -> LC_NUMERIC_DARWIN
+                else -> LC_NUMERIC_GLIBC
+            }
 
         private const val LC_NUMERIC_DARWIN: Int = 4
         private const val LC_NUMERIC_GLIBC: Int = 1
@@ -265,7 +290,10 @@ public interface LibMpv : Library {
 /** The one libc call libmpv's locale check needs. */
 @Suppress("FunctionNaming")
 internal interface LibC : Library {
-    fun setlocale(category: Int, locale: String?): String?
+    fun setlocale(
+        category: Int,
+        locale: String?,
+    ): String?
 
     companion object {
         val INSTANCE: LibC by lazy { Native.load(Platform.C_LIBRARY_NAME, LibC::class.java) }
@@ -280,7 +308,10 @@ internal interface LibC : Library {
  * leak rather than a failure — nothing reports it and nothing breaks until the
  * machine is out of memory.
  */
-public fun LibMpv.property(handle: MpvHandle, name: String): String? {
+public fun LibMpv.property(
+    handle: MpvHandle,
+    name: String,
+): String? {
     val pointer: Pointer = mpv_get_property_string(handle, name) ?: return null
     return try {
         pointer.getString(0)

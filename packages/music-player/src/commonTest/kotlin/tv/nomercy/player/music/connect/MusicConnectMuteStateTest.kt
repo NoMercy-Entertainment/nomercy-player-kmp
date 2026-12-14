@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // shuffle. The active device's engine has to follow it, or a mute pressed on
 // another phone changes the pill and leaves the room playing.
 class MusicConnectMuteStateTest {
-
     private class Rig(
         val player: NMMusicPlayer,
         val channel: FakeMusicConnectChannel,
@@ -42,12 +41,19 @@ class MusicConnectMuteStateTest {
         return Rig(player, channel)
     }
 
-    private suspend fun TestScope.send(rig: Rig, frame: MusicPlayerState) {
+    private suspend fun TestScope.send(
+        rig: Rig,
+        frame: MusicPlayerState,
+    ) {
         rig.channel.broadcast(frame)
         testScheduler.runCurrent()
     }
 
-    private fun frame(seq: Long, activeDevice: String, muted: Boolean) = MusicPlayerState(
+    private fun frame(
+        seq: Long,
+        activeDevice: String,
+        muted: Boolean,
+    ) = MusicPlayerState(
         deviceId = activeDevice,
         seq = seq,
         item = Track("a"),
@@ -57,39 +63,43 @@ class MusicConnectMuteStateTest {
     )
 
     @Test
-    fun anActiveDeviceMutesItsEngineWhenTheFrameSaysMuted() = runTest {
-        val rig: Rig = rig()
+    fun anActiveDeviceMutesItsEngineWhenTheFrameSaysMuted() =
+        runTest {
+            val rig: Rig = rig()
 
-        send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
+            send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
 
-        assertEquals(VolumeState.MUTED, rig.player.volumeState())
-    }
-
-    @Test
-    fun anActiveDeviceUnmutesItsEngineWhenALaterFrameSaysNotMuted() = runTest {
-        val rig: Rig = rig()
-        send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
-
-        send(rig, frame(seq = 2, activeDevice = "dev-a", muted = false))
-
-        assertEquals(VolumeState.UNMUTED, rig.player.volumeState())
-    }
+            assertEquals(VolumeState.MUTED, rig.player.volumeState())
+        }
 
     @Test
-    fun applyingTheFrameMuteSendsNothingBackToTheServer() = runTest {
-        val rig: Rig = rig()
+    fun anActiveDeviceUnmutesItsEngineWhenALaterFrameSaysNotMuted() =
+        runTest {
+            val rig: Rig = rig()
+            send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
 
-        send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
+            send(rig, frame(seq = 2, activeDevice = "dev-a", muted = false))
 
-        assertTrue(rig.channel.sent.isEmpty(), "the echo became a command: ${rig.channel.sent}")
-    }
+            assertEquals(VolumeState.UNMUTED, rig.player.volumeState())
+        }
 
     @Test
-    fun aPassiveDeviceKeepsItsOwnMuteWhateverTheFrameSays() = runTest {
-        val rig: Rig = rig()
+    fun applyingTheFrameMuteSendsNothingBackToTheServer() =
+        runTest {
+            val rig: Rig = rig()
 
-        send(rig, frame(seq = 1, activeDevice = "dev-b", muted = true))
+            send(rig, frame(seq = 1, activeDevice = "dev-a", muted = true))
 
-        assertEquals(VolumeState.UNMUTED, rig.player.volumeState())
-    }
+            assertTrue(rig.channel.sent.isEmpty(), "the echo became a command: ${rig.channel.sent}")
+        }
+
+    @Test
+    fun aPassiveDeviceKeepsItsOwnMuteWhateverTheFrameSays() =
+        runTest {
+            val rig: Rig = rig()
+
+            send(rig, frame(seq = 1, activeDevice = "dev-b", muted = true))
+
+            assertEquals(VolumeState.UNMUTED, rig.player.volumeState())
+        }
 }

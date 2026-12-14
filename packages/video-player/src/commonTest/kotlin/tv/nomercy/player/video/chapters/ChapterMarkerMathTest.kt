@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // what a library file actually contains rather than against numbers picked to
 // make the arithmetic tidy.
 class ChapterMarkerMathTest {
-
     private val chapters: List<Chapter> = ChapterCues.parse(REAL_VTT)
     private val duration: Double = 1_435.0
 
@@ -109,7 +108,8 @@ class ChapterMarkerMathTest {
     }
 }
 
-private val REAL_VTT = """
+private val REAL_VTT =
+    """
 WEBVTT
 
 Chapter 1
@@ -133,4 +133,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-""".trimIndent()
+    """.trimIndent()

@@ -25,7 +25,6 @@ public class ExoPlayerAudioBackend(
     private val context: android.content.Context,
     private val scope: CoroutineScope? = null,
 ) : AudioBackend {
-
     // One processor per engine, because a biquad carries history and two
     // streams sharing one filter would smear the outgoing track into the
     // incoming one for the length of a crossfade.
@@ -69,14 +68,18 @@ public class ExoPlayerAudioBackend(
     //
     // Settings are fanned out; filter state is not. Both engines get the same
     // numbers and each keeps its own history.
-    private val equaliserGraph = FannedGraph(
-        targets = { listOfNotNull(currentEqualiser.graph(), standbyEqualiser?.graph()) },
-        audible = { currentEqualiser.graph() },
-    )
+    private val equaliserGraph =
+        FannedGraph(
+            targets = { listOfNotNull(currentEqualiser.graph(), standbyEqualiser?.graph()) },
+            audible = { currentEqualiser.graph() },
+        )
 
     override fun audioGraph(): AudioDspGraph = equaliserGraph
 
-    override suspend fun load(url: String, opts: LoadOptions): Unit = current.load(url, opts)
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ): Unit = current.load(url, opts)
 
     override suspend fun play(): Unit = current.play()
 
@@ -116,12 +119,18 @@ public class ExoPlayerAudioBackend(
 
     override fun state(): BackendState = current.state()
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions += event to fn
         current.on(event, fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions.removeAll { it.first == event && it.second == fn }
         current.off(event, fn)
     }
@@ -133,25 +142,33 @@ public class ExoPlayerAudioBackend(
 
     override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
 
-    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
-        val next: ExoPlayerVideoBackend = standby ?: ExoPlayerVideoBackend(
-            context,
-            scope,
-            BiquadEqAudioProcessor().also {
-                standbyEqualiser = it
-                equaliserGraph.adopt(it.graph())
-            },
-        ).also {
-            it.authHeaders.provider = authHeaderProvider
-            standby = it
-        }
+    override suspend fun loadSecondary(
+        url: String,
+        headers: Map<String, String>,
+    ) {
+        val next: ExoPlayerVideoBackend =
+            standby ?: ExoPlayerVideoBackend(
+                context,
+                scope,
+                BiquadEqAudioProcessor().also {
+                    standbyEqualiser = it
+                    equaliserGraph.adopt(it.graph())
+                },
+            ).also {
+                it.authHeaders.provider = authHeaderProvider
+                standby = it
+            }
         next.volume(0f)
         next.load(url, LoadOptions(headers = headers))
     }
 
     override fun audioClock(): Double = plannedStart.now()
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+        atSeconds: Double?,
+    ) {
         if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
         crossfade(durationMs, curve)
     }
@@ -164,7 +181,10 @@ public class ExoPlayerAudioBackend(
         if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         val incoming: ExoPlayerVideoBackend = standby ?: return
         val outgoing: ExoPlayerVideoBackend = current
         val startVolume: Float = outgoing.volume()
@@ -182,7 +202,10 @@ public class ExoPlayerAudioBackend(
     // the standby, reused for the next transition rather than released. A
     // release per track is a codec acquired and dropped per track, which on a
     // long queue is the thing that eventually fails.
-    private fun swapTo(incoming: ExoPlayerVideoBackend, retiring: ExoPlayerVideoBackend) {
+    private fun swapTo(
+        incoming: ExoPlayerVideoBackend,
+        retiring: ExoPlayerVideoBackend,
+    ) {
         subscriptions.forEach { (event, fn) ->
             retiring.off(event, fn)
             incoming.on(event, fn)
@@ -214,7 +237,9 @@ public class ExoPlayerAudioBackend(
     // Both handles, and the release the fader asks for is deliberately a no-op:
     // this backend reuses the retired engine as the next standby, so tearing it
     // down here would mean building a fresh one for every track.
-    private class BackendGain(private val backend: ExoPlayerVideoBackend) : GainSink {
+    private class BackendGain(
+        private val backend: ExoPlayerVideoBackend,
+    ) : GainSink {
         override fun gain(): Float = backend.volume()
 
         override fun gain(value: Float): Unit = backend.volume(value)

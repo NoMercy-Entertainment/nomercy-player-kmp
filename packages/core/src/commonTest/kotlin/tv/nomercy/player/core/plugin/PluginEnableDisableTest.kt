@@ -10,10 +10,10 @@ package tv.nomercy.player.core.plugin
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.PluginDisabledPayload
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,7 +22,9 @@ import kotlin.test.assertTrue
 // Each fixture declares its manifest the way a real plugin must: a companion
 // object, fixed at the class rather than passed in. The priorities are the
 // point of the ordering tests, so they are named for what they are.
-private open class Fixture(private val declared: PluginManifest) : Plugin<Unit>() {
+private open class Fixture(
+    private val declared: PluginManifest,
+) : Plugin<Unit>() {
     override val manifest: PluginManifest get() = declared
     var storedCalls: Int = 0
 }
@@ -88,107 +90,115 @@ private class ThirdPlugin : Fixture(Manifest) {
 // that lost the plugin's state every time it was flipped would make "turn
 // subtitles off for this show" forget the font size the viewer picked.
 class PluginEnableDisableTest {
-
     private suspend fun playerWith(vararg plugins: Plugin<Unit>): ComposedPlayer =
         ComposedPlayer(backend = FakeMediaBackend()).also { player ->
             plugins.forEach { player.addPlugin(it) }
         }
 
     @Test
-    fun aPluginIsEnabledOnceItIsRegistered() = runTest {
-        val plugin = ChaptersPlugin()
+    fun aPluginIsEnabledOnceItIsRegistered() =
+        runTest {
+            val plugin = ChaptersPlugin()
 
-        playerWith(plugin)
+            playerWith(plugin)
 
-        assertTrue(plugin.enabled())
-    }
-
-    @Test
-    fun aDisabledPluginLeavesTheRegistryButNotTheEnabledList() = runTest {
-        val plugin = ChaptersPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-
-        plugin.disable()
-
-        assertFalse(plugin.enabled())
-        assertEquals(emptyList(), player.enabledPlugins().map { it.id })
-        assertEquals(listOf("chapters"), player.pluginList().map { it.id }, "disabling removed the plugin")
-        assertTrue(player.getPluginById("chapters") != null, "a disabled plugin became unreachable")
-    }
+            assertTrue(plugin.enabled())
+        }
 
     @Test
-    fun enablingAgainRestoresTheSameInstance() = runTest {
-        // The whole reason disable exists rather than remove-and-re-add: the
-        // plugin that comes back is the one that was there, with what it knew.
-        val plugin = ChaptersPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-        plugin.storedCalls = 7
+    fun aDisabledPluginLeavesTheRegistryButNotTheEnabledList() =
+        runTest {
+            val plugin = ChaptersPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
 
-        plugin.disable()
-        plugin.enable()
+            plugin.disable()
 
-        assertEquals(listOf("chapters"), player.enabledPlugins().map { it.id })
-        assertEquals(7, (player.getPluginById("chapters") as Fixture).storedCalls)
-    }
-
-    @Test
-    fun disablingSaysWhyAndBothListenersHearIt() = runTest {
-        val plugin = ChaptersPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-        val everyPlugin: MutableList<String?> = mutableListOf()
-        val justThisOne: MutableList<String?> = mutableListOf()
-        player.on(CoreEvents.PluginDisabled) { everyPlugin += it.reason }
-        player.on(EventKey<PluginDisabledPayload>("plugin:chapters:disabled")) { justThisOne += it.reason }
-
-        plugin.disable("the chapter service did not answer")
-
-        val expected: List<String?> = listOf("the chapter service did not answer")
-        assertEquals(expected, everyPlugin)
-        assertEquals(expected, justThisOne)
-    }
+            assertFalse(plugin.enabled())
+            assertEquals(emptyList(), player.enabledPlugins().map { it.id })
+            assertEquals(listOf("chapters"), player.pluginList().map { it.id }, "disabling removed the plugin")
+            assertTrue(player.getPluginById("chapters") != null, "a disabled plugin became unreachable")
+        }
 
     @Test
-    fun disablingTwiceAnnouncesOnce() = runTest {
-        // A UI that re-renders on plugin:disabled should not do it twice
-        // because a caller was defensive.
-        val plugin = ChaptersPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-        var announcements = 0
-        player.on(CoreEvents.PluginDisabled) { announcements += 1 }
+    fun enablingAgainRestoresTheSameInstance() =
+        runTest {
+            // The whole reason disable exists rather than remove-and-re-add: the
+            // plugin that comes back is the one that was there, with what it knew.
+            val plugin = ChaptersPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
+            plugin.storedCalls = 7
 
-        plugin.disable()
-        plugin.disable()
+            plugin.disable()
+            plugin.enable()
 
-        assertEquals(1, announcements)
-    }
-
-    @Test
-    fun theEnabledListRunsHighestPriorityFirst() = runTest {
-        // The order is the reason this list exists: a before-dispatch chain
-        // walks it, and a plugin that must veto before another one says so with
-        // its priority rather than by hoping the consumer registers it first.
-        val player: ComposedPlayer = playerWith(
-            LowPlugin(),
-            HighPlugin(),
-            MiddlePlugin(),
-        )
-
-        assertEquals(listOf("high", "middle", "low"), player.enabledPlugins().map { it.id })
-    }
+            assertEquals(listOf("chapters"), player.enabledPlugins().map { it.id })
+            assertEquals(7, (player.getPluginById("chapters") as Fixture).storedCalls)
+        }
 
     @Test
-    fun equalPrioritiesKeepRegistrationOrder() = runTest {
-        // Ties must not reorder between calls. A chrome rendering its slots
-        // from this list would otherwise shuffle its own buttons.
-        val player: ComposedPlayer = playerWith(
-            FirstPlugin(),
-            SecondPlugin(),
-            ThirdPlugin(),
-        )
+    fun disablingSaysWhyAndBothListenersHearIt() =
+        runTest {
+            val plugin = ChaptersPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
+            val everyPlugin: MutableList<String?> = mutableListOf()
+            val justThisOne: MutableList<String?> = mutableListOf()
+            player.on(CoreEvents.PluginDisabled) { everyPlugin += it.reason }
+            player.on(EventKey<PluginDisabledPayload>("plugin:chapters:disabled")) { justThisOne += it.reason }
 
-        assertEquals(listOf("first", "second", "third"), player.enabledPlugins().map { it.id })
-        assertEquals(player.enabledPlugins().map { it.id }, player.enabledPlugins().map { it.id })
-    }
+            plugin.disable("the chapter service did not answer")
+
+            val expected: List<String?> = listOf("the chapter service did not answer")
+            assertEquals(expected, everyPlugin)
+            assertEquals(expected, justThisOne)
+        }
+
+    @Test
+    fun disablingTwiceAnnouncesOnce() =
+        runTest {
+            // A UI that re-renders on plugin:disabled should not do it twice
+            // because a caller was defensive.
+            val plugin = ChaptersPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
+            var announcements = 0
+            player.on(CoreEvents.PluginDisabled) { announcements += 1 }
+
+            plugin.disable()
+            plugin.disable()
+
+            assertEquals(1, announcements)
+        }
+
+    @Test
+    fun theEnabledListRunsHighestPriorityFirst() =
+        runTest {
+            // The order is the reason this list exists: a before-dispatch chain
+            // walks it, and a plugin that must veto before another one says so with
+            // its priority rather than by hoping the consumer registers it first.
+            val player: ComposedPlayer =
+                playerWith(
+                    LowPlugin(),
+                    HighPlugin(),
+                    MiddlePlugin(),
+                )
+
+            assertEquals(listOf("high", "middle", "low"), player.enabledPlugins().map { it.id })
+        }
+
+    @Test
+    fun equalPrioritiesKeepRegistrationOrder() =
+        runTest {
+            // Ties must not reorder between calls. A chrome rendering its slots
+            // from this list would otherwise shuffle its own buttons.
+            val player: ComposedPlayer =
+                playerWith(
+                    FirstPlugin(),
+                    SecondPlugin(),
+                    ThirdPlugin(),
+                )
+
+            assertEquals(listOf("first", "second", "third"), player.enabledPlugins().map { it.id })
+            assertEquals(player.enabledPlugins().map { it.id }, player.enabledPlugins().map { it.id })
+        }
 }
 
 // A plugin that records what its handler saw, so "disabled" can be measured as
@@ -217,7 +227,6 @@ private class CountingPlugin : Plugin<Unit>() {
 // what it had been doing. A settings switch that announces itself and changes
 // nothing is worse than no switch.
 class PluginDisableSilencesHandlersTest {
-
     private suspend fun playerWith(plugin: Plugin<Unit>): ComposedPlayer {
         val player = ComposedPlayer(backend = FakeMediaBackend())
         player.setup()
@@ -226,39 +235,42 @@ class PluginDisableSilencesHandlersTest {
     }
 
     @Test
-    fun anEnabledPluginHearsWhatHappens() = runTest {
-        val plugin = CountingPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
+    fun anEnabledPluginHearsWhatHappens() =
+        runTest {
+            val plugin = CountingPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
 
-        player.play()
+            player.play()
 
-        assertEquals(1, plugin.heard)
-    }
-
-    @Test
-    fun aDisabledPluginHearsNothing() = runTest {
-        val plugin = CountingPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-        plugin.disable("turned off in settings")
-
-        player.play()
-
-        assertEquals(0, plugin.heard, "a disabled plugin was still acting")
-    }
+            assertEquals(1, plugin.heard)
+        }
 
     @Test
-    fun enablingAgainStartsHearingWithoutReRegistering() = runTest {
-        // The reason it short-circuits rather than unsubscribing. A plugin that
-        // had to re-register would lose what it remembered, which is exactly
-        // what a settings toggle must not do.
-        val plugin = CountingPlugin()
-        val player: ComposedPlayer = playerWith(plugin)
-        plugin.disable()
-        player.play()
+    fun aDisabledPluginHearsNothing() =
+        runTest {
+            val plugin = CountingPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
+            plugin.disable("turned off in settings")
 
-        plugin.enable()
-        player.play()
+            player.play()
 
-        assertEquals(1, plugin.heard)
-    }
+            assertEquals(0, plugin.heard, "a disabled plugin was still acting")
+        }
+
+    @Test
+    fun enablingAgainStartsHearingWithoutReRegistering() =
+        runTest {
+            // The reason it short-circuits rather than unsubscribing. A plugin that
+            // had to re-register would lose what it remembered, which is exactly
+            // what a settings toggle must not do.
+            val plugin = CountingPlugin()
+            val player: ComposedPlayer = playerWith(plugin)
+            plugin.disable()
+            player.play()
+
+            plugin.enable()
+            player.play()
+
+            assertEquals(1, plugin.heard)
+        }
 }

@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlatformEnvironmentTest {
-
     @AfterTest
     fun tearDown() = PlatformEnvironment.reset()
 

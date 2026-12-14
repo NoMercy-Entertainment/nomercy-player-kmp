@@ -9,19 +9,19 @@ import kotlin.test.assertNull
 // dispatcher. ExoPlayer rejects calls from any thread but its own, so the
 // backend must be constructible there.
 class ExoBackendOffMainThreadTest {
-
     @Test
     fun backendCanBeConstructedOffTheMainThread() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val failure = AtomicReference<Throwable?>(null)
 
-        val worker = Thread {
-            try {
-                ExoPlayerAudioBackend(context)
-            } catch (error: Throwable) {
-                failure.set(error)
+        val worker =
+            Thread {
+                try {
+                    ExoPlayerAudioBackend(context)
+                } catch (error: Throwable) {
+                    failure.set(error)
+                }
             }
-        }
         worker.start()
         worker.join()
 

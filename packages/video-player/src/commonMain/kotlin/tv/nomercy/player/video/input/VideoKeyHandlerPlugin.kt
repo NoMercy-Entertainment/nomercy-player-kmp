@@ -49,7 +49,6 @@ public open class VideoKeyHandlerPlugin(
     disableMediaControls: Boolean = false,
     nowMs: () -> Long,
 ) : KeyHandlerPlugin<Unit>(nowMs, scope, extend, cooldownMs, gate, disableMediaControls) {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "key-handler"
         override val version: String = "2.0.0"

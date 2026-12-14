@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.core.benchmark
 
-import java.util.concurrent.ConcurrentHashMap
 import tv.nomercy.player.core.ports.BackendEvents
 import tv.nomercy.player.core.ports.MediaBackend
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * When each thing a viewer is waiting for first happened, measured from load.
@@ -26,8 +26,9 @@ import tv.nomercy.player.core.ports.MediaBackend
  * still holds a closure over a released engine is a leak the memory column would
  * then charge to the next fixture.
  */
-internal class PlaybackMilestones(private val backend: MediaBackend) {
-
+internal class PlaybackMilestones(
+    private val backend: MediaBackend,
+) {
     private val firstAt: MutableMap<String, Long> = ConcurrentHashMap()
     private val counts: MutableMap<String, Int> = ConcurrentHashMap()
     private val listeners: MutableMap<String, (Any?) -> Unit> = LinkedHashMap()
@@ -74,7 +75,10 @@ internal class PlaybackMilestones(private val backend: MediaBackend) {
      */
     fun missing(): List<String> = WATCHED.filter { event -> firstAt[event] == null } - OPTIONAL
 
-    private fun record(event: String, payload: Any?) {
+    private fun record(
+        event: String,
+        payload: Any?,
+    ) {
         counts.merge(event, 1, Int::plus)
         firstAt.putIfAbsent(event, sinceStart())
         if (event == BackendEvents.STREAM_ERROR) failure = payload?.toString() ?: "stream error"
@@ -85,16 +89,17 @@ internal class PlaybackMilestones(private val backend: MediaBackend) {
     private companion object {
         // Ordered the way a load runs, so a report reading left to right reads
         // as the sequence a viewer experiences.
-        val WATCHED: List<String> = listOf(
-            BackendEvents.LOAD_START,
-            BackendEvents.LOADED_METADATA,
-            BackendEvents.CAN_PLAY,
-            BackendEvents.PLAY,
-            BackendEvents.PLAYING,
-            BackendEvents.TIME_UPDATE,
-            BackendEvents.WAITING,
-            BackendEvents.STREAM_ERROR,
-        )
+        val WATCHED: List<String> =
+            listOf(
+                BackendEvents.LOAD_START,
+                BackendEvents.LOADED_METADATA,
+                BackendEvents.CAN_PLAY,
+                BackendEvents.PLAY,
+                BackendEvents.PLAYING,
+                BackendEvents.TIME_UPDATE,
+                BackendEvents.WAITING,
+                BackendEvents.STREAM_ERROR,
+            )
 
         // Watched so their timing is recorded, never owed: both mean something
         // went wrong, and their absence is the outcome being hoped for.

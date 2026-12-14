@@ -17,7 +17,6 @@ package tv.nomercy.player.core.ports
 // description of what that platform actually does rather than a stub
 // pretending otherwise.
 public interface AudioFocusPort {
-
     // Ask the OS for permission to play. [onChange] fires later, on whatever
     // thread the platform delivers it on, for both directions — Android's own
     // AudioManager.OnAudioFocusChangeListener is one callback for loss AND
@@ -34,8 +33,9 @@ public interface AudioFocusPort {
 
 // What changed about this app's standing to make sound.
 public sealed interface FocusChange {
-
-    public data class Lost(val kind: FocusLossKind) : FocusChange
+    public data class Lost(
+        val kind: FocusLossKind,
+    ) : FocusChange
 
     // The OS is handing it back after a transient loss. Never follows a
     // PERMANENT loss — that one is not coming back on its own — so a caller
@@ -45,7 +45,6 @@ public sealed interface FocusChange {
 
 // What kind of loss this is, because the three answers are different actions.
 public enum class FocusLossKind {
-
     // Something else needs the speaker briefly — a notification sound, a
     // short prompt — and will give it back. The right answer is silence or a
     // quieter answer, not abandoning the session.
@@ -74,6 +73,7 @@ public enum class FocusRequestResult {
 // platform where the answer to all of it is "nothing here would ever say no".
 public object AlwaysGrantedAudioFocus : AudioFocusPort {
     override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult = FocusRequestResult.GRANTED
+
     override fun abandon(): Unit = Unit
 }
 

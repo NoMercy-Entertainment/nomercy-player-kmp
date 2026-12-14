@@ -39,7 +39,6 @@ internal class TransportSimpleBasePlayer(
     scheduler: UpdateScheduler = mainLooperScheduler(),
     nowMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
-
     private var actions: TransportActions = TransportActions()
 
     // Every setter below ends here instead of in invalidateState(): Android
@@ -90,8 +89,11 @@ internal class TransportSimpleBasePlayer(
     // changes nothing Media3 draws does not invalidate at all.
     fun setNowPlaying(nowPlaying: NowPlaying) {
         val next: MediaMetadata = metadataFor(nowPlaying)
-        val unchanged = hasItem && next == metadata &&
-            durationMs == nowPlaying.durationMs && isLive == nowPlaying.isLive
+        val unchanged =
+            hasItem &&
+                next == metadata &&
+                durationMs == nowPlaying.durationMs &&
+                isLive == nowPlaying.isLive
         metadata = next
         durationMs = nowPlaying.durationMs
         isLive = nowPlaying.isLive
@@ -105,7 +107,10 @@ internal class TransportSimpleBasePlayer(
     private var previousItem: MediaMetadata? = null
     private var nextItem: MediaMetadata? = null
 
-    fun setNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+    fun setNeighbours(
+        previous: NowPlaying?,
+        next: NowPlaying?,
+    ) {
         val before: MediaMetadata? = previous?.let(::metadataFor)
         val after: MediaMetadata? = next?.let(::metadataFor)
         if (before == previousItem && after == nextItem) return
@@ -115,7 +120,8 @@ internal class TransportSimpleBasePlayer(
     }
 
     private fun metadataFor(nowPlaying: NowPlaying): MediaMetadata =
-        MediaMetadata.Builder()
+        MediaMetadata
+            .Builder()
             .setTitle(nowPlaying.title)
             // Left out when blank: a car shows its own wording for a line it
             // was not given, and an empty line for one it was given empty.
@@ -127,7 +133,11 @@ internal class TransportSimpleBasePlayer(
             .build()
 
     // A rate of zero while playing is a wait for data: the clock stands still.
-    fun setPlayback(state: TransportPlaybackState, positionMs: Long, playbackRate: Double = 1.0) {
+    fun setPlayback(
+        state: TransportPlaybackState,
+        positionMs: Long,
+        playbackRate: Double = 1.0,
+    ) {
         val isPlaying = state == TransportPlaybackState.PLAYING
         playing = isPlaying
         waiting = isPlaying && playbackRate <= 0.0
@@ -177,33 +187,36 @@ internal class TransportSimpleBasePlayer(
     fun cancelPendingUpdate() = updates.cancel()
 
     override fun getState(): State {
-        val builder = State.Builder()
-            .setAvailableCommands(available)
-            .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-            .setPlaybackState(mediaStateFor(hasItem, waiting))
-            .setContentPositionMs(progress.currentPositionMs())
-            .also { state ->
-                // A session whose volume is LOCAL has its keys handled by the
-                // platform against this device's own stream, and the player is
-                // never asked. Only a REMOTE device is routed to the player,
-                // which is the whole point of taking the press.
-                if (actions.onVolumeStep != null && isVolumeRemoteNow) {
-                    state.setDeviceInfo(
-                        DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
-                            .setMaxVolume(REMOTE_VOLUME_MAX)
-                            .setMinVolume(0)
-                            .setRoutingControllerId(routingControllerId)
-                            .build(),
-                    )
-                    state.setDeviceVolume(remoteVolume)
+        val builder =
+            State
+                .Builder()
+                .setAvailableCommands(available)
+                .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+                .setPlaybackState(mediaStateFor(hasItem, waiting))
+                .setContentPositionMs(progress.currentPositionMs())
+                .also { state ->
+                    // A session whose volume is LOCAL has its keys handled by the
+                    // platform against this device's own stream, and the player is
+                    // never asked. Only a REMOTE device is routed to the player,
+                    // which is the whole point of taking the press.
+                    if (actions.onVolumeStep != null && isVolumeRemoteNow) {
+                        state.setDeviceInfo(
+                            DeviceInfo
+                                .Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
+                                .setMaxVolume(REMOTE_VOLUME_MAX)
+                                .setMinVolume(0)
+                                .setRoutingControllerId(routingControllerId)
+                                .build(),
+                        )
+                        state.setDeviceVolume(remoteVolume)
+                    }
                 }
-            }
-            // The interval the buttons are labelled with, so what a viewer is
-            // offered is what the player moves by. Media3's own defaults are
-            // five back and fifteen forward, which would draw two different
-            // numbers for one pair of controls.
-            .setSeekBackIncrementMs(DEFAULT_SKIP_OFFSET_MS)
-            .setSeekForwardIncrementMs(DEFAULT_SKIP_OFFSET_MS)
+                // The interval the buttons are labelled with, so what a viewer is
+                // offered is what the player moves by. Media3's own defaults are
+                // five back and fifteen forward, which would draw two different
+                // numbers for one pair of controls.
+                .setSeekBackIncrementMs(DEFAULT_SKIP_OFFSET_MS)
+                .setSeekForwardIncrementMs(DEFAULT_SKIP_OFFSET_MS)
 
         if (hasItem) {
             builder.setPlaylist(playlist())
@@ -217,24 +230,35 @@ internal class TransportSimpleBasePlayer(
     // one. Never an empty row: a head unit prints "Not Provided" for a queue
     // entry without a title, so a side with nothing on it is left out and the
     // button for it still works (see handleSeek).
-    private fun playlist(): List<MediaItemData> = listOfNotNull(
-        previousItem?.let { entry(PREVIOUS_ID, it, C.TIME_UNSET) },
-        // TIME_UNSET when live OR not-yet-known — both are "no seek bar", the
-        // difference is app-UI-facing (NowPlaying.isLive), not Media3's. A
-        // literal 0 here drew a real, frozen zero-length bar instead of
-        // Media3's own no-duration treatment.
-        entry(ITEM_ID, metadata, if (isLive || durationMs <= 0L) C.TIME_UNSET else durationMs * MICROS_PER_MILLI),
-        nextItem?.let { entry(NEXT_ID, it, C.TIME_UNSET) },
-    )
+    private fun playlist(): List<MediaItemData> =
+        listOfNotNull(
+            previousItem?.let { entry(PREVIOUS_ID, it, C.TIME_UNSET) },
+            // TIME_UNSET when live OR not-yet-known — both are "no seek bar", the
+            // difference is app-UI-facing (NowPlaying.isLive), not Media3's. A
+            // literal 0 here drew a real, frozen zero-length bar instead of
+            // Media3's own no-duration treatment.
+            entry(ITEM_ID, metadata, if (isLive || durationMs <= 0L) C.TIME_UNSET else durationMs * MICROS_PER_MILLI),
+            nextItem?.let { entry(NEXT_ID, it, C.TIME_UNSET) },
+        )
 
     private fun currentIndex(): Int = if (previousItem != null) 1 else 0
 
-    private fun entry(id: String, shown: MediaMetadata, durationUs: Long): MediaItemData =
-        MediaItemData.Builder(id)
+    private fun entry(
+        id: String,
+        shown: MediaMetadata,
+        durationUs: Long,
+    ): MediaItemData =
+        MediaItemData
+            .Builder(id)
             // On the item too: the platform queue a car lists is built from
             // the item, not from the metadata beside it.
-            .setMediaItem(MediaItem.Builder().setMediaId(id).setMediaMetadata(shown).build())
-            .setMediaMetadata(shown)
+            .setMediaItem(
+                MediaItem
+                    .Builder()
+                    .setMediaId(id)
+                    .setMediaMetadata(shown)
+                    .build(),
+            ).setMediaMetadata(shown)
             .setDurationUs(durationUs)
             .build()
 
@@ -280,7 +304,10 @@ internal class TransportSimpleBasePlayer(
     // can act on that rather than just its sign. Falling back to a single
     // step when nothing is wired for it keeps a caller with no absolute sink
     // working exactly as before, one notch per drag regardless of distance.
-    override fun handleSetDeviceVolume(deviceVolume: Int, flags: Int): ListenableFuture<*> {
+    override fun handleSetDeviceVolume(
+        deviceVolume: Int,
+        flags: Int,
+    ): ListenableFuture<*> {
         val onSet = actions.onVolumeSet
         if (onSet != null) {
             remoteVolume = deviceVolume.coerceIn(0, REMOTE_VOLUME_MAX)
@@ -324,7 +351,10 @@ internal class TransportSimpleBasePlayer(
     // list means previous or next: the session has no item of its own to jump
     // to, only the player has. The playing row itself is a position, and one
     // picked without a position starts it again.
-    private fun seekWithin(mediaItemIndex: Int, positionMs: Long) {
+    private fun seekWithin(
+        mediaItemIndex: Int,
+        positionMs: Long,
+    ) {
         val current: Int = currentIndex()
         when {
             mediaItemIndex == C.INDEX_UNSET || mediaItemIndex == current ->
@@ -386,26 +416,27 @@ internal class TransportSimpleBasePlayer(
         // 0-20 scale.
         const val REMOTE_VOLUME_MAX = 100
 
-        val ALWAYS: IntArray = intArrayOf(
-            Player.COMMAND_PLAY_PAUSE,
-            Player.COMMAND_STOP,
-            // Media3 drops a car's playFromMediaId before onAddMediaItems
-            // unless the player takes a media item.
-            Player.COMMAND_SET_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_NEXT,
-            Player.COMMAND_SEEK_TO_PREVIOUS,
-            // The item-to-item forms of the same two, which some controllers
-            // send in their place, and the pick of a row from the list a car
-            // shows. Without the last one the platform does not offer
-            // skip-to-queue-item and a row in that list does nothing.
-            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_MEDIA_ITEM,
-            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
-            Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
-            Player.COMMAND_GET_METADATA,
-            Player.COMMAND_GET_TIMELINE,
-        )
+        val ALWAYS: IntArray =
+            intArrayOf(
+                Player.COMMAND_PLAY_PAUSE,
+                Player.COMMAND_STOP,
+                // Media3 drops a car's playFromMediaId before onAddMediaItems
+                // unless the player takes a media item.
+                Player.COMMAND_SET_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
+                // The item-to-item forms of the same two, which some controllers
+                // send in their place, and the pick of a row from the list a car
+                // shows. Without the last one the platform does not offer
+                // skip-to-queue-item and a row in that list does nothing.
+                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_GET_METADATA,
+                Player.COMMAND_GET_TIMELINE,
+            )
     }
 }
 

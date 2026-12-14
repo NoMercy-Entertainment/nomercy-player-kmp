@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 
 // The cases are the web's `__tests__/format.test.ts`.
 class ClampVolumeTest {
-
     @Test
     fun aValueInsideTheScaleIsRounded() {
         assertEquals(50, clampVolume(50.0))

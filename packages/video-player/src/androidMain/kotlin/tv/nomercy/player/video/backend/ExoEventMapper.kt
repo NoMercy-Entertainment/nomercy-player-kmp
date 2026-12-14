@@ -28,7 +28,6 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 // mapper that emitted would have to be handed one, and then testing it would
 // mean asserting on a fake bus rather than on the answer.
 public class ExoEventMapper {
-
     // Readiness is announced once per item, not once per player.
     //
     // Media3 re-enters READY after every seek and every rebuffer. A consumer
@@ -49,15 +48,16 @@ public class ExoEventMapper {
         lastIsPlaying = null
     }
 
-    public fun onPlaybackState(state: Int): List<String> = when (state) {
-        Player.STATE_BUFFERING -> listOf(CanonicalBackendEvent.WAITING)
-        Player.STATE_ENDED -> listOf(CanonicalBackendEvent.ENDED)
-        Player.STATE_READY -> readyEvents()
-        // STATE_IDLE is where the engine sits before prepare and after stop.
-        // Neither is something a consumer acts on, and announcing it would put
-        // a spurious event between two real ones.
-        else -> emptyList()
-    }
+    public fun onPlaybackState(state: Int): List<String> =
+        when (state) {
+            Player.STATE_BUFFERING -> listOf(CanonicalBackendEvent.WAITING)
+            Player.STATE_ENDED -> listOf(CanonicalBackendEvent.ENDED)
+            Player.STATE_READY -> readyEvents()
+            // STATE_IDLE is where the engine sits before prepare and after stop.
+            // Neither is something a consumer acts on, and announcing it would put
+            // a spurious event between two real ones.
+            else -> emptyList()
+        }
 
     // Metadata before canplay, because a consumer reads duration on the first
     // and enables its controls on the second. Reversed, it offers a play button

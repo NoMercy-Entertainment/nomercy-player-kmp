@@ -86,7 +86,7 @@ public interface VideoPlaylistItem : PlaylistItem {
      */
     public val subtitles: List<SubtitleTrack> get() = emptyList()
 
-    /**
+    /*
      * The item's own chapter markers.
      *
      * The comment on [subtitles] says these are declared "for the same reason
@@ -96,6 +96,7 @@ public interface VideoPlaylistItem : PlaylistItem {
      * segments and a next-chapter button that moved nothing. The reference reads
      * them off the item.
      */
+
     /** The item's font manifest, for a styled subtitle that names faces the
      *  device does not have. Null leaves the renderer on its own fallback. */
     public val fontManifestUrl: String? get() = null

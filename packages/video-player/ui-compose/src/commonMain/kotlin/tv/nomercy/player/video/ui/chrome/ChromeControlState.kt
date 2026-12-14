@@ -29,7 +29,10 @@ package tv.nomercy.player.video.ui.chrome
  * without opening the menu to look, which is the whole reason the state is
  * shown on the button.
  */
-public fun isControlActive(control: ChromeControl, state: ChromeControlValues): Boolean =
+public fun isControlActive(
+    control: ChromeControl,
+    state: ChromeControlValues,
+): Boolean =
     when (control) {
         ChromeControl.SPEED -> state.rate != DEFAULT_RATE
         ChromeControl.QUALITY -> state.manualQuality
@@ -59,7 +62,10 @@ public fun isControlActive(control: ChromeControl, state: ChromeControlValues): 
  * - The chapter jumps use a one-second grace either side, which is the same
  *   constant chapter navigation itself uses.
  */
-public fun isControlEnabled(control: ChromeControl, state: ChromeControlValues): Boolean =
+public fun isControlEnabled(
+    control: ChromeControl,
+    state: ChromeControlValues,
+): Boolean =
     when (control) {
         ChromeControl.PREVIOUS -> !(state.index <= 0 || state.queueLength <= 1)
         ChromeControl.NEXT -> !(state.index >= state.queueLength - 1 || state.queueLength <= 1)
@@ -79,8 +85,7 @@ public fun isControlEnabled(control: ChromeControl, state: ChromeControlValues):
  * fullscreen and inside picture-in-picture, so the web hides it there. A
  * theater button in fullscreen is a control with nothing to do.
  */
-public fun showsTheater(state: ChromeControlValues): Boolean =
-    !state.fullscreen && !state.pictureInPicture
+public fun showsTheater(state: ChromeControlValues): Boolean = !state.fullscreen && !state.pictureInPicture
 
 /**
  * Which volume glyph to draw.
@@ -89,12 +94,13 @@ public fun showsTheater(state: ChromeControlValues): Boolean =
  * or when muted, low under 30, medium up to and including 60, high above. A
  * two-state icon would make the button stop describing the level it is set to.
  */
-public fun volumeLevel(state: ChromeControlValues): VolumeLevel = when {
-    state.muted || state.volumePercent == 0 -> VolumeLevel.Muted
-    state.volumePercent < VOLUME_LOW_MAX -> VolumeLevel.Low
-    state.volumePercent <= VOLUME_MEDIUM_MAX -> VolumeLevel.Medium
-    else -> VolumeLevel.High
-}
+public fun volumeLevel(state: ChromeControlValues): VolumeLevel =
+    when {
+        state.muted || state.volumePercent == 0 -> VolumeLevel.Muted
+        state.volumePercent < VOLUME_LOW_MAX -> VolumeLevel.Low
+        state.volumePercent <= VOLUME_MEDIUM_MAX -> VolumeLevel.Medium
+        else -> VolumeLevel.High
+    }
 
 public enum class VolumeLevel { Muted, Low, Medium, High }
 

@@ -11,19 +11,20 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.PlaybackMetrics
 import tv.nomercy.player.core.ports.Clock
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
-import tv.nomercy.player.testing.TestItem
 
 // A clock a test drives, which is the whole reason Clock is a port.
-private class StoppedClock(var millis: Long = 0L) : Clock {
+private class StoppedClock(
+    var millis: Long = 0L,
+) : Clock {
     override fun now(): Long = millis
 }
 
 class MetricsControllerTest {
-
     @Test
     fun aFreshControllerHasCountedNothing() {
         val metrics: PlaybackMetrics = MetricsController(StoppedClock()).metrics()
@@ -139,15 +140,16 @@ class MetricsControllerTest {
     }
 
     @Test
-    fun thePlayerRestartsCountingWhenTheItemChanges() = runTest {
-        val player = ComposedPlayer(backend = FakeMediaBackend())
-        player.queue(listOf(TestItem("a"), TestItem("b")))
-        player.recordMetric(Metric.DROPPED_FRAMES, 40.0)
+    fun thePlayerRestartsCountingWhenTheItemChanges() =
+        runTest {
+            val player = ComposedPlayer(backend = FakeMediaBackend())
+            player.queue(listOf(TestItem("a"), TestItem("b")))
+            player.recordMetric(Metric.DROPPED_FRAMES, 40.0)
 
-        player.item("b")
+            player.item("b")
 
-        assertEquals(0.0, player.metrics().droppedFrames, "the last item's frames were counted against the next")
-    }
+            assertEquals(0.0, player.metrics().droppedFrames, "the last item's frames were counted against the next")
+        }
 
     @Test
     fun thePlayerReadsTimeThroughItsClock() {

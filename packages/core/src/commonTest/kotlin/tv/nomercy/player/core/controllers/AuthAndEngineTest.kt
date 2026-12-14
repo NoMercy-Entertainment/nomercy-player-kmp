@@ -10,13 +10,13 @@ package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
-import tv.nomercy.player.testing.TestItem
 
 // A server that signs playback urls, which is what NoMercy's does.
 private class TokenSigningAuth(
@@ -37,80 +37,84 @@ private class TokenSigningAuth(
 }
 
 class AuthAndEngineTest {
-
     private fun player(): ComposedPlayer = ComposedPlayer(backend = FakeMediaBackend())
 
     @Test
-    fun anItemsUrlIsSignedOnTheWayToTheEngine() = runTest {
-        // The url on a queue item is not the url that plays. Doing this in the
-        // one loading path means a per-library loader that forgets about auth
-        // does not exist.
-        val player: ComposedPlayer = player()
-        player.auth(TokenSigningAuth("first"))
+    fun anItemsUrlIsSignedOnTheWayToTheEngine() =
+        runTest {
+            // The url on a queue item is not the url that plays. Doing this in the
+            // one loading path means a per-library loader that forgets about auth
+            // does not exist.
+            val player: ComposedPlayer = player()
+            player.auth(TokenSigningAuth("first"))
 
-        player.load(TestItem("a", url = "https://server.test/watch/a.m3u8"))
+            player.load(TestItem("a", url = "https://server.test/watch/a.m3u8"))
 
-        assertEquals(
-            listOf("https://server.test/watch/a.m3u8?token=first"),
-            (player.backend() as FakeMediaBackend).loadedUrls,
-        )
-    }
-
-    @Test
-    fun aRefreshedTokenIsTheOneTheNextLoadUses() = runTest {
-        val auth = TokenSigningAuth("expired")
-        val player: ComposedPlayer = player()
-        player.auth(auth)
-
-        player.refreshAuth()
-        player.load(TestItem("a", url = "https://server.test/a.m3u8"))
-
-        assertEquals(1, auth.refreshes)
-        assertEquals(
-            listOf("https://server.test/a.m3u8?token=renewed"),
-            (player.backend() as FakeMediaBackend).loadedUrls,
-        )
-    }
+            assertEquals(
+                listOf("https://server.test/watch/a.m3u8?token=first"),
+                (player.backend() as FakeMediaBackend).loadedUrls,
+            )
+        }
 
     @Test
-    fun aSuccessfulRefreshIsAnnouncedSoCachedFetchersReResolve() = runTest {
-        val player: ComposedPlayer = player()
-        player.auth(TokenSigningAuth("expired"))
-        var refreshedAt: Double? = null
-        player.on(CoreEvents.AuthRefreshed) { refreshedAt = it.tokenAcquiredAt }
+    fun aRefreshedTokenIsTheOneTheNextLoadUses() =
+        runTest {
+            val auth = TokenSigningAuth("expired")
+            val player: ComposedPlayer = player()
+            player.auth(auth)
 
-        assertTrue(player.refreshAuth())
+            player.refreshAuth()
+            player.load(TestItem("a", url = "https://server.test/a.m3u8"))
 
-        assertTrue(refreshedAt != null, "nothing announced the refresh")
-    }
-
-    @Test
-    fun aFailedRefreshSaysSoRatherThanClaimingSuccess() = runTest {
-        // A consumer needs to tell "signed in again" from "the session is gone
-        // and the viewer has to do something", and they are the same call.
-        val player: ComposedPlayer = player()
-        player.auth(TokenSigningAuth("expired", refreshSucceeds = false))
-        var failed = false
-        player.on(CoreEvents.AuthFailed) { failed = true }
-
-        assertFalse(player.refreshAuth())
-
-        assertTrue(failed)
-    }
+            assertEquals(1, auth.refreshes)
+            assertEquals(
+                listOf("https://server.test/a.m3u8?token=renewed"),
+                (player.backend() as FakeMediaBackend).loadedUrls,
+            )
+        }
 
     @Test
-    fun aPlayerWithNoAuthRefreshesSuccessfully() = runTest {
-        // There is no failure in having no token to renew, and making a
-        // consumer whose media needs no authorisation implement a method to say
-        // so would be a requirement invented by the library.
-        val player: ComposedPlayer = player()
-        var announcements = 0
-        player.on(CoreEvents.AuthRefreshed) { announcements += 1 }
+    fun aSuccessfulRefreshIsAnnouncedSoCachedFetchersReResolve() =
+        runTest {
+            val player: ComposedPlayer = player()
+            player.auth(TokenSigningAuth("expired"))
+            var refreshedAt: Double? = null
+            player.on(CoreEvents.AuthRefreshed) { refreshedAt = it.tokenAcquiredAt }
 
-        assertTrue(player.refreshAuth())
+            assertTrue(player.refreshAuth())
 
-        assertEquals(1, announcements)
-    }
+            assertTrue(refreshedAt != null, "nothing announced the refresh")
+        }
+
+    @Test
+    fun aFailedRefreshSaysSoRatherThanClaimingSuccess() =
+        runTest {
+            // A consumer needs to tell "signed in again" from "the session is gone
+            // and the viewer has to do something", and they are the same call.
+            val player: ComposedPlayer = player()
+            player.auth(TokenSigningAuth("expired", refreshSucceeds = false))
+            var failed = false
+            player.on(CoreEvents.AuthFailed) { failed = true }
+
+            assertFalse(player.refreshAuth())
+
+            assertTrue(failed)
+        }
+
+    @Test
+    fun aPlayerWithNoAuthRefreshesSuccessfully() =
+        runTest {
+            // There is no failure in having no token to renew, and making a
+            // consumer whose media needs no authorisation implement a method to say
+            // so would be a requirement invented by the library.
+            val player: ComposedPlayer = player()
+            var announcements = 0
+            player.on(CoreEvents.AuthRefreshed) { announcements += 1 }
+
+            assertTrue(player.refreshAuth())
+
+            assertEquals(1, announcements)
+        }
 
     @Test
     fun theAuthControllerCanBeReadBackButCarriesNoToken() {
@@ -127,13 +131,14 @@ class AuthAndEngineTest {
     }
 
     @Test
-    fun anItemWithNoAuthLoadsItsUrlUnchanged() = runTest {
-        val player: ComposedPlayer = player()
+    fun anItemWithNoAuthLoadsItsUrlUnchanged() =
+        runTest {
+            val player: ComposedPlayer = player()
 
-        player.load(TestItem("a", url = "https://server.test/open.mp4"))
+            player.load(TestItem("a", url = "https://server.test/open.mp4"))
 
-        assertEquals(listOf("https://server.test/open.mp4"), (player.backend() as FakeMediaBackend).loadedUrls)
-    }
+            assertEquals(listOf("https://server.test/open.mp4"), (player.backend() as FakeMediaBackend).loadedUrls)
+        }
 
     @Test
     fun aPlayerWithNoEngineHasNoBackendRatherThanAStandIn() {

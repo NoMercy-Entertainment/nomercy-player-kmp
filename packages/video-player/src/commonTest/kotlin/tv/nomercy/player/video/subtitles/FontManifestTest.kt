@@ -18,7 +18,6 @@ private const val MANIFEST_URL = "https://media.example.test/shows/1/fonts/fonts
 // hypothetical and it is not under our control: it depends on who produced the
 // file.
 class FontManifestTest {
-
     @Test
     fun anArrayOfPathsResolvesAgainstTheManifestsOwnLocation() {
         val fonts = FontManifest.parse("""["Roboto-Regular.ttf", "BebasNeue.otf"]""", MANIFEST_URL)
@@ -39,7 +38,8 @@ class FontManifestTest {
 
     @Test
     fun anArrayOfObjectsIsReadUnderAnyOfTheKeysThatCarryAPath() {
-        val json = """
+        val json =
+            """
             [
               {"name": "Roboto", "url": "Roboto.ttf"},
               {"name": "Bebas", "file": "Bebas.otf"},
@@ -47,7 +47,7 @@ class FontManifestTest {
               {"name": "Inter", "path": "Inter.woff2"},
               {"name": "Lato",  "href": "Lato.ttc"}
             ]
-        """.trimIndent()
+            """.trimIndent()
 
         val fonts = FontManifest.parse(json, MANIFEST_URL)
 

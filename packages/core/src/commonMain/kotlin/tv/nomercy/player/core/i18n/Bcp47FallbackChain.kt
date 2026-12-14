@@ -25,7 +25,6 @@ import tv.nomercy.player.core.ports.LanguageMatcher
  * the bundle it was handed.
  */
 public object Bcp47FallbackChain : LanguageMatcher {
-
     override fun candidatesFor(tag: String): List<String> {
         if (tag.isEmpty()) return emptyList()
 

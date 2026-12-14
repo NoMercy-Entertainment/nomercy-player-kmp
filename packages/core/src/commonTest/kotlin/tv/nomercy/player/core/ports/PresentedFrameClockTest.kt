@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class PresentedFrameClockTest {
-
     private val ms = 1_000_000L
 
     @Test

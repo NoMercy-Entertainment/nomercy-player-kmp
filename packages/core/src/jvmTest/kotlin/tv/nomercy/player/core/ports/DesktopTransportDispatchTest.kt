@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // that only ever chose correctly for the developer's own laptop is the exact
 // failure this is here to prevent.
 class DesktopTransportDispatchTest {
-
     @Test
     fun everyNameAWindowsJvmReportsIsRecognised() {
         // The string differs by version and by JVM vendor, which is why the

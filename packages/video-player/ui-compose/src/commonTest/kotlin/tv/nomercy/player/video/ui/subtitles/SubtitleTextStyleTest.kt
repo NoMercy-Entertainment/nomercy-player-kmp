@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // first port read them as fixed sp with a single soft shadow and the captions
 // came out unreadable on a real screen.
 class SubtitleTextStyleTest {
-
     @Test
     fun sizeScalesWithThePictureNotWithAFixedSp() {
         val style = SubtitleStyle()

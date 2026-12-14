@@ -16,12 +16,10 @@ import java.nio.ByteOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private const val W = 4
 private const val H = 4
-
 
 // The frame conversion on its own, with a buffer this test wrote.
 //
@@ -30,9 +28,11 @@ private const val H = 4
 // pixels survive the trip at all — goes wrong silently and shows up as a black
 // player. Feeding it a known buffer is the only way to see which.
 class ComposeFrameSinkTest {
-
-    private fun bgra(blue: Int, green: Int, red: Int): List<Byte> =
-        listOf(blue.toByte(), green.toByte(), red.toByte(), 0xFF.toByte())
+    private fun bgra(
+        blue: Int,
+        green: Int,
+        red: Int,
+    ): List<Byte> = listOf(blue.toByte(), green.toByte(), red.toByte(), 0xFF.toByte())
 
     private fun bufferOf(bytes: List<Byte>): ByteBuffer =
         ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.LITTLE_ENDIAN).apply {
@@ -42,7 +42,11 @@ class ComposeFrameSinkTest {
 
     // One corner pixel in the given colour, everything else black, in the layout
     // libVLC uses.
-    private fun frame(blue: Int, green: Int, red: Int): ByteBuffer {
+    private fun frame(
+        blue: Int,
+        green: Int,
+        red: Int,
+    ): ByteBuffer {
         val bytes: MutableList<Byte> = mutableListOf()
         repeat(W * H) { index ->
             bytes += if (index == 0) bgra(blue, green, red) else bgra(0, 0, 0)

@@ -17,5 +17,8 @@ package tv.nomercy.player.core.ports
  * different one — which is exactly what a retry has to do.
  */
 public fun interface StreamInterceptor {
-    public suspend fun intercept(url: String, response: FetchResponse): FetchResponse
+    public suspend fun intercept(
+        url: String,
+        response: FetchResponse,
+    ): FetchResponse
 }

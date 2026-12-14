@@ -25,7 +25,6 @@ package tv.nomercy.player.core.ports
 public class MpvAudioBackend internal constructor(
     private val create: () -> MpvVideoBackend,
 ) : AudioBackend {
-
     public constructor() : this({ MpvVideoBackend() })
 
     private var current: MpvVideoBackend = create()
@@ -39,7 +38,10 @@ public class MpvAudioBackend internal constructor(
     // stops hearing anything after the first transition.
     private val subscriptions: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-    override suspend fun load(url: String, opts: LoadOptions): Unit = current.load(url, opts)
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ): Unit = current.load(url, opts)
 
     override suspend fun play(): Unit = current.play()
 
@@ -80,12 +82,18 @@ public class MpvAudioBackend internal constructor(
 
     override fun state(): BackendState = current.state()
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions += event to fn
         current.on(event, fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions.removeAll { it.first == event && it.second == fn }
         current.off(event, fn)
     }
@@ -104,7 +112,10 @@ public class MpvAudioBackend internal constructor(
 
     override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
 
-    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
+    override suspend fun loadSecondary(
+        url: String,
+        headers: Map<String, String>,
+    ) {
         playingGain = current.volume()
         val next: MpvVideoBackend = standby ?: create().also { standby = it }
         next.volume(0f)
@@ -114,7 +125,11 @@ public class MpvAudioBackend internal constructor(
 
     override fun audioClock(): Double = plannedStart.now()
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+        atSeconds: Double?,
+    ) {
         if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
         crossfade(durationMs, curve)
     }
@@ -127,7 +142,10 @@ public class MpvAudioBackend internal constructor(
         if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         val incoming: MpvVideoBackend = standby ?: return
         val outgoing: MpvVideoBackend = current
         val startVolume: Float = playingGain ?: outgoing.volume()
@@ -174,7 +192,9 @@ public class MpvAudioBackend internal constructor(
     // The release the fader asks for is a no-op here for the same reason as on
     // Android and on libVLC: the retired engine becomes the next standby, and
     // tearing it down would mean building a fresh handle per track.
-    private class BackendGain(private val backend: MpvVideoBackend) : GainSink {
+    private class BackendGain(
+        private val backend: MpvVideoBackend,
+    ) : GainSink {
         override fun gain(): Float = backend.volume()
 
         override fun gain(value: Float): Unit = backend.volume(value)

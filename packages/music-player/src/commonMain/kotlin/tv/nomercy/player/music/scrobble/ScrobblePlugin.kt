@@ -41,7 +41,6 @@ public open class ScrobblePlugin(
     // is, and so a fleet sharing one clock stamps the same instant.
     private val clock: Clock = defaultClock(),
 ) : Plugin<ScrobbleRules>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "scrobble"
 
@@ -98,11 +97,12 @@ public open class ScrobblePlugin(
             // After the backend answered, matching the reference: the event
             // means "the service has been told", and firing it before the call
             // would make a listener's badge appear for a service that refused.
-            val told: Boolean = delivered(
-                code = ScrobbleErrorCodes.NOW_PLAYING_FAILED,
-                message = "Scrobbler backend rejected the nowPlaying() call.",
-                itemId = id,
-            ) { scrobbler.nowPlaying(id) }
+            val told: Boolean =
+                delivered(
+                    code = ScrobbleErrorCodes.NOW_PLAYING_FAILED,
+                    message = "Scrobbler backend rejected the nowPlaying() call.",
+                    itemId = id,
+                ) { scrobbler.nowPlaying(id) }
 
             if (told) emit(NowPlaying, NowPlayingReport(id))
         }
@@ -120,20 +120,21 @@ public open class ScrobblePlugin(
             // nowPlaying is: this was emitted the moment the coroutine was
             // started, so a listener saw "scrobbled" for a submission the
             // service went on to refuse.
-            val submitted: Boolean = delivered(
-                code = ScrobbleErrorCodes.SCROBBLE_FAILED,
-                message = "Scrobbler backend rejected the scrobble() call.",
-                itemId = id,
-            ) {
-                scrobbler.scrobble(
-                    id,
-                    ScrobbleContext(
-                        startedAt = startedAt,
-                        listenedSeconds = heard,
-                        durationSeconds = durationSeconds,
-                    ),
-                )
-            }
+            val submitted: Boolean =
+                delivered(
+                    code = ScrobbleErrorCodes.SCROBBLE_FAILED,
+                    message = "Scrobbler backend rejected the scrobble() call.",
+                    itemId = id,
+                ) {
+                    scrobbler.scrobble(
+                        id,
+                        ScrobbleContext(
+                            startedAt = startedAt,
+                            listenedSeconds = heard,
+                            durationSeconds = durationSeconds,
+                        ),
+                    )
+                }
             if (submitted) emit(Scrobbled, ScrobbleReport(id, heard))
         }
     }
@@ -152,17 +153,18 @@ public open class ScrobblePlugin(
         message: String,
         itemId: String,
         call: suspend () -> Unit,
-    ): Boolean = try {
-        call()
-        true
-    }
-    catch (cause: CancellationException) {
-        throw cause
-    }
-    catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-        report(code, message, cause = cause, context = mapOf("itemId" to itemId))
-        false
-    }
+    ): Boolean =
+        try {
+            call()
+            true
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
+            report(code, message, cause = cause, context = mapOf("itemId" to itemId))
+            false
+        }
 }
 
 // Where a listen started and how much of it was heard.
@@ -193,7 +195,10 @@ public interface Scrobbler {
     public suspend fun nowPlaying(trackId: String)
 
     /** Fired once per track, when enough of it has been heard. */
-    public suspend fun scrobble(trackId: String, context: ScrobbleContext)
+    public suspend fun scrobble(
+        trackId: String,
+        context: ScrobbleContext,
+    )
 }
 
 /**
@@ -211,12 +216,20 @@ public interface Scrobbler {
 public object NoopScrobbler : Scrobbler {
     override suspend fun nowPlaying(trackId: String) {}
 
-    override suspend fun scrobble(trackId: String, context: ScrobbleContext) {}
+    override suspend fun scrobble(
+        trackId: String,
+        context: ScrobbleContext,
+    ) {}
 }
 
-public data class ScrobbleReport(val trackId: String, val listenedSeconds: Double)
+public data class ScrobbleReport(
+    val trackId: String,
+    val listenedSeconds: Double,
+)
 
-public data class NowPlayingReport(val trackId: String)
+public data class NowPlayingReport(
+    val trackId: String,
+)
 
 /** Emitted after a track crosses the threshold, matching the web's `scrobbled`. */
 public val Scrobbled: EventKey<ScrobbleReport> = EventKey("scrobbled")

@@ -39,7 +39,6 @@ private class SkiaSpriteTileSource(
     private val sheet: Image,
     private val frames: List<SpriteCue>,
 ) : SpriteTileSource {
-
     private val decoded: MutableMap<Int, ImageBitmap> = mutableMapOf()
     private var released = false
 

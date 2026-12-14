@@ -35,7 +35,6 @@ public class DefaultTranslator(
     private val options: DefaultTranslatorOptions = DefaultTranslatorOptions(),
     private val matcher: LanguageMatcher = Bcp47FallbackChain,
 ) : Translator {
-
     private val bundles: MutableMap<String, MutableMap<String, String>> =
         options.translations
             .mapValues { (_, strings) -> strings.toMutableMap() }
@@ -52,16 +51,21 @@ public class DefaultTranslator(
 
     private var currentLanguage: String = options.language ?: DEFAULT_LANGUAGE
 
-    override fun t(key: String, vars: Map<String, String>): String {
-        val chain: List<String> = matcher.candidatesFor(currentLanguage).toMutableList().apply {
-            val fallback: String? = options.fallbackLanguage
-            if (fallback != null && fallback !in this) add(fallback)
-        }
+    override fun t(
+        key: String,
+        vars: Map<String, String>,
+    ): String {
+        val chain: List<String> =
+            matcher.candidatesFor(currentLanguage).toMutableList().apply {
+                val fallback: String? = options.fallbackLanguage
+                if (fallback != null && fallback !in this) add(fallback)
+            }
 
         val raw: String? = chain.firstNotNullOfOrNull { tag -> bundles[tag]?.get(key) }
-        val resolved: String = raw
-            ?: options.onMissingTranslation?.invoke(key, currentLanguage)
-            ?: key
+        val resolved: String =
+            raw
+                ?: options.onMissingTranslation?.invoke(key, currentLanguage)
+                ?: key
 
         return if (vars.isEmpty()) resolved else interpolate(resolved, vars)
     }
@@ -103,14 +107,24 @@ public class DefaultTranslator(
         // rest of the strings.
     }
 
-    override fun translation(lang: String, key: String): String? = bundles[lang]?.get(key)
+    override fun translation(
+        lang: String,
+        key: String,
+    ): String? = bundles[lang]?.get(key)
 
-    override fun translation(lang: String, key: String, value: String) {
+    override fun translation(
+        lang: String,
+        key: String,
+        value: String,
+    ) {
         if (lang !in bundles) loaded.add(lang)
         bundles.getOrPut(lang) { mutableMapOf() }[key] = value
     }
 
-    override fun removeTranslations(prefix: String, lang: String?) {
+    override fun removeTranslations(
+        prefix: String,
+        lang: String?,
+    ) {
         val languages: List<String> = lang?.let(::listOf) ?: bundles.keys.toList()
         for (language in languages) {
             bundles[language]?.keys?.removeAll { key -> key.startsWith(prefix) }
@@ -124,8 +138,10 @@ public class DefaultTranslator(
 
     // `{name}` replaced from vars; an unknown name is left as it was written
     // rather than blanked, so the gap names the variable that was not supplied.
-    private fun interpolate(text: String, vars: Map<String, String>): String =
-        VARIABLE.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
+    private fun interpolate(
+        text: String,
+        vars: Map<String, String>,
+    ): String = VARIABLE.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
 
     private companion object {
         const val DEFAULT_LANGUAGE = "en"

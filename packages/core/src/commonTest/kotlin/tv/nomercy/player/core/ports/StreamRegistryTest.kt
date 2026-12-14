@@ -21,14 +21,16 @@ private class ExtensionFactory(
     override val id: String,
     private val extension: String,
 ) : StreamFactory {
-    override fun canPlay(url: String, contentType: String?): Boolean = url.endsWith(extension)
+    override fun canPlay(
+        url: String,
+        contentType: String?,
+    ): Boolean = url.endsWith(extension)
 
     override fun create(opts: StreamFactoryOptions): StreamSource =
         throw NotImplementedError("no source is needed to test which factory was chosen")
 }
 
 class StreamRegistryTest {
-
     private fun registry(): StreamRegistry = StreamRegistry()
 
     @Test

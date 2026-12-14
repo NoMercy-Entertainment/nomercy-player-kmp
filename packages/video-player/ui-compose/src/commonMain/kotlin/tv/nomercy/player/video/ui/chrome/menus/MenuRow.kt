@@ -11,9 +11,6 @@ package tv.nomercy.player.video.ui.chrome.menus
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,9 +18,10 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,13 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
-import tv.nomercy.player.video.ui.tv.FluentIcons
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -47,12 +45,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tv.nomercy.player.video.ui.tv.FluentIcons
 
 // A row in any of the settings lists.
 //
 // One widget for all of them, because a settings row is the same thing every
 // time. Clickable rather than key-handled so a finger, a pointer and a remote
 // all reach it: clickable already answers the centre of a pad and enter.
+@Suppress("LongMethod")
 @Composable
 public fun MenuRow(
     label: String,
@@ -95,30 +95,31 @@ public fun MenuRow(
     val hovered: Boolean by interaction.collectIsHoveredAsState()
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // `height: 32px` with `border-radius: 4px`. The row was 16dp of
-            // padding on every side around a 22dp glyph — about 54dp tall, so a
-            // list of five options filled a phone and the card scrolled where the
-            // browser shows the lot.
-            .height(ROW_HEIGHT)
-            .clip(RoundedCornerShape(ROW_RADIUS))
-            .background(rowFill(isCurrent, hovered))
-            .hoverable(interaction)
-            .focusOutline(focused)
-            .then(tag?.let { Modifier.testTag(it) } ?: Modifier)
-            // On the arrow walk wherever a menu is up — the web's nav finds every
-            // `button` in the open pane, and a settings row is one of them.
-            .menuNavEntry(LocalMenuNav.current)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = interaction, indication = null, onClick = onSelect)
-            .padding(horizontal = ROW_PADDING_H, vertical = ROW_PADDING_V)
-            // Both, because a reader announces which is chosen and a test finds
-            // the row by what it says.
-            .semantics {
-                contentDescription = label
-                selected = isCurrent
-            },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // `height: 32px` with `border-radius: 4px`. The row was 16dp of
+                // padding on every side around a 22dp glyph — about 54dp tall, so a
+                // list of five options filled a phone and the card scrolled where the
+                // browser shows the lot.
+                .height(ROW_HEIGHT)
+                .clip(RoundedCornerShape(ROW_RADIUS))
+                .background(rowFill(isCurrent, hovered))
+                .hoverable(interaction)
+                .focusOutline(focused)
+                .then(tag?.let { Modifier.testTag(it) } ?: Modifier)
+                // On the arrow walk wherever a menu is up — the web's nav finds every
+                // `button` in the open pane, and a settings row is one of them.
+                .menuNavEntry(LocalMenuNav.current)
+                .onFocusChanged { focused = it.isFocused }
+                .clickable(interactionSource = interaction, indication = null, onClick = onSelect)
+                .padding(horizontal = ROW_PADDING_H, vertical = ROW_PADDING_V)
+                // Both, because a reader announces which is chosen and a test finds
+                // the row by what it says.
+                .semantics {
+                    contentDescription = label
+                    selected = isCurrent
+                },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
@@ -131,9 +132,10 @@ public fun MenuRow(
         BasicText(
             text = label,
             style = TextStyle(color = tint, fontSize = LABEL_SIZE, fontWeight = FontWeight.SemiBold),
-            modifier = Modifier
-                .weight(1f)
-                .then(tag?.let { Modifier.testTag("$it$LABEL_TAG_SUFFIX") } ?: Modifier),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .then(tag?.let { Modifier.testTag("$it$LABEL_TAG_SUFFIX") } ?: Modifier),
         )
 
         RowTail(subLabel, isCurrent, tint)
@@ -154,7 +156,11 @@ public fun MenuRow(
 // A mark as well as a colour, because colour alone is the distinction a viewer
 // with no colour vision cannot make.
 @Composable
-private fun RowTail(subLabel: String?, current: Boolean, tint: Color) {
+private fun RowTail(
+    subLabel: String?,
+    current: Boolean,
+    tint: Color,
+) {
     subLabel?.takeIf { it.isNotBlank() }?.let { note ->
         BasicText(text = note, style = SUB_TEXT.copy(color = subTint()))
     }
@@ -169,12 +175,16 @@ private fun RowTail(subLabel: String?, current: Boolean, tint: Color) {
 // it read as a row with an extra character rather than as the row you are on.
 // Only the chosen row is filled. Focus is drawn as an edge, not as a fill —
 // see [focusOutline].
-private fun rowFill(current: Boolean, hovered: Boolean): Color = when {
-    current -> Color.White.copy(alpha = CURRENT_FILL_ALPHA)
-    // `.language-button:hover { background: rgba(115, 115, 115, 0.5) }`.
-    hovered -> HOVER_FILL
-    else -> Color.Transparent
-}
+private fun rowFill(
+    current: Boolean,
+    hovered: Boolean,
+): Color =
+    when {
+        current -> Color.White.copy(alpha = CURRENT_FILL_ALPHA)
+        // `.language-button:hover { background: rgba(115, 115, 115, 0.5) }`.
+        hovered -> HOVER_FILL
+        else -> Color.Transparent
+    }
 
 private const val CURRENT_FILL_ALPHA = 0.2f
 private val HOVER_FILL: Color = Color(red = 115, green = 115, blue = 115, alpha = 128)
@@ -206,7 +216,11 @@ private val FOCUS_RING_WIDTH: Dp = 2.dp
 // already says, and a screen reader announcing "Audio, audio, chevron right" is
 // reading the decoration out loud.
 @Composable
-private fun RowGlyph(icon: ImageVector, tint: Color, size: Dp = ICON_SIZE) {
+private fun RowGlyph(
+    icon: ImageVector,
+    tint: Color,
+    size: Dp = ICON_SIZE,
+) {
     Image(
         painter = rememberVectorPainter(icon),
         contentDescription = null,
@@ -225,6 +239,7 @@ private val SUB_TEXT = TextStyle(color = Color.White, fontSize = 10.sp, fontWeig
 // nothing: every row in a list has the same left edge whatever is drawn inside
 // it, which is how a ragged label column passed unnoticed.
 internal const val LABEL_TAG_SUFFIX = "-label"
+
 // Read off the running player, where `.menu-button-text` is 13px at weight 600
 // and the row's own padding is 16px on the leading edge.
 //

@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 // the failure is silent: the subtitle appears with no outline, which reads as
 // the font being wrong rather than as a setting that did not arrive.
 class SubtitlePaintTest {
-
     @Test
     fun aNamedColourResolvesToTheValueABrowserDraws() {
         assertEquals("#00FFFFFF", parseColorToHex("cyan", 1.0))

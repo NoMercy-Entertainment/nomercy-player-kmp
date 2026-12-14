@@ -13,7 +13,6 @@ import kotlin.test.Test
 
 // F7 on real hardware: start/stop against a real AudioTrack, no mock.
 class AndroidKeepAliveToneDeviceTest {
-
     @Test
     fun startsRunsAndStopsCleanlyOnRealAudioHardware() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

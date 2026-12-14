@@ -16,11 +16,12 @@ import kotlin.test.assertTrue
 
 // An interleaved ladder: HDR sits above SDR at the same height, which is what a
 // real master produces and what makes "cap at the top rung" the wrong rule.
-private val MIXED = listOf(
-    QualityLevel(height = 1080, bitrate = 6_500_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-    QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-    QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-)
+private val MIXED =
+    listOf(
+        QualityLevel(height = 1080, bitrate = 6_500_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+        QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+        QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+    )
 
 // What adaptation may climb to on a given display.
 //
@@ -29,7 +30,6 @@ private val MIXED = listOf(
 // washed-out picture as a reward for good bandwidth — and nothing in the player
 // reports anything wrong.
 class HdrAbrConstraintTest {
-
     @Test
     fun anSdrDisplayCapsAtTheBestSdrRungRatherThanTheBestRung() {
         // The whole point. The top of this ladder is HDR 1080p; the cap has to
@@ -59,11 +59,12 @@ class HdrAbrConstraintTest {
     fun theCapPrefersHeightOverBitrate() {
         // A high-bitrate 720p is not a better cap than a 1080p, however many
         // bits it spends. This is the ordering a quality menu shows.
-        val awkward = listOf(
-            QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-            QualityLevel(height = 720, bitrate = 9_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-            QualityLevel(height = 1080, bitrate = 4_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-        )
+        val awkward =
+            listOf(
+                QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+                QualityLevel(height = 720, bitrate = 9_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+                QualityLevel(height = 1080, bitrate = 4_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+            )
 
         assertEquals(1080, HdrAbrConstraint.abrCeiling(awkward, displayHdr = false)?.height)
     }
@@ -73,9 +74,10 @@ class HdrAbrConstraintTest {
         // There is nothing to cap to. The caller has to choose between a bad
         // picture and no picture, and that is a decision a library surfaces
         // rather than makes.
-        val hdrOnly = listOf(
-            QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-        )
+        val hdrOnly =
+            listOf(
+                QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+            )
 
         assertTrue(HdrAbrConstraint.isUnplayable(hdrOnly, displayHdr = false))
         assertNull(HdrAbrConstraint.abrCeiling(hdrOnly, displayHdr = false))
@@ -95,12 +97,17 @@ class HdrAbrConstraintTest {
         // HLG and Dolby Vision are not HDR10 and are equally unshowable on an
         // SDR panel. Comparing against HDR10 alone would let the others through.
         listOf(DynamicRange.HDR10_PLUS, DynamicRange.DOLBY_VISION).forEach { range ->
-            val ladder = listOf(
-                QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = range),
-                QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-            )
+            val ladder =
+                listOf(
+                    QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = range),
+                    QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+                )
 
-            assertEquals(1080, HdrAbrConstraint.abrCeiling(ladder, displayHdr = false)?.height, "$range slipped through")
+            assertEquals(
+                1080,
+                HdrAbrConstraint.abrCeiling(ladder, displayHdr = false)?.height,
+                "$range slipped through",
+            )
         }
     }
 }

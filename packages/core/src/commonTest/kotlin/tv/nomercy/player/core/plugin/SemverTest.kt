@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SemverTest {
-
     @Test
     fun majorMinorAndPatchOrderNumericallyNotAsText() {
         assertTrue(compareSemver("2.0.0", "1.9.9") > 0)

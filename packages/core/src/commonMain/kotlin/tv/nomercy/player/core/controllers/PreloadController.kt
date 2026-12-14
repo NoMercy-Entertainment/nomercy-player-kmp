@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.core.controllers
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -65,7 +65,6 @@ public class PreloadController(
     // strategy still gets to name what it wanted, and the events still fire.
     private val warm: (suspend (PreloadAsset) -> Unit)? = null,
 ) {
-
     private val subscriptions: MutableList<Subscription> = mutableListOf()
 
     private var preloadFired: Boolean = false
@@ -112,11 +111,12 @@ public class PreloadController(
         // Asked with a null next item rather than skipped, because a custom
         // strategy is entitled to see the end of the queue coming.
         val nextItem: PlaylistItem? = queue.peekNext()
-        val context = PreloadContext(
-            currentTime = position,
-            duration = ctx.internalDuration,
-            nextItem = nextItem,
-        )
+        val context =
+            PreloadContext(
+                currentTime = position,
+                duration = ctx.internalDuration,
+                nextItem = nextItem,
+            )
 
         maybePreload(context)
         maybeTransition(context)
@@ -125,6 +125,7 @@ public class PreloadController(
     // The strategy is asked even at the end of the queue, where nextItem is
     // null: a custom one is entitled to see the queue running out. It just has
     // nothing to start on.
+
     /**
      * Warm [nextItem] now, rather than when the playhead reaches the
      * threshold.
@@ -169,7 +170,10 @@ public class PreloadController(
     // DefaultPreloadStrategy names nothing, because what is worth prefetching
     // differs between a video manifest and an album cover, and a consumer
     // listening for preloadComplete should not have to special-case that.
-    private suspend fun runPreload(nextItem: PlaylistItem, strategy: PreloadStrategy) {
+    private suspend fun runPreload(
+        nextItem: PlaylistItem,
+        strategy: PreloadStrategy,
+    ) {
         val capturedEpoch: Long = epoch
         val assets: List<PreloadAsset> = strategy.assetsToPreload(nextItem)
 
@@ -210,7 +214,11 @@ public class PreloadController(
     // abandons the rest: the usual cause is the whole host transport being gone,
     // and reporting it per asset would be one failure told five times.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun warmOne(asset: PreloadAsset, nextItem: PlaylistItem, capturedEpoch: Long): Boolean {
+    private suspend fun warmOne(
+        asset: PreloadAsset,
+        nextItem: PlaylistItem,
+        capturedEpoch: Long,
+    ): Boolean {
         val fetch: suspend (PreloadAsset) -> Unit = warm ?: return true
         return try {
             fetch(asset)
@@ -230,7 +238,10 @@ public class PreloadController(
     // The fraction is progress through `crossfadeLeadSeconds + crossfadeTailSeconds`
     // measured from the point the lead begins, which is what the strategy's gain
     // curve is written against.
-    private fun runTransition(outgoing: PlaylistItem, incoming: PlaylistItem) {
+    private fun runTransition(
+        outgoing: PlaylistItem,
+        incoming: PlaylistItem,
+    ) {
         val strategy: TransitionStrategy = transition()
         val backend: TransitionBackend? = ctx.backend as? TransitionBackend
 
@@ -238,13 +249,14 @@ public class PreloadController(
         ctx.emit(CoreEvents.TransitionStart, TransitionStartPayload(outgoing, incoming))
 
         val capturedEpoch: Long = epoch
-        fade = scope.launch {
-            var running = true
-            while (isActive && running) {
-                running = stillFading(capturedEpoch) && !tickFade(strategy, backend, outgoing, incoming)
-                if (running) delay(FRAME_INTERVAL_MS)
+        fade =
+            scope.launch {
+                var running = true
+                while (isActive && running) {
+                    running = stillFading(capturedEpoch) && !tickFade(strategy, backend, outgoing, incoming)
+                    if (running) delay(FRAME_INTERVAL_MS)
+                }
             }
-        }
     }
 
     // A cursor move or a teardown mid-fade ends it. Left unchecked the loop

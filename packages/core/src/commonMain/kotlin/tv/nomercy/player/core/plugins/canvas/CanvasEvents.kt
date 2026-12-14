@@ -17,7 +17,6 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // rather than spelled by hand, because a listener built from the wrong one is
 // not an error, it is a listener that never fires.
 public object CanvasEvents {
-
     public val Mounted: EventKey<CanvasSize> = EventKey("mounted")
 
     public val Resized: EventKey<CanvasSize> = EventKey("resized")

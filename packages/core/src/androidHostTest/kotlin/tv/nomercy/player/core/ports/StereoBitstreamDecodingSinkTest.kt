@@ -23,22 +23,30 @@ import kotlin.test.assertTrue
 // A sink that says yes to everything stands in for it here.
 @OptIn(UnstableApi::class)
 class StereoBitstreamDecodingSinkTest {
-
-    private val sayYes: AudioSink = Proxy.newProxyInstance(
-        AudioSink::class.java.classLoader,
-        arrayOf(AudioSink::class.java),
-    ) { _, method, _ ->
-        when (method.name) {
-            "supportsFormat" -> true
-            "getFormatSupport" -> AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
-            else -> null
-        }
-    } as AudioSink
+    private val sayYes: AudioSink =
+        Proxy.newProxyInstance(
+            AudioSink::class.java.classLoader,
+            arrayOf(AudioSink::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "supportsFormat" -> true
+                "getFormatSupport" -> AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
+                else -> null
+            }
+        } as AudioSink
 
     private val sink = StereoBitstreamDecodingSink(sayYes)
 
-    private fun audio(mime: String, channels: Int): Format =
-        Format.Builder().setSampleMimeType(mime).setChannelCount(channels).setSampleRate(48_000).build()
+    private fun audio(
+        mime: String,
+        channels: Int,
+    ): Format =
+        Format
+            .Builder()
+            .setSampleMimeType(mime)
+            .setChannelCount(channels)
+            .setSampleRate(48_000)
+            .build()
 
     @Test
     fun stereo_eac3_is_refused_so_the_renderer_decodes_it_to_pcm() {
@@ -63,8 +71,14 @@ class StereoBitstreamDecodingSinkTest {
 
     @Test
     fun pcm_is_untouched() {
-        val pcm = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setChannelCount(2)
-            .setSampleRate(48_000).setPcmEncoding(androidx.media3.common.C.ENCODING_PCM_16BIT).build()
+        val pcm =
+            Format
+                .Builder()
+                .setSampleMimeType(MimeTypes.AUDIO_RAW)
+                .setChannelCount(2)
+                .setSampleRate(48_000)
+                .setPcmEncoding(androidx.media3.common.C.ENCODING_PCM_16BIT)
+                .build()
         assertTrue(sink.supportsFormat(pcm))
     }
 }

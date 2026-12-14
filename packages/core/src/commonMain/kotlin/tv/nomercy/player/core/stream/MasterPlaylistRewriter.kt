@@ -34,8 +34,10 @@ private const val I_FRAME_STREAM_INF = "#EXT-X-I-FRAME-STREAM-INF:"
 // untouched, because a rewriter that silently drops what it has not been taught
 // about breaks playback in a way nobody can see in the diff.
 public object MasterPlaylistRewriter {
-
-    public fun rewrite(manifest: String, keep: Collection<QualityDescriptor>): String {
+    public fun rewrite(
+        manifest: String,
+        keep: Collection<QualityDescriptor>,
+    ): String {
         val lines: List<String> = manifest.lines()
         val wanted: Set<QualityDescriptor> = keep.toSet()
         val playableHeights: Set<Int> = wanted.map { it.height }.toSet()
@@ -44,11 +46,15 @@ public object MasterPlaylistRewriter {
         var index = 0
         while (index < lines.size) {
             val line: String = lines[index]
-            index = when {
-                line.startsWith(STREAM_INF) -> copyVariant(lines, index, out, wanted)
-                line.startsWith(I_FRAME_STREAM_INF) -> index + copyTrickPlay(line, out, playableHeights)
-                else -> { out.add(line); index + 1 }
-            }
+            index =
+                when {
+                    line.startsWith(STREAM_INF) -> copyVariant(lines, index, out, wanted)
+                    line.startsWith(I_FRAME_STREAM_INF) -> index + copyTrickPlay(line, out, playableHeights)
+                    else -> {
+                        out.add(line)
+                        index + 1
+                    }
+                }
         }
 
         return out.joinToString("\n")
@@ -90,11 +96,12 @@ public object MasterPlaylistRewriter {
         val attributes: Map<String, String> = attributesOf(lines[index])
         val declaresResolution: Boolean = attributes.containsKey(RESOLUTION_ATTRIBUTE)
         val descriptor: QualityDescriptor? = descriptorOf(lines[index])
-        val keepThis: Boolean = when {
-            descriptor != null -> descriptor in wanted
-            declaresResolution -> false
-            else -> !isAudioOnly(attributes)
-        }
+        val keepThis: Boolean =
+            when {
+                descriptor != null -> descriptor in wanted
+                declaresResolution -> false
+                else -> !isAudioOnly(attributes)
+            }
 
         if (keepThis) {
             out.add(lines[index])
@@ -113,7 +120,8 @@ public object MasterPlaylistRewriter {
         val codecs: String = attributes["CODECS"]?.trim('"') ?: return false
         if (codecs.isBlank()) return false
 
-        return codecs.split(',')
+        return codecs
+            .split(',')
             .map { it.trim().lowercase() }
             .none { codec -> VIDEO_CODECS.any { codec.startsWith(it) } }
     }
@@ -124,14 +132,19 @@ public object MasterPlaylistRewriter {
     // them and take scrubbing previews with it. Height is what ties it to the
     // renditions that survived, and its URI is an attribute rather than the next
     // line, so it drops alone.
-    private fun copyTrickPlay(line: String, out: MutableList<String>, playableHeights: Set<Int>): Int {
+    private fun copyTrickPlay(
+        line: String,
+        out: MutableList<String>,
+        playableHeights: Set<Int>,
+    ): Int {
         val height: Int? = heightOf(attributesOf(line))
         if (height == null || height in playableHeights) out.add(line)
         return 1
     }
 
     public fun variants(manifest: String): List<QualityDescriptor> =
-        manifest.lines()
+        manifest
+            .lines()
             .filter { it.startsWith(STREAM_INF) }
             .mapNotNull { descriptorOf(it) }
 
@@ -159,7 +172,6 @@ public object MasterPlaylistRewriter {
         return QualityDescriptor(
             height = height,
             width = widthOf(attributes),
-
             // AVERAGE-BANDWIDTH is the honest number for choosing a rendition;
             // BANDWIDTH is the peak, and the spec requires only the latter.
             bitrate = (attributes["AVERAGE-BANDWIDTH"] ?: attributes["BANDWIDTH"])?.toIntOrNull() ?: 0,
@@ -177,11 +189,12 @@ public object MasterPlaylistRewriter {
     // The spec's VIDEO-RANGE values. PQ covers HDR10 and Dolby Vision and the
     // playlist does not distinguish them — a client that needs to reads the
     // codec string, which is why the descriptor carries both.
-    private fun dynamicRangeOf(videoRange: String?): DynamicRange = when (videoRange?.uppercase()) {
-        "PQ" -> DynamicRange.Hdr10
-        "HLG" -> DynamicRange.HlG
-        else -> DynamicRange.Sdr
-    }
+    private fun dynamicRangeOf(videoRange: String?): DynamicRange =
+        when (videoRange?.uppercase()) {
+            "PQ" -> DynamicRange.Hdr10
+            "HLG" -> DynamicRange.HlG
+            else -> DynamicRange.Sdr
+        }
 
     // Attribute lists are comma-separated, values may be quoted, and a quoted
     // value may itself contain commas — CODECS="avc1.640028,mp4a.40.2" is the
@@ -205,7 +218,10 @@ public object MasterPlaylistRewriter {
         return attributes
     }
 
-    private fun putAttribute(into: MutableMap<String, String>, text: String) {
+    private fun putAttribute(
+        into: MutableMap<String, String>,
+        text: String,
+    ) {
         val trimmed: String = text.trim()
         if (trimmed.isEmpty()) return
         val name: String = trimmed.substringBefore('=').trim()
@@ -215,7 +231,10 @@ public object MasterPlaylistRewriter {
 
     // The URI belonging to a STREAM-INF tag: the next line that is neither blank
     // nor a tag. Comments and blank lines between the two are legal.
-    private fun nextUriIndex(lines: List<String>, tagIndex: Int): Int {
+    private fun nextUriIndex(
+        lines: List<String>,
+        tagIndex: Int,
+    ): Int {
         var index: Int = tagIndex + 1
         while (index < lines.size && !isUri(lines[index])) index += 1
         return index

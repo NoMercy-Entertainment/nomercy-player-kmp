@@ -20,8 +20,9 @@ import kotlinx.coroutines.flow.update
 // nothing and a Compose or SwiftUI surface does not recompose for it. That is
 // why PlayerState is a data class: equality has to be structural for the
 // conflation to mean anything.
-public class PlayerStateHolder(initial: PlayerState = PlayerState()) {
-
+public class PlayerStateHolder(
+    initial: PlayerState = PlayerState(),
+) {
     private val mutable: MutableStateFlow<PlayerState> = MutableStateFlow(initial)
 
     public val stateFlow: StateFlow<PlayerState> = mutable.asStateFlow()

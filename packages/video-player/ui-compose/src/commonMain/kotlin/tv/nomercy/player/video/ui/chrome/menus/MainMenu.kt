@@ -8,23 +8,22 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import tv.nomercy.player.video.ui.chrome.LocalPlayerBounds
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.Composable
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
 import tv.nomercy.player.video.ui.chrome.ChromeState
+import tv.nomercy.player.video.ui.chrome.LocalPlayerBounds
 import tv.nomercy.player.video.ui.tv.FluentIcons
 
 // The web's category list, in the web's order, with the glyph each row carries.
@@ -184,21 +183,21 @@ private fun MenuRows(rows: @Composable () -> Unit) {
             // radius and the rounded corners of the rows themselves had nothing
             // to sit against.
             verticalArrangement = Arrangement.spacedBy(MENU_LIST_GAP),
-            modifier = Modifier
-                .then(if (scrollable) Modifier.heightIn(max = cap) else Modifier)
-                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                // Both sides, like the submenus. The web leaves the trailing
-                // strip to `scrollbar-gutter: stable`, which only reads as
-                // padding where a scrollbar stands in it — on a phone the rows
-                // ran flush into the card's rounded corner while the left sat
-                // 8dp in.
-                .padding(MENU_LIST_PADDING),
+            modifier =
+                Modifier
+                    .then(if (scrollable) Modifier.heightIn(max = cap) else Modifier)
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    // Both sides, like the submenus. The web leaves the trailing
+                    // strip to `scrollbar-gutter: stable`, which only reads as
+                    // padding where a scrollbar stands in it — on a phone the rows
+                    // ran flush into the card's rounded corner while the left sat
+                    // 8dp in.
+                    .padding(MENU_LIST_PADDING),
         ) {
             rows()
         }
     }
 }
-
 
 // `.main-menu { max-height: 60vh }` is a desktop rule, and it starves a phone.
 // A browser window at 60vh still has room for a dozen rows; a handset held

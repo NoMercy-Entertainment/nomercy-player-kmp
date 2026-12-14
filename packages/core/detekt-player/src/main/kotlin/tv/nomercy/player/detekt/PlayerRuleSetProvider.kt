@@ -22,16 +22,17 @@ import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 class PlayerRuleSetProvider : RuleSetProvider {
     override val ruleSetId: String = "player"
 
-    override fun instance(config: Config): RuleSet = RuleSet(
-        ruleSetId,
-        listOf(
-            NoRawPlayerBus(config),
-            NoRawTimersInPlugin(config),
-            NoRawFetchInPlugin(config),
-            PluginManifestRequired(config),
-            NoUncheckedCast(config),
-            NoSingleLetterIdent(config),
-            NoSequencedCollectionApi(config),
-        ),
-    )
+    override fun instance(config: Config): RuleSet =
+        RuleSet(
+            ruleSetId,
+            listOf(
+                NoRawPlayerBus(config),
+                NoRawTimersInPlugin(config),
+                NoRawFetchInPlugin(config),
+                PluginManifestRequired(config),
+                NoUncheckedCast(config),
+                NoSingleLetterIdent(config),
+                NoSequencedCollectionApi(config),
+            ),
+        )
 }

@@ -21,16 +21,20 @@ package tv.nomercy.player.core.ports
 @Suppress("ComplexInterface")
 public interface VideoBackend : MediaBackend {
     public fun audioTracks(): List<AudioTrack>
+
     public fun audioTrack(): AudioTrack?
+
     public fun audioTrack(track: AudioTrack)
 
     public fun subtitleTracks(): List<SubtitleTrack>
+
     public fun subtitleTrack(): SubtitleTrack?
 
     // Null turns captions off, which is a real selection rather than an error.
     public fun subtitleTrack(track: SubtitleTrack?)
 
     public fun qualityLevels(): List<QualityLevel>
+
     public fun quality(): QualityLevel?
 
     // Null is automatic, which is a selection rather than a missing one: it
@@ -78,13 +82,17 @@ public interface VideoBackend : MediaBackend {
      * @param widthPx device pixels, not layout units. A pane measured in points on
      *   a 2x display covers twice as many rungs as its number suggests.
      */
-    public fun surfaceSize(widthPx: Int, heightPx: Int) {}
+    public fun surfaceSize(
+        widthPx: Int,
+        heightPx: Int,
+    ) {}
 }
 
 // An audio engine is a media engine that can also play two things at once,
 // which is what makes crossfade possible.
-public interface AudioBackend : MediaBackend, TransitionBackend {
-
+public interface AudioBackend :
+    MediaBackend,
+    TransitionBackend {
     // The signal path an equaliser and a spectrum plugin drive, when this
     // engine has one.
     //

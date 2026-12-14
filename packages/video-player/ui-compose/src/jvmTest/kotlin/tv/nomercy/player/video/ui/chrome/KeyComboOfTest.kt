@@ -38,19 +38,18 @@ import kotlin.test.assertEquals
 // why this asserts the exact strings rather than that something was handled.
 @OptIn(ExperimentalTestApi::class)
 class KeyComboOfTest {
-
     private fun ComposeUiTest.comboFrom(press: KeyInjection): KeyCombo? {
         var seen: KeyCombo? = null
 
         setContent {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag(TAG)
-                    .onKeyEvent { event ->
-                        keyComboOf(event)?.also { seen = it } != null
-                    }
-                    .focusable(),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .testTag(TAG)
+                        .onKeyEvent { event ->
+                            keyComboOf(event)?.also { seen = it } != null
+                        }.focusable(),
             )
         }
         onNodeWithTag(TAG).requestFocus()
@@ -61,47 +60,53 @@ class KeyComboOfTest {
     }
 
     @Test
-    fun spaceIsTheOneTheTransportIsBoundTo() = runComposeUiTest {
-        assertEquals(keyCombo(" "), comboFrom { pressKey(Key.Spacebar) })
-    }
+    fun spaceIsTheOneTheTransportIsBoundTo() =
+        runComposeUiTest {
+            assertEquals(keyCombo(" "), comboFrom { pressKey(Key.Spacebar) })
+        }
 
     @Test
-    fun aLetterArrivesLowerCase() = runComposeUiTest {
-        assertEquals(keyCombo("m"), comboFrom { pressKey(Key.M) })
-    }
+    fun aLetterArrivesLowerCase() =
+        runComposeUiTest {
+            assertEquals(keyCombo("m"), comboFrom { pressKey(Key.M) })
+        }
 
     @Test
-    fun andStaysLowerCaseUnderShift() = runComposeUiTest {
-        // The modifier is already in the combo. A shifted letter spelled upper
-        // case would be a second entry in the map, and the one the table holds
-        // would never fire.
-        assertEquals(
-            keyCombo("n", shift = true),
-            comboFrom { withKeyDown(Key.ShiftLeft) { pressKey(Key.N) } },
-        )
-    }
+    fun andStaysLowerCaseUnderShift() =
+        runComposeUiTest {
+            // The modifier is already in the combo. A shifted letter spelled upper
+            // case would be a second entry in the map, and the one the table holds
+            // would never fire.
+            assertEquals(
+                keyCombo("n", shift = true),
+                comboFrom { withKeyDown(Key.ShiftLeft) { pressKey(Key.N) } },
+            )
+        }
 
     @Test
-    fun aFunctionKeyIsNamed() = runComposeUiTest {
-        assertEquals(keyCombo("F11"), comboFrom { pressKey(Key.F11) })
-    }
+    fun aFunctionKeyIsNamed() =
+        runComposeUiTest {
+            assertEquals(keyCombo("F11"), comboFrom { pressKey(Key.F11) })
+        }
 
     @Test
-    fun escapeArrivesAsTheRemotesBackButton() = runComposeUiTest {
-        // Not "Escape". `playerKeyOf` is asked first and it folds a keyboard's
-        // Escape into the same [PlayerKey] a remote's back button sends, so this
-        // is the string every binding and every predicate has to be written
-        // against. Both of the ones that cared had been written against the
-        // web's spelling instead, and neither could ever fire.
-        assertEquals(PlayerKey.Back.asCombo(), comboFrom { pressKey(Key.Escape) })
-    }
+    fun escapeArrivesAsTheRemotesBackButton() =
+        runComposeUiTest {
+            // Not "Escape". `playerKeyOf` is asked first and it folds a keyboard's
+            // Escape into the same [PlayerKey] a remote's back button sends, so this
+            // is the string every binding and every predicate has to be written
+            // against. Both of the ones that cared had been written against the
+            // web's spelling instead, and neither could ever fire.
+            assertEquals(PlayerKey.Back.asCombo(), comboFrom { pressKey(Key.Escape) })
+        }
 
     @Test
-    fun andAnArrowKeepsTheNameTheRemoteUses() = runComposeUiTest {
-        // The same string a television sends, because it is the same press and
-        // two names for it would be two bindings that have to be kept in step.
-        assertEquals(keyCombo("ArrowLeft"), comboFrom { pressKey(Key.DirectionLeft) })
-    }
+    fun andAnArrowKeepsTheNameTheRemoteUses() =
+        runComposeUiTest {
+            // The same string a television sends, because it is the same press and
+            // two names for it would be two bindings that have to be kept in step.
+            assertEquals(keyCombo("ArrowLeft"), comboFrom { pressKey(Key.DirectionLeft) })
+        }
 }
 
 private const val TAG = "key-probe"

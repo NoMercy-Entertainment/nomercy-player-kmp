@@ -24,14 +24,24 @@ public interface StreamSource {
     // no common video element type across these platforms, so the backend owns
     // the wiring and this only says when to do it.
     public suspend fun attach()
+
     public fun detach()
+
     public fun destroy()
 
     public fun state(): StreamSourceState
+
     public fun levels(): List<StreamLevel>
 
-    public fun on(event: String, fn: (Any?) -> Unit)
-    public fun off(event: String, fn: (Any?) -> Unit)
+    public fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    )
+
+    public fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    )
 }
 
 public data class StreamFactoryOptions(
@@ -45,7 +55,12 @@ public data class StreamFactoryOptions(
 // backend that would have played it.
 public interface StreamFactory {
     public val id: String
-    public fun canPlay(url: String, contentType: String? = null): Boolean
+
+    public fun canPlay(
+        url: String,
+        contentType: String? = null,
+    ): Boolean
+
     public fun create(opts: StreamFactoryOptions): StreamSource
 }
 
@@ -60,10 +75,12 @@ public interface StreamFactory {
 // instead, because registration order is the wrong lever for something
 // registered first by construction.
 public class StreamRegistry {
-
     private val factories: MutableList<StreamFactory> = mutableListOf()
 
-    public fun register(factory: StreamFactory, atLowestPriority: Boolean = false) {
+    public fun register(
+        factory: StreamFactory,
+        atLowestPriority: Boolean = false,
+    ) {
         factories.removeAll { it.id == factory.id }
         if (atLowestPriority) factories.add(0, factory) else factories.add(factory)
     }
@@ -75,8 +92,10 @@ public class StreamRegistry {
     // Null when nothing claims it, which is the ordinary answer: most urls are
     // played by the backend directly and never want a factory at all. Treating
     // absence as an error would make every plain mp4 a failure.
-    public fun resolve(url: String, contentType: String? = null): StreamFactory? =
-        factories.lastOrNull { it.canPlay(url, contentType) }
+    public fun resolve(
+        url: String,
+        contentType: String? = null,
+    ): StreamFactory? = factories.lastOrNull { it.canPlay(url, contentType) }
 
     // Resolve, or say why not.
     //
@@ -86,15 +105,17 @@ public class StreamRegistry {
     // stack to whatever dereferenced it — a null pointer where the contract has
     // a named code.
     public fun create(opts: StreamFactoryOptions): StreamSource {
-        val factory: StreamFactory = resolve(opts.url, opts.contentType)
-            ?: throw StreamError(
-                code = CoreErrorCodes.NO_FACTORY_MATCH,
-                scope = ErrorScope.core(),
-                message = "No stream factory could play ${opts.url}" +
-                    (opts.contentType?.let { " ($it)" } ?: "") +
-                    ". Register a factory via player.registerStream(...) first.",
-                context = mapOf("url" to opts.url, "contentType" to opts.contentType),
-            )
+        val factory: StreamFactory =
+            resolve(opts.url, opts.contentType)
+                ?: throw StreamError(
+                    code = CoreErrorCodes.NO_FACTORY_MATCH,
+                    scope = ErrorScope.core(),
+                    message =
+                        "No stream factory could play ${opts.url}" +
+                            (opts.contentType?.let { " ($it)" } ?: "") +
+                            ". Register a factory via player.registerStream(...) first.",
+                    context = mapOf("url" to opts.url, "contentType" to opts.contentType),
+                )
 
         return factory.create(opts)
     }

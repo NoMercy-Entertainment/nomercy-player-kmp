@@ -24,20 +24,24 @@ import org.jetbrains.kotlin.psi.KtAnnotationEntry
 // The library has exactly one, at the type-erasure boundary in EventEmitter,
 // and it is documented there. If a plugin needs a second, the typed EventKey it
 // is casting around is the thing to fix.
-class NoUncheckedCast(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoUncheckedCast",
-        severity = Severity.Warning,
-        description = "A suppressed unchecked cast becomes a ClassCastException whose stack trace blames the bus.",
-        debt = Debt.TEN_MINS,
-    )
+class NoUncheckedCast(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoUncheckedCast",
+            severity = Severity.Warning,
+            description = "A suppressed unchecked cast becomes a ClassCastException whose stack trace blames the bus.",
+            debt = Debt.TEN_MINS,
+        )
 
     override fun visitAnnotationEntry(annotationEntry: KtAnnotationEntry) {
         super.visitAnnotationEntry(annotationEntry)
         if (annotationEntry.shortName?.asString() != "Suppress") return
-        val mentionsUnchecked: Boolean = annotationEntry.valueArguments.any {
-            it.getArgumentExpression()?.text?.contains("UNCHECKED_CAST") == true
-        }
+        val mentionsUnchecked: Boolean =
+            annotationEntry.valueArguments.any {
+                it.getArgumentExpression()?.text?.contains("UNCHECKED_CAST") == true
+            }
         if (!mentionsUnchecked) return
 
         report(

@@ -8,8 +8,6 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
-import androidx.compose.foundation.layout.PaddingValues
-import tv.nomercy.player.video.ui.chrome.trimRate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +15,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,12 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.i18n.languageDisplayName
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.core.i18n.languageDisplayName
-import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
@@ -49,8 +43,9 @@ import tv.nomercy.player.video.ui.chrome.ChromeSlot
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
+import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
+import tv.nomercy.player.video.ui.chrome.trimRate
 import tv.nomercy.player.video.ui.rememberDeviceCapabilities
-import tv.nomercy.player.core.ports.DynamicRange
 
 // Which list is open, if any.
 //
@@ -199,26 +194,26 @@ private fun SettingsPanel(
     DisposableEffect(returnFocus) { onDispose { returnFocus.restore() } }
 
     Column(
-        modifier = Modifier
-            // A resolved width, not a minimum.
-            //
-            // `widthIn(min = 256.dp)` sets a floor and no ceiling, and every row
-            // inside fills its width — so the card expanded to the whole player
-            // and the bottom-right alignment had nothing left to align. On the web
-            // `min-width: 16rem` bounds a flex column of `width: min-content`,
-            // whose rows do not stretch. So the width is computed once, from the
-            // pane's content and the player's room, and applied — see panelBoxOf.
-            .width(panel.width)
-            .then(panelHeight(panel))
-            .clip(RoundedCornerShape(panel.radius))
-            .background(PANEL_BACKGROUND)
-            // Preview rather than bubble, so an open menu answers Up, Down and
-            // Escape before the player's own bindings do — the web stops
-            // propagation on the frame for exactly this.
-            .onPreviewKeyEvent { event ->
-                nav.onMenuKey(event) { header.onMenuChange(MenuState.Hidden) }
-            }
-            .testTag(SETTINGS_MENU_TAG),
+        modifier =
+            Modifier
+                // A resolved width, not a minimum.
+                //
+                // `widthIn(min = 256.dp)` sets a floor and no ceiling, and every row
+                // inside fills its width — so the card expanded to the whole player
+                // and the bottom-right alignment had nothing left to align. On the web
+                // `min-width: 16rem` bounds a flex column of `width: min-content`,
+                // whose rows do not stretch. So the width is computed once, from the
+                // pane's content and the player's room, and applied — see panelBoxOf.
+                .width(panel.width)
+                .then(panelHeight(panel))
+                .clip(RoundedCornerShape(panel.radius))
+                .background(PANEL_BACKGROUND)
+                // Preview rather than bubble, so an open menu answers Up, Down and
+                // Escape before the player's own bindings do — the web stops
+                // propagation on the frame for exactly this.
+                .onPreviewKeyEvent { event ->
+                    nav.onMenuKey(event) { header.onMenuChange(MenuState.Hidden) }
+                }.testTag(SETTINGS_MENU_TAG),
         verticalArrangement = Arrangement.spacedBy(PANEL_GAP),
     ) {
         CompositionLocalProvider(LocalMenuNav provides nav) {
@@ -238,7 +233,6 @@ private fun SettingsPanel(
         }
     }
 }
-
 
 // The four fittings, in the order the web lists them and the same order the
 // button cycles through. A menu that ordered them differently from the button
@@ -264,12 +258,16 @@ private fun AspectRatioMenu(
     }
 }
 
-private fun aspectLabel(mode: Stretching, strings: MenuStrings): String = when (mode) {
-    Stretching.Uniform -> strings.aspectOriginal
-    Stretching.Fill -> strings.aspectStretch
-    Stretching.ExactFit -> strings.aspectCrop
-    Stretching.None -> strings.aspectNative
-}
+private fun aspectLabel(
+    mode: Stretching,
+    strings: MenuStrings,
+): String =
+    when (mode) {
+        Stretching.Uniform -> strings.aspectOriginal
+        Stretching.Fill -> strings.aspectStretch
+        Stretching.ExactFit -> strings.aspectCrop
+        Stretching.None -> strings.aspectNative
+    }
 
 @Composable
 private fun QualityMenu(
@@ -383,6 +381,7 @@ private fun SpeedMenu(
 // actually watching.
 // The label the stream gave, because "English" and "English (Commentary)" are
 // different tracks somebody chooses between and the language alone hides that.
+
 /**
  * What a language row is called, which is four answers deep in the web:
  *
@@ -397,16 +396,27 @@ private fun SpeedMenu(
  * chose between rows called "und" where the browser offers "Nederlands" and
  * "Track 2".
  */
-internal fun audioLabel(track: AudioTrack, index: Int, locale: String): String =
-    trackLabel(track.label, track.language, index, locale)
+internal fun audioLabel(
+    track: AudioTrack,
+    index: Int,
+    locale: String,
+): String = trackLabel(track.label, track.language, index, locale)
 
-internal fun subtitleLabel(track: SubtitleTrack, index: Int, locale: String): String =
-    trackLabel(track.label, track.language, index, locale)
+internal fun subtitleLabel(
+    track: SubtitleTrack,
+    index: Int,
+    locale: String,
+): String = trackLabel(track.label, track.language, index, locale)
 
 // The chain itself, shared because a subtitle row and an audio row are the same
 // question about two track types - and because the two panes had drifted, one
 // reading `label` through a helper and the other reading it directly.
-private fun trackLabel(label: String?, language: String?, index: Int, locale: String): String {
+private fun trackLabel(
+    label: String?,
+    language: String?,
+    index: Int,
+    locale: String,
+): String {
     val named: String? = label?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
     if (named != null && !named.equals(language, ignoreCase = true)) return named
 
@@ -430,8 +440,10 @@ private const val UNKNOWN_LANGUAGE = "und"
 // `rate === 1 ? t('menu.normal') : `${rate}×`` — the multiplication sign, and a whole
 // rate without its decimal. This wrote the letter x and rendered 2f as "2.0x", so the
 // menu row and the transport button disagreed about the same number in two ways.
-internal fun speedLabel(speed: Float, strings: MenuStrings): String =
-    if (speed == 1f) strings.normalSpeed else "${trimRate(speed)}×"
+internal fun speedLabel(
+    speed: Float,
+    strings: MenuStrings,
+): String = if (speed == 1f) strings.normalSpeed else "${trimRate(speed)}×"
 
 // The rates every player offers. Written here rather than asked of the engine,
 // because an engine reports what it can do and this is what a viewer should be
@@ -440,7 +452,6 @@ internal fun speedLabel(speed: Float, strings: MenuStrings): String =
 // This carried an extra 1.75 that the web never offers — an invented option, which is
 // the one kind of divergence a viewer cannot report because nothing looks broken.
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-
 
 internal const val SETTINGS_MENU_TAG = "nm-settings-menu"
 internal const val MENU_HEADER_TAG = "nm-menu-header"
@@ -467,12 +478,13 @@ internal const val SUBTITLE_PROPERTY_TAG = "nm-subtitle-property"
 // Stretching.entries would read the same and is not: the enum's order is the
 // cycle order and this is the menu's, and pinning it here means a value added
 // to the enum has to be given a label rather than appearing unlabelled.
-private val ASPECT_RATIOS = listOf(
-    Stretching.Uniform,
-    Stretching.Fill,
-    Stretching.ExactFit,
-    Stretching.None,
-)
+private val ASPECT_RATIOS =
+    listOf(
+        Stretching.Uniform,
+        Stretching.Fill,
+        Stretching.ExactFit,
+        Stretching.None,
+    )
 internal const val ROW_AUTO = "nm-row-auto"
 
 // The frame and card geometry — FRAME_INSET, PANEL_MIN_WIDTH and the rest —

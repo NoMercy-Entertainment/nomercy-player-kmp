@@ -15,7 +15,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.ContentScale
@@ -42,10 +41,12 @@ import kotlin.test.assertTrue
 // composable is right and the fault is in the window path — which is worth
 // knowing before changing either.
 class PlayerSurfaceBoundsTest {
-
     // A frame that is entirely one bright colour, so any pixel of it is
     // recognisable and every black pixel in the output is definitely not it.
-    private fun greenFrame(width: Int, height: Int): ImageBitmap {
+    private fun greenFrame(
+        width: Int,
+        height: Int,
+    ): ImageBitmap {
         val bitmap = Bitmap()
         bitmap.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL))
         bitmap.erase(0xFF00FF00.toInt())
@@ -54,22 +55,29 @@ class PlayerSurfaceBoundsTest {
     }
 
     private fun Bitmap.asComposeImageBitmap(): ImageBitmap =
-        org.jetbrains.skia.Image.makeFromBitmap(this).toComposeImageBitmap()
+        org.jetbrains.skia.Image
+            .makeFromBitmap(this)
+            .toComposeImageBitmap()
 
-    private fun render(width: Int, height: Int, frame: ImageBitmap): ImageBitmap {
-        val scene = ImageComposeScene(width = width, height = height) {
-            // The same two layers PlayerSurface has: black underneath so the gap
-            // between mounting and the first frame is not the window showing
-            // through, and the frame over it scaled to fit.
-            Box(Modifier.fillMaxSize()) {
-                Image(
-                    bitmap = frame,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                )
+    private fun render(
+        width: Int,
+        height: Int,
+        frame: ImageBitmap,
+    ): ImageBitmap {
+        val scene =
+            ImageComposeScene(width = width, height = height) {
+                // The same two layers PlayerSurface has: black underneath so the gap
+                // between mounting and the first frame is not the window showing
+                // through, and the frame over it scaled to fit.
+                Box(Modifier.fillMaxSize()) {
+                    Image(
+                        bitmap = frame,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
             }
-        }
 
         try {
             return scene.render().toComposeImageBitmap()

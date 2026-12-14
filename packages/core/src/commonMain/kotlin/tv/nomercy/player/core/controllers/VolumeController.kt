@@ -32,13 +32,17 @@ private const val DEFAULT_STEP = 5
 // every engine's getter answers with the last value it was handed rather than
 // with what its own mixer holds. So an engine here is given amplitude, and the
 // position it came from stays in this controller.
-public class VolumeController(private val ctx: PlayerContext) {
-
+public class VolumeController(
+    private val ctx: PlayerContext,
+) {
     // Zero while muted, whatever level is stored. A slider bound to this shows
     // what is being heard, and unmuting puts the stored level back.
     public fun volume(): Int = if (ctx.volumeState == VolumeState.MUTED) MIN_VOLUME else ctx.internalVolume
 
-    public suspend fun volume(level: Int, opts: ActionOptions = ActionOptions()) {
+    public suspend fun volume(
+        level: Int,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         val outcome = ctx.dispatchBefore(CoreEvents.BeforeVolume, VolumeChange(level.coerceIn(MIN_VOLUME, MAX_VOLUME)))
         if (outcome.prevented) {
             ctx.emit(CoreEvents.VolumePrevented, PreventedAction(outcome.reason, opts.source))
@@ -64,11 +68,17 @@ public class VolumeController(private val ctx: PlayerContext) {
         setMuted(ctx.volumeState != VolumeState.MUTED, opts)
     }
 
-    public suspend fun volumeUp(step: Int = DEFAULT_STEP, opts: ActionOptions = ActionOptions()) {
+    public suspend fun volumeUp(
+        step: Int = DEFAULT_STEP,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         volume(ctx.internalVolume + step, opts)
     }
 
-    public suspend fun volumeDown(step: Int = DEFAULT_STEP, opts: ActionOptions = ActionOptions()) {
+    public suspend fun volumeDown(
+        step: Int = DEFAULT_STEP,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         volume(ctx.internalVolume - step, opts)
     }
 
@@ -94,7 +104,10 @@ public class VolumeController(private val ctx: PlayerContext) {
 
     // Muting something already muted is not an event. A chrome that redraws on
     // mute would otherwise flicker every time a keyboard shortcut repeated.
-    private suspend fun setMuted(muted: Boolean, opts: ActionOptions) {
+    private suspend fun setMuted(
+        muted: Boolean,
+        opts: ActionOptions,
+    ) {
         val alreadyMuted: Boolean = ctx.volumeState == VolumeState.MUTED
         if (alreadyMuted == muted) return
 

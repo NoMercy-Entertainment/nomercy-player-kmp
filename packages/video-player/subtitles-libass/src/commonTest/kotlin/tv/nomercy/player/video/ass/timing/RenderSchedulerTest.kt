@@ -12,7 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private val SCRIPT = """
+private val SCRIPT =
+    """
 [Script Info]
 PlayResX: 1920
 PlayResY: 1080
@@ -25,7 +26,7 @@ Style: Default,Skeleton Sans,48,2
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:05.00,0:00:09.00,Default,,0,0,0,,A static line held for four seconds.
 Dialogue: 0,0:00:11.00,0:00:15.00,Default,,0,0,0,,{\k30}Ka{\k25}ra{\k40}o{\k35}ke
-""".trimIndent()
+    """.trimIndent()
 
 // When to render, and — the part that matters — when not to.
 //
@@ -33,7 +34,6 @@ Dialogue: 0,0:00:11.00,0:00:15.00,Default,,0,0,0,,{\k30}Ka{\k25}ra{\k40}o{\k35}k
 // ninety-six identical bitmaps, and on a low-end television that is the
 // difference between smooth playback and dropped frames.
 class RenderSchedulerTest {
-
     private val model: AssTrackModel = AssTrackModel.parse(SCRIPT)
 
     @Test
@@ -60,7 +60,12 @@ class RenderSchedulerTest {
         val before: String = RenderScheduler.fingerprintAt(model, 6_000L)
 
         assertTrue(
-            RenderScheduler.isRenderNeeded(model, currentMs = 12_000L, lastRenderedMs = 6_000L, lastFingerprint = before),
+            RenderScheduler.isRenderNeeded(
+                model,
+                currentMs = 12_000L,
+                lastRenderedMs = 6_000L,
+                lastFingerprint = before,
+            ),
         )
     }
 
@@ -120,9 +125,10 @@ class RenderSchedulerTest {
     fun twoIdenticalLinesAtDifferentTimesAreDifferentFrames() {
         // Subtitles repeat text constantly. A fingerprint made of the text alone
         // would hold a stale bitmap across a repeated line.
-        val repeated: AssTrackModel = AssTrackModel.parse(
-            SCRIPT.replace("""{\k30}Ka{\k25}ra{\k40}o{\k35}ke""", "A static line held for four seconds."),
-        )
+        val repeated: AssTrackModel =
+            AssTrackModel.parse(
+                SCRIPT.replace("""{\k30}Ka{\k25}ra{\k40}o{\k35}ke""", "A static line held for four seconds."),
+            )
 
         assertTrue(
             RenderScheduler.fingerprintAt(repeated, 6_000L) != RenderScheduler.fingerprintAt(repeated, 12_000L),

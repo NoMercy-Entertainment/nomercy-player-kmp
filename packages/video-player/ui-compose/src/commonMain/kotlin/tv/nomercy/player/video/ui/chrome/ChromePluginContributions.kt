@@ -33,9 +33,11 @@ public fun PluginOverlayContributions(
 ) {
     if (player == null) return
 
-    val renderers: List<ComposeChromeContribution> = player.contributions(slot)
-        .filterNot { it.contribution.replaces }
-        .mapNotNull { player.getPlugin(it.pluginId) as? ComposeChromeContribution }
+    val renderers: List<ComposeChromeContribution> =
+        player
+            .contributions(slot)
+            .filterNot { it.contribution.replaces }
+            .mapNotNull { player.getPlugin(it.pluginId) as? ComposeChromeContribution }
 
     for (renderer: ComposeChromeContribution in renderers) {
         renderer.Render(player)

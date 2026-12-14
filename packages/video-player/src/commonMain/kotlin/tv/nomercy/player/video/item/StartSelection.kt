@@ -42,9 +42,10 @@ public fun pickStartItem(items: List<VideoPlaylistItem>): StartSelection {
     // Null timestamps sort last rather than first. A progress with no readable
     // date is the older shape whose date could not be parsed, and letting it
     // beat a session that DOES know when it happened would resume the wrong item.
-    val mostRecent: VideoPlaylistItem? = items
-        .filter { it.progress != null }
-        .maxByOrNull { it.progress?.timestamp ?: Long.MIN_VALUE }
+    val mostRecent: VideoPlaylistItem? =
+        items
+            .filter { it.progress != null }
+            .maxByOrNull { it.progress?.timestamp ?: Long.MIN_VALUE }
 
     val progress: WatchProgress = mostRecent?.progress ?: return StartSelection(index = 0)
     val index: Int = items.indexOf(mostRecent)

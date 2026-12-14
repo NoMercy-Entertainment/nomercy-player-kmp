@@ -24,7 +24,6 @@ import tv.nomercy.player.core.ports.VideoBackend
  * to ask before it commits to one.
  */
 public interface VideoEngineProvider {
-
     /** Stable, lowercase, and what a consumer names in configuration. */
     public val id: String
 

@@ -33,7 +33,6 @@ import tv.nomercy.player.core.plugin.PluginManifest
 //   4. t(), so your strings are the viewer's language and namespaced under
 //      plugin.hello. where they cannot shadow a core one.
 public class HelloPlugin : Plugin<HelloOptions>() {
-
     // The companion IS the manifest, so the id lives in one place and the class
     // cannot disagree with it.
     public companion object Manifest : PluginManifest {
@@ -71,7 +70,9 @@ public object HelloEvents {
 
 // A payload rather than a bare string, because an event's shape is the thing
 // consumers write against and widening a String later is a breaking change.
-public data class Greeting(val text: String)
+public data class Greeting(
+    val text: String,
+)
 
 // What a consumer can change without editing your source.
 //

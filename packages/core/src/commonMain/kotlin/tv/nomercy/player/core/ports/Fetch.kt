@@ -21,7 +21,10 @@ package tv.nomercy.player.core.ports
  * exists for.
  */
 public fun interface Fetch {
-    public suspend fun fetch(url: String, options: FetchOptions): FetchResponse
+    public suspend fun fetch(
+        url: String,
+        options: FetchOptions,
+    ): FetchResponse
 }
 
 // One HTTP request, as much of it as a plugin is allowed to decide. The token,
@@ -82,10 +85,14 @@ public class FetchResponse(
     private companion object {
         const val HASH_FACTOR = 31
 
-        fun bytesEqual(left: ByteArray?, right: ByteArray?): Boolean = when {
-            left == null && right == null -> true
-            left == null || right == null -> false
-            else -> left.contentEquals(right)
-        }
+        fun bytesEqual(
+            left: ByteArray?,
+            right: ByteArray?,
+        ): Boolean =
+            when {
+                left == null && right == null -> true
+                left == null || right == null -> false
+                else -> left.contentEquals(right)
+            }
     }
 }

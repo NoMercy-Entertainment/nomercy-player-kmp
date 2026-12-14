@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
  * error anywhere in the chain.
  */
 class ClientCapabilitiesDeviceTest {
-
     private fun capabilities(): DeviceDecodeProfile {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         PlatformEnvironment.install(PlatformContext(context.applicationContext))
@@ -119,8 +118,12 @@ class ClientCapabilitiesDeviceTest {
         return deviceSupports(mime, profile)
     }
 
-    private fun deviceSupports(mime: String, profile: Int): Boolean =
-        android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
+    private fun deviceSupports(
+        mime: String,
+        profile: Int,
+    ): Boolean =
+        android.media
+            .MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS)
             .codecInfos
             .filterNot { info -> info.isEncoder }
             .filter { info -> info.supportedTypes.any { type -> type.equals(mime, ignoreCase = true) } }
@@ -129,19 +132,20 @@ class ClientCapabilitiesDeviceTest {
             }
 
     private companion object {
-        val TEN_BIT_PROFILES: Map<String, Pair<String, Int>> = mapOf(
-            DecodeCodec.H265 to (
-                android.media.MediaFormat.MIMETYPE_VIDEO_HEVC to
-                    android.media.MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10
+        val TEN_BIT_PROFILES: Map<String, Pair<String, Int>> =
+            mapOf(
+                DecodeCodec.H265 to (
+                    android.media.MediaFormat.MIMETYPE_VIDEO_HEVC to
+                        android.media.MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10
                 ),
-            DecodeCodec.H264 to (
-                android.media.MediaFormat.MIMETYPE_VIDEO_AVC to
-                    android.media.MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10
+                DecodeCodec.H264 to (
+                    android.media.MediaFormat.MIMETYPE_VIDEO_AVC to
+                        android.media.MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10
                 ),
-            DecodeCodec.AV1 to (
-                android.media.MediaFormat.MIMETYPE_VIDEO_AV1 to
-                    android.media.MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10
+                DecodeCodec.AV1 to (
+                    android.media.MediaFormat.MIMETYPE_VIDEO_AV1 to
+                        android.media.MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10
                 ),
-        )
+            )
     }
 }

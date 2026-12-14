@@ -21,16 +21,19 @@ import kotlin.test.assertEquals
 // colours back down - a washed-out picture the viewer chose. Nothing filtered
 // here, so the desktop list offered "1920x804 HDR10" on an SDR display.
 class OfferableRungsTest {
+    private fun rung(
+        width: Int,
+        height: Int,
+        range: DynamicRange,
+    ): QualityLevel = QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
 
-    private fun rung(width: Int, height: Int, range: DynamicRange): QualityLevel =
-        QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
-
-    private val cosmos = listOf(
-        rung(1280, 536, DynamicRange.SDR),
-        rung(1920, 804, DynamicRange.HDR10),
-        rung(1920, 804, DynamicRange.SDR),
-        rung(2048, 858, DynamicRange.HDR10),
-    )
+    private val cosmos =
+        listOf(
+            rung(1280, 536, DynamicRange.SDR),
+            rung(1920, 804, DynamicRange.HDR10),
+            rung(1920, 804, DynamicRange.SDR),
+            rung(2048, 858, DynamicRange.HDR10),
+        )
 
     @Test
     fun anSdrDisplayIsOfferedNoHdrRung() {

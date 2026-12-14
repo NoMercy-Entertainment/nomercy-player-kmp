@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 // days of re-entering a watch screen. Every construction leaked one live
 // thread because release() never called shutdown().
 class ArtworkLoaderExecutorTest {
-
     @Test
     fun releaseShutsDownTheExecutorSoTheThreadDoesNotLeak() {
         val loader = ArtworkLoaderExecutor()

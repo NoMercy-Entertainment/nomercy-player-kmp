@@ -36,12 +36,18 @@ public interface CueParser<T> {
     // Returning true is a commitment: the registry stops looking. A parser that
     // says yes and then cannot parse leaves the caller with an error instead of
     // the next parser's answer, so a doubtful yes is worse than a no.
-    public fun canParse(url: String, contentType: String? = null): Boolean
+    public fun canParse(
+        url: String,
+        contentType: String? = null,
+    ): Boolean
 
     // Errors propagate. The registry does not swallow them, because a subtitle
     // file that arrived corrupt is worth a visible failure rather than an empty
     // track that looks like a film with no dialogue.
-    public fun parse(raw: String, baseUrl: String? = null): List<Cue<T>>
+    public fun parse(
+        raw: String,
+        baseUrl: String? = null,
+    ): List<Cue<T>>
 }
 
 // Which parser handles what.
@@ -57,7 +63,6 @@ public interface CueParser<T> {
 // for) knows what T it expects and narrows at that one seam, the same way the
 // web's own LyricsPlugin does with `as CueList<LyricPayload>`.
 public class CueParserRegistry {
-
     private val parsers: MutableList<CueParser<*>> = mutableListOf()
 
     // Re-registering an id replaces the existing entry rather than shadowing it,
@@ -66,7 +71,10 @@ public class CueParserRegistry {
     // atLowestPriority puts it where a built-in belongs: seeded so anything a
     // consumer registers later wins without them having to know what was
     // already there.
-    public fun register(parser: CueParser<*>, atLowestPriority: Boolean = false) {
+    public fun register(
+        parser: CueParser<*>,
+        atLowestPriority: Boolean = false,
+    ) {
         parsers.removeAll { it.id == parser.id }
         if (atLowestPriority) parsers.add(0, parser) else parsers.add(parser)
     }
@@ -79,8 +87,10 @@ public class CueParserRegistry {
     // unparseable subtitle is an error or a shrug is the caller's call: a
     // missing lyric file is nothing, a missing subtitle the viewer just chose is
     // something.
-    public fun resolve(url: String, contentType: String? = null): CueParser<*>? =
-        parsers.lastOrNull { it.canParse(url, contentType) }
+    public fun resolve(
+        url: String,
+        contentType: String? = null,
+    ): CueParser<*>? = parsers.lastOrNull { it.canParse(url, contentType) }
 
     public fun findById(id: String): CueParser<*>? = parsers.firstOrNull { it.id == id }
 

@@ -20,7 +20,6 @@ private const val SETTLE_MS = 250L
 // F20 on real hardware: calls queued right after release() land on an
 // already-released ExoPlayer, through the real fireAndForget scope.
 class ExoPlayerVideoBackendTeardownRaceTest {
-
     @Test
     fun aCallQueuedRightAfterReleaseDoesNotCrashTheProcess() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -53,21 +52,32 @@ class ExoPlayerVideoBackendTeardownRaceTest {
         val out = java.io.ByteArrayOutputStream()
 
         fun ascii(text: String) = out.write(text.toByteArray(Charsets.US_ASCII))
+
         fun int32(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
             out.write((value shr 16) and 0xFF)
             out.write((value shr 24) and 0xFF)
         }
+
         fun int16(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
         }
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(channels)
-        int32(SAMPLE_RATE); int32(byteRate); int16(channels * bitsPerSample / 8); int16(bitsPerSample)
-        ascii("data"); int32(dataSize)
+        ascii("RIFF")
+        int32(36 + dataSize)
+        ascii("WAVE")
+        ascii("fmt ")
+        int32(16)
+        int16(1)
+        int16(channels)
+        int32(SAMPLE_RATE)
+        int32(byteRate)
+        int16(channels * bitsPerSample / 8)
+        int16(bitsPerSample)
+        ascii("data")
+        int32(dataSize)
         out.write(ByteArray(dataSize))
 
         return out.toByteArray()

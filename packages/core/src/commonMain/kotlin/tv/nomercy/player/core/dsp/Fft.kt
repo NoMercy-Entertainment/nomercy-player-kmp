@@ -24,7 +24,6 @@ import kotlin.math.sin
 // suppression of that smear to see a real peak, and a wide enough main lobe that
 // a peak stays one bar rather than splitting.
 public object HannWindow {
-
     public fun apply(samples: DoubleArray): DoubleArray {
         if (samples.size <= 1) return samples.copyOf()
 
@@ -47,7 +46,6 @@ public object HannWindow {
 // each grew their own — three implementations of one piece of arithmetic, and the
 // first time one was tuned they would stop agreeing.
 public object Fft {
-
     // The magnitude of each of the first N/2 bins.
     //
     // Half, because a real signal's spectrum is symmetric: the upper half is the
@@ -67,7 +65,10 @@ public object Fft {
 
     // In place, because the alternative at this size is an allocation per frame
     // and this runs sixty times a second behind a visualiser.
-    private fun transform(real: DoubleArray, imaginary: DoubleArray) {
+    private fun transform(
+        real: DoubleArray,
+        imaginary: DoubleArray,
+    ) {
         val size: Int = real.size
         reverseBits(real, imaginary)
 
@@ -85,7 +86,12 @@ public object Fft {
     // One pass over a span: combine each pair separated by half the span,
     // rotated by its position. This is the whole algorithm; everything around it
     // is bookkeeping about which pairs to hand it.
-    private fun butterfly(real: DoubleArray, imaginary: DoubleArray, start: Int, span: Int) {
+    private fun butterfly(
+        real: DoubleArray,
+        imaginary: DoubleArray,
+        start: Int,
+        span: Int,
+    ) {
         val step: Double = -FULL_TURN / span
         val half: Int = span / RADIX
 
@@ -109,7 +115,10 @@ public object Fft {
 
     // The reordering the algorithm needs before it can work in place: a sample
     // at index i belongs at the index whose bits are i's reversed.
-    private fun reverseBits(real: DoubleArray, imaginary: DoubleArray) {
+    private fun reverseBits(
+        real: DoubleArray,
+        imaginary: DoubleArray,
+    ) {
         val size: Int = real.size
         var target = 0
 
@@ -134,7 +143,11 @@ public object Fft {
     // Two pi. A full rotation, which is what one span covers.
     private const val FULL_TURN = 2.0 * PI
 
-    private fun swap(values: DoubleArray, first: Int, second: Int) {
+    private fun swap(
+        values: DoubleArray,
+        first: Int,
+        second: Int,
+    ) {
         val held: Double = values[first]
         values[first] = values[second]
         values[second] = held

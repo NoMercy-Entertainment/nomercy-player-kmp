@@ -13,14 +13,13 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
-import tv.nomercy.player.core.events.ItemSkipped
-import tv.nomercy.player.core.events.PlayerErrorEvent
-import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.events.BeforeDispatchResult
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
+import tv.nomercy.player.core.events.ItemSkipped
 import tv.nomercy.player.core.events.PlaySource
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.SeekPosition
 import tv.nomercy.player.core.media.PlaylistItem
@@ -29,6 +28,7 @@ import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 
 // Play, pause, stop, and moving between items.
@@ -47,11 +47,12 @@ public class TransportController(
         ctx.assertReady()
         if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
 
-        val loadedToStart: Boolean = when (loadCurrentItemIfTheEngineHasNothing()) {
-            LoadStart.REFUSED -> return
-            LoadStart.LOADED -> true
-            LoadStart.NOT_NEEDED -> false
-        }
+        val loadedToStart: Boolean =
+            when (loadCurrentItemIfTheEngineHasNothing()) {
+                LoadStart.REFUSED -> return
+                LoadStart.LOADED -> true
+                LoadStart.NOT_NEEDED -> false
+            }
 
         val priorPhase: PlayerPhase = ctx.phase
         ctx.playState = PlayState.PLAYING
@@ -59,18 +60,14 @@ public class TransportController(
         ctx.emit(CoreEvents.Play, PlaySource(opts.source))
         try {
             ctx.backend?.play()
-        }
-        catch (cause: CancellationException) {
+        } catch (cause: CancellationException) {
             throw cause
-        }
-        // The state above is optimistic: it assumes the engine accepts. When the
-        // engine refuses — a browser or OS declining playback without a user
-        // gesture is the usual reason — leaving PLAYING makes every UI that
-        // renders from state draw a Pause button over silence, and the viewer's
-        // first press pauses something that never started. The web trio fixed
-        // this in 2.2.1; this is the same fix, same `backend-refused` wire
-        // reason, so a listener written against either behaves the same.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
+            // The state above is optimistic: when the engine refuses (autoplay policy, say),
+            // leaving PLAYING draws a Pause button over silence. Same fix and same
+            // `backend-refused` wire reason as the web trio.
             ctx.playState = PlayState.PAUSED
             if (ctx.phase == PlayerPhase.STARTING) {
                 ctx.transitionPhase(if (priorPhase == PlayerPhase.READY) PlayerPhase.READY else PlayerPhase.PAUSED)
@@ -159,14 +156,19 @@ public class TransportController(
 
     // One next() call: the ids it tried bound any run of missing items, and the
     // refresh count bounds the 401 retries.
-    private class Advance(val opts: ActionOptions) {
+    private class Advance(
+        val opts: ActionOptions,
+    ) {
         val tried: MutableSet<String> = mutableSetOf()
         var refreshes: Int = 0
     }
 
     // The engine's answer to the item next() loaded. False hands the failure back
     // to be announced like any other.
-    private suspend fun answer(run: Advance, failure: EngineFailure): Boolean {
+    private suspend fun answer(
+        run: Advance,
+        failure: EngineFailure,
+    ): Boolean {
         val item: PlaylistItem = ctx.queue.current() ?: return false
         // A 401 the refresh repairs is no failure; every other outcome is one.
         val retried: Boolean = failure.code == CoreErrorCodes.UNAUTHENTICATED && refreshAndRetry(run, item)
@@ -178,7 +180,10 @@ public class TransportController(
         }
     }
 
-    private fun reportFailed(item: PlaylistItem, failure: EngineFailure) {
+    private fun reportFailed(
+        item: PlaylistItem,
+        failure: EngineFailure,
+    ) {
         ctx.emitItemFailed(
             item,
             PlayerError(
@@ -190,7 +195,11 @@ public class TransportController(
         )
     }
 
-    private suspend fun skip(run: Advance, item: PlaylistItem, status: Int): Boolean {
+    private suspend fun skip(
+        run: Advance,
+        item: PlaylistItem,
+        status: Int,
+    ): Boolean {
         ctx.emit(CoreEvents.ItemSkipped, ItemSkipped(item, status))
 
         val following: PlaylistItem? = ctx.queue.peekNext()
@@ -205,7 +214,10 @@ public class TransportController(
         return true
     }
 
-    private suspend fun refreshAndRetry(run: Advance, item: PlaylistItem): Boolean {
+    private suspend fun refreshAndRetry(
+        run: Advance,
+        item: PlaylistItem,
+    ): Boolean {
         if (run.refreshes >= (ctx.auth?.retryAfterRefresh() ?: 1)) return false
 
         run.refreshes += 1
@@ -243,11 +255,17 @@ public class TransportController(
         if (ctx.queue.peekPrevious() != null) advanceTo(ctx.queue.currentIndex() - 1, opts)
     }
 
-    public suspend fun rewind(seconds: Double, opts: ActionOptions = ActionOptions()) {
+    public suspend fun rewind(
+        seconds: Double,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         seek((ctx.internalCurrentTime - seconds).coerceAtLeast(0.0), opts)
     }
 
-    public suspend fun forward(seconds: Double, opts: ActionOptions = ActionOptions()) {
+    public suspend fun forward(
+        seconds: Double,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         seek(ctx.internalCurrentTime + seconds, opts)
     }
 
@@ -258,7 +276,10 @@ public class TransportController(
         if (seek(0.0, opts)) play(opts)
     }
 
-    public suspend fun seek(seconds: Double, opts: ActionOptions = ActionOptions()): Boolean {
+    public suspend fun seek(
+        seconds: Double,
+        opts: ActionOptions = ActionOptions(),
+    ): Boolean {
         ctx.assertReady()
         val target = SeekPosition(seconds, opts.source)
         val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
@@ -277,7 +298,11 @@ public class TransportController(
         return true
     }
 
-    private suspend fun advanceTo(index: Int, opts: ActionOptions, run: Advance? = null) {
+    private suspend fun advanceTo(
+        index: Int,
+        opts: ActionOptions,
+        run: Advance? = null,
+    ) {
         // The cursor moves before the media does, so the item event a chrome
         // renders arrives before the buffering it is about to show.
         ctx.queue.setCurrent(index)
@@ -302,9 +327,10 @@ public class TransportController(
     // announcing one would make a chrome flash a spinner over a still frame.
     private inline fun seekingTransition(doSeek: () -> Unit) {
         val before: PlayerPhase = ctx.phase
-        val announce: Boolean = before == PlayerPhase.PLAYING ||
-            before == PlayerPhase.PAUSED ||
-            before == PlayerPhase.STARTING
+        val announce: Boolean =
+            before == PlayerPhase.PLAYING ||
+                before == PlayerPhase.PAUSED ||
+                before == PlayerPhase.STARTING
 
         if (announce) ctx.transitionPhase(PlayerPhase.SEEKING)
         doSeek()

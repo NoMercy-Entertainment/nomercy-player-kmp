@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 // 43 icons, from buttons.ts
 @Suppress("LargeClass", "TooManyFunctions")
 public object FluentIcons {
-
     /** Back */
     public val Back: ImageVector by lazy { vector("back", NORMAL_BACK) }
     public val BackHover: ImageVector by lazy { vector("backHover", HOVER_BACK) }
@@ -264,23 +263,28 @@ public object FluentIcons {
     // renders those with `stroke-width: 2` and round caps instead of a
     // fill. Filled, `M14 18L8 12L14 6` is a solid triangle where the
     // browser draws a thin chevron.
-    private fun vector(name: String, pathData: String, stroked: Boolean = false): ImageVector =
-        ImageVector.Builder(
-            name = name,
-            defaultWidth = 24.0.dp,
-            defaultHeight = 24.0.dp,
-            viewportWidth = 24.0f,
-            viewportHeight = 24.0f,
-        ).apply {
-            addPath(
-                pathData = PathParser().parsePathString(pathData).toNodes(),
-                fill = if (stroked) null else SolidColor(Color.White),
-                stroke = if (stroked) SolidColor(Color.White) else null,
-                strokeLineWidth = if (stroked) STROKE_WIDTH else 0f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }.build()
+    private fun vector(
+        name: String,
+        pathData: String,
+        stroked: Boolean = false,
+    ): ImageVector =
+        ImageVector
+            .Builder(
+                name = name,
+                defaultWidth = 24.0.dp,
+                defaultHeight = 24.0.dp,
+                viewportWidth = 24.0f,
+                viewportHeight = 24.0f,
+            ).apply {
+                addPath(
+                    pathData = PathParser().parsePathString(pathData).toNodes(),
+                    fill = if (stroked) null else SolidColor(Color.White),
+                    stroke = if (stroked) SolidColor(Color.White) else null,
+                    strokeLineWidth = if (stroked) STROKE_WIDTH else 0f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }.build()
 
     // `stroke-width: 2` on the same 24-unit grid the paths are drawn on.
     private const val STROKE_WIDTH = 2.0f

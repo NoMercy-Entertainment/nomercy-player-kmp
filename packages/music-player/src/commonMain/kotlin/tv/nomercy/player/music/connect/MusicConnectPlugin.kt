@@ -48,7 +48,6 @@ public open class MusicConnectPlugin(
     private val channel: MusicConnectChannel,
     private val scope: CoroutineScope,
 ) : Plugin<Unit>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "music-connect"
         override val version: String = "2.0.0"
@@ -208,9 +207,10 @@ public open class MusicConnectPlugin(
         // and a caller can see where it ends. Cancelled explicitly below,
         // because a subscription outliving the plugin keeps answering a hub on
         // behalf of a player that is gone.
-        subscription = scope.launch {
-            channel.frames.collect { frame -> applyServerFrame(frame) }
-        }
+        subscription =
+            scope.launch {
+                channel.frames.collect { frame -> applyServerFrame(frame) }
+            }
 
         // Measured once now and again on a cadence, because a clock that agreed
         // at connect time drifts, and a device suspended in a pocket comes back
@@ -316,7 +316,10 @@ public open class MusicConnectPlugin(
     //
     // It pauses rather than stops, because a stop tears the bar down and a
     // viewer watching another room's playback wants to see where it has got to.
-    protected open suspend fun applyPassiveFrame(frame: MusicPlayerState, item: PlaylistItem) {
+    protected open suspend fun applyPassiveFrame(
+        frame: MusicPlayerState,
+        item: PlaylistItem,
+    ) {
         val held: Boolean = playingShield.holds(frame.serverTimeMs, nowMs())
         if (!held) playingShield = null
 
@@ -414,17 +417,21 @@ public open class MusicConnectPlugin(
     // life and are only replaced by the next armLoadContinuation/
     // recoverFromLoadFailure call, or torn down deliberately by
     // cancelLoadContinuation.
-    private fun armLoadContinuation(frame: MusicPlayerState, seekSeconds: Double) {
+    private fun armLoadContinuation(
+        frame: MusicPlayerState,
+        seekSeconds: Double,
+    ) {
         cancelLoadContinuation()
 
-        readySubscription = on(CoreEvents.MediaReady) {
-            readySubscription?.dispose()
-            readySubscription = null
-            scope.launch {
-                player.time(seekSeconds, remote)
-                matchPlaybackTo(frame)
+        readySubscription =
+            on(CoreEvents.MediaReady) {
+                readySubscription?.dispose()
+                readySubscription = null
+                scope.launch {
+                    player.time(seekSeconds, remote)
+                    matchPlaybackTo(frame)
+                }
             }
-        }
         armFailureRecovery()
     }
 
@@ -517,8 +524,11 @@ public open class MusicConnectPlugin(
         // A resume this device is willing to hear — see pauseIntentUntilMs.
         val playIsWanted: Boolean = frame.isPlaying && nowMs() >= pauseIntentUntilMs
 
-        if (playIsWanted && !playing) player.play(remote)
-        else if (pauseIsWanted && playing) player.pause(remote)
+        if (playIsWanted && !playing) {
+            player.play(remote)
+        } else if (pauseIsWanted && playing) {
+            player.pause(remote)
+        }
     }
 
     // What every device follows, whichever role it is in.
@@ -548,9 +558,10 @@ public open class MusicConnectPlugin(
         // track genre became a hundred and one, and the tracks after that could
         // not be chosen any more. A window this device already contains tells it
         // nothing it does not know, so it is dropped rather than applied.
-        val alreadyContained: Boolean = offered.isNotEmpty() &&
-            held.size > offered.size &&
-            held.containsAll(offered)
+        val alreadyContained: Boolean =
+            offered.isNotEmpty() &&
+                held.size > offered.size &&
+                held.containsAll(offered)
 
         if (held != offered && !alreadyContained) {
             player.queue(upcoming)
@@ -565,6 +576,7 @@ public open class MusicConnectPlugin(
     // Marked as the server's doing, which is what stops every one of these
     // becoming an outbound command. The guards read the source and the applier
     // is the only thing that sets it.
+
     /**
      * The level the server says THIS device should be at.
      *
@@ -588,8 +600,11 @@ public open class MusicConnectPlugin(
     // Runs after the own-level apply: a volume above zero un-mutes the engine.
     private suspend fun applyMuteState(muted: Boolean) {
         val isMuted: Boolean = player.volumeState() == VolumeState.MUTED
-        if (muted && !isMuted) player.mute(remote)
-        else if (!muted && isMuted) player.unmute(remote)
+        if (muted && !isMuted) {
+            player.mute(remote)
+        } else if (!muted && isMuted) {
+            player.unmute(remote)
+        }
     }
 
     // Tags a transport call this plugin makes on its own initiative — recovering
@@ -629,7 +644,10 @@ public open class MusicConnectPlugin(
         scope.launch { channel.playbackCommand(ConnectCommand.SEEK, seconds) }
     }
 
-    private fun guard(event: BeforeEvent<ActionOptions>, command: String) {
+    private fun guard(
+        event: BeforeEvent<ActionOptions>,
+        command: String,
+    ) {
         if (isEcho(event.data.source)) return
 
         // A genuine local PLAY with no device yet named active claims this one —
@@ -750,7 +768,11 @@ public open class MusicConnectPlugin(
      * auto-advance must never claim, which is why this is not driven off the
      * item-changed event.
      */
-    public fun startPlayback(type: String, listId: String, trackId: String) {
+    public fun startPlayback(
+        type: String,
+        listId: String,
+        trackId: String,
+    ) {
         // The server answers the claim before it has processed the start, and
         // that answer still names the PREVIOUS track. Applied, it loads and
         // plays the song the viewer just moved away from. This is the same
@@ -777,11 +799,12 @@ public open class MusicConnectPlugin(
     // frames the server produced before it heard the press; a later frame is a
     // real answer, including a refusal, and it wins.
     private fun showIntentBeforeTheServerAnswers(command: String) {
-        val intent: Boolean = when (command) {
-            ConnectCommand.PLAY -> true
-            ConnectCommand.PAUSE -> false
-            else -> return
-        }
+        val intent: Boolean =
+            when (command) {
+                ConnectCommand.PLAY -> true
+                ConnectCommand.PAUSE -> false
+                else -> return
+            }
 
         playingShield = armed()
         ticker.intend(intent)
@@ -796,11 +819,12 @@ private val ADVANCING_COMMANDS = setOf(ConnectCommand.NEXT, ConnectCommand.PREVI
 // remote command. Everything else forwards, including an unset source: a
 // genuine tap is USER, PLUGIN, or nothing at all, and an allowlist would
 // silently stop forwarding real taps.
-private val OWN_ENGINE_SOURCES = setOf(
-    ActionSource.PLATFORM,
-    ActionSource.AUDIO_FOCUS,
-    ActionSource.BACKEND_SETTLE,
-)
+private val OWN_ENGINE_SOURCES =
+    setOf(
+        ActionSource.PLATFORM,
+        ActionSource.AUDIO_FOCUS,
+        ActionSource.BACKEND_SETTLE,
+    )
 
 // Only a starting point before the first frame ever lands — matches
 // MusicPlayerState.volumePercentage's own default, so a device that has not

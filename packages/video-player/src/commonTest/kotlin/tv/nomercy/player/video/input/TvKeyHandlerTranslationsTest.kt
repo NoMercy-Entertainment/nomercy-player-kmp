@@ -11,7 +11,6 @@ package tv.nomercy.player.video.input
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 // That the table is a table, rather than English filed under 79 names.
 //
@@ -21,7 +20,6 @@ import kotlin.test.assertTrue
 // The only check that would have caught either is the one below — that a locale
 // which should differ does.
 class TvKeyHandlerTranslationsTest {
-
     @Test
     fun aTranslatedLocaleDoesNotReadAsEnglish() {
         assertNotEquals(
@@ -46,9 +44,10 @@ class TvKeyHandlerTranslationsTest {
         // somewhere, so a locale that matches it exactly did not come from the
         // web files — it came from a fallback that quietly filled the gap.
         val english: Map<String, String> = TvKeyHandlerTranslations.of("en")
-        val identical: List<String> = TvKeyHandlerTranslations.available
-            .filter { it != TvKeyHandlerTranslations.FALLBACK }
-            .filter { TvKeyHandlerTranslations.of(it) == english }
+        val identical: List<String> =
+            TvKeyHandlerTranslations.available
+                .filter { it != TvKeyHandlerTranslations.FALLBACK }
+                .filter { TvKeyHandlerTranslations.of(it) == english }
 
         assertEquals(emptyList(), identical)
     }

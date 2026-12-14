@@ -13,13 +13,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class StateEnumsTest {
-
     @Test
     fun lifecycleTokensMatchTheWebStrings() {
         assertEquals(
             listOf(
-                "idle", "setup", "ready", "loading", "starting", "playing", "paused",
-                "buffering", "seeking", "ended", "stopped", "disposing", "disposed",
+                "idle",
+                "setup",
+                "ready",
+                "loading",
+                "starting",
+                "playing",
+                "paused",
+                "buffering",
+                "seeking",
+                "ended",
+                "stopped",
+                "disposing",
+                "disposed",
             ),
             PlayerPhase.entries.map { it.token },
         )
@@ -55,20 +65,21 @@ class StateEnumsTest {
 
     @Test
     fun everyTokenRoundTripsThroughFromToken() {
-        val roundTrips: List<Pair<List<TokenEnum>, (String) -> TokenEnum>> = listOf(
-            PlayerPhase.entries to PlayerPhase::fromToken,
-            PlayState.entries to PlayState::fromToken,
-            SetupState.entries to SetupState::fromToken,
-            VolumeState.entries to VolumeState::fromToken,
-            RepeatState.entries to RepeatState::fromToken,
-            ShuffleState.entries to ShuffleState::fromToken,
-            BufferState.entries to BufferState::fromToken,
-            NetworkState.entries to NetworkState::fromToken,
-            CastState.entries to CastState::fromToken,
-            QualityState.entries to QualityState::fromToken,
-            AudioTrackState.entries to AudioTrackState::fromToken,
-            VisibilityState.entries to VisibilityState::fromToken,
-        )
+        val roundTrips: List<Pair<List<TokenEnum>, (String) -> TokenEnum>> =
+            listOf(
+                PlayerPhase.entries to PlayerPhase::fromToken,
+                PlayState.entries to PlayState::fromToken,
+                SetupState.entries to SetupState::fromToken,
+                VolumeState.entries to VolumeState::fromToken,
+                RepeatState.entries to RepeatState::fromToken,
+                ShuffleState.entries to ShuffleState::fromToken,
+                BufferState.entries to BufferState::fromToken,
+                NetworkState.entries to NetworkState::fromToken,
+                CastState.entries to CastState::fromToken,
+                QualityState.entries to QualityState::fromToken,
+                AudioTrackState.entries to AudioTrackState::fromToken,
+                VisibilityState.entries to VisibilityState::fromToken,
+            )
 
         // Adding a state enum without adding it here is the failure this cannot
         // catch, so the count is asserted against the list length below.

@@ -16,12 +16,12 @@ import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
@@ -29,15 +29,15 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioCapabilities
-import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.hls.HlsManifest
-import androidx.media3.exoplayer.video.VideoFrameMetadataListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import kotlinx.coroutines.CoroutineScope
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,9 +47,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.errors.CoreErrorCodes
-import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
+import tv.nomercy.player.core.media.QualityDescriptor
 
 private const val LOG_TAG = "nm-video-backend"
 private const val MILLIS_PER_SECOND = 1000.0
@@ -92,7 +92,6 @@ public class ExoPlayerVideoBackend(
     // nothing.
     private val equaliser: BiquadEqAudioProcessor? = null,
 ) : VideoBackend {
-
     private val bus = StringEventBus()
 
     // Bound to the actual main looper rather than to Dispatchers.Main.
@@ -115,6 +114,7 @@ public class ExoPlayerVideoBackend(
     // which release() must never cancel out from under that caller. Mirrors
     // ComposedPlayer.ownsScope's own comment.
     private val ownsScope: Boolean = scope == null
+
     // The credentials every manifest and segment request carries.
     //
     // A host sets `authHeaders.provider` once and refreshes behind it; the
@@ -127,38 +127,40 @@ public class ExoPlayerVideoBackend(
     // parameters rather than the selector that owns them.
     private var trackSelector: DefaultTrackSelector = newTrackSelector(context)
 
-    private fun newTrackSelector(context: Context): DefaultTrackSelector = DefaultTrackSelector(context).apply {
-        // A rung the decoder cannot play is not a rung.
-        //
-        // ExoPlayer's default is to select a format that EXCEEDS the renderer's
-        // capabilities when nothing else is preferred, on the reasoning that a
-        // best effort beats refusing to start. On a ladder with a supported
-        // alternative that is the wrong trade: Sintel's manifest carries a PQ
-        // variant beside an SDR one at the same resolution, the phone reported
-        // `format_supported=NO_EXCEEDS_CAPABILITIES` for the PQ rung, and
-        // playback died with ERROR_CODE_DECODING_FAILED rather than dropping to
-        // the SDR rung sitting next to it.
-        //
-        // Not an HDR rule. Any rung this device cannot decode — a profile, a
-        // level, a resolution — is now skipped rather than attempted, which is
-        // the class rather than the instance.
-        // And a cap the codec string cannot lie its way past.
-        //
-        // The rule above trusts what the manifest declares, and Sintel's declares
-        // `avc1.4D401E` — Main profile at LEVEL 3.0, which tops out at 720x576 —
-        // for all four rungs including the two at 3840x1635. The device reports
-        // that format as supported, because at level 3.0 it is; the decoder then
-        // receives 4K frames and dies with ERROR_CODE_DECODING_FAILED on the
-        // first one. Capability filtering cannot see a lie of that shape.
-        //
-        // The viewport can. Selecting no rung larger than the screen is what
-        // every Android player does anyway — decoding 4K for a 1080-wide panel
-        // is heat and battery for pixels nobody sees — and it survives a manifest
-        // whose codec strings are wrong, which is the case that actually bit.
-        parameters = buildUponParameters()
-            .setExceedRendererCapabilitiesIfNecessary(false)
-            .build()
-    }
+    private fun newTrackSelector(context: Context): DefaultTrackSelector =
+        DefaultTrackSelector(context).apply {
+            // A rung the decoder cannot play is not a rung.
+            //
+            // ExoPlayer's default is to select a format that EXCEEDS the renderer's
+            // capabilities when nothing else is preferred, on the reasoning that a
+            // best effort beats refusing to start. On a ladder with a supported
+            // alternative that is the wrong trade: Sintel's manifest carries a PQ
+            // variant beside an SDR one at the same resolution, the phone reported
+            // `format_supported=NO_EXCEEDS_CAPABILITIES` for the PQ rung, and
+            // playback died with ERROR_CODE_DECODING_FAILED rather than dropping to
+            // the SDR rung sitting next to it.
+            //
+            // Not an HDR rule. Any rung this device cannot decode — a profile, a
+            // level, a resolution — is now skipped rather than attempted, which is
+            // the class rather than the instance.
+            // And a cap the codec string cannot lie its way past.
+            //
+            // The rule above trusts what the manifest declares, and Sintel's declares
+            // `avc1.4D401E` — Main profile at LEVEL 3.0, which tops out at 720x576 —
+            // for all four rungs including the two at 3840x1635. The device reports
+            // that format as supported, because at level 3.0 it is; the decoder then
+            // receives 4K frames and dies with ERROR_CODE_DECODING_FAILED on the
+            // first one. Capability filtering cannot see a lie of that shape.
+            //
+            // The viewport can. Selecting no rung larger than the screen is what
+            // every Android player does anyway — decoding 4K for a 1080-wide panel
+            // is heat and battery for pixels nobody sees — and it survives a manifest
+            // whose codec strings are wrong, which is the case that actually bit.
+            parameters =
+                buildUponParameters()
+                    .setExceedRendererCapabilitiesIfNecessary(false)
+                    .build()
+        }
 
     // Read once. A device does not stop being a television while the app runs,
     // and this is consulted on every load.
@@ -185,9 +187,11 @@ public class ExoPlayerVideoBackend(
     private var networkRetryAttempt: Int = 0
     private var networkRecoveryJob: Job? = null
     private var positionBeforeNetworkLoss: Long = 0L
+
     // Set once the ladder is spent, so a device that regains connectivity later
     // still rebuilds the session instead of leaving the viewer on a dead error.
     private var awaitingNetworkReturn: Boolean = false
+
     // Whether this outage started at the connection level, which is what tells
     // a restarting server's 404 apart from a video that is genuinely gone.
     private var sawConnectionFailure: Boolean = false
@@ -195,6 +199,7 @@ public class ExoPlayerVideoBackend(
     private val connectivityManager: ConnectivityManager? =
         context.getSystemService(ConnectivityManager::class.java)
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
     // registerDefaultNetworkCallback delivers onAvailable for the network that
     // is ALREADY up, immediately. Proven on a Nokia box: the ladder announced
     // rung 1 and 37ms later "connectivity returned" reset it to rung 1 again.
@@ -285,22 +290,27 @@ public class ExoPlayerVideoBackend(
 
     private var loadedUrl: String? = null
 
-    private class StandbyEngine(val engine: ExoEngine, val selector: DefaultTrackSelector, val output: ImageReader)
+    private class StandbyEngine(
+        val engine: ExoEngine,
+        val selector: DefaultTrackSelector,
+        val output: ImageReader,
+    )
 
-    private val standbyListener: Player.Listener = object : Player.Listener {
-        override fun onTracksChanged(tracks: Tracks) {
-            pickMainAudio(standby?.engine?.player ?: return)
-        }
+    private val standbyListener: Player.Listener =
+        object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                pickMainAudio(standby?.engine?.player ?: return)
+            }
 
-        override fun onPlaybackStateChanged(state: Int) {
-            standbyReady = state == Player.STATE_READY
-        }
+            override fun onPlaybackStateChanged(state: Int) {
+                standbyReady = state == Player.STATE_READY
+            }
 
-        override fun onPlayerError(error: PlaybackException) {
-            Log.w(LOG_TAG, "pre-roll failed, the seek will decode instead: ${error.errorCodeName}")
-            discardStandby()
+            override fun onPlayerError(error: PlaybackException) {
+                Log.w(LOG_TAG, "pre-roll failed, the seek will decode instead: ${error.errorCodeName}")
+                discardStandby()
+            }
         }
-    }
 
     // Read once. A display's HDR support does not change while an app runs, and
     // asking the DisplayManager on every tracks change would be a binder call
@@ -341,34 +351,45 @@ public class ExoPlayerVideoBackend(
     // These values are snapshots either way — by the time a caller has one, the
     // playhead has moved.
     @Volatile private var cachedTime: Double = 0.0
+
     @Volatile private var cachedDuration: Double = 0.0
+
     @Volatile private var cachedBuffered: Double = 0.0
+
     @Volatile private var cachedVolume: Float = 1.0f
+
     @Volatile private var cachedRate: Double = 1.0
+
     @Volatile private var cachedState: BackendState = BackendState.IDLE
 
     // Tracks are read on the main thread like everything else Media3 owns, and
     // cached because a chrome asks for them from wherever it happens to be.
     @Volatile private var cachedQualityLevels: List<QualityLevel> = emptyList()
+
     @Volatile private var cachedQuality: QualityLevel? = null
+
     @Volatile private var cachedAudioTracks: List<AudioTrack> = emptyList()
+
     @Volatile private var cachedSubtitleTracks: List<SubtitleTrack> = emptyList()
+
     @Volatile private var cachedSubtitleTrack: SubtitleTrack? = null
+
     @Volatile private var cachedAudioTrack: AudioTrack? = null
 
     private val rungLog = RungLog()
 
     // An adaptive switch stays inside one track group, so onTracksChanged never
     // sees it. The renderer's input format is the rung that plays.
-    private val rungListener: AnalyticsListener = object : AnalyticsListener {
-        override fun onVideoInputFormatChanged(
-            eventTime: AnalyticsListener.EventTime,
-            format: Format,
-            decoderReuseEvaluation: DecoderReuseEvaluation?,
-        ) {
-            rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
+    private val rungListener: AnalyticsListener =
+        object : AnalyticsListener {
+            override fun onVideoInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: Format,
+                decoderReuseEvaluation: DecoderReuseEvaluation?,
+            ) {
+                rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
+            }
         }
-    }
 
     private val engineListener: Player.Listener =
         object : Player.Listener {
@@ -381,14 +402,18 @@ public class ExoPlayerVideoBackend(
             // whole diagnosis, and neither is visible from the failure.
             override fun onTracksChanged(tracks: Tracks) {
                 pickMainAudio(player)
-                val chosen: Format? = tracks.groups
-                    .filter { group -> group.type == C.TRACK_TYPE_VIDEO }
-                    .flatMap { group -> (0 until group.length).mapNotNull { index ->
-                        if (group.isTrackSelected(index)) group.getTrackFormat(index) else null
-                    } }
-                    .firstOrNull()
-                val overrides: Int = player.trackSelectionParameters
-                    .overrides.keys.count { group -> group.type == C.TRACK_TYPE_VIDEO }
+                val chosen: Format? =
+                    tracks.groups
+                        .filter { group -> group.type == C.TRACK_TYPE_VIDEO }
+                        .flatMap { group ->
+                            (0 until group.length).mapNotNull { index ->
+                                if (group.isTrackSelected(index)) group.getTrackFormat(index) else null
+                            }
+                        }.firstOrNull()
+                val overrides: Int =
+                    player.trackSelectionParameters
+                        .overrides.keys
+                        .count { group -> group.type == C.TRACK_TYPE_VIDEO }
                 rungLog.tracksChanged(
                     width = chosen?.width,
                     height = chosen?.height,
@@ -431,9 +456,10 @@ public class ExoPlayerVideoBackend(
                 // Every rung refused, not merely the one that was picked: a
                 // manifest with a playable alternative is an ABR decision, and
                 // reporting that would cry wolf on every adaptive stream.
-                val anyPlayable: Boolean = video.any { group ->
-                    (0 until group.length).any { index -> group.isTrackSupported(index) }
-                }
+                val anyPlayable: Boolean =
+                    video.any { group ->
+                        (0 until group.length).any { index -> group.isTrackSupported(index) }
+                    }
                 if (anyPlayable || reportedUnsupported) return
 
                 reportedUnsupported = true
@@ -472,7 +498,10 @@ public class ExoPlayerVideoBackend(
             // onEvents fires after every batch of changes with the player
             // already settled, which is the one place that cannot be
             // incomplete.
-            override fun onEvents(player: Player, events: Player.Events) {
+            override fun onEvents(
+                player: Player,
+                events: Player.Events,
+            ) {
                 refreshCache()
                 applyHdrDecision()
             }
@@ -521,8 +550,9 @@ public class ExoPlayerVideoBackend(
             override fun onPlayerError(error: PlaybackException) {
                 if (recoverFromTunnelingRefusal(error)) return
                 val status: Int = SourceOutage.httpStatusOf(error)
-                val endsAtOnce: Boolean = !sawConnectionFailure &&
-                    SourceOutage.endsLoadAtOnce(status, loading = !announcedCanPlay)
+                val endsAtOnce: Boolean =
+                    !sawConnectionFailure &&
+                        SourceOutage.endsLoadAtOnce(status, loading = !announcedCanPlay)
                 if (!endsAtOnce && rideOutSourceOutage(error)) return
                 bus.emit(CanonicalBackendEvent.ERROR, terminalFailureFor(error, status))
             }
@@ -546,10 +576,11 @@ public class ExoPlayerVideoBackend(
 
     @Volatile private var frameAnnounced: ((Double, Long) -> Unit)? = null
 
-    private val frameListener = VideoFrameMetadataListener { presentationTimeUs, releaseTimeNs, _, _ ->
-        frameClock.onFrame(presentationTimeUs, releaseTimeNs)
-        frameAnnounced?.invoke(presentationTimeUs / MICROS_PER_SECOND, releaseTimeNs)
-    }
+    private val frameListener =
+        VideoFrameMetadataListener { presentationTimeUs, releaseTimeNs, _, _ ->
+            frameClock.onFrame(presentationTimeUs, releaseTimeNs)
+            frameAnnounced?.invoke(presentationTimeUs / MICROS_PER_SECOND, releaseTimeNs)
+        }
 
     override fun onFrameAnnounced(listener: ((ptsSeconds: Double, releaseNs: Long) -> Unit)?) {
         frameAnnounced = listener
@@ -584,17 +615,24 @@ public class ExoPlayerVideoBackend(
         // decoder to convert them — and a tunneled decoder ignores the colour
         // transfer request, so the two together would report a conversion and show
         // the washed-out picture anyway.
-        trackSelector.parameters = trackSelector.buildUponParameters()
-            .setTunnelingEnabled(wantsTunneling(url, engine.renderers.requestSdrToneMap))
-            .build()
+        trackSelector.parameters =
+            trackSelector
+                .buildUponParameters()
+                .setTunnelingEnabled(wantsTunneling(url, engine.renderers.requestSdrToneMap))
+                .build()
     }
 
-    private fun wantsTunneling(url: String, toneMap: Boolean): Boolean =
-        !toneMap && videoSurfaceAttached && TunnelingRule.shouldTunnel(
-            isTv = isTvDevice,
-            sourceIsHls = HLS_EXT_RE.containsMatchIn(url),
-            refusedByAudioSink = tunnelingRefusedByAudioSink,
-        )
+    private fun wantsTunneling(
+        url: String,
+        toneMap: Boolean,
+    ): Boolean =
+        !toneMap &&
+            videoSurfaceAttached &&
+            TunnelingRule.shouldTunnel(
+                isTv = isTvDevice,
+                sourceIsHls = HLS_EXT_RE.containsMatchIn(url),
+                refusedByAudioSink = tunnelingRefusedByAudioSink,
+            )
 
     // Among the tracks of the language the selector chose, the main one. Skipped
     // once any audio track of this item carries an override: a viewer's choice or
@@ -609,20 +647,22 @@ public class ExoPlayerVideoBackend(
         if (picked == null || picked == current) return
 
         val slot: ExoTrackMapper.AudioSlot = slots[picked]
-        target.trackSelectionParameters = target.trackSelectionParameters
-            .buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-            .addOverride(TrackSelectionOverride(slot.group.mediaTrackGroup, slot.index))
-            .build()
+        target.trackSelectionParameters =
+            target.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                .addOverride(TrackSelectionOverride(slot.group.mediaTrackGroup, slot.index))
+                .build()
     }
 
     private val maxOutputChannels: Int
         get() = AudioCapabilities.getCapabilities(androidContext).maxChannelCount
 
-    private fun decodesNatively(format: Format): Boolean = runCatching {
-        MediaCodecUtil.getDecoderInfos(format.sampleMimeType.orEmpty(), false, false).isNotEmpty()
-    }.getOrDefault(false)
+    private fun decodesNatively(format: Format): Boolean =
+        runCatching {
+            MediaCodecUtil.getDecoderInfos(format.sampleMimeType.orEmpty(), false, false).isNotEmpty()
+        }.getOrDefault(false)
 
     private fun withPreferredAudio(
         builder: DefaultTrackSelector.Parameters.Builder,
@@ -644,9 +684,11 @@ public class ExoPlayerVideoBackend(
         if (!TunnelingRule.isTunnelingRefusal(error.errorCode, tunneling)) return false
 
         tunnelingRefusedByAudioSink = true
-        trackSelector.parameters = trackSelector.buildUponParameters()
-            .setTunnelingEnabled(false)
-            .build()
+        trackSelector.parameters =
+            trackSelector
+                .buildUponParameters()
+                .setTunnelingEnabled(false)
+                .build()
         player.prepare()
         return true
     }
@@ -660,15 +702,22 @@ public class ExoPlayerVideoBackend(
      * failure a viewer can act on gets its own name so a consumer can offer to
      * move to the next item instead of showing a dead end.
      */
-    private fun terminalCodeFor(error: PlaybackException, status: Int): String = when {
-        SourceOutage.isMediaAbsentStatus(status) -> CoreErrorCodes.MEDIA_ABSENT
-        !announcedCanPlay && status == HTTP_UNAUTHORIZED -> CoreErrorCodes.UNAUTHENTICATED
-        !announcedCanPlay && SourceOutage.isServerFaultStatus(status) -> CoreErrorCodes.SERVER_ERROR
-        else -> error.errorCodeName
-    }
+    private fun terminalCodeFor(
+        error: PlaybackException,
+        status: Int,
+    ): String =
+        when {
+            SourceOutage.isMediaAbsentStatus(status) -> CoreErrorCodes.MEDIA_ABSENT
+            !announcedCanPlay && status == HTTP_UNAUTHORIZED -> CoreErrorCodes.UNAUTHENTICATED
+            !announcedCanPlay && SourceOutage.isServerFaultStatus(status) -> CoreErrorCodes.SERVER_ERROR
+            else -> error.errorCodeName
+        }
 
     // The status rides along so next() can tell a missing item from a server fault.
-    private fun terminalFailureFor(error: PlaybackException, status: Int): Any {
+    private fun terminalFailureFor(
+        error: PlaybackException,
+        status: Int,
+    ): Any {
         val code: String = terminalCodeFor(error, status)
         return if (status == 0) code else EngineFailure(code, status)
     }
@@ -694,11 +743,12 @@ public class ExoPlayerVideoBackend(
 
         if (!SourceOutage.isTransient(error.errorCode)) return false
 
-        val limit: Int = SourceOutage.retryLimitFor(
-            error.errorCode,
-            SourceOutage.httpStatusOf(error),
-            sawConnectionFailure,
-        )
+        val limit: Int =
+            SourceOutage.retryLimitFor(
+                error.errorCode,
+                SourceOutage.httpStatusOf(error),
+                sawConnectionFailure,
+            )
         val attempt: Int = networkRetryAttempt
         if (attempt >= limit) {
             // The ladder is spent. The session stays revivable rather than
@@ -741,30 +791,31 @@ public class ExoPlayerVideoBackend(
 
     private fun reconnect(delayMs: Long) {
         networkRecoveryJob?.cancel()
-        networkRecoveryJob = main.launch {
-            if (delayMs > 0) delay(delayMs)
-            runCatching {
-                // playWhenReady survives a source error but is cleared by
-                // pause(), so reading it HERE rather than at failure time is
-                // what lets an intervening pause — the viewer's, or an outage
-                // screen's — suppress the auto-resume instead of being
-                // overridden by it.
-                val shouldResume: Boolean = player.playWhenReady
-                player.prepare()
-                if (positionBeforeNetworkLoss > 0) player.seekTo(positionBeforeNetworkLoss)
-                if (shouldResume) {
-                    // Through the bus, not just the engine. A media session is
-                    // published from CanonicalBackendEvent.PLAY; resuming with a
-                    // bare player.play() left the lock screen and every Connect
-                    // consumer frozen on PAUSED at the second the outage began,
-                    // while the film played on.
-                    bus.emit(CanonicalBackendEvent.PLAY)
-                    player.play()
+        networkRecoveryJob =
+            main.launch {
+                if (delayMs > 0) delay(delayMs)
+                runCatching {
+                    // playWhenReady survives a source error but is cleared by
+                    // pause(), so reading it HERE rather than at failure time is
+                    // what lets an intervening pause — the viewer's, or an outage
+                    // screen's — suppress the auto-resume instead of being
+                    // overridden by it.
+                    val shouldResume: Boolean = player.playWhenReady
+                    player.prepare()
+                    if (positionBeforeNetworkLoss > 0) player.seekTo(positionBeforeNetworkLoss)
+                    if (shouldResume) {
+                        // Through the bus, not just the engine. A media session is
+                        // published from CanonicalBackendEvent.PLAY; resuming with a
+                        // bare player.play() left the lock screen and every Connect
+                        // consumer frozen on PAUSED at the second the outage began,
+                        // while the film played on.
+                        bus.emit(CanonicalBackendEvent.PLAY)
+                        player.play()
+                    }
+                }.onFailure { failure ->
+                    Log.e(LOG_TAG, "Reconnect attempt failed: ${failure.message}", failure)
                 }
-            }.onFailure { failure ->
-                Log.e(LOG_TAG, "Reconnect attempt failed: ${failure.message}", failure)
             }
-        }
     }
 
     /**
@@ -789,27 +840,28 @@ public class ExoPlayerVideoBackend(
         val manager: ConnectivityManager = connectivityManager ?: return
 
         ignoreFirstOnAvailable = hasNetwork()
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                main.launch {
-                    // The callback fires once on registration when the network
-                    // is already up; that arrival is not a return from an
-                    // outage. After that, only reconnect if something was
-                    // actually waiting on the network.
-                    val spurious: Boolean = ignoreFirstOnAvailable
-                    ignoreFirstOnAvailable = false
-                    val waiting: Boolean = networkRetryAttempt != 0 || awaitingNetworkReturn
-                    if (!spurious && waiting) {
-                        Log.i(LOG_TAG, "Connectivity returned — reconnecting now")
-                        // A fresh outage deserves the whole ladder: the attempts
-                        // spent waiting for the network to come back say nothing
-                        // about whether the server answers now.
-                        resetOutageLadder()
-                        reconnect(0L)
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    main.launch {
+                        // The callback fires once on registration when the network
+                        // is already up; that arrival is not a return from an
+                        // outage. After that, only reconnect if something was
+                        // actually waiting on the network.
+                        val spurious: Boolean = ignoreFirstOnAvailable
+                        ignoreFirstOnAvailable = false
+                        val waiting: Boolean = networkRetryAttempt != 0 || awaitingNetworkReturn
+                        if (!spurious && waiting) {
+                            Log.i(LOG_TAG, "Connectivity returned — reconnecting now")
+                            // A fresh outage deserves the whole ladder: the attempts
+                            // spent waiting for the network to come back say nothing
+                            // about whether the server answers now.
+                            resetOutageLadder()
+                            reconnect(0L)
+                        }
                     }
                 }
             }
-        }
 
         runCatching {
             manager.registerDefaultNetworkCallback(callback)
@@ -849,11 +901,18 @@ public class ExoPlayerVideoBackend(
     // one's start. cachedTime is set here, last, after this function's own
     // explicit refreshCache() call — not delegated to a wrapper that runs one
     // more time behind this function's back.
-    override suspend fun load(url: String, opts: LoadOptions): Unit = withContext(mainDispatcher) {
-        if (!loadFromStandby(url, opts)) loadFresh(url, opts)
-    }
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ): Unit =
+        withContext(mainDispatcher) {
+            if (!loadFromStandby(url, opts)) loadFresh(url, opts)
+        }
 
-    private fun loadFresh(url: String, opts: LoadOptions) {
+    private fun loadFresh(
+        url: String,
+        opts: LoadOptions,
+    ) {
         // Silence the outgoing item the instant a switch is decided, not once
         // the incoming one is ready. TransportController.advanceTo() moves the
         // queue cursor and fires the chrome's loading state before this runs
@@ -937,7 +996,10 @@ public class ExoPlayerVideoBackend(
 
     // The load a pre-roll prepared: the engines trade places and the source is already
     // buffered, or at least further along than a fresh prepare would be.
-    private fun loadFromStandby(url: String, opts: LoadOptions): Boolean {
+    private fun loadFromStandby(
+        url: String,
+        opts: LoadOptions,
+    ): Boolean {
         val next: StandbyEngine = standby ?: return false
         val startMs: Long = opts.startPositionMs.coerceAtLeast(0L)
         if (!StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs)) return false
@@ -960,41 +1022,44 @@ public class ExoPlayerVideoBackend(
         engineListener.onPlaybackStateChanged(player.playbackState)
     }
 
-    override suspend fun play(): Unit = onMain {
-        bus.emit(CanonicalBackendEvent.PLAY)
-        // An idle player ignores play(): a source that died after the ladder ran
-        // out leaves the engine in STATE_IDLE with no timeline to resume, so the
-        // press did nothing at all and the player read as dead. The media item
-        // is still there, so re-preparing resumes at the second it was lost
-        // rather than rebuilding from the last position anything was told about.
-        if (awaitingNetworkReturn && player.playbackState == Player.STATE_IDLE) {
-            Log.w(LOG_TAG, "play() after a spent reconnect ladder — re-preparing the source")
-            resetOutageLadder()
-            player.playWhenReady = true
-            reconnect(0L)
-        } else {
-            player.play()
+    override suspend fun play(): Unit =
+        onMain {
+            bus.emit(CanonicalBackendEvent.PLAY)
+            // An idle player ignores play(): a source that died after the ladder ran
+            // out leaves the engine in STATE_IDLE with no timeline to resume, so the
+            // press did nothing at all and the player read as dead. The media item
+            // is still there, so re-preparing resumes at the second it was lost
+            // rather than rebuilding from the last position anything was told about.
+            if (awaitingNetworkReturn && player.playbackState == Player.STATE_IDLE) {
+                Log.w(LOG_TAG, "play() after a spent reconnect ladder — re-preparing the source")
+                resetOutageLadder()
+                player.playWhenReady = true
+                reconnect(0L)
+            } else {
+                player.play()
+            }
         }
-    }
 
     override fun pause(): Unit = fireAndForget { player.pause() }
 
-    override fun stop(): Unit = fireAndForget {
-        stopTicking()
-        // A pending reconnect would otherwise fire its prepare()/play() after
-        // this stop and quietly resurrect playback — under the outage screen,
-        // in the very case that asked us to stop.
-        resetOutageLadder()
-        positionBeforeNetworkLoss = 0L
-        player.stop()
-    }
+    override fun stop(): Unit =
+        fireAndForget {
+            stopTicking()
+            // A pending reconnect would otherwise fire its prepare()/play() after
+            // this stop and quietly resurrect playback — under the outage screen,
+            // in the very case that asked us to stop.
+            resetOutageLadder()
+            positionBeforeNetworkLoss = 0L
+            player.stop()
+        }
 
     override fun currentTime(): Double = cachedTime
 
-    override fun currentTime(seconds: Double): Unit = fireAndForget {
-        frameClock.reset()
-        seekOrSwap((seconds * MILLIS_PER_SECOND).toLong())
-    }
+    override fun currentTime(seconds: Double): Unit =
+        fireAndForget {
+            frameClock.reset()
+            seekOrSwap((seconds * MILLIS_PER_SECOND).toLong())
+        }
 
     // A standby holding the next source outlives a seek; only a standby for this source
     // is made wrong by one.
@@ -1017,9 +1082,10 @@ public class ExoPlayerVideoBackend(
         Log.i(LOG_TAG, "seek to the end handed over to the pre-rolled next source")
     }
 
-    override fun prerollAt(seconds: Double): Unit = fireAndForget {
-        preroll((seconds * MILLIS_PER_SECOND).toLong())
-    }
+    override fun prerollAt(seconds: Double): Unit =
+        fireAndForget {
+            preroll((seconds * MILLIS_PER_SECOND).toLong())
+        }
 
     private fun preroll(targetMs: Long) {
         val item: MediaItem = player.currentMediaItem ?: return
@@ -1033,25 +1099,36 @@ public class ExoPlayerVideoBackend(
         standbyUrl = url
     }
 
-    override fun prerollSource(url: String, opts: LoadOptions): Unit = fireAndForget { prerollNextSource(url, opts) }
+    override fun prerollSource(
+        url: String,
+        opts: LoadOptions,
+    ): Unit = fireAndForget { prerollNextSource(url, opts) }
 
-    private fun prerollNextSource(url: String, opts: LoadOptions) {
+    private fun prerollNextSource(
+        url: String,
+        opts: LoadOptions,
+    ) {
         val startMs: Long = opts.startPositionMs.coerceAtLeast(0L)
         val toneMap: Boolean = !displayIsHdr && canToneMapHdrToSdr
         if (StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs) || wantsTunneling(url, toneMap)) return
         val next: StandbyEngine = standby ?: buildStandby() ?: return
 
         carryHeaders(opts)
-        next.selector.parameters = withPreferredAudio(trackSelector.buildUponParameters(), opts)
-            .setTunnelingEnabled(false)
-            .build()
+        next.selector.parameters =
+            withPreferredAudio(trackSelector.buildUponParameters(), opts)
+                .setTunnelingEnabled(false)
+                .build()
         next.engine.renderers.requestSdrToneMap = toneMap
         prepareStandby(next, MediaItem.fromUri(url), startMs)
         standbyUrl = url
         Log.i(LOG_TAG, "pre-rolling the next source at ${startMs}ms")
     }
 
-    private fun prepareStandby(next: StandbyEngine, item: MediaItem, targetMs: Long) {
+    private fun prepareStandby(
+        next: StandbyEngine,
+        item: MediaItem,
+        targetMs: Long,
+    ) {
         with(next.engine.player) {
             trackSelectionParameters = player.trackSelectionParameters
             volume = player.volume
@@ -1070,27 +1147,32 @@ public class ExoPlayerVideoBackend(
     private fun isPrerolledMs(targetMs: Long): Boolean =
         standbyReady && StandbySwap.matchesSource(standbyUrl, standbyTargetMs, loadedUrl, targetMs)
 
-    override fun isSourcePrerolled(url: String, opts: LoadOptions): Boolean =
+    override fun isSourcePrerolled(
+        url: String,
+        opts: LoadOptions,
+    ): Boolean =
         standbyReady &&
             StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, opts.startPositionMs.coerceAtLeast(0L))
 
-    private fun buildStandby(): StandbyEngine? = runCatching {
-        val selector: DefaultTrackSelector = newTrackSelector(androidContext)
-        val output: ImageReader = ImageReader.newInstance(
-            STANDBY_OUTPUT_SIZE,
-            STANDBY_OUTPUT_SIZE,
-            ImageFormat.PRIVATE,
-            STANDBY_OUTPUT_IMAGES,
-        )
-        output.setOnImageAvailableListener(
-            { reader -> reader.acquireLatestImage()?.close() },
-            Handler(Looper.getMainLooper()),
-        )
-        StandbyEngine(newEngine(selector), selector, output).also { built ->
-            built.engine.player.addListener(standbyListener)
-            standby = built
-        }
-    }.onFailure { Log.w(LOG_TAG, "no second engine on this device: ${it.message}") }.getOrNull()
+    private fun buildStandby(): StandbyEngine? =
+        runCatching {
+            val selector: DefaultTrackSelector = newTrackSelector(androidContext)
+            val output: ImageReader =
+                ImageReader.newInstance(
+                    STANDBY_OUTPUT_SIZE,
+                    STANDBY_OUTPUT_SIZE,
+                    ImageFormat.PRIVATE,
+                    STANDBY_OUTPUT_IMAGES,
+                )
+            output.setOnImageAvailableListener(
+                { reader -> reader.acquireLatestImage()?.close() },
+                Handler(Looper.getMainLooper()),
+            )
+            StandbyEngine(newEngine(selector), selector, output).also { built ->
+                built.engine.player.addListener(standbyListener)
+                standby = built
+            }
+        }.onFailure { Log.w(LOG_TAG, "no second engine on this device: ${it.message}") }.getOrNull()
 
     private fun swapToStandby(targetMs: Long): Boolean {
         val next: StandbyEngine = standby ?: return false
@@ -1101,7 +1183,10 @@ public class ExoPlayerVideoBackend(
         return true
     }
 
-    private fun exchangeEngines(next: StandbyEngine, playWhenReady: Boolean) {
+    private fun exchangeEngines(
+        next: StandbyEngine,
+        playWhenReady: Boolean,
+    ) {
         val previous: ExoEngine = engine
         previous.player.removeListener(engineListener)
         previous.player.removeAnalyticsListener(rungListener)
@@ -1185,7 +1270,7 @@ public class ExoPlayerVideoBackend(
 
     override fun playbackRate(): Double = cachedRate
 
-    override fun playbackRate(rate: Double): Unit {
+    override fun playbackRate(rate: Double) {
         cachedRate = rate
         fireAndForget { player.setPlaybackSpeed(rate.toFloat()) }
     }
@@ -1212,16 +1297,17 @@ public class ExoPlayerVideoBackend(
         cachedSubtitleTracks = ExoTrackMapper.subtitleTracks(tracks)
         cachedAudioTrack = ExoTrackMapper.selectedAudioTrack(tracks)
         cachedSubtitleTrack = ExoTrackMapper.selectedSubtitleTrack(tracks)
-        cachedState = when (player.playbackState) {
-            Player.STATE_READY -> if (player.isPlaying) BackendState.PLAYING else BackendState.PAUSED
-            // Media3 buffers whether or not anybody asked it to play, and a
-            // player told to stay put is not loading — it is stopped, holding
-            // whatever it holds. Reporting LOADING there is what a media
-            // element never does, and the reference reads this answer directly.
-            Player.STATE_BUFFERING -> if (player.playWhenReady) BackendState.LOADING else BackendState.PAUSED
-            Player.STATE_ENDED -> BackendState.READY
-            else -> BackendState.IDLE
-        }
+        cachedState =
+            when (player.playbackState) {
+                Player.STATE_READY -> if (player.isPlaying) BackendState.PLAYING else BackendState.PAUSED
+                // Media3 buffers whether or not anybody asked it to play, and a
+                // player told to stay put is not loading — it is stopped, holding
+                // whatever it holds. Reporting LOADING there is what a media
+                // element never does, and the reference reads this answer directly.
+                Player.STATE_BUFFERING -> if (player.playWhenReady) BackendState.LOADING else BackendState.PAUSED
+                Player.STATE_ENDED -> BackendState.READY
+                else -> BackendState.IDLE
+            }
     }
 
     // The manifest's word about a rung's dynamic range, over the engine's.
@@ -1231,8 +1317,9 @@ public class ExoPlayerVideoBackend(
     // unmatched rung is a progressive file or a local one and there is no
     // playlist to be more right than the decoder.
     private fun withDeclaredRange(level: QualityLevel): QualityLevel {
-        val declared: QualityDescriptor = declaredVariants
-            .firstOrNull { it.height == level.height } ?: return level
+        val declared: QualityDescriptor =
+            declaredVariants
+                .firstOrNull { it.height == level.height } ?: return level
 
         return level.copy(dynamicRange = declaredRangeOf(declared.dynamicRange))
     }
@@ -1257,12 +1344,15 @@ public class ExoPlayerVideoBackend(
     // recomputed on every tracks change, which is the same callback the cache
     // refreshes from.
     private fun applyHdrDecision() {
-        when (val decision: HdrDecision = hdrDecision(
-            levels = cachedQualityLevels,
-            displayHdr = displayIsHdr,
-            backendCanToneMap = canToneMapHdrToSdr,
-            fallback = hdrFallback,
-        )) {
+        when (
+            val decision: HdrDecision =
+                hdrDecision(
+                    levels = cachedQualityLevels,
+                    displayHdr = displayIsHdr,
+                    backendCanToneMap = canToneMapHdrToSdr,
+                    fallback = hdrFallback,
+                )
+        ) {
             // An HDR screen, or nothing HDR to worry about. Any request left over
             // from a previous item is dropped rather than carried into this one.
             HdrDecision.AsIs -> engine.renderers.requestSdrToneMap = false
@@ -1297,28 +1387,31 @@ public class ExoPlayerVideoBackend(
         bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.HDR_UNPLAYABLE)
     }
 
-    override fun quality(level: QualityLevel?): Unit = fireAndForget {
-        pinnedByCaller = level != null
-        applySelection(level)
-        refreshCache()
-        // Lifting a pin hands the rung back to adaptation, which is exactly when
-        // the display constraint has to come back — otherwise "automatic" means
-        // "automatic, including into HDR this screen cannot show".
-        if (level == null) applyHdrDecision()
-    }
+    override fun quality(level: QualityLevel?): Unit =
+        fireAndForget {
+            pinnedByCaller = level != null
+            applySelection(level)
+            refreshCache()
+            // Lifting a pin hands the rung back to adaptation, which is exactly when
+            // the display constraint has to come back — otherwise "automatic" means
+            // "automatic, including into HDR this screen cannot show".
+            if (level == null) applyHdrDecision()
+        }
 
-    private fun pinQuality(level: QualityLevel) = fireAndForget {
-        applySelection(level)
-        refreshCache()
-    }
+    private fun pinQuality(level: QualityLevel) =
+        fireAndForget {
+            applySelection(level)
+            refreshCache()
+        }
 
     private fun applySelection(level: QualityLevel?) {
         val override: TrackSelectionOverride? = level?.let(::overrideFor)
-        player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-            .apply { override?.let(::addOverride) }
-            .build()
+        player.trackSelectionParameters =
+            player.trackSelectionParameters
+                .buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                .apply { override?.let(::addOverride) }
+                .build()
     }
 
     // The descriptor is matched against the engine's own list, in the engine's
@@ -1326,10 +1419,12 @@ public class ExoPlayerVideoBackend(
     // the engine no longer has clears the override rather than picking a
     // neighbour: silently playing something else is worse than playing auto.
     private fun overrideFor(level: QualityLevel): TrackSelectionOverride? {
-        val groups: List<Tracks.Group> = player.currentTracks.groups
-            .filter { it.type == C.TRACK_TYPE_VIDEO }
-        val flattened: List<Pair<Tracks.Group, Int>> = groups
-            .flatMap { group -> (0 until group.length).map { group to it } }
+        val groups: List<Tracks.Group> =
+            player.currentTracks.groups
+                .filter { it.type == C.TRACK_TYPE_VIDEO }
+        val flattened: List<Pair<Tracks.Group, Int>> =
+            groups
+                .flatMap { group -> (0 until group.length).map { group to it } }
         val levels: List<QualityLevel> = ExoTrackMapper.qualityLevels(player.currentTracks)
 
         val index: Int = QualityMatcher.match(level, levels) ?: return null
@@ -1350,23 +1445,25 @@ public class ExoPlayerVideoBackend(
     // Null is captions off, which is a selection a viewer makes rather than an
     // error. Media3 needs both an empty override and the type disabled, because
     // clearing the override alone lets its default selection pick one back up.
-    override fun subtitleTrack(track: SubtitleTrack?): Unit = fireAndForget {
-        if (track == null) {
-            player.trackSelectionParameters = player.trackSelectionParameters
-                .buildUpon()
-                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .build()
-            // Said here as well as waited for. Media3 does report an empty group
-            // after a deselection, but not always before the next frame is
-            // drawn, and the gap is the one a viewer notices: captions turned
-            // off with the last line still on the picture.
-            announceCues(emptyList())
-        } else {
-            selectByTypeOnMain(C.TRACK_TYPE_TEXT, track.id)
+    override fun subtitleTrack(track: SubtitleTrack?): Unit =
+        fireAndForget {
+            if (track == null) {
+                player.trackSelectionParameters =
+                    player.trackSelectionParameters
+                        .buildUpon()
+                        .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        .build()
+                // Said here as well as waited for. Media3 does report an empty group
+                // after a deselection, but not always before the next frame is
+                // drawn, and the gap is the one a viewer notices: captions turned
+                // off with the last line still on the picture.
+                announceCues(emptyList())
+            } else {
+                selectByTypeOnMain(C.TRACK_TYPE_TEXT, track.id)
+            }
+            refreshCache()
         }
-        refreshCache()
-    }
 
     // One place the cue channel is written, so the language always travels with
     // the cues and cannot be attached at one emit site and forgotten at another.
@@ -1377,10 +1474,14 @@ public class ExoPlayerVideoBackend(
         )
     }
 
-    private fun selectByType(type: Int, id: String): Unit = fireAndForget {
-        selectByTypeOnMain(type, id)
-        refreshCache()
-    }
+    private fun selectByType(
+        type: Int,
+        id: String,
+    ): Unit =
+        fireAndForget {
+            selectByTypeOnMain(type, id)
+            refreshCache()
+        }
 
     // By id, because that is what the track the caller was handed carries — the
     // caller never sees this engine's numbering. The id itself IS that
@@ -1391,64 +1492,80 @@ public class ExoPlayerVideoBackend(
     // the picker compared equal to "selected" (confirmed live, real TV,
     // 2026-08-15). Parsed back out here rather than passed as a second
     // parameter, so ExoTrackMapper stays the only place that owns the format.
-    private fun selectByTypeOnMain(type: Int, id: String) {
+    private fun selectByTypeOnMain(
+        type: Int,
+        id: String,
+    ) {
         val flatIndex: Int = id.substringAfterLast(':').toIntOrNull() ?: return
-        val located: Pair<Tracks.Group, Int> = player.currentTracks.groups
-            .filter { it.type == type }
-            .flatMap { group -> (0 until group.length).map { group to it } }
-            .getOrNull(flatIndex)
-            ?: return
+        val located: Pair<Tracks.Group, Int> =
+            player.currentTracks.groups
+                .filter { it.type == type }
+                .flatMap { group -> (0 until group.length).map { group to it } }
+                .getOrNull(flatIndex)
+                ?: return
 
-        player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .setTrackTypeDisabled(type, false)
-            .clearOverridesOfType(type)
-            .addOverride(TrackSelectionOverride(located.first.mediaTrackGroup, located.second))
-            .build()
+        player.trackSelectionParameters =
+            player.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(type, false)
+                .clearOverridesOfType(type)
+                .addOverride(TrackSelectionOverride(located.first.mediaTrackGroup, located.second))
+                .build()
     }
 
-    override fun on(event: String, fn: (Any?) -> Unit): Unit = bus.on(event, fn)
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.on(event, fn)
 
-    override fun off(event: String, fn: (Any?) -> Unit): Unit = bus.off(event, fn)
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.off(event, fn)
 
     // Not optional: an ExoPlayer that is dropped without this keeps its codec
     // and its audio focus, and the next one starts against a device that still
     // thinks something is playing.
-    override fun release(): Unit = fireAndForget {
-        stopTicking()
-        resetOutageLadder()
-        releaseNetworkCallback()
-        engine.prefetcher.release()
-        player.release()
-        standby?.engine?.prefetcher?.release()
-        standby?.engine?.player?.release()
-        standby?.output?.close()
+    override fun release(): Unit =
+        fireAndForget {
+            stopTicking()
+            resetOutageLadder()
+            releaseNetworkCallback()
+            engine.prefetcher.release()
+            player.release()
+            standby?.engine?.prefetcher?.release()
+            standby?.engine?.player?.release()
+            standby?.output?.close()
 
-        // Last, not first: everything above still runs on `main`, and
-        // cancelling it any earlier would take the rest of this teardown
-        // down with it.
-        releaseOwnedScope(main, ownsScope)
-    }
+            // Last, not first: everything above still runs on `main`, and
+            // cancelling it any earlier would take the rest of this teardown
+            // down with it.
+            releaseOwnedScope(main, ownsScope)
+        }
 
     override fun prefetchAt(seconds: Double): Unit = fireAndForget { prefetch(seconds) }
 
     private fun prefetch(seconds: Double) {
         val manifest: HlsManifest = player.currentManifest as? HlsManifest ?: return
-        val audio: Format? = player.currentTracks.groups
-            .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
-            ?.let { group -> (0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat) }
+        val audio: Format? =
+            player.currentTracks.groups
+                .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+                ?.let { group ->
+                    (0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat)
+                }
         engine.prefetcher.prefetch(manifest, audio?.id, audio?.language, seconds)
     }
 
     private fun startTicking() {
         if (ticker?.isActive == true) return
-        ticker = main.launch {
-            while (isActive) {
-                delay(TIME_UPDATE_INTERVAL_MS)
-                refreshCache()
-                bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+        ticker =
+            main.launch {
+                while (isActive) {
+                    delay(TIME_UPDATE_INTERVAL_MS)
+                    refreshCache()
+                    bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+                }
             }
-        }
     }
 
     private fun stopTicking() {
@@ -1456,10 +1573,11 @@ public class ExoPlayerVideoBackend(
         ticker = null
     }
 
-    private suspend fun onMain(block: () -> Unit): Unit = withContext(mainDispatcher) {
-        block()
-        refreshCache()
-    }
+    private suspend fun onMain(block: () -> Unit): Unit =
+        withContext(mainDispatcher) {
+            block()
+            refreshCache()
+        }
 
     // The synchronous half of the contract against a main-thread-only engine.
     // Launching rather than blocking, because blocking the caller to satisfy
@@ -1485,13 +1603,17 @@ public class ExoPlayerVideoBackend(
 // looper the real scope is built on (Looper.getMainLooper() throws outside
 // an Android runtime, which is why this repo dropped Robolectric — see
 // ExoTrackMapperTest's own comment).
-internal fun releaseOwnedScope(scope: CoroutineScope, owns: Boolean) {
+internal fun releaseOwnedScope(
+    scope: CoroutineScope,
+    owns: Boolean,
+) {
     if (owns) scope.cancel()
 }
 
 // The `nm-rung` lines, from plain values so a host test can read them.
-internal class RungLog(private val write: (String) -> Unit = { line -> Log.i("nm-rung", line) }) {
-
+internal class RungLog(
+    private val write: (String) -> Unit = { line -> Log.i("nm-rung", line) },
+) {
     // Which rung the selector took, and whether an override forced it.
     @Suppress("LongParameterList")
     fun tracksChanged(
@@ -1510,7 +1632,12 @@ internal class RungLog(private val write: (String) -> Unit = { line -> Log.i("nm
     }
 
     // Which rung reached the decoder, track change or not.
-    fun inputFormatChanged(width: Int, height: Int, codecs: String?, bitrate: Int) {
+    fun inputFormatChanged(
+        width: Int,
+        height: Int,
+        codecs: String?,
+        bitrate: Int,
+    ) {
         write("video rung playing: ${width}x$height $codecs bitrate=$bitrate")
     }
 }

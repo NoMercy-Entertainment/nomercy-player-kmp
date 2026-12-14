@@ -18,13 +18,10 @@ package tv.nomercy.player.video.transcode
 public data class LiveTranscodingOptions(
     /** The server that owns the job, typically a WebSocket. Null leaves the plugin inert. */
     val controlUrl: String? = null,
-
     /** How long a seek waits for the encoder to reach it before going through anyway. */
     val seekTimeoutMs: Long = DEFAULT_SEEK_TIMEOUT_MS,
-
     /** How many seconds beyond the position the encoder should stay ahead. */
     val resumeAheadSeconds: Double = DEFAULT_RESUME_AHEAD_SECONDS,
-
     /** The rung to ask the encoder for. Null lets the server decide. */
     val preferredHeight: Int? = null,
 )

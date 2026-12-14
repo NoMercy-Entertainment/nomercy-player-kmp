@@ -8,13 +8,12 @@
 
 package tv.nomercy.player.video.ass.fonts
 
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.TtfNameParser
-import tv.nomercy.player.video.ass.fontWithNames
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
+import tv.nomercy.player.video.ass.fontWithNames
+import tv.nomercy.player.video.subtitles.AssFrame
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,18 +27,31 @@ import kotlin.test.assertTrue
 private class RecordingRenderer : AssRenderer {
     val added: MutableList<String> = mutableListOf()
 
-    override fun addFont(name: String, data: ByteArray) {
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ) {
         added += name
     }
 
     override fun clearFonts(): Unit = Unit
 
     override fun loadTrack(assContent: String) = Unit
-    override fun storageSize(width: Int, height: Int) = Unit
+
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ) = Unit
 
     override fun storageSize(): AssSize? = null
-    override fun frameSize(width: Int, height: Int) = Unit
+
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ) = Unit
+
     override fun render(timeMillis: Long): AssFrame? = null
+
     override fun release() = Unit
 }
 
@@ -50,14 +62,16 @@ private class RecordingRenderer : AssRenderer {
 // filesystem lets the rules be driven to their edges, which is where they are
 // wrong.
 class TwoTierFontCacheTest {
-
     private val fs = FakeFileSystem()
     private val cache = TwoTierFontCache(fs, "/cache".toPath())
 
     // Not a real font. These tests are about the cache's bookkeeping — content
     // addressing, de-duplication, eviction, recovery — and the name parser has
     // its own gate against real fonts next door.
-    private fun bytes(seed: Int, size: Int = 64): ByteArray = ByteArray(size) { (seed + it).toByte() }
+    private fun bytes(
+        seed: Int,
+        size: Int = 64,
+    ): ByteArray = ByteArray(size) { (seed + it).toByte() }
 
     @Test
     fun aFontComesBackUnderTheNameAScriptWillAskFor() {

@@ -30,10 +30,16 @@ import kotlin.test.assertTrue
 
 private const val FILE_URL = "https://example.test/transitions/a-b.ogg"
 
-private class Fade(val ms: Long, val at: Double?, val gate: CompletableDeferred<Unit> = CompletableDeferred())
+private class Fade(
+    val ms: Long,
+    val at: Double?,
+    val gate: CompletableDeferred<Unit> = CompletableDeferred(),
+)
 
 // An engine with a settable position, length and audio clock; every fade waits for the test.
-private class ClockedBackend : SilentBackend(), TransitionBackend {
+private class ClockedBackend :
+    SilentBackend(),
+    TransitionBackend {
     var position: Double = 0.0
     var length: Double = 62.0
     var clock: Double? = 0.0
@@ -45,14 +51,21 @@ private class ClockedBackend : SilentBackend(), TransitionBackend {
     var onPrime: () -> Unit = {}
 
     override fun currentTime(): Double = position
+
     override fun currentTime(seconds: Double) {
         position = seconds
     }
+
     override fun duration(): Double = length
 
     override fun supportsCrossfade(): Boolean = true
+
     override suspend fun loadSecondary(url: String) = loadSecondary(url, emptyMap())
-    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
+
+    override suspend fun loadSecondary(
+        url: String,
+        headers: Map<String, String>,
+    ) {
         loads += url to headers
         failLoad(url)?.let { throw it }
     }
@@ -62,9 +75,16 @@ private class ClockedBackend : SilentBackend(), TransitionBackend {
         onPrime()
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) = crossfade(durationMs, curve, null)
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) = crossfade(durationMs, curve, null)
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+        atSeconds: Double?,
+    ) {
         val fade = Fade(durationMs, atSeconds)
         fades += fade
         fade.gate.await()
@@ -79,6 +99,7 @@ private class ClockedBackend : SilentBackend(), TransitionBackend {
     }
 
     override fun secondaryGain(): Float = 0f
+
     override fun secondaryGain(value: Float) = Unit
 }
 
@@ -89,14 +110,15 @@ private val C = TestItem("c", url = "https://example.test/c.mp3")
 private fun request(
     nextItem: TestItem = B,
     outgoingStopMs: Long = 60_000L,
-): TransitionRequest = TransitionRequest(
-    nextItem = nextItem,
-    url = FILE_URL,
-    durationMs = 2_000L,
-    outgoingStopMs = outgoingStopMs,
-    incomingResumeMs = 15_000L,
-    data = mapOf("mime" to "application/octet-stream"),
-)
+): TransitionRequest =
+    TransitionRequest(
+        nextItem = nextItem,
+        url = FILE_URL,
+        durationMs = 2_000L,
+        outgoingStopMs = outgoingStopMs,
+        incomingResumeMs = 15_000L,
+        data = mapOf("mime" to "application/octet-stream"),
+    )
 
 private class Harness(
     val player: NMMusicPlayer,
@@ -140,351 +162,398 @@ private fun TestScope.inBackground(block: suspend () -> Unit) {
     runCurrent()
 }
 
-private fun canceled(reason: TransitionCancelReason, position: Long): Pair<String, Any> =
-    "canceled" to TransitionCanceled(reason, position)
+private fun canceled(
+    reason: TransitionCancelReason,
+    position: Long,
+): Pair<String, Any> = "canceled" to TransitionCanceled(reason, position)
 
-private fun assertClose(expected: Double, actual: Double?) {
+private fun assertClose(
+    expected: Double,
+    actual: Double?,
+) {
     assertTrue(actual != null && kotlin.math.abs(expected - actual) < 1e-6, "expected $expected, got $actual")
 }
 
 class TransitionPluginTest {
+    @Test
+    fun playsItemFileNextItemAndTheCursorMovesOnceForTheNextItem() =
+        runTest {
+            val h = setup()
+
+            h.plugin.prepare(request())
+            runCurrent()
+
+            assertEquals(
+                FILE_URL,
+                h.backend.loads
+                    .single()
+                    .first,
+            )
+            assertClose(110.0, h.fades[0].at)
+            assertEquals("a", h.player.item()?.id)
+
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
+
+            assertEquals("started" to TransitionStarted(2_000L), h.events[0])
+            assertEquals(15_000L, h.backend.primes.last())
+            assertClose(111.97, h.fades[1].at)
+            assertEquals(emptyList(), h.itemEvents)
+
+            h.fades[1].gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("b"), h.itemEvents)
+            assertEquals("b", h.player.item()?.id)
+            assertEquals("ended" to TransitionEnded(B, 15_000L), h.events.last())
+        }
 
     @Test
-    fun playsItemFileNextItemAndTheCursorMovesOnceForTheNextItem() = runTest {
-        val h = setup()
+    fun theFileIsFetchedWithTheListenersSignIn() =
+        runTest {
+            val h = setup()
+            h.player.auth(
+                object : AuthController() {
+                    override fun requestHeaders(url: String): Map<String, String> =
+                        mapOf("Authorization" to "Bearer placeholder")
+                },
+            )
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
 
-        assertEquals(FILE_URL, h.backend.loads.single().first)
-        assertClose(110.0, h.fades[0].at)
-        assertEquals("a", h.player.item()?.id)
-
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
-
-        assertEquals("started" to TransitionStarted(2_000L), h.events[0])
-        assertEquals(15_000L, h.backend.primes.last())
-        assertClose(111.97, h.fades[1].at)
-        assertEquals(emptyList(), h.itemEvents)
-
-        h.fades[1].gate.complete(Unit)
-        runCurrent()
-
-        assertEquals(listOf("b"), h.itemEvents)
-        assertEquals("b", h.player.item()?.id)
-        assertEquals("ended" to TransitionEnded(B, 15_000L), h.events.last())
-    }
+            assertEquals(FILE_URL to mapOf("Authorization" to "Bearer placeholder"), h.backend.loads.single())
+        }
 
     @Test
-    fun theFileIsFetchedWithTheListenersSignIn() = runTest {
-        val h = setup()
-        h.player.auth(object : AuthController() {
-            override fun requestHeaders(url: String): Map<String, String> =
-                mapOf("Authorization" to "Bearer placeholder")
-        })
+    fun reportsTheOutgoingPositionFromTheStopThenTheNextItemFromHalfTheFile() =
+        runTest {
+            val h = setup()
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        assertEquals(FILE_URL to mapOf("Authorization" to "Bearer placeholder"), h.backend.loads.single())
-    }
+            h.backend.clock = 110.5
+            assertEquals(TransitionPosition(A, 60_500L), h.plugin.position())
 
-    @Test
-    fun reportsTheOutgoingPositionFromTheStopThenTheNextItemFromHalfTheFile() = runTest {
-        val h = setup()
-
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
-
-        h.backend.clock = 110.5
-        assertEquals(TransitionPosition(A, 60_500L), h.plugin.position())
-
-        h.backend.clock = 111.2
-        assertEquals(TransitionPosition(B, 14_200L), h.plugin.position())
-    }
+            h.backend.clock = 111.2
+            assertEquals(TransitionPosition(B, 14_200L), h.plugin.position())
+        }
 
     @Test
-    fun holdsTheOutgoingPositionAtItsEnd() = runTest {
-        val h = setup()
+    fun holdsTheOutgoingPositionAtItsEnd() =
+        runTest {
+            val h = setup()
 
-        h.backend.position = 52.0
-        h.plugin.prepare(request(outgoingStopMs = 61_800L))
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
+            h.backend.position = 52.0
+            h.plugin.prepare(request(outgoingStopMs = 61_800L))
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        h.backend.clock = 110.7
-        assertEquals(TransitionPosition(A, 62_000L), h.plugin.position())
-    }
-
-    @Test
-    fun emitsPositionWhileTheFileSounds() = runTest {
-        val h = setup()
-        val seen: MutableList<TransitionPosition> = mutableListOf()
-        h.player.on(TransitionEvents.Position) { seen += it }
-
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
-        h.backend.clock = 110.5
-
-        advanceTimeBy(300)
-        runCurrent()
-
-        assertEquals(TransitionPosition(A, 60_500L), seen.first())
-    }
+            h.backend.clock = 110.7
+            assertEquals(TransitionPosition(A, 62_000L), h.plugin.position())
+        }
 
     @Test
-    fun cancelsWithNotReadyWhenTheFileIsNotReadyByTheStop() = runTest {
-        val h = setup()
-        h.backend.onPrime = { h.backend.clock = 111.0 }
+    fun emitsPositionWhileTheFileSounds() =
+        runTest {
+            val h = setup()
+            val seen: MutableList<TransitionPosition> = mutableListOf()
+            h.player.on(TransitionEvents.Position) { seen += it }
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
+            h.backend.clock = 110.5
 
-        assertEquals(listOf(canceled(TransitionCancelReason.NOT_READY, 0L)), h.events)
-        assertEquals(0, h.fades.size)
-    }
+            advanceTimeBy(300)
+            runCurrent()
 
-    @Test
-    fun cancelsWithNotReadyWhenTheEngineCannotPlanAStart() = runTest {
-        val h = setup()
-        h.backend.clock = null
-
-        h.plugin.prepare(request())
-        runCurrent()
-
-        assertEquals(listOf(canceled(TransitionCancelReason.NOT_READY, 0L)), h.events)
-        assertEquals(0, h.fades.size)
-    }
+            assertEquals(TransitionPosition(A, 60_500L), seen.first())
+        }
 
     @Test
-    fun cancelsWithLoadFailedOnAnUndecodableFileWithoutReadingTheMime() = runTest {
-        val h = setup()
-        h.backend.failLoad = { IllegalStateException("MEDIA_ERR_SRC_NOT_SUPPORTED") }
+    fun cancelsWithNotReadyWhenTheFileIsNotReadyByTheStop() =
+        runTest {
+            val h = setup()
+            h.backend.onPrime = { h.backend.clock = 111.0 }
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
 
-        assertEquals(1, h.backend.loads.size)
-        assertEquals(listOf(canceled(TransitionCancelReason.LOAD_FAILED, 0L)), h.events)
-    }
-
-    @Test
-    fun cancelsOnAForbiddenFileAndLetsTheNormalCrossfadeRun() = runTest {
-        val h = setup()
-        h.backend.failLoad = { url -> if ("transitions" in url) IllegalStateException("403 Forbidden") else null }
-        val completed: MutableList<String> = mutableListOf()
-        h.player.on(MusicEvents.CrossfadeComplete) { completed += it.item.id }
-
-        h.plugin.prepare(request())
-        runCurrent()
-        assertEquals(listOf(canceled(TransitionCancelReason.LOAD_FAILED, 0L)), h.events)
-
-        val done = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
-        runCurrent()
-        h.fades.last().gate.complete(Unit)
-        runCurrent()
-
-        assertTrue(done.await())
-        assertEquals(listOf("b"), completed)
-    }
+            assertEquals(listOf(canceled(TransitionCancelReason.NOT_READY, 0L)), h.events)
+            assertEquals(0, h.fades.size)
+        }
 
     @Test
-    fun blocksTheAutomaticCrossfadeWhileATransitionIsPlanned() = runTest {
-        val h = setup()
+    fun cancelsWithNotReadyWhenTheEngineCannotPlanAStart() =
+        runTest {
+            val h = setup()
+            h.backend.clock = null
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
 
-        val ran = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
-        runCurrent()
-
-        assertEquals(false, ran.await())
-        assertEquals(1, h.fades.size)
-        assertEquals("a", h.player.item()?.id)
-    }
+            assertEquals(listOf(canceled(TransitionCancelReason.NOT_READY, 0L)), h.events)
+            assertEquals(0, h.fades.size)
+        }
 
     @Test
-    fun turnsASkipDuringTheFileIntoA30msCutToTheNextItemAtTheMatchingPosition() = runTest {
-        val h = setup()
+    fun cancelsWithLoadFailedOnAnUndecodableFileWithoutReadingTheMime() =
+        runTest {
+            val h = setup()
+            h.backend.failLoad = { IllegalStateException("MEDIA_ERR_SRC_NOT_SUPPORTED") }
 
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
 
-        h.backend.clock = 111.5
-        inBackground { h.player.next() }
-
-        assertEquals(canceled(TransitionCancelReason.SKIP, 1_500L), h.events.last())
-        assertEquals(14_500L, h.backend.primes.last())
-        assertEquals(30L, h.fades.last().ms)
-
-        h.fades.last().gate.complete(Unit)
-        runCurrent()
-
-        assertEquals(listOf("b"), h.itemEvents)
-        assertEquals("b", h.player.item()?.id)
-    }
+            assertEquals(1, h.backend.loads.size)
+            assertEquals(listOf(canceled(TransitionCancelReason.LOAD_FAILED, 0L)), h.events)
+        }
 
     @Test
-    fun seeksInTheOutgoingItemDuringTheFirstHalfOfTheFile() = runTest {
-        val h = setup()
+    fun cancelsOnAForbiddenFileAndLetsTheNormalCrossfadeRun() =
+        runTest {
+            val h = setup()
+            h.backend.failLoad = { url -> if ("transitions" in url) IllegalStateException("403 Forbidden") else null }
+            val completed: MutableList<String> = mutableListOf()
+            h.player.on(MusicEvents.CrossfadeComplete) { completed += it.item.id }
 
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            assertEquals(listOf(canceled(TransitionCancelReason.LOAD_FAILED, 0L)), h.events)
 
-        h.backend.clock = 110.4
-        inBackground { h.player.time(30.0) }
+            val done = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
+            runCurrent()
+            h.fades
+                .last()
+                .gate
+                .complete(Unit)
+            runCurrent()
 
-        assertEquals(canceled(TransitionCancelReason.SEEK, 400L), h.events.last())
-        assertEquals(30_000L, h.backend.primes.last())
-        h.fades.last().gate.complete(Unit)
-        runCurrent()
-        assertEquals("a", h.player.item()?.id)
-    }
-
-    @Test
-    fun seeksInTheNextItemDuringTheSecondHalfOfTheFile() = runTest {
-        val h = setup()
-
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
-
-        h.backend.clock = 111.5
-        inBackground { h.player.time(30.0) }
-
-        assertEquals(canceled(TransitionCancelReason.SEEK, 1_500L), h.events.last())
-        assertEquals(30_000L, h.backend.primes.last())
-        h.fades.last().gate.complete(Unit)
-        runCurrent()
-        assertEquals("b", h.player.item()?.id)
-    }
+            assertTrue(done.await())
+            assertEquals(listOf("b"), completed)
+        }
 
     @Test
-    fun cancelsOnPauseDuringTheFileAndLeavesTheListenerPausedOnTheItemTheyHear() = runTest {
-        val h = setup()
+    fun blocksTheAutomaticCrossfadeWhileATransitionIsPlanned() =
+        runTest {
+            val h = setup()
 
-        h.plugin.prepare(request())
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
 
-        h.backend.clock = 111.5
-        val pausesBefore: Int = h.backend.pauseCount
-        inBackground { h.player.pause() }
-        h.fades.last().gate.complete(Unit)
-        runCurrent()
+            val ran = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
+            runCurrent()
 
-        assertEquals(canceled(TransitionCancelReason.PAUSE, 1_500L), h.events.last())
-        assertEquals("b", h.player.item()?.id)
-        assertTrue(h.backend.pauseCount > pausesBefore)
-    }
+            assertEquals(false, ran.await())
+            assertEquals(1, h.fades.size)
+            assertEquals("a", h.player.item()?.id)
+        }
 
     @Test
-    fun cancelsWhenTheQueueChangesSoTheNextItemIsNoLongerNextItem() = runTest {
-        val h = setup()
+    fun turnsASkipDuringTheFileIntoA30msCutToTheNextItemAtTheMatchingPosition() =
+        runTest {
+            val h = setup()
 
-        h.plugin.prepare(request())
-        runCurrent()
-        h.player.queueRemove("b")
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        assertEquals(listOf(canceled(TransitionCancelReason.QUEUE_CHANGED, 0L)), h.events)
-        assertTrue(h.backend.disposes > 0)
-    }
+            h.backend.clock = 111.5
+            inBackground { h.player.next() }
 
-    @Test
-    fun cancelsAtOnceWhenNextItemIsNotTheFollowingQueueItem() = runTest {
-        val h = setup()
+            assertEquals(canceled(TransitionCancelReason.SKIP, 1_500L), h.events.last())
+            assertEquals(14_500L, h.backend.primes.last())
+            assertEquals(30L, h.fades.last().ms)
 
-        h.plugin.prepare(request(nextItem = C))
-        runCurrent()
+            h.fades
+                .last()
+                .gate
+                .complete(Unit)
+            runCurrent()
 
-        assertEquals(listOf(canceled(TransitionCancelReason.QUEUE_CHANGED, 0L)), h.events)
-        assertEquals(0, h.backend.loads.size)
-    }
-
-    @Test
-    fun playsAStretchInsideOneItemWhenNextItemIsThePlayingItemWhateverTheQueue() = runTest {
-        val h = setup()
-
-        h.player.queueRemove("b")
-        h.plugin.prepare(request(nextItem = A))
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
-        h.fades[1].gate.complete(Unit)
-        runCurrent()
-
-        assertEquals("ended" to TransitionEnded(A, 15_000L), h.events.last())
-        assertEquals("a", h.player.item()?.id)
-        assertEquals(listOf("a"), h.itemEvents)
-    }
+            assertEquals(listOf("b"), h.itemEvents)
+            assertEquals("b", h.player.item()?.id)
+        }
 
     @Test
-    fun cancelsWithRepeatOne() = runTest {
-        val h = setup()
+    fun seeksInTheOutgoingItemDuringTheFirstHalfOfTheFile() =
+        runTest {
+            val h = setup()
 
-        inBackground { h.player.repeatState(RepeatState.ONE) }
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        assertEquals(listOf(canceled(TransitionCancelReason.REPEAT_ONE, 0L)), h.events)
-        assertEquals(0, h.backend.loads.size)
-    }
+            h.backend.clock = 110.4
+            inBackground { h.player.time(30.0) }
 
-    @Test
-    fun aNewerPrepareForTheSameOutgoingItemReplacesTheOlder() = runTest {
-        val h = setup()
-
-        h.plugin.prepare(request())
-        runCurrent()
-        h.plugin.prepare(request(outgoingStopMs = 58_000L))
-        runCurrent()
-
-        assertEquals(listOf(canceled(TransitionCancelReason.REPLACED, 0L)), h.events)
-        assertClose(108.0, h.fades.last().at)
-        assertEquals(2, h.backend.loads.size)
-    }
+            assertEquals(canceled(TransitionCancelReason.SEEK, 400L), h.events.last())
+            assertEquals(30_000L, h.backend.primes.last())
+            h.fades
+                .last()
+                .gate
+                .complete(Unit)
+            runCurrent()
+            assertEquals("a", h.player.item()?.id)
+        }
 
     @Test
-    fun rePlansASeekInsideTheWindowAndCancelsASeekBackPastIt() = runTest {
-        val h = setup()
+    fun seeksInTheNextItemDuringTheSecondHalfOfTheFile() =
+        runTest {
+            val h = setup()
 
-        h.plugin.prepare(request())
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        inBackground { h.player.time(55.0) }
-        assertEquals(emptyList(), h.events)
-        assertClose(105.0, h.fades.last().at)
+            h.backend.clock = 111.5
+            inBackground { h.player.time(30.0) }
 
-        inBackground { h.player.time(40.0) }
-        assertEquals(listOf(canceled(TransitionCancelReason.SEEK, 0L)), h.events)
-    }
+            assertEquals(canceled(TransitionCancelReason.SEEK, 1_500L), h.events.last())
+            assertEquals(30_000L, h.backend.primes.last())
+            h.fades
+                .last()
+                .gate
+                .complete(Unit)
+            runCurrent()
+            assertEquals("b", h.player.item()?.id)
+        }
 
     @Test
-    fun withoutAPreparePlaybackIsExactlyAsToday() = runTest {
-        val h = setup()
-        val completed: MutableList<String> = mutableListOf()
-        h.player.on(MusicEvents.CrossfadeComplete) { completed += it.item.id }
+    fun cancelsOnPauseDuringTheFileAndLeavesTheListenerPausedOnTheItemTheyHear() =
+        runTest {
+            val h = setup()
 
-        val done = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
-        runCurrent()
-        h.fades[0].gate.complete(Unit)
-        runCurrent()
+            h.plugin.prepare(request())
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
 
-        assertTrue(done.await())
-        assertEquals(listOf("b"), completed)
-        assertEquals(emptyList(), h.events)
-    }
+            h.backend.clock = 111.5
+            val pausesBefore: Int = h.backend.pauseCount
+            inBackground { h.player.pause() }
+            h.fades
+                .last()
+                .gate
+                .complete(Unit)
+            runCurrent()
+
+            assertEquals(canceled(TransitionCancelReason.PAUSE, 1_500L), h.events.last())
+            assertEquals("b", h.player.item()?.id)
+            assertTrue(h.backend.pauseCount > pausesBefore)
+        }
+
+    @Test
+    fun cancelsWhenTheQueueChangesSoTheNextItemIsNoLongerNextItem() =
+        runTest {
+            val h = setup()
+
+            h.plugin.prepare(request())
+            runCurrent()
+            h.player.queueRemove("b")
+            runCurrent()
+
+            assertEquals(listOf(canceled(TransitionCancelReason.QUEUE_CHANGED, 0L)), h.events)
+            assertTrue(h.backend.disposes > 0)
+        }
+
+    @Test
+    fun cancelsAtOnceWhenNextItemIsNotTheFollowingQueueItem() =
+        runTest {
+            val h = setup()
+
+            h.plugin.prepare(request(nextItem = C))
+            runCurrent()
+
+            assertEquals(listOf(canceled(TransitionCancelReason.QUEUE_CHANGED, 0L)), h.events)
+            assertEquals(0, h.backend.loads.size)
+        }
+
+    @Test
+    fun playsAStretchInsideOneItemWhenNextItemIsThePlayingItemWhateverTheQueue() =
+        runTest {
+            val h = setup()
+
+            h.player.queueRemove("b")
+            h.plugin.prepare(request(nextItem = A))
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
+            h.fades[1].gate.complete(Unit)
+            runCurrent()
+
+            assertEquals("ended" to TransitionEnded(A, 15_000L), h.events.last())
+            assertEquals("a", h.player.item()?.id)
+            assertEquals(listOf("a"), h.itemEvents)
+        }
+
+    @Test
+    fun cancelsWithRepeatOne() =
+        runTest {
+            val h = setup()
+
+            inBackground { h.player.repeatState(RepeatState.ONE) }
+            h.plugin.prepare(request())
+            runCurrent()
+
+            assertEquals(listOf(canceled(TransitionCancelReason.REPEAT_ONE, 0L)), h.events)
+            assertEquals(0, h.backend.loads.size)
+        }
+
+    @Test
+    fun aNewerPrepareForTheSameOutgoingItemReplacesTheOlder() =
+        runTest {
+            val h = setup()
+
+            h.plugin.prepare(request())
+            runCurrent()
+            h.plugin.prepare(request(outgoingStopMs = 58_000L))
+            runCurrent()
+
+            assertEquals(listOf(canceled(TransitionCancelReason.REPLACED, 0L)), h.events)
+            assertClose(108.0, h.fades.last().at)
+            assertEquals(2, h.backend.loads.size)
+        }
+
+    @Test
+    fun rePlansASeekInsideTheWindowAndCancelsASeekBackPastIt() =
+        runTest {
+            val h = setup()
+
+            h.plugin.prepare(request())
+            runCurrent()
+
+            inBackground { h.player.time(55.0) }
+            assertEquals(emptyList(), h.events)
+            assertClose(105.0, h.fades.last().at)
+
+            inBackground { h.player.time(40.0) }
+            assertEquals(listOf(canceled(TransitionCancelReason.SEEK, 0L)), h.events)
+        }
+
+    @Test
+    fun withoutAPreparePlaybackIsExactlyAsToday() =
+        runTest {
+            val h = setup()
+            val completed: MutableList<String> = mutableListOf()
+            h.player.on(MusicEvents.CrossfadeComplete) { completed += it.item.id }
+
+            val done = backgroundScope.async { h.player.crossfadeTo(B, 5.0) }
+            runCurrent()
+            h.fades[0].gate.complete(Unit)
+            runCurrent()
+
+            assertTrue(done.await())
+            assertEquals(listOf("b"), completed)
+            assertEquals(emptyList(), h.events)
+        }
 }

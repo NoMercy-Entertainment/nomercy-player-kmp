@@ -21,7 +21,6 @@ import tv.nomercy.player.video.item.VideoPlaylistItem
 // it. Guarding at load time, once, is cheaper than teaching every consumer of
 // `ended` to tell "just finished" from "chose to restart" apart.
 public object ResumeGuard {
-
     // Within this many seconds of the end, treat as fully watched.
     public const val TRAILING_SECONDS: Long = 30L
 

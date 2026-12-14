@@ -18,7 +18,6 @@ import tv.nomercy.player.core.ports.FocusLossKind
 // directly. The platform wiring — plugins/audio/AudioFocusPlugin.kt — is the
 // one-line seam, not the rules.
 public sealed interface FocusAction {
-
     // Nothing to do. The common answer: a duck that was already at this gain,
     // a loss that arrived while the user had already paused, a grant that
     // found nothing waiting to resume.
@@ -34,7 +33,9 @@ public sealed interface FocusAction {
     // 1.0 is full volume, so a caller can treat "duck" and "stop ducking" as
     // the same action rather than two — the same reason [ports.SystemTransport]
     // treats setNowPlaying(null) as a state rather than a null special case.
-    public data class SetDuckGain(val gain: Float) : FocusAction
+    public data class SetDuckGain(
+        val gain: Float,
+    ) : FocusAction
 }
 
 // The six rules from the plan, decided in one place so they cannot drift
@@ -49,7 +50,6 @@ public sealed interface FocusAction {
 // [ProcessAudioFocusOwner] answer the question this cannot — whether two of
 // them should both be trying to make sound at once.
 public class AudioFocusArbiter(
-
     // How quiet "quiet" is during a duckable interruption — a turn-by-turn
     // direction over music, not a call over it. 0.2 is Android's own
     // AudioManager sample-code convention; there is no platform default to
@@ -57,7 +57,6 @@ public class AudioFocusArbiter(
     // a recommendation rather than a number the OS supplies.
     private val duckGain: Float = DEFAULT_DUCK_GAIN,
 ) {
-
     // Distinguishes a pause this arbiter caused from one it did not, which is
     // the entire mechanism behind "resume only if we paused for the loss" —
     // P21.15 and P21.19 are the same flag read from two directions.

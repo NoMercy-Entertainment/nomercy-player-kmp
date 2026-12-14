@@ -25,13 +25,11 @@ public data class SpectrumOptions(
      * usually 2048.
      */
     val fftSize: FftSize? = null,
-
     /**
      * Smoothing, 0..1. Higher values make the output lag behind transients.
      * Inherits the shared analyser when null, usually 0.8.
      */
     val smoothingTimeConstant: Double? = null,
-
     /**
      * Analysis tick rate in Hz. Null ticks at the canvas plugin's frame rate.
      *
@@ -40,7 +38,6 @@ public data class SpectrumOptions(
      * would behave differently from the player it is a port of.
      */
     val frameRate: Int? = null,
-
     /**
      * Analyse the channels separately, adding left and right frequency and
      * waveform data to each frame.
@@ -58,7 +55,9 @@ public data class SpectrumOptions(
  * FFT size is a power of two the analyser is built around, and a number that is
  * not one of them is not a smaller spectrum, it is an error at the audio node.
  */
-public enum class FftSize(public val bins: Int) {
+public enum class FftSize(
+    public val bins: Int,
+) {
     SIZE_512(512),
     SIZE_1024(1024),
     SIZE_2048(2048),

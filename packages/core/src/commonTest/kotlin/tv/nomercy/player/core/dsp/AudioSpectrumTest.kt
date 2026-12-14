@@ -25,9 +25,10 @@ import kotlin.test.assertTrue
 // lights the wrong bar. Feeding it a pure tone and asking which band moved is
 // what catches that.
 class AudioSpectrumTest {
-
-    private fun tone(hz: Double, samples: Int = FFT_SIZE): DoubleArray =
-        DoubleArray(samples) { index -> sin(TAU * hz * index / SAMPLE_RATE) }
+    private fun tone(
+        hz: Double,
+        samples: Int = FFT_SIZE,
+    ): DoubleArray = DoubleArray(samples) { index -> sin(TAU * hz * index / SAMPLE_RATE) }
 
     @Test
     fun aBassToneLightsTheBassBandAndNotTheTreble() {
@@ -204,10 +205,16 @@ class AudioSpectrumTest {
         assertTrue(frames[1].waveform === frames[SpectrumAnalyzer.OUTPUT_RING + 1].waveform)
     }
 
-    private fun reference(pcm: DoubleArray, timeSeconds: Double, history: SpectrumHistory?): VisualizationFrame =
-        AudioSpectrum.analyse(pcm, SAMPLE_RATE, FRAME_MS, timeSeconds, history)
+    private fun reference(
+        pcm: DoubleArray,
+        timeSeconds: Double,
+        history: SpectrumHistory?,
+    ): VisualizationFrame = AudioSpectrum.analyse(pcm, SAMPLE_RATE, FRAME_MS, timeSeconds, history)
 
-    private fun assertContentClose(expected: DoubleArray, actual: DoubleArray) {
+    private fun assertContentClose(
+        expected: DoubleArray,
+        actual: DoubleArray,
+    ) {
         assertEquals(expected.size, actual.size)
         for (index in expected.indices) {
             assertTrue(abs(expected[index] - actual[index]) < PARITY_TOLERANCE, "bin $index differs")

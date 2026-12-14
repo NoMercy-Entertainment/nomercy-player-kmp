@@ -16,7 +16,9 @@ package tv.nomercy.player.core.ports
  * playing — no error, no log, just a play button that stays a play button while
  * sound comes out of the speakers.
  */
-public enum class MinimalBackendEvent(public val id: String) {
+public enum class MinimalBackendEvent(
+    public val id: String,
+) {
     LOAD_START("loadstart"),
     LOADED_METADATA("loadedmetadata"),
     CAN_PLAY("canplay"),

@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 // The fetch and the image decoder are stand-ins: what is pinned here is when
 // the server is asked, and that a car is never handed a broken file.
 class ArtworkFilesTest {
-
     @get:Rule
     val folder = TemporaryFolder()
 

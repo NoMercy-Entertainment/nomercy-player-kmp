@@ -41,38 +41,39 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class AssFontScaleRepaintTest {
-
     @Test
-    fun aSizePickedWhileACueIsHeldRepaintsItAtTheNewSize() = runComposeUiTest {
-        val renderer = ScaledRunRenderer()
-        var percent: Int by mutableIntStateOf(100)
+    fun aSizePickedWhileACueIsHeldRepaintsItAtTheNewSize() =
+        runComposeUiTest {
+            val renderer = ScaledRunRenderer()
+            var percent: Int by mutableIntStateOf(100)
 
-        setContent {
-            Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                AssSubtitleLayer(
-                    renderer = renderer,
-                    positionMs = { 0L },
-                    subtitleStyle = SubtitleStyle(fontSize = percent),
-                )
+            setContent {
+                Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+                    AssSubtitleLayer(
+                        renderer = renderer,
+                        positionMs = { 0L },
+                        subtitleStyle = SubtitleStyle(fontSize = percent),
+                    )
+                }
             }
+
+            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 0 }
+            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 && !paintedAtWideEdge() }
+
+            percent = 200
+
+            val repainted: Boolean =
+                runCatching {
+                    waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
+                }.isSuccess
+
+            // Read before anything else moves the size: the layer's loop keeps running
+            // on real threads, so a later "100%" would race this read.
+            val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
+
+            assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
+            assertTrue(repainted, "the held cue was not repainted after the size changed")
         }
-
-        waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 0 }
-        waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 && !paintedAtWideEdge() }
-
-        percent = 200
-
-        val repainted: Boolean = runCatching {
-            waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
-        }.isSuccess
-
-        // Read before anything else moves the size: the layer's loop keeps running
-        // on real threads, so a later "100%" would race this read.
-        val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
-
-        assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
-        assertTrue(repainted, "the held cue was not repainted after the size changed")
-    }
 
     private fun ComposeUiTest.paintedAtWideEdge(): Boolean =
         onNodeWithTag(ASS_SUBTITLE_TAG).captureToImage().toPixelMap()[WIDE_EDGE_X, RUN_Y + 1].alpha > 0f
@@ -90,7 +91,10 @@ private class ScaledRunRenderer : AssRenderer {
     @Volatile
     private var scale: Double = 1.0
 
-    override fun addFont(name: String, data: ByteArray): Unit = Unit
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit = Unit
 
     override fun clearFonts(): Unit = Unit
 
@@ -98,9 +102,15 @@ private class ScaledRunRenderer : AssRenderer {
 
     override fun storageSize(): AssSize? = null
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
-    override fun frameSize(width: Int, height: Int): Unit = Unit
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
     override fun fontScale(scale: Double) {
         synchronized(scales) { scales += scale }

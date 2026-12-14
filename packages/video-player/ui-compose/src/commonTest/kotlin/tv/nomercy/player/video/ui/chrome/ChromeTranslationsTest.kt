@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
 // The table is generated, so what is worth asserting is not its contents but
 // the four ways a lookup can quietly do the wrong thing.
 class ChromeTranslationsTest {
-
     @Test
     fun everyLocaleTheWebShipsIsHere() {
         // Eighty files on the web, one of which is the index. A drop below this

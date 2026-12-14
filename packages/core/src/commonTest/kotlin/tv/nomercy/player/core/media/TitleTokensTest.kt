@@ -12,14 +12,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // What the video player registers.
-private val VIDEO_TOKENS: Map<String, String> = mapOf(
-    "S" to "token.season",
-    "E" to "token.episode",
-)
+private val VIDEO_TOKENS: Map<String, String> =
+    mapOf(
+        "S" to "token.season",
+        "E" to "token.episode",
+    )
 
 // A translator standing in for a Dutch viewer, so the test can tell an
 // interpolated string from a passed-through one.
-private fun dutch(key: String, vars: Map<String, String>): String {
+private fun dutch(
+    key: String,
+    vars: Map<String, String>,
+): String {
     val number: String = vars.getValue("number")
     return when (key) {
         "token.season" -> "Seizoen $number"
@@ -29,9 +33,10 @@ private fun dutch(key: String, vars: Map<String, String>): String {
 }
 
 class TitleTokensTest {
-
-    private fun interpolate(text: String, registry: Map<String, String> = VIDEO_TOKENS): String =
-        TitleTokens.interpolate(text, registry, ::dutch)
+    private fun interpolate(
+        text: String,
+        registry: Map<String, String> = VIDEO_TOKENS,
+    ): String = TitleTokens.interpolate(text, registry, ::dutch)
 
     @Test
     fun aStoredTitleBecomesTheViewersLanguage() {

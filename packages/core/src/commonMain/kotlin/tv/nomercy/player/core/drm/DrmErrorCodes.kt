@@ -20,6 +20,7 @@ public object DrmErrorCodes {
     public const val LICENSE_REQUEST_FAILED: String = "core:drm/license-request-failed"
     public const val LICENSE_REFUSED: String = "core:drm/license-refused"
     public const val OUTPUT_NOT_PROTECTED: String = "core:drm/output-not-protected"
+
     // The contract's spelling, not this port's. It read core:drm/no-license-url
     // here and core:drm/license-url-missing everywhere else, which is one
     // failure a consumer has to match twice — and the code gate never caught it
@@ -29,12 +30,13 @@ public object DrmErrorCodes {
     // Declared so the catalog gate can see them. Without this set the DRM codes
     // were invisible to it, which is how one of them sat misspelled against the
     // contract for as long as it did.
-    public val all: Set<String> = setOf(
-        UNSUPPORTED_SCHEME,
-        KEY_REQUEST_FAILED,
-        LICENSE_REQUEST_FAILED,
-        LICENSE_REFUSED,
-        OUTPUT_NOT_PROTECTED,
-        LICENSE_URL_MISSING,
-    )
+    public val all: Set<String> =
+        setOf(
+            UNSUPPORTED_SCHEME,
+            KEY_REQUEST_FAILED,
+            LICENSE_REQUEST_FAILED,
+            LICENSE_REFUSED,
+            OUTPUT_NOT_PROTECTED,
+            LICENSE_URL_MISSING,
+        )
 }

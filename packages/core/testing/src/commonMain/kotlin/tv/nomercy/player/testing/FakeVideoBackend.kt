@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.testing
 
-import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -34,6 +33,7 @@ public open class FakeVideoBackend : VideoBackend {
         private set
 
     private var position: Double = 0.0
+
     // Writable, so a test can model the ENGINE settling on a file's own default.
     // That selection does not go through the player's setter and announces no
     // event, which is the distinction a preferences plugin depends on: what it
@@ -45,7 +45,10 @@ public open class FakeVideoBackend : VideoBackend {
     private var rate: Double = 1.0
     private val listeners: MutableMap<String, MutableList<(Any?) -> Unit>> = mutableMapOf()
 
-    public fun fire(event: String, data: Any? = null) {
+    public fun fire(
+        event: String,
+        data: Any? = null,
+    ) {
         listeners[event]?.toList()?.forEach { it(data) }
     }
 
@@ -57,7 +60,10 @@ public open class FakeVideoBackend : VideoBackend {
         fire(CanonicalBackendEvent.TIME_UPDATE)
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         fire(CanonicalBackendEvent.LOAD_START)
         fire(CanonicalBackendEvent.LOADED_METADATA)
         fire(CanonicalBackendEvent.CAN_PLAY)
@@ -73,7 +79,9 @@ public open class FakeVideoBackend : VideoBackend {
         pauseCount += 1
         fire(CanonicalBackendEvent.PAUSE)
     }
+
     override fun stop(): Unit = Unit
+
     override fun currentTime(): Double = position
 
     override fun currentTime(seconds: Double) {
@@ -82,36 +90,64 @@ public open class FakeVideoBackend : VideoBackend {
     }
 
     override fun duration(): Double = 3_600.0
+
     override fun volume(): Float = level
+
     override fun volume(value: Float) {
         level = value
     }
+
     override fun mute(): Unit = Unit
+
     override fun unmute(): Unit = Unit
+
     override fun buffered(): Double = position
+
     override fun playbackRate(): Double = rate
-    override fun playbackRate(rate: Double) { this.rate = rate }
+
+    override fun playbackRate(rate: Double) {
+        this.rate = rate
+    }
+
     override fun state(): BackendState = BackendState.READY
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners.getOrPut(event) { mutableListOf() }.add(fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         listeners[event]?.remove(fn)
     }
 
     override fun audioTracks(): List<AudioTrack> = audio
+
     override fun audioTrack(): AudioTrack? = chosenAudio ?: audio.firstOrNull()
-    override fun audioTrack(track: AudioTrack) { chosenAudio = track }
+
+    override fun audioTrack(track: AudioTrack) {
+        chosenAudio = track
+    }
 
     override fun subtitleTracks(): List<SubtitleTrack> = subtitleTracks
+
     override fun subtitleTrack(): SubtitleTrack? = chosenSubtitle
-    override fun subtitleTrack(track: SubtitleTrack?) { chosenSubtitle = track }
+
+    override fun subtitleTrack(track: SubtitleTrack?) {
+        chosenSubtitle = track
+    }
 
     override fun qualityLevels(): List<QualityLevel> = levels
+
     override fun quality(): QualityLevel? = chosenQuality
-    override fun quality(level: QualityLevel?) { chosenQuality = level }
+
+    override fun quality(level: QualityLevel?) {
+        chosenQuality = level
+    }
 
     // Counted, because the defect this exists to catch is a seam that creates an
     // engine and never frees it — which is silent by construction, since what an
@@ -119,6 +155,7 @@ public open class FakeVideoBackend : VideoBackend {
     public var releaseCount: Int = 0
         private set
 
-    override fun release() { releaseCount += 1 }
-
+    override fun release() {
+        releaseCount += 1
+    }
 }

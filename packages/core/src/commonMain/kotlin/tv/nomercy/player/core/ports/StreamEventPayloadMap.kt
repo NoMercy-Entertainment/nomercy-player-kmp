@@ -17,7 +17,6 @@ package tv.nomercy.player.core.ports
  * The pairing is the value.
  */
 public sealed interface StreamEventPayloadMap {
-
     public val event: StreamEvent
 
     /** Quality levels are available. */
@@ -34,7 +33,10 @@ public sealed interface StreamEventPayloadMap {
     }
 
     /** ABR weighed a level and did not take it. */
-    public data class LevelConsidered(val level: Int, val reason: String?) : StreamEventPayloadMap {
+    public data class LevelConsidered(
+        val level: Int,
+        val reason: String?,
+    ) : StreamEventPayloadMap {
         override val event: StreamEvent = StreamEvent.LEVEL_CONSIDERED
     }
 
@@ -46,11 +48,15 @@ public sealed interface StreamEventPayloadMap {
     }
 
     /** A key exchange is pending. */
-    public data class Encrypted(val keySystem: String?) : StreamEventPayloadMap {
+    public data class Encrypted(
+        val keySystem: String?,
+    ) : StreamEventPayloadMap {
         override val event: StreamEvent = StreamEvent.ENCRYPTED
     }
 
-    public data class Failed(val error: StreamErrorPayload) : StreamEventPayloadMap {
+    public data class Failed(
+        val error: StreamErrorPayload,
+    ) : StreamEventPayloadMap {
         override val event: StreamEvent = StreamEvent.ERROR
     }
 }

@@ -11,8 +11,8 @@ package tv.nomercy.player.music.cast
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.plugin.PlayerVolumeCommands
-import tv.nomercy.player.core.plugins.cast.CastRemoteSession
 import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
+import tv.nomercy.player.core.plugins.cast.CastRemoteSession
 import tv.nomercy.player.core.plugins.cast.CastSenderOptions
 import tv.nomercy.player.core.plugins.cast.CastSession
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
@@ -30,12 +30,11 @@ public open class CastSenderPlugin(
     session: CastSession?,
     opts: CastSenderOptions = CastSenderOptions(),
 ) : BaseCastSenderPlugin(
-    PlayerTransportCommands(player, scope),
-    PlayerVolumeCommands(player, scope),
-    session,
-    opts,
-) {
-
+        PlayerTransportCommands(player, scope),
+        PlayerVolumeCommands(player, scope),
+        session,
+        opts,
+    ) {
     private var castBackend: CastBackend? = null
     private var unwrapBackend: (() -> Unit)? = null
 
@@ -59,14 +58,16 @@ public open class CastSenderPlugin(
 }
 
 /** The web's `MusicTrackMediaMetadata` fields: title, artist, albumName, images. */
-internal fun musicNowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = CastMediaMetadata(
-    title = meta.title.orEmpty(),
-    extras = buildMap {
-        meta.artist?.takeIf { it.isNotEmpty() }?.let { put("artist", it) }
-        meta.album?.takeIf { it.isNotEmpty() }?.let { put("albumName", it) }
-        if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
-    },
-)
+internal fun musicNowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata =
+    CastMediaMetadata(
+        title = meta.title.orEmpty(),
+        extras =
+            buildMap {
+                meta.artist?.takeIf { it.isNotEmpty() }?.let { put("artist", it) }
+                meta.album?.takeIf { it.isNotEmpty() }?.let { put("albumName", it) }
+                if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
+            },
+    )
 
 // Top level and private, so it stays out of the public JVM surface (a companion const becomes a static field).
 private const val MUSIC_CONTENT_TYPE: String = "audio/mpeg"

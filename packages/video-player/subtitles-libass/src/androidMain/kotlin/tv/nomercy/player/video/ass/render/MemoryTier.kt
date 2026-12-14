@@ -25,7 +25,6 @@ public enum class MemoryTier(
     public val maxRenderWidth: Int,
     public val maxRenderHeight: Int,
 ) {
-
     // Television boxes with a 256MB heap. Rendering above 720p on one of these
     // spends more on the subtitle bitmap than on the video frame under it.
     LOW(
@@ -64,14 +63,14 @@ public enum class MemoryTier(
         get() = libassCacheMegabytes * BYTES_PER_MEGABYTE / BYTES_PER_GLYPH
 
     public companion object {
-
         // The heap the system granted this process, which is what
         // ActivityManager.getMemoryClass reports.
-        public fun forHeapMegabytes(heapMegabytes: Int): MemoryTier = when {
-            heapMegabytes <= LOW_HEAP_CEILING -> LOW
-            heapMegabytes <= MEDIUM_HEAP_CEILING -> MEDIUM
-            else -> HIGH
-        }
+        public fun forHeapMegabytes(heapMegabytes: Int): MemoryTier =
+            when {
+                heapMegabytes <= LOW_HEAP_CEILING -> LOW
+                heapMegabytes <= MEDIUM_HEAP_CEILING -> MEDIUM
+                else -> HIGH
+            }
     }
 }
 

@@ -34,7 +34,10 @@ internal class ArtworkFiles(
     // [url] is asked only when the file is not there yet. A cover already on
     // disk is served even when its link is forgotten, which is what a car
     // resuming after the process restarted asks for.
-    fun fileFor(key: String, url: () -> String?): File? {
+    fun fileFor(
+        key: String,
+        url: () -> String?,
+    ): File? {
         if (!ArtworkLinks.isKey(key)) return null
         val file = File(directory, "$key.jpg")
         val lock: Any = inFlight.getOrPut(key) { Any() }
@@ -51,21 +54,28 @@ internal class ArtworkFiles(
         return file
     }
 
-    private fun fetched(file: File, url: String?): File? {
+    private fun fetched(
+        file: File,
+        url: String?,
+    ): File? {
         val jpeg: ByteArray? = url?.let(fetch)?.let(toJpeg)?.takeIf { it.isNotEmpty() }
         return if (jpeg != null && store(file, jpeg)) file else null
     }
 
     // Written beside the real name and moved into place, so a reader never
     // opens half a cover.
-    private fun store(file: File, jpeg: ByteArray): Boolean {
+    private fun store(
+        file: File,
+        jpeg: ByteArray,
+    ): Boolean {
         val partial = File(directory, "${file.name}.part")
         directory.mkdirs()
-        val moved: Boolean = runCatching {
-            partial.writeBytes(jpeg)
-            file.delete()
-            partial.renameTo(file)
-        }.getOrDefault(false)
+        val moved: Boolean =
+            runCatching {
+                partial.writeBytes(jpeg)
+                file.delete()
+                partial.renameTo(file)
+            }.getOrDefault(false)
         if (moved) {
             file.setLastModified(clock())
             prune(keep = file)
@@ -76,10 +86,13 @@ internal class ArtworkFiles(
     }
 
     private fun prune(keep: File) {
-        val covers: List<File> = directory.listFiles { candidate -> candidate.name.endsWith(".jpg") }
-            .orEmpty()
-            .sortedBy { it.lastModified() }
-        covers.take((covers.size - maxFiles).coerceAtLeast(0))
+        val covers: List<File> =
+            directory
+                .listFiles { candidate -> candidate.name.endsWith(".jpg") }
+                .orEmpty()
+                .sortedBy { it.lastModified() }
+        covers
+            .take((covers.size - maxFiles).coerceAtLeast(0))
             .filter { it != keep }
             .forEach { it.delete() }
     }

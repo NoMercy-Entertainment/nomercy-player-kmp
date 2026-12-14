@@ -29,5 +29,6 @@ public data class DecodeCapability(
 // before a viewer picks something that stalls.
 public interface CapabilitiesProbe {
     public suspend fun canDecode(profile: DecodeProfile): DecodeCapability
+
     public suspend fun supportedCodecs(): List<String>
 }

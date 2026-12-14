@@ -8,13 +8,17 @@
 
 package tv.nomercy.player.core.ports
 
-public enum class StreamKind(public val wire: String) {
+public enum class StreamKind(
+    public val wire: String,
+) {
     NATIVE("native"),
     HLS("hls"),
     DASH("dash"),
 }
 
-public enum class StreamSourceState(public val wire: String) {
+public enum class StreamSourceState(
+    public val wire: String,
+) {
     IDLE("idle"),
     LOADING("loading"),
     READY("ready"),

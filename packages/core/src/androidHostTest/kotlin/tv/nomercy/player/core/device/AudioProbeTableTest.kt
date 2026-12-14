@@ -13,11 +13,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AudioProbeTableTest {
-
-    private val decodable: List<Pair<String, String>> = listOf(
-        "audio/mp4a-latm" to DecodeCodec.AAC,
-        "audio/ac3" to DecodeCodec.AC3,
-    )
+    private val decodable: List<Pair<String, String>> =
+        listOf(
+            "audio/mp4a-latm" to DecodeCodec.AAC,
+            "audio/ac3" to DecodeCodec.AC3,
+        )
 
     @Test
     fun aPassthroughOnlyCodecIsProbedAlongsideTheDecodableOnes() {

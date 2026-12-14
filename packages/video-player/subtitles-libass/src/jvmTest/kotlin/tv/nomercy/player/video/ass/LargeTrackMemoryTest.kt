@@ -35,9 +35,10 @@ private const val DIALOGUE =
 
 // The size of the real tracks comes from the event count, not from any one line.
 private fun largeScript(): String {
-    val head = "[Script Info]\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\n" +
-        "Style: Default,TestSans,48,&H00FFFFFF\n\n[Events]\n" +
-        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    val head =
+        "[Script Info]\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\n" +
+            "Style: Default,TestSans,48,&H00FFFFFF\n\n[Events]\n" +
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     val builder = StringBuilder(TRACK_CHARS + DIALOGUE.length)
     builder.append(head)
     var index = 0
@@ -62,7 +63,11 @@ private class SinkRenderer : AssRenderer {
     var received: WeakReference<String>? = null
         private set
 
-    override fun addFont(name: String, data: ByteArray): Unit = Unit
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit = Unit
+
     override fun clearFonts(): Unit = Unit
 
     override fun loadTrack(assContent: String) {
@@ -70,16 +75,29 @@ private class SinkRenderer : AssRenderer {
         received = if (assContent.isEmpty()) null else WeakReference(assContent)
     }
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
+
     override fun storageSize(): AssSize? = null
-    override fun frameSize(width: Int, height: Int): Unit = Unit
+
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
+
     override fun render(timeMillis: Long): AssFrame? = null
+
     override fun hasTrack(): Boolean = loadedLength > 0
+
     override fun release(): Unit = Unit
 }
 
 // Takes the track as bytes, the way the native renderers do, and keeps it.
-private class ByteSinkRenderer : AssRenderer, ByteTrackRenderer {
+private class ByteSinkRenderer :
+    AssRenderer,
+    ByteTrackRenderer {
     var held: ByteArray? = null
         private set
     var handOvers: MutableList<ByteArray> = mutableListOf()
@@ -87,7 +105,11 @@ private class ByteSinkRenderer : AssRenderer, ByteTrackRenderer {
     var stringLoads: Int = 0
         private set
 
-    override fun addFont(name: String, data: ByteArray): Unit = Unit
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit = Unit
+
     override fun clearFonts(): Unit = Unit
 
     override fun loadTrack(assContent: String) {
@@ -99,85 +121,97 @@ private class ByteSinkRenderer : AssRenderer, ByteTrackRenderer {
         handOvers += content
     }
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
+
     override fun storageSize(): AssSize? = null
-    override fun frameSize(width: Int, height: Int): Unit = Unit
+
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
+
     override fun render(timeMillis: Long): AssFrame? = null
+
     override fun release(): Unit = Unit
 }
 
 // A 72 MB track is a 144 MB String on a UTF-16 runtime, and a 384 MB heap holds
 // two of those only if nothing keeps the previous one alive.
 class LargeTrackMemoryTest {
-
     private val bodies: MutableMap<String, WeakReference<String>> = mutableMapOf()
     private var firstBodyCollectedAtSecondFetch: Boolean? = null
 
-    private fun player(): ComposedPlayer = ComposedPlayer(
-        backend = null,
-        fetcher = { url, _ ->
-            when (url) {
-                FIRST_URL, SECOND_URL -> {
-                    if (url == SECOND_URL) firstBodyCollectedAtSecondFetch = isCollected(bodies.getValue(FIRST_URL))
-                    val body: String = largeScript()
-                    bodies[url] = WeakReference(body)
-                    FetchResponse(status = OK, body = body)
+    private fun player(): ComposedPlayer =
+        ComposedPlayer(
+            backend = null,
+            fetcher = { url, _ ->
+                when (url) {
+                    FIRST_URL, SECOND_URL -> {
+                        if (url == SECOND_URL) firstBodyCollectedAtSecondFetch = isCollected(bodies.getValue(FIRST_URL))
+                        val body: String = largeScript()
+                        bodies[url] = WeakReference(body)
+                        FetchResponse(status = OK, body = body)
+                    }
+                    else -> FetchResponse(status = NOT_FOUND)
                 }
-                else -> FetchResponse(status = NOT_FOUND)
-            }
-        },
-    )
+            },
+        )
 
     @Test
-    fun noCopyOfATrackSurvivesItsLoadAndTheNextFetchStartsOnAnEmptyHeap(): Unit = runBlocking {
-        val renderer = SinkRenderer()
-        val player = player()
-        val plugin = SubtitlePlugin(renderer)
-        player.setup(PlayerConfig())
-        player.addPlugin(plugin)
+    fun noCopyOfATrackSurvivesItsLoadAndTheNextFetchStartsOnAnEmptyHeap(): Unit =
+        runBlocking {
+            val renderer = SinkRenderer()
+            val player = player()
+            val plugin = SubtitlePlugin(renderer)
+            player.setup(PlayerConfig())
+            player.addPlugin(plugin)
 
-        // Positive control: the detector must be able to say "still held".
-        val held: String = largeScript()
-        val heldRef = WeakReference(held)
+            // Positive control: the detector must be able to say "still held".
+            val held: String = largeScript()
+            val heldRef = WeakReference(held)
 
-        assertTrue(plugin.load(FIRST_URL, MANIFEST_URL), "the first track did not load")
-        assertTrue(renderer.loadedLength >= TRACK_CHARS, "the renderer was not handed the whole track")
-        assertTrue(renderer.hasTrack(), "the renderer holds no track after a successful load")
+            assertTrue(plugin.load(FIRST_URL, MANIFEST_URL), "the first track did not load")
+            assertTrue(renderer.loadedLength >= TRACK_CHARS, "the renderer was not handed the whole track")
+            assertTrue(renderer.hasTrack(), "the renderer holds no track after a successful load")
 
-        assertTrue(isCollected(bodies.getValue(FIRST_URL)), "the downloaded body is still held after the parse")
-        assertTrue(isCollected(assertNotNull(renderer.received)), "the text given to libass is still held")
+            assertTrue(isCollected(bodies.getValue(FIRST_URL)), "the downloaded body is still held after the parse")
+            assertTrue(isCollected(assertNotNull(renderer.received)), "the text given to libass is still held")
 
-        assertTrue(plugin.load(SECOND_URL, MANIFEST_URL), "the second track did not load")
-        assertEquals(true, firstBodyCollectedAtSecondFetch, "the first track was still held at the second fetch")
-        assertTrue(isCollected(bodies.getValue(SECOND_URL)), "the second body is still held after the parse")
+            assertTrue(plugin.load(SECOND_URL, MANIFEST_URL), "the second track did not load")
+            assertEquals(true, firstBodyCollectedAtSecondFetch, "the first track was still held at the second fetch")
+            assertTrue(isCollected(bodies.getValue(SECOND_URL)), "the second body is still held after the parse")
 
-        assertNotNull(heldRef.get(), "control: a string that is held must read as held")
-        assertTrue(held.length >= TRACK_CHARS)
-    }
+            assertNotNull(heldRef.get(), "control: a string that is held must read as held")
+            assertTrue(held.length >= TRACK_CHARS)
+        }
 
     @Test
-    fun aByteRenderersTrackIsOneSharedArrayThatTheNextTrackReleases(): Unit = runBlocking {
-        val renderer = ByteSinkRenderer()
-        val player = player()
-        val plugin = SubtitlePlugin(renderer)
-        player.setup(PlayerConfig())
-        player.addPlugin(plugin)
+    fun aByteRenderersTrackIsOneSharedArrayThatTheNextTrackReleases(): Unit =
+        runBlocking {
+            val renderer = ByteSinkRenderer()
+            val player = player()
+            val plugin = SubtitlePlugin(renderer)
+            player.setup(PlayerConfig())
+            player.addPlugin(plugin)
 
-        assertTrue(plugin.load(FIRST_URL, MANIFEST_URL))
-        var first: ByteArray? = assertNotNull(renderer.held)
-        assertTrue(assertNotNull(first).size >= TRACK_CHARS, "control: the renderer was handed the whole track")
-        assertEquals(0, renderer.stringLoads, "a byte renderer was handed a String of the whole script")
-        assertTrue(isCollected(bodies.getValue(FIRST_URL)), "the downloaded body is still held after the parse")
+            assertTrue(plugin.load(FIRST_URL, MANIFEST_URL))
+            var first: ByteArray? = assertNotNull(renderer.held)
+            assertTrue(assertNotNull(first).size >= TRACK_CHARS, "control: the renderer was handed the whole track")
+            assertEquals(0, renderer.stringLoads, "a byte renderer was handed a String of the whole script")
+            assertTrue(isCollected(bodies.getValue(FIRST_URL)), "the downloaded body is still held after the parse")
 
-        plugin.addFontLate("Late.ttf", byteArrayOf(1, 2, 3))
-        assertEquals(2, renderer.handOvers.size, "the late font did not reload the track")
-        assertTrue(renderer.handOvers.all { it === first }, "the reload made a second copy of the script")
+            plugin.addFontLate("Late.ttf", byteArrayOf(1, 2, 3))
+            assertEquals(2, renderer.handOvers.size, "the late font did not reload the track")
+            assertTrue(renderer.handOvers.all { it === first }, "the reload made a second copy of the script")
 
-        val firstRef = WeakReference(first)
-        first = null
-        renderer.handOvers.clear()
-        assertTrue(plugin.load(SECOND_URL, MANIFEST_URL))
-        assertEquals(true, firstBodyCollectedAtSecondFetch)
-        assertTrue(isCollected(firstRef), "the first track's bytes are still held after the second track loaded")
-    }
+            val firstRef = WeakReference(first)
+            first = null
+            renderer.handOvers.clear()
+            assertTrue(plugin.load(SECOND_URL, MANIFEST_URL))
+            assertEquals(true, firstBodyCollectedAtSecondFetch)
+            assertTrue(isCollected(firstRef), "the first track's bytes are still held after the second track loaded")
+        }
 }

@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // pointer — so a divergence anywhere in the accumulation shows up here rather
 // than on a phone.
 class ChromeResponsiveBridgeTest {
-
     @Test
     fun theBridgeAgreesWithTheRuleAtEveryBand() {
         CASES.forEach { (width: Int, orientation: Pair<Boolean, Boolean>) ->
@@ -52,12 +51,13 @@ class ChromeResponsiveBridgeTest {
     // past the screen and widened everything above it.
     @Test
     fun aPhoneWidthCannotFitEveryControl() {
-        val visible: List<ChromeControl> = visibleControlsIn(
-            widthDp = PHONE_WIDTH,
-            enabled = CHROME_PRIORITY.toSet(),
-            portrait = true,
-            noHover = true,
-        )
+        val visible: List<ChromeControl> =
+            visibleControlsIn(
+                widthDp = PHONE_WIDTH,
+                enabled = CHROME_PRIORITY.toSet(),
+                portrait = true,
+                noHover = true,
+            )
 
         val used: Int = visible.sumOf { controlFootprint(it, noHover = true) } + CHROME_RESERVED_WIDTH
         assertTrue(used <= PHONE_WIDTH, "the bar asked for $used points on a $PHONE_WIDTH point screen")

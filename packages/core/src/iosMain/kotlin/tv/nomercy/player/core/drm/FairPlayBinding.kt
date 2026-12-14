@@ -16,7 +16,6 @@ package tv.nomercy.player.core.drm
 // cannot even open. Both blockers are reported by name because they clear
 // independently and on different timescales.
 public class FairPlayBinding : StudioDrmBinding {
-
     override fun prepare(config: DrmConfig): DrmBindingResult {
         if (config.scheme != DrmScheme.FAIRPLAY) {
             return DrmBindingResult.Blocked(
@@ -40,7 +39,6 @@ public class FairPlayBinding : StudioDrmBinding {
 // Widevine is not available to an AVPlayer, so a stream packaged for Android is
 // one an iPhone should be told about early rather than at the first key.
 public class AvPlayerDrmCapability : DrmCapability {
-
     override fun supports(scheme: DrmScheme): Boolean =
         scheme == DrmScheme.AES_128 || scheme == DrmScheme.FAIRPLAY || scheme == DrmScheme.CLEAR
 }

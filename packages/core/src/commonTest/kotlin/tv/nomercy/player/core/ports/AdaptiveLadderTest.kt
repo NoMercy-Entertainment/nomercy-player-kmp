@@ -17,24 +17,25 @@ import kotlin.test.assertTrue
 //
 // bipbop's ladder, because it is the one every engine claim in this campaign was
 // measured against and the one the quality menu is read from.
-private val LADDER: List<QualityLevel> = listOf(
-    QualityLevel(height = 234, bitrate = 200_000, codec = "avc1", width = 416),
-    QualityLevel(height = 360, bitrate = 600_000, codec = "avc1", width = 640),
-    QualityLevel(height = 540, bitrate = 1_500_000, codec = "avc1", width = 960),
-    QualityLevel(height = 720, bitrate = 3_000_000, codec = "avc1", width = 1280),
-    QualityLevel(height = 1080, bitrate = 6_000_000, codec = "avc1", width = 1920),
-)
+private val LADDER: List<QualityLevel> =
+    listOf(
+        QualityLevel(height = 234, bitrate = 200_000, codec = "avc1", width = 416),
+        QualityLevel(height = 360, bitrate = 600_000, codec = "avc1", width = 640),
+        QualityLevel(height = 540, bitrate = 1_500_000, codec = "avc1", width = 960),
+        QualityLevel(height = 720, bitrate = 3_000_000, codec = "avc1", width = 1280),
+        QualityLevel(height = 1080, bitrate = 6_000_000, codec = "avc1", width = 1920),
+    )
 
-private val HDR_TOP = QualityLevel(
-    height = 2160,
-    bitrate = 16_000_000,
-    codec = "hvc1",
-    dynamicRange = DynamicRange.HDR10,
-    width = 3840,
-)
+private val HDR_TOP =
+    QualityLevel(
+        height = 2160,
+        bitrate = 16_000_000,
+        codec = "hvc1",
+        dynamicRange = DynamicRange.HDR10,
+        width = 3840,
+    )
 
 class AdaptiveLadderTest {
-
     @Test
     fun anEngineThatMeasuresNothingGetsTheBottomRung() {
         // Zero is not "unknown, assume fast". An engine that cannot say how
@@ -69,12 +70,13 @@ class AdaptiveLadderTest {
         // The measured desktop defect: a 1230px pane pulling a 4K rendition and
         // holding frame delivery at a third of the clip's rate, for pixels
         // thrown away on the way to the screen.
-        val picked: QualityLevel? = AdaptiveLadder.pick(
-            LADDER,
-            bandwidthBps = 50_000_000,
-            paneWidthPx = 960,
-            paneHeightPx = 540,
-        )
+        val picked: QualityLevel? =
+            AdaptiveLadder.pick(
+                LADDER,
+                bandwidthBps = 50_000_000,
+                paneWidthPx = 960,
+                paneHeightPx = 540,
+            )
 
         assertEquals(540, picked?.height, "adaptation climbed past the pane")
     }
@@ -113,7 +115,6 @@ class AdaptiveLadderTest {
 }
 
 class AdaptiveLadderDriverTest {
-
     // Records what it was told to play, and answers a fixed ladder. Everything
     // else throws: a driver that reached for the playhead or the tracks would
     // be doing something this class has no business doing.
@@ -125,37 +126,70 @@ class AdaptiveLadderDriverTest {
         private var pinned: QualityLevel? = null
 
         override fun qualityLevels(): List<QualityLevel> = levels
+
         override fun quality(): QualityLevel? = pinned
+
         override fun quality(level: QualityLevel?) {
             pinned = level
             selections += level
         }
 
         override fun bandwidthEstimate(): Int = bandwidth
+
         override fun audioTracks(): List<AudioTrack> = emptyList()
+
         override fun audioTrack(): AudioTrack? = null
+
         override fun audioTrack(track: AudioTrack): Unit = error("not this test's business")
+
         override fun subtitleTracks(): List<SubtitleTrack> = emptyList()
+
         override fun subtitleTrack(): SubtitleTrack? = null
+
         override fun subtitleTrack(track: SubtitleTrack?): Unit = error("not this test's business")
-        override suspend fun load(url: String, opts: LoadOptions): Unit = error("not this test's business")
+
+        override suspend fun load(
+            url: String,
+            opts: LoadOptions,
+        ): Unit = error("not this test's business")
+
         override suspend fun play(): Unit = error("not this test's business")
+
         override fun pause(): Unit = error("not this test's business")
+
         override fun stop(): Unit = error("not this test's business")
 
         override fun release(): Unit = Unit
+
         override fun currentTime(): Double = 0.0
+
         override fun currentTime(seconds: Double): Unit = error("not this test's business")
+
         override fun duration(): Double = 0.0
+
         override fun volume(): Float = 1f
+
         override fun volume(value: Float): Unit = error("not this test's business")
+
         override fun mute(): Unit = error("not this test's business")
+
         override fun unmute(): Unit = error("not this test's business")
+
         override fun playbackRate(): Double = 1.0
+
         override fun playbackRate(rate: Double): Unit = error("not this test's business")
+
         override fun state(): BackendState = BackendState.PLAYING
-        override fun on(event: String, fn: (Any?) -> Unit): Unit = Unit
-        override fun off(event: String, fn: (Any?) -> Unit): Unit = Unit
+
+        override fun on(
+            event: String,
+            fn: (Any?) -> Unit,
+        ): Unit = Unit
+
+        override fun off(
+            event: String,
+            fn: (Any?) -> Unit,
+        ): Unit = Unit
     }
 
     @Test

@@ -28,8 +28,9 @@ import tv.nomercy.player.core.plugins.audio.BandEnergies
 // was a field on `PcmEqualiser`. Handing the same instance to the analysis and
 // to `SpectrumPlugin` is what makes the plugin's smoothing knob reach the audio
 // path without a new method on `AudioDspGraph`.
-public class SpectrumHistory(smoothingTimeConstant: Double) {
-
+public class SpectrumHistory(
+    smoothingTimeConstant: Double,
+) {
     // Written out rather than defaulted, because a defaulted Kotlin parameter
     // reaches Swift as a required argument and every existing call site would
     // have to grow one.
@@ -89,9 +90,10 @@ public class SpectrumHistory(smoothingTimeConstant: Double) {
         }
 
         val carry: Double = smoothingTimeConstant
-        val blended = DoubleArray(current.size) { bin ->
-            carry * previous[bin] + (1.0 - carry) * current[bin]
-        }
+        val blended =
+            DoubleArray(current.size) { bin ->
+                carry * previous[bin] + (1.0 - carry) * current[bin]
+            }
         magnitudes = blended
         return blended
     }

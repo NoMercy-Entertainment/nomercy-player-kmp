@@ -17,8 +17,12 @@ import kotlin.test.assertNull
 // bytes per row. libass pads rows out to the stride, so the rows have to be
 // repacked or every row after the first shifts.
 class TightCoverageTest {
-
-    private fun run(width: Int, height: Int, stride: Int, pixels: ByteArray) = AssImage(
+    private fun run(
+        width: Int,
+        height: Int,
+        stride: Int,
+        pixels: ByteArray,
+    ) = AssImage(
         x = 0,
         y = 0,
         width = width,

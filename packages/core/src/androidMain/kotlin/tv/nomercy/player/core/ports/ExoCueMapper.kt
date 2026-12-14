@@ -25,7 +25,6 @@ import tv.nomercy.player.core.events.SubtitleCue
 // that can be handed a fabricated Cue is the only way to see either before a
 // television does.
 public object ExoCueMapper {
-
     // Media3 reports positions as fractions of the viewport, 0 to 1. The
     // library's cue is in the percentages WebVTT itself is written in, which is
     // also what the layout and both chromes already work in.
@@ -67,9 +66,10 @@ public object ExoCueMapper {
     // NORMAL and OPPOSITE are relative to the writing direction, which is what
     // `start` and `end` mean, so the two vocabularies line up exactly once the
     // names are matched.
-    private fun alignOf(alignment: Layout.Alignment?): String = when (alignment) {
-        Layout.Alignment.ALIGN_NORMAL -> ALIGN_START
-        Layout.Alignment.ALIGN_OPPOSITE -> ALIGN_END
-        else -> ALIGN_CENTER
-    }
+    private fun alignOf(alignment: Layout.Alignment?): String =
+        when (alignment) {
+            Layout.Alignment.ALIGN_NORMAL -> ALIGN_START
+            Layout.Alignment.ALIGN_OPPOSITE -> ALIGN_END
+            else -> ALIGN_CENTER
+        }
 }

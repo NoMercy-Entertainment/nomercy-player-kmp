@@ -24,8 +24,8 @@ import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.music.NMMusicPlayer
-import tv.nomercy.player.music.item.MusicPlaylistItem
 import tv.nomercy.player.music.defaultAudioBackend
+import tv.nomercy.player.music.item.MusicPlaylistItem
 
 /**
  * One track, in the shape the SwiftUI chrome's `NowPlaying` is built from.
@@ -84,16 +84,15 @@ public data class AppleMusicSnapshot(
  * difference between Apple and Compose has exactly one place it could have come
  * from and this is not it.
  */
+@Suppress("TooManyFunctions")
 // Wide because the surface is. This is the whole player as Swift sees it, and a
 // narrower facade would mean a Swift file reaching past it at NMMusicPlayer —
 // which is the one thing the facade exists to prevent, since Player.on is
 // generic and the state is a StateFlow. AppleVideoEngine carries the same
 // suppression for the same reason.
-@Suppress("TooManyFunctions")
 public class AppleMusicEngine(
     public val backend: AudioBackend,
 ) {
-
     /**
      * The AVFoundation backend, for a caller with no reason to choose.
      *
@@ -139,8 +138,9 @@ public class AppleMusicEngine(
     // moment later. The same seam AppleVideoEngine uses, for the same reason.
     @Suppress("UNCHECKED_CAST")
     public fun addPlugin(plugin: Any) {
-        val registrable: Plugin<Any> = plugin as? Plugin<Any>
-            ?: error("addPlugin takes a Plugin; got ${plugin::class.simpleName}")
+        val registrable: Plugin<Any> =
+            plugin as? Plugin<Any>
+                ?: error("addPlugin takes a Plugin; got ${plugin::class.simpleName}")
         player.plugins.register(registrable)
     }
 
@@ -153,9 +153,10 @@ public class AppleMusicEngine(
     }
 
     public fun observe(onState: (AppleMusicSnapshot) -> Unit) {
-        collectors += scope.launch {
-            player.stateFlow.collect { state: PlayerState -> onState(snapshotOf(state)) }
-        }
+        collectors +=
+            scope.launch {
+                player.stateFlow.collect { state: PlayerState -> onState(snapshotOf(state)) }
+            }
     }
 
     public fun play() {

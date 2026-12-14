@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 // answers false is invisible in a unit test and costs a television its whole
 // TV-specific configuration.
 class BufferConfigForDeviceTest {
-
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 

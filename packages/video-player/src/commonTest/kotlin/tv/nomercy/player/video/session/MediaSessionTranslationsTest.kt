@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // generated asset that shipped English everywhere looked correct from the
 // inside, because the file was large and every lookup returned a word.
 class MediaSessionTranslationsTest {
-
     @Test
     fun aTranslatedLocaleDoesNotReadAsEnglish() {
         assertNotEquals(
@@ -38,8 +37,9 @@ class MediaSessionTranslationsTest {
     fun everyLocaleCarriesThePlaceholderTheLabelSubstitutes() {
         // A locale whose string lost the token renders "Season" with no number,
         // which reads as a working label right up to the point somebody looks.
-        val without: List<String> = MediaSessionTranslations.available
-            .filterNot { MediaSessionTranslations.get(it, KEY_SEASON).contains("{season}") }
+        val without: List<String> =
+            MediaSessionTranslations.available
+                .filterNot { MediaSessionTranslations.get(it, KEY_SEASON).contains("{season}") }
 
         assertEquals(emptyList(), without)
     }

@@ -23,7 +23,10 @@ public actual fun displayLanguage(tag: String): String {
 
 // Null when the platform has no name for this tag, so the caller can try the
 // other spelling before giving up.
-private fun named(tag: String?, display: Locale): String? {
+private fun named(
+    tag: String?,
+    display: Locale,
+): String? {
     if (tag.isNullOrBlank()) return null
 
     val name: String = Locale.forLanguageTag(tag).getDisplayLanguage(display)
@@ -46,12 +49,29 @@ private val THREE_TO_TWO: Map<String, String> by lazy {
 
 // The languages ISO 639-2 gives two codes, where the bibliographic spelling is
 // what older tools write. Java's tables carry only the terminology side.
-private val BIBLIOGRAPHIC: Map<String, String> = mapOf(
-    "alb" to "sq", "arm" to "hy", "baq" to "eu", "bur" to "my", "chi" to "zh",
-    "cze" to "cs", "dut" to "nl", "fre" to "fr", "geo" to "ka", "ger" to "de",
-    "gre" to "el", "ice" to "is", "mac" to "mk", "mao" to "mi", "may" to "ms",
-    "per" to "fa", "rum" to "ro", "slo" to "sk", "tib" to "bo", "wel" to "cy",
-)
+private val BIBLIOGRAPHIC: Map<String, String> =
+    mapOf(
+        "alb" to "sq",
+        "arm" to "hy",
+        "baq" to "eu",
+        "bur" to "my",
+        "chi" to "zh",
+        "cze" to "cs",
+        "dut" to "nl",
+        "fre" to "fr",
+        "geo" to "ka",
+        "ger" to "de",
+        "gre" to "el",
+        "ice" to "is",
+        "mac" to "mk",
+        "mao" to "mi",
+        "may" to "ms",
+        "per" to "fa",
+        "rum" to "ro",
+        "slo" to "sk",
+        "tib" to "bo",
+        "wel" to "cy",
+    )
 
 private fun threeToTwo(code: String): String? =
     code.takeIf { it.length == THREE }?.lowercase()?.let { THREE_TO_TWO[it] }

@@ -58,7 +58,6 @@ internal class SidecarSubtitleCues(
     // `descriptionCue` for the descriptions channel; its cues never raise cue:enter or cue:exit.
     private val channel: EventKey<SubtitleCueChange> = CoreEvents.SubtitleCue,
 ) {
-
     // The track whose file is playing, so a caller can answer "which subtitle is
     // on" for a track the engine has never heard of. Core reads its answer off
     // the engine, and the engine has nothing to say about a sidecar.
@@ -87,13 +86,14 @@ internal class SidecarSubtitleCues(
         generation += 1
         active = track?.takeIf { it.url != null }
 
-        val url: String = active?.url ?: run {
-            // Off, or an engine track. Either way whatever this was drawing has
-            // to come off the picture; the engine announces its own empty change
-            // for its own tracks.
-            if (track == null) announce(emptyList())
-            return false
-        }
+        val url: String =
+            active?.url ?: run {
+                // Off, or an engine track. Either way whatever this was drawing has
+                // to come off the picture; the engine announces its own empty change
+                // for its own tracks.
+                if (track == null) announce(emptyList())
+                return false
+            }
 
         language = active?.language
         val epoch: Long = generation
@@ -114,7 +114,10 @@ internal class SidecarSubtitleCues(
         tracker = null
     }
 
-    private suspend fun load(url: String, epoch: Long) {
+    private suspend fun load(
+        url: String,
+        epoch: Long,
+    ) {
         val cues: List<Cue<TextPayload>> = parse(url, fetchText(url))
         // The viewer changed their mind while the file was in flight. Installing
         // now would replace the track they actually chose.
@@ -137,7 +140,10 @@ internal class SidecarSubtitleCues(
     // Only when something crossed. A tracker reports nothing between cues, and
     // emitting on every tick would have every renderer redraw the same line four
     // times a second for the length of a film.
-    private fun advance(started: CueTracker<TextPayload>, seconds: Double) {
+    private fun advance(
+        started: CueTracker<TextPayload>,
+        seconds: Double,
+    ) {
         if (started !== tracker) return
 
         val crossing: CueCrossing<TextPayload> = started.advanceTo(seconds)
@@ -160,12 +166,13 @@ internal class SidecarSubtitleCues(
     }
 
     // Seconds on the wire, as the reference's payload carries them.
-    private fun eventOf(cue: Cue<TextPayload>): CueEvent = CueEvent(
-        id = cue.id,
-        startTime = cue.start,
-        endTime = cue.end,
-        text = cue.payload.text,
-    )
+    private fun eventOf(cue: Cue<TextPayload>): CueEvent =
+        CueEvent(
+            id = cue.id,
+            startTime = cue.start,
+            endTime = cue.end,
+            text = cue.payload.text,
+        )
 
     private fun announce(cues: List<SubtitleCue>) {
         host.emit(channel, SubtitleCueChange(cues = cues, language = language))
@@ -180,17 +187,20 @@ internal class SidecarSubtitleCues(
     // to look exactly like a file with no dialogue, and a 404 whose body happened
     // to parse was installed as the captions.
     private suspend fun fetchText(url: String): String? {
-        val response = try {
-            host.fetch(url, FetchOptions())
-        } catch (canceled: CancellationException) {
-            throw canceled
-        } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
-            // The core's request pipeline turns a 404 or 401 into a thrown
-            // NetworkError and keeps the status in its context bag.
-            val status: Int? = (failure as? PlayerError)?.context?.get("httpStatus") as? Int
-            reportLoadFailure(url, status = status, cause = failure)
-            return null
-        }
+        val response =
+            try {
+                host.fetch(url, FetchOptions())
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (
+                @Suppress("TooGenericExceptionCaught") failure: Throwable,
+            ) {
+                // The core's request pipeline turns a 404 or 401 into a thrown
+                // NetworkError and keeps the status in its context bag.
+                val status: Int? = (failure as? PlayerError)?.context?.get("httpStatus") as? Int
+                reportLoadFailure(url, status = status, cause = failure)
+                return null
+            }
 
         if (response.status !in HTTP_OK_RANGE) {
             reportLoadFailure(url, status = response.status, cause = null)
@@ -199,11 +209,16 @@ internal class SidecarSubtitleCues(
         return response.body
     }
 
-    private fun reportLoadFailure(url: String, status: Int?, cause: Throwable?) {
-        val detail: String = status?.let { "HTTP $it" }
-            ?: cause?.message
-            ?: cause?.let { it::class.simpleName }
-            ?: "unknown"
+    private fun reportLoadFailure(
+        url: String,
+        status: Int?,
+        cause: Throwable?,
+    ) {
+        val detail: String =
+            status?.let { "HTTP $it" }
+                ?: cause?.message
+                ?: cause?.let { it::class.simpleName }
+                ?: "unknown"
         host.report(
             PlayerError(
                 code = LOAD_FAILED,
@@ -211,11 +226,12 @@ internal class SidecarSubtitleCues(
                 severity = Severity.WARNING,
                 message = "subtitle file did not load ($detail): $url",
                 cause = cause,
-                context = buildMap {
-                    put("url", url)
-                    put("language", language)
-                    if (status != null) put("httpStatus", status)
-                },
+                context =
+                    buildMap {
+                        put("url", url)
+                        put("language", language)
+                        if (status != null) put("httpStatus", status)
+                    },
             ),
         )
     }
@@ -223,7 +239,10 @@ internal class SidecarSubtitleCues(
     // Through the host's registry rather than a parser named here, so a consumer
     // who registered their own format for a url gets it — the same answer
     // `player.resolveCueParser(url)` gives them.
-    private fun parse(url: String, raw: String?): List<Cue<TextPayload>> {
+    private fun parse(
+        url: String,
+        raw: String?,
+    ): List<Cue<TextPayload>> {
         if (raw.isNullOrBlank()) return emptyList()
 
         val parser: CueParser<*> = host.resolveCueParser(url, null) ?: return emptyList()

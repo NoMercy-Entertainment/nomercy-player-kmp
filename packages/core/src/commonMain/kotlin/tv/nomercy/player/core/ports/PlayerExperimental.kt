@@ -17,9 +17,11 @@ package tv.nomercy.player.core.ports
  * first.
  */
 public interface PlayerExperimental {
-
     /** Replaces [method]; the returned function puts the original back. */
-    public fun override(method: String, fn: (List<Any?>) -> Any?): () -> Unit
+    public fun override(
+        method: String,
+        fn: (List<Any?>) -> Any?,
+    ): () -> Unit
 
     public fun restore(method: String)
 

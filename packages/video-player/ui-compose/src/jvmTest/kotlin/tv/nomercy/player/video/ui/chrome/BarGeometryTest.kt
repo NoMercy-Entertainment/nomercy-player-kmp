@@ -44,16 +44,16 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class BarGeometryTest {
-
     @Test
-    fun everyTransportButtonIsTheReferenceWidth() = runComposeUiTest {
-        renderBar()
+    fun everyTransportButtonIsTheReferenceWidth() =
+        runComposeUiTest {
+            renderBar()
 
-        for (tag in MEASURED_TAGS) {
-            val width: Int = onNodeWithTag(tag).fetchSemanticsNode().size.width
-            assertEquals(BUTTON_DP, width, "$tag is $width wide, the reference lays out $BUTTON_DP")
+            for (tag in MEASURED_TAGS) {
+                val width: Int = onNodeWithTag(tag).fetchSemanticsNode().size.width
+                assertEquals(BUTTON_DP, width, "$tag is $width wide, the reference lays out $BUTTON_DP")
+            }
         }
-    }
 
     /**
      * Adjacent buttons sit one width apart, with nothing between them.

@@ -16,15 +16,15 @@ import kotlin.test.assertNull
 // produces and what makes index selection dangerous: the HDR 1080p rung sits
 // between the two SDR ones, so an off-by-one is a viewer who asked for HDR and
 // got a different resolution.
-private val LADDER = listOf(
-    QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-    QualityLevel(height = 1080, bitrate = 6_500_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-    QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-    QualityLevel(height = 720, bitrate = 3_200_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-)
+private val LADDER =
+    listOf(
+        QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+        QualityLevel(height = 1080, bitrate = 6_500_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+        QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+        QualityLevel(height = 720, bitrate = 3_200_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+    )
 
 class QualityMatcherTest {
-
     @Test
     fun everyDescriptorResolvesToItsOwnIndex() {
         // The round trip that the whole descriptor rule rests on. If this drifts
@@ -54,10 +54,11 @@ class QualityMatcherTest {
 
     @Test
     fun theNearestBitrateWinsAmongIdenticalContent() {
-        val duplicated = listOf(
-            QualityLevel(height = 1080, bitrate = 5_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-            QualityLevel(height = 1080, bitrate = 8_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-        )
+        val duplicated =
+            listOf(
+                QualityLevel(height = 1080, bitrate = 5_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+                QualityLevel(height = 1080, bitrate = 8_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+            )
         val target = QualityLevel(height = 1080, bitrate = 7_600_000, codec = "h264", dynamicRange = DynamicRange.SDR)
 
         assertEquals(1, QualityMatcher.match(target, duplicated))
@@ -105,10 +106,11 @@ class QualityMatcherTest {
         // ladder often encodes both SDR and HDR in HEVC, and then the range is
         // the only thing separating a stream a device can play from one it
         // cannot.
-        val sameCodecBothRanges = listOf(
-            QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.SDR),
-            QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-        )
+        val sameCodecBothRanges =
+            listOf(
+                QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.SDR),
+                QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+            )
 
         assertEquals(0, QualityMatcher.match(sameCodecBothRanges[0], sameCodecBothRanges))
         assertEquals(1, QualityMatcher.match(sameCodecBothRanges[1], sameCodecBothRanges))
@@ -116,15 +118,17 @@ class QualityMatcherTest {
 
     @Test
     fun aRangeTheLadderDoesNotCarryIsNoMatch() {
-        val onlySdr = listOf(
-            QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.SDR),
-        )
-        val dolby = QualityLevel(
-            height = 2160,
-            bitrate = 15_000_000,
-            codec = "hvc1",
-            dynamicRange = DynamicRange.DOLBY_VISION,
-        )
+        val onlySdr =
+            listOf(
+                QualityLevel(height = 2160, bitrate = 15_000_000, codec = "hvc1", dynamicRange = DynamicRange.SDR),
+            )
+        val dolby =
+            QualityLevel(
+                height = 2160,
+                bitrate = 15_000_000,
+                codec = "hvc1",
+                dynamicRange = DynamicRange.DOLBY_VISION,
+            )
 
         assertNull(QualityMatcher.match(dolby, onlySdr))
     }

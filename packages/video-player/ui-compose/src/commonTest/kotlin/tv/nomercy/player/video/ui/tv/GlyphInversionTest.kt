@@ -25,7 +25,6 @@ import kotlin.test.assertSame
 // pointer crossing the bar got a 1.1 scale and nothing else, and a muted volume
 // looked exactly like an unmuted one.
 class GlyphInversionTest {
-
     @Test
     fun aPointerOnAControlInvertsItsDrawing() {
         val inverted: ImageVector = glyphFor(FluentIcons.Fullscreen, inverted = true)
@@ -43,13 +42,15 @@ class GlyphInversionTest {
         // A consumer's own glyph, and the handful of the web's own that have a
         // single drawing. A control with one drawing does not invert; it must not
         // vanish.
-        val mine: ImageVector = ImageVector.Builder(
-            name = "not-in-the-table",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).build()
+        val mine: ImageVector =
+            ImageVector
+                .Builder(
+                    name = "not-in-the-table",
+                    defaultWidth = 24.dp,
+                    defaultHeight = 24.dp,
+                    viewportWidth = 24f,
+                    viewportHeight = 24f,
+                ).build()
 
         assertSame(mine, glyphFor(mine, inverted = true))
     }

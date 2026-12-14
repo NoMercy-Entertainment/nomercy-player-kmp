@@ -26,15 +26,17 @@ private const val SIZE = 4_096
 // shape full of energy. Feeding it a pure tone and checking the peak lands in
 // that tone's own bin is the only assertion that catches it.
 class FftTest {
+    private fun tone(
+        frequencyHz: Double,
+        size: Int = SIZE,
+    ): DoubleArray = DoubleArray(size) { index -> sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE) }
 
-    private fun tone(frequencyHz: Double, size: Int = SIZE): DoubleArray =
-        DoubleArray(size) { index -> sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE) }
+    private fun peakBin(magnitudes: DoubleArray): Int = magnitudes.indices.maxByOrNull { magnitudes[it] } ?: 0
 
-    private fun peakBin(magnitudes: DoubleArray): Int =
-        magnitudes.indices.maxByOrNull { magnitudes[it] } ?: 0
-
-    private fun binFor(frequencyHz: Double, size: Int = SIZE): Int =
-        (frequencyHz / (SAMPLE_RATE.toDouble() / size)).toInt()
+    private fun binFor(
+        frequencyHz: Double,
+        size: Int = SIZE,
+    ): Int = (frequencyHz / (SAMPLE_RATE.toDouble() / size)).toInt()
 
     @Test
     fun aPureTonePeaksInItsOwnBin() {

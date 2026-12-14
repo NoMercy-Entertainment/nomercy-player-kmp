@@ -41,7 +41,6 @@ public open class VolumeMemoryPlugin(
     private val volume: VolumeCommands,
     private val opts: VolumeMemoryOptions = VolumeMemoryOptions(),
 ) : Plugin<VolumeMemoryOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "volume-memory"
 

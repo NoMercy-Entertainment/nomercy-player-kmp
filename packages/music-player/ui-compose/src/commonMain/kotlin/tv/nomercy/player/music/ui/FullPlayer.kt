@@ -46,7 +46,12 @@ public fun FullPlayer(
     artwork: @Composable (MusicChromeState) -> Unit = {},
 ) {
     Column(
-        modifier = modifier.fillMaxSize().background(Color.Black).padding(SCREEN_PADDING).testTag(FULL_PLAYER_TAG),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .padding(SCREEN_PADDING)
+                .testTag(FULL_PLAYER_TAG),
     ) {
         MusicIconButton(
             icon = MusicIcons.Collapse,
@@ -71,7 +76,10 @@ public fun FullPlayer(
 }
 
 @Composable
-private fun TrackHeading(state: MusicChromeState, strings: MusicStrings) {
+private fun TrackHeading(
+    state: MusicChromeState,
+    strings: MusicStrings,
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         BasicText(
             text = state.track?.title?.takeIf { it.isNotBlank() } ?: strings.nothingPlaying,
@@ -97,7 +105,11 @@ private fun TrackHeading(state: MusicChromeState, strings: MusicStrings) {
 // deliberately. Both are drawn from state rather than remembered, so a change
 // made on another device is what the button shows.
 @Composable
-private fun FullTransport(state: MusicChromeState, commands: MusicCommands, strings: MusicStrings) {
+private fun FullTransport(
+    state: MusicChromeState,
+    commands: MusicCommands,
+    strings: MusicStrings,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -139,12 +151,17 @@ private fun FullTransport(state: MusicChromeState, commands: MusicCommands, stri
 // happen to read the same state, which is how a pause triangle came to announce
 // itself as Play in the row this shares its shape with.
 @Composable
-private fun PlayPause(state: MusicChromeState, commands: MusicCommands, strings: MusicStrings) {
-    val control: FullControl = if (state.playing) {
-        FullControl(FluentIcons.Pause, strings.pause)
-    } else {
-        FullControl(FluentIcons.Play, strings.play)
-    }
+private fun PlayPause(
+    state: MusicChromeState,
+    commands: MusicCommands,
+    strings: MusicStrings,
+) {
+    val control: FullControl =
+        if (state.playing) {
+            FullControl(FluentIcons.Pause, strings.pause)
+        } else {
+            FullControl(FluentIcons.Play, strings.play)
+        }
 
     MusicIconButton(
         icon = control.icon,
@@ -157,22 +174,30 @@ private fun PlayPause(state: MusicChromeState, commands: MusicCommands, strings:
 // Off, then the whole queue, then this one track. The order every client uses,
 // and the reason it is not a boolean: "repeat" without saying what is being
 // repeated is a button whose second press surprises somebody.
-internal fun nextRepeat(current: RepeatState): RepeatState = when (current) {
-    RepeatState.OFF -> RepeatState.ALL
-    RepeatState.ALL -> RepeatState.ONE
-    RepeatState.ONE -> RepeatState.OFF
-}
+internal fun nextRepeat(current: RepeatState): RepeatState =
+    when (current) {
+        RepeatState.OFF -> RepeatState.ALL
+        RepeatState.ALL -> RepeatState.ONE
+        RepeatState.ONE -> RepeatState.OFF
+    }
 
 // What the button will do, not what is currently set. A control announcing its
 // own state gives a screen reader "repeat off" on a button that turns it on.
-internal fun repeatLabel(current: RepeatState, strings: MusicStrings): String = when (current) {
-    RepeatState.OFF -> strings.repeatAll
-    RepeatState.ALL -> strings.repeatOne
-    RepeatState.ONE -> strings.repeatOff
-}
+internal fun repeatLabel(
+    current: RepeatState,
+    strings: MusicStrings,
+): String =
+    when (current) {
+        RepeatState.OFF -> strings.repeatAll
+        RepeatState.ALL -> strings.repeatOne
+        RepeatState.ONE -> strings.repeatOff
+    }
 
 // A glyph and what it announces itself as, which are the same choice.
-private data class FullControl(val icon: ImageVector, val description: String)
+private data class FullControl(
+    val icon: ImageVector,
+    val description: String,
+)
 
 internal const val FULL_PLAYER_TAG = "nm-full-player"
 internal const val COLLAPSE_TAG = "nm-full-collapse"

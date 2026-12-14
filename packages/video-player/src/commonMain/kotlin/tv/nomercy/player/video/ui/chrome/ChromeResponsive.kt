@@ -79,40 +79,41 @@ public enum class ChromeControl {
  * it runs out of room, so play survives a 320-pixel window and the playlist is
  * the first thing to go.
  */
-public val CHROME_PRIORITY: List<ChromeControl> = listOf(
-    ChromeControl.PLAY,
-    ChromeControl.MUTE,
-    ChromeControl.VOLUME,
-    ChromeControl.FULLSCREEN,
-    ChromeControl.SETTINGS,
-    ChromeControl.NEXT,
-    ChromeControl.PREVIOUS,
-    ChromeControl.CHAPTER_PREV,
-    ChromeControl.CHAPTER_NEXT,
-    // Forward above back, which is not the order responsive.ts shipped.
-    //
-    // They were the other way round, and the two are a PAIR: the bar dropped
-    // forward first and left a lone rewind button on it, which reads as a player
-    // that can only go backwards. Forward is also the one that earns the place —
-    // skipping an intro is what the gesture is for.
-    ChromeControl.SEEK_FORWARD,
-    // Subtitles and audio outrank seekBack, theater, pip and speed.
-    //
-    // A narrow bar that keeps a picture-in-picture button and drops the subtitle
-    // menu has kept a convenience and lost the control some viewers cannot watch
-    // without. Subtitles sit above audio because a track nobody can read is worse
-    // than a language nobody can change, and both sit above the four framing and
-    // pacing controls, every one of which is a preference rather than access.
-    ChromeControl.QUALITY,
-    ChromeControl.SUBTITLES,
-    ChromeControl.AUDIO,
-    ChromeControl.SEEK_BACK,
-    ChromeControl.THEATER,
-    ChromeControl.PIP,
-    ChromeControl.SPEED,
-    ChromeControl.ASPECT_RATIO,
-    ChromeControl.PLAYLIST,
-)
+public val CHROME_PRIORITY: List<ChromeControl> =
+    listOf(
+        ChromeControl.PLAY,
+        ChromeControl.MUTE,
+        ChromeControl.VOLUME,
+        ChromeControl.FULLSCREEN,
+        ChromeControl.SETTINGS,
+        ChromeControl.NEXT,
+        ChromeControl.PREVIOUS,
+        ChromeControl.CHAPTER_PREV,
+        ChromeControl.CHAPTER_NEXT,
+        // Forward above back, which is not the order responsive.ts shipped.
+        //
+        // They were the other way round, and the two are a PAIR: the bar dropped
+        // forward first and left a lone rewind button on it, which reads as a player
+        // that can only go backwards. Forward is also the one that earns the place —
+        // skipping an intro is what the gesture is for.
+        ChromeControl.SEEK_FORWARD,
+        // Subtitles and audio outrank seekBack, theater, pip and speed.
+        //
+        // A narrow bar that keeps a picture-in-picture button and drops the subtitle
+        // menu has kept a convenience and lost the control some viewers cannot watch
+        // without. Subtitles sit above audio because a track nobody can read is worse
+        // than a language nobody can change, and both sit above the four framing and
+        // pacing controls, every one of which is a preference rather than access.
+        ChromeControl.QUALITY,
+        ChromeControl.SUBTITLES,
+        ChromeControl.AUDIO,
+        ChromeControl.SEEK_BACK,
+        ChromeControl.THEATER,
+        ChromeControl.PIP,
+        ChromeControl.SPEED,
+        ChromeControl.ASPECT_RATIO,
+        ChromeControl.PLAYLIST,
+    )
 
 /**
  * Hidden in portrait whatever the width. PORTRAIT_HIDDEN from responsive.ts.
@@ -121,16 +122,17 @@ public val CHROME_PRIORITY: List<ChromeControl> = listOf(
  * has room across the bar and no room for a thumb to hit one of nineteen
  * targets in it.
  */
-public val CHROME_PORTRAIT_HIDDEN: Set<ChromeControl> = setOf(
-    ChromeControl.CHAPTER_PREV,
-    ChromeControl.CHAPTER_NEXT,
-    ChromeControl.PREVIOUS,
-    ChromeControl.NEXT,
-    ChromeControl.SUBTITLES,
-    ChromeControl.AUDIO,
-    ChromeControl.QUALITY,
-    ChromeControl.PLAYLIST,
-)
+public val CHROME_PORTRAIT_HIDDEN: Set<ChromeControl> =
+    setOf(
+        ChromeControl.CHAPTER_PREV,
+        ChromeControl.CHAPTER_NEXT,
+        ChromeControl.PREVIOUS,
+        ChromeControl.NEXT,
+        ChromeControl.SUBTITLES,
+        ChromeControl.AUDIO,
+        ChromeControl.QUALITY,
+        ChromeControl.PLAYLIST,
+    )
 
 /**
  * A width band, for reporting only.
@@ -151,13 +153,14 @@ public data class ChromeBreakpoint(
 )
 
 /** DEFAULT_BREAKPOINTS from responsive.ts. Names and widths, for reporting. */
-public val CHROME_BREAKPOINTS: List<ChromeBreakpoint> = listOf(
-    ChromeBreakpoint("xs", maxWidth = 320, hideAfterRank = 1),
-    ChromeBreakpoint("sm", maxWidth = 480, hideAfterRank = 4),
-    ChromeBreakpoint("md", maxWidth = 720, hideAfterRank = 8),
-    ChromeBreakpoint("lg", maxWidth = 1024, hideAfterRank = 13),
-    ChromeBreakpoint("xl", maxWidth = null, hideAfterRank = CHROME_PRIORITY.lastIndex),
-)
+public val CHROME_BREAKPOINTS: List<ChromeBreakpoint> =
+    listOf(
+        ChromeBreakpoint("xs", maxWidth = 320, hideAfterRank = 1),
+        ChromeBreakpoint("sm", maxWidth = 480, hideAfterRank = 4),
+        ChromeBreakpoint("md", maxWidth = 720, hideAfterRank = 8),
+        ChromeBreakpoint("lg", maxWidth = 1024, hideAfterRank = 13),
+        ChromeBreakpoint("xl", maxWidth = null, hideAfterRank = CHROME_PRIORITY.lastIndex),
+    )
 
 /** The band a width falls in. The last band has no ceiling and always matches. */
 public fun breakpointFor(widthDp: Int): ChromeBreakpoint =
@@ -171,7 +174,10 @@ public fun breakpointFor(widthDp: Int): ChromeBreakpoint =
  * before it happens. Without a pointer the slider does not expand and mute
  * costs what everything else costs.
  */
-public fun controlFootprint(control: ChromeControl, noHover: Boolean): Int =
+public fun controlFootprint(
+    control: ChromeControl,
+    noHover: Boolean,
+): Int =
     if (control == ChromeControl.MUTE && !noHover) {
         CHROME_BUTTON_WIDTH + CHROME_VOLUME_SLIDER_WIDTH
     } else {
@@ -288,13 +294,14 @@ public fun visibleControlsIn(
     unavailable: Set<ChromeControl> = emptySet(),
     portrait: Boolean = false,
     noHover: Boolean = false,
-): List<ChromeControl> = visibleControls(
-    widthDp = widthDp,
-    portrait = portrait,
-    noHover = noHover,
-    contentHidden = { control: ChromeControl -> control in unavailable },
-    enabled = { control: ChromeControl -> control in enabled },
-)
+): List<ChromeControl> =
+    visibleControls(
+        widthDp = widthDp,
+        portrait = portrait,
+        noHover = noHover,
+        contentHidden = { control: ChromeControl -> control in unavailable },
+        enabled = { control: ChromeControl -> control in enabled },
+    )
 
 // Rule 2 (the item cannot offer it) and rule 3 (portrait), which the web
 // checks in different places and which mean the same thing to the bar.
@@ -319,17 +326,18 @@ private fun isAbsent(
  * of the nineteen ranked controls are off here, so a bar that drew every ranked
  * control would show ten the web does not.
  */
-public val CHROME_DEFAULT_ON: Set<ChromeControl> = setOf(
-    ChromeControl.PLAY,
-    ChromeControl.MUTE,
-    ChromeControl.VOLUME,
-    ChromeControl.FULLSCREEN,
-    ChromeControl.SETTINGS,
-    ChromeControl.NEXT,
-    ChromeControl.PREVIOUS,
-    ChromeControl.CHAPTER_PREV,
-    ChromeControl.CHAPTER_NEXT,
-)
+public val CHROME_DEFAULT_ON: Set<ChromeControl> =
+    setOf(
+        ChromeControl.PLAY,
+        ChromeControl.MUTE,
+        ChromeControl.VOLUME,
+        ChromeControl.FULLSCREEN,
+        ChromeControl.SETTINGS,
+        ChromeControl.NEXT,
+        ChromeControl.PREVIOUS,
+        ChromeControl.CHAPTER_PREV,
+        ChromeControl.CHAPTER_NEXT,
+    )
 
 /** BUTTON_WIDTH from responsive.ts. */
 public const val CHROME_BUTTON_WIDTH: Int = 40

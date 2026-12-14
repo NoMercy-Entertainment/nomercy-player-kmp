@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.episodeLabel
@@ -48,7 +47,12 @@ public fun TvPreScreen(
     LaunchedEffect(Unit) { resume.requestFocus() }
 
     Column(
-        modifier = modifier.fillMaxSize().background(SCRIM).padding(SCREEN_PADDING).testTag(PRE_SCREEN_TAG),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(SCRIM)
+                .padding(SCREEN_PADDING)
+                .testTag(PRE_SCREEN_TAG),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP),
     ) {
         BasicText(

@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 // A network with whatever televisions a test says are on it.
 class FakeDeviceDiscovery : DeviceDiscovery {
-
     private val found = MutableStateFlow<List<RemoteDevice>>(emptyList())
 
     override val devices: StateFlow<List<RemoteDevice>> = found.asStateFlow()

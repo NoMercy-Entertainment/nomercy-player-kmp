@@ -75,7 +75,11 @@ public enum class TouchAction {
  * because "is this a touch device" is a platform question and this file is
  * common code.
  */
-public fun zoneAt(x: Float, y: Float, volumeZones: Boolean): TouchZone {
+public fun zoneAt(
+    x: Float,
+    y: Float,
+    volumeZones: Boolean,
+): TouchZone {
     val column: Int = (x * COLUMNS).toInt().coerceIn(0, COLUMNS - 1)
 
     return when {
@@ -89,7 +93,10 @@ public fun zoneAt(x: Float, y: Float, volumeZones: Boolean): TouchZone {
 //
 // Rows 1-2 of six and row 6 of six. The web writes these as grid lines; the
 // fractions are the same boundaries.
-private fun centreZoneAt(y: Float, volumeZones: Boolean): TouchZone {
+private fun centreZoneAt(
+    y: Float,
+    volumeZones: Boolean,
+): TouchZone {
     if (!volumeZones) return TouchZone.PLAY_PAUSE
 
     val row: Int = (y * ROWS).toInt().coerceIn(0, ROWS - 1)
@@ -106,19 +113,21 @@ private fun centreZoneAt(y: Float, volumeZones: Boolean): TouchZone {
  * Everything except the centre shows or hides the controls. A viewer touching
  * the left of the screen wants to see where they are, not to jump backwards.
  */
-public fun singleTapAction(zone: TouchZone): TouchAction = when (zone) {
-    TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_PLAYBACK
-    else -> TouchAction.TOGGLE_CONTROLS
-}
+public fun singleTapAction(zone: TouchZone): TouchAction =
+    when (zone) {
+        TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_PLAYBACK
+        else -> TouchAction.TOGGLE_CONTROLS
+    }
 
 /** What two taps in a zone do. */
-public fun doubleTapAction(zone: TouchZone): TouchAction = when (zone) {
-    TouchZone.SEEK_BACK -> TouchAction.SEEK_BACK
-    TouchZone.SEEK_FORWARD -> TouchAction.SEEK_FORWARD
-    TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_FULLSCREEN
-    TouchZone.VOLUME_UP -> TouchAction.VOLUME_UP
-    TouchZone.VOLUME_DOWN -> TouchAction.VOLUME_DOWN
-}
+public fun doubleTapAction(zone: TouchZone): TouchAction =
+    when (zone) {
+        TouchZone.SEEK_BACK -> TouchAction.SEEK_BACK
+        TouchZone.SEEK_FORWARD -> TouchAction.SEEK_FORWARD
+        TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_FULLSCREEN
+        TouchZone.VOLUME_UP -> TouchAction.VOLUME_UP
+        TouchZone.VOLUME_DOWN -> TouchAction.VOLUME_DOWN
+    }
 
 /**
  * How long after a tap a second one still counts as a double.

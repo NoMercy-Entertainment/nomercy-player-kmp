@@ -14,7 +14,13 @@
 // The arities are Apple's too: AudioObjectGetPropertyData takes six arguments
 // and the vtable invoke that reaches it takes the same, so LongParameterList
 // here is a property of the C API, not of this binding.
-@file:Suppress("FunctionNaming", "TopLevelPropertyNaming", "LongParameterList")
+@file:Suppress(
+    "FunctionNaming",
+    "TopLevelPropertyNaming",
+    "LongParameterList",
+    "ktlint:standard:function-naming",
+    "ktlint:standard:property-naming",
+)
 
 package tv.nomercy.player.core.ports
 
@@ -43,12 +49,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 // against the real header the way a Swift/Objective-C build would. Built to
 // the documented API, unrun against a real device.
 internal class CoreAudioTapCapture : AudioLoopbackCapture {
-
     private val running = AtomicBoolean(false)
     private var aggregateDeviceId: Int = 0
     private var ioProcId: Pointer? = null
 
-    override fun start(sampleRate: Int, channels: Int, onFrame: (FloatArray, Int) -> Unit): Boolean {
+    override fun start(
+        sampleRate: Int,
+        channels: Int,
+        onFrame: (FloatArray, Int) -> Unit,
+    ): Boolean {
         if (running.get()) return true
 
         ioProcId = openDevice(channels, onFrame) ?: return false
@@ -57,22 +66,30 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
         return true
     }
 
-    private class CoreAudioLibs(val audio: CoreAudioLib, val foundation: CoreFoundationLib)
+    private class CoreAudioLibs(
+        val audio: CoreAudioLib,
+        val foundation: CoreFoundationLib,
+    )
 
     private fun loadLibraries(): CoreAudioLibs? {
-        val audio = runCatching {
-            Native.load("/System/Library/Frameworks/CoreAudio.framework/CoreAudio", CoreAudioLib::class.java)
-        }.getOrNull() ?: return null
-        val foundation = runCatching {
-            Native.load(
-                "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
-                CoreFoundationLib::class.java,
-            )
-        }.getOrNull() ?: return null
+        val audio =
+            runCatching {
+                Native.load("/System/Library/Frameworks/CoreAudio.framework/CoreAudio", CoreAudioLib::class.java)
+            }.getOrNull() ?: return null
+        val foundation =
+            runCatching {
+                Native.load(
+                    "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+                    CoreFoundationLib::class.java,
+                )
+            }.getOrNull() ?: return null
         return CoreAudioLibs(audio, foundation)
     }
 
-    private fun openDevice(channels: Int, onFrame: (FloatArray, Int) -> Unit): Pointer? {
+    private fun openDevice(
+        channels: Int,
+        onFrame: (FloatArray, Int) -> Unit,
+    ): Pointer? {
         val libs = loadLibraries() ?: return null
         if (!createAggregateDevice(libs.audio, libs.foundation)) return null
         return startedIoProc(libs.audio, channels, onFrame)
@@ -99,7 +116,10 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
         return procId
     }
 
-    private fun createAggregateDevice(coreAudio: CoreAudioLib, coreFoundation: CoreFoundationLib): Boolean {
+    private fun createAggregateDevice(
+        coreAudio: CoreAudioLib,
+        coreFoundation: CoreFoundationLib,
+    ): Boolean {
         val description = aggregateDescription(coreAudio, coreFoundation) ?: return false
 
         val deviceIdRef = IntByReference()
@@ -108,7 +128,10 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
         return true
     }
 
-    private fun aggregateDescription(coreAudio: CoreAudioLib, coreFoundation: CoreFoundationLib): Pointer? {
+    private fun aggregateDescription(
+        coreAudio: CoreAudioLib,
+        coreFoundation: CoreFoundationLib,
+    ): Pointer? {
         val defaultOutputUid = defaultOutputDeviceUid(coreAudio, coreFoundation) ?: return null
         return buildAggregateDescription(coreFoundation, defaultOutputUid)
     }
@@ -128,12 +151,13 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
         onFrame: (FloatArray, Int) -> Unit,
     ): Pointer? {
         val procId = PointerByReference()
-        val procCreated = coreAudio.AudioDeviceCreateIOProcID(
-            aggregateDeviceId,
-            ioProcCallback(channels, onFrame),
-            null,
-            procId,
-        )
+        val procCreated =
+            coreAudio.AudioDeviceCreateIOProcID(
+                aggregateDeviceId,
+                ioProcCallback(channels, onFrame),
+                null,
+                procId,
+            )
         if (procCreated != 0) return null
         return procId.value
     }
@@ -141,10 +165,11 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
     override fun stop() {
         if (!running.getAndSet(false)) return
         runCatching {
-            val coreAudio = Native.load(
-                "/System/Library/Frameworks/CoreAudio.framework/CoreAudio",
-                CoreAudioLib::class.java,
-            )
+            val coreAudio =
+                Native.load(
+                    "/System/Library/Frameworks/CoreAudio.framework/CoreAudio",
+                    CoreAudioLib::class.java,
+                )
             ioProcId?.let {
                 coreAudio.AudioDeviceStop(aggregateDeviceId, it)
                 coreAudio.AudioDeviceDestroyIOProcID(aggregateDeviceId, it)
@@ -155,21 +180,36 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
         aggregateDeviceId = 0
     }
 
-    private fun defaultOutputDeviceUid(coreAudio: CoreAudioLib, cf: CoreFoundationLib): String? {
+    private fun defaultOutputDeviceUid(
+        coreAudio: CoreAudioLib,
+        cf: CoreFoundationLib,
+    ): String? {
         val address = AudioObjectPropertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
         val deviceId = IntByReference()
         val size = IntByReference(SIZE_OF_UINT32)
-        val gotDevice = coreAudio.AudioObjectGetPropertyData(
-            kAudioObjectSystemObject, address, 0, null, size, deviceId,
-        )
+        val gotDevice =
+            coreAudio.AudioObjectGetPropertyData(
+                kAudioObjectSystemObject,
+                address,
+                0,
+                null,
+                size,
+                deviceId,
+            )
         if (gotDevice != 0) return null
 
         val uidAddress = AudioObjectPropertyAddress(kAudioDevicePropertyDeviceUID)
         val uidRef = PointerByReference()
         val uidSize = IntByReference(SIZE_OF_POINTER)
-        val gotUid = coreAudio.AudioObjectGetPropertyData(
-            deviceId.value, uidAddress, 0, null, uidSize, uidRef,
-        )
+        val gotUid =
+            coreAudio.AudioObjectGetPropertyData(
+                deviceId.value,
+                uidAddress,
+                0,
+                null,
+                uidSize,
+                uidRef,
+            )
         if (gotUid != 0 || uidRef.value == null) return null
 
         return cf.cfStringToJava(uidRef.value)
@@ -180,7 +220,10 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
     // a kAudioAggregateDeviceSubDeviceListKey array holding one sub-device
     // dictionary per member, keyed by kAudioSubDeviceUIDKey to the real
     // output device found above.
-    private fun buildAggregateDescription(cf: CoreFoundationLib, outputDeviceUid: String): Pointer? {
+    private fun buildAggregateDescription(
+        cf: CoreFoundationLib,
+        outputDeviceUid: String,
+    ): Pointer? {
         val subDeviceDict = cf.cfDictionaryCreateMutable(0)
         cf.cfDictionarySetJavaString(subDeviceDict, "uid", outputDeviceUid)
 
@@ -204,9 +247,13 @@ internal class CoreAudioTapCapture : AudioLoopbackCapture {
 // The one property address shape every AudioObjectGetPropertyData call
 // below needs — global scope, main element, the two Apple constants
 // substituted per call site.
-private class AudioObjectPropertyAddress(selector: Int) : com.sun.jna.Structure() {
+private class AudioObjectPropertyAddress(
+    selector: Int,
+) : com.sun.jna.Structure() {
     @JvmField var mSelector: Int = selector
+
     @JvmField var mScope: Int = kAudioObjectPropertyScopeGlobal
+
     @JvmField var mElement: Int = kAudioObjectPropertyElementMain
 
     override fun getFieldOrder(): List<String> = listOf("mSelector", "mScope", "mElement")
@@ -241,15 +288,17 @@ internal fun interface AudioDeviceIoProcCallback : com.sun.jna.Callback {
     ): Int
 }
 
-internal fun ioProcCallback(channels: Int, onFrame: (FloatArray, Int) -> Unit) =
-    AudioDeviceIoProcCallback { _, _, inputData, _, _, _, _ ->
-        val frames = inputData?.frameCount(channels) ?: 0
-        if (inputData != null && frames > 0) {
-            val samples = inputData.readInterleavedFloat(channels, frames)
-            onFrame(samples, frames)
-        }
-        0
+internal fun ioProcCallback(
+    channels: Int,
+    onFrame: (FloatArray, Int) -> Unit,
+) = AudioDeviceIoProcCallback { _, _, inputData, _, _, _, _ ->
+    val frames = inputData?.frameCount(channels) ?: 0
+    if (inputData != null && frames > 0) {
+        val samples = inputData.readInterleavedFloat(channels, frames)
+        onFrame(samples, frames)
     }
+    0
+}
 
 // A thin, best-effort reader over CoreAudio's `AudioBufferList*` layout
 // (`UInt32 mNumberBuffers; AudioBuffer mBuffers[]`, each `AudioBuffer` being
@@ -264,7 +313,10 @@ internal fun AudioBufferListPointer.frameCount(channels: Int): Int {
     return dataByteSize / (Float.SIZE_BYTES * channels)
 }
 
-internal fun AudioBufferListPointer.readInterleavedFloat(channels: Int, frames: Int): FloatArray {
+internal fun AudioBufferListPointer.readInterleavedFloat(
+    channels: Int,
+    frames: Int,
+): FloatArray {
     val dataPointer = getPointer(DATA_POINTER_OFFSET.toLong())
     val out = FloatArray(frames * channels)
     dataPointer.read(0, out, 0, out.size)
@@ -281,8 +333,13 @@ private interface CoreAudioLib : Library {
         data: Any,
     ): Int
 
-    fun AudioHardwareCreateAggregateDevice(description: Pointer, deviceId: IntByReference): Int
+    fun AudioHardwareCreateAggregateDevice(
+        description: Pointer,
+        deviceId: IntByReference,
+    ): Int
+
     fun AudioHardwareDestroyAggregateDevice(deviceId: Int): Int
+
     fun AudioDeviceCreateIOProcID(
         deviceId: Int,
         proc: AudioDeviceIoProcCallback,
@@ -290,9 +347,20 @@ private interface CoreAudioLib : Library {
         outProcId: PointerByReference,
     ): Int
 
-    fun AudioDeviceDestroyIOProcID(deviceId: Int, procId: Pointer): Int
-    fun AudioDeviceStart(deviceId: Int, procId: Pointer): Int
-    fun AudioDeviceStop(deviceId: Int, procId: Pointer): Int
+    fun AudioDeviceDestroyIOProcID(
+        deviceId: Int,
+        procId: Pointer,
+    ): Int
+
+    fun AudioDeviceStart(
+        deviceId: Int,
+        procId: Pointer,
+    ): Int
+
+    fun AudioDeviceStop(
+        deviceId: Int,
+        procId: Pointer,
+    ): Int
 }
 
 // The handful of CoreFoundation calls the aggregate-device dictionary needs,
@@ -305,12 +373,41 @@ private interface CoreFoundationLib : Library {
         keyCallBacks: Pointer?,
         valueCallBacks: Pointer?,
     ): Pointer
-    fun CFArrayCreateMutable(allocator: Pointer?, capacity: Int, callBacks: Pointer?): Pointer
-    fun CFArrayAppendValue(array: Pointer, value: Pointer)
-    fun CFDictionarySetValue(dict: Pointer, key: Pointer, value: Pointer)
-    fun CFStringCreateWithCString(allocator: Pointer?, string: String, encoding: Int): Pointer
-    fun CFNumberCreate(allocator: Pointer?, numberType: Int, valuePtr: Pointer): Pointer
-    fun CFStringGetCStringPtr(string: Pointer, encoding: Int): Pointer?
+
+    fun CFArrayCreateMutable(
+        allocator: Pointer?,
+        capacity: Int,
+        callBacks: Pointer?,
+    ): Pointer
+
+    fun CFArrayAppendValue(
+        array: Pointer,
+        value: Pointer,
+    )
+
+    fun CFDictionarySetValue(
+        dict: Pointer,
+        key: Pointer,
+        value: Pointer,
+    )
+
+    fun CFStringCreateWithCString(
+        allocator: Pointer?,
+        string: String,
+        encoding: Int,
+    ): Pointer
+
+    fun CFNumberCreate(
+        allocator: Pointer?,
+        numberType: Int,
+        valuePtr: Pointer,
+    ): Pointer
+
+    fun CFStringGetCStringPtr(
+        string: Pointer,
+        encoding: Int,
+    ): Pointer?
+
     fun CFStringGetLength(string: Pointer): Long
 }
 
@@ -320,16 +417,23 @@ private const val kCFNumberSInt32Type = 3
 private fun CoreFoundationLib.cfDictionaryCreateMutable(capacity: Int): Pointer =
     CFDictionaryCreateMutable(null, capacity, null, null)
 
-private fun CoreFoundationLib.cfArrayCreateMutable(capacity: Int): Pointer =
-    CFArrayCreateMutable(null, capacity, null)
+private fun CoreFoundationLib.cfArrayCreateMutable(capacity: Int): Pointer = CFArrayCreateMutable(null, capacity, null)
 
-private fun CoreFoundationLib.cfDictionarySetJavaString(dict: Pointer, key: String, value: String) {
+private fun CoreFoundationLib.cfDictionarySetJavaString(
+    dict: Pointer,
+    key: String,
+    value: String,
+) {
     val keyRef = CFStringCreateWithCString(null, key, kCFStringEncodingUTF8)
     val valueRef = CFStringCreateWithCString(null, value, kCFStringEncodingUTF8)
     CFDictionarySetValue(dict, keyRef, valueRef)
 }
 
-private fun CoreFoundationLib.cfDictionarySetJavaBool(dict: Pointer, key: String, value: Boolean) {
+private fun CoreFoundationLib.cfDictionarySetJavaBool(
+    dict: Pointer,
+    key: String,
+    value: Boolean,
+) {
     // Real CoreFoundation booleans are the two singletons kCFBooleanTrue/
     // kCFBooleanFalse, imported as DATA symbols from the framework — not
     // something a JNA `Library` interface's function-pointer table can
@@ -341,13 +445,19 @@ private fun CoreFoundationLib.cfDictionarySetJavaBool(dict: Pointer, key: String
     // to read the exported data symbol directly, which this file does not
     // attempt.
     val keyRef = CFStringCreateWithCString(null, key, kCFStringEncodingUTF8)
-    val intValue = com.sun.jna.Memory(SIZE_OF_UINT32.toLong())
-        .also { it.setInt(0, if (value) 1 else 0) }
+    val intValue =
+        com.sun.jna
+            .Memory(SIZE_OF_UINT32.toLong())
+            .also { it.setInt(0, if (value) 1 else 0) }
     val valueRef = CFNumberCreate(null, kCFNumberSInt32Type, intValue)
     CFDictionarySetValue(dict, keyRef, valueRef)
 }
 
-private fun CoreFoundationLib.cfDictionarySetJavaArray(dict: Pointer, key: String, array: Pointer) {
+private fun CoreFoundationLib.cfDictionarySetJavaArray(
+    dict: Pointer,
+    key: String,
+    array: Pointer,
+) {
     val keyRef = CFStringCreateWithCString(null, key, kCFStringEncodingUTF8)
     CFDictionarySetValue(dict, keyRef, array)
 }

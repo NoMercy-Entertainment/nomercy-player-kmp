@@ -24,7 +24,6 @@ private val SEMVER = Regex("""^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$""")
  * `generateKitVersion` into commonMain, compiled and executed on this target.
  */
 class KitVersionTest {
-
     @Test
     fun kitVersionIsGeneratedAsSemver() {
         assertTrue(

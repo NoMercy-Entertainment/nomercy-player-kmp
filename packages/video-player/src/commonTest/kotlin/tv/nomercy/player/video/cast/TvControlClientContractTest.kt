@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // the stream is a stream. The Ktor client and the controller are both held to
 // this, so a change that suits one and breaks the other shows up here first.
 class TvControlClientContractTest {
-
     @Test
     fun aSeekCrossesInMillisecondsBecauseThatIsTheSetsUnit(): TestResult {
         // The player counts in seconds and the television in milliseconds. The
@@ -95,9 +94,10 @@ class TvControlClientContractTest {
         // Capabilities are the set's vocabulary, not the phone's. A newer
         // television advertising something unknown should still be listed.
         return runTest {
-            val client = FakeTvControlClient(
-                server = RemoteServer(capabilities = listOf("cast", "somethingAddedLater")),
-            )
+            val client =
+                FakeTvControlClient(
+                    server = RemoteServer(capabilities = listOf("cast", "somethingAddedLater")),
+                )
 
             assertTrue(client.getServer().capabilities.contains("somethingAddedLater"))
         }
@@ -109,9 +109,10 @@ class TvControlClientContractTest {
         // immediately instead of staying blank until the set next changes
         // something — which, on a paused film, could be a long time.
         return runTest {
-            val client = FakeTvControlClient(
-                session = RemotePlayerState(itemTitle = "Blade Runner 2049", positionMs = 42_000),
-            )
+            val client =
+                FakeTvControlClient(
+                    session = RemotePlayerState(itemTitle = "Blade Runner 2049", positionMs = 42_000),
+                )
 
             val state: RemotePlayerState = client.getSession()
 

@@ -27,31 +27,32 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AssPipelineTest {
-
     // The decoder announces about 44 ms before release and a slow render (a changed
     // picture) takes longer than two frames. Each frame still needs its own render, and
     // its picture must appear at its release, never before.
     @Test
-    fun slowRenderIsPipelinedAndPublishedAtRelease() = runBlocking(Dispatchers.Default) {
-        val renderer = BurstRenderer()
-        val source = ConflatedSource(this)
-        val published: MutableList<Long> = Collections.synchronizedList(mutableListOf())
-        val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
-        val feed = AssFeed({ 0L }, source) { 1.0 }
+    fun slowRenderIsPipelinedAndPublishedAtRelease() =
+        runBlocking(Dispatchers.Default) {
+            val renderer = BurstRenderer()
+            val source = ConflatedSource(this)
+            val published: MutableList<Long> = Collections.synchronizedList(mutableListOf())
+            val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
+            val feed = AssFeed({ 0L }, source) { 1.0 }
 
-        val job = launch { renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { published += System.nanoTime() } }
-        source.start()
-        withTimeoutOrNull(RUN_MS) { delay(Long.MAX_VALUE) }
-        job.cancel()
+            val job =
+                launch { renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { published += System.nanoTime() } }
+            source.start()
+            withTimeoutOrNull(RUN_MS) { delay(Long.MAX_VALUE) }
+            job.cancel()
 
-        val missed: List<Long> = source.frameTimes.filter { it !in renderer.asked.toSet() }
-        assertEquals(0, missed.size, "frames with no render at own time: ${missed.size} of $FRAMES")
+            val missed: List<Long> = source.frameTimes.filter { it !in renderer.asked.toSet() }
+            assertEquals(0, missed.size, "frames with no render at own time: ${missed.size} of $FRAMES")
 
-        assertTrue(published.size <= FRAMES, "published ${published.size} pictures for $FRAMES frames")
-        val earliest: Int = published.indices.count { i -> published[i] < source.releases[i] - EARLY_TOLERANCE_NS }
-        assertEquals(0, earliest, "pictures published before their frame's release: $earliest")
-        assertTrue(published.size >= FRAMES - SLOW_FRAMES, "published ${published.size} of $FRAMES")
-    }
+            assertTrue(published.size <= FRAMES, "published ${published.size} pictures for $FRAMES frames")
+            val earliest: Int = published.indices.count { i -> published[i] < source.releases[i] - EARLY_TOLERANCE_NS }
+            assertEquals(0, earliest, "pictures published before their frame's release: $earliest")
+            assertTrue(published.size >= FRAMES - SLOW_FRAMES, "published ${published.size} of $FRAMES")
+        }
 }
 
 private const val WIDTH = 640
@@ -69,7 +70,10 @@ private const val SOURCE_DEPTH = 32
 internal class BurstRenderer : AssRenderer {
     val asked: MutableList<Long> = Collections.synchronizedList(mutableListOf())
 
-    override fun addFont(name: String, data: ByteArray): Unit = Unit
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit = Unit
 
     override fun clearFonts(): Unit = Unit
 
@@ -77,9 +81,15 @@ internal class BurstRenderer : AssRenderer {
 
     override fun storageSize(): AssSize? = null
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
-    override fun frameSize(width: Int, height: Int): Unit = Unit
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
     override fun render(timeMillis: Long): AssFrame {
         val unchanged = AssFrame(images = emptyList(), changed = false)
@@ -93,7 +103,9 @@ internal class BurstRenderer : AssRenderer {
 }
 
 // Announces like the app's source: a bounded queue that drops the oldest only when far behind.
-internal class ConflatedSource(private val scope: CoroutineScope) : AssFrameSource {
+internal class ConflatedSource(
+    private val scope: CoroutineScope,
+) : AssFrameSource {
     val frameTimes: List<Long> = List(FRAMES) { START_MS + (it * FRAME_NS / 1_000_000L) }
     var releases: List<Long> = emptyList()
     private val ticks = Channel<AssFrameTick>(SOURCE_DEPTH, BufferOverflow.DROP_OLDEST)

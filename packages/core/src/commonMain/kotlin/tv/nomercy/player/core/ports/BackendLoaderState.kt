@@ -15,7 +15,9 @@ package tv.nomercy.player.core.ports
  * is backgrounded or the buffer is full, and the player may still be playing out
  * of what is already downloaded.
  */
-public enum class BackendLoaderState(public val id: String) {
+public enum class BackendLoaderState(
+    public val id: String,
+) {
     RUNNING("running"),
     PAUSED("paused"),
 }

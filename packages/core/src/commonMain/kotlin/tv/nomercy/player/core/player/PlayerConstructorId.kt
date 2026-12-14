@@ -19,7 +19,9 @@ import kotlin.jvm.JvmInline
  * the web formats it, rather than two ids that look different for one player.
  */
 @JvmInline
-public value class PlayerConstructorId(public val value: String) {
+public value class PlayerConstructorId(
+    public val value: String,
+) {
     public companion object {
         public fun of(id: Int): PlayerConstructorId = PlayerConstructorId(id.toString())
     }

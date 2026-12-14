@@ -37,7 +37,6 @@ private const val MAX_SETTLES = 20
 // The equaliser tap has to reach the item that plays, or the graph is inert.
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AVPlayerAudioMixTest {
-
     private fun media(name: String): String {
         val path = "${NSTemporaryDirectory()}$name.wav"
         check(writeSilentWav(path, SECONDS)) { "could not write the gate media to $path" }
@@ -77,24 +76,39 @@ class AVPlayerAudioMixTest {
         }
     }
 
-    private fun writeSilentWav(path: String, seconds: Int): Boolean {
+    private fun writeSilentWav(
+        path: String,
+        seconds: Int,
+    ): Boolean {
         val byteRate = SAMPLE_RATE * BYTES_PER_SAMPLE
         val dataSize = byteRate * seconds
         val bytes = ArrayList<Byte>(44 + dataSize)
 
         fun ascii(text: String) = text.forEach { bytes.add(it.code.toByte()) }
+
         fun int32(value: Int) = repeat(4) { bytes.add(((value shr (it * 8)) and 0xFF).toByte()) }
+
         fun int16(value: Int) = repeat(2) { bytes.add(((value shr (it * 8)) and 0xFF).toByte()) }
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(1)
-        int32(SAMPLE_RATE); int32(byteRate); int16(BYTES_PER_SAMPLE); int16(16)
-        ascii("data"); int32(dataSize)
+        ascii("RIFF")
+        int32(36 + dataSize)
+        ascii("WAVE")
+        ascii("fmt ")
+        int32(16)
+        int16(1)
+        int16(1)
+        int32(SAMPLE_RATE)
+        int32(byteRate)
+        int16(BYTES_PER_SAMPLE)
+        int16(16)
+        ascii("data")
+        int32(dataSize)
         repeat(dataSize) { bytes.add(0) }
 
         val array: ByteArray = bytes.toByteArray()
         return array.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = array.size.toULong())
+            NSData
+                .create(bytes = pinned.addressOf(0), length = array.size.toULong())
                 .writeToFile(path, atomically = true)
         }
     }

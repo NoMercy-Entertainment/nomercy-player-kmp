@@ -9,27 +9,26 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.MediaFormatError
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.StateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PreventReason
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions
-import tv.nomercy.player.core.errors.CoreErrorCodes
-import tv.nomercy.player.core.errors.MediaFormatError
-import tv.nomercy.player.core.errors.StateError
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.TestItem
 
 private class SigningAuth : AuthController() {
     override fun transformUrl(url: String): String = "$url?token=abc"
 }
 
 class PlayerContextTest {
-
     @Test
     fun aPhaseChangeReportsBothEndsOfTheMove() {
         val ctx = newContext()
@@ -95,125 +94,149 @@ class PlayerContextTest {
     }
 
     @Test
-    fun loadingHandsTheEngineAnAuthorisedUrl() = runTest {
-        val ctx = newContext()
-        ctx.auth = SigningAuth()
+    fun loadingHandsTheEngineAnAuthorisedUrl() =
+        runTest {
+            val ctx = newContext()
+            ctx.auth = SigningAuth()
 
-        ctx.load(TestItem("a"))
+            ctx.load(TestItem("a"))
 
-        // Every transport route ends up here, so a per-library loader cannot
-        // forget about authorisation.
-        assertEquals(listOf("https://example.test/a?token=abc"), ctx.fakeBackend().loadedUrls)
-    }
-
-    @Test
-    fun loadingAnnouncesItselfBeforeTheEngineSeesAnything() = runTest {
-        val ctx = newContext()
-        val seen: MutableList<String> = mutableListOf()
-        ctx.on(CoreEvents.BeforeLoad) { seen += it.data.item.id }
-
-        ctx.load(TestItem("a"))
-
-        // The reference dispatches this first and a consumer reads the item off
-        // it. LiveTranscodingPlugin subscribes here and heard nothing ever,
-        // because the event was declared, catalogued, given a payload — and
-        // dispatched by no code path in the library.
-        assertEquals(listOf("a"), seen)
-    }
+            // Every transport route ends up here, so a per-library loader cannot
+            // forget about authorisation.
+            assertEquals(listOf("https://example.test/a?token=abc"), ctx.fakeBackend().loadedUrls)
+        }
 
     @Test
-    fun aPreventedLoadNeverReachesTheEngineAndSaysWhy() = runTest {
-        val ctx = newContext()
-        ctx.on(CoreEvents.BeforeLoad) { it.preventDefault() }
-        val refusals: MutableList<String> = mutableListOf()
-        ctx.on(CoreEvents.LoadPrevented) { refusals += it.reason }
+    fun loadingAnnouncesItselfBeforeTheEngineSeesAnything() =
+        runTest {
+            val ctx = newContext()
+            val seen: MutableList<String> = mutableListOf()
+            ctx.on(CoreEvents.BeforeLoad) { seen += it.data.item.id }
 
-        ctx.load(TestItem("a"))
+            ctx.load(TestItem("a"))
 
-        assertTrue(ctx.fakeBackend().loadedUrls.isEmpty())
-        assertEquals(listOf(PreventReason.ListenerPrevented), refusals)
-    }
-
-    @Test
-    fun loadingWithoutAnAuthControllerUsesTheUrlAsGiven() = runTest {
-        val ctx = newContext()
-
-        ctx.load(TestItem("a"))
-
-        assertEquals(listOf("https://example.test/a"), ctx.fakeBackend().loadedUrls)
-    }
+            // The reference dispatches this first and a consumer reads the item off
+            // it. LiveTranscodingPlugin subscribes here and heard nothing ever,
+            // because the event was declared, catalogued, given a payload — and
+            // dispatched by no code path in the library.
+            assertEquals(listOf("a"), seen)
+        }
 
     @Test
-    fun loadingPassesItsOptionsThroughAndClearsTheEndingSoonLatch() = runTest {
-        val ctx = newContext()
-        ctx.itemEndingSoonEmitted = true
+    fun aPreventedLoadNeverReachesTheEngineAndSaysWhy() =
+        runTest {
+            val ctx = newContext()
+            ctx.on(CoreEvents.BeforeLoad) { it.preventDefault() }
+            val refusals: MutableList<String> = mutableListOf()
+            ctx.on(CoreEvents.LoadPrevented) { refusals += it.reason }
 
-        ctx.load(TestItem("a"), LoadOptions(startPositionMs = 5_000, autoplay = true))
+            ctx.load(TestItem("a"))
 
-        val opts = ctx.fakeBackend().loadedOptions.single()
-        assertEquals(5_000, opts.startPositionMs)
-        assertTrue(opts.autoplay)
-        // Cleared so itemEndingSoon fires once per item rather than never again.
-        assertFalse(ctx.itemEndingSoonEmitted)
-    }
-
-    @Test
-    fun aLoadWithoutStartFreshStillResumesSavedProgress() = runTest {
-        val ctx = newContext()
-        ctx.startPositionFor = { 90_000L }
-
-        ctx.load(TestItem("a"))
-        ctx.load(TestItem("a"), LoadOptions(startFresh = true))
-
-        val seen = ctx.fakeBackend().loadedOptions
-        assertEquals(90_000L, seen[0].startPositionMs)
-        assertEquals(0L, seen[1].startPositionMs)
-    }
+            assertTrue(ctx.fakeBackend().loadedUrls.isEmpty())
+            assertEquals(listOf(PreventReason.ListenerPrevented), refusals)
+        }
 
     @Test
-    fun aBeforeLoadListenerDecidesWhereAStartFreshLoadStarts() = runTest {
-        val ctx = newContext()
-        ctx.startPositionFor = { 90_000L }
-        ctx.on(CoreEvents.BeforeLoad) { it.data = it.data.copy(startAt = 103.0) }
+    fun loadingWithoutAnAuthControllerUsesTheUrlAsGiven() =
+        runTest {
+            val ctx = newContext()
 
-        ctx.load(TestItem("a"), LoadOptions(startFresh = true))
+            ctx.load(TestItem("a"))
 
-        assertEquals(103_000L, ctx.fakeBackend().loadedOptions.single().startPositionMs)
-    }
-
-    @Test
-    fun aStartFreshLoadWhoseListenerSetsNoStartStillStartsAtZero() = runTest {
-        val ctx = newContext()
-        ctx.startPositionFor = { 90_000L }
-        val offered: MutableList<Double?> = mutableListOf()
-        ctx.on(CoreEvents.BeforeLoad) { offered += it.data.startAt }
-
-        ctx.load(TestItem("a"), LoadOptions(startFresh = true))
-
-        assertEquals(listOf<Double?>(null), offered)
-        assertEquals(0L, ctx.fakeBackend().loadedOptions.single().startPositionMs)
-    }
+            assertEquals(listOf("https://example.test/a"), ctx.fakeBackend().loadedUrls)
+        }
 
     @Test
-    fun aContextWithNoBackendSaysSoRatherThanLoadingNothing() = runTest {
-        // This used to be a no-op on the reasoning that setup wires the backend
-        // and a load before that is harmless. It is not harmless: the load
-        // recorded the item and announced mediaReady, so a caller was told the
-        // media was ready by a player that had nowhere to play it. The web
-        // raises core:player/backend-missing here and so does this.
-        val ctx = PlayerContext()
+    fun loadingPassesItsOptionsThroughAndClearsTheEndingSoonLatch() =
+        runTest {
+            val ctx = newContext()
+            ctx.itemEndingSoonEmitted = true
 
-        val raised = assertFailsWith<StateError> { ctx.load(TestItem("a")) }
+            ctx.load(TestItem("a"), LoadOptions(startPositionMs = 5_000, autoplay = true))
 
-        assertEquals(CoreErrorCodes.BACKEND_MISSING, raised.code)
-    }
+            val opts = ctx.fakeBackend().loadedOptions.single()
+            assertEquals(5_000, opts.startPositionMs)
+            assertTrue(opts.autoplay)
+            // Cleared so itemEndingSoon fires once per item rather than never again.
+            assertFalse(ctx.itemEndingSoonEmitted)
+        }
 
     @Test
-    fun anItemWithNoUrlIsRefusedBeforeTheEngineSeesIt() = runTest {
-        val ctx = PlayerContext()
+    fun aLoadWithoutStartFreshStillResumesSavedProgress() =
+        runTest {
+            val ctx = newContext()
+            ctx.startPositionFor = { 90_000L }
 
-        val raised = assertFailsWith<MediaFormatError> { ctx.load(TestItem("a").copy(url = "")) }
+            ctx.load(TestItem("a"))
+            ctx.load(TestItem("a"), LoadOptions(startFresh = true))
 
-        assertEquals(CoreErrorCodes.MISSING_URL, raised.code)
-    }
+            val seen = ctx.fakeBackend().loadedOptions
+            assertEquals(90_000L, seen[0].startPositionMs)
+            assertEquals(0L, seen[1].startPositionMs)
+        }
+
+    @Test
+    fun aBeforeLoadListenerDecidesWhereAStartFreshLoadStarts() =
+        runTest {
+            val ctx = newContext()
+            ctx.startPositionFor = { 90_000L }
+            ctx.on(CoreEvents.BeforeLoad) { it.data = it.data.copy(startAt = 103.0) }
+
+            ctx.load(TestItem("a"), LoadOptions(startFresh = true))
+
+            assertEquals(
+                103_000L,
+                ctx
+                    .fakeBackend()
+                    .loadedOptions
+                    .single()
+                    .startPositionMs,
+            )
+        }
+
+    @Test
+    fun aStartFreshLoadWhoseListenerSetsNoStartStillStartsAtZero() =
+        runTest {
+            val ctx = newContext()
+            ctx.startPositionFor = { 90_000L }
+            val offered: MutableList<Double?> = mutableListOf()
+            ctx.on(CoreEvents.BeforeLoad) { offered += it.data.startAt }
+
+            ctx.load(TestItem("a"), LoadOptions(startFresh = true))
+
+            assertEquals(listOf<Double?>(null), offered)
+            assertEquals(
+                0L,
+                ctx
+                    .fakeBackend()
+                    .loadedOptions
+                    .single()
+                    .startPositionMs,
+            )
+        }
+
+    @Test
+    fun aContextWithNoBackendSaysSoRatherThanLoadingNothing() =
+        runTest {
+            // This used to be a no-op on the reasoning that setup wires the backend
+            // and a load before that is harmless. It is not harmless: the load
+            // recorded the item and announced mediaReady, so a caller was told the
+            // media was ready by a player that had nowhere to play it. The web
+            // raises core:player/backend-missing here and so does this.
+            val ctx = PlayerContext()
+
+            val raised = assertFailsWith<StateError> { ctx.load(TestItem("a")) }
+
+            assertEquals(CoreErrorCodes.BACKEND_MISSING, raised.code)
+        }
+
+    @Test
+    fun anItemWithNoUrlIsRefusedBeforeTheEngineSeesIt() =
+        runTest {
+            val ctx = PlayerContext()
+
+            val raised = assertFailsWith<MediaFormatError> { ctx.load(TestItem("a").copy(url = "")) }
+
+            assertEquals(CoreErrorCodes.MISSING_URL, raised.code)
+        }
 }

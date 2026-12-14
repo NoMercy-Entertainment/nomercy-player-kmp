@@ -17,12 +17,16 @@ package tv.nomercy.player.video.cast.receiver
 // The one rule this whole class exists for: a command from an unknown sender
 // is refused rather than obeyed. A television that accepted whoever spoke
 // last is a television anybody on the network can take over.
-public class ReceiverSession(private val playback: ReceiverPlayback) {
-
+public class ReceiverSession(
+    private val playback: ReceiverPlayback,
+) {
     private var controllingSenderId: String? = null
     private var hasLoaded: Boolean = false
 
-    public fun handle(senderId: String, command: ReceiverCommand): ReceiverOutcome {
+    public fun handle(
+        senderId: String,
+        command: ReceiverCommand,
+    ): ReceiverOutcome {
         if (command is ReceiverCommand.Launch) return handleLaunch(senderId, command)
 
         val controller: String? = controllingSenderId
@@ -45,7 +49,10 @@ public class ReceiverSession(private val playback: ReceiverPlayback) {
         }
     }
 
-    private fun handleLaunch(senderId: String, command: ReceiverCommand.Launch): ReceiverOutcome {
+    private fun handleLaunch(
+        senderId: String,
+        command: ReceiverCommand.Launch,
+    ): ReceiverOutcome {
         val controller: String? = controllingSenderId
         if (controller != null && controller != senderId) {
             return ReceiverOutcome.Refused(ReceiverRefusal.ALREADY_CONTROLLED)
@@ -86,7 +93,6 @@ public class ReceiverSession(private val playback: ReceiverPlayback) {
 // player in production — this class decides WHETHER a command runs, never
 // how.
 public interface ReceiverPlayback {
-
     public fun apply(command: ReceiverCommand)
 
     // True unless the device already knows better — a DRM scheme it does not

@@ -24,7 +24,6 @@ import platform.AVFoundation.currentItem
 // session allows it — which is the app's decision and not this library's, the
 // same way the session category is.
 public class AVPlayerAudioBackend : AudioBackend {
-
     // The equaliser and spectrum, shared by both players.
     //
     // One graph rather than one per player, unlike Android. The tap attaches to
@@ -52,7 +51,10 @@ public class AVPlayerAudioBackend : AudioBackend {
     // at the first transition and reads as a player that died mid-queue.
     private val subscriptions: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-    override suspend fun load(url: String, opts: LoadOptions): Unit = current.load(url, opts)
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ): Unit = current.load(url, opts)
 
     override suspend fun play(): Unit = current.play()
 
@@ -82,12 +84,18 @@ public class AVPlayerAudioBackend : AudioBackend {
 
     override fun state(): BackendState = current.state()
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions += event to fn
         current.on(event, fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions.removeAll { it.first == event && it.second == fn }
         current.off(event, fn)
     }
@@ -99,7 +107,10 @@ public class AVPlayerAudioBackend : AudioBackend {
 
     override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
 
-    override suspend fun loadSecondary(url: String, headers: Map<String, String>) {
+    override suspend fun loadSecondary(
+        url: String,
+        headers: Map<String, String>,
+    ) {
         val next: AVPlayerVideoBackend = standby ?: withGraph(AVPlayerVideoBackend()).also { standby = it }
         next.volume(0f)
         next.load(url, LoadOptions(headers = headers))
@@ -107,7 +118,11 @@ public class AVPlayerAudioBackend : AudioBackend {
 
     override fun audioClock(): Double = plannedStart.now()
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+        atSeconds: Double?,
+    ) {
         if (atSeconds != null && !plannedStart.awaitStart(atSeconds)) return
         crossfade(durationMs, curve)
     }
@@ -120,7 +135,10 @@ public class AVPlayerAudioBackend : AudioBackend {
         if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         val incoming: AVPlayerVideoBackend = standby ?: return
         val outgoing: AVPlayerVideoBackend = current
         val startVolume: Float = outgoing.volume()
@@ -164,7 +182,9 @@ public class AVPlayerAudioBackend : AudioBackend {
     // The release the fader asks for is a no-op here for the same reason as on
     // the other two: the retired engine becomes the next standby, and tearing it
     // down would mean building a fresh one per track.
-    private class BackendGain(private val backend: AVPlayerVideoBackend) : GainSink {
+    private class BackendGain(
+        private val backend: AVPlayerVideoBackend,
+    ) : GainSink {
         override fun gain(): Float = backend.volume()
 
         override fun gain(value: Float): Unit = backend.volume(value)

@@ -22,22 +22,31 @@ import java.net.URI
 // Both shapes the spec allows are handled. A variant's URI is the line beneath
 // its tag; an audio group's, a key's and a map's is a URI attribute inside one.
 internal object HlsAbsoluteUris {
-
     private const val URI_ATTRIBUTE: String = "URI=\""
 
-    internal fun rewrite(manifest: String, masterUrl: String): String {
+    internal fun rewrite(
+        manifest: String,
+        masterUrl: String,
+    ): String {
         val base: URI = runCatching { URI.create(masterUrl) }.getOrNull() ?: return manifest
         return manifest.lines().joinToString("\n") { line: String -> absolute(line, base) }
     }
 
-    private fun absolute(line: String, base: URI): String = when {
-        line.isBlank() -> line
-        line.startsWith("#") -> withAbsoluteAttribute(line, base)
-        else -> resolve(line.trim(), base) ?: line
-    }
+    private fun absolute(
+        line: String,
+        base: URI,
+    ): String =
+        when {
+            line.isBlank() -> line
+            line.startsWith("#") -> withAbsoluteAttribute(line, base)
+            else -> resolve(line.trim(), base) ?: line
+        }
 
     // Only the first URI attribute, because no tag the spec defines carries two.
-    private fun withAbsoluteAttribute(tagLine: String, base: URI): String {
+    private fun withAbsoluteAttribute(
+        tagLine: String,
+        base: URI,
+    ): String {
         val opens: Int = tagLine.indexOf(URI_ATTRIBUTE)
         if (opens < 0) return tagLine
 
@@ -54,7 +63,10 @@ internal object HlsAbsoluteUris {
     // a line untouched is the honest failure: it was already going to be resolved
     // by libVLC or by nobody, and replacing it with a guess would break a variant
     // that might have worked.
-    private fun resolve(reference: String, base: URI): String? {
+    private fun resolve(
+        reference: String,
+        base: URI,
+    ): String? {
         if (reference.isEmpty()) return null
         return runCatching { base.resolve(reference).toString() }.getOrNull()
     }

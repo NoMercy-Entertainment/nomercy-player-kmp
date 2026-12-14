@@ -26,15 +26,15 @@ private const val TILE_ASPECT = 0.5625f
 // which every 160x68 sheet is on a phone. A clamp with two variable bounds is
 // only a clamp while they are the right way round.
 class PreviewFrameSizeTest {
-
     @Test
     fun aTileSmallerThanTheFloorIsDrawnAtItsOwnSizeRatherThanThrowing() {
-        val size: DpSize = previewFrameSize(
-            barWidth = 360.dp,
-            share = SHARE,
-            minWidth = FLOOR,
-            tile = DpSize(56.dp, 31.5.dp),
-        )
+        val size: DpSize =
+            previewFrameSize(
+                barWidth = 360.dp,
+                share = SHARE,
+                minWidth = FLOOR,
+                tile = DpSize(56.dp, 31.5.dp),
+            )
 
         assertEquals(56.dp, size.width, "a 56dp sheet was stretched to the floor")
     }
@@ -42,24 +42,26 @@ class PreviewFrameSizeTest {
     @Test
     fun theFloorStillHoldsOnANarrowBarWithASheetBigEnoughForIt() {
         // 200 * 0.25 = 50dp, under the floor, and the sheet has 320dp to give.
-        val size: DpSize = previewFrameSize(
-            barWidth = 200.dp,
-            share = SHARE,
-            minWidth = FLOOR,
-            tile = DpSize(320.dp, 180.dp),
-        )
+        val size: DpSize =
+            previewFrameSize(
+                barWidth = 200.dp,
+                share = SHARE,
+                minWidth = FLOOR,
+                tile = DpSize(320.dp, 180.dp),
+            )
 
         assertEquals(FLOOR, size.width, "the readability floor stopped applying")
     }
 
     @Test
     fun aWideBarIsCappedAtThePixelsTheSheetActuallyHas() {
-        val size: DpSize = previewFrameSize(
-            barWidth = 4000.dp,
-            share = SHARE,
-            minWidth = FLOOR,
-            tile = DpSize(320.dp, 180.dp),
-        )
+        val size: DpSize =
+            previewFrameSize(
+                barWidth = 4000.dp,
+                share = SHARE,
+                minWidth = FLOOR,
+                tile = DpSize(320.dp, 180.dp),
+            )
 
         assertEquals(320.dp, size.width, "the bubble was upscaled past the sheet")
     }

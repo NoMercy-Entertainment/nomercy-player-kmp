@@ -11,9 +11,9 @@ package tv.nomercy.player.video.cast.receiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.video.cast.RemoteQualityLevel
 import tv.nomercy.player.video.item.VideoPlaylistItem
@@ -33,14 +33,14 @@ public class ComposedPlayerReceiverPlayback(
     private val player: ComposedPlayer,
     private val scope: CoroutineScope,
 ) : ReceiverPlayback {
-
     private val remote = ActionOptions(source = ActionSource.REMOTE)
 
     override fun apply(command: ReceiverCommand) {
         when (command) {
-            is ReceiverCommand.Launch -> scope.launch {
-                player.load(ReceiverLaunchItem(command.url), LoadOptions(autoplay = command.autoplay))
-            }
+            is ReceiverCommand.Launch ->
+                scope.launch {
+                    player.load(ReceiverLaunchItem(command.url), LoadOptions(autoplay = command.autoplay))
+                }
 
             is ReceiverCommand.Play -> scope.launch { player.play(remote) }
             is ReceiverCommand.Pause -> scope.launch { player.pause(remote) }
@@ -62,16 +62,18 @@ public class ComposedPlayerReceiverPlayback(
     private suspend fun setVolume(command: ReceiverCommand.SetVolume) {
         when {
             command.delta != null && command.delta != 0.0 -> {
-                val next = ((player.volume() / VOLUME_SCALE) + command.delta)
-                    .coerceIn(0.0, 1.0)
+                val next =
+                    ((player.volume() / VOLUME_SCALE) + command.delta)
+                        .coerceIn(0.0, 1.0)
                 player.volume((next * VOLUME_SCALE).toInt(), remote)
             }
             command.muted == true -> player.mute(remote)
             command.muted == false -> player.unmute(remote)
-            command.level != null -> player.volume(
-                (command.level.coerceIn(0.0, 1.0) * VOLUME_SCALE).toInt(),
-                remote,
-            )
+            command.level != null ->
+                player.volume(
+                    (command.level.coerceIn(0.0, 1.0) * VOLUME_SCALE).toInt(),
+                    remote,
+                )
         }
     }
 
@@ -88,20 +90,23 @@ public class ComposedPlayerReceiverPlayback(
     }
 
     // The state frame reports track ids, the web sender sends list indexes: take either.
-    private fun trackIndex(ids: List<String>, wanted: String): Int? =
-        ids.indexOf(wanted).takeIf { it >= 0 } ?: wanted.toIntOrNull()
+    private fun trackIndex(
+        ids: List<String>,
+        wanted: String,
+    ): Int? = ids.indexOf(wanted).takeIf { it >= 0 } ?: wanted.toIntOrNull()
 
     // Pick against the filtered (video-only) list, then re-derive the real
     // index against the UNFILTERED list qualityMode() indexes — same idiom as
     // NMVideoPlayer's own quality menu.
     private suspend fun setQuality(command: ReceiverCommand.SetQuality) {
         val levels: List<QualityLevel> = player.qualityLevels().filter { it.height > 0 }
-        val pick: QualityLevel? = when (command.level) {
-            RemoteQualityLevel.AUTO -> null
-            RemoteQualityLevel.LOW -> levels.firstOrNull()
-            RemoteQualityLevel.MEDIUM -> levels.getOrNull(levels.size / 2)
-            RemoteQualityLevel.HIGH -> levels.lastOrNull()
-        }
+        val pick: QualityLevel? =
+            when (command.level) {
+                RemoteQualityLevel.AUTO -> null
+                RemoteQualityLevel.LOW -> levels.firstOrNull()
+                RemoteQualityLevel.MEDIUM -> levels.getOrNull(levels.size / 2)
+                RemoteQualityLevel.HIGH -> levels.lastOrNull()
+            }
         player.qualityMode(pick?.let { player.qualityLevels().indexOf(it) })
     }
 
@@ -116,7 +121,9 @@ public class ComposedPlayerReceiverPlayback(
 // minimum, not a stand-in for VideoPlaylistItem generally: a real receiver
 // wiring should replace this with the app's own item once it can resolve
 // the URL back to one (P22b.5's device gate is where that gap would show).
-private class ReceiverLaunchItem(override val url: String) : VideoPlaylistItem {
+private class ReceiverLaunchItem(
+    override val url: String,
+) : VideoPlaylistItem {
     override val id: String = url
     override val title: String? = null
     override val durationSeconds: Double? = null

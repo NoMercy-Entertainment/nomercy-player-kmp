@@ -46,7 +46,6 @@ public open class AudioGraphPlugin(
     private val graph: AudioDspGraph?,
     opts: AudioGraphOptions = AudioGraphOptions(),
 ) : Plugin<AudioGraphOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "audio-graph"
 
@@ -61,14 +60,15 @@ public open class AudioGraphPlugin(
 
     override val options: AudioGraphOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Toggle(
-            key = "eqEnabled",
-            label = "Equaliser stage on at start",
-            value = opts.eqEnabled,
-            apply = { on -> opts = opts.copy(eqEnabled = on) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Toggle(
+                key = "eqEnabled",
+                label = "Equaliser stage on at start",
+                value = opts.eqEnabled,
+                apply = { on -> opts = opts.copy(eqEnabled = on) },
+            ),
+        )
 
     /**
      * The graph, or null on a platform without one.
@@ -82,13 +82,14 @@ public open class AudioGraphPlugin(
     public fun isReady(): Boolean = graph != null
 
     override fun use() {
-        val live: AudioDspGraph = graph ?: run {
-            // Said, not swallowed. A chrome that hears this can leave the
-            // equaliser and the visualiser out of its menus instead of offering
-            // controls that move and change nothing.
-            emit(AudioGraphEvents.Unsupported, "this platform provides no audio DSP graph")
-            return
-        }
+        val live: AudioDspGraph =
+            graph ?: run {
+                // Said, not swallowed. A chrome that hears this can leave the
+                // equaliser and the visualiser out of its menus instead of offering
+                // controls that move and change nothing.
+                emit(AudioGraphEvents.Unsupported, "this platform provides no audio DSP graph")
+                return
+            }
 
         live.eqEnabled(opts.eqEnabled)
         emit(AudioGraphEvents.Ready, Unit)
@@ -113,7 +114,6 @@ public open class AudioGraphPlugin(
 // Both halves, because a plugin's emit is namespaced on the way out and a
 // listener built from the wrong one never fires.
 public object AudioGraphEvents {
-
     public val Ready: EventKey<Unit> = EventKey("context:ready")
 
     public val Unsupported: EventKey<String> = EventKey("unsupported")

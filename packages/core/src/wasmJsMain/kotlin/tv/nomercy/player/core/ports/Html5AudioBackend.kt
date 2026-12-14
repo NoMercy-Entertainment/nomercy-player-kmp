@@ -28,7 +28,6 @@ package tv.nomercy.player.core.ports
 public class Html5AudioBackend internal constructor(
     private val make: () -> Html5MediaBackend,
 ) : AudioBackend {
-
     public constructor() : this({ Html5MediaBackend() })
 
     private var current: Html5MediaBackend = make()
@@ -45,7 +44,10 @@ public class Html5AudioBackend internal constructor(
     // moment one happens, which looks like a player that died mid-queue.
     private val subscriptions: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-    override suspend fun load(url: String, opts: LoadOptions): Unit = current.load(url, opts)
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ): Unit = current.load(url, opts)
 
     override suspend fun play(): Unit = current.play()
 
@@ -90,12 +92,18 @@ public class Html5AudioBackend internal constructor(
 
     override fun state(): BackendState = current.state()
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions += event to fn
         current.on(event, fn)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         subscriptions.removeAll { it.first == event && it.second == fn }
         current.off(event, fn)
     }
@@ -115,7 +123,11 @@ public class Html5AudioBackend internal constructor(
     override fun audioClock(): Double = plannedStart.now()
 
     // The prime already started the standby; a planned start parks it at the primed spot until then.
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve, atSeconds: Double?) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+        atSeconds: Double?,
+    ) {
         if (atSeconds != null) {
             val incoming: Html5MediaBackend = standby ?: return
             incoming.pause()
@@ -135,7 +147,10 @@ public class Html5AudioBackend internal constructor(
         next.play()
     }
 
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) {
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) {
         val incoming: Html5MediaBackend = standby ?: return
         val outgoing: Html5MediaBackend = current
         val startVolume: Float = outgoing.volume()
@@ -153,7 +168,10 @@ public class Html5AudioBackend internal constructor(
     // the standby, reused for the next transition rather than released. A
     // release per track is an element built and dropped per track, and each one
     // takes a fresh connection to the media server.
-    private fun swapTo(incoming: Html5MediaBackend, retiring: Html5MediaBackend) {
+    private fun swapTo(
+        incoming: Html5MediaBackend,
+        retiring: Html5MediaBackend,
+    ) {
         subscriptions.forEach { (event, fn) ->
             retiring.off(event, fn)
             incoming.on(event, fn)
@@ -185,7 +203,9 @@ public class Html5AudioBackend internal constructor(
      * until the visitor has interacted with it, and `play()` rejects. The player
      * above hears that as a failed play rather than as a silent success.
      */
-    private class ElementGain(private val backend: Html5MediaBackend) : GainSink {
+    private class ElementGain(
+        private val backend: Html5MediaBackend,
+    ) : GainSink {
         override fun gain(): Float = backend.volume()
 
         override fun gain(value: Float): Unit = backend.volume(value)

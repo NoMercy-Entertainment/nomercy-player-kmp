@@ -15,7 +15,9 @@ package tv.nomercy.player.core.input
 // whatever order they were given in, which is the whole job: a caller writing
 // "ctrl+shift+k" and a keyboard reporting shift before ctrl have to arrive at
 // the same string.
-public data class KeyCombo(val canonical: String)
+public data class KeyCombo(
+    val canonical: String,
+)
 
 public fun PlayerKey.asCombo(): KeyCombo = KeyCombo(combo)
 

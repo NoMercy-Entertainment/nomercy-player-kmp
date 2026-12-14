@@ -26,7 +26,11 @@ public interface CastSender {
     // [position] in seconds, so the far end resumes where the viewer was rather
     // than at the top. A handoff that restarts the episode is the single thing
     // that makes people stop using the feature.
-    public suspend fun transfer(target: CastTarget, item: PlaylistItem?, position: Double): Boolean
+    public suspend fun transfer(
+        target: CastTarget,
+        item: PlaylistItem?,
+        position: Double,
+    ): Boolean
 
     // Pull playback back to this device. Returns where the remote had got to, so
     // the local engine resumes from there instead of from where it was paused

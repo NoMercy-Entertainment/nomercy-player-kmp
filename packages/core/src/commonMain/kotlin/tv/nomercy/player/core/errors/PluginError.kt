@@ -27,10 +27,11 @@ public fun pluginError(
     severity: Severity = Severity.ERROR,
     pluginId: String? = null,
     context: Map<String, Any?> = emptyMap(),
-): PluginError = PluginError(
-    code = code,
-    scope = if (pluginId != null) ErrorScope.plugin(pluginId) else ErrorScope.core(),
-    severity = severity,
-    message = "$code: $message",
-    context = context,
-)
+): PluginError =
+    PluginError(
+        code = code,
+        scope = if (pluginId != null) ErrorScope.plugin(pluginId) else ErrorScope.core(),
+        severity = severity,
+        message = "$code: $message",
+        context = context,
+    )

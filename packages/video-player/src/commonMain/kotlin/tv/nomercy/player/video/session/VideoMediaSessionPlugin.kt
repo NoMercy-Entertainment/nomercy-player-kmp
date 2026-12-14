@@ -30,14 +30,12 @@ import tv.nomercy.player.video.item.VideoPlaylistItem
 public open class VideoMediaSessionPlugin(
     commands: TransportCommands,
     openTransport: () -> SystemTransport = ::defaultSystemTransport,
-
     // The season label is the one string this plugin renders, and it is a
     // sentence rather than a number: "Season 3" in English, "Seizoen 3" in
     // Dutch. Same table shape the chrome and the remote handler use, generated
     // from the same web i18n folder.
     private val locale: String = MediaSessionTranslations.FALLBACK,
 ) : MediaSessionPlugin(commands, openTransport) {
-
     override fun nowPlayingFor(item: PlaylistItem): NowPlaying {
         val base: NowPlaying = super.nowPlayingFor(item)
         val episode: VideoPlaylistItem = item as? VideoPlaylistItem ?: return base
@@ -52,15 +50,15 @@ public open class VideoMediaSessionPlugin(
     // Three field names for one picture, read in the order the web item
     // documents. A host whose backend calls it a poster and a host whose
     // backend calls it a thumbnail both reach the lock screen.
-    private fun artworkFor(item: VideoPlaylistItem): String? =
-        item.image ?: item.poster ?: item.thumbnail
+    private fun artworkFor(item: VideoPlaylistItem): String? = item.image ?: item.poster ?: item.thumbnail
 
     // Null rather than an empty string when there is no season, because these
     // platforms treat an absent field and a blank one differently: an empty
     // album line is a blank row drawn under the title.
-    private fun seasonLabel(season: Int?): String? = season?.let { number ->
-        MediaSessionTranslations.get(locale, SEASON_KEY).replace(SEASON_TOKEN, number.toString())
-    }
+    private fun seasonLabel(season: Int?): String? =
+        season?.let { number ->
+            MediaSessionTranslations.get(locale, SEASON_KEY).replace(SEASON_TOKEN, number.toString())
+        }
 
     private companion object {
         const val SEASON_KEY = "plugin.media-session.season"

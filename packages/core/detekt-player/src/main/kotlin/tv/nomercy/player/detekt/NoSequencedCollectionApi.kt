@@ -34,13 +34,18 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 // devices least likely to be sitting on a developer's desk.
 //
 // removeAt(lastIndex) and removeAt(0) have no such twin and mean the same thing.
-class NoSequencedCollectionApi(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoSequencedCollectionApi",
-        severity = Severity.Defect,
-        description = "Java 21's SequencedCollection methods shadow Kotlin's and are missing on some Android runtimes.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoSequencedCollectionApi(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoSequencedCollectionApi",
+            severity = Severity.Defect,
+            description =
+                "Java 21's SequencedCollection methods shadow Kotlin's and are missing " +
+                    "on some Android runtimes.",
+            debt = Debt.FIVE_MINS,
+        )
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
@@ -63,10 +68,11 @@ class NoSequencedCollectionApi(config: Config) : Rule(config) {
     }
 
     private companion object {
-        val REPLACEMENTS: Map<String, String> = mapOf(
-            "removeLast" to "removeAt(lastIndex)",
-            "removeFirst" to "removeAt(0)",
-        )
+        val REPLACEMENTS: Map<String, String> =
+            mapOf(
+                "removeLast" to "removeAt(lastIndex)",
+                "removeFirst" to "removeAt(0)",
+            )
 
         val SHADOWED: Set<String> = REPLACEMENTS.keys
     }

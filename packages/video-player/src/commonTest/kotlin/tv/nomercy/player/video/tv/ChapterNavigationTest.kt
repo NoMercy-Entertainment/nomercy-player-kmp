@@ -11,7 +11,6 @@ package tv.nomercy.player.video.tv
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertNull
 
 // Both rules the first native version got wrong.
 //
@@ -20,7 +19,6 @@ import kotlin.test.assertNull
 // button that seeks to the end turns a dead control into one that ends the
 // episode.
 class ChapterNavigationTest {
-
     private val starts = listOf(0.0, 90.0, 600.0, 1300.0)
 
     // Back restarts the chapter you are in, the way a CD player does. This

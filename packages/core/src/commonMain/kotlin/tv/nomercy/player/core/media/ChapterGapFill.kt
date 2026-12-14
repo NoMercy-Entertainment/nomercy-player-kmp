@@ -63,11 +63,12 @@ public fun fillChapterGaps(
         return ChapterGapFill(ordered, changed = ordered != chapters)
     }
 
-    val filled: List<Chapter> = if (first.startTime < CHAPTER_ABSORB_SECONDS) {
-        listOf(first.copy(startTime = 0.0)) + ordered.drop(1)
-    } else {
-        listOf(Chapter(startTime = 0.0, title = makeFillerTitle(), synthetic = true)) + ordered
-    }
+    val filled: List<Chapter> =
+        if (first.startTime < CHAPTER_ABSORB_SECONDS) {
+            listOf(first.copy(startTime = 0.0)) + ordered.drop(1)
+        } else {
+            listOf(Chapter(startTime = 0.0, title = makeFillerTitle(), synthetic = true)) + ordered
+        }
 
     return ChapterGapFill(filled, changed = true)
 }

@@ -8,11 +8,11 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlin.test.Test
-import kotlin.test.assertNotNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
+import kotlin.test.Test
+import kotlin.test.assertNotNull
 
 /**
  * A stream that cannot be opened says so, rather than loading forever.
@@ -31,7 +31,6 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * all.
  */
 class MpvOpenFailureTest {
-
     @Test
     fun anUnreachableStreamReportsAnErrorInsteadOfLoadingForever() {
         val reason: String? = MpvVideoEngineProvider.whyUnavailable()
@@ -42,21 +41,22 @@ class MpvOpenFailureTest {
 
     // Separated from the test so the early skip above is a plain return rather
     // than a label out of a coroutine builder.
-    private fun failureFromARefusedOpen(): String? = runBlocking {
-        val engine = MpvVideoBackend()
-        var failure: String? = null
-        try {
-            engine.on(BackendEvents.STREAM_ERROR) { payload -> failure = payload?.toString() }
-            engine.load(REFUSED, LoadOptions(autoplay = true))
+    private fun failureFromARefusedOpen(): String? =
+        runBlocking {
+            val engine = MpvVideoBackend()
+            var failure: String? = null
+            try {
+                engine.on(BackendEvents.STREAM_ERROR) { payload -> failure = payload?.toString() }
+                engine.load(REFUSED, LoadOptions(autoplay = true))
 
-            val deadline: Long = System.currentTimeMillis() + BUDGET_MS
-            while (failure == null && System.currentTimeMillis() < deadline) delay(POLL_MS)
-        } finally {
-            engine.release()
+                val deadline: Long = System.currentTimeMillis() + BUDGET_MS
+                while (failure == null && System.currentTimeMillis() < deadline) delay(POLL_MS)
+            } finally {
+                engine.release()
+            }
+
+            failure
         }
-
-        failure
-    }
 
     private companion object {
         const val REFUSED: String = "http://127.0.0.1:9/nothing/is/here.m3u8"

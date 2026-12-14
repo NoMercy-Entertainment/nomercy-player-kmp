@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import tv.nomercy.player.video.touch.TOUCH_VOLUME_STEP
 import tv.nomercy.player.video.touch.TouchAction
 import tv.nomercy.player.video.touch.TouchZone
@@ -87,23 +87,24 @@ public fun TouchZonesOverlay(
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag(TOUCH_ZONES_TAG)
-                .pointerInput(options) {
-                    detectTapGestures(
-                        onPress = {
-                            controller.onTapDown()
-                            controller.bumpActivity()
-                        },
-                        onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
-                        // The controls-hiding half of a single tap is the
-                        // controller's, and it is the same call in every zone.
-                        // The centre is the one that also does something, which
-                        // is what [singleTapAction] says.
-                        onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
-                    )
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .testTag(TOUCH_ZONES_TAG)
+                    .pointerInput(options) {
+                        detectTapGestures(
+                            onPress = {
+                                controller.onTapDown()
+                                controller.bumpActivity()
+                            },
+                            onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
+                            // The controls-hiding half of a single tap is the
+                            // controller's, and it is the same call in every zone.
+                            // The centre is the one that also does something, which
+                            // is what [singleTapAction] says.
+                            onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
+                        )
+                    },
         )
 
         SeekIndicatorLayer(run, nowMs, options)
@@ -146,11 +147,12 @@ private fun BoxScope.SeekIndicatorLayer(
     SeekIndicator(
         run = run,
         visible = phase == SeekIndicatorPhase.Shown,
-        modifier = Modifier
-            .align(if (run.side == SeekSide.Back) Alignment.CenterStart else Alignment.CenterEnd)
-            // `left: 16px` / `right: 16px`. The disc is pinned to the edge of the
-            // picture, not floated in the middle of the third that was tapped.
-            .padding(horizontal = EDGE_INSET),
+        modifier =
+            Modifier
+                .align(if (run.side == SeekSide.Back) Alignment.CenterStart else Alignment.CenterEnd)
+                // `left: 16px` / `right: 16px`. The disc is pinned to the edge of the
+                // picture, not floated in the middle of the third that was tapped.
+                .padding(horizontal = EDGE_INSET),
     )
 }
 
@@ -195,11 +197,12 @@ private fun perform(
 // A lookup rather than two branches at the call site: it is what lets the two
 // seeks share the line that stamps the run, and a run stamped in one place
 // cannot disagree with itself about when the gesture happened.
-private fun seekSideOf(action: TouchAction): SeekSide? = when (action) {
-    TouchAction.SEEK_BACK -> SeekSide.Back
-    TouchAction.SEEK_FORWARD -> SeekSide.Forward
-    else -> null
-}
+private fun seekSideOf(action: TouchAction): SeekSide? =
+    when (action) {
+        TouchAction.SEEK_BACK -> SeekSide.Back
+        TouchAction.SEEK_FORWARD -> SeekSide.Forward
+        else -> null
+    }
 
 // A tap position as the grid reads it: fractions of the surface, so the same
 // arithmetic serves a phone and a desktop window.
@@ -207,7 +210,11 @@ private fun seekSideOf(action: TouchAction): SeekSide? = when (action) {
 // A zero-width surface is a layout that has not measured yet, and dividing by it
 // would answer with a NaN that lands in whichever zone the comparison happens to
 // favour.
-private fun zoneOf(at: Offset, size: IntSize, options: TouchZonesOptions): TouchZone {
+private fun zoneOf(
+    at: Offset,
+    size: IntSize,
+    options: TouchZonesOptions,
+): TouchZone {
     if (size.width <= 0 || size.height <= 0) return TouchZone.PLAY_PAUSE
 
     return zoneAt(

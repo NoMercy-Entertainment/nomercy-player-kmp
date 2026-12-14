@@ -45,19 +45,19 @@ public data class BufferConfig(
 // 45% under a 500MB budget, and the fix was giving televisions a tighter ceiling
 // than phones even though neither is flagged low-RAM.
 public object BufferBudget {
-
     public fun forMemory(
         availableMb: Int,
         isTv: Boolean = false,
         isLowRam: Boolean = false,
     ): BufferConfig {
-        val budgetMb: Int = when {
-            // Below a gigabyte the subtitle layer peaks near 45MB and the codec
-            // buffers want their own. Sixty-four is what is left.
-            isLowRam -> (availableMb * LOW_RAM_SHARE).toInt().coerceIn(LOW_RAM_FLOOR_MB, LOW_RAM_CEILING_MB)
-            isTv -> (availableMb * TV_SHARE).toInt().coerceIn(BUDGET_FLOOR_MB, TV_CEILING_MB)
-            else -> (availableMb * PHONE_SHARE).toInt().coerceIn(BUDGET_FLOOR_MB, PHONE_CEILING_MB)
-        }
+        val budgetMb: Int =
+            when {
+                // Below a gigabyte the subtitle layer peaks near 45MB and the codec
+                // buffers want their own. Sixty-four is what is left.
+                isLowRam -> (availableMb * LOW_RAM_SHARE).toInt().coerceIn(LOW_RAM_FLOOR_MB, LOW_RAM_CEILING_MB)
+                isTv -> (availableMb * TV_SHARE).toInt().coerceIn(BUDGET_FLOOR_MB, TV_CEILING_MB)
+                else -> (availableMb * PHONE_SHARE).toInt().coerceIn(BUDGET_FLOOR_MB, PHONE_CEILING_MB)
+            }
 
         // The time windows assume a worst case around 30Mbps and scale with what
         // the device can hold: a capable machine keeps more of the stream and
@@ -71,20 +71,23 @@ public object BufferBudget {
             // bitrate makes the first seconds the cheapest ones to be short on,
             // and a TV that takes five seconds to show a picture feels broken in
             // a way a phone does not.
-            bufferForPlaybackMs = if (isTv) {
-                (TV_START_MS * scale).toInt().coerceIn(TV_START_FLOOR_MS, TV_START_CEILING_MS)
-            } else {
-                (PHONE_START_MS * scale).toInt().coerceIn(PHONE_START_FLOOR_MS, PHONE_START_CEILING_MS)
-            },
-            bufferForPlaybackAfterRebufferMs = if (isTv) {
-                (TV_REBUFFER_MS * scale).toInt().coerceIn(TV_REBUFFER_FLOOR_MS, TV_REBUFFER_CEILING_MS)
-            } else {
-                (PHONE_REBUFFER_MS * scale).toInt().coerceIn(PHONE_REBUFFER_FLOOR_MS, PHONE_REBUFFER_CEILING_MS)
-            },
-            backBufferMs = minOf(
-                (BACK_BUFFER_MS * scale).toInt().coerceIn(BACK_BUFFER_FLOOR_MS, BACK_BUFFER_CEILING_MS),
-                backBufferCapMs(budgetMb),
-            ),
+            bufferForPlaybackMs =
+                if (isTv) {
+                    (TV_START_MS * scale).toInt().coerceIn(TV_START_FLOOR_MS, TV_START_CEILING_MS)
+                } else {
+                    (PHONE_START_MS * scale).toInt().coerceIn(PHONE_START_FLOOR_MS, PHONE_START_CEILING_MS)
+                },
+            bufferForPlaybackAfterRebufferMs =
+                if (isTv) {
+                    (TV_REBUFFER_MS * scale).toInt().coerceIn(TV_REBUFFER_FLOOR_MS, TV_REBUFFER_CEILING_MS)
+                } else {
+                    (PHONE_REBUFFER_MS * scale).toInt().coerceIn(PHONE_REBUFFER_FLOOR_MS, PHONE_REBUFFER_CEILING_MS)
+                },
+            backBufferMs =
+                minOf(
+                    (BACK_BUFFER_MS * scale).toInt().coerceIn(BACK_BUFFER_FLOOR_MS, BACK_BUFFER_CEILING_MS),
+                    backBufferCapMs(budgetMb),
+                ),
             targetBufferBytes = budgetMb * BYTES_PER_MB,
             isTvDevice = isTv,
         )

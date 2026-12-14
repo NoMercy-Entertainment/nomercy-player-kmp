@@ -45,7 +45,6 @@ public open class KtorTvControlClient(
     private val token: suspend () -> String? = { null },
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) : TvControlClient {
-
     private val base: String get() = "http://$host:$port/v1"
 
     override suspend fun getServer(): RemoteServer = get("$base/info")
@@ -54,15 +53,20 @@ public open class KtorTvControlClient(
 
     override suspend fun getPlaylist(): RemotePlaylist = get("$base/session/playlist")
 
-    override suspend fun launch(url: String, autoplay: Boolean, source: String): Boolean {
-        val response = send(
-            "$base/launch",
-            buildJsonObject {
-                put("url", url)
-                put("autoplay", autoplay)
-                put("source", source)
-            },
-        )
+    override suspend fun launch(
+        url: String,
+        autoplay: Boolean,
+        source: String,
+    ): Boolean {
+        val response =
+            send(
+                "$base/launch",
+                buildJsonObject {
+                    put("url", url)
+                    put("autoplay", autoplay)
+                    put("source", source)
+                },
+            )
         return response.status.value in ACCEPTED
     }
 
@@ -92,12 +96,17 @@ public open class KtorTvControlClient(
 
     // Only what changed is sent. A body naming every field would make a mute
     // button overwrite a level the viewer just set from the television itself.
-    override suspend fun setVolume(level: Double?, delta: Double?, muted: Boolean?) {
-        val body: JsonObject = buildJsonObject {
-            level?.let { put("level", it) }
-            delta?.let { put("delta", it) }
-            muted?.let { put("muted", it) }
-        }
+    override suspend fun setVolume(
+        level: Double?,
+        delta: Double?,
+        muted: Boolean?,
+    ) {
+        val body: JsonObject =
+            buildJsonObject {
+                level?.let { put("level", it) }
+                delta?.let { put("delta", it) }
+                muted?.let { put("muted", it) }
+            }
         send("$base/session/volume", body, HttpMethod.Patch)
     }
 
@@ -108,9 +117,10 @@ public open class KtorTvControlClient(
     // A null id is sent as a null rather than omitted, because omitting it means
     // "unchanged" and this is the way subtitles are turned off.
     override suspend fun setSubtitleTrack(trackId: String?) {
-        val body: JsonObject = buildJsonObject {
-            put("trackId", trackId?.let(::JsonPrimitive) ?: JsonPrimitive(null as String?))
-        }
+        val body: JsonObject =
+            buildJsonObject {
+                put("trackId", trackId?.let(::JsonPrimitive) ?: JsonPrimitive(null as String?))
+            }
         send("$base/session/subtitle", body)
     }
 
@@ -127,25 +137,28 @@ public open class KtorTvControlClient(
     // Read as lines rather than handed to a parser wholesale because it never
     // ends: a television emits frames for as long as it is playing, and anything
     // waiting for a complete body waits until the set is switched off.
-    override fun events(): Flow<RemoteEvent> = flow {
-        val bearer: String? = token()
+    override fun events(): Flow<RemoteEvent> =
+        flow {
+            val bearer: String? = token()
 
-        http.prepareGet("$base/events") {
-            headers { authorize(bearer) }
-        }.execute { response ->
-            val channel: ByteReadChannel = response.bodyAsChannel()
-            val accumulator = SseAccumulator()
+            http
+                .prepareGet("$base/events") {
+                    headers { authorize(bearer) }
+                }.execute { response ->
+                    val channel: ByteReadChannel = response.bodyAsChannel()
+                    val accumulator = SseAccumulator()
 
-            var line: String? = channel.readUTF8Line()
-            while (line != null) {
-                accumulator.feed(line)
-                    ?.let { frame -> decodeRemoteEvent(frame.first, frame.second, json) }
-                    ?.let { event -> emit(event) }
+                    var line: String? = channel.readUTF8Line()
+                    while (line != null) {
+                        accumulator
+                            .feed(line)
+                            ?.let { frame -> decodeRemoteEvent(frame.first, frame.second, json) }
+                            ?.let { event -> emit(event) }
 
-                line = channel.readUTF8Line()
-            }
+                        line = channel.readUTF8Line()
+                    }
+                }
         }
-    }
 
     // Resolved before the request is built, because a request builder is not a
     // suspending context and the token is fetched rather than held.

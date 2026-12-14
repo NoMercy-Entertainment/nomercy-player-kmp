@@ -35,7 +35,6 @@ public enum class TvDialog { None, PreScreen, Episodes, Language, Subtitle, Subt
 // system audio service directly, which is why none of it could be tested and why
 // none of it could be reused on a platform without those three.
 public interface TvChromeCallbacks {
-
     public fun play()
 
     public fun pause()
@@ -64,11 +63,12 @@ public interface TvChromeCallbacks {
 // this with a clock in it, and a state machine that owned a scope could not be
 // driven by a test at its own pace.
 public fun interface Scheduler {
-
-    public fun schedule(delayMs: Long, action: () -> Unit): Cancellable
+    public fun schedule(
+        delayMs: Long,
+        action: () -> Unit,
+    ): Cancellable
 }
 
 public fun interface Cancellable {
-
     public fun cancel()
 }

@@ -30,7 +30,9 @@ public data class PreloadAsset(
 // with a spinner.
 public interface PreloadStrategy {
     public fun shouldPreload(context: PreloadContext): Boolean
+
     public fun assetsToPreload(item: PlaylistItem): List<PreloadAsset>
+
     public fun cancel()
 }
 
@@ -39,7 +41,9 @@ public interface PreloadStrategy {
 // Returns no assets: what is worth prefetching differs between a video
 // manifest and an album cover, so each library composes its own list rather
 // than core guessing.
-public class DefaultPreloadStrategy(private val leadSeconds: Double = 10.0) : PreloadStrategy {
+public class DefaultPreloadStrategy(
+    private val leadSeconds: Double = 10.0,
+) : PreloadStrategy {
     override fun shouldPreload(context: PreloadContext): Boolean {
         // Nothing to preload, and an unknown duration means there is no end to
         // measure from — a live stream, or metadata that has not arrived.
