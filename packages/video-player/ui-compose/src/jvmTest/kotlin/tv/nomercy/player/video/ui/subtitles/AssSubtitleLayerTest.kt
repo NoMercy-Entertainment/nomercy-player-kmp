@@ -145,8 +145,8 @@ class AssSubtitleLayerTest {
 		runComposeUiTest {
 			// The overlay here is 640x360 and the track was authored for 1080p.
 			//
-			// This asserted the opposite until 2026-08-08, when Stoney reported the
-			// subtitles looking "a bit low quality, like 720p instead of 1080p" —
+			// This asserted the opposite until 2026-08-08, when the subtitles were
+			// reported looking low quality, like 720p instead of 1080p —
 			// which is exactly what a 1280x720-authored script rasterised at 720p
 			// and stretched over a 1080p pane looks like.
 			//
@@ -197,7 +197,7 @@ class AssSubtitleLayerTest {
 		// The regression this pair exists to prevent, in the direction that
 		// shipped for an hour: a 16:9 script laid out over a 9:20 phone pane
 		// put a positioned sign in the letterbox above the picture and the
-		// dialogue below it. Photographed on Stoney's phone.
+		// dialogue below it. Photographed on a phone.
 		//
 		// Pure, because it is arithmetic — mounting a composable to check a
 		// rectangle would only add a frame loop to wait for.

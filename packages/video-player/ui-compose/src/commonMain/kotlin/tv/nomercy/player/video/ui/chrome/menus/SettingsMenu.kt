@@ -506,5 +506,5 @@ internal const val EPISODE_THUMB_TAG = "nm-episode-thumb-"
 // Every submenu list was a bare LazyColumn with neither. The main list got the
 // inset and the lists it opens onto did not, so a subtitle or quality row ran
 // edge to edge into a card with an 8px radius while the row above it sat 8px
-// in — which is the margin Stoney has filed against these menus more than once.
+// in — a margin defect already filed against these menus more than once.
 //

@@ -53,7 +53,7 @@ public fun PlayPauseControl(
 				//
 				// A bare `clickable` takes Compose's default: a rounded-RECTANGLE
 				// ripple around an unclipped Canvas. That is the square ring around
-				// the play triangle Stoney reported six times — the button was round
+				// the play triangle, reported six times — the button was round
 				// and the thing drawn over it was not, which is why every answer read
 				// off the shape in the source came back "it is a circle" and was
 				// useless. PlayerIconButton already passes `indication = null` and

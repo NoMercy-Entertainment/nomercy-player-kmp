@@ -136,7 +136,8 @@ class ExoTrackMapperTest {
 		assertEquals("Commentary", resolveSubtitleLabel("Commentary", "en"))
 		// No label to fall back on, so the language name itself — the same
 		// runtime-locale lookup as aSubtitleLabelCombinesTheLanguageWithTheDetectedKind,
-		// not the bare tag (Stoney: "we transform the eng to english ourselves").
+		// not the bare tag, because the player turns the code into a language
+		// name itself.
 		assertEquals(displayLanguage("eng"), resolveSubtitleLabel(null, "eng"))
 	}
 }

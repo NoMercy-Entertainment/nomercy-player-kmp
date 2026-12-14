@@ -122,8 +122,8 @@ public object SourceOutage {
 	 *
 	 * A 404 gets NONE. It used to get five, which is thirty seconds of spinner
 	 * on an episode that was never encoded, and at the end of it the viewer was
-	 * told nothing useful — Stoney, watching exactly that: "this video is not
-	 * encoded yet and should throw a 404 and skip to the next". A definite
+	 * told nothing useful. The rule: an unencoded item fails with the 404 and
+	 * the queue skips to the next one. A definite
 	 * answer is worth surfacing the moment it arrives.
 	 *
 	 * [httpStatus] is 0 when the failure carried no HTTP response.

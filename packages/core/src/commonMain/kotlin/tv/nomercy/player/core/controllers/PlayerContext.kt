@@ -243,8 +243,9 @@ public class PlayerContext(
 	 * reason: a backend that only learns the preference once its own track
 	 * list has announced has already started the wrong one, and correcting it
 	 * afterward is an audible switch and a re-buffer, not a silent choice made
-	 * up front. Owner ruling 2026-08-29: the player must pick the right
-	 * language track no matter what the encode made the default.
+	 * up front. Decision (2026-08-29): the player picks the right language
+	 * track no matter what the encode made the default, because a wrong
+	 * start is audible.
 	 */
 	public var preferredAudioLanguageFor: (PlaylistItem) -> String? = { null }
 

@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 
 /**
  * The top bar's buttons sit as far from the top edge as the transport buttons sit
- * from the bottom edge (Stoney, 2026-10-21: the top bar "needs to mirror the bottom bar").
+ * from the bottom edge (Decision 2026-10-21: the top bar mirrors the bottom bar).
  */
 @OptIn(ExperimentalTestApi::class)
 class BarsMirrorTest {

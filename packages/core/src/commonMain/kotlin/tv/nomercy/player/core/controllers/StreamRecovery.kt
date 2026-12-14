@@ -318,8 +318,8 @@ public fun failureKindOf(reported: String?): FailureKind {
 		// Media3 spells it ERROR_CODE_IO_BAD_HTTP_STATUS — which contains both
 		// "_IO_" and "HTTP", so it was read as a transient network failure and
 		// reloaded five times against a server that will keep saying 404. That
-		// is Stoney's "a server restart locks the video with a 404 and no longer
-		// goes to the offline screen": the budget is spent silently on a
+		// is the reported defect where a server restart locks the video with a
+		// 404 and it no longer reaches the offline screen: the budget is spent silently on a
 		// permanent failure, and the escalation that would show the offline
 		// screen arrives a minute late or not at all.
 		//

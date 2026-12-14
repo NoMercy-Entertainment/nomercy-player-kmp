@@ -93,9 +93,8 @@ internal class PendingSegmentRetryPolicy(
  * reached, and waiting a minute for it is right. The PLAYLIST answering 404 is
  * the server saying it has no media for this item at all, and that answer will
  * not change — but the wait applied to both, so an episode nobody had encoded
- * held the viewer on a spinner for the full minute before failing. Stoney, on
- * exactly that episode: "this video is not encoded yet and should throw a 404
- * and skip to the next".
+ * held the viewer on a spinner for the full minute before failing. The rule:
+ * an unencoded item fails with the 404 and the queue skips to the next one.
  *
  * [allowPendingSegments] narrows it further, for the engine that never has a
  * live-transcode concept in the first place — see [PendingSegmentRetryPolicy]'s
