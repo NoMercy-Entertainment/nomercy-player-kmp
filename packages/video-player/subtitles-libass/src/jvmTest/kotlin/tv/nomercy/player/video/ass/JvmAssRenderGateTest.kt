@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssImage
+import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -36,10 +36,10 @@ private const val FRAME_HEIGHT = 1080
 // There a skip means the install stopped working and the whole desktop path went
 // untested behind a green tick.
 class JvmAssRenderGateTest {
-
-    private fun rendererOrSkip(): AssRenderer? = LibassRequirement.rendererOrSkip()?.let {
-        assertNotNull(it, "no renderer on a platform that reports itself available")
-    }
+    private fun rendererOrSkip(): AssRenderer? =
+        LibassRequirement.rendererOrSkip()?.let {
+            assertNotNull(it, "no renderer on a platform that reports itself available")
+        }
 
     @Test
     fun oneCueRasterizesVisiblePixelsAtItsOwnTimestamp() {
@@ -48,10 +48,11 @@ class JvmAssRenderGateTest {
             renderer.frameSize(FRAME_WIDTH, FRAME_HEIGHT)
             renderer.loadTrack(skeletonAss())
 
-            val frame: AssFrame = assertNotNull(
-                renderer.render(INSIDE_CUE_MILLIS),
-                "libass drew nothing inside the cue's own time range",
-            )
+            val frame: AssFrame =
+                assertNotNull(
+                    renderer.render(INSIDE_CUE_MILLIS),
+                    "libass drew nothing inside the cue's own time range",
+                )
 
             assertTrue(frame.images.isNotEmpty(), "the frame carried no images")
             assertTrue(

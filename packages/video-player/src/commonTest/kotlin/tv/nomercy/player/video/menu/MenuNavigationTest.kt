@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 // they go missing in a port: nothing on screen says "this wraps" or "the
 // player's keys are standing down".
 class MenuNavigationTest {
-
     @Test
     fun downMovesAndWrapsAtTheEnd() {
         assertEquals(1, nextMenuRow(current = 0, rowCount = 3, down = true))
@@ -59,14 +58,19 @@ class MenuNavigationTest {
     // loses the highlight with nothing on screen to show where it went.
     @Test
     fun hiddenAndDisabledRowsAreSkipped() {
-        data class Row(val id: String, val visible: Boolean, val enabled: Boolean)
-
-        val rows = listOf(
-            Row("english", visible = true, enabled = true),
-            Row("dutch", visible = false, enabled = true),
-            Row("commentary", visible = true, enabled = false),
-            Row("off", visible = true, enabled = true),
+        data class Row(
+            val id: String,
+            val visible: Boolean,
+            val enabled: Boolean,
         )
+
+        val rows =
+            listOf(
+                Row("english", visible = true, enabled = true),
+                Row("dutch", visible = false, enabled = true),
+                Row("commentary", visible = true, enabled = false),
+                Row("off", visible = true, enabled = true),
+            )
 
         val reachable = navigableRows(rows) { it.visible && it.enabled }
 

@@ -22,8 +22,9 @@ import kotlinx.coroutines.flow.asStateFlow
 // Two stages, because the platform makes them two: a browse turns up names, and
 // each name has to be resolved separately before it has an address. A picker
 // showing unresolved names would list televisions it cannot connect to.
-public open class NsdDeviceDiscovery(context: Context) : DeviceDiscovery {
-
+public open class NsdDeviceDiscovery(
+    context: Context,
+) : DeviceDiscovery {
     private val manager: NsdManager? =
         context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
@@ -48,48 +49,55 @@ public open class NsdDeviceDiscovery(context: Context) : DeviceDiscovery {
     override fun start() {
         if (listener != null) return
 
-        val active = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) = Unit
+        val active =
+            object : NsdManager.DiscoveryListener {
+                override fun onDiscoveryStarted(serviceType: String) = Unit
 
-            override fun onServiceFound(service: NsdServiceInfo) {
-                synchronized(lock) {
-                    if (listener !== this) return
-                    pending.addLast(ResolveRequest(this, service))
+                override fun onServiceFound(service: NsdServiceInfo) {
+                    synchronized(lock) {
+                        if (listener !== this) return
+                        pending.addLast(ResolveRequest(this, service))
+                    }
+                    resolveNext()
                 }
-                resolveNext()
-            }
 
-            // Matched on the service name rather than on an address, because a
-            // set that has gone away cannot be resolved to tell us which one it
-            // was — the name is all that survives the disappearance.
-            override fun onServiceLost(service: NsdServiceInfo) {
-                synchronized(lock) {
-                    if (listener !== this) return
-                    val name = service.serviceName
-                    found.value = found.value.filterNot { it.serviceName == name }
-                    pending.removeAll { it.service.serviceName == name }
-                    resolving?.takeIf { it.service.serviceName == name }?.cancelled = true
-                    val retryIterator = retries.iterator()
-                    while (retryIterator.hasNext()) {
-                        val (request, retry) = retryIterator.next()
-                        if (request.service.serviceName == name) {
-                            handler.removeCallbacks(retry)
-                            retryIterator.remove()
+                // Matched on the service name rather than on an address, because a
+                // set that has gone away cannot be resolved to tell us which one it
+                // was — the name is all that survives the disappearance.
+                override fun onServiceLost(service: NsdServiceInfo) {
+                    synchronized(lock) {
+                        if (listener !== this) return
+                        val name = service.serviceName
+                        found.value = found.value.filterNot { it.serviceName == name }
+                        pending.removeAll { it.service.serviceName == name }
+                        resolving?.takeIf { it.service.serviceName == name }?.cancelled = true
+                        val retryIterator = retries.iterator()
+                        while (retryIterator.hasNext()) {
+                            val (request, retry) = retryIterator.next()
+                            if (request.service.serviceName == name) {
+                                handler.removeCallbacks(retry)
+                                retryIterator.remove()
+                            }
                         }
                     }
                 }
+
+                override fun onDiscoveryStopped(serviceType: String) = Unit
+
+                // Stopped rather than retried. A failing browse retried in place is
+                // a radio kept awake for a list that is not going to arrive.
+                override fun onStartDiscoveryFailed(
+                    serviceType: String,
+                    errorCode: Int,
+                ) {
+                    stop()
+                }
+
+                override fun onStopDiscoveryFailed(
+                    serviceType: String,
+                    errorCode: Int,
+                ) = Unit
             }
-
-            override fun onDiscoveryStopped(serviceType: String) = Unit
-
-            // Stopped rather than retried. A failing browse retried in place is
-            // a radio kept awake for a list that is not going to arrive.
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                stop()
-            }
-
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
-        }
 
         listener = active
         manager?.discoverServices(
@@ -100,42 +108,53 @@ public open class NsdDeviceDiscovery(context: Context) : DeviceDiscovery {
     }
 
     override fun stop() {
-        val active: NsdManager.DiscoveryListener = synchronized(lock) {
-            val current = listener ?: return
-            listener = null
-            pending.clear()
-            resolving = null
-            retries.values.forEach(handler::removeCallbacks)
-            retries.clear()
-            found.value = emptyList()
-            current
-        }
+        val active: NsdManager.DiscoveryListener =
+            synchronized(lock) {
+                val current = listener ?: return
+                listener = null
+                pending.clear()
+                resolving = null
+                retries.values.forEach(handler::removeCallbacks)
+                retries.clear()
+                found.value = emptyList()
+                current
+            }
         runCatching { manager?.stopServiceDiscovery(active) }
     }
 
     private fun resolveNext() {
-        val request = synchronized(lock) {
-            if (resolving != null || manager == null) return
-            if (pending.isEmpty()) return
-            pending.removeFirst().also {
-                resolving = it
-                it.attempts++
+        val request =
+            synchronized(lock) {
+                if (resolving != null || manager == null) return
+                if (pending.isEmpty()) return
+                pending.removeFirst().also {
+                    resolving = it
+                    it.attempts++
+                }
             }
-        }
         if (listener !== request.scan) return
         @Suppress("DEPRECATION")
-        manager?.resolveService(request.service, object : NsdManager.ResolveListener {
-            override fun onResolveFailed(failed: NsdServiceInfo, errorCode: Int) {
-                resolved(request, null)
-            }
+        manager?.resolveService(
+            request.service,
+            object : NsdManager.ResolveListener {
+                override fun onResolveFailed(
+                    failed: NsdServiceInfo,
+                    errorCode: Int,
+                ) {
+                    resolved(request, null)
+                }
 
-            override fun onServiceResolved(resolved: NsdServiceInfo) {
-                resolved(request, resolved)
-            }
-        })
+                override fun onServiceResolved(resolved: NsdServiceInfo) {
+                    resolved(request, resolved)
+                }
+            },
+        )
     }
 
-    private fun resolved(request: ResolveRequest, service: NsdServiceInfo?) {
+    private fun resolved(
+        request: ResolveRequest,
+        service: NsdServiceInfo?,
+    ) {
         synchronized(lock) {
             if (resolving !== request) return
             resolving = null
@@ -151,18 +170,20 @@ public open class NsdDeviceDiscovery(context: Context) : DeviceDiscovery {
     }
 
     private fun scheduleRetry(request: ResolveRequest) {
-        val retry = Runnable {
-            val queued = synchronized(lock) {
-                retries.remove(request)
-                if (listener === request.scan && !request.cancelled) {
-                    pending.addLast(request)
-                    true
-                } else {
-                    false
-                }
+        val retry =
+            Runnable {
+                val queued =
+                    synchronized(lock) {
+                        retries.remove(request)
+                        if (listener === request.scan && !request.cancelled) {
+                            pending.addLast(request)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                if (queued) resolveNext()
             }
-            if (queued) resolveNext()
-        }
         retries[request] = retry
         handler.postDelayed(retry, RESOLVE_RETRY_DELAY_MS)
     }
@@ -179,16 +200,16 @@ public open class NsdDeviceDiscovery(context: Context) : DeviceDiscovery {
     }
 }
 
-private fun NsdServiceInfo.toRemoteDevice(): RemoteDevice = RemoteDevice(
-    id = serviceName,
-    serviceName = serviceName,
-    host = host?.hostAddress.orEmpty(),
-    port = port,
-    loginState = attribute("loginState"),
-    fingerprint = attribute("fp"),
-)
+private fun NsdServiceInfo.toRemoteDevice(): RemoteDevice =
+    RemoteDevice(
+        id = serviceName,
+        serviceName = serviceName,
+        host = host?.hostAddress.orEmpty(),
+        port = port,
+        loginState = attribute("loginState"),
+        fingerprint = attribute("fp"),
+    )
 
 // Bytes on the wire, and absent on a set that predates the record. An empty
 // string is the honest reading of both.
-private fun NsdServiceInfo.attribute(name: String): String =
-    attributes[name]?.toString(Charsets.UTF_8).orEmpty()
+private fun NsdServiceInfo.attribute(name: String): String = attributes[name]?.toString(Charsets.UTF_8).orEmpty()

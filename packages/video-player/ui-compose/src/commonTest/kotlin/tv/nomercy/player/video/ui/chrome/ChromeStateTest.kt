@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // the bar and the scrubber both draw progress, and computing it twice is two
 // chances to divide by a zero duration.
 class ChromeStateTest {
-
     @Test
     fun progressIsTheFractionABarDraws() {
         val state = ChromeState(timeSeconds = 30.0, durationSeconds = 120.0)
@@ -86,10 +85,11 @@ class ChromeStateTest {
     fun captionsOffIsAChoiceRatherThanAnAbsence() {
         // Null is the row a menu offers, not a track that failed to load, which
         // is why it is nullable rather than an empty label.
-        val state = ChromeState(
-            subtitleTracks = listOf(SubtitleTrack(id = "en", language = "en", label = "English")),
-            activeSubtitle = null,
-        )
+        val state =
+            ChromeState(
+                subtitleTracks = listOf(SubtitleTrack(id = "en", language = "en", label = "English")),
+                activeSubtitle = null,
+            )
 
         assertNull(state.activeSubtitle)
         assertEquals(1, state.subtitleTracks.size)

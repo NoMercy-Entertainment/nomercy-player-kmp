@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 // Casting is this device driving another one; this is the platform taking the
 // output away and handing it back.
 public interface ExternalPlayback {
-
     // True only where the platform has a route sender at all. Chrome reads this
     // to decide whether an AirPlay button exists, which is the difference
     // between a button that is missing and one that does nothing.
@@ -57,7 +56,6 @@ public enum class RouteKind { AIRPLAY, UNKNOWN }
 // case rather than something going wrong. A chrome binds to this to hide the
 // affordance; an error would make it draw a problem where there is none.
 public sealed interface ExternalPlaybackState {
-
     public data object Unsupported : ExternalPlaybackState
 
     public data class Available(
@@ -74,7 +72,6 @@ public sealed interface ExternalPlaybackState {
 // on the platform where it matters least and crash the one where it matters
 // most.
 public object UnsupportedExternalPlayback : ExternalPlayback {
-
     override val isSupported: Boolean = false
 
     override val state: StateFlow<ExternalPlaybackState> =

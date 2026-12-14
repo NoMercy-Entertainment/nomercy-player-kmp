@@ -24,21 +24,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import kotlinx.coroutines.delay
@@ -98,10 +96,11 @@ public fun ControlTooltip(
     // against the button meant clamping into 40dp.
     Popup(popupPositionProvider = AboveAnchorPosition(GAP, LocalPlayerBounds.current)) {
         Box(
-            modifier = modifier
-                .alpha(opacity)
-                .background(BACKGROUND, RoundedCornerShape(RADIUS))
-                .padding(horizontal = PADDING_HORIZONTAL, vertical = PADDING_VERTICAL),
+            modifier =
+                modifier
+                    .alpha(opacity)
+                    .background(BACKGROUND, RoundedCornerShape(RADIUS))
+                    .padding(horizontal = PADDING_HORIZONTAL, vertical = PADDING_VERTICAL),
         ) {
             BasicText(
                 text = text,
@@ -206,7 +205,6 @@ internal class AboveAnchorPosition(
      */
     private val player: Rect = Rect.Zero,
 ) : PopupPositionProvider {
-
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -214,12 +212,13 @@ internal class AboveAnchorPosition(
         popupContentSize: IntSize,
     ): IntOffset {
         val measured: Boolean = player.width > 0f
-        val left: Float = ChromeTooltip.leftFor(
-            buttonCenter = anchorBounds.center.x.toFloat(),
-            tooltipWidth = popupContentSize.width.toFloat(),
-            boundsLeft = if (measured) player.left else 0f,
-            boundsRight = if (measured) player.right else windowSize.width.toFloat(),
-        )
+        val left: Float =
+            ChromeTooltip.leftFor(
+                buttonCenter = anchorBounds.center.x.toFloat(),
+                tooltipWidth = popupContentSize.width.toFloat(),
+                boundsLeft = if (measured) player.left else 0f,
+                boundsRight = if (measured) player.right else windowSize.width.toFloat(),
+            )
 
         // Above, and clamped to the top edge: a control near the top of a small
         // window would otherwise place its label off-screen.

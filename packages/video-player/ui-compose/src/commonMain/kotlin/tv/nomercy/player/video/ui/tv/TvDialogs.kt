@@ -140,11 +140,12 @@ private fun TvListDialog(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SCRIM)
-            .padding(DIALOG_PADDING)
-            .testTag(shape.tag),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(SCRIM)
+                .padding(DIALOG_PADDING)
+                .testTag(shape.tag),
     ) {
         BasicText(text = shape.title, style = TextStyle(color = Color.White, fontSize = TITLE_SIZE))
 
@@ -158,7 +159,11 @@ private fun TvListDialog(
 
 // What a list is, apart from its rows. Three strings and a number in a row is
 // where a caller swaps the title with the tag and nothing complains.
-private data class TvListShape(val title: String, val tag: String, val startAt: Int)
+private data class TvListShape(
+    val title: String,
+    val tag: String,
+    val startAt: Int,
+)
 
 internal const val EPISODES_TAG = "tv-episodes-dialog"
 internal const val AUDIO_TAG = "tv-audio-dialog"

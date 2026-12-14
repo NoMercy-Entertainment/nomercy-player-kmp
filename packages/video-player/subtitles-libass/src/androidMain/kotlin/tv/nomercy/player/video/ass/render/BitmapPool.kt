@@ -27,7 +27,6 @@ import android.graphics.Bitmap
 public class BitmapPool(
     private val maxBytes: Int = MemoryTier.MEDIUM.bitmapPoolBytes,
 ) {
-
     private val available: MutableList<Bitmap> = mutableListOf()
 
     private var pooledBytes: Int = 0
@@ -35,7 +34,10 @@ public class BitmapPool(
     // An exact-size match or a fresh one. Reusing a larger bitmap and drawing
     // into part of it would leave the previous frame's pixels around the edges,
     // which reads as a subtitle with a torn border.
-    public fun obtain(width: Int, height: Int): Bitmap {
+    public fun obtain(
+        width: Int,
+        height: Int,
+    ): Bitmap {
         val index: Int = available.indexOfFirst { it.width == width && it.height == height }
         if (index < 0) return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 

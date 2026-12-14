@@ -16,8 +16,11 @@ class FluentIconsPathTest {
     @Test
     fun shareHoverContainsTheCompleteFilledGlyph() {
         val source = File("src/commonMain/kotlin/tv/nomercy/player/music/ui/FluentIcons.kt").readText()
-        val path = Regex("private const val HOVER_SHARE: String =\\s*\"([^\"]+)\"")
-            .find(source)?.groupValues?.get(1) ?: error("share hover path missing")
+        val path =
+            Regex("private const val HOVER_SHARE: String =\\s*\"([^\"]+)\"")
+                .find(source)
+                ?.groupValues
+                ?.get(1) ?: error("share hover path missing")
 
         assertTrue(path.endsWith("Z"), "share hover path stops before the glyph closes")
         assertTrue(path.contains("L14.107 6.78874"), "share hover path has no upper connecting arm")

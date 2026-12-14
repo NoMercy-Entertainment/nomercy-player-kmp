@@ -25,7 +25,6 @@ public class AdaptiveLadderDriver(
     private val backend: VideoBackend,
     private val displayHdr: () -> Boolean = { true },
 ) {
-
     private var paneWidthPx: Int = 0
     private var paneHeightPx: Int = 0
 
@@ -44,7 +43,10 @@ public class AdaptiveLadderDriver(
      * still settling and switching a rendition per animation frame is a
      * re-buffer per animation frame. The next tick applies it.
      */
-    public fun surfaceSize(widthPx: Int, heightPx: Int) {
+    public fun surfaceSize(
+        widthPx: Int,
+        heightPx: Int,
+    ) {
         paneWidthPx = widthPx
         paneHeightPx = heightPx
     }
@@ -68,14 +70,15 @@ public class AdaptiveLadderDriver(
     public fun tick(): QualityLevel? {
         if (mode == QualityMode.MANUAL) return applied
 
-        val wanted: QualityLevel? = AdaptiveLadder.pick(
-            levels = backend.qualityLevels(),
-            bandwidthBps = backend.bandwidthEstimate(),
-            paneWidthPx = paneWidthPx,
-            paneHeightPx = paneHeightPx,
-            displayHdr = displayHdr(),
-            current = applied ?: backend.quality(),
-        )
+        val wanted: QualityLevel? =
+            AdaptiveLadder.pick(
+                levels = backend.qualityLevels(),
+                bandwidthBps = backend.bandwidthEstimate(),
+                paneWidthPx = paneWidthPx,
+                paneHeightPx = paneHeightPx,
+                displayHdr = displayHdr(),
+                current = applied ?: backend.quality(),
+            )
 
         if (wanted != null && wanted != applied) {
             applied = wanted

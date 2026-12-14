@@ -15,19 +15,26 @@ plugins {
 
 // Consumers link against a klib's unique name: pin the pre-monorepo names
 // (nomercy-player-core-kmp:testing, ...) on the native and wasm targets.
-val klibNameRoots: Map<String, String> = mapOf(
-    ":core" to "nomercy-player-core-kmp",
-    ":video-player" to "nomercy-video-player-kmp",
-    ":music-player" to "nomercy-music-player-kmp",
-)
+val klibNameRoots: Map<String, String> =
+    mapOf(
+        ":core" to "nomercy-player-core-kmp",
+        ":video-player" to "nomercy-video-player-kmp",
+        ":music-player" to "nomercy-music-player-kmp",
+    )
 
 subprojects {
     val project = this
-    val owner: String? = klibNameRoots.keys.firstOrNull { root -> project.path == root || project.path.startsWith("$root:") }
-    if (owner != null) {
-        val oldName: String = klibNameRoots.getValue(owner) + project.path.removePrefix(owner).let { rest ->
-            if (rest.isEmpty()) "" else rest
+    val owner: String? =
+        klibNameRoots.keys.firstOrNull { root ->
+            project.path == root ||
+                project.path.startsWith("$root:")
         }
+    if (owner != null) {
+        val oldName: String =
+            klibNameRoots.getValue(owner) +
+                project.path.removePrefix(owner).let { rest ->
+                    if (rest.isEmpty()) "" else rest
+                }
         if (project.path == owner) {
             project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
                 project.extensions.configure<org.gradle.api.plugins.BasePluginExtension> { archivesName.set(oldName) }

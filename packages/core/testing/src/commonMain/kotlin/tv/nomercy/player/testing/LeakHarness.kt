@@ -39,13 +39,14 @@ public fun assertNoListenerLeak(
     teardown()
     val afterTeardown: Int = player.listenerCount()
 
-    val result = LeakAssertionResult(
-        subjectId = subjectId,
-        listenersBefore = before,
-        listenersAfterSetup = afterSetup,
-        listenersAfterTeardown = afterTeardown,
-        leaked = afterTeardown - before,
-    )
+    val result =
+        LeakAssertionResult(
+            subjectId = subjectId,
+            listenersBefore = before,
+            listenersAfterSetup = afterSetup,
+            listenersAfterTeardown = afterTeardown,
+            leaked = afterTeardown - before,
+        )
 
     if (result.leaked > 0) throw AssertionError(leakMessage(result))
 
@@ -66,15 +67,16 @@ public fun assertNoListenerLeakOverCycles(
     exercise: () -> Unit = {},
     teardown: () -> Unit,
     cycles: Int = DEFAULT_LEAK_CYCLES,
-): List<LeakAssertionResult> = (1..cycles).map { cycle ->
-    assertNoListenerLeak(
-        subjectId = "$subjectId#$cycle",
-        player = player,
-        setup = setup,
-        exercise = exercise,
-        teardown = teardown,
-    )
-}
+): List<LeakAssertionResult> =
+    (1..cycles).map { cycle ->
+        assertNoListenerLeak(
+            subjectId = "$subjectId#$cycle",
+            player = player,
+            setup = setup,
+            exercise = exercise,
+            teardown = teardown,
+        )
+    }
 
 public const val DEFAULT_LEAK_CYCLES: Int = 5
 

@@ -24,18 +24,17 @@ import kotlin.test.assertTrue
 // makes on that engine's behalf, which is exactly the part a document was being
 // asked to remember.
 class FullSurfaceDivergenceTest {
-
     // One real edition title, as libmpv writes them. Copied from a run against
     // Apple's bipbop ladder rather than composed, because what this file is
     // about is what the engines ACTUALLY report.
     private val editionTitle = "Bitrate: 650 kbps (h264 [Main] 640x480 29.9167 fps) (aac [LC] 2ch 22050 Hz)"
 
-
-    private val mixedLadder = listOf(
-        QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
-        QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-        QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
-    )
+    private val mixedLadder =
+        listOf(
+            QualityLevel(height = 2160, bitrate = 20_000_000, codec = "hvc1", dynamicRange = DynamicRange.HDR10),
+            QualityLevel(height = 1080, bitrate = 6_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+            QualityLevel(height = 720, bitrate = 3_000_000, codec = "h264", dynamicRange = DynamicRange.SDR),
+        )
 
     @Test
     fun pinningMeansAnExactTrackOnTwoEnginesAndACeilingOnApple() {
@@ -69,9 +68,10 @@ class FullSurfaceDivergenceTest {
     fun theHdrConstraintOnlyExistsWhereTheRangeIsKnown() {
         // Follows from the above rather than being a separate choice: a cap needs
         // to know which rungs are HDR, and on the desktop nothing is.
-        val asDesktopSeesIt: List<QualityLevel> = mixedLadder.map {
-            it.copy(dynamicRange = MpvEditionTitle.parse(editionTitle).dynamicRange)
-        }
+        val asDesktopSeesIt: List<QualityLevel> =
+            mixedLadder.map {
+                it.copy(dynamicRange = MpvEditionTitle.parse(editionTitle).dynamicRange)
+            }
 
         assertEquals(
             null,

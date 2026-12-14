@@ -8,11 +8,11 @@
 
 package tv.nomercy.player.video.backend
 
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.VideoBackend
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // backend has no fake DOM to test against, unlike MpvVideoBackend's libmpv
 // binding, so the conformance bar here is the actual element, not a stub.
 class Html5VideoBackendTest {
-
     @Test
     fun startsIdleAndIsAVideoBackend() {
         val backend: VideoBackend = Html5VideoBackend()
@@ -58,16 +57,17 @@ class Html5VideoBackendTest {
     // element's own `load()` call has been issued, matching every other
     // backend's fire-and-forget shape for a URL this test never resolves.
     @Test
-    fun loadEmitsLoadStartBeforeAnythingElse(): TestResult = runTest {
-        val backend = Html5VideoBackend()
-        val seen = mutableListOf<String>()
-        backend.on(CanonicalBackendEvent.LOAD_START) { seen.add(CanonicalBackendEvent.LOAD_START) }
+    fun loadEmitsLoadStartBeforeAnythingElse(): TestResult =
+        runTest {
+            val backend = Html5VideoBackend()
+            val seen = mutableListOf<String>()
+            backend.on(CanonicalBackendEvent.LOAD_START) { seen.add(CanonicalBackendEvent.LOAD_START) }
 
-        backend.load("https://example.test/does-not-exist.mp4")
+            backend.load("https://example.test/does-not-exist.mp4")
 
-        assertEquals(listOf(CanonicalBackendEvent.LOAD_START), seen)
-        backend.release()
-    }
+            assertEquals(listOf(CanonicalBackendEvent.LOAD_START), seen)
+            backend.release()
+        }
 
     @Test
     fun releaseStopsFurtherEventsFromReachingListeners() {

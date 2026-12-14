@@ -8,24 +8,24 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.Severity
+import tv.nomercy.player.core.events.AudioTrackPayload
 import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.BackendLoadedPayload
 import tv.nomercy.player.core.events.BackendLoadingPayload
-import tv.nomercy.player.core.events.AudioTrackPayload
 import tv.nomercy.player.core.events.BackendStalledPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.StreamError
-import tv.nomercy.player.core.events.ProgressPayload
-import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitlesPayload
-import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
@@ -34,10 +34,9 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.defaultClock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 private const val PERCENT = 100.0
 
@@ -72,7 +71,6 @@ public class BackendBridge(
     private val clock: Clock = defaultClock(),
 ) {
     private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
-
 
     // The player's own subtitles(), so a subclass that adds sidecars sends its full list.
     internal var subtitleList: (() -> List<SubtitleTrack>)? = null
@@ -120,7 +118,14 @@ public class BackendBridge(
             announcePause()
             ctx.emit(
                 CoreEvents.BackendLoading,
-                BackendLoadingPayload(url = ctx.queue.current()?.url.orEmpty(), kind = BACKEND_KIND),
+                BackendLoadingPayload(
+                    url =
+                        ctx.queue
+                            .current()
+                            ?.url
+                            .orEmpty(),
+                    kind = BACKEND_KIND,
+                ),
             )
         }
 
@@ -137,7 +142,14 @@ public class BackendBridge(
         val video = backend as? VideoBackend ?: return
         listen(backend, CanonicalBackendEvent.AUDIO_SELECTION_APPLIED) {
             val selected = video.audioTrack()
-            val index = selected?.let { video.audioTracks().indexOf(it).takeIf { at -> at >= 0 }?.toDouble() }
+            val index =
+                selected?.let {
+                    video
+                        .audioTracks()
+                        .indexOf(it)
+                        .takeIf { at -> at >= 0 }
+                        ?.toDouble()
+                }
             ctx.emit(CoreEvents.AudioTrack, AudioTrackPayload(index))
         }
         listen(backend, CanonicalBackendEvent.SUBTITLE_TRACKS) {
@@ -145,7 +157,14 @@ public class BackendBridge(
         }
         listen(backend, CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED) {
             val selected = video.subtitleTrack()
-            val index = selected?.let { video.subtitleTracks().indexOf(it).takeIf { at -> at >= 0 }?.toDouble() }
+            val index =
+                selected?.let {
+                    video
+                        .subtitleTracks()
+                        .indexOf(it)
+                        .takeIf { at -> at >= 0 }
+                        ?.toDouble()
+                }
             ctx.emit(CoreEvents.Subtitle, SubtitlePayload(index))
         }
     }
@@ -166,7 +185,11 @@ public class BackendBridge(
         forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
     }
 
-    private inline fun <reified T : Any> forward(backend: MediaBackend, event: String, key: EventKey<T>) {
+    private inline fun <reified T : Any> forward(
+        backend: MediaBackend,
+        event: String,
+        key: EventKey<T>,
+    ) {
         listen(backend, event) { payload ->
             (payload as? T)?.let { ctx.emit(key, it) }
         }
@@ -229,8 +252,7 @@ public class BackendBridge(
     // is worth saying out loud rather than showing the same spinner and hoping.
     // PLAYING is set the moment play() is called, not when the first frame
     // lands, so the spinner still covers the wait after a viewer presses play.
-    private fun playbackWanted(): Boolean =
-        ctx.playState == PlayState.PLAYING && ctx.phase != PlayerPhase.PAUSED
+    private fun playbackWanted(): Boolean = ctx.playState == PlayState.PLAYING && ctx.phase != PlayerPhase.PAUSED
 
     // Whether this source has ever said it holds enough to play. Until it has,
     // a wait IS the source loading and the spinner belongs on screen whoever
@@ -336,14 +358,20 @@ public class BackendBridge(
     // what the engine said and which engine said it, for a support log; error is
     // the one surface a consumer subscribes to in order to know something went
     // wrong, and it should not have to enumerate every specific failure first.
-    private fun announceFailure(backend: MediaBackend, reported: Any?) {
+    private fun announceFailure(
+        backend: MediaBackend,
+        reported: Any?,
+    ) {
         // A failure of the item next() is loading is next()'s to answer; what it
         // does not claim is announced as before.
         if (reported is EngineFailure && handOver(backend, reported)) return
         announceUnclaimed(backend, reported)
     }
 
-    private fun handOver(backend: MediaBackend, failure: EngineFailure): Boolean {
+    private fun handOver(
+        backend: MediaBackend,
+        failure: EngineFailure,
+    ): Boolean {
         val handler = ctx.loadFailureHandler ?: return false
         val launcher = scope ?: return false
         ctx.bufferState = BufferState.IDLE
@@ -351,15 +379,19 @@ public class BackendBridge(
         return true
     }
 
-    private fun announceUnclaimed(backend: MediaBackend, reported: Any?) {
+    private fun announceUnclaimed(
+        backend: MediaBackend,
+        reported: Any?,
+    ) {
         val engineWord: String? = reported?.toString()?.takeIf { it.isNotBlank() }
 
         // Only a code that is one. Media3 reports its own name for a failure and
         // the other two report nothing at all; passing either through as a code
         // would put an identifier in a dashboard that no dashboard groups.
-        val code: String = engineWord
-            ?.takeIf { ErrorCode.parseOrNull(it) != null }
-            ?: UNCLASSIFIED_ENGINE_FAILURE
+        val code: String =
+            engineWord
+                ?.takeIf { ErrorCode.parseOrNull(it) != null }
+                ?: UNCLASSIFIED_ENGINE_FAILURE
 
         // The reference derives this from the engine's state, where an engine in
         // error is not an engine that is buffering. It is stored here, so without
@@ -417,7 +449,11 @@ public class BackendBridge(
         ctx.emit(
             CoreEvents.BackendLoaded,
             BackendLoadedPayload(
-                url = ctx.queue.current()?.url.orEmpty(),
+                url =
+                    ctx.queue
+                        .current()
+                        ?.url
+                        .orEmpty(),
                 kind = BACKEND_KIND,
                 duration = backend.duration(),
             ),
@@ -458,7 +494,11 @@ public class BackendBridge(
         ctx.emit(CoreEvents.FirstFrame, Unit)
     }
 
-    private fun listen(backend: MediaBackend, event: String, handler: (Any?) -> Unit) {
+    private fun listen(
+        backend: MediaBackend,
+        event: String,
+        handler: (Any?) -> Unit,
+    ) {
         backend.on(event, handler)
         handlers.add(event to handler)
     }

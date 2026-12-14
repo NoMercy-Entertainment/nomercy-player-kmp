@@ -20,8 +20,10 @@ import kotlinx.atomicfu.locks.synchronized
 // EventKey, never from E.
 @Suppress("TooManyFunctions")
 public class EventEmitter<E> {
-
-    private class Listener(val userFn: Any, val invoke: (Any?) -> Unit)
+    private class Listener(
+        val userFn: Any,
+        val invoke: (Any?) -> Unit,
+    )
 
     private val listeners: MutableMap<String, MutableList<Listener>> = mutableMapOf()
     private val firehose: MutableList<(String, Any?) -> Unit> = mutableListOf()
@@ -51,16 +53,22 @@ public class EventEmitter<E> {
     // wires this to its own logger. Never rethrown into the dispatch loop.
     public var onListenerError: ((eventName: String, error: Throwable) -> Unit)? = null
 
-    public fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription =
-        register(key.name, userFn = fn, invoke = wrap(fn), once = false)
+    public fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = register(key.name, userFn = fn, invoke = wrap(fn), once = false)
 
     // Raw hatch for dynamic names such as plugin:<id>:<event> — the sanctioned
     // Any? escape, mirroring the web bare-string overload.
-    public fun on(name: String, fn: (Any?) -> Unit): Subscription =
-        register(name, userFn = fn, invoke = fn, once = false)
+    public fun on(
+        name: String,
+        fn: (Any?) -> Unit,
+    ): Subscription = register(name, userFn = fn, invoke = fn, once = false)
 
-    public fun <T> once(key: EventKey<T>, fn: (T) -> Unit): Subscription =
-        register(key.name, userFn = fn, invoke = wrap(fn), once = true)
+    public fun <T> once(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = register(key.name, userFn = fn, invoke = wrap(fn), once = true)
 
     // Firehose — called with (name, data) on every emit. It does NOT see the
     // before* dispatch: those listeners are invoked directly so that
@@ -71,15 +79,24 @@ public class EventEmitter<E> {
         return idempotent { synchronized(listenersLock) { firehose.remove(fn) } }
     }
 
-    public fun <T> off(key: EventKey<T>, fn: (T) -> Unit) {
+    public fun <T> off(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ) {
         removeByReference(key.name, fn)
     }
 
-    public fun <T> emit(key: EventKey<T>, data: T) {
+    public fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    ) {
         dispatch(key.name, data)
     }
 
-    public fun emit(name: String, data: Any?) {
+    public fun emit(
+        name: String,
+        data: Any?,
+    ) {
         dispatch(name, data)
     }
 
@@ -143,7 +160,10 @@ public class EventEmitter<E> {
     // cannot be honoured — there is nothing to suspend — and a delay that
     // silently did nothing would read as a slow guard that worked.
     @Suppress("TooGenericExceptionCaught")
-    public fun <T> dispatchBeforeSync(key: EventKey<BeforeEvent<T>>, data: T): BeforeDispatchResult<T> {
+    public fun <T> dispatchBeforeSync(
+        key: EventKey<BeforeEvent<T>>,
+        data: T,
+    ): BeforeDispatchResult<T> {
         val event: BeforeEvent<T> = BeforeEvent(data)
         pushDispatch(key.name)
         try {
@@ -176,7 +196,10 @@ public class EventEmitter<E> {
     // reported and the rest still run, because one plugin's bad handler must
     // not silently veto by crashing.
     @Suppress("TooGenericExceptionCaught")
-    private fun <T> runListeners(name: String, event: BeforeEvent<T>) {
+    private fun <T> runListeners(
+        name: String,
+        event: BeforeEvent<T>,
+    ) {
         for (listener in listenersOf(name)) {
             if (event.isPropagationStopped()) break
             try {
@@ -190,8 +213,7 @@ public class EventEmitter<E> {
     public fun hasListeners(name: String): Boolean =
         synchronized(listenersLock) { listeners[name]?.isNotEmpty() == true }
 
-    public fun listenerCount(): Int =
-        synchronized(listenersLock) { firehose.size + listeners.values.sumOf { it.size } }
+    public fun listenerCount(): Int = synchronized(listenersLock) { firehose.size + listeners.values.sumOf { it.size } }
 
     // Ordered live invokers for name, already snapshotted. Used by
     // dispatchBefore, which needs to call listeners directly rather than
@@ -208,25 +230,34 @@ public class EventEmitter<E> {
     // once removes itself inside the wrapper rather than in the dispatch loop,
     // so both dispatch paths get the behaviour: a before-listener registered
     // with once() must fire once too, and dispatchBefore never sees this flag.
-    private fun register(name: String, userFn: Any, invoke: (Any?) -> Unit, once: Boolean): Subscription {
+    private fun register(
+        name: String,
+        userFn: Any,
+        invoke: (Any?) -> Unit,
+        once: Boolean,
+    ): Subscription {
         synchronized(listenersLock) {
             val list = listeners.getOrPut(name) { mutableListOf() }
             if (list.none { it.userFn === userFn }) {
-                val call: (Any?) -> Unit = if (once) {
-                    { data ->
-                        removeByReference(name, userFn)
-                        invoke(data)
+                val call: (Any?) -> Unit =
+                    if (once) {
+                        { data ->
+                            removeByReference(name, userFn)
+                            invoke(data)
+                        }
+                    } else {
+                        invoke
                     }
-                } else {
-                    invoke
-                }
                 list.add(Listener(userFn, call))
             }
         }
         return idempotent { removeByReference(name, userFn) }
     }
 
-    private fun removeByReference(name: String, userFn: Any) {
+    private fun removeByReference(
+        name: String,
+        userFn: Any,
+    ) {
         synchronized(listenersLock) {
             val list = listeners[name] ?: return
             list.removeAll { it.userFn === userFn }
@@ -251,7 +282,10 @@ public class EventEmitter<E> {
     // and the Android TV box that has never taken a mainline update did not, so
     // every dispatch on it died with NoSuchMethodError. That is 271 of 697
     // tests, and in a shipped build it would be the whole event system.
-    private fun dispatch(name: String, data: Any?) {
+    private fun dispatch(
+        name: String,
+        data: Any?,
+    ) {
         pushDispatch(name)
         try {
             deliver(name, data)
@@ -282,12 +316,16 @@ public class EventEmitter<E> {
     // one of three call sites is not enforced.
     private fun pushDispatch(name: String): Unit = synchronized(dispatchLock) { dispatchStack += name }
 
-    private fun popDispatch(): Unit = synchronized(dispatchLock) {
-        if (dispatchStack.isNotEmpty()) dispatchStack.removeAt(dispatchStack.lastIndex)
-    }
+    private fun popDispatch(): Unit =
+        synchronized(dispatchLock) {
+            if (dispatchStack.isNotEmpty()) dispatchStack.removeAt(dispatchStack.lastIndex)
+        }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun deliver(name: String, data: Any?) {
+    private fun deliver(
+        name: String,
+        data: Any?,
+    ) {
         for (listener in listenersOf(name)) {
             try {
                 listener(data)

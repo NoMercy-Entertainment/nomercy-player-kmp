@@ -26,8 +26,9 @@ public fun bufferConfigForDevice(context: Context): BufferConfig {
     // is what this process actually got, which is larger when the app asked for
     // a large heap. The large class is the ceiling either way.
     val runtimeMaxMb: Int = (Runtime.getRuntime().maxMemory() / BYTES_PER_MB).toInt()
-    val availableMb: Int = maxOf(activity.memoryClass, runtimeMaxMb)
-        .coerceAtMost(activity.largeMemoryClass)
+    val availableMb: Int =
+        maxOf(activity.memoryClass, runtimeMaxMb)
+            .coerceAtMost(activity.largeMemoryClass)
 
     return BufferBudget.forMemory(
         availableMb = availableMb,

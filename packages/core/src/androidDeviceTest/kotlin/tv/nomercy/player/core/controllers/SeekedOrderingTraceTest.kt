@@ -26,13 +26,15 @@ import kotlin.test.assertTrue
 private const val SAMPLE_RATE = 44_100
 private const val SECONDS = 10
 
-private data class Clip(override val id: String, override val url: String, override val title: String? = null) :
-    PlaylistItem
+private data class Clip(
+    override val id: String,
+    override val url: String,
+    override val title: String? = null,
+) : PlaylistItem
 
 // F19 on real hardware: records the real order of CoreEvents.Seeked vs the
 // BACKEND_SETTLE Play/Pause blip.
 class SeekedOrderingTraceTest {
-
     @Test
     fun tracesWhetherSeekedFiresBeforeOrAfterTheBackendSettleBlip() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -80,7 +82,10 @@ class SeekedOrderingTraceTest {
                     "fullSequence=$events",
             )
 
-            assertTrue(seekedAt != null, "CoreEvents.Seeked never fired at all — a seek() call is broken, not just its ordering")
+            assertTrue(
+                seekedAt != null,
+                "CoreEvents.Seeked never fired at all — a seek() call is broken, not just its ordering",
+            )
         } finally {
             instrumentation.runOnMainSync { runBlocking { p.dispose() } }
         }
@@ -94,21 +99,32 @@ class SeekedOrderingTraceTest {
         val out = java.io.ByteArrayOutputStream()
 
         fun ascii(text: String) = out.write(text.toByteArray(Charsets.US_ASCII))
+
         fun int32(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
             out.write((value shr 16) and 0xFF)
             out.write((value shr 24) and 0xFF)
         }
+
         fun int16(value: Int) {
             out.write(value and 0xFF)
             out.write((value shr 8) and 0xFF)
         }
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(channels)
-        int32(SAMPLE_RATE); int32(byteRate); int16(channels * bitsPerSample / 8); int16(bitsPerSample)
-        ascii("data"); int32(dataSize)
+        ascii("RIFF")
+        int32(36 + dataSize)
+        ascii("WAVE")
+        ascii("fmt ")
+        int32(16)
+        int16(1)
+        int16(channels)
+        int32(SAMPLE_RATE)
+        int32(byteRate)
+        int16(channels * bitsPerSample / 8)
+        int16(bitsPerSample)
+        ascii("data")
+        int32(dataSize)
         out.write(ByteArray(dataSize))
 
         return out.toByteArray()

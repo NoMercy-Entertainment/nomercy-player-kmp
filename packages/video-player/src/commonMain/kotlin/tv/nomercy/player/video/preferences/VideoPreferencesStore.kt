@@ -31,8 +31,9 @@ public data class SavedQuality(
 // Same split as EqualizerStore: the plugin's subject is which events mean a
 // preference changed and when a restore is due, and serialising nine fields is
 // a second subject that would double the file it lives in.
-internal class VideoPreferencesStore(private val storage: Storage) {
-
+internal class VideoPreferencesStore(
+    private val storage: Storage,
+) {
     suspend fun style(): SubtitleStyle? = storage.getJSON(STYLE, StoredSubtitleStyle.serializer())?.toStyle()
 
     suspend fun saveStyle(style: SubtitleStyle) {
@@ -90,7 +91,10 @@ internal class VideoPreferencesStore(private val storage: Storage) {
     // A track turned off is a preference. Removing the key instead would restore
     // the last language the viewer had chosen before switching captions off,
     // which is the opposite of what they asked for.
-    private suspend fun write(key: String, language: String?) {
+    private suspend fun write(
+        key: String,
+        language: String?,
+    ) {
         if (language == null) storage.remove(key) else storage.setJSON(key, language, String.serializer())
     }
 }
@@ -113,30 +117,32 @@ internal data class StoredSubtitleStyle(
     val areaColor: String,
     val windowOpacity: Int,
 ) {
-    fun toStyle(): SubtitleStyle = SubtitleStyle(
-        fontSize = fontSize,
-        fontFamily = fontFamily,
-        textColor = textColor,
-        textOpacity = textOpacity,
-        backgroundColor = backgroundColor,
-        backgroundOpacity = backgroundOpacity,
-        edgeStyle = edgeStyle,
-        areaColor = areaColor,
-        windowOpacity = windowOpacity,
-    )
+    fun toStyle(): SubtitleStyle =
+        SubtitleStyle(
+            fontSize = fontSize,
+            fontFamily = fontFamily,
+            textColor = textColor,
+            textOpacity = textOpacity,
+            backgroundColor = backgroundColor,
+            backgroundOpacity = backgroundOpacity,
+            edgeStyle = edgeStyle,
+            areaColor = areaColor,
+            windowOpacity = windowOpacity,
+        )
 
     companion object {
-        fun of(style: SubtitleStyle): StoredSubtitleStyle = StoredSubtitleStyle(
-            fontSize = style.fontSize,
-            fontFamily = style.fontFamily,
-            textColor = style.textColor,
-            textOpacity = style.textOpacity,
-            backgroundColor = style.backgroundColor,
-            backgroundOpacity = style.backgroundOpacity,
-            edgeStyle = style.edgeStyle,
-            areaColor = style.areaColor,
-            windowOpacity = style.windowOpacity,
-        )
+        fun of(style: SubtitleStyle): StoredSubtitleStyle =
+            StoredSubtitleStyle(
+                fontSize = style.fontSize,
+                fontFamily = style.fontFamily,
+                textColor = style.textColor,
+                textOpacity = style.textOpacity,
+                backgroundColor = style.backgroundColor,
+                backgroundOpacity = style.backgroundOpacity,
+                edgeStyle = style.edgeStyle,
+                areaColor = style.areaColor,
+                windowOpacity = style.windowOpacity,
+            )
     }
 }
 

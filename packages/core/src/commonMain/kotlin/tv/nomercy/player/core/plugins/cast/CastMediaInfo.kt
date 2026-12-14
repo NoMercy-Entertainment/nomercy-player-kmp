@@ -37,7 +37,9 @@ public data class CastMediaMetadata(
 )
 
 /** Whether the receiver treats the stream as a file or a broadcast. */
-public enum class CastStreamType(public val id: String) {
+public enum class CastStreamType(
+    public val id: String,
+) {
     BUFFERED("BUFFERED"),
     LIVE("LIVE"),
 }

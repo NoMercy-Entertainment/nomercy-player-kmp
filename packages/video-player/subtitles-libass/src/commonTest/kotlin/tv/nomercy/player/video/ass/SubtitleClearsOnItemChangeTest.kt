@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ass
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import kotlin.test.Test
 import kotlin.test.assertNull
 
@@ -29,25 +29,25 @@ import kotlin.test.assertNull
  * other renderer, on its own path, with the same bug.
  */
 class SubtitleClearsOnItemChangeTest {
-
     @Test
-    fun movingToAnotherItemDropsTheTrack() = runTest {
-        val renderer = RecordingRenderer()
-        val player = ComposedPlayer(backend = null)
-        player.setup(PlayerConfig())
-        val plugin = SubtitlePlugin(renderer)
-        player.addPlugin(plugin)
-        player.queue(listOf(Item("a"), Item("b")))
+    fun movingToAnotherItemDropsTheTrack() =
+        runTest {
+            val renderer = RecordingRenderer()
+            val player = ComposedPlayer(backend = null)
+            player.setup(PlayerConfig())
+            val plugin = SubtitlePlugin(renderer)
+            player.addPlugin(plugin)
+            player.queue(listOf(Item("a"), Item("b")))
 
-        plugin.load(SUBTITLE, null)
-        // The load throws — this player has no backend — and that is fine and
-        // deliberate: `item` is emitted when the cursor moves, before anything
-        // opens a source, and the cursor moving is the whole trigger under test.
-        // Wiring an engine here would be testing the engine.
-        runCatching { player.item("b") }
+            plugin.load(SUBTITLE, null)
+            // The load throws — this player has no backend — and that is fine and
+            // deliberate: `item` is emitted when the cursor moves, before anything
+            // opens a source, and the cursor moving is the whole trigger under test.
+            // Wiring an engine here would be testing the engine.
+            runCatching { player.item("b") }
 
-        assertNull(plugin.subtitle(), "the previous item's track is still loaded")
-    }
+            assertNull(plugin.subtitle(), "the previous item's track is still loaded")
+        }
 
     // A minimal item, because the testing module's TestItem is not on this
     // module's test classpath and the only fields this case touches are the id

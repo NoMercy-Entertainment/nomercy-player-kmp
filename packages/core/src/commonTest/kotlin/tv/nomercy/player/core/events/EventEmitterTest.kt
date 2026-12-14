@@ -88,7 +88,10 @@ class EventEmitterTest {
     fun offInsideAHandlerTakesEffectOnTheNextEmitNotTheCurrentOne() {
         var calls = 0
         lateinit var subB: Subscription
-        bus.on(ping) { calls++; subB.dispose() }
+        bus.on(ping) {
+            calls++
+            subB.dispose()
+        }
         subB = bus.on(ping) { calls++ }
 
         bus.emit(ping, 1)
@@ -153,7 +156,8 @@ class EventEmitterTest {
 
         sub.dispose()
         bus.on(ping) { secondCalls++ }
-        sub.dispose(); bus.emit(ping, 1)
+        sub.dispose()
+        bus.emit(ping, 1)
 
         assertEquals(0, firstCalls)
         assertEquals(1, secondCalls)
@@ -163,28 +167,30 @@ class EventEmitterTest {
     fun hasListenersReflectsLiveRegistrations() {
         val sub = bus.on(ping) {}
         assertTrue(bus.hasListeners("ping"))
-        sub.dispose(); assertFalse(bus.hasListeners("ping"))
+        sub.dispose()
+        assertFalse(bus.hasListeners("ping"))
     }
 
     @Test
-    fun registeringAndRemovingListenersWhileAnotherThreadEmitsDoesNotThrow() = runTest {
-        bus.on(ping) {}
-        bus.onAll { _, _ -> }
+    fun registeringAndRemovingListenersWhileAnotherThreadEmitsDoesNotThrow() =
+        runTest {
+            bus.on(ping) {}
+            bus.onAll { _, _ -> }
 
-        withContext(Dispatchers.Default) {
-            listOf(
-                async { repeat(ITERATIONS) { bus.emit(ping, it) } },
-                async {
-                    repeat(ITERATIONS) {
-                        bus.on(ping) { _ -> }.dispose()
-                        bus.onAll { _, _ -> }.dispose()
-                    }
-                },
-            ).awaitAll()
+            withContext(Dispatchers.Default) {
+                listOf(
+                    async { repeat(ITERATIONS) { bus.emit(ping, it) } },
+                    async {
+                        repeat(ITERATIONS) {
+                            bus.on(ping) { _ -> }.dispose()
+                            bus.onAll { _, _ -> }.dispose()
+                        }
+                    },
+                ).awaitAll()
+            }
+
+            assertTrue(bus.hasListeners("ping"))
         }
-
-        assertTrue(bus.hasListeners("ping"))
-    }
 }
 
 private const val ITERATIONS: Int = 10_000

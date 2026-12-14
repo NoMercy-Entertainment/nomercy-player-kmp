@@ -14,18 +14,18 @@ import kotlin.test.assertTrue
 
 // A real file, of the shape a lyrics provider serves: metadata tags at the top,
 // then timed lines.
-private val LYRICS = """
+private val LYRICS =
+    """
     [ar:Some Artist]
     [ti:Some Song]
     [00:12.00]First line
     [00:15.50]Second line
     [00:20.25]Third line
-""".trimIndent()
+    """.trimIndent()
 
 private const val TOLERANCE = 1e-6
 
 class LrcParserTest {
-
     @Test
     fun aLineCarriesItsTimeAndItsWords() {
         val cues: List<LrcCue> = parseLrc(LYRICS)

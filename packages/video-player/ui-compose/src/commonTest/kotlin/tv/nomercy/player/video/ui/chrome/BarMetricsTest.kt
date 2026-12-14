@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 // The other three sets are container queries further down the same file, and a
 // check that read the base declaration would have agreed with the wrong code.
 class BarMetricsTest {
-
     @Test
     fun aWideBarGetsTheWebsWidestSpacing() {
         val wide = barMetricsFor(1600)

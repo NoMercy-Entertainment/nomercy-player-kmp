@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // developer who reads the answer is the one wondering why the subtitles are
 // blank.
 class AssRenderersTest {
-
     @Test
     fun anUnavailableRendererExplainsItselfRatherThanReturningNothing() {
         val reason: String? = AssRenderers.whyUnavailable()

@@ -23,7 +23,9 @@ import tv.nomercy.player.core.ports.defaultClock
 // what a support ticket asks about and a typo in "droppedFrames" should not
 // produce a second counter nobody reads. Anything else a backend or plugin
 // wants to count still goes in by name — see recordMetric(String, Double).
-public enum class Metric(public val key: String) {
+public enum class Metric(
+    public val key: String,
+) {
     DROPPED_FRAMES("droppedFrames"),
     TOTAL_FRAMES("totalFrames"),
     BUFFERING_EVENTS("bufferingEvents"),
@@ -43,8 +45,9 @@ public enum class Metric(public val key: String) {
 // frame took, how many times it stalled, how much of the session was spent
 // waiting. A support ticket that arrives a day later is asking about a session
 // that is over, so the player has to have been counting.
-public class MetricsController(private val clock: Clock = defaultClock()) {
-
+public class MetricsController(
+    private val clock: Clock = defaultClock(),
+) {
     private var counters: PlaybackMetrics = PlaybackMetrics()
     private val custom: MutableMap<String, Double> = mutableMapOf()
     private var startedAt: Long? = null
@@ -63,14 +66,15 @@ public class MetricsController(private val clock: Clock = defaultClock()) {
     // Derived rather than stored: a duration that only advanced when something
     // else happened to write a metric would stand still during the exact stretch
     // a stalled player is being asked about.
-    public fun metrics(): PlaybackMetrics = counters.copy(
-        sessionDurationMs = startedAt?.let { now() - it } ?: 0L,
-        // A stall still in progress counts. Adding it only when it ends would
-        // leave the one number a viewer is staring at — how long have I been
-        // waiting — at zero for exactly as long as the wait lasts.
-        bufferingSeconds = counters.bufferingSeconds + inFlightWaitSeconds(),
-        custom = custom.toMap(),
-    )
+    public fun metrics(): PlaybackMetrics =
+        counters.copy(
+            sessionDurationMs = startedAt?.let { now() - it } ?: 0L,
+            // A stall still in progress counts. Adding it only when it ends would
+            // leave the one number a viewer is staring at — how long have I been
+            // waiting — at zero for exactly as long as the wait lasts.
+            bufferingSeconds = counters.bufferingSeconds + inFlightWaitSeconds(),
+            custom = custom.toMap(),
+        )
 
     /**
      * A stall started.
@@ -113,15 +117,19 @@ public class MetricsController(private val clock: Clock = defaultClock()) {
 
     private fun secondsSince(stamp: Long): Double = (now() - stamp).toDouble() / MILLIS_PER_SECOND
 
-    public fun recordMetric(metric: Metric, value: Double) {
-        counters = when (metric) {
-            Metric.DROPPED_FRAMES -> counters.copy(droppedFrames = value)
-            Metric.TOTAL_FRAMES -> counters.copy(totalFrames = value)
-            Metric.BUFFERING_EVENTS -> counters.copy(bufferingEvents = value)
-            Metric.BUFFERING_SECONDS -> counters.copy(bufferingSeconds = value)
-            Metric.STARTUP_SECONDS -> counters.copy(startupSeconds = value)
-            Metric.BITRATE -> counters.copy(bitrate = value)
-        }
+    public fun recordMetric(
+        metric: Metric,
+        value: Double,
+    ) {
+        counters =
+            when (metric) {
+                Metric.DROPPED_FRAMES -> counters.copy(droppedFrames = value)
+                Metric.TOTAL_FRAMES -> counters.copy(totalFrames = value)
+                Metric.BUFFERING_EVENTS -> counters.copy(bufferingEvents = value)
+                Metric.BUFFERING_SECONDS -> counters.copy(bufferingSeconds = value)
+                Metric.STARTUP_SECONDS -> counters.copy(startupSeconds = value)
+                Metric.BITRATE -> counters.copy(bitrate = value)
+            }
     }
 
     // By name, for the counters this library does not know about: a plugin
@@ -129,7 +137,10 @@ public class MetricsController(private val clock: Clock = defaultClock()) {
     // matches a known metric lands on its field rather than beside it, so a
     // backend written against the web's string API does not produce two
     // droppedFrames that disagree.
-    public fun recordMetric(name: String, value: Double) {
+    public fun recordMetric(
+        name: String,
+        value: Double,
+    ) {
         val known: Metric? = Metric.byKey(name)
         if (known != null) recordMetric(known, value) else custom[name] = value
     }
@@ -155,16 +166,21 @@ public class MetricsController(private val clock: Clock = defaultClock()) {
     // poll them, which is the one thing a support ticket cannot do after the
     // fact. Zero turns sampling off — a host shipping its own telemetry loop
     // should not be paying for a second one.
-    public fun startSampling(scope: CoroutineScope, intervalMs: Long, sink: (PlaybackMetrics) -> Unit) {
+    public fun startSampling(
+        scope: CoroutineScope,
+        intervalMs: Long,
+        sink: (PlaybackMetrics) -> Unit,
+    ) {
         stopSampling()
         if (intervalMs <= 0L) return
 
-        sampler = scope.launch {
-            while (isActive) {
-                delay(intervalMs)
-                sink(metrics())
+        sampler =
+            scope.launch {
+                while (isActive) {
+                    delay(intervalMs)
+                    sink(metrics())
+                }
             }
-        }
     }
 
     public fun stopSampling() {

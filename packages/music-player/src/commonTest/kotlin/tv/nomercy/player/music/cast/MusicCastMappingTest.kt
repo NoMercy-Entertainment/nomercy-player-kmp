@@ -15,17 +15,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class MusicCastMappingTest {
-
     @Test
     fun musicMapsTitleArtistAlbumAndCoverTheWayAMusicTrackReceiverReadsThem() {
-        val mapped = musicNowPlayingMetadata(
-            MediaSessionMetadata(
-                title = "Track B",
-                artist = "Artist B",
-                album = "Mix",
-                artwork = listOf(MediaImage(src = "https://example.test/b.jpg")),
-            ),
-        )
+        val mapped =
+            musicNowPlayingMetadata(
+                MediaSessionMetadata(
+                    title = "Track B",
+                    artist = "Artist B",
+                    album = "Mix",
+                    artwork = listOf(MediaImage(src = "https://example.test/b.jpg")),
+                ),
+            )
 
         assertEquals("Track B", mapped.title)
         assertEquals("Artist B", mapped.extras["artist"])

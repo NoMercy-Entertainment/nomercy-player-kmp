@@ -16,7 +16,6 @@ package tv.nomercy.player.video.cast
 // understood halfway through an evening, which is not something a connected test
 // finds quickly.
 public open class SseAccumulator {
-
     private var eventName: String? = null
 
     private val data = StringBuilder()

@@ -24,26 +24,39 @@ public class StringEventBus {
     private val lock = SynchronizedObject()
     private val listeners: MutableMap<String, MutableList<(Any?) -> Unit>> = mutableMapOf()
 
-    public fun on(event: String, fn: (Any?) -> Unit): Unit = synchronized(lock) {
-        listeners.getOrPut(event) { mutableListOf() }.add(fn)
-    }
+    public fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit =
+        synchronized(lock) {
+            listeners.getOrPut(event) { mutableListOf() }.add(fn)
+        }
 
-    public fun off(event: String, fn: (Any?) -> Unit): Unit = synchronized(lock) {
-        listeners[event]?.remove(fn)
-        Unit
-    }
+    public fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit =
+        synchronized(lock) {
+            listeners[event]?.remove(fn)
+            Unit
+        }
 
     // The lock covers taking the snapshot, not running the listeners. Holding it
     // through a callback would let a listener that emits deadlock the engine
     // thread it was called from.
-    public fun emit(event: String, data: Any? = null) {
-        val snapshot: List<(Any?) -> Unit> = synchronized(lock) {
-            listeners[event]?.toList() ?: emptyList()
-        }
+    public fun emit(
+        event: String,
+        data: Any? = null,
+    ) {
+        val snapshot: List<(Any?) -> Unit> =
+            synchronized(lock) {
+                listeners[event]?.toList() ?: emptyList()
+            }
         for (fn in snapshot) fn(data)
     }
 
-    public fun clear(): Unit = synchronized(lock) {
-        listeners.clear()
-    }
+    public fun clear(): Unit =
+        synchronized(lock) {
+            listeners.clear()
+        }
 }

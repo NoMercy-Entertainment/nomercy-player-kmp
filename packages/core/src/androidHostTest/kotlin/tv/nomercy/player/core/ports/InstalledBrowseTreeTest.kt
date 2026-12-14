@@ -25,51 +25,54 @@ import kotlin.test.assertTrue
 // a plugin with nowhere to pass a tree in — so these tests each install what
 // they read rather than leaning on the order they happen to run in.
 class InstalledBrowseTreeTest {
-
-    private class Catalogue(private val entries: List<BrowseNode>) : BrowseTreeProvider {
-        override suspend fun root(): BrowseNode =
-            BrowseNode(id = ROOT, title = "My library", browsable = true)
+    private class Catalogue(
+        private val entries: List<BrowseNode>,
+    ) : BrowseTreeProvider {
+        override suspend fun root(): BrowseNode = BrowseNode(id = ROOT, title = "My library", browsable = true)
 
         override suspend fun children(parentId: String): List<BrowseNode> = entries
     }
 
     @Test
-    fun theInstalledTreeIsTheOneReadBack() = runTest {
-        PlatformEnvironment.installBrowseTree(
-            Catalogue(listOf(BrowseNode(id = "album-1", title = "An album", browsable = true))),
-        )
+    fun theInstalledTreeIsTheOneReadBack() =
+        runTest {
+            PlatformEnvironment.installBrowseTree(
+                Catalogue(listOf(BrowseNode(id = "album-1", title = "An album", browsable = true))),
+            )
 
-        assertEquals(ROOT, PlatformEnvironment.browseTree.root().id)
-        assertEquals(
-            listOf("album-1"),
-            PlatformEnvironment.browseTree.children(ROOT).map { it.id },
-        )
-    }
+            assertEquals(ROOT, PlatformEnvironment.browseTree.root().id)
+            assertEquals(
+                listOf("album-1"),
+                PlatformEnvironment.browseTree.children(ROOT).map { it.id },
+            )
+        }
 
     @Test
-    fun installingASecondTreeReplacesTheFirstRatherThanAddingToIt() = runTest {
-        PlatformEnvironment.installBrowseTree(
-            Catalogue(listOf(BrowseNode(id = "old", title = "Old"))),
-        )
-        PlatformEnvironment.installBrowseTree(
-            Catalogue(listOf(BrowseNode(id = "new", title = "New"))),
-        )
+    fun installingASecondTreeReplacesTheFirstRatherThanAddingToIt() =
+        runTest {
+            PlatformEnvironment.installBrowseTree(
+                Catalogue(listOf(BrowseNode(id = "old", title = "Old"))),
+            )
+            PlatformEnvironment.installBrowseTree(
+                Catalogue(listOf(BrowseNode(id = "new", title = "New"))),
+            )
 
-        assertEquals(listOf("new"), PlatformEnvironment.browseTree.children(ROOT).map { it.id })
-    }
+            assertEquals(listOf("new"), PlatformEnvironment.browseTree.children(ROOT).map { it.id })
+        }
 
     // What an app that supplies no catalogue hands a car: a root it can open,
     // with nothing under it. A root that is not browsable is a player the head
     // unit draws once and never enters, which reads as a broken app rather than
     // an empty one.
     @Test
-    fun theCatalogueAnAppSuppliesNothingForIsEmptyAndStillOpenable() = runTest {
-        val fallback: BrowseTreeProvider = EmptyBrowseTree()
+    fun theCatalogueAnAppSuppliesNothingForIsEmptyAndStillOpenable() =
+        runTest {
+            val fallback: BrowseTreeProvider = EmptyBrowseTree()
 
-        assertEquals(EmptyBrowseTree.ROOT_ID, fallback.root().id)
-        assertTrue(fallback.root().browsable)
-        assertTrue(fallback.children(EmptyBrowseTree.ROOT_ID).isEmpty())
-    }
+            assertEquals(EmptyBrowseTree.ROOT_ID, fallback.root().id)
+            assertTrue(fallback.root().browsable)
+            assertTrue(fallback.children(EmptyBrowseTree.ROOT_ID).isEmpty())
+        }
 
     private companion object {
         const val ROOT: String = "my-root"

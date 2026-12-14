@@ -80,17 +80,18 @@ class CoreEventsTest {
     }
 
     @Test
-    fun beforePlayIsCancellableAndItsPayloadIsReshapedInPlace() = runTest {
-        val bus = EventEmitter<Any>()
-        bus.on(CoreEvents.BeforePlay) {
-            it.data = ActionOptions(source = "connect")
-            it.preventDefault()
+    fun beforePlayIsCancellableAndItsPayloadIsReshapedInPlace() =
+        runTest {
+            val bus = EventEmitter<Any>()
+            bus.on(CoreEvents.BeforePlay) {
+                it.data = ActionOptions(source = "connect")
+                it.preventDefault()
+            }
+
+            val result = bus.dispatchBefore(CoreEvents.BeforePlay, ActionOptions(source = "ui"))
+
+            assertTrue(result.prevented)
+            assertEquals("connect", result.data.source)
+            assertEquals(PreventReason.ListenerPrevented, result.reason)
         }
-
-        val result = bus.dispatchBefore(CoreEvents.BeforePlay, ActionOptions(source = "ui"))
-
-        assertTrue(result.prevented)
-        assertEquals("connect", result.data.source)
-        assertEquals(PreventReason.ListenerPrevented, result.reason)
-    }
 }

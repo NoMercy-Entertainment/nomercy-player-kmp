@@ -34,9 +34,15 @@ public interface PlaylistGenerator {
     /** Named, because it shows up in a log and in the testbed's plugin tree. */
     public val id: String
 
-    public fun next(size: Int, currentIndex: Int): Int?
+    public fun next(
+        size: Int,
+        currentIndex: Int,
+    ): Int?
 
-    public fun previous(size: Int, currentIndex: Int): Int?
+    public fun previous(
+        size: Int,
+        currentIndex: Int,
+    ): Int?
 
     /**
      * The same two questions, for a generator that has to look at the tracks.
@@ -52,9 +58,15 @@ public interface PlaylistGenerator {
      * generator that overrides them gets the items and one that does not is
      * asked exactly what it was asked before.
      */
-    public fun next(items: List<PlaylistItem>, currentIndex: Int): Int? = next(items.size, currentIndex)
+    public fun next(
+        items: List<PlaylistItem>,
+        currentIndex: Int,
+    ): Int? = next(items.size, currentIndex)
 
-    public fun previous(items: List<PlaylistItem>, currentIndex: Int): Int? = previous(items.size, currentIndex)
+    public fun previous(
+        items: List<PlaylistItem>,
+        currentIndex: Int,
+    ): Int? = previous(items.size, currentIndex)
 }
 
 /**
@@ -66,11 +78,15 @@ public interface PlaylistGenerator {
 public class LinearPlaylistGenerator : PlaylistGenerator {
     override val id: String = "linear"
 
-    override fun next(size: Int, currentIndex: Int): Int? =
-        (currentIndex + 1).takeIf { it in 0 until size }
+    override fun next(
+        size: Int,
+        currentIndex: Int,
+    ): Int? = (currentIndex + 1).takeIf { it in 0 until size }
 
-    override fun previous(size: Int, currentIndex: Int): Int? =
-        (currentIndex - 1).takeIf { it in 0 until size }
+    override fun previous(
+        size: Int,
+        currentIndex: Int,
+    ): Int? = (currentIndex - 1).takeIf { it in 0 until size }
 }
 
 /**
@@ -100,7 +116,10 @@ public class NonRepeatingShuffleGenerator(
 
     private val played: MutableList<Int> = mutableListOf()
 
-    override fun next(size: Int, currentIndex: Int): Int? {
+    override fun next(
+        size: Int,
+        currentIndex: Int,
+    ): Int? {
         if (size <= 0) return null
         if (currentIndex in 0 until size) played += currentIndex
 
@@ -124,6 +143,8 @@ public class NonRepeatingShuffleGenerator(
      * the LIST is the single most confusing thing a shuffle can do: the track
      * it plays is one the listener has never heard.
      */
-    override fun previous(size: Int, currentIndex: Int): Int? =
-        played.lastOrNull { it != currentIndex && it in 0 until size }
+    override fun previous(
+        size: Int,
+        currentIndex: Int,
+    ): Int? = played.lastOrNull { it != currentIndex && it in 0 until size }
 }

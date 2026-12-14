@@ -8,84 +8,81 @@
 
 package tv.nomercy.player.core.controllers
 
-import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.KIT_VERSION
+import tv.nomercy.player.core.cast.AirPlayHandoff
+import tv.nomercy.player.core.cast.HandoffResult
+import tv.nomercy.player.core.chapters.ChapterController
 import tv.nomercy.player.core.cues.registerBuiltIns
 import tv.nomercy.player.core.devtools.EventFirehose
 import tv.nomercy.player.core.errors.CoreErrorCodes
-import tv.nomercy.player.core.errors.NetworkError
-import tv.nomercy.player.core.errors.resourceError
 import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.NetworkError
 import tv.nomercy.player.core.errors.NotImplementedError
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.ScopeKind
 import tv.nomercy.player.core.errors.Severity
-import tv.nomercy.player.core.events.BeforeDispatchResult
-import tv.nomercy.player.core.events.BeforeEvent
-import tv.nomercy.player.core.net.AuthFetch
-import tv.nomercy.player.core.net.FetchSignal
-import tv.nomercy.player.core.events.FetchStartPayload
-import tv.nomercy.player.core.events.FetchRetryPayload
-import tv.nomercy.player.core.events.FetchCompletePayload
-import tv.nomercy.player.core.events.BeforeAudioTrackPayload
-import tv.nomercy.player.core.events.BeforeLanguagePayload
-import tv.nomercy.player.core.events.AudioTrackPreventedPayload
-import tv.nomercy.player.core.events.LanguagePreventedPayload
-import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.EventKey
+import tv.nomercy.player.core.errors.resourceError
 import tv.nomercy.player.core.events.AudioTrackPayload
-import tv.nomercy.player.core.events.SubtitlePayload
+import tv.nomercy.player.core.events.AudioTrackPreventedPayload
 import tv.nomercy.player.core.events.AudioTrackStatePayload
-import tv.nomercy.player.core.cast.AirPlayHandoff
-import tv.nomercy.player.core.cast.HandoffResult
-import tv.nomercy.player.core.ports.UnsupportedExternalPlayback
-import tv.nomercy.player.core.events.BeforeTransferPayload
-import tv.nomercy.player.core.events.CastTarget
-import tv.nomercy.player.core.events.TransferPreventedPayload
 import tv.nomercy.player.core.events.AuthFailedPayload
 import tv.nomercy.player.core.events.AuthRefreshedPayload
-import tv.nomercy.player.core.events.CastStatePayload
-import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.BeforeAudioTrackPayload
+import tv.nomercy.player.core.events.BeforeDispatchResult
+import tv.nomercy.player.core.events.BeforeEvent
+import tv.nomercy.player.core.events.BeforeLanguagePayload
 import tv.nomercy.player.core.events.BeforeSubtitlePayload
-import tv.nomercy.player.core.events.SubtitlePreventedPayload
-import tv.nomercy.player.core.events.PreventReason
-import tv.nomercy.player.core.events.QualityStatePayload
-import tv.nomercy.player.core.events.TransitionCancelledPayload
+import tv.nomercy.player.core.events.BeforeTransferPayload
+import tv.nomercy.player.core.events.CastStatePayload
+import tv.nomercy.player.core.events.CastTarget
+import tv.nomercy.player.core.events.ChapterPayload
+import tv.nomercy.player.core.events.ChaptersPayload
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.EventKey
+import tv.nomercy.player.core.events.FetchCompletePayload
+import tv.nomercy.player.core.events.FetchRetryPayload
+import tv.nomercy.player.core.events.FetchStartPayload
+import tv.nomercy.player.core.events.LanguagePreventedPayload
+import tv.nomercy.player.core.events.PlaybackMetrics
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.PlaylistReadyPayload
 import tv.nomercy.player.core.events.PlaylistResolvingPayload
-import tv.nomercy.player.core.events.TimeState
-import tv.nomercy.player.core.events.PlaybackMetrics
+import tv.nomercy.player.core.events.PreventReason
+import tv.nomercy.player.core.events.QualityStatePayload
 import tv.nomercy.player.core.events.Subscription
-import tv.nomercy.player.core.chapters.ChapterController
-import tv.nomercy.player.core.events.ChaptersPayload
-import tv.nomercy.player.core.events.ChapterPayload
+import tv.nomercy.player.core.events.SubtitlePayload
+import tv.nomercy.player.core.events.SubtitlePreventedPayload
+import tv.nomercy.player.core.events.TimeState
+import tv.nomercy.player.core.events.TransferPreventedPayload
+import tv.nomercy.player.core.events.TransitionCancelledPayload
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterTrack
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.media.TitleTokens
+import tv.nomercy.player.core.net.AuthFetch
+import tv.nomercy.player.core.net.FetchSignal
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.player.NetworkState
-import tv.nomercy.player.core.player.VisibilityState
 import tv.nomercy.player.core.player.PlayState
-import tv.nomercy.player.core.player.SetupState
-import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.core.player.SetupState
 import tv.nomercy.player.core.player.ShuffleState
-import tv.nomercy.player.core.plugin.ChromeContribution
+import tv.nomercy.player.core.player.VisibilityState
+import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.plugin.ChromeSlot
 import tv.nomercy.player.core.plugin.ContributionBinding
 import tv.nomercy.player.core.plugin.Plugin
@@ -93,49 +90,51 @@ import tv.nomercy.player.core.plugin.PluginHost
 import tv.nomercy.player.core.plugin.PluginRegistry
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
-import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.AudioOutput
+import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
+import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.Clock
-import tv.nomercy.player.core.ports.DecodeCapability
-import tv.nomercy.player.core.ports.DecodeProfile
-import tv.nomercy.player.core.ports.Platform
-import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.CueParserRegistry
+import tv.nomercy.player.core.ports.DecodeCapability
+import tv.nomercy.player.core.ports.DecodeProfile
 import tv.nomercy.player.core.ports.DefaultPreloadStrategy
 import tv.nomercy.player.core.ports.Device
-import tv.nomercy.player.core.ports.PreloadAsset
-import tv.nomercy.player.core.ports.GaplessTransitionStrategy
-import tv.nomercy.player.core.ports.PreloadStrategy
-import tv.nomercy.player.core.ports.TransitionStrategy
-import tv.nomercy.player.core.ports.defaultClock
-import tv.nomercy.player.core.ports.currentDevice
 import tv.nomercy.player.core.ports.FetchOptions
-import tv.nomercy.player.core.ports.Fetcher
-import tv.nomercy.player.core.ports.AudioTrack
-import tv.nomercy.player.core.ports.QualityLevel
-import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.core.ports.QualityMode
-import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.FetchResponse
+import tv.nomercy.player.core.ports.Fetcher
+import tv.nomercy.player.core.ports.GaplessTransitionStrategy
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.PreloadAsset
+import tv.nomercy.player.core.ports.PreloadStrategy
+import tv.nomercy.player.core.ports.QualityLevel
+import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.core.ports.RealtimeChannel
 import tv.nomercy.player.core.ports.RealtimeFactoryOptions
 import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
-import tv.nomercy.player.core.ports.defaultStorage
-import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.StreamRegistry
+import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.TimeRange
+import tv.nomercy.player.core.ports.TransitionStrategy
+import tv.nomercy.player.core.ports.Translations
+import tv.nomercy.player.core.ports.Translator
+import tv.nomercy.player.core.ports.UnconfiguredPlatform
+import tv.nomercy.player.core.ports.UnsupportedExternalPlayback
 import tv.nomercy.player.core.ports.UrlCategory
 import tv.nomercy.player.core.ports.UrlResolution
 import tv.nomercy.player.core.ports.UrlResolver
 import tv.nomercy.player.core.ports.UrlResolverContext
-import tv.nomercy.player.core.ports.Translations
-import tv.nomercy.player.core.ports.Translator
+import tv.nomercy.player.core.ports.VideoBackend
+import tv.nomercy.player.core.ports.currentDevice
+import tv.nomercy.player.core.ports.defaultClock
+import tv.nomercy.player.core.ports.defaultStorage
+import kotlin.random.Random
 
 // The controllers wired together over one context, and the proof that they are
 // a player rather than eight pieces that happen to compile.
@@ -185,11 +184,12 @@ private const val NAMESPACE = "player"
 //
 // Losing preferences is a degraded player. Failing to build one is no player.
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
-private fun persistentStorageOrMemory(): Storage = try {
-    defaultStorage(NAMESPACE)
-} catch (unavailable: Throwable) {
-    InMemoryStorage()
-}
+private fun persistentStorageOrMemory(): Storage =
+    try {
+        defaultStorage(NAMESPACE)
+    } catch (unavailable: Throwable) {
+        InMemoryStorage()
+    }
 
 // Under this and a 1080p rung is not going to hold. The number is the web
 // player's, kept so a consumer moving between them sees the same badge at the
@@ -321,8 +321,8 @@ public open class ComposedPlayer(
     // named when it does, because "video" and "music" read better in a log than
     // two hex strings.
     public val playerId: String = generatePlayerId(),
-) : PluginHost, EventFirehose {
-
+) : PluginHost,
+    EventFirehose {
     public val context: PlayerContext = PlayerContext(backend = backend)
 
     public val queue: QueueController = QueueController(context)
@@ -330,6 +330,7 @@ public open class ComposedPlayer(
     public val volume: VolumeController = VolumeController(context)
     public val time: TimeController = TimeController(context, queue, transport, clock)
     public val state: StateController = StateController(context, queue, time)
+
     // Protected rather than private: a per-library player has its own event
     // handlers that need to start suspending work — a segment window seeking
     // back on a loop, a crossfade handing over — and a second scope built beside
@@ -342,19 +343,21 @@ public open class ComposedPlayer(
     //
     // Reported through the same error channel a listener throw uses, so it
     // arrives somewhere a consumer is already looking.
-    protected val playerScope: CoroutineScope = scope ?: CoroutineScope(
-        SupervisorJob() + CoroutineExceptionHandler { _, failure ->
-            context.emit(
-                CoreEvents.Error,
-                PlayerError(
-                    code = CoreErrorCodes.CLEANUP_FAILED,
-                    scope = ErrorScope.core(),
-                    message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
-                    cause = failure,
-                ).asEvent(),
-            )
-        },
-    )
+    protected val playerScope: CoroutineScope =
+        scope ?: CoroutineScope(
+            SupervisorJob() +
+                CoroutineExceptionHandler { _, failure ->
+                    context.emit(
+                        CoreEvents.Error,
+                        PlayerError(
+                            code = CoreErrorCodes.CLEANUP_FAILED,
+                            scope = ErrorScope.core(),
+                            message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
+                            cause = failure,
+                        ).asEvent(),
+                    )
+                },
+        )
 
     // Whether dispose may cancel it. A scope handed in belongs to the caller.
     private val ownsScope: Boolean = scope == null
@@ -376,9 +379,10 @@ public open class ComposedPlayer(
     // With the scope and the clock, which is what lets it retry rather than only
     // report. A bridge given neither still works and gives up on the first
     // failure, which is what every platform did before this.
-    public val bridge: BackendBridge = BackendBridge(context, playerScope, clock).also {
-        it.subtitleList = ::subtitles
-    }
+    public val bridge: BackendBridge =
+        BackendBridge(context, playerScope, clock).also {
+            it.subtitleList = ::subtitles
+        }
 
     public val bandwidth: BandwidthController = BandwidthController(context)
 
@@ -391,14 +395,15 @@ public open class ComposedPlayer(
     // Reads the strategies through accessors rather than holding them, because
     // setPreloadStrategy and setTransitionStrategy swap them at runtime and a
     // captured reference would keep consulting the one the consumer replaced.
-    private val preloading: PreloadController = PreloadController(
-        ctx = context,
-        queue = queue,
-        scope = playerScope,
-        preload = ::preloadStrategy,
-        transition = ::transitionStrategy,
-        warm = ::warmAsset,
-    )
+    private val preloading: PreloadController =
+        PreloadController(
+            ctx = context,
+            queue = queue,
+            scope = playerScope,
+            preload = ::preloadStrategy,
+            transition = ::transitionStrategy,
+            warm = ::warmAsset,
+        )
 
     // Null-transport hosts are the ordinary case, so a preload that cannot fetch
     // is not an error — the strategy still names what it wanted and the events
@@ -442,7 +447,6 @@ public open class ComposedPlayer(
         context.on(CoreEvents.BackendStalled) { metrics.onWaitingStarted() }
         context.on(CoreEvents.Playing) { metrics.onWaitingEnded() }
         context.on(CoreEvents.FirstFrame) { metrics.onFirstFrame() }
-
 
         // Resuming re-arms the countdown even when the resume came from
         // somewhere no UI saw it — a headphone button, a car head unit.
@@ -621,8 +625,10 @@ public open class ComposedPlayer(
     //
     // What a caller wants when the queue is not the model: a preview, a trailer,
     // a single file opened from a file manager.
-    public open suspend fun load(item: PlaylistItem, opts: LoadOptions = LoadOptions()): Unit =
-        context.load(item, opts)
+    public open suspend fun load(
+        item: PlaylistItem,
+        opts: LoadOptions = LoadOptions(),
+    ): Unit = context.load(item, opts)
 
     // Whether this device can decode that.
     //
@@ -630,8 +636,7 @@ public open class ComposedPlayer(
     // full rate, powerEfficient says it does so in hardware. A rendition can be
     // supported and still be the wrong choice on a battery, and a ladder
     // filtered on supported alone puts a phone on a rung that drains it.
-    public open suspend fun canPlay(profile: DecodeProfile): DecodeCapability =
-        platform.capabilities.canDecode(profile)
+    public open suspend fun canPlay(profile: DecodeProfile): DecodeCapability = platform.capabilities.canDecode(profile)
 
     // ── Casting ──────────────────────────────────────────────────────────────
 
@@ -651,20 +656,24 @@ public open class ComposedPlayer(
             return false
         }
 
-        val sender: CastSender = castSender ?: run {
-            // Nothing owns a session, so nothing can be handed anywhere. False
-            // rather than a throw: a chrome offering a cast button on a build
-            // without the plugin should find out by asking, not by crashing.
-            context.emit(CoreEvents.TransferPrevented, TransferPreventedPayload(NO_CAST_SENDER))
-            return false
-        }
+        val sender: CastSender =
+            castSender ?: run {
+                // Nothing owns a session, so nothing can be handed anywhere. False
+                // rather than a throw: a chrome offering a cast button on a build
+                // without the plugin should find out by asking, not by crashing.
+                context.emit(CoreEvents.TransferPrevented, TransferPreventedPayload(NO_CAST_SENDER))
+                return false
+            }
 
         return if (target == null) reclaimFrom(sender) else handOff(sender, outcome.data.target)
     }
 
     // Pause before handing over, not after. Two devices playing the same thing
     // a second apart is the audible failure of getting this order wrong.
-    private suspend fun handOff(sender: CastSender, target: CastTarget): Boolean {
+    private suspend fun handOff(
+        sender: CastSender,
+        target: CastTarget,
+    ): Boolean {
         castState(CastState.CONNECTING)
         // Named, because this one knows the answer. An unsourced pause reaches a
         // listener as PlaySource(source=null), which reads as "nobody knows who
@@ -704,8 +713,7 @@ public open class ComposedPlayer(
     // having no outputs — but it is the same to a caller deciding whether to
     // draw a picker, and the distinction is available through platform() for
     // one that needs it.
-    public open suspend fun audioOutputs(): List<AudioOutput> =
-        platform.audioOutput?.outputs().orEmpty()
+    public open suspend fun audioOutputs(): List<AudioOutput> = platform.audioOutput?.outputs().orEmpty()
 
     public open suspend fun audioOutput(): AudioOutput? = platform.audioOutput?.current()
 
@@ -722,8 +730,7 @@ public open class ComposedPlayer(
     // Not a throw: iOS routes audio by policy and treats a preference as a
     // suggestion, so "your choice did not take" is an ordinary outcome a caller
     // has to handle rather than an exceptional one.
-    public open suspend fun audioOutput(id: String): Boolean =
-        platform.audioOutput?.select(id) ?: false
+    public open suspend fun audioOutput(id: String): Boolean = platform.audioOutput?.select(id) ?: false
 
     // ── Environment ──────────────────────────────────────────────────────────
 
@@ -732,11 +739,12 @@ public open class ComposedPlayer(
     // Three states from two questions the monitor answers. Offline wins over
     // slow, because a downlink figure from a connection that is gone is stale
     // by definition.
-    public open fun networkState(): NetworkState = when {
-        !platform.network.isOnline() -> NetworkState.OFFLINE
-        isSlow(platform.network.downlinkMbps()) -> NetworkState.SLOW
-        else -> NetworkState.ONLINE
-    }
+    public open fun networkState(): NetworkState =
+        when {
+            !platform.network.isOnline() -> NetworkState.OFFLINE
+            isSlow(platform.network.downlinkMbps()) -> NetworkState.SLOW
+            else -> NetworkState.ONLINE
+        }
 
     // Not whether the app is foregrounded: a Compose screen that scrolled away,
     // a tab behind another and a backgrounded app are all hidden, and the
@@ -817,6 +825,7 @@ public open class ComposedPlayer(
     }
 
     private var preload: PreloadStrategy = DefaultPreloadStrategy()
+
     // Cutting at the natural end is the right core default: two streams
     // overlapping is a dissolve nobody asked for, and the music library swaps in
     // a crossfade where one is wanted.
@@ -829,7 +838,10 @@ public open class ComposedPlayer(
     // Blank text is dropped: a screen reader interrupting itself to say nothing
     // is worse than silence, and a formatted string that came out empty is the
     // usual way that happens.
-    public open fun announce(text: String, level: AnnouncementLevel = AnnouncementLevel.POLITE) {
+    public open fun announce(
+        text: String,
+        level: AnnouncementLevel = AnnouncementLevel.POLITE,
+    ) {
         if (text.isBlank()) return
         announcer?.announce(text, level)
     }
@@ -853,11 +865,17 @@ public open class ComposedPlayer(
     // On the hot list, so guarded only when a consumer asks for it. A metric
     // records per sample and a dispatch per sample is what the hot list exists
     // to keep off by default.
-    public open fun recordMetric(metric: Metric, value: Double) {
+    public open fun recordMetric(
+        metric: Metric,
+        value: Double,
+    ) {
         if (context.guardMutation("recordMetric", listOf(metric, value))) metrics.recordMetric(metric, value)
     }
 
-    public open fun recordMetric(name: String, value: Double): Unit = metrics.recordMetric(name, value)
+    public open fun recordMetric(
+        name: String,
+        value: Double,
+    ): Unit = metrics.recordMetric(name, value)
 
     public open fun now(): Long = metrics.now()
 
@@ -885,13 +903,17 @@ public open class ComposedPlayer(
     // Artwork joins to the image base and everything else to the media base,
     // because they are usually different hosts: posters come from a CDN and
     // media from the server the viewer is signed in to.
-    public open suspend fun resolveUrl(url: String, category: UrlCategory = UrlCategory.MEDIA): ResolvedUrl {
+    public open suspend fun resolveUrl(
+        url: String,
+        category: UrlCategory = UrlCategory.MEDIA,
+    ): ResolvedUrl {
         val base: String? = baseFor(category)
         val fallback: suspend (String) -> ResolvedUrl = { UrlResolution.resolve(it, base) }
 
-        val resolved: ResolvedUrl = resolver
-            ?.resolve(url, UrlResolverContext(base, category, fallback))
-            ?: fallback(url)
+        val resolved: ResolvedUrl =
+            resolver
+                ?.resolve(url, UrlResolverContext(base, category, fallback))
+                ?: fallback(url)
 
         // A relative poster reaches the OS media session or a Cast receiver as a
         // path with nothing to resolve it against, and fails in a process that
@@ -937,15 +959,13 @@ public open class ComposedPlayer(
 
     public open suspend fun stop(opts: ActionOptions = ActionOptions()): Unit = transport.stop(opts)
 
-    public open suspend fun togglePlayback(opts: ActionOptions = ActionOptions()): Unit =
-        transport.togglePlayback(opts)
+    public open suspend fun togglePlayback(opts: ActionOptions = ActionOptions()): Unit = transport.togglePlayback(opts)
 
     public open suspend fun next(opts: ActionOptions = ActionOptions()): Unit = transport.next(opts)
 
     public open suspend fun previous(opts: ActionOptions = ActionOptions()): Unit = transport.previous(opts)
 
     public open suspend fun restart(opts: ActionOptions = ActionOptions()): Unit = transport.restart(opts)
-
 
     // ── Time ─────────────────────────────────────────────────────────────────
 
@@ -957,8 +977,10 @@ public open class ComposedPlayer(
         context.backend?.onFrameAnnounced(listener)
     }
 
-    public open suspend fun time(seconds: Double, opts: ActionOptions = ActionOptions()): Unit =
-        time.time(seconds, opts)
+    public open suspend fun time(
+        seconds: Double,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = time.time(seconds, opts)
 
     public open fun duration(): Double = time.duration()
 
@@ -1018,7 +1040,10 @@ public open class ComposedPlayer(
     // The writer half. The web's `chapter(idx)` hands straight to
     // `seekToChapter`, and so does this — the pair exists because a chrome
     // reading `chapter()` to draw a menu writes back through the same name.
-    public open suspend fun chapter(index: Int, opts: ActionOptions = ActionOptions()) {
+    public open suspend fun chapter(
+        index: Int,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         seekToChapter(index, opts)
     }
 
@@ -1036,7 +1061,10 @@ public open class ComposedPlayer(
         chapterTrack.previousStart(time())?.let { time.time(it, opts) }
     }
 
-    public open suspend fun seekToChapter(index: Int, opts: ActionOptions = ActionOptions()) {
+    public open suspend fun seekToChapter(
+        index: Int,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         chapterTrack.chapters.getOrNull(index)?.let { time.time(it.startTime, opts) }
     }
 
@@ -1063,14 +1091,20 @@ public open class ComposedPlayer(
 
     // Skip, clamped at both ends. A rewind landing at a negative position makes
     // one engine seek to the start and another refuse.
-    public open suspend fun forward(seconds: Double = SKIP_SECONDS, opts: ActionOptions = ActionOptions()): Unit =
-        time.forward(seconds, opts)
+    public open suspend fun forward(
+        seconds: Double = SKIP_SECONDS,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = time.forward(seconds, opts)
 
-    public open suspend fun rewind(seconds: Double = SKIP_SECONDS, opts: ActionOptions = ActionOptions()): Unit =
-        time.rewind(seconds, opts)
+    public open suspend fun rewind(
+        seconds: Double = SKIP_SECONDS,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = time.rewind(seconds, opts)
 
-    public open suspend fun seekByPercentage(percent: Double, opts: ActionOptions = ActionOptions()): Unit =
-        time.seekByPercentage(percent, opts)
+    public open suspend fun seekByPercentage(
+        percent: Double,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = time.seekByPercentage(percent, opts)
 
     public open fun buffered(): Double = time.buffered()
 
@@ -1081,15 +1115,19 @@ public open class ComposedPlayer(
     // them would give a different menu per platform for no gain.
     public open fun playbackRates(): List<Double> = time.playbackRates()
 
-    public open suspend fun playbackRate(rate: Double, opts: ActionOptions = ActionOptions()): Unit =
-        time.playbackRate(rate, opts)
+    public open suspend fun playbackRate(
+        rate: Double,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = time.playbackRate(rate, opts)
 
     // ── Volume ───────────────────────────────────────────────────────────────
 
     public open fun volume(): Int = volume.volume()
 
-    public open suspend fun volume(level: Int, opts: ActionOptions = ActionOptions()): Unit =
-        volume.volume(level, opts)
+    public open suspend fun volume(
+        level: Int,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = volume.volume(level, opts)
 
     public open suspend fun mute(opts: ActionOptions = ActionOptions()): Unit = volume.mute(opts)
 
@@ -1099,11 +1137,15 @@ public open class ComposedPlayer(
 
     // A keyboard or a remote sends a nudge, not a level: the step lives here so
     // every surface moves the volume by the same amount.
-    public open suspend fun volumeUp(step: Int = VOLUME_STEP, opts: ActionOptions = ActionOptions()): Unit =
-        volume.volumeUp(step, opts)
+    public open suspend fun volumeUp(
+        step: Int = VOLUME_STEP,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = volume.volumeUp(step, opts)
 
-    public open suspend fun volumeDown(step: Int = VOLUME_STEP, opts: ActionOptions = ActionOptions()): Unit =
-        volume.volumeDown(step, opts)
+    public open suspend fun volumeDown(
+        step: Int = VOLUME_STEP,
+        opts: ActionOptions = ActionOptions(),
+    ): Unit = volume.volumeDown(step, opts)
 
     // ── Queue ────────────────────────────────────────────────────────────────
 
@@ -1145,13 +1187,19 @@ public open class ComposedPlayer(
 
     public open fun queuePrepend(items: List<PlaylistItem>): Unit = queue.queuePrepend(items)
 
-    public open fun queueInsert(items: List<PlaylistItem>, index: Int): Unit = queue.queueInsert(items, index)
+    public open fun queueInsert(
+        items: List<PlaylistItem>,
+        index: Int,
+    ): Unit = queue.queueInsert(items, index)
 
     public open fun queueRemove(id: String): Unit = queue.queueRemove(id)
 
     public open fun queueRemoveAt(index: Int): Unit = queue.queueRemoveAt(index)
 
-    public open fun queueMove(from: Int, to: Int): Unit = queue.queueMove(from, to)
+    public open fun queueMove(
+        from: Int,
+        to: Int,
+    ): Unit = queue.queueMove(from, to)
 
     public open fun queueClear(): Unit = queue.queueClear()
 
@@ -1177,7 +1225,10 @@ public open class ComposedPlayer(
     // Autoplay defaults ON: picking an item is a decision to watch it, and
     // every caller that meant otherwise says so. The old default left a queue
     // pick, an episode dialog and a remote all loading onto a still frame.
-    public open suspend fun item(id: String, autoplay: Boolean = true): Unit = queue.item(id, autoplay)
+    public open suspend fun item(
+        id: String,
+        autoplay: Boolean = true,
+    ): Unit = queue.item(id, autoplay)
 
     public open suspend fun playItem(id: String): Unit = queue.playItem(id)
 
@@ -1191,7 +1242,10 @@ public open class ComposedPlayer(
     // Does not stop what is playing first. The load interrupts it, and a caller
     // that needs a clean teardown calls stop() itself — which is the rarer case
     // and the one worth being explicit about.
-    public open suspend fun playNow(items: List<PlaylistItem>, startId: String? = null) {
+    public open suspend fun playNow(
+        items: List<PlaylistItem>,
+        startId: String? = null,
+    ) {
         if (items.isEmpty()) return
         queue.queue(items)
         queue.playItem(startId ?: items.first().id)
@@ -1209,45 +1263,56 @@ public open class ComposedPlayer(
     // a different message for each, so collapsing them loses the distinction
     // the error codes exist to carry.
     @Suppress("ThrowsCount")
-    public open suspend fun loadQueue(url: String, parser: (String) -> List<PlaylistItem>) {
+    public open suspend fun loadQueue(
+        url: String,
+        parser: (String) -> List<PlaylistItem>,
+    ) {
         context.emit(CoreEvents.PlaylistResolving, PlaylistResolvingPayload(url))
 
-        val body: String = try {
-            fetchPlaylist(url)
-        } catch (failure: PlayerError) {
-            reportPlaylistFailure(failure)
-            throw failure
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
-            // The transport threw rather than answering with a status. That is
-            // not a playlist the server refused, it is one that could not be
-            // asked for, and it used to escape as whatever the transport chose
-            // to throw — an engine exception with no code on it at all.
-            val error = resourceError(
-                CoreErrorCodes.PLAYLIST_FETCH_FAILED,
-                failure.message ?: "The playlist at $url could not be fetched.",
-                mapOf("url" to url),
-            )
-            reportPlaylistFailure(error)
-            throw error
-        }
+        val body: String =
+            try {
+                fetchPlaylist(url)
+            } catch (failure: PlayerError) {
+                reportPlaylistFailure(failure)
+                throw failure
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (
+                @Suppress("TooGenericExceptionCaught") failure: Throwable,
+            ) {
+                // The transport threw rather than answering with a status. That is
+                // not a playlist the server refused, it is one that could not be
+                // asked for, and it used to escape as whatever the transport chose
+                // to throw — an engine exception with no code on it at all.
+                val error =
+                    resourceError(
+                        CoreErrorCodes.PLAYLIST_FETCH_FAILED,
+                        failure.message ?: "The playlist at $url could not be fetched.",
+                        mapOf("url" to url),
+                    )
+                reportPlaylistFailure(error)
+                throw error
+            }
 
-        val items: List<PlaylistItem> = try {
-            parser(body)
-        } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
-            // A playlist that arrived and could not be read is a different
-            // problem to one that never arrived: retrying will not help, and a
-            // consumer showing "check your connection" would be wrong.
-            val error = PlayerError(
-                code = CoreErrorCodes.PLAYLIST_PARSE_ERROR,
-                scope = ErrorScope.core(),
-                message = "The playlist at $url could not be read: ${failure.message}",
-                cause = failure,
-            )
-            reportPlaylistFailure(error)
-            throw error
-        }
+        val items: List<PlaylistItem> =
+            try {
+                parser(body)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") failure: Throwable,
+            ) {
+                // A playlist that arrived and could not be read is a different
+                // problem to one that never arrived: retrying will not help, and a
+                // consumer showing "check your connection" would be wrong.
+                val error =
+                    PlayerError(
+                        code = CoreErrorCodes.PLAYLIST_PARSE_ERROR,
+                        scope = ErrorScope.core(),
+                        message = "The playlist at $url could not be read: ${failure.message}",
+                        cause = failure,
+                    )
+                reportPlaylistFailure(error)
+                throw error
+            }
 
         queue.queue(items)
         context.emit(CoreEvents.PlaylistReady, PlaylistReadyPayload(items.size.toDouble()))
@@ -1259,18 +1324,18 @@ public open class ComposedPlayer(
         // A caller awaiting a playlist wants the playlist code — that is what
         // this method has always thrown and what a consumer catches — so the
         // specific network code travels in the bag rather than replacing it.
-        val response: FetchResponse = try {
-            fetch(url, FetchOptions())
-        }
-        catch (failure: NetworkError) {
-            throw PlayerError(
-                code = CoreErrorCodes.PLAYLIST_FETCH_ERROR,
-                scope = ErrorScope.core(),
-                message = "The playlist at $url could not be fetched: ${failure.code}.",
-                cause = failure,
-                context = failure.context + mapOf("networkCode" to failure.code),
-            )
-        }
+        val response: FetchResponse =
+            try {
+                fetch(url, FetchOptions())
+            } catch (failure: NetworkError) {
+                throw PlayerError(
+                    code = CoreErrorCodes.PLAYLIST_FETCH_ERROR,
+                    scope = ErrorScope.core(),
+                    message = "The playlist at $url could not be fetched: ${failure.code}.",
+                    cause = failure,
+                    context = failure.context + mapOf("networkCode" to failure.code),
+                )
+            }
 
         if (response.status !in OK_STATUS) {
             throw PlayerError(
@@ -1371,24 +1436,24 @@ public open class ComposedPlayer(
         // one is what gets applied — so neither does this.
         val requested: Double? = indexIn(audioTracks(), track)
 
-        val selected: AudioTrack? = if (requested != null) {
-            val outcome: BeforeDispatchResult<BeforeAudioTrackPayload> =
-                context.dispatchBefore(CoreEvents.BeforeAudioTrack, BeforeAudioTrackPayload(id = requested))
+        val selected: AudioTrack? =
+            if (requested != null) {
+                val outcome: BeforeDispatchResult<BeforeAudioTrackPayload> =
+                    context.dispatchBefore(CoreEvents.BeforeAudioTrack, BeforeAudioTrackPayload(id = requested))
 
-            if (outcome.prevented) {
-                context.emit(
-                    CoreEvents.AudioTrackPrevented,
-                    AudioTrackPreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
-                )
-                return
+                if (outcome.prevented) {
+                    context.emit(
+                        CoreEvents.AudioTrackPrevented,
+                        AudioTrackPreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
+                    )
+                    return
+                }
+
+                audioTracks().getOrNull(outcome.data.id.toInt())?.also { video?.audioTrack(it) }
+            } else {
+                video?.audioTrack(track)
+                track
             }
-
-            audioTracks().getOrNull(outcome.data.id.toInt())?.also { video?.audioTrack(it) }
-        }
-        else {
-            video?.audioTrack(track)
-            track
-        }
 
         audioTrackChoice = AudioTrackState.MANUAL
         if (video == null || video.audioTrack() == selected) {
@@ -1470,8 +1535,10 @@ public open class ComposedPlayer(
     // here SELECTS by — selection is by descriptor throughout, for the reason
     // QualityLevel spells out — so this number is a label on an event, never an
     // identity anyone acts on.
-    private fun <T> indexIn(list: List<T>, item: T): Double? =
-        list.indexOf(item).takeIf { it >= 0 }?.toDouble()
+    private fun <T> indexIn(
+        list: List<T>,
+        item: T,
+    ): Double? = list.indexOf(item).takeIf { it >= 0 }?.toDouble()
 
     public open fun bandwidth(): Int = bandwidth.bandwidth()
 
@@ -1500,13 +1567,19 @@ public open class ComposedPlayer(
     // Guarded, which is what the mutation surface is for: neither of these has
     // a before-event of its own, so this is the only place a plugin can object
     // to a repeat or shuffle change before it lands.
-    public open suspend fun repeatState(value: RepeatState, opts: ActionOptions = ActionOptions()) {
+    public open suspend fun repeatState(
+        value: RepeatState,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         if (context.guardMutation("repeatState", listOf(value))) state.repeatState(value, opts)
     }
 
     public open fun shuffleState(): ShuffleState = state.shuffleState()
 
-    public open suspend fun shuffleState(value: ShuffleState, opts: ActionOptions = ActionOptions()) {
+    public open suspend fun shuffleState(
+        value: ShuffleState,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         if (context.guardMutation("shuffleState", listOf(value))) state.shuffleState(value, opts)
     }
 
@@ -1514,7 +1587,10 @@ public open class ComposedPlayer(
 
     // Returns the player so registrations chain, which is how a host reads:
     // build it, add what it needs, set it up.
-    public open suspend fun <O : Any> addPlugin(plugin: Plugin<O>, opts: O? = null): ComposedPlayer {
+    public open suspend fun <O : Any> addPlugin(
+        plugin: Plugin<O>,
+        opts: O? = null,
+    ): ComposedPlayer {
         plugins.register(plugin, opts)
         return this
     }
@@ -1570,16 +1646,20 @@ public open class ComposedPlayer(
     // registering one with the same job. atLowestPriority is how a built-in
     // seeds itself: anything a consumer adds later beats it without them
     // needing to know what was already there.
-    public open fun registerCueParser(parser: CueParser<*>, atLowestPriority: Boolean = false): Unit =
-        cueParsers.register(parser, atLowestPriority)
+    public open fun registerCueParser(
+        parser: CueParser<*>,
+        atLowestPriority: Boolean = false,
+    ): Unit = cueParsers.register(parser, atLowestPriority)
 
     public open fun unregisterCueParser(id: String): Unit = cueParsers.unregister(id)
 
     // Overrides the PluginHost default (null): this player has a real registry,
     // so a plugin asking through the host sees exactly what a consumer calling
     // this method directly sees.
-    override fun resolveCueParser(url: String, contentType: String?): CueParser<*>? =
-        cueParsers.resolve(url, contentType)
+    override fun resolveCueParser(
+        url: String,
+        contentType: String?,
+    ): CueParser<*>? = cueParsers.resolve(url, contentType)
 
     // Seeded with LRC, subtitle VTT and sprite VTT. The web registers those at
     // setup; here they arrive with the player, so resolving one does not depend
@@ -1596,7 +1676,10 @@ public open class ComposedPlayer(
     //
     // Returns the player so registration chains, which is how a host wires
     // several at construction without naming the variable four times.
-    public open fun registerStream(factory: StreamFactory, atLowestPriority: Boolean = false): ComposedPlayer {
+    public open fun registerStream(
+        factory: StreamFactory,
+        atLowestPriority: Boolean = false,
+    ): ComposedPlayer {
         streamFactories.register(factory, atLowestPriority)
         return this
     }
@@ -1636,7 +1719,10 @@ public open class ComposedPlayer(
 
     override val rootStorage: Storage get() = resolvedStorage
 
-    override fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription = context.on(key, fn)
+    override fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = context.on(key, fn)
 
     // ── EventFirehose ────────────────────────────────────────────────────────
 
@@ -1644,10 +1730,12 @@ public open class ComposedPlayer(
     // been reachable there. Here the emitter is a field, and the only code that
     // wanted the firehose was reaching through context.emitter to get it. This
     // is that reach, on the surface where the web contract already puts it.
-    override fun onAll(fn: (name: String, data: Any?) -> Unit): Subscription =
-        context.emitter.onAll(fn)
+    override fun onAll(fn: (name: String, data: Any?) -> Unit): Subscription = context.emitter.onAll(fn)
 
-    override fun <T> emit(key: EventKey<T>, data: T): Unit = context.emit(key, data)
+    override fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    ): Unit = context.emit(key, data)
 
     override suspend fun <T> dispatchBefore(
         key: EventKey<BeforeEvent<T>>,
@@ -1662,9 +1750,13 @@ public open class ComposedPlayer(
     // request is signed once, here, so a plugin cannot get either wrong by not
     // knowing about them. Signed AFTER the url is transformed, because a
     // signature covers the url that will actually be sent.
-    override suspend fun fetch(url: String, opts: FetchOptions): FetchResponse {
-        val transport: Fetcher = fetcher
-            ?: throw NotImplementedError("This player was built without an HTTP transport.", "fetch")
+    override suspend fun fetch(
+        url: String,
+        opts: FetchOptions,
+    ): FetchResponse {
+        val transport: Fetcher =
+            fetcher
+                ?: throw NotImplementedError("This player was built without an HTTP transport.", "fetch")
 
         // Through the pipeline, not straight at the transport.
         //
@@ -1685,33 +1777,37 @@ public open class ComposedPlayer(
             is FetchSignal.Start ->
                 context.emit(CoreEvents.FetchStart, FetchStartPayload(url = signal.url))
 
-            is FetchSignal.Retry -> context.emit(
-                CoreEvents.FetchRetry,
-                FetchRetryPayload(
-                    url = signal.url,
-                    attempt = signal.attempt.toDouble(),
-                    reason = signal.reason,
-                    delayMs = signal.delayMs.toDouble(),
-                ),
-            )
+            is FetchSignal.Retry ->
+                context.emit(
+                    CoreEvents.FetchRetry,
+                    FetchRetryPayload(
+                        url = signal.url,
+                        attempt = signal.attempt.toDouble(),
+                        reason = signal.reason,
+                        delayMs = signal.delayMs.toDouble(),
+                    ),
+                )
 
-            is FetchSignal.Complete -> context.emit(
-                CoreEvents.FetchComplete,
-                FetchCompletePayload(
-                    url = signal.url,
-                    ok = signal.ok,
-                    status = signal.status?.toDouble(),
-                    // Not measured here. A duration wants a clock this method
-                    // does not hold, and a fabricated zero would be worse than
-                    // the field being absent.
-                    durationMs = 0.0,
-                ),
-            )
+            is FetchSignal.Complete ->
+                context.emit(
+                    CoreEvents.FetchComplete,
+                    FetchCompletePayload(
+                        url = signal.url,
+                        ok = signal.ok,
+                        status = signal.status?.toDouble(),
+                        // Not measured here. A duration wants a clock this method
+                        // does not hold, and a fabricated zero would be worse than
+                        // the field being absent.
+                        durationMs = 0.0,
+                    ),
+                )
         }
     }
 
-    override fun websocket(url: String, opts: RealtimeFactoryOptions): RealtimeChannel =
-        throw NotImplementedError("This player was built without a realtime transport.", "websocket")
+    override fun websocket(
+        url: String,
+        opts: RealtimeFactoryOptions,
+    ): RealtimeChannel = throw NotImplementedError("This player was built without a realtime transport.", "websocket")
 
     // Falls back to the key so an untranslated string is visibly a key rather
     // than an empty label.
@@ -1719,7 +1815,10 @@ public open class ComposedPlayer(
     // A translator answering with the key it was given is a miss, and it is
     // reported the same way as having no translator at all: from the outside
     // the two are one thing, a string that never got translated.
-    override fun t(namespacedKey: String, vars: Map<String, String>): String {
+    override fun t(
+        namespacedKey: String,
+        vars: Map<String, String>,
+    ): String {
         val translated: String? = translator?.t(namespacedKey, vars)
         if (translated == null || translated == namespacedKey) {
             onMissingTranslation?.invoke(namespacedKey, vars)
@@ -1754,13 +1853,23 @@ public open class ComposedPlayer(
         translator?.addTranslations(bundle)
     }
 
-    public open fun removeTranslations(prefix: String, lang: String? = null) {
+    public open fun removeTranslations(
+        prefix: String,
+        lang: String? = null,
+    ) {
         translator?.removeTranslations(prefix, lang)
     }
 
-    public open fun translation(lang: String, key: String): String? = translator?.translation(lang, key)
+    public open fun translation(
+        lang: String,
+        key: String,
+    ): String? = translator?.translation(lang, key)
 
-    public open fun translation(lang: String, key: String, value: String) {
+    public open fun translation(
+        lang: String,
+        key: String,
+        value: String,
+    ) {
         translator?.translation(lang, key, value)
     }
 
@@ -1816,22 +1925,39 @@ public open class ComposedPlayer(
 // One error, one payload. Written out twice — once for a playlist failure and
 // once for the fatal channel — is two places for a field to be forgotten in, and
 // the second copy is how a `suggestion` reaches one listener and not the other.
-private fun PlayerError.asEvent(): PlayerErrorEvent = PlayerErrorEvent(
-    code = code,
-    message = message.orEmpty(),
-    severity = severity,
-    scope = scope,
-    suggestion = suggestion,
-    context = context,
-)
+private fun PlayerError.asEvent(): PlayerErrorEvent =
+    PlayerErrorEvent(
+        code = code,
+        message = message.orEmpty(),
+        severity = severity,
+        scope = scope,
+        suggestion = suggestion,
+        context = context,
+    )
 
 // Says nothing. The default because a library that prints to a host's console
 // uninvited is a library people wrap to shut it up.
 public object SilentLogger : Logger {
-    override fun error(message: String, vararg args: Any?): Unit = Unit
-    override fun warn(message: String, vararg args: Any?): Unit = Unit
-    override fun info(message: String, vararg args: Any?): Unit = Unit
-    override fun debug(message: String, vararg args: Any?): Unit = Unit
+    override fun error(
+        message: String,
+        vararg args: Any?,
+    ): Unit = Unit
+
+    override fun warn(
+        message: String,
+        vararg args: Any?,
+    ): Unit = Unit
+
+    override fun info(
+        message: String,
+        vararg args: Any?,
+    ): Unit = Unit
+
+    override fun debug(
+        message: String,
+        vararg args: Any?,
+    ): Unit = Unit
+
     override fun child(scope: String): Logger = this
 }
 
@@ -1843,7 +1969,10 @@ public class InMemoryStorage : Storage {
 
     override suspend fun get(key: String): String? = entries[key]
 
-    override suspend fun set(key: String, value: String) {
+    override suspend fun set(
+        key: String,
+        value: String,
+    ) {
         entries[key] = value
     }
 

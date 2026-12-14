@@ -19,7 +19,6 @@ import kotlin.test.assertFalse
 // to a shared test and crashes the moment a chrome asks whether the button
 // belongs on screen.
 class AppleExternalPlaybackDefaultTest {
-
     @Test
     fun thisPlatformSaysItHasNowhereToSendPlaybackTo() {
         val external: ExternalPlayback = UnsupportedExternalPlayback

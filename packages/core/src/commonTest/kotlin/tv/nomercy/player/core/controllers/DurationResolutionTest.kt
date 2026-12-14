@@ -26,39 +26,40 @@ import kotlin.test.assertTrue
  * infinite length into the player's own state and published it.
  */
 class DurationResolutionTest {
-
     private fun player(backend: FakeMediaBackend): ComposedPlayer =
         ComposedPlayer(backend = backend).also { it.queue(listOf(TestItem("a"))) }
 
     @Test
-    fun theLengthIsPickedUpOnceTheStreamFinallyReportsOne() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<Double> = mutableListOf()
-        subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
+    fun theLengthIsPickedUpOnceTheStreamFinallyReportsOne() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val subject: ComposedPlayer = player(backend)
+            val seen: MutableList<Double> = mutableListOf()
+            subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
 
-        backend.fire(CanonicalBackendEvent.LOADED_METADATA)
-        assertEquals(emptyList(), seen, "a length was announced before there was one")
+            backend.fire(CanonicalBackendEvent.LOADED_METADATA)
+            assertEquals(emptyList(), seen, "a length was announced before there was one")
 
-        backend.durationValue = LENGTH
-        backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+            backend.durationValue = LENGTH
+            backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
 
-        assertEquals(listOf(LENGTH), seen)
-    }
+            assertEquals(listOf(LENGTH), seen)
+        }
 
     @Test
-    fun aSteadyStreamDoesNotReAnnounceTheSameLength() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<Double> = mutableListOf()
-        subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
+    fun aSteadyStreamDoesNotReAnnounceTheSameLength() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val subject: ComposedPlayer = player(backend)
+            val seen: MutableList<Double> = mutableListOf()
+            subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
 
-        backend.durationValue = LENGTH
-        backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
-        backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+            backend.durationValue = LENGTH
+            backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+            backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
 
-        assertEquals(listOf(LENGTH), seen, "the same length was announced twice")
-    }
+            assertEquals(listOf(LENGTH), seen, "the same length was announced twice")
+        }
 
     /**
      * A live stream reports its length as infinite, and that is not a length.
@@ -69,45 +70,48 @@ class DurationResolutionTest {
      * both subtract from it.
      */
     @Test
-    fun theInfinityALiveStreamReportsIsNeverPublished() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<Double> = mutableListOf()
-        subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
+    fun theInfinityALiveStreamReportsIsNeverPublished() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val subject: ComposedPlayer = player(backend)
+            val seen: MutableList<Double> = mutableListOf()
+            subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
 
-        backend.durationValue = Double.POSITIVE_INFINITY
-        backend.fire(CanonicalBackendEvent.LOADED_METADATA)
-        backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+            backend.durationValue = Double.POSITIVE_INFINITY
+            backend.fire(CanonicalBackendEvent.LOADED_METADATA)
+            backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
 
-        assertEquals(emptyList(), seen, "an infinite length was announced")
-    }
-
-    @Test
-    fun norIsItLatchedIntoThePlayersOwnDuration() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-
-        backend.durationValue = Double.POSITIVE_INFINITY
-        backend.fire(CanonicalBackendEvent.LOADED_METADATA)
-
-        assertTrue(
-            subject.duration().isFinite(),
-            "the player's duration is ${subject.duration()}",
-        )
-    }
+            assertEquals(emptyList(), seen, "an infinite length was announced")
+        }
 
     @Test
-    fun anUnreadableLengthIsNotALengthEither() = runTest {
-        val backend = FakeMediaBackend()
-        val subject: ComposedPlayer = player(backend)
-        val seen: MutableList<Double> = mutableListOf()
-        subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
+    fun norIsItLatchedIntoThePlayersOwnDuration() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val subject: ComposedPlayer = player(backend)
 
-        backend.durationValue = Double.NaN
-        backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+            backend.durationValue = Double.POSITIVE_INFINITY
+            backend.fire(CanonicalBackendEvent.LOADED_METADATA)
 
-        assertEquals(emptyList(), seen, "NaN was announced as a length")
-    }
+            assertTrue(
+                subject.duration().isFinite(),
+                "the player's duration is ${subject.duration()}",
+            )
+        }
+
+    @Test
+    fun anUnreadableLengthIsNotALengthEither() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val subject: ComposedPlayer = player(backend)
+            val seen: MutableList<Double> = mutableListOf()
+            subject.on(CoreEvents.Duration) { seconds -> seen += seconds }
+
+            backend.durationValue = Double.NaN
+            backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+
+            assertEquals(emptyList(), seen, "NaN was announced as a length")
+        }
 
     private companion object {
         const val LENGTH = 524.0

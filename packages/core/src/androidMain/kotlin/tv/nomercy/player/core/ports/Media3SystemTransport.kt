@@ -48,7 +48,6 @@ internal class Media3SystemTransport(
     private val requestForegroundService: (Context, Intent) -> Unit =
         { ctx, intent -> ctx.startForegroundService(intent) },
 ) : SystemTransport {
-
     private val appContext: Context = context.applicationContext
 
     private val bridge = TransportSimpleBasePlayer()
@@ -58,13 +57,14 @@ internal class Media3SystemTransport(
     // map shape as TransportSimpleBasePlayer.setActions.
     private val customButtonHandlers = mutableMapOf<String, () -> Unit>()
 
-    private val controls = object : TransportControls {
-        override val commandIds: Set<String> get() = customButtonHandlers.keys.toSet()
+    private val controls =
+        object : TransportControls {
+            override val commandIds: Set<String> get() = customButtonHandlers.keys.toSet()
 
-        override fun press(id: String) {
-            customButtonHandlers[id]?.invoke()
+            override fun press(id: String) {
+                customButtonHandlers[id]?.invoke()
+            }
         }
-    }
 
     // The process-wide session this transport's bridge is attached to. Not
     // built or released here: a car bound to it must outlive any one playback.
@@ -73,7 +73,11 @@ internal class Media3SystemTransport(
 
     // What the session's custom layout last drew, so an unchanged set of buttons
     // is not pushed again. Nothing is drawn before the first call.
-    private data class ButtonShape(val id: String, val label: String, val iconKey: String)
+    private data class ButtonShape(
+        val id: String,
+        val label: String,
+        val iconKey: String,
+    )
 
     private var customLayoutShape: List<ButtonShape> = emptyList()
 
@@ -110,17 +114,18 @@ internal class Media3SystemTransport(
     private var pendingStop: Runnable? = null
 
     // Metadata-only blanks use the same main looper, with a testable clock seam.
-    private val blankDebouncer = NowPlayingBlankDebouncer<NowPlaying>(
-        BLANK_DEBOUNCE_MS,
-        UpdateScheduler { delayMs, task ->
-            val callback = Runnable { task() }
-            mainHandler.postDelayed(callback, delayMs)
-            val cancel: () -> Unit = { mainHandler.removeCallbacks(callback) }
-            cancel
-        },
-        bridge::setNowPlaying,
-        bridge::blank,
-    )
+    private val blankDebouncer =
+        NowPlayingBlankDebouncer<NowPlaying>(
+            BLANK_DEBOUNCE_MS,
+            UpdateScheduler { delayMs, task ->
+                val callback = Runnable { task() }
+                mainHandler.postDelayed(callback, delayMs)
+                val cancel: () -> Unit = { mainHandler.removeCallbacks(callback) }
+                cancel
+            },
+            bridge::setNowPlaying,
+            bridge::blank,
+        )
 
     // Held while playing and released the moment it stops.
     //
@@ -159,7 +164,10 @@ internal class Media3SystemTransport(
         blankDebouncer.clearNowPlaying()
     }
 
-    override fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+    override fun setQueueNeighbours(
+        previous: NowPlaying?,
+        next: NowPlaying?,
+    ) {
         bridge.setNeighbours(previous, next)
     }
 
@@ -277,14 +285,16 @@ internal class Media3SystemTransport(
         customLayoutShape = shape
         val resolver = PlatformEnvironment.customTransportButtonIconResolver
 
-        val layout = buttons.map { button ->
-            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-                .setDisplayName(button.label)
-                .setSessionCommand(SessionCommand(button.id, Bundle.EMPTY))
-                .setCustomIconResId(resolver?.resolve(button.iconKey) ?: 0)
-                .setEnabled(true)
-                .build()
-        }
+        val layout =
+            buttons.map { button ->
+                CommandButton
+                    .Builder(CommandButton.ICON_UNDEFINED)
+                    .setDisplayName(button.label)
+                    .setSessionCommand(SessionCommand(button.id, Bundle.EMPTY))
+                    .setCustomIconResId(resolver?.resolve(button.iconKey) ?: 0)
+                    .setEnabled(true)
+                    .build()
+            }
         session.setCustomLayout(layout)
 
         // The notification's controller connects when the session is built, before
@@ -298,8 +308,9 @@ internal class Media3SystemTransport(
         // Media3 keeps it separate, and it is the one the notification button
         // dispatches through, so granting only the ordinary controllers left the
         // press rejected exactly as before.
-        val controllers = session.connectedControllers +
-            listOfNotNull(session.mediaNotificationControllerInfo)
+        val controllers =
+            session.connectedControllers +
+                listOfNotNull(session.mediaNotificationControllerInfo)
         controllers.forEach { controller ->
             runCatching {
                 session.setAvailableCommands(
@@ -342,13 +353,14 @@ internal class Media3SystemTransport(
         }
         holdLocks(false)
         pendingStop?.let { mainHandler.removeCallbacks(it) }
-        val stop = Runnable {
-            if (isCurrent && PlaybackForegroundSession.session.value === session) {
-                PlaybackForegroundSession.publish(null)
+        val stop =
+            Runnable {
+                if (isCurrent && PlaybackForegroundSession.session.value === session) {
+                    PlaybackForegroundSession.publish(null)
+                }
+                servicePromotionRequested = false
+                pendingStop = null
             }
-            servicePromotionRequested = false
-            pendingStop = null
-        }
         pendingStop = stop
         mainHandler.postDelayed(stop, STOP_DEBOUNCE_MS)
     }
@@ -400,14 +412,12 @@ internal class Media3SystemTransport(
         // forfeits the notification for the rest of this instance's life, even
         // once the app is later foregrounded and the same start would succeed.
         return runCatching {
-                PlaybackForegroundSession.requestStart {
-                    requestForegroundService(appContext, Intent(appContext, NoMercyPlaybackService::class.java))
-                }
+            PlaybackForegroundSession.requestStart {
+                requestForegroundService(appContext, Intent(appContext, NoMercyPlaybackService::class.java))
             }
-            .onFailure { failure ->
-                android.util.Log.w("Media3SystemTransport", "playback service not started: ${failure.message}")
-            }
-            .isSuccess
+        }.onFailure { failure ->
+            android.util.Log.w("Media3SystemTransport", "playback service not started: ${failure.message}")
+        }.isSuccess
     }
 
     private fun holdLocks(hold: Boolean) {
@@ -451,7 +461,6 @@ internal class Media3SystemTransport(
 // Android Context dependency and a host test can prove [release] actually
 // shuts it down — see [SharedLibrarySession], which owns it.
 internal class ArtworkLoaderExecutor {
-
     val service: ListeningExecutorService =
         MoreExecutors.listeningDecorator(
             java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->

@@ -22,7 +22,6 @@ private const val ULTRAWIDE = 21f / 9f
 // and the Swift host each made these decisions separately, and the only way they
 // agree is if they are the same function.
 class RenderGeometryTest {
-
     @Test
     fun aWidescreenFilmInAPortraitViewGetsBarsAboveAndBelow() {
         // Subtitles belong on the video, not on the view. Positioned against the

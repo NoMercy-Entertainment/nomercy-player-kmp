@@ -31,7 +31,6 @@ public class KeyBindingTable(
     // whole suite stopped compiling rather than quietly misbehaving.
     private val nowMs: () -> Long,
 ) {
-
     private val bindings: MutableMap<String, Binding> = mutableMapOf()
 
     private val lastFiredMs: MutableMap<String, Long> = mutableMapOf()

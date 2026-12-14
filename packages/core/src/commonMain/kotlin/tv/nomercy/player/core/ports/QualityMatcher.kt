@@ -22,7 +22,6 @@ package tv.nomercy.player.core.ports
 // rule enforceable rather than aspirational: an engine binding that indexed
 // directly would have to route around this to do it.
 public object QualityMatcher {
-
     // The engine index of the variant that matches [target], or null when the
     // engine has nothing like it.
     //
@@ -30,7 +29,10 @@ public object QualityMatcher {
     // not served — they were quietly given something else — and an engine that
     // has dropped a variant since the menu was drawn is a real case on a live
     // stream. The caller can decide to fall back; this cannot decide for it.
-    public fun match(target: QualityLevel, candidates: List<QualityLevel>): Int? {
+    public fun match(
+        target: QualityLevel,
+        candidates: List<QualityLevel>,
+    ): Int? {
         val exact: Int = candidates.indexOfFirst { it.isSameStreamAs(target) }
         if (exact >= 0) return exact
 

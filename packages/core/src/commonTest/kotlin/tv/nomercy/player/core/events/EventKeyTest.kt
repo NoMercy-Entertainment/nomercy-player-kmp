@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 
 // Idempotency of dispose() is P03 Task 3's job (EventEmitter), not asserted here.
 class EventKeyTest {
-
     @Test
     fun eventKeyCarriesTheWebStringName() {
         val key = EventKey<Int>("stream:error")

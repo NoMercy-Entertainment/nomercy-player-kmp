@@ -22,13 +22,16 @@ import org.jetbrains.kotlin.psi.KtProperty
 // A one-letter name is a name you have to hold in your head, and this codebase
 // is read by people who find that expensive. Loop counters and coordinates are
 // the exception because there the letter IS the convention.
-class NoSingleLetterIdent(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoSingleLetterIdent",
-        severity = Severity.Warning,
-        description = "A one-letter name has to be held in your head; loop counters and coordinates are the exception.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoSingleLetterIdent(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoSingleLetterIdent",
+            severity = Severity.Warning,
+            description = "A one-letter name has to be held in your head; loop counters and coordinates are the exception.",
+            debt = Debt.FIVE_MINS,
+        )
 
     override fun visitProperty(property: KtProperty) {
         super.visitProperty(property)

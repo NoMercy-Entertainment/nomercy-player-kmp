@@ -25,7 +25,6 @@ private val BEFORE_SEEK: EventKey<BeforeEvent<Int>> = EventKey("beforeSeek")
 // makes the next listener believe it is nested inside an event that finished,
 // and a before-listener gating on that quietly starts refusing the wrong things.
 class DispatchStackTest {
-
     private fun emitter(): EventEmitter<Unit> = EventEmitter()
 
     @Test
@@ -76,29 +75,31 @@ class DispatchStackTest {
     }
 
     @Test
-    fun aBeforeDispatchIsOnTheStackWhileItsListenersRun() = runTest {
-        val subject: EventEmitter<Unit> = emitter()
-        var seen: List<String> = emptyList()
-        subject.on(BEFORE_SEEK) { seen = subject.dispatching() }
+    fun aBeforeDispatchIsOnTheStackWhileItsListenersRun() =
+        runTest {
+            val subject: EventEmitter<Unit> = emitter()
+            var seen: List<String> = emptyList()
+            subject.on(BEFORE_SEEK) { seen = subject.dispatching() }
 
-        subject.dispatchBefore(BEFORE_SEEK, 30)
+            subject.dispatchBefore(BEFORE_SEEK, 30)
 
-        assertEquals(listOf("beforeSeek"), seen)
-        assertTrue(subject.dispatching().isEmpty())
-    }
+            assertEquals(listOf("beforeSeek"), seen)
+            assertTrue(subject.dispatching().isEmpty())
+        }
 
     @Test
-    fun aPreventedBeforeDispatchStillLeavesTheStackEmpty() = runTest {
-        // dispatchBefore returns early when a listener refuses, and an early
-        // return is exactly where a hand-placed pop gets missed.
-        val subject: EventEmitter<Unit> = emitter()
-        subject.on(BEFORE_SEEK) { it.preventDefault() }
+    fun aPreventedBeforeDispatchStillLeavesTheStackEmpty() =
+        runTest {
+            // dispatchBefore returns early when a listener refuses, and an early
+            // return is exactly where a hand-placed pop gets missed.
+            val subject: EventEmitter<Unit> = emitter()
+            subject.on(BEFORE_SEEK) { it.preventDefault() }
 
-        val result: BeforeDispatchResult<Int> = subject.dispatchBefore(BEFORE_SEEK, 30)
+            val result: BeforeDispatchResult<Int> = subject.dispatchBefore(BEFORE_SEEK, 30)
 
-        assertTrue(result.prevented)
-        assertTrue(subject.dispatching().isEmpty(), "a refused action left its event on the stack")
-    }
+            assertTrue(result.prevented)
+            assertTrue(subject.dispatching().isEmpty(), "a refused action left its event on the stack")
+        }
 
     @Test
     fun theStackHandedOutCannotBeUsedToChangeTheRealOne() {

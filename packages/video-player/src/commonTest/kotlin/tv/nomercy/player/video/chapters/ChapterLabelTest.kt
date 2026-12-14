@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // has started, so a search from the front names chapter one for the whole film —
 // and that is not a crash, it is an info panel that is confidently wrong.
 class ChapterLabelTest {
-
     @Test
     fun theChapterNamedIsTheLastOneThatHasStarted() {
         assertEquals(
@@ -78,11 +77,12 @@ class ChapterLabelTest {
     }
 
     private companion object {
-        val FILM: List<Chapter> = listOf(
-            Chapter(startTime = 0.0, title = "Titles"),
-            Chapter(startTime = 300.0, title = "Arrival"),
-            Chapter(startTime = 600.0, title = "The Crossing"),
-            Chapter(startTime = 4200.0, title = "Credits"),
-        )
+        val FILM: List<Chapter> =
+            listOf(
+                Chapter(startTime = 0.0, title = "Titles"),
+                Chapter(startTime = 300.0, title = "Arrival"),
+                Chapter(startTime = 600.0, title = "The Crossing"),
+                Chapter(startTime = 4200.0, title = "Credits"),
+            )
     }
 }

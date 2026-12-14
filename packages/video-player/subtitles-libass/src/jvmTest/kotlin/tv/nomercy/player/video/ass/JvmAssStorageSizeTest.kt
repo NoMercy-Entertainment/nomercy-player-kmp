@@ -22,7 +22,6 @@ import kotlin.test.assertEquals
 // resolution and scaling the result — which it can only do if the renderer says
 // what that resolution is.
 class JvmAssStorageSizeTest {
-
     @Test
     fun aLoadedTrackReportsTheResolutionItWasAuthoredAgainst() {
         val renderer: AssRenderer = LibassRequirement.rendererOrSkip() ?: return

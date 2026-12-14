@@ -45,25 +45,36 @@ private const val MICROS_PER_SECOND = 1_000_000.0
 // and never writes to it. Only [prefetch] writes, so the disk holds the few
 // segments a known seek will need and nothing a viewer merely watched.
 @OptIn(UnstableApi::class)
-internal class SeekPrefetcher(context: Context, private val upstream: DataSource.Factory) {
-
+internal class SeekPrefetcher(
+    context: Context,
+    private val upstream: DataSource.Factory,
+) {
     private val cache: SimpleCache = SeekCache.get(context)
 
-    val playback: DataSource.Factory = CacheDataSource.Factory()
-        .setCache(cache)
-        .setUpstreamDataSourceFactory(upstream)
-        .setCacheWriteDataSinkFactory(null)
-        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    val playback: DataSource.Factory =
+        CacheDataSource
+            .Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(upstream)
+            .setCacheWriteDataSinkFactory(null)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    private val writing: CacheDataSource.Factory = CacheDataSource.Factory()
-        .setCache(cache)
-        .setUpstreamDataSourceFactory(upstream)
+    private val writing: CacheDataSource.Factory =
+        CacheDataSource
+            .Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(upstream)
 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writers: MutableList<CacheWriter> = CopyOnWriteArrayList()
     private var clearing: Job? = null
 
-    fun prefetch(manifest: HlsManifest, audioFormatId: String?, audioLanguage: String?, seconds: Double) {
+    fun prefetch(
+        manifest: HlsManifest,
+        audioFormatId: String?,
+        audioLanguage: String?,
+        seconds: Double,
+    ) {
         val pending: Job? = clearing
         scope.launch {
             pending?.join()
@@ -86,11 +97,16 @@ internal class SeekPrefetcher(context: Context, private val upstream: DataSource
         scope.cancel()
     }
 
-    private fun audioPlaylist(manifest: HlsManifest, formatId: String?, language: String?): HlsMediaPlaylist? {
+    private fun audioPlaylist(
+        manifest: HlsManifest,
+        formatId: String?,
+        language: String?,
+    ): HlsMediaPlaylist? {
         val renditions = manifest.multivariantPlaylist.audios.filter { it.url != null }
-        val chosen = renditions.firstOrNull { it.format.id == formatId }
-            ?: renditions.firstOrNull { language != null && it.format.language == language }
-            ?: return null
+        val chosen =
+            renditions.firstOrNull { it.format.id == formatId }
+                ?: renditions.firstOrNull { language != null && it.format.language == language }
+                ?: return null
         val uri = chosen.url ?: return null
         return runCatching {
             DataSourceInputStream(upstream.createDataSource(), DataSpec(uri)).use { stream ->
@@ -99,7 +115,10 @@ internal class SeekPrefetcher(context: Context, private val upstream: DataSource
         }.onFailure { Log.w(LOG_TAG, "audio playlist unavailable: ${it.message}") }.getOrNull()
     }
 
-    private fun specsNear(playlist: HlsMediaPlaylist, fromUs: Long): List<DataSpec> {
+    private fun specsNear(
+        playlist: HlsMediaPlaylist,
+        fromUs: Long,
+    ): List<DataSpec> {
         val spans: List<SegmentSpan> = playlist.segments.map { SegmentSpan(it.relativeStartTimeUs, it.durationUs) }
         return segmentsCovering(spans, fromUs, WINDOW_US)
             .map { index -> playlist.segments[index] }
@@ -108,7 +127,10 @@ internal class SeekPrefetcher(context: Context, private val upstream: DataSource
             .map { segment -> specOf(playlist.baseUri, segment) }
     }
 
-    private fun specOf(baseUri: String, segment: HlsMediaPlaylist.Segment): DataSpec {
+    private fun specOf(
+        baseUri: String,
+        segment: HlsMediaPlaylist.Segment,
+    ): DataSpec {
         val uri = UriUtil.resolveToUri(baseUri, segment.url)
         if (segment.byteRangeLength == C.LENGTH_UNSET.toLong()) return DataSpec(uri)
         return DataSpec(uri, segment.byteRangeOffset, segment.byteRangeLength)
@@ -133,11 +155,12 @@ private object SeekCache {
     @Volatile
     private var instance: SimpleCache? = null
 
-    fun get(context: Context): SimpleCache = instance ?: synchronized(this) {
-        instance ?: SimpleCache(
-            File(context.cacheDir, CACHE_DIR),
-            LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
-            StandaloneDatabaseProvider(context.applicationContext),
-        ).also { instance = it }
-    }
+    fun get(context: Context): SimpleCache =
+        instance ?: synchronized(this) {
+            instance ?: SimpleCache(
+                File(context.cacheDir, CACHE_DIR),
+                LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
+                StandaloneDatabaseProvider(context.applicationContext),
+            ).also { instance = it }
+        }
 }

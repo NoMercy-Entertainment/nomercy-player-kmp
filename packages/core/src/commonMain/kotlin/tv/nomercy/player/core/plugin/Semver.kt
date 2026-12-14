@@ -16,7 +16,10 @@ private const val CORE_SEGMENTS = 3
 // so it follows semver precedence rather than string order: 2.0.0 beats
 // 2.0.0-rc.1, and 2.0.10 beats 2.0.9. Missing segments read as zero, so "2"
 // and "2.0.0" are the same version.
-internal fun compareSemver(verA: String, verB: String): Int {
+internal fun compareSemver(
+    verA: String,
+    verB: String,
+): Int {
     val (numsA: List<Int>, preA: String) = parseSemver(verA)
     val (numsB: List<Int>, preB: String) = parseSemver(verB)
 
@@ -33,7 +36,10 @@ private fun parseSemver(version: String): Pair<List<Int>, String> {
     return nums to pre
 }
 
-private fun compareCore(numsA: List<Int>, numsB: List<Int>): Int {
+private fun compareCore(
+    numsA: List<Int>,
+    numsB: List<Int>,
+): Int {
     for (index in 0 until CORE_SEGMENTS) {
         val cmp: Int = numsA[index].compareTo(numsB[index])
         if (cmp != 0) return cmp
@@ -41,15 +47,22 @@ private fun compareCore(numsA: List<Int>, numsB: List<Int>): Int {
     return 0
 }
 
-private fun comparePreRelease(preA: String, preB: String): Int = when {
-    preA == preB -> 0
-    // A finished release outranks any pre-release of the same version.
-    preA.isEmpty() -> 1
-    preB.isEmpty() -> -1
-    else -> compareIdentifiers(preA.split("."), preB.split("."))
-}
+private fun comparePreRelease(
+    preA: String,
+    preB: String,
+): Int =
+    when {
+        preA == preB -> 0
+        // A finished release outranks any pre-release of the same version.
+        preA.isEmpty() -> 1
+        preB.isEmpty() -> -1
+        else -> compareIdentifiers(preA.split("."), preB.split("."))
+    }
 
-private fun compareIdentifiers(idsA: List<String>, idsB: List<String>): Int {
+private fun compareIdentifiers(
+    idsA: List<String>,
+    idsB: List<String>,
+): Int {
     for (index in 0 until minOf(idsA.size, idsB.size)) {
         val cmp: Int = compareIdentifier(idsA[index], idsB[index])
         if (cmp != 0) return cmp
@@ -62,7 +75,10 @@ private fun compareIdentifiers(idsA: List<String>, idsB: List<String>): Int {
 // Numeric identifiers compare as numbers and always rank below alphanumeric
 // ones, which is what puts rc.2 after rc.10's numeric sibling in the right
 // place instead of sorting them as text.
-private fun compareIdentifier(idA: String, idB: String): Int {
+private fun compareIdentifier(
+    idA: String,
+    idB: String,
+): Int {
     val numA: Int? = idA.toIntOrNull()
     val numB: Int? = idB.toIntOrNull()
     return when {

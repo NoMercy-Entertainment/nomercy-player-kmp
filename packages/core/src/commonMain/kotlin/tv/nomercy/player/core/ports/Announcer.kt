@@ -30,5 +30,8 @@ public enum class AnnouncementLevel {
 // without one says nothing, which is what the web player does when it has no
 // container.
 public fun interface Announcer {
-    public fun announce(text: String, level: AnnouncementLevel)
+    public fun announce(
+        text: String,
+        level: AnnouncementLevel,
+    )
 }

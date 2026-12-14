@@ -8,51 +8,51 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import tv.nomercy.player.core.device.FormFactor
-import tv.nomercy.player.video.ui.tv.PlayerIconButton
-import tv.nomercy.player.video.ui.tv.FluentIcons
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import tv.nomercy.player.video.ui.chrome.menus.MenuState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tv.nomercy.player.core.device.FormFactor
+import tv.nomercy.player.video.ui.chrome.menus.MenuState
+import tv.nomercy.player.video.ui.tv.FluentIcons
+import tv.nomercy.player.video.ui.tv.PlayerIconButton
 
 // What is drawn over the picture rather than in a bar, and what all of it has in
 // common: none of it fades with the chrome.
@@ -90,16 +90,17 @@ internal fun BoxScope.ChromeStatusText(scene: ChromeScene) {
 @Composable
 internal fun BoxScope.PlayerMessageBand(text: String) {
     Box(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = MESSAGE_TOP)
-            // `max-width: 80%`, so a long failure wraps inside the picture rather
-            // than running off both edges of it.
-            .fillMaxWidth(MESSAGE_MAX_WIDTH_SHARE)
-            .wrapContentWidth()
-            .background(MESSAGE_BACKGROUND, RoundedCornerShape(MESSAGE_RADIUS))
-            .padding(horizontal = MESSAGE_PADDING_HORIZONTAL, vertical = MESSAGE_PADDING_VERTICAL)
-            .testTag(MESSAGE_TAG),
+        modifier =
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = MESSAGE_TOP)
+                // `max-width: 80%`, so a long failure wraps inside the picture rather
+                // than running off both edges of it.
+                .fillMaxWidth(MESSAGE_MAX_WIDTH_SHARE)
+                .wrapContentWidth()
+                .background(MESSAGE_BACKGROUND, RoundedCornerShape(MESSAGE_RADIUS))
+                .padding(horizontal = MESSAGE_PADDING_HORIZONTAL, vertical = MESSAGE_PADDING_VERTICAL)
+                .testTag(MESSAGE_TAG),
     ) {
         BasicText(
             text = text,
@@ -162,14 +163,15 @@ internal fun BoxScope.ChromeOverlays(scene: ChromeScene) {
                 offered = false
                 scene.commands.setPlaying(true)
             },
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(CENTER_BUTTON_SIZE)
-                .testTag(CENTER_PLAY_TAG),
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .size(CENTER_BUTTON_SIZE)
+                    .testTag(CENTER_PLAY_TAG),
         )
     }
 
-        // The skip prompt, on the chapter the film is actually inside.
+    // The skip prompt, on the chapter the film is actually inside.
     //
     // Bottom-start for an opening and bottom-end for an ending, as his does,
     // so the two never appear in the same place and a viewer learns where to
@@ -184,33 +186,34 @@ internal fun BoxScope.ChromeOverlays(scene: ChromeScene) {
     skipOffer(scene.state)
         ?.takeIf { !scene.state.autoSkipChapters && !LocalMenuOpen.current }
         ?.let { offer ->
-        SkipButton(
-            kind = offer,
-            label = if (offer == SkipKind.Intro) scene.strings.skipIntro else scene.strings.skipOutro,
-            // To the end of the chapter being skipped, which is where the
-            // next one starts. seekTo rather than a chapter-forward command,
-            // because the boundary is already known here and asking the
-            // player to find it again is a second answer that can differ.
-            onSkip = { skipTargetOf(scene.state)?.let(scene.commands::seekTo) },
-            // Above the time bar, not on it.
-            //
-            // This aligned to the chrome's bottom edge, which is the edge the
-            // strip and the transport row already occupy — so the prompt landed
-            // on top of the controls and covered them. Lifted by the stack's own
-            // height, summed from the constants that draw it.
-            //
-            // Padding rather than a move into the control column: the prompt is
-            // drawn outside the visibility gate on purpose, and a viewer with the
-            // controls hidden still needs the offer to skip.
-            modifier = Modifier
-                .align(if (offer == SkipKind.Intro) Alignment.BottomStart else Alignment.BottomEnd)
-                // The stack itself, plus whatever the stack is inset by — they
-                // move together or the prompt lands back on the controls the
-                // moment a phone has a gesture bar.
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(bottom = BOTTOM_STACK_HEIGHT),
-        )
-    }
+            SkipButton(
+                kind = offer,
+                label = if (offer == SkipKind.Intro) scene.strings.skipIntro else scene.strings.skipOutro,
+                // To the end of the chapter being skipped, which is where the
+                // next one starts. seekTo rather than a chapter-forward command,
+                // because the boundary is already known here and asking the
+                // player to find it again is a second answer that can differ.
+                onSkip = { skipTargetOf(scene.state)?.let(scene.commands::seekTo) },
+                // Above the time bar, not on it.
+                //
+                // This aligned to the chrome's bottom edge, which is the edge the
+                // strip and the transport row already occupy — so the prompt landed
+                // on top of the controls and covered them. Lifted by the stack's own
+                // height, summed from the constants that draw it.
+                //
+                // Padding rather than a move into the control column: the prompt is
+                // drawn outside the visibility gate on purpose, and a viewer with the
+                // controls hidden still needs the offer to skip.
+                modifier =
+                    Modifier
+                        .align(if (offer == SkipKind.Intro) Alignment.BottomStart else Alignment.BottomEnd)
+                        // The stack itself, plus whatever the stack is inset by — they
+                        // move together or the prompt lands back on the controls the
+                        // moment a phone has a gesture bar.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .padding(bottom = BOTTOM_STACK_HEIGHT),
+            )
+        }
 
     // Over the controls, not instead of them, which is what his overlay
     // does: a viewer reading why playback failed still needs the way out and
@@ -231,14 +234,18 @@ internal fun BoxScope.ChromeOverlays(scene: ChromeScene) {
 // underneath and seeked the film while the menu the viewer was trying to dismiss
 // stayed up.
 @Composable
-internal fun BoxScope.MenuDismissLayer(menu: MenuState, onMenuChange: (MenuState) -> Unit) {
+internal fun BoxScope.MenuDismissLayer(
+    menu: MenuState,
+    onMenuChange: (MenuState) -> Unit,
+) {
     if (menu == MenuState.Hidden) return
 
     Box(
-        modifier = Modifier
-            .matchParentSize()
-            .testTag(MENU_DISMISS_TAG)
-            .pointerInput(Unit) { detectTapGestures { onMenuChange(MenuState.Hidden) } },
+        modifier =
+            Modifier
+                .matchParentSize()
+                .testTag(MENU_DISMISS_TAG)
+                .pointerInput(Unit) { detectTapGestures { onMenuChange(MenuState.Hidden) } },
     )
 }
 
@@ -267,29 +274,30 @@ internal fun BoxScope.PointerClickLayer(
     val menuOpen: Boolean = LocalMenuOpen.current
 
     Box(
-        modifier = modifier
-            .matchParentSize()
-            .testTag(POINTER_CLICK_TAG)
-            .pointerInput(state.playing, state.fullscreen, menuOpen) {
-                detectTapGestures(
-                    onTap = {
-                        onActivity()
-                        // A tap outside an open pane dismisses it, and does not
-                        // also toggle playback.
-                        //
-                        // This is the web's outside-click handler, which the
-                        // triggers bypass with stopPropagation. Without it,
-                        // clicking the picture to get rid of a menu paused the
-                        // film and left the menu where it was — two wrong
-                        // answers to one gesture.
-                        if (menuOpen) commands.closeMenu() else commands.setPlaying(!state.playing)
-                    },
-                    onDoubleTap = {
-                        onActivity()
-                        commands.setFullscreen(!state.fullscreen)
-                    },
-                )
-            },
+        modifier =
+            modifier
+                .matchParentSize()
+                .testTag(POINTER_CLICK_TAG)
+                .pointerInput(state.playing, state.fullscreen, menuOpen) {
+                    detectTapGestures(
+                        onTap = {
+                            onActivity()
+                            // A tap outside an open pane dismisses it, and does not
+                            // also toggle playback.
+                            //
+                            // This is the web's outside-click handler, which the
+                            // triggers bypass with stopPropagation. Without it,
+                            // clicking the picture to get rid of a menu paused the
+                            // film and left the menu where it was — two wrong
+                            // answers to one gesture.
+                            if (menuOpen) commands.closeMenu() else commands.setPlaying(!state.playing)
+                        },
+                        onDoubleTap = {
+                            onActivity()
+                            commands.setFullscreen(!state.fullscreen)
+                        },
+                    )
+                },
     )
 }
 
@@ -372,5 +380,7 @@ internal const val CENTER_PLAY_TAG = "nm-center-play"
 
 // One question, named, because three clauses in an `if` is three things a
 // reader has to hold at once and detekt counts them for the same reason.
-private fun offersCentrePlay(scene: ChromeScene, offered: Boolean): Boolean =
-    scene.formFactor == FormFactor.Desktop && offered && !scene.state.buffering
+private fun offersCentrePlay(
+    scene: ChromeScene,
+    offered: Boolean,
+): Boolean = scene.formFactor == FormFactor.Desktop && offered && !scene.state.buffering

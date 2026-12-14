@@ -35,7 +35,6 @@ private const val MILLIS = 1000
 // built with, silently, and the only symptom is a slower launch nobody
 // attributes to an unpacker.
 class TarGzTest {
-
     @Test
     fun `accepts the archive's own root entry`() {
         val into: File = temporary()
@@ -73,21 +72,29 @@ class TarGzTest {
         assertFalse(File(into.parentFile, "escaped.dll").exists())
     }
 
-    private fun temporary(): File = File.createTempFile("targz", "").let { stub ->
-        stub.delete()
-        stub.mkdirs()
-        stub.deleteOnExit()
-        stub
-    }
+    private fun temporary(): File =
+        File.createTempFile("targz", "").let { stub ->
+            stub.delete()
+            stub.mkdirs()
+            stub.deleteOnExit()
+            stub
+        }
 
     // A minimal ustar writer. Every field is left NUL-terminated by the zeroed
     // block rather than by a terminator written into it, which keeps this file
     // free of literal control characters — one of those turned the source into
     // something git treated as binary.
-    private fun header(name: String, size: Long, type: Char): ByteArray {
+    private fun header(
+        name: String,
+        size: Long,
+        type: Char,
+    ): ByteArray {
         val block = ByteArray(BLOCK)
-        fun put(offset: Int, text: String) =
-            text.toByteArray().copyInto(block, offset, 0, text.length)
+
+        fun put(
+            offset: Int,
+            text: String,
+        ) = text.toByteArray().copyInto(block, offset, 0, text.length)
 
         put(0, name)
         put(100, "0".repeat(MODE_DIGITS - 3) + "644")
@@ -98,7 +105,10 @@ class TarGzTest {
         return block
     }
 
-    private fun file(name: String, content: String): List<ByteArray> {
+    private fun file(
+        name: String,
+        content: String,
+    ): List<ByteArray> {
         val bytes: ByteArray = content.toByteArray()
         val padded = ByteArray((bytes.size + BLOCK - 1) / BLOCK * BLOCK)
         bytes.copyInto(padded)

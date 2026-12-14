@@ -32,32 +32,34 @@ import kotlin.test.assertTrue
 // this slice exists to remove, three clients having each parsed these two files
 // their own way.
 class PreviewPipelineTest {
-
     private val duration: Double = 1_435.0
 
     @Test
-    fun aScrubToTwentyFiveSecondsResolvesToTheThirdFrameOfTheSheet() = runTest {
-        val sprite: PreviewSprite? = loadPreviewSprite(
-            spriteUrl = "https://server.test/sprite.webp",
-            vttUrl = "https://server.test/sprite.vtt",
-            fetch = SpriteFetchers(
-                bytes = { ByteArray(8) },
-                text = { REAL_SPRITE_VTT },
-            ),
-            scope = this,
-            openTiles = fakeTiles,
-        )
+    fun aScrubToTwentyFiveSecondsResolvesToTheThirdFrameOfTheSheet() =
+        runTest {
+            val sprite: PreviewSprite? =
+                loadPreviewSprite(
+                    spriteUrl = "https://server.test/sprite.webp",
+                    vttUrl = "https://server.test/sprite.vtt",
+                    fetch =
+                        SpriteFetchers(
+                            bytes = { ByteArray(8) },
+                            text = { REAL_SPRITE_VTT },
+                        ),
+                    scope = this,
+                    openTiles = fakeTiles,
+                )
 
-        assertNotNull(sprite)
+            assertNotNull(sprite)
 
-        // Twenty-five seconds in, on a sheet whose frames are ten seconds apart:
-        // the third cue, which sits 640 pixels across the sheet.
-        val cue: SpriteCue? = sprite.cueAt(25.0)
+            // Twenty-five seconds in, on a sheet whose frames are ten seconds apart:
+            // the third cue, which sits 640 pixels across the sheet.
+            val cue: SpriteCue? = sprite.cueAt(25.0)
 
-        assertEquals(640, cue?.x)
-        assertEquals(0, cue?.y)
-        assertEquals(320, cue?.width)
-    }
+            assertEquals(640, cue?.x)
+            assertEquals(0, cue?.y)
+            assertEquals(320, cue?.width)
+        }
 
     @Test
     fun theSameScrubLandsInsideTheThirdChapterAndFillsItPartWay() {
@@ -122,11 +124,13 @@ private val fakeTiles: (ByteArray, List<SpriteCue>, CoroutineScope) -> SpriteTil
     { _, _, _ ->
         object : SpriteTileSource {
             override fun frame(index: Int): ImageBitmap? = null
+
             override fun release() = Unit
         }
     }
 
-private val REAL_SPRITE_VTT = """
+private val REAL_SPRITE_VTT =
+    """
 WEBVTT
 
 00:00:00.000 --> 00:00:10.000
@@ -140,9 +144,10 @@ sprite.webp#xywh=640,0,320,178
 
 00:00:30.000 --> 00:00:40.000
 sprite.webp#xywh=960,0,320,178
-""".trimIndent()
+    """.trimIndent()
 
-private val REAL_CHAPTERS_VTT = """
+private val REAL_CHAPTERS_VTT =
+    """
 WEBVTT
 
 Chapter 1
@@ -166,4 +171,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-""".trimIndent()
+    """.trimIndent()

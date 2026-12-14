@@ -33,25 +33,35 @@ private class FakeHlsSource : StreamSource {
 
     override fun state(): StreamSourceState = sourceState
 
-    override fun levels(): List<StreamLevel> = listOf(
-        StreamLevel(bitrate = 3_000_000, label = "1080p", height = 1080, index = 0),
-        StreamLevel(bitrate = 800_000, label = "480p", height = 480, index = 1),
-    )
+    override fun levels(): List<StreamLevel> =
+        listOf(
+            StreamLevel(bitrate = 3_000_000, label = "1080p", height = 1080, index = 0),
+            StreamLevel(bitrate = 800_000, label = "480p", height = 480, index = 1),
+        )
 
-    override fun on(event: String, fn: (Any?) -> Unit) = Unit
-    override fun off(event: String, fn: (Any?) -> Unit) = Unit
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) = Unit
+
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) = Unit
 }
 
 private object FakeHlsFactory : StreamFactory {
     override val id: String = "hls"
-    override fun canPlay(url: String, contentType: String?): Boolean =
-        url.endsWith(".m3u8") || contentType == "application/vnd.apple.mpegurl"
+
+    override fun canPlay(
+        url: String,
+        contentType: String?,
+    ): Boolean = url.endsWith(".m3u8") || contentType == "application/vnd.apple.mpegurl"
 
     override fun create(opts: StreamFactoryOptions): StreamSource = FakeHlsSource()
 }
 
 class StreamSourceTest {
-
     @Test
     fun aFactoryClaimsOnlyTheUrlsItCanActuallyPlay() {
         assertTrue(FakeHlsFactory.canPlay("https://example.test/a.m3u8"))
@@ -63,29 +73,31 @@ class StreamSourceTest {
     }
 
     @Test
-    fun aCreatedSourceAttachesAndReportsItsRenditions() = runTest {
-        val source = FakeHlsFactory.create(StreamFactoryOptions(url = "https://example.test/a.m3u8"))
-        assertEquals(StreamKind.HLS, source.kind)
-        assertEquals(StreamSourceState.IDLE, source.state())
+    fun aCreatedSourceAttachesAndReportsItsRenditions() =
+        runTest {
+            val source = FakeHlsFactory.create(StreamFactoryOptions(url = "https://example.test/a.m3u8"))
+            assertEquals(StreamKind.HLS, source.kind)
+            assertEquals(StreamSourceState.IDLE, source.state())
 
-        source.attach()
+            source.attach()
 
-        assertEquals(StreamSourceState.READY, source.state())
-        assertEquals(2, source.levels().size)
-    }
+            assertEquals(StreamSourceState.READY, source.state())
+            assertEquals(2, source.levels().size)
+        }
 
     @Test
-    fun detachingLeavesTheSourceReusableAndDestroyingItDoesNot() = runTest {
-        val source = FakeHlsFactory.create(StreamFactoryOptions(url = "https://example.test/a.m3u8"))
-        source.attach()
+    fun detachingLeavesTheSourceReusableAndDestroyingItDoesNot() =
+        runTest {
+            val source = FakeHlsFactory.create(StreamFactoryOptions(url = "https://example.test/a.m3u8"))
+            source.attach()
 
-        source.detach()
-        assertEquals(StreamSourceState.IDLE, source.state())
+            source.detach()
+            assertEquals(StreamSourceState.IDLE, source.state())
 
-        source.attach()
-        assertEquals(StreamSourceState.READY, source.state())
+            source.attach()
+            assertEquals(StreamSourceState.READY, source.state())
 
-        source.destroy()
-        assertEquals(StreamSourceState.IDLE, source.state())
-    }
+            source.destroy()
+            assertEquals(StreamSourceState.IDLE, source.state())
+        }
 }

@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // throws, so the library owner sees a continue-watching row that has quietly
 // stopped continuing.
 class WatchProgressTest {
-
     @Test
     fun theOlderShapeIsTheOneWithADateAndNoEpoch() {
         assertTrue(WatchProgress(date = "2026-07-30T09:00:00Z", time = 60.0).isLegacy())
@@ -46,10 +45,11 @@ class WatchProgressTest {
 
     @Test
     fun theOlderShapeGetsItsPercentageWorkedOutFromTheRuntime() {
-        val normalized: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
-            durationSeconds = 1200.0,
-        )
+        val normalized: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
+                durationSeconds = 1200.0,
+            )
 
         assertEquals(25.0, normalized?.percentage)
         assertEquals(300.0, normalized?.time)
@@ -57,10 +57,11 @@ class WatchProgressTest {
 
     @Test
     fun theDateBecomesAnEpochAndIsNotCarriedForward() {
-        val normalized: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "1970-01-01T00:00:01Z", time = 1.0),
-            durationSeconds = 100.0,
-        )
+        val normalized: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "1970-01-01T00:00:01Z", time = 1.0),
+                durationSeconds = 100.0,
+            )
 
         assertEquals(1_000L, normalized?.timestamp)
         // Dropped, as the web drops it. Carrying it forward would make a second
@@ -70,10 +71,11 @@ class WatchProgressTest {
 
     @Test
     fun normalisingTwiceChangesNothing() {
-        val once: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
-            durationSeconds = 1200.0,
-        )
+        val once: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
+                durationSeconds = 1200.0,
+            )
 
         assertEquals(once, normalizeWatchProgress(once, durationSeconds = 1200.0))
     }
@@ -82,20 +84,22 @@ class WatchProgressTest {
     fun aPositionPastTheRuntimeStopsAtAHundred() {
         // A stored position against a duration later corrected downwards. Left
         // unclamped it draws a bar wider than its own track.
-        val normalized: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "2026-07-30T09:00:00Z", time = 5000.0),
-            durationSeconds = 1200.0,
-        )
+        val normalized: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "2026-07-30T09:00:00Z", time = 5000.0),
+                durationSeconds = 1200.0,
+            )
 
         assertEquals(100.0, normalized?.percentage)
     }
 
     @Test
     fun anUnknownRuntimeReportsNoughtRatherThanDividingByZero() {
-        val normalized: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
-            durationSeconds = null,
-        )
+        val normalized: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "2026-07-30T09:00:00Z", time = 300.0),
+                durationSeconds = null,
+            )
 
         assertEquals(0.0, normalized?.percentage)
     }
@@ -111,10 +115,11 @@ class WatchProgressTest {
     fun anUnreadableDateCostsTheTimestampAndNotTheProgress() {
         // The browser answers NaN here. Null says the same thing with a Long, and
         // the bar still draws: nothing on screen reads the timestamp.
-        val normalized: WatchProgress? = normalizeWatchProgress(
-            WatchProgress(date = "last tuesday", time = 300.0),
-            durationSeconds = 1200.0,
-        )
+        val normalized: WatchProgress? =
+            normalizeWatchProgress(
+                WatchProgress(date = "last tuesday", time = 300.0),
+                durationSeconds = 1200.0,
+            )
 
         assertNull(normalized?.timestamp)
         assertEquals(25.0, normalized?.percentage)

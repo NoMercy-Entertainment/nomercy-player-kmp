@@ -30,14 +30,17 @@ public data class VideoRect(
 // the Android view and the Swift host both made separately, and having them
 // agree is only possible if they are the same function.
 public object RenderGeometry {
-
     // The video's box inside a view of the given size.
     //
     // An unknown aspect fills the view. That is the honest answer before the
     // first frame reports its size, and it is also the branch that makes
     // priming from the script matter: without it, subtitles span edge to edge
     // for the first moments of every item and then jump inwards.
-    public fun computeVideoRect(viewWidth: Int, viewHeight: Int, sourceAspect: Float): VideoRect {
+    public fun computeVideoRect(
+        viewWidth: Int,
+        viewHeight: Int,
+        sourceAspect: Float,
+    ): VideoRect {
         if (sourceAspect <= 0f || viewWidth <= 0 || viewHeight <= 0) {
             return VideoRect(0, 0, viewWidth.coerceAtLeast(0), viewHeight.coerceAtLeast(0))
         }
@@ -64,7 +67,11 @@ public object RenderGeometry {
     //
     // Never upscales. A budget larger than the rect means render it as it is,
     // not stretch it to fill a number.
-    public fun computeRenderTarget(rectWidth: Int, rectHeight: Int, maxPixels: Int): Pair<Int, Int> {
+    public fun computeRenderTarget(
+        rectWidth: Int,
+        rectHeight: Int,
+        maxPixels: Int,
+    ): Pair<Int, Int> {
         if (rectWidth <= 0 || rectHeight <= 0) return 0 to 0
 
         val area: Long = rectWidth.toLong() * rectHeight.toLong()
@@ -83,8 +90,10 @@ public object RenderGeometry {
     // frame arrives means the opening cue is laid out against a guess.
     //
     // The real video size wins later. This is a starting point, not an override.
-    public fun primeStorageFromScript(playResX: Int, playResY: Int): Pair<Int, Int>? =
-        if (playResX > 0 && playResY > 0) playResX to playResY else null
+    public fun primeStorageFromScript(
+        playResX: Int,
+        playResY: Int,
+    ): Pair<Int, Int>? = if (playResX > 0 && playResY > 0) playResX to playResY else null
 
     // Whether the playhead jumped rather than advanced.
     //
@@ -92,7 +101,11 @@ public object RenderGeometry {
     // one keeps showing the cue from where the viewer used to be. The threshold
     // is generous on purpose: a dropped frame or a slow tick is not a seek, and
     // treating it as one throws away work every time the device stutters.
-    public fun isSeek(previousMs: Long, currentMs: Long, thresholdMs: Long = SEEK_THRESHOLD_MS): Boolean {
+    public fun isSeek(
+        previousMs: Long,
+        currentMs: Long,
+        thresholdMs: Long = SEEK_THRESHOLD_MS,
+    ): Boolean {
         val delta: Long = currentMs - previousMs
         // Backwards by any amount is a seek. Time does not run backwards on its
         // own, so even a small negative step is the viewer having moved.
@@ -105,13 +118,19 @@ public object RenderGeometry {
 
     // The largest rect that fits both dimensions, for a caller that has a
     // maximum in each direction rather than a pixel budget.
-    public fun fitWithin(rectWidth: Int, rectHeight: Int, maxWidth: Int, maxHeight: Int): Pair<Int, Int> {
+    public fun fitWithin(
+        rectWidth: Int,
+        rectHeight: Int,
+        maxWidth: Int,
+        maxHeight: Int,
+    ): Pair<Int, Int> {
         if (rectWidth <= 0 || rectHeight <= 0) return 0 to 0
 
-        val scale: Double = min(
-            maxWidth.toDouble() / rectWidth.toDouble(),
-            maxHeight.toDouble() / rectHeight.toDouble(),
-        ).coerceAtMost(1.0)
+        val scale: Double =
+            min(
+                maxWidth.toDouble() / rectWidth.toDouble(),
+                maxHeight.toDouble() / rectHeight.toDouble(),
+            ).coerceAtMost(1.0)
 
         return (rectWidth * scale).toInt().coerceAtLeast(1) to (rectHeight * scale).toInt().coerceAtLeast(1)
     }

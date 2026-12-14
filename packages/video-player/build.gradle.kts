@@ -270,11 +270,11 @@ mavenPublishing {
 //
 // Found by editing one on purpose and watching nothing happen.
 tasks.withType<Test>().configureEach {
-    inputs.files(
-        fileTree("contract") { include("*.json") },
-        fileTree("scenarios") { include("*.json") },
-    )
-        .withPropertyName("conformanceFixtures")
+    inputs
+        .files(
+            fileTree("contract") { include("*.json") },
+            fileTree("scenarios") { include("*.json") },
+        ).withPropertyName("conformanceFixtures")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 
     // What this library IS, so a test can compare it to the core it RESOLVED.
@@ -282,7 +282,6 @@ tasks.withType<Test>().configureEach {
     // renumber without anything noticing — see CoreVersionPinTest.
     systemProperty("nomercy.library.version", providers.gradleProperty("VERSION_NAME").get())
 }
-
 
 // The conformance gate, by name.
 //

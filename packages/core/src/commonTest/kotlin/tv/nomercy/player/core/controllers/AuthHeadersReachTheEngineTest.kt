@@ -27,66 +27,75 @@ import kotlin.test.assertTrue
 // player fetches itself, are perfect. That is a defect with no symptom pointing
 // at auth.
 class AuthHeadersReachTheEngineTest {
-
     private class SigningAuth : AuthController() {
         override fun transformUrl(url: String): String = "$url?token=abc"
+
         override fun requestHeaders(url: String): Map<String, String> =
             if (url.startsWith(PRIVATE)) mapOf("Authorization" to "Bearer abc") else emptyMap()
     }
 
     @Test
-    fun theEngineIsHandedTheHeadersTheControllerAsksFor() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        player.setup(PlayerConfig())
-        player.auth(SigningAuth())
+    fun theEngineIsHandedTheHeadersTheControllerAsksFor() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend)
+            player.setup(PlayerConfig())
+            player.auth(SigningAuth())
 
-        player.load(TestItem(id = "1", url = "$PRIVATE/show/e07.m3u8"))
+            player.load(TestItem(id = "1", url = "$PRIVATE/show/e07.m3u8"))
 
-        assertEquals(
-            "Bearer abc",
-            backend.loadedOptions.last().headers?.get("Authorization"),
-            "the engine was given a signed url and no way to authorise anything it fetches next",
-        )
-    }
-
-    @Test
-    fun aPublicUrlInTheSameQueueCarriesNothing() = runTest {
-        // The half that matters more. A queue holds items from a signed-in
-        // server and from a public host in the same session, and headers
-        // attached to every load would hand the credential to whoever serves
-        // the public file.
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        player.setup(PlayerConfig())
-        player.auth(SigningAuth())
-
-        player.load(TestItem(id = "2", url = "https://public.example.test/sintel.m3u8"))
-
-        assertTrue(
-            backend.loadedOptions.last().headers.isEmpty(),
-            "a public host was sent ${backend.loadedOptions.last().headers}",
-        )
-    }
+            assertEquals(
+                "Bearer abc",
+                backend.loadedOptions
+                    .last()
+                    .headers
+                    ?.get("Authorization"),
+                "the engine was given a signed url and no way to authorise anything it fetches next",
+            )
+        }
 
     @Test
-    fun whatTheCallerPassedIsKeptAlongsideIt() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend)
-        player.setup(PlayerConfig())
-        player.auth(SigningAuth())
+    fun aPublicUrlInTheSameQueueCarriesNothing() =
+        runTest {
+            // The half that matters more. A queue holds items from a signed-in
+            // server and from a public host in the same session, and headers
+            // attached to every load would hand the credential to whoever serves
+            // the public file.
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend)
+            player.setup(PlayerConfig())
+            player.auth(SigningAuth())
 
-        player.load(
-            TestItem(id = "3", url = "$PRIVATE/show/e07.m3u8"),
-            LoadOptions(headers = mapOf("X-Requested-By" to "testbed")),
-        )
+            player.load(TestItem(id = "2", url = "https://public.example.test/sintel.m3u8"))
 
-        assertEquals(
-            mapOf("X-Requested-By" to "testbed", "Authorization" to "Bearer abc"),
-            backend.loadedOptions.last().headers,
-            "merging replaced the caller's headers instead of adding to them",
-        )
-    }
+            assertTrue(
+                backend.loadedOptions
+                    .last()
+                    .headers
+                    .isEmpty(),
+                "a public host was sent ${backend.loadedOptions.last().headers}",
+            )
+        }
+
+    @Test
+    fun whatTheCallerPassedIsKeptAlongsideIt() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend)
+            player.setup(PlayerConfig())
+            player.auth(SigningAuth())
+
+            player.load(
+                TestItem(id = "3", url = "$PRIVATE/show/e07.m3u8"),
+                LoadOptions(headers = mapOf("X-Requested-By" to "testbed")),
+            )
+
+            assertEquals(
+                mapOf("X-Requested-By" to "testbed", "Authorization" to "Bearer abc"),
+                backend.loadedOptions.last().headers,
+                "merging replaced the caller's headers instead of adding to them",
+            )
+        }
 
     private companion object {
         const val PRIVATE = "https://server.example.test"

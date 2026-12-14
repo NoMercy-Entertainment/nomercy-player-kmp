@@ -27,15 +27,42 @@ import tv.nomercy.player.testing.FakeRealtimeChannel
 // Records every line with the prefix it was written under, so a test can assert
 // that a plugin's logger really is scoped rather than that a logger exists.
 // Children share the parent's sink: one list, ordered, whoever wrote it.
-class RecordingLogger(private val prefix: String, private val sink: MutableList<String>) : Logger {
+class RecordingLogger(
+    private val prefix: String,
+    private val sink: MutableList<String>,
+) : Logger {
     constructor(prefix: String) : this(prefix, mutableListOf())
 
     val lines: MutableList<String> get() = sink
 
-    override fun error(message: String, vararg args: Any?) { sink.add("$prefix ERROR $message") }
-    override fun warn(message: String, vararg args: Any?) { sink.add("$prefix WARN $message") }
-    override fun info(message: String, vararg args: Any?) { sink.add("$prefix INFO $message") }
-    override fun debug(message: String, vararg args: Any?) { sink.add("$prefix DEBUG $message") }
+    override fun error(
+        message: String,
+        vararg args: Any?,
+    ) {
+        sink.add("$prefix ERROR $message")
+    }
+
+    override fun warn(
+        message: String,
+        vararg args: Any?,
+    ) {
+        sink.add("$prefix WARN $message")
+    }
+
+    override fun info(
+        message: String,
+        vararg args: Any?,
+    ) {
+        sink.add("$prefix INFO $message")
+    }
+
+    override fun debug(
+        message: String,
+        vararg args: Any?,
+    ) {
+        sink.add("$prefix DEBUG $message")
+    }
+
     override fun child(scope: String): Logger = RecordingLogger("$prefix[$scope]", sink)
 }
 
@@ -43,9 +70,19 @@ class RecordingLogger(private val prefix: String, private val sink: MutableList<
 // actually happened rather than being claimed.
 class RecordingStorage : Storage {
     val map: MutableMap<String, String> = mutableMapOf()
+
     override suspend fun get(key: String): String? = map[key]
-    override suspend fun set(key: String, value: String) { map[key] = value }
-    override suspend fun remove(key: String) { map.remove(key) }
+
+    override suspend fun set(
+        key: String,
+        value: String,
+    ) {
+        map[key] = value
+    }
+
+    override suspend fun remove(key: String) {
+        map.remove(key)
+    }
 }
 
 // A host built on the real EventEmitter rather than a stub map, so the plugin
@@ -68,9 +105,15 @@ class FakePluginHost(
     val translated: MutableList<Pair<String, Map<String, String>>> = mutableListOf()
     var nextFetch: FetchResponse = FetchResponse(200)
 
-    override fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription = bus.on(key, fn)
+    override fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = bus.on(key, fn)
 
-    override fun <T> emit(key: EventKey<T>, data: T) {
+    override fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    ) {
         emitted.add(key.name to data)
         bus.emit(key, data)
     }
@@ -80,25 +123,37 @@ class FakePluginHost(
         data: T,
     ): BeforeDispatchResult<T> = bus.dispatchBefore(key, data)
 
-    override suspend fun fetch(url: String, opts: FetchOptions): FetchResponse {
+    override suspend fun fetch(
+        url: String,
+        opts: FetchOptions,
+    ): FetchResponse {
         fetched.add(url to opts)
         return nextFetch
     }
 
-    override fun websocket(url: String, opts: RealtimeFactoryOptions): RealtimeChannel =
-        FakeRealtimeChannel().also { sockets.add(it) }
+    override fun websocket(
+        url: String,
+        opts: RealtimeFactoryOptions,
+    ): RealtimeChannel = FakeRealtimeChannel().also { sockets.add(it) }
 
-    override fun t(namespacedKey: String, vars: Map<String, String>): String {
+    override fun t(
+        namespacedKey: String,
+        vars: Map<String, String>,
+    ): String {
         translated.add(namespacedKey to vars)
         return namespacedKey
     }
 
-    override fun report(error: PlayerError) { reported.add(error) }
+    override fun report(error: PlayerError) {
+        reported.add(error)
+    }
 
     var currentItem: tv.nomercy.player.core.media.PlaylistItem? = null
 
     override fun item(): tv.nomercy.player.core.media.PlaylistItem? = currentItem
 
-    override fun resolveCueParser(url: String, contentType: String?): CueParser<*>? =
-        cueParserResolver(url, contentType)
+    override fun resolveCueParser(
+        url: String,
+        contentType: String?,
+    ): CueParser<*>? = cueParserResolver(url, contentType)
 }

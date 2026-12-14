@@ -49,17 +49,38 @@ public interface PluginHost {
     public val rootLogger: Logger
     public val rootStorage: Storage
 
-    public fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription
-    public fun <T> emit(key: EventKey<T>, data: T)
-    public suspend fun <T> dispatchBefore(key: EventKey<BeforeEvent<T>>, data: T): BeforeDispatchResult<T>
+    public fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription
+
+    public fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    )
+
+    public suspend fun <T> dispatchBefore(
+        key: EventKey<BeforeEvent<T>>,
+        data: T,
+    ): BeforeDispatchResult<T>
 
     // The token, the refresh-and-retry and the base URL live behind this, so a
     // plugin cannot get authentication wrong by not knowing about it.
-    public suspend fun fetch(url: String, opts: FetchOptions): FetchResponse
-    public fun websocket(url: String, opts: RealtimeFactoryOptions): RealtimeChannel
+    public suspend fun fetch(
+        url: String,
+        opts: FetchOptions,
+    ): FetchResponse
+
+    public fun websocket(
+        url: String,
+        opts: RealtimeFactoryOptions,
+    ): RealtimeChannel
 
     // Takes an already-namespaced key: the Plugin base builds plugin.<id>.<key>.
-    public fun t(namespacedKey: String, vars: Map<String, String> = emptyMap()): String
+    public fun t(
+        namespacedKey: String,
+        vars: Map<String, String> = emptyMap(),
+    ): String
 
     public fun report(error: PlayerError)
 
@@ -76,7 +97,10 @@ public interface PluginHost {
     // Null here, not the built-ins: only a real host (ComposedPlayer) knows
     // what is actually registered, and a default that guessed would disagree
     // with it the moment a consumer registered their own.
-    public fun resolveCueParser(url: String, contentType: String? = null): CueParser<*>? = null
+    public fun resolveCueParser(
+        url: String,
+        contentType: String? = null,
+    ): CueParser<*>? = null
 
     // What is playing right now, for a plugin that arrived after it started.
     //
@@ -96,10 +120,12 @@ public interface PluginHost {
     // moving to either. Same default-null pattern as item(): only a real host
     // has a queue, and null also means "nothing on that side".
     public fun peekNext(): PlaylistItem? = null
+
     public fun peekPrevious(): PlaylistItem? = null
 
     // The currently-selected audio/subtitle track. Same default-null pattern
     // as item() — only a real host (ComposedPlayer) knows the actual selection.
     public fun audioTrack(): AudioTrack? = null
+
     public fun subtitle(): SubtitleTrack? = null
 }

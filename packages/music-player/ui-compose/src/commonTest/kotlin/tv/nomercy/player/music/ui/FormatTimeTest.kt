@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FormatTimeTest {
-
     @Test
     fun aSongIsMinutesAndSeconds() {
         assertEquals("3:12", formatTime(192.9))

@@ -9,7 +9,6 @@
 package tv.nomercy.player.video.cast
 
 import kotlinx.coroutines.test.TestResult
-
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -20,7 +19,6 @@ import kotlin.test.assertTrue
 // from the Android waker so they can be asserted without a Chromecast, which is
 // the only part of waking a panel a headless test can say anything about.
 class RouteMatchTest {
-
     @Test
     fun anOrdinaryRouteIsWorthTrying() {
         assertTrue(isSelectableCastRoute(isDefault = false, isBluetooth = false))

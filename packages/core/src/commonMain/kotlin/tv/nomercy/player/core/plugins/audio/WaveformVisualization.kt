@@ -27,7 +27,6 @@ public open class WaveformVisualization(
     // screen except the one it was chosen on.
     private val columns: Int = DEFAULT_COLUMNS,
 ) : VisualizationPlugin(spectrum) {
-
     public companion object Manifest : tv.nomercy.player.core.plugin.PluginManifest {
         // `waveform`, the web's own id. A consumer calling getPlugin() uses
         // the string, so renaming it is a plugin they cannot find.
@@ -60,7 +59,10 @@ public open class WaveformVisualization(
     // and negative halves cancel — so an averaging reduction draws a flat line
     // through the middle of the loudest music. The peak is what the eye reads
     // as amplitude, and it is what every audio editor draws.
-    protected open fun reduce(samples: DoubleArray, into: Int): DoubleArray {
+    protected open fun reduce(
+        samples: DoubleArray,
+        into: Int,
+    ): DoubleArray {
         if (into <= 0 || samples.isEmpty()) return DoubleArray(0)
         if (samples.size <= into) return samples.copyOf()
 
@@ -74,7 +76,11 @@ public open class WaveformVisualization(
         }
     }
 
-    private fun peakBetween(samples: DoubleArray, start: Int, end: Int): Double {
+    private fun peakBetween(
+        samples: DoubleArray,
+        start: Int,
+        end: Int,
+    ): Double {
         var peak = 0.0
         for (index in start until end) {
             val size: Double = if (samples[index] < 0.0) -samples[index] else samples[index]

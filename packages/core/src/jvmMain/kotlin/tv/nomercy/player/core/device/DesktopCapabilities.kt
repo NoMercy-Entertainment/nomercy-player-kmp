@@ -29,5 +29,4 @@ internal object DesktopCapabilities : DeviceCapabilities {
     override val hasHdrDisplay: Boolean = desktopDisplayIsHdr()
 }
 
-public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities =
-    DesktopCapabilities
+public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities = DesktopCapabilities

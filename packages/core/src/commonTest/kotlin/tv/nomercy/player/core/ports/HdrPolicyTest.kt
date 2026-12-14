@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // converted. Built-and-unwired again, and the tests around it were what made it look
 // finished.
 class HdrPolicyTest {
-
     @Test
     fun anHdrScreenIsLeftAlone() {
         assertEquals(
@@ -93,12 +92,17 @@ class HdrPolicyTest {
     }
 }
 
-private fun rung(height: Int, bitrate: Int, range: DynamicRange): QualityLevel = QualityLevel(
-    height = height,
-    bitrate = bitrate,
-    codec = if (range == DynamicRange.SDR) "h264" else "hvc1",
-    dynamicRange = range,
-)
+private fun rung(
+    height: Int,
+    bitrate: Int,
+    range: DynamicRange,
+): QualityLevel =
+    QualityLevel(
+        height = height,
+        bitrate = bitrate,
+        codec = if (range == DynamicRange.SDR) "h264" else "hvc1",
+        dynamicRange = range,
+    )
 
 private val SDR_1080 = rung(1080, 6_000_000, DynamicRange.SDR)
 private val SDR_720 = rung(720, 3_000_000, DynamicRange.SDR)

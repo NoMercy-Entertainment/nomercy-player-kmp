@@ -100,29 +100,31 @@ public object CanonicalBackendEvent {
     // What a well-behaved engine emits, recorded rather than required. The
     // difference between this and the spine is the honest answer to how far
     // three engines actually agree.
-    public val FULL_ORDER: List<String> = listOf(
-        LOAD_START,
-        LOADED_METADATA,
-        CAN_PLAY,
-        PLAY,
-        PLAYING,
-        TIME_UPDATE,
-        PAUSE,
-        ENDED,
-    )
+    public val FULL_ORDER: List<String> =
+        listOf(
+            LOAD_START,
+            LOADED_METADATA,
+            CAN_PLAY,
+            PLAY,
+            PLAYING,
+            TIME_UPDATE,
+            PAUSE,
+            ENDED,
+        )
 
-    public val ALL: List<String> = listOf(
-        LOAD_START,
-        LOADED_METADATA,
-        CAN_PLAY,
-        PLAY,
-        PLAYING,
-        TIME_UPDATE,
-        WAITING,
-        STALLED,
-        PAUSE,
-        ENDED,
-        ERROR,
-        STREAM_ERROR,
-    )
+    public val ALL: List<String> =
+        listOf(
+            LOAD_START,
+            LOADED_METADATA,
+            CAN_PLAY,
+            PLAY,
+            PLAYING,
+            TIME_UPDATE,
+            WAITING,
+            STALLED,
+            PAUSE,
+            ENDED,
+            ERROR,
+            STREAM_ERROR,
+        )
 }

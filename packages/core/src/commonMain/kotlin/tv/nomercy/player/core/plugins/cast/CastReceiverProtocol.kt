@@ -38,57 +38,73 @@ public data class CastFeedEntry(
 )
 
 /** The media-second span an entry covers; the receiver draws its progress over it. */
-public data class CastFeedRange(val start: Double, val end: Double)
+public data class CastFeedRange(
+    val start: Double,
+    val end: Double,
+)
 
 /** The "up next" line of an entry. */
-public data class CastFeedNext(val title: String? = null, val cover: String? = null)
+public data class CastFeedNext(
+    val title: String? = null,
+    val cover: String? = null,
+)
 
 // Wire names are the receiver's protocol (web cast-receiver protocol.ts); one receiver serves both.
 
-internal fun screenMessage(on: Boolean): String = buildJsonObject {
-    put("type", "screen")
-    put("on", on)
-}.toString()
+internal fun screenMessage(on: Boolean): String =
+    buildJsonObject {
+        put("type", "screen")
+        put("on", on)
+    }.toString()
 
-internal fun feedMessage(entries: List<CastFeedEntry>): String = buildJsonObject {
-    put("type", "feed")
-    put("entries", kotlinx.serialization.json.JsonArray(entries.map { it.toJson() }))
-}.toString()
+internal fun feedMessage(entries: List<CastFeedEntry>): String =
+    buildJsonObject {
+        put("type", "feed")
+        put("entries", kotlinx.serialization.json.JsonArray(entries.map { it.toJson() }))
+    }.toString()
 
-internal fun liveMessage(entry: CastFeedEntry): String = buildJsonObject {
-    put("type", "live")
-    put("entry", entry.toJson())
-}.toString()
+internal fun liveMessage(entry: CastFeedEntry): String =
+    buildJsonObject {
+        put("type", "live")
+        put("entry", entry.toJson())
+    }.toString()
 
-private fun CastFeedEntry.toJson(): JsonObject = buildJsonObject {
-    at?.let { put("at", it) }
-    val texts = mapOf(
-        "title" to title,
-        "artist" to artist,
-        "album" to album,
-        "cover" to cover,
-        "backdrop" to backdrop,
-        "themeColor" to themeColor,
-    )
-    texts.forEach { (key, value) -> value?.let { put(key, it) } }
-    range?.let { put("range", it.toJson()) }
-    next?.let { put("next", it.toJson()) }
-}
+private fun CastFeedEntry.toJson(): JsonObject =
+    buildJsonObject {
+        at?.let { put("at", it) }
+        val texts =
+            mapOf(
+                "title" to title,
+                "artist" to artist,
+                "album" to album,
+                "cover" to cover,
+                "backdrop" to backdrop,
+                "themeColor" to themeColor,
+            )
+        texts.forEach { (key, value) -> value?.let { put(key, it) } }
+        range?.let { put("range", it.toJson()) }
+        next?.let { put("next", it.toJson()) }
+    }
 
-private fun CastFeedRange.toJson(): JsonObject = buildJsonObject {
-    put("start", start)
-    put("end", end)
-}
+private fun CastFeedRange.toJson(): JsonObject =
+    buildJsonObject {
+        put("start", start)
+        put("end", end)
+    }
 
-private fun CastFeedNext.toJson(): JsonObject = buildJsonObject {
-    title?.let { put("title", it) }
-    cover?.let { put("cover", it) }
-}
+private fun CastFeedNext.toJson(): JsonObject =
+    buildJsonObject {
+        title?.let { put("title", it) }
+        cover?.let { put("cover", it) }
+    }
 
 /** The `reason` of a receiver-to-sender error message, or null when [raw] is anything else. */
 internal fun receiverErrorReason(raw: String): String? {
-    val message = runCatching { tv.nomercy.player.core.ports.PlayerJson.instance.parseToJsonElement(raw) }
-        .getOrNull() as? JsonObject ?: return null
+    val message =
+        runCatching {
+            tv.nomercy.player.core.ports.PlayerJson.instance
+                .parseToJsonElement(raw)
+        }.getOrNull() as? JsonObject ?: return null
     val type = (message["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     val reason = (message["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     return if (type == "error") reason else null
@@ -109,8 +125,9 @@ internal fun receiverCustomData(
     return data.takeIf { it.isNotEmpty() }
 }
 
-private fun CastBrand.toMap(): Map<String, String>? = buildMap {
-    name?.let { put("name", it) }
-    logoUrl?.let { put("logoUrl", it) }
-    accent?.let { put("accent", it) }
-}.takeIf { it.isNotEmpty() }
+private fun CastBrand.toMap(): Map<String, String>? =
+    buildMap {
+        name?.let { put("name", it) }
+        logoUrl?.let { put("logoUrl", it) }
+        accent?.let { put("accent", it) }
+    }.takeIf { it.isNotEmpty() }

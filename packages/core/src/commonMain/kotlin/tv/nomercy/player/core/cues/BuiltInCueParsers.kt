@@ -29,10 +29,15 @@ import tv.nomercy.player.core.ports.CueParserRegistry
 public object LrcCueParser : CueParser<LrcPayload> {
     override val id: String = "lrc"
 
-    override fun canParse(url: String, contentType: String?): Boolean =
-        LRC_EXTENSION.containsMatchIn(url) || (contentType != null && LRC_MIME.matches(mediaType(contentType)))
+    override fun canParse(
+        url: String,
+        contentType: String?,
+    ): Boolean = LRC_EXTENSION.containsMatchIn(url) || (contentType != null && LRC_MIME.matches(mediaType(contentType)))
 
-    override fun parse(raw: String, baseUrl: String?): List<Cue<LrcPayload>> =
+    override fun parse(
+        raw: String,
+        baseUrl: String?,
+    ): List<Cue<LrcPayload>> =
         parseLrc(raw).map {
             Cue(start = it.start, end = it.end, payload = LrcPayload(text = it.text, words = it.words))
         }
@@ -43,23 +48,31 @@ public object LrcCueParser : CueParser<LrcPayload> {
 public object VttSubtitleCueParser : CueParser<VttSubtitlePayload> {
     override val id: String = "vtt"
 
-    override fun canParse(url: String, contentType: String?): Boolean = when {
-        SPRITE_HINT.containsMatchIn(url) -> false
-        VTT_EXTENSION.containsMatchIn(url) -> true
-        else -> contentType != null && VTT_MIME.matches(mediaType(contentType))
-    }
+    override fun canParse(
+        url: String,
+        contentType: String?,
+    ): Boolean =
+        when {
+            SPRITE_HINT.containsMatchIn(url) -> false
+            VTT_EXTENSION.containsMatchIn(url) -> true
+            else -> contentType != null && VTT_MIME.matches(mediaType(contentType))
+        }
 
-    override fun parse(raw: String, baseUrl: String?): List<Cue<VttSubtitlePayload>> =
+    override fun parse(
+        raw: String,
+        baseUrl: String?,
+    ): List<Cue<VttSubtitlePayload>> =
         parseVttSubtitles(raw).map {
             Cue(
                 start = it.start,
                 end = it.end,
-                payload = VttSubtitlePayload(
-                    text = it.body,
-                    alignment = it.settings.alignment,
-                    linePosition = it.settings.linePosition,
-                    size = it.settings.size,
-                ),
+                payload =
+                    VttSubtitlePayload(
+                        text = it.body,
+                        alignment = it.settings.alignment,
+                        linePosition = it.settings.linePosition,
+                        size = it.settings.size,
+                    ),
             )
         }
 }
@@ -72,13 +85,19 @@ public object VttSubtitleCueParser : CueParser<VttSubtitlePayload> {
 public object SpriteVttCueParser : CueParser<VttSpritePayload> {
     override val id: String = "sprite-vtt"
 
-    override fun canParse(url: String, contentType: String?): Boolean = SPRITE_HINT.containsMatchIn(url)
+    override fun canParse(
+        url: String,
+        contentType: String?,
+    ): Boolean = SPRITE_HINT.containsMatchIn(url)
 
     // The rectangle itself, not a string reference into it. [parseVttSprite]
     // already resolves the sheet's url against [baseUrl]; this just carries its
     // fields through rather than flattening them into text a consumer has to
     // re-parse.
-    override fun parse(raw: String, baseUrl: String?): List<Cue<VttSpritePayload>> =
+    override fun parse(
+        raw: String,
+        baseUrl: String?,
+    ): List<Cue<VttSpritePayload>> =
         parseVttSprite(raw, baseUrl).map {
             Cue(
                 start = it.start,
@@ -89,11 +108,12 @@ public object SpriteVttCueParser : CueParser<VttSpritePayload> {
 }
 
 // What the kit registers by itself, in the web's order.
-public val builtInCueParsers: List<CueParser<*>> = listOf(
-    LrcCueParser,
-    VttSubtitleCueParser,
-    SpriteVttCueParser,
-)
+public val builtInCueParsers: List<CueParser<*>> =
+    listOf(
+        LrcCueParser,
+        VttSubtitleCueParser,
+        SpriteVttCueParser,
+    )
 
 // Seed the built-ins, and return the registry so a construction reads as one
 // expression.
@@ -110,7 +130,7 @@ public fun CueParserRegistry.registerBuiltIns(): CueParserRegistry {
 // The media type without parameters, so "text/vtt; charset=utf-8" still matches.
 private fun mediaType(contentType: String): String = contentType.substringBefore(';').trim()
 
-private val LRC_EXTENSION =Regex("""\.lrc(\?|$)""", RegexOption.IGNORE_CASE)
+private val LRC_EXTENSION = Regex("""\.lrc(\?|$)""", RegexOption.IGNORE_CASE)
 private val LRC_MIME = Regex("""application/x-(lrc|lyrics)|text/lrc""", RegexOption.IGNORE_CASE)
 private val VTT_EXTENSION = Regex("""\.vtt(\?|$)""", RegexOption.IGNORE_CASE)
 private val VTT_MIME = Regex("""text/vtt""", RegexOption.IGNORE_CASE)

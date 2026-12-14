@@ -8,13 +8,13 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import tv.nomercy.player.core.input.KeyHandlerScope
-import tv.nomercy.player.core.device.FormFactor
-import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
-import tv.nomercy.player.video.input.playerCommandsOf
-import tv.nomercy.player.video.NMVideoPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import tv.nomercy.player.core.device.FormFactor
+import tv.nomercy.player.core.input.KeyHandlerScope
+import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
+import tv.nomercy.player.video.input.playerCommandsOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,19 +30,19 @@ import kotlin.test.assertTrue
  * pause a playing film, proven against the running desktop app.
  */
 class WindowScopeKeysTest {
-
     // Through the real builder rather than a hand-made command set: the point
     // of the test is the scope, and a stand-in that drifted from the shipped
     // commands would pass while the shipped ones did nothing.
     private fun commands() =
         playerCommandsOf(NMVideoPlayer(RecordingVideoBackend()), CoroutineScope(Dispatchers.Default))
 
-    private fun handler(scope: KeyHandlerScope) = VideoKeyHandlerPlugin(
-        commands = commands(),
-        capabilities = ChromeCapabilities(FormFactor.Desktop),
-        nowMs = { 0L },
-        scope = scope,
-    )
+    private fun handler(scope: KeyHandlerScope) =
+        VideoKeyHandlerPlugin(
+            commands = commands(),
+            capabilities = ChromeCapabilities(FormFactor.Desktop),
+            nowMs = { 0L },
+            scope = scope,
+        )
 
     @Test
     fun theDefaultIsTheWholeWindow() {

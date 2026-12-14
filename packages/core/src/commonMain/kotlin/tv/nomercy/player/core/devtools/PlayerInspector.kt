@@ -70,8 +70,7 @@ public class PlayerInspector(
     // Folded on demand rather than counted as they arrive: a running tally
     // would keep counting events the buffer has already dropped, so the numbers
     // and the lines under them would describe different windows.
-    public fun counts(): Map<String, Int> =
-        synchronized(lock) { buffer.groupingBy { it.name }.eachCount() }
+    public fun counts(): Map<String, Int> = synchronized(lock) { buffer.groupingBy { it.name }.eachCount() }
 
     /** Which names are currently dropped. */
     public fun muted(): Set<String> = synchronized(lock) { muted.toSet() }
@@ -116,7 +115,10 @@ public class PlayerInspector(
     // The buffer is the other half. ArrayDeque is not thread-safe and this
     // removes from the head and appends to the tail, so an unguarded pair of
     // callers can corrupt it in ways that surface far from here.
-    private fun record(name: String, payload: Any?) {
+    private fun record(
+        name: String,
+        payload: Any?,
+    ) {
         // A muted event still HAPPENED, and the tally is how a reader knows it.
         //
         // Dropping it outright made the pane read `0 event(s)` over a film that
@@ -126,22 +128,24 @@ public class PlayerInspector(
         // instead of the log. Muting belongs to the SCROLL, where a heartbeat
         // would push everything else off the top; it was never meant to mean
         // the event did not occur.
-        val isMuted: Boolean = synchronized(lock) {
-            (name in muted).also {
-                if (it) {
-                    silenced[name] = (silenced[name] ?: 0) + 1
-                    mutedTally.value = silenced.toMap()
+        val isMuted: Boolean =
+            synchronized(lock) {
+                (name in muted).also {
+                    if (it) {
+                        silenced[name] = (silenced[name] ?: 0) + 1
+                        mutedTally.value = silenced.toMap()
+                    }
                 }
             }
-        }
         if (isMuted) return
 
-        val event = InspectorEvent(
-            sequence = 0,
-            atMs = startedAt.elapsedNow().inWholeMilliseconds,
-            name = name,
-            summary = summarize(payload),
-        )
+        val event =
+            InspectorEvent(
+                sequence = 0,
+                atMs = startedAt.elapsedNow().inWholeMilliseconds,
+                name = name,
+                summary = summarize(payload),
+            )
 
         synchronized(lock) {
             // removeAt(0), not removeFirst(). On JVM target 21 Kotlin resolves
@@ -160,15 +164,17 @@ public class PlayerInspector(
     // while something is already going wrong, which is the worst possible
     // moment to add a second failure.
     @Suppress("TooGenericExceptionCaught")
-    private fun summarize(payload: Any?): String = when (payload) {
-        null -> ""
-        Unit -> ""
-        else -> try {
-            payload.toString().take(SUMMARY_LIMIT)
-        } catch (failed: Throwable) {
-            "<unprintable: ${failed::class.simpleName}>"
+    private fun summarize(payload: Any?): String =
+        when (payload) {
+            null -> ""
+            Unit -> ""
+            else ->
+                try {
+                    payload.toString().take(SUMMARY_LIMIT)
+                } catch (failed: Throwable) {
+                    "<unprintable: ${failed::class.simpleName}>"
+                }
         }
-    }
 
     public companion object {
         // Enough to hold the run-up to a failure, small enough that a consumer

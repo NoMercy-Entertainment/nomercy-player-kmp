@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // 150 gives somebody two pictures of one preference and no way to reconcile
 // them.
 class SubtitleStyleTest {
-
     @Test
     fun theDefaultsAreTheWebsDefaults() {
         val style = SubtitleStyle()

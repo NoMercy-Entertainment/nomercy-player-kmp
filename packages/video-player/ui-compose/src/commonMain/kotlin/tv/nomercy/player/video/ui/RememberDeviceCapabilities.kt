@@ -27,13 +27,14 @@ import tv.nomercy.player.core.ports.PlatformEnvironment
 // Desktop build — and a library that claimed to have detected something there
 // would be inventing a measurement.
 @Composable
-public fun rememberDeviceCapabilities(): DeviceCapabilities = remember {
-    if (PlatformEnvironment.isInstalled()) {
-        platformDeviceCapabilities(PlatformEnvironment.requireContext())
-    } else {
-        DesktopFallback
+public fun rememberDeviceCapabilities(): DeviceCapabilities =
+    remember {
+        if (PlatformEnvironment.isInstalled()) {
+            platformDeviceCapabilities(PlatformEnvironment.requireContext())
+        } else {
+            DesktopFallback
+        }
     }
-}
 
 private object DesktopFallback : DeviceCapabilities {
     override val formFactor: FormFactor = FormFactor.Desktop

@@ -30,8 +30,10 @@ import tv.nomercy.player.video.ui.chrome.ChromeState
  * [hdrDisplay] is conservative-false where the platform will not say, which is
  * the same answer the browser reaches on a panel it cannot interrogate.
  */
-internal fun offerableRungs(levels: List<QualityLevel>, hdrDisplay: Boolean): List<QualityLevel> =
-    levels.filter { hdrDisplay || it.dynamicRange == DynamicRange.SDR }
+internal fun offerableRungs(
+    levels: List<QualityLevel>,
+    hdrDisplay: Boolean,
+): List<QualityLevel> = levels.filter { hdrDisplay || it.dynamicRange == DynamicRange.SDR }
 
 internal fun autoQualitySubLabel(state: ChromeState): String? =
     state.activeQuality.takeIf { state.qualityAuto }?.let { qualityLabel(it) }

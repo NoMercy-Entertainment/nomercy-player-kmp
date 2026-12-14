@@ -16,13 +16,20 @@ import kotlin.test.assertTrue
 // The ruler is measured before anything is measured with it. An engine gate
 // built on a matcher nobody checked would pass whatever it was given.
 class BackendConformanceTest {
-
     @Test
     fun theSpineIsFoundWithTheEnginesOwnNoiseInterleaved() {
-        val recorded = listOf(
-            "loadstart", "waiting", "loadedmetadata", "canplay",
-            "play", "playing", "timeupdate", "timeupdate", "pause",
-        )
+        val recorded =
+            listOf(
+                "loadstart",
+                "waiting",
+                "loadedmetadata",
+                "canplay",
+                "play",
+                "playing",
+                "timeupdate",
+                "timeupdate",
+                "pause",
+            )
 
         assertCanonicalSubsequence(recorded, CanonicalBackendEvent.PLAY_PAUSE_SPINE)
     }
@@ -32,9 +39,10 @@ class BackendConformanceTest {
         // play before loadstart: an engine describing a different lifecycle.
         val recorded = listOf("play", "loadstart", "canplay", "timeupdate", "pause")
 
-        val failure = assertFailsWith<AssertionError> {
-            assertCanonicalSubsequence(recorded, CanonicalBackendEvent.PLAY_PAUSE_SPINE)
-        }
+        val failure =
+            assertFailsWith<AssertionError> {
+                assertCanonicalSubsequence(recorded, CanonicalBackendEvent.PLAY_PAUSE_SPINE)
+            }
 
         assertTrue(failure.message.orEmpty().contains("stopped looking for"))
     }
@@ -79,7 +87,10 @@ class BackendConformanceTest {
         val bus = StringEventBus()
         val seen = mutableListOf<String>()
         lateinit var first: (Any?) -> Unit
-        first = { seen.add("first"); bus.off(CanonicalBackendEvent.PLAY, first) }
+        first = {
+            seen.add("first")
+            bus.off(CanonicalBackendEvent.PLAY, first)
+        }
         bus.on(CanonicalBackendEvent.PLAY, first)
         bus.on(CanonicalBackendEvent.PLAY) { seen.add("second") }
 
@@ -93,9 +104,10 @@ class BackendConformanceTest {
     fun theSpineIsAStrictSubsetOfTheFullOrder() {
         // The spine is what is required; the full order is what is hoped for.
         // If they ever disagree about relative order, the vocabulary is wrong.
-        val positions = CanonicalBackendEvent.PLAY_PAUSE_SPINE.map {
-            CanonicalBackendEvent.FULL_ORDER.indexOf(it)
-        }
+        val positions =
+            CanonicalBackendEvent.PLAY_PAUSE_SPINE.map {
+                CanonicalBackendEvent.FULL_ORDER.indexOf(it)
+            }
 
         assertTrue(positions.none { it == -1 })
         assertEquals(positions.sorted(), positions)
@@ -105,20 +117,21 @@ class BackendConformanceTest {
     fun everyCanonicalNameIsListedInAll() {
         // The recorder subscribes by iterating ALL, so a name missing from it is
         // a name no gate would ever see.
-        val declared = listOf(
-            CanonicalBackendEvent.LOAD_START,
-            CanonicalBackendEvent.LOADED_METADATA,
-            CanonicalBackendEvent.CAN_PLAY,
-            CanonicalBackendEvent.PLAY,
-            CanonicalBackendEvent.PLAYING,
-            CanonicalBackendEvent.TIME_UPDATE,
-            CanonicalBackendEvent.WAITING,
-            CanonicalBackendEvent.STALLED,
-            CanonicalBackendEvent.PAUSE,
-            CanonicalBackendEvent.ENDED,
-            CanonicalBackendEvent.ERROR,
-            CanonicalBackendEvent.STREAM_ERROR,
-        )
+        val declared =
+            listOf(
+                CanonicalBackendEvent.LOAD_START,
+                CanonicalBackendEvent.LOADED_METADATA,
+                CanonicalBackendEvent.CAN_PLAY,
+                CanonicalBackendEvent.PLAY,
+                CanonicalBackendEvent.PLAYING,
+                CanonicalBackendEvent.TIME_UPDATE,
+                CanonicalBackendEvent.WAITING,
+                CanonicalBackendEvent.STALLED,
+                CanonicalBackendEvent.PAUSE,
+                CanonicalBackendEvent.ENDED,
+                CanonicalBackendEvent.ERROR,
+                CanonicalBackendEvent.STREAM_ERROR,
+            )
 
         assertEquals(declared.toSet(), CanonicalBackendEvent.ALL.toSet())
     }

@@ -41,7 +41,6 @@ public class PolicyController(
     private val transport: TransportController,
     private val scope: CoroutineScope,
 ) {
-
     private val subscriptions: MutableList<Subscription> = mutableListOf()
     private val wakeLock: WakeLock = platform.wakeLock
     private var acquisitionPending: Boolean = false
@@ -72,10 +71,11 @@ public class PolicyController(
     private fun wireVisibility(pauseWhenHidden: Boolean) {
         if (!pauseWhenHidden) return
 
-        subscriptions += platform.visibility.subscribe { visible ->
-            if (!visible) pausePlatform()
-            ctx.emit(if (visible) CoreEvents.VisibilityVisible else CoreEvents.VisibilityHidden, Unit)
-        }
+        subscriptions +=
+            platform.visibility.subscribe { visible ->
+                if (!visible) pausePlatform()
+                ctx.emit(if (visible) CoreEvents.VisibilityVisible else CoreEvents.VisibilityHidden, Unit)
+            }
     }
 
     // IGNORE does not subscribe at all, rather than subscribing and dropping the
@@ -84,9 +84,10 @@ public class PolicyController(
     private fun wireNetwork(onOffline: OfflinePolicy) {
         if (onOffline == OfflinePolicy.IGNORE) return
 
-        subscriptions += platform.network.subscribe { snapshot ->
-            if (snapshot.online) announceOnline() else announceOffline(onOffline)
-        }
+        subscriptions +=
+            platform.network.subscribe { snapshot ->
+                if (snapshot.online) announceOnline() else announceOffline(onOffline)
+            }
     }
 
     private fun announceOnline() {
@@ -156,11 +157,12 @@ public class PolicyController(
     private companion object {
         val HOLDING_PHASES: Set<PlayerPhase> = setOf(PlayerPhase.PLAYING, PlayerPhase.STARTING)
 
-        val RELEASING_PHASES: Set<PlayerPhase> = setOf(
-            PlayerPhase.PAUSED,
-            PlayerPhase.STOPPED,
-            PlayerPhase.ENDED,
-            PlayerPhase.DISPOSED,
-        )
+        val RELEASING_PHASES: Set<PlayerPhase> =
+            setOf(
+                PlayerPhase.PAUSED,
+                PlayerPhase.STOPPED,
+                PlayerPhase.ENDED,
+                PlayerPhase.DISPOSED,
+            )
     }
 }

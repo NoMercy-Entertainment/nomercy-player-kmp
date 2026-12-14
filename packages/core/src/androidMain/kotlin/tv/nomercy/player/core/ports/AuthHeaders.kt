@@ -27,7 +27,6 @@ import okhttp3.Response
 // session exists. A player constructed at app start has no token yet, and one
 // that demanded it up front could not be created until the viewer had signed in.
 public class AuthHeaders {
-
     // Volatile because the engine reads it from Media3's loader threads while
     // the host writes it from wherever a token refresh completes.
     @Volatile
@@ -38,9 +37,10 @@ public class AuthHeaders {
     @Volatile
     internal var carried: Map<String, String> = emptyMap()
 
-    internal fun asInterceptor(): Interceptor = Interceptor { chain ->
-        chain.proceed(authorized(chain.request()))
-    }
+    internal fun asInterceptor(): Interceptor =
+        Interceptor { chain ->
+            chain.proceed(authorized(chain.request()))
+        }
 
     // Existing headers win. A caller that set an Authorization on a specific
     // request meant it, and a blanket provider overwriting it would be the

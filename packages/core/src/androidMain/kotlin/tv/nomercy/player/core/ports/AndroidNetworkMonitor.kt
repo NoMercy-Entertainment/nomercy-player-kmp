@@ -17,7 +17,9 @@ import tv.nomercy.player.core.events.Subscription
 // Reads connectivity from ConnectivityManager rather than assuming it, because
 // Android is where the answer changes most: a phone moves between wifi and
 // cellular mid-playback and ABR should know.
-public class AndroidNetworkMonitor(context: Context) : NetworkMonitor {
+public class AndroidNetworkMonitor(
+    context: Context,
+) : NetworkMonitor {
     private val connectivity: ConnectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
@@ -38,18 +40,24 @@ public class AndroidNetworkMonitor(context: Context) : NetworkMonitor {
     }
 
     override fun downlinkMbps(): Double? = null
+
     override fun rttMs(): Double? = null
 
     private fun snapshot(): NetworkSnapshot = NetworkSnapshot(isOnline(), type())
 
     override fun subscribe(fn: (NetworkSnapshot) -> Unit): Subscription {
         val relay = NetworkChangeRelay(read = ::snapshot, fn = fn)
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network): Unit = relay.onAvailable()
-            override fun onLost(network: Network): Unit = relay.onLost()
-            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities): Unit =
-                relay.onCapabilitiesChanged()
-        }
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network): Unit = relay.onAvailable()
+
+                override fun onLost(network: Network): Unit = relay.onLost()
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ): Unit = relay.onCapabilitiesChanged()
+            }
         connectivity.registerDefaultNetworkCallback(callback)
         return Subscription { connectivity.unregisterNetworkCallback(callback) }
     }
@@ -62,6 +70,8 @@ internal class NetworkChangeRelay(
     private val fn: (NetworkSnapshot) -> Unit,
 ) {
     fun onAvailable(): Unit = fn(read())
+
     fun onCapabilitiesChanged(): Unit = fn(read())
+
     fun onLost(): Unit = fn(NetworkSnapshot(online = false, type = NetworkType.NONE))
 }

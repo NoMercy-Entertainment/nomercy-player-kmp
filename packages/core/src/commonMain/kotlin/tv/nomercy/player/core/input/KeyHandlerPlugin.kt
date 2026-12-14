@@ -80,7 +80,6 @@ public abstract class KeyHandlerPlugin<O : Any>(
      */
     private val disableMediaControls: Boolean = false,
 ) : Plugin<O>() {
-
     protected val bindings: KeyBindingTable = KeyBindingTable(cooldownMs, nowMs)
 
     // Installed at registration rather than at the first press, so a chrome can
@@ -118,7 +117,10 @@ public abstract class KeyHandlerPlugin<O : Any>(
     //
     // The combo arrives as a string here, as it does there, so a binding read
     // out of stored preferences needs no vocabulary of its own.
-    public open fun bind(combo: String, action: () -> Unit) {
+    public open fun bind(
+        combo: String,
+        action: () -> Unit,
+    ) {
         bindings.bind(parseCombo(combo), action = action)
     }
 
@@ -130,7 +132,10 @@ public abstract class KeyHandlerPlugin<O : Any>(
     // let a caller say "swapping, not adding", and the table underneath does
     // differ — replace clears the cooldown so the new action is not made to wait
     // out the old one's.
-    public open fun replace(combo: String, action: () -> Unit) {
+    public open fun replace(
+        combo: String,
+        action: () -> Unit,
+    ) {
         bindings.replace(parseCombo(combo), action = action)
     }
 
@@ -142,16 +147,17 @@ public abstract class KeyHandlerPlugin<O : Any>(
         // The W3C hardware media keys the reference names, and only those. A
         // list rather than a prefix test because `MediaPlay` and `MediaPlayer`
         // are not the same thing.
-        val MEDIA_KEYS: Set<String> = setOf(
-            "MediaPlay",
-            "MediaPause",
-            "MediaPlayPause",
-            "MediaStop",
-            "MediaRewind",
-            "MediaFastForward",
-            "MediaTrackNext",
-            "MediaTrackPrevious",
-        )
+        val MEDIA_KEYS: Set<String> =
+            setOf(
+                "MediaPlay",
+                "MediaPause",
+                "MediaPlayPause",
+                "MediaStop",
+                "MediaRewind",
+                "MediaFastForward",
+                "MediaTrackNext",
+                "MediaTrackPrevious",
+            )
     }
 }
 

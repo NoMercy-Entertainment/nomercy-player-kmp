@@ -24,13 +24,13 @@ import kotlin.test.assertTrue
 // Arial to test a parser would be shipping a licensed typeface, and the parser
 // does not care whose font it is.
 class TtfNameParserTest {
-
     private fun systemFont(name: String): ByteArray? {
-        val candidates: List<String> = listOf(
-            "C:/Windows/Fonts/$name",
-            "/usr/share/fonts/truetype/$name",
-            "/System/Library/Fonts/Supplemental/$name",
-        )
+        val candidates: List<String> =
+            listOf(
+                "C:/Windows/Fonts/$name",
+                "/usr/share/fonts/truetype/$name",
+                "/System/Library/Fonts/Supplemental/$name",
+            )
         return candidates.map(::File).firstOrNull { it.isFile }?.readBytes()
     }
 
@@ -40,10 +40,11 @@ class TtfNameParserTest {
         // the string a font reports, so registering this one as "Arial" leaves
         // every bold line falling back to a default typeface — with nothing
         // failing and no message anywhere.
-        val bytes: ByteArray = systemFont(ARIAL_BOLD) ?: run {
-            println("arialbd.ttf not installed — skipping the real-font name gate")
-            return
-        }
+        val bytes: ByteArray =
+            systemFont(ARIAL_BOLD) ?: run {
+                println("arialbd.ttf not installed — skipping the real-font name gate")
+                return
+            }
 
         assertEquals(ARIAL_BOLD_NAME, TtfNameParser.extractFontName(bytes, ARIAL_BOLD_FALLBACK))
     }
@@ -57,10 +58,11 @@ class TtfNameParserTest {
         // dialogue ran off the frame, which read as a wrapping bug for weeks.
         //
         // Arial Bold has the same shape: full "Arial Bold", family "Arial".
-        val bytes: ByteArray = systemFont(ARIAL_BOLD) ?: run {
-            println("arialbd.ttf not installed — skipping the real-font name gate")
-            return
-        }
+        val bytes: ByteArray =
+            systemFont(ARIAL_BOLD) ?: run {
+                println("arialbd.ttf not installed — skipping the real-font name gate")
+                return
+            }
 
         val names: List<String> = TtfNameParser.extractFontNames(bytes, ARIAL_BOLD_FALLBACK)
 

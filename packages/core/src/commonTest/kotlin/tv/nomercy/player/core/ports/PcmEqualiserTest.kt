@@ -31,8 +31,10 @@ import kotlin.test.assertTrue
 // without installing it, and the arithmetic is the part worth measuring; the
 // plumbing that hands it samples is exercised by the engine gates next door.
 class PcmEqualiserTest {
-
-    private fun tone(hz: Double, frames: Int = FFT_SIZE): FloatArray {
+    private fun tone(
+        hz: Double,
+        frames: Int = FFT_SIZE,
+    ): FloatArray {
         val samples = FloatArray(frames * CHANNELS)
         for (frame in 0 until frames) {
             val value: Float = (sin(2.0 * PI * hz * frame / SAMPLE_RATE) * AMPLITUDE).toFloat()
@@ -41,7 +43,10 @@ class PcmEqualiserTest {
         return samples
     }
 
-    private fun levelDb(samples: FloatArray, hz: Double): Double {
+    private fun levelDb(
+        samples: FloatArray,
+        hz: Double,
+    ): Double {
         val mono = DoubleArray(FFT_SIZE) { frame -> samples[frame * CHANNELS].toDouble() }
         val magnitudes: DoubleArray = Fft.magnitudes(HannWindow.apply(mono))
         val bin: Int = (hz * FFT_SIZE / SAMPLE_RATE).toInt()
@@ -114,13 +119,16 @@ class PcmEqualiserTest {
         equaliser.process(samples, FFT_SIZE)
         val throughGraph: Double = levelDb(samples, TONE) - levelDb(tone(TONE), TONE)
 
-        val direct: Double = 20.0 * log10(
-            tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
-                tv.nomercy.player.core.dsp.BiquadPeaking.coefficients(TONE, BOOST_DB, 1.0, SAMPLE_RATE),
-                TONE,
-                SAMPLE_RATE,
-            ),
-        )
+        val direct: Double =
+            20.0 *
+                log10(
+                    tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
+                        tv.nomercy.player.core.dsp.BiquadPeaking
+                            .coefficients(TONE, BOOST_DB, 1.0, SAMPLE_RATE),
+                        TONE,
+                        SAMPLE_RATE,
+                    ),
+                )
 
         assertTrue(abs(throughGraph - direct) < TOLERANCE_DB, "graph gave ${throughGraph}dB, filter says ${direct}dB")
     }

@@ -1,5 +1,5 @@
-import java.time.Duration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.time.Duration
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -88,7 +88,11 @@ tasks.withType<Test>().configureEach {
     // configures the root project's tasks and this module's are its own — the
     // root-only fix reported green once on a build whose tests were UP-TO-DATE
     // from the runner's persistent cache, then failed the moment they ran.
-    val temporary: java.io.File = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
+    val temporary: java.io.File =
+        layout.buildDirectory
+            .dir("tmp/test-jvm")
+            .get()
+            .asFile
     systemProperty("java.io.tmpdir", temporary.absolutePath)
     doFirst { temporary.mkdirs() }
 

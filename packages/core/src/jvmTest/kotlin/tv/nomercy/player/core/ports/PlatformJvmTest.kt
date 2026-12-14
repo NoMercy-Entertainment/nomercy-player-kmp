@@ -16,7 +16,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlatformJvmTest {
-
     @Test
     fun theDefaultPlatformAnswersEveryQuestionWithoutBeingConfigured() {
         val platform = defaultPlatform()
@@ -35,16 +34,17 @@ class PlatformJvmTest {
     }
 
     @Test
-    fun holdingTheNoopWakeLockDoesNotMakeItClaimToBeHeld() = runTest {
-        val wakeLock = defaultPlatform().wakeLock
+    fun holdingTheNoopWakeLockDoesNotMakeItClaimToBeHeld() =
+        runTest {
+            val wakeLock = defaultPlatform().wakeLock
 
-        wakeLock.acquire()
+            wakeLock.acquire()
 
-        // Reporting held after a no-op acquire is the lie that would make a
-        // chrome draw a control that does nothing.
-        assertFalse(wakeLock.isHeld())
-        wakeLock.release()
-    }
+            // Reporting held after a no-op acquire is the lie that would make a
+            // chrome draw a control that does nothing.
+            assertFalse(wakeLock.isHeld())
+            wakeLock.release()
+        }
 
     @Test
     fun anUnmeasuredLinkReportsNullRatherThanAGuess() {
@@ -76,10 +76,11 @@ class PlatformJvmTest {
     }
 
     @Test
-    fun thePermissiveProbeAllowsEverythingButDoesNotClaimEfficiency() = runTest {
-        val capability = defaultPlatform().capabilities.canDecode(DecodeProfile("video/mp4"))
+    fun thePermissiveProbeAllowsEverythingButDoesNotClaimEfficiency() =
+        runTest {
+            val capability = defaultPlatform().capabilities.canDecode(DecodeProfile("video/mp4"))
 
-        assertTrue(capability.supported)
-        assertFalse(capability.powerEfficient)
-    }
+            assertTrue(capability.supported)
+            assertFalse(capability.powerEfficient)
+        }
 }

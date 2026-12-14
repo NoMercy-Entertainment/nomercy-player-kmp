@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 // has a case its oracle cannot teach it, and the bar's answer to that case has
 // to be a decision rather than an accident of Float-to-Int conversion.
 class ChromeBreakpointBoundsTest {
-
     @Test
     fun eachBandClaimsItsOwnCeiling() {
         assertEquals("xs", breakpointFor(320).name)

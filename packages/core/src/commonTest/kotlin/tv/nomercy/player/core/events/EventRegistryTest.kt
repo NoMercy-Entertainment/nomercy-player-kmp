@@ -18,14 +18,16 @@ import kotlin.test.assertTrue
 // problem: a consumer subscribing to the second is handed the first's payload,
 // or never hears at all. Nothing checked, and 176 names were maintained by hand.
 class EventRegistryTest {
-
     @Test
     fun noTwoEventsShareAWireName() {
         val names: List<String> = CoreEvents.all.map { it.name }
-        val duplicated: List<String> = names.groupingBy { it }.eachCount()
-            .filterValues { it > 1 }
-            .keys
-            .sorted()
+        val duplicated: List<String> =
+            names
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+                .sorted()
 
         assertEquals(emptyList(), duplicated, "a listener on one of these is handed the other's payload")
     }

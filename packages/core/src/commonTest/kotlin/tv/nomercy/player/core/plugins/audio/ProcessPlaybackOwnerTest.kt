@@ -14,7 +14,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ProcessPlaybackOwnerTest {
-
     @AfterTest
     fun reset() {
         ProcessPlaybackOwner.resetForTest()

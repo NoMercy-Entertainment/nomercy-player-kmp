@@ -84,14 +84,15 @@ public class ChapterBarColors(
          * values keeps them available without making that the behaviour everyone
          * inherits.
          */
-        public fun androidApp(): ChapterBarColors = ChapterBarColors(
-            track = Color.LightGray.copy(alpha = 0.4f),
-            segment = Color.LightGray.copy(alpha = 0.4f),
-            buffer = Color.White.copy(alpha = 0.08f),
-            hover = Color.White.copy(alpha = 0.5f),
-            progress = Color.White.copy(alpha = 0.8f),
-            chapterHover = Color.White.copy(alpha = 0.5f),
-        )
+        public fun androidApp(): ChapterBarColors =
+            ChapterBarColors(
+                track = Color.LightGray.copy(alpha = 0.4f),
+                segment = Color.LightGray.copy(alpha = 0.4f),
+                buffer = Color.White.copy(alpha = 0.08f),
+                hover = Color.White.copy(alpha = 0.5f),
+                progress = Color.White.copy(alpha = 0.8f),
+                chapterHover = Color.White.copy(alpha = 0.5f),
+            )
     }
 }
 
@@ -121,26 +122,26 @@ public fun ChapterProgressBar(
     val markers: List<ChapterMarker> = chapterMarkers(state.chapters, state.duration)
 
     Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .testTag(CHAPTER_BAR_TAG)
-            .semantics { contentDescription = state.describe() }
-            .then(
-                if (onSeek == null) {
-                    Modifier
-                } else {
-                    Modifier
-                        .pointerInput(state.duration) {
-                            detectTapGestures { at -> onSeek(state.secondsAt(at.x / size.width)) }
-                        }
-                        .pointerInput(state.duration) {
-                            detectHorizontalDragGestures { change, _ ->
-                                onSeek(state.secondsAt(change.position.x / size.width))
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(height)
+                .testTag(CHAPTER_BAR_TAG)
+                .semantics { contentDescription = state.describe() }
+                .then(
+                    if (onSeek == null) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .pointerInput(state.duration) {
+                                detectTapGestures { at -> onSeek(state.secondsAt(at.x / size.width)) }
+                            }.pointerInput(state.duration) {
+                                detectHorizontalDragGestures { change, _ ->
+                                    onSeek(state.secondsAt(change.position.x / size.width))
+                                }
                             }
-                        }
-                },
-            ),
+                    },
+                ),
     ) {
         // `.slider-bar.has-chapters` sets `background: transparent` and hides
         // `.slider-buffer`, `.slider-hover` and `.slider-progress` outright. Both
@@ -198,14 +199,22 @@ private fun DrawScope.drawSegments(
     }
 }
 
-private fun DrawScope.drawFill(color: Color, left: Float, width: Float, fraction: Double) {
+private fun DrawScope.drawFill(
+    color: Color,
+    left: Float,
+    width: Float,
+    fraction: Double,
+) {
     val filled: Float = width * fraction.toFloat()
     if (filled > 0f) {
         drawRect(color, topLeft = Offset(left, 0f), size = Size(filled, size.height))
     }
 }
 
-private fun DrawScope.drawSpan(color: Color, fraction: Double) {
+private fun DrawScope.drawSpan(
+    color: Color,
+    fraction: Double,
+) {
     val width: Float = size.width * fraction.coerceIn(0.0, 1.0).toFloat()
     if (width > 0f) {
         drawRect(color, size = Size(width, size.height))
@@ -227,14 +236,11 @@ private fun ChapterBarState.bufferedPercent(): Double = bufferedFraction.coerceI
 
 // Nought when nothing is hovered, so every segment fills to nothing rather than
 // the first one filling to all of it.
-private fun ChapterBarState.hoverPercent(): Double =
-    if (hoverSeconds == null) 0.0 else hoverFraction() * PERCENT
+private fun ChapterBarState.hoverPercent(): Double = if (hoverSeconds == null) 0.0 else hoverFraction() * PERCENT
 
-private fun ChapterBarState.secondsAt(fraction: Float): Double =
-    (fraction.toDouble().coerceIn(0.0, 1.0)) * duration
+private fun ChapterBarState.secondsAt(fraction: Float): Double = (fraction.toDouble().coerceIn(0.0, 1.0)) * duration
 
-private fun ChapterBarState.describe(): String =
-    "Seek bar, ${currentSeconds.toInt()} of ${duration.toInt()} seconds"
+private fun ChapterBarState.describe(): String = "Seek bar, ${currentSeconds.toInt()} of ${duration.toInt()} seconds"
 
 // Which bar is on screen, as something a test can ask.
 //

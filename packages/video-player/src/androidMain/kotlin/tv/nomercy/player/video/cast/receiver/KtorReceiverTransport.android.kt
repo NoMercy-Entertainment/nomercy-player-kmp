@@ -10,19 +10,19 @@ package tv.nomercy.player.video.cast.receiver
 
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
-import io.ktor.server.plugins.origin
 import io.ktor.server.application.install
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.netty.NettyApplicationEngine
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.origin
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
-import io.ktor.websocket.Frame
 import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
@@ -35,9 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tv.nomercy.player.video.cast.RemoteQualityLevel
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
-import tv.nomercy.player.video.cast.RemoteQualityLevel
 
 // P22b Task 3 — the WebSocket half of ReceiverTransport, for senders that
 // already hold a NoMercy connection (the KMP sender's TvControlClient, this
@@ -56,7 +56,6 @@ public class KtorReceiverTransport(
     private val port: Int = DEFAULT_PORT,
     private val policy: ReceiverAuthPolicy = ReceiverAuthPolicy.DenyAll,
 ) : ReceiverTransport {
-
     @Deprecated("Pass a ReceiverAuthPolicy; this lambda never sees the bearer.")
     public constructor(
         port: Int = DEFAULT_PORT,
@@ -83,20 +82,22 @@ public class KtorReceiverTransport(
         if (engine != null) return
         boundPort = findFreePort(port)
         broadcastScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        engine = embeddedServer(Netty, port = boundPort, host = "0.0.0.0") {
-            install(WebSockets)
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-            routing {
-                webSocket("/ws/receiver/{senderId}") {
-                    val bearer: String? = call.request.headers[HttpHeaders.Authorization]
-                        ?.takeIf { it.startsWith(BEARER_PREFIX, ignoreCase = true) }
-                        ?.substring(BEARER_PREFIX.length)
-                        ?.trim()
-                        ?: call.request.queryParameters["access_token"]
-                    serve(call.parameters["senderId"], bearer, call.request.origin.remoteHost, commandHandler)
+        engine =
+            embeddedServer(Netty, port = boundPort, host = "0.0.0.0") {
+                install(WebSockets)
+                install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+                routing {
+                    webSocket("/ws/receiver/{senderId}") {
+                        val bearer: String? =
+                            call.request.headers[HttpHeaders.Authorization]
+                                ?.takeIf { it.startsWith(BEARER_PREFIX, ignoreCase = true) }
+                                ?.substring(BEARER_PREFIX.length)
+                                ?.trim()
+                                ?: call.request.queryParameters["access_token"]
+                        serve(call.parameters["senderId"], bearer, call.request.origin.remoteHost, commandHandler)
+                    }
                 }
-            }
-        }.also { it.start(wait = false) }
+            }.also { it.start(wait = false) }
     }
 
     // One sender's connection, from the path parameter that names it to the
@@ -132,10 +133,11 @@ public class KtorReceiverTransport(
         commandHandler: (senderId: String, command: ReceiverCommand) -> ReceiverOutcome,
     ) {
         val text: Frame.Text = frame as? Frame.Text ?: return
-        val command: ReceiverCommand = runCatching { Json.decodeFromString<WireCommand>(text.readText()) }
-            .getOrNull()
-            ?.toDomain()
-            ?: return
+        val command: ReceiverCommand =
+            runCatching { Json.decodeFromString<WireCommand>(text.readText()) }
+                .getOrNull()
+                ?.toDomain()
+                ?: return
 
         val outcome: ReceiverOutcome = commandHandler(senderId, command)
         // Guarded like broadcast() below, against a dead socket.
@@ -177,9 +179,10 @@ public class KtorReceiverTransport(
         return preferred
     }
 
-    private fun isPortFree(candidate: Int): Boolean = runCatching {
-        ServerSocket(candidate).use { true }
-    }.getOrDefault(false)
+    private fun isPortFree(candidate: Int): Boolean =
+        runCatching {
+            ServerSocket(candidate).use { true }
+        }.getOrDefault(false)
 
     public companion object {
         public const val DEFAULT_PORT: Int = 7626
@@ -204,26 +207,28 @@ private data class WireCommand(
     val subtitlesEnabled: Boolean = true,
     val qualityLevel: String? = null,
 ) {
-    fun toDomain(): ReceiverCommand? = when (type) {
-        "launch" -> ReceiverCommand.Launch(url ?: "", autoplay)
-        "play" -> ReceiverCommand.Play
-        "pause" -> ReceiverCommand.Pause
-        "stop" -> ReceiverCommand.Stop
-        "next" -> ReceiverCommand.Next
-        "previous" -> ReceiverCommand.Previous
-        "seek" -> ReceiverCommand.Seek(positionMs ?: 0L)
-        "volume" -> ReceiverCommand.SetVolume(level, delta, muted)
-        "audio" -> ReceiverCommand.SetAudioTrack(trackId ?: "")
-        "subtitle" -> ReceiverCommand.SetSubtitleTrack(if (subtitlesEnabled) trackId else null)
-        "quality" -> ReceiverCommand.SetQuality(
-            RemoteQualityLevel.entries.firstOrNull { it.name.equals(qualityLevel, ignoreCase = true) }
-                ?: RemoteQualityLevel.AUTO,
-        )
-        // An unrecognised type is a protocol version mismatch, not a
-        // transport-level failure the connection needs to survive — dropped
-        // below rather than guessed at as some other command.
-        else -> null
-    }
+    fun toDomain(): ReceiverCommand? =
+        when (type) {
+            "launch" -> ReceiverCommand.Launch(url ?: "", autoplay)
+            "play" -> ReceiverCommand.Play
+            "pause" -> ReceiverCommand.Pause
+            "stop" -> ReceiverCommand.Stop
+            "next" -> ReceiverCommand.Next
+            "previous" -> ReceiverCommand.Previous
+            "seek" -> ReceiverCommand.Seek(positionMs ?: 0L)
+            "volume" -> ReceiverCommand.SetVolume(level, delta, muted)
+            "audio" -> ReceiverCommand.SetAudioTrack(trackId ?: "")
+            "subtitle" -> ReceiverCommand.SetSubtitleTrack(if (subtitlesEnabled) trackId else null)
+            "quality" ->
+                ReceiverCommand.SetQuality(
+                    RemoteQualityLevel.entries.firstOrNull { it.name.equals(qualityLevel, ignoreCase = true) }
+                        ?: RemoteQualityLevel.AUTO,
+                )
+            // An unrecognised type is a protocol version mismatch, not a
+            // transport-level failure the connection needs to survive — dropped
+            // below rather than guessed at as some other command.
+            else -> null
+        }
 }
 
 @Serializable
@@ -232,10 +237,11 @@ private data class WireOutcome(
     @SerialName("reason") val refusalReason: String? = null,
 ) {
     companion object {
-        fun from(outcome: ReceiverOutcome): WireOutcome = when (outcome) {
-            is ReceiverOutcome.Accepted -> WireOutcome(accepted = true)
-            is ReceiverOutcome.Refused -> WireOutcome(accepted = false, refusalReason = outcome.reason)
-        }
+        fun from(outcome: ReceiverOutcome): WireOutcome =
+            when (outcome) {
+                is ReceiverOutcome.Accepted -> WireOutcome(accepted = true)
+                is ReceiverOutcome.Refused -> WireOutcome(accepted = false, refusalReason = outcome.reason)
+            }
     }
 }
 
@@ -255,19 +261,20 @@ private data class WireStateEvent(
     val playlistActiveIndex: Int,
 ) {
     companion object {
-        fun from(event: ReceiverStateEvent): WireStateEvent = WireStateEvent(
-            playbackState = event.playbackState,
-            positionMs = event.positionMs,
-            durationMs = event.durationMs,
-            itemId = event.itemId,
-            itemTitle = event.itemTitle,
-            audioTrackId = event.audioTrackId,
-            subtitleTrackId = event.subtitleTrackId,
-            qualityLabel = event.qualityLabel,
-            volumeLevel = event.volumeLevel,
-            muted = event.muted,
-            playlistLength = event.playlistLength,
-            playlistActiveIndex = event.playlistActiveIndex,
-        )
+        fun from(event: ReceiverStateEvent): WireStateEvent =
+            WireStateEvent(
+                playbackState = event.playbackState,
+                positionMs = event.positionMs,
+                durationMs = event.durationMs,
+                itemId = event.itemId,
+                itemTitle = event.itemTitle,
+                audioTrackId = event.audioTrackId,
+                subtitleTrackId = event.subtitleTrackId,
+                qualityLabel = event.qualityLabel,
+                volumeLevel = event.volumeLevel,
+                muted = event.muted,
+                playlistLength = event.playlistLength,
+                playlistActiveIndex = event.playlistActiveIndex,
+            )
     }
 }

@@ -30,7 +30,6 @@ import kotlin.test.assertTrue
 // wrong: a fixed inset per widget, so a television that cropped more lost its
 // controls and no single change could fix it.
 class TvSafeAreaTest {
-
     @get:Rule
     val compose = createComposeRule()
 
@@ -64,7 +63,12 @@ class TvSafeAreaTest {
         val (left, _) = offsetUnder(DEFAULT_TV_OVERSCAN)
 
         with(compose.density) {
-            assertEquals(DEFAULT_TV_OVERSCAN.left.dp.roundToPx().toFloat(), left)
+            assertEquals(
+                DEFAULT_TV_OVERSCAN.left.dp
+                    .roundToPx()
+                    .toFloat(),
+                left,
+            )
         }
     }
 

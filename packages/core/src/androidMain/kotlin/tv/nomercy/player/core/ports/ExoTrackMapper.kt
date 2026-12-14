@@ -22,7 +22,6 @@ import androidx.media3.common.Tracks
 // silently, and a function that can be handed a fabricated Format is the only
 // way to see it before a device does.
 public object ExoTrackMapper {
-
     public fun qualityLevels(tracks: Tracks): List<QualityLevel> =
         formatsOf(tracks, C.TRACK_TYPE_VIDEO).mapNotNull(::qualityOf)
 
@@ -46,9 +45,16 @@ public object ExoTrackMapper {
 
     // One entry per audio track, in the same flat order as audioTracks(), with
     // the group and index an override needs to select it.
-    internal class AudioSlot(val group: Tracks.Group, val index: Int, val candidate: AudioPickCandidate)
+    internal class AudioSlot(
+        val group: Tracks.Group,
+        val index: Int,
+        val candidate: AudioPickCandidate,
+    )
 
-    internal fun audioSlots(tracks: Tracks, decodesNatively: (Format) -> Boolean): List<AudioSlot> =
+    internal fun audioSlots(
+        tracks: Tracks,
+        decodesNatively: (Format) -> Boolean,
+    ): List<AudioSlot> =
         tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.flatMap { group ->
             (0 until group.length).map { index ->
                 val format: Format = group.getTrackFormat(index)
@@ -103,11 +109,15 @@ public object ExoTrackMapper {
 
     // The selected format's position within formatsOf(tracks, type) — not its
     // Format.id, which is not reliably unique (see AudioTrack.id's own doc).
-    private fun selectedIndexOf(tracks: Tracks, type: Int): Int? {
-        val selected: Format = tracks.groups
-            .filter { it.type == type }
-            .flatMap(::selectedFormatsIn)
-            .singleOrNull() ?: return null
+    private fun selectedIndexOf(
+        tracks: Tracks,
+        type: Int,
+    ): Int? {
+        val selected: Format =
+            tracks.groups
+                .filter { it.type == type }
+                .flatMap(::selectedFormatsIn)
+                .singleOrNull() ?: return null
         val index = formatsOf(tracks, type).indexOfFirst { it === selected }
         return index.takeIf { it >= 0 }
     }
@@ -117,7 +127,10 @@ public object ExoTrackMapper {
             .filter(group::isTrackSelected)
             .map(group::getTrackFormat)
 
-    private fun formatsOf(tracks: Tracks, type: Int): List<Format> =
+    private fun formatsOf(
+        tracks: Tracks,
+        type: Int,
+    ): List<Format> =
         tracks.groups
             .filter { it.type == type }
             .flatMap { group -> (0 until group.length).map(group::getTrackFormat) }
@@ -129,9 +142,10 @@ public object ExoTrackMapper {
             height = format.height,
             // Peak first, average second. A ladder sorted by average puts a
             // variable-bitrate rung below a constant one it actually exceeds.
-            bitrate = format.peakBitrate.takeIf { it != Format.NO_VALUE }
-                ?: format.averageBitrate.takeIf { it != Format.NO_VALUE }
-                ?: 0,
+            bitrate =
+                format.peakBitrate.takeIf { it != Format.NO_VALUE }
+                    ?: format.averageBitrate.takeIf { it != Format.NO_VALUE }
+                    ?: 0,
             codec = ExoFormatMapper.codecFamily(format.codecs, format.sampleMimeType),
             dynamicRange = ExoFormatMapper.dynamicRange(format.colorInfo?.colorTransfer),
             width = format.width.takeIf { it != Format.NO_VALUE },
@@ -149,7 +163,6 @@ public object ExoTrackMapper {
 // an integer rather than a Format, which is what makes them provable without
 // an Android runtime.
 internal object ExoFormatMapper {
-
     // The three decisions below take values rather than a Format on purpose.
     //
     // They are where this mapper is actually wrong or right, and a Format cannot
@@ -161,36 +174,44 @@ internal object ExoFormatMapper {
     // The transfer function, not the mime type. HDR10 and SDR are both HEVC and
     // differ only in how the samples are interpreted, so reading the codec to
     // decide the range gets it wrong on exactly the streams where it matters.
-    internal fun dynamicRange(colorTransfer: Int?): DynamicRange = when (colorTransfer) {
-        C.COLOR_TRANSFER_ST2084 -> DynamicRange.HDR10
-        C.COLOR_TRANSFER_HLG -> DynamicRange.HDR10
-        else -> DynamicRange.SDR
-    }
+    internal fun dynamicRange(colorTransfer: Int?): DynamicRange =
+        when (colorTransfer) {
+            C.COLOR_TRANSFER_ST2084 -> DynamicRange.HDR10
+            C.COLOR_TRANSFER_HLG -> DynamicRange.HDR10
+            else -> DynamicRange.SDR
+        }
 
     // "hvc1.2.4.L153.B0" is what a manifest carries and "hvc1" is what a
     // selection compares on. Keeping the profile would make the same rung
     // unmatchable across two manifests of the same film.
-    internal fun codecFamily(codecs: String?, mimeType: String?): String {
+    internal fun codecFamily(
+        codecs: String?,
+        mimeType: String?,
+    ): String {
         val declared: String? = codecs?.substringBefore('.')?.takeIf { it.isNotBlank() }
         return declared ?: mimeFamilyOf(mimeType)
     }
 
-    internal fun mimeFamilyOf(mimeType: String?): String = when (mimeType) {
-        MimeTypes.VIDEO_H264 -> "avc1"
-        MimeTypes.VIDEO_H265 -> "hvc1"
-        MimeTypes.VIDEO_AV1 -> "av01"
-        MimeTypes.AUDIO_AAC -> "mp4a"
-        MimeTypes.AUDIO_OPUS -> "opus"
-        MimeTypes.AUDIO_AC3 -> "ac-3"
-        MimeTypes.AUDIO_E_AC3 -> "ec-3"
-        else -> mimeType?.substringAfter('/') ?: UNKNOWN_CODEC
-    }
+    internal fun mimeFamilyOf(mimeType: String?): String =
+        when (mimeType) {
+            MimeTypes.VIDEO_H264 -> "avc1"
+            MimeTypes.VIDEO_H265 -> "hvc1"
+            MimeTypes.VIDEO_AV1 -> "av01"
+            MimeTypes.AUDIO_AAC -> "mp4a"
+            MimeTypes.AUDIO_OPUS -> "opus"
+            MimeTypes.AUDIO_AC3 -> "ac-3"
+            MimeTypes.AUDIO_E_AC3 -> "ec-3"
+            else -> mimeType?.substringAfter('/') ?: UNKNOWN_CODEC
+        }
 
     // The language when there is no label, because a menu row with an empty
     // title is a row a viewer cannot choose. Blank counts as no label too —
     // HLS variants routinely carry NAME="" — a plain Elvis operator only
     // catches null.
-    internal fun resolveLabel(label: String?, language: String?): String =
+    internal fun resolveLabel(
+        label: String?,
+        language: String?,
+    ): String =
         label?.takeIf { it.isNotBlank() }
             ?: language?.takeIf { it.isNotBlank() }
             ?: UNKNOWN_LANGUAGE
@@ -200,14 +221,15 @@ internal object ExoFormatMapper {
     // same bare-kind-word ambiguity from the server's wire response rather
     // than from a Media3 Format.
 
-    internal fun subtitleFormatOf(mimeType: String?): String = when (mimeType) {
-        MimeTypes.TEXT_VTT -> "vtt"
-        MimeTypes.APPLICATION_SUBRIP -> "srt"
-        MimeTypes.TEXT_SSA -> "ass"
-        MimeTypes.APPLICATION_TTML -> "ttml"
-        MimeTypes.APPLICATION_PGS -> "pgs"
-        else -> mimeType?.substringAfter('/') ?: "vtt"
-    }
+    internal fun subtitleFormatOf(mimeType: String?): String =
+        when (mimeType) {
+            MimeTypes.TEXT_VTT -> "vtt"
+            MimeTypes.APPLICATION_SUBRIP -> "srt"
+            MimeTypes.TEXT_SSA -> "ass"
+            MimeTypes.APPLICATION_TTML -> "ttml"
+            MimeTypes.APPLICATION_PGS -> "pgs"
+            else -> mimeType?.substringAfter('/') ?: "vtt"
+        }
 
     private const val UNKNOWN_LANGUAGE = "und"
     private const val UNKNOWN_CODEC = "unknown"

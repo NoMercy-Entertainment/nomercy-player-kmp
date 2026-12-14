@@ -74,7 +74,6 @@ public fun compositeAssFrame(
  * layer holds a mutex across the whole of one frame for that window.
  */
 public class AssFrameCompositor {
-
     private var buffers: Array<IntArray> = emptyArray()
     private var current: Int = 0
     private var width: Int = 0
@@ -100,7 +99,11 @@ public class AssFrameCompositor {
      * subtitle half a frame late, and nothing about three separate properties
      * says they may not be mixed.
      */
-    public fun render(images: List<AssImage>, frameWidth: Int, frameHeight: Int): AssSurfaceFrame {
+    public fun render(
+        images: List<AssImage>,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): AssSurfaceFrame {
         val pixels: IntArray = composite(images, frameWidth, frameHeight)
         return AssSurfaceFrame(pixels, current, generation, changed)
     }
@@ -123,7 +126,11 @@ public class AssFrameCompositor {
         return AssSurfaceFrame(pixels, current, generation, changed)
     }
 
-    public fun composite(images: List<AssImage>, frameWidth: Int, frameHeight: Int): IntArray {
+    public fun composite(
+        images: List<AssImage>,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): IntArray {
         val safeWidth: Int = if (frameWidth > 0) frameWidth else 1
         val safeHeight: Int = if (frameHeight > 0) frameHeight else 1
         resize(safeWidth, safeHeight)
@@ -227,7 +234,11 @@ public class AssFrameCompositor {
     // and idling means the fastest possible frame still costs a dispatch and a
     // wake-up; doing one strip here removes both from the critical path and
     // leaves the caller busy instead of parked.
-    private suspend fun spread(surface: Surface, images: List<AssImage>, strips: Strips) {
+    private suspend fun spread(
+        surface: Surface,
+        images: List<AssImage>,
+        strips: Strips,
+    ) {
         coroutineScope {
             for (band in 1 until strips.count) {
                 val top: Int = band * strips.rows
@@ -246,14 +257,21 @@ public class AssFrameCompositor {
         }
     }
 
-    private fun paint(surface: Surface, images: List<AssImage>, band: Band) {
+    private fun paint(
+        surface: Surface,
+        images: List<AssImage>,
+        band: Band,
+    ) {
         for (image in images) blit(surface, image, band)
     }
 
     private var bandSpans: Array<AssChangedRows> = emptyArray()
     private var palettes: Array<RunPalette> = emptyArray()
 
-    private fun bandRows(strips: Int, frameHeight: Int): Array<AssChangedRows> {
+    private fun bandRows(
+        strips: Int,
+        frameHeight: Int,
+    ): Array<AssChangedRows> {
         if (bandSpans.size != strips || bandSpans.firstOrNull()?.capacity != frameHeight) {
             bandSpans = Array(strips) { AssChangedRows.forHeight(frameHeight) }
             palettes = Array(strips) { RunPalette() }
@@ -262,9 +280,15 @@ public class AssFrameCompositor {
         return bandSpans
     }
 
-    private fun sized(frameWidth: Int, frameHeight: Int): Boolean = frameWidth == width && frameHeight == height
+    private fun sized(
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Boolean = frameWidth == width && frameHeight == height
 
-    private fun resize(frameWidth: Int, frameHeight: Int) {
+    private fun resize(
+        frameWidth: Int,
+        frameHeight: Int,
+    ) {
         if (buffers.isNotEmpty() && sized(frameWidth, frameHeight)) return
 
         width = frameWidth
@@ -288,7 +312,10 @@ public class AssFrameCompositor {
     // the bottom of the screen far more often than it occupies the screen, and
     // clearing the whole buffer to find that out is the cost this exists to
     // avoid.
-    private fun clear(pixels: IntArray, region: AssChangedRows) {
+    private fun clear(
+        pixels: IntArray,
+        region: AssChangedRows,
+    ) {
         if (region.isEmpty) return
         for (y in region.top..region.bottom) {
             val left: Int = region.leftAt(y)
@@ -298,7 +325,11 @@ public class AssFrameCompositor {
         }
     }
 
-    private fun blit(surface: Surface, image: AssImage, band: Band) {
+    private fun blit(
+        surface: Surface,
+        image: AssImage,
+        band: Band,
+    ) {
         // Nothing to draw, or a run whose declared rectangle is larger than the
         // bytes that arrived. Reading past the array would be an exception per
         // frame rather than a missing glyph.
@@ -319,7 +350,12 @@ public class AssFrameCompositor {
 
     // One row of one run. The inner loop is where every pixel of every frame is
     // spent, so it is kept flat: a coverage lookup, a zero test and a blend.
-    private fun blitRow(surface: Surface, run: Run, row: Int, area: Area) {
+    private fun blitRow(
+        surface: Surface,
+        run: Run,
+        row: Int,
+        area: Area,
+    ) {
         val image: AssImage = run.image
         val table: IntArray = run.table
         val sourceRow: Int = (row - image.y) * image.stride - image.x
@@ -341,7 +377,11 @@ public class AssFrameCompositor {
 
     // The part of a run that lands on this band of this surface, or null when
     // none of it does — which is most runs for most bands.
-    private fun clip(surface: Surface, image: AssImage, band: Band): Area? {
+    private fun clip(
+        surface: Surface,
+        image: AssImage,
+        band: Band,
+    ): Area? {
         if (image.height <= 0) return null
 
         val left: Int = maxOf(image.x, 0)
@@ -416,14 +456,16 @@ private class Area(
 // colour it currently holds, and the failure is a run drawn in the colour of
 // whichever band got there first — wrong pixels, nothing thrown.
 internal class RunPalette {
-
     private val entries = IntArray(BYTE_MASK + 1)
     private var colour: Int = 0
     private var filled: Boolean = false
 
     // The check is not a micro-optimisation: a line, its outline and its shadow
     // are separate runs, and a lyric is dozens of runs in the same two colours.
-    fun of(argb: Int, tintAlpha: Int): IntArray {
+    fun of(
+        argb: Int,
+        tintAlpha: Int,
+    ): IntArray {
         if (filled && argb == colour) return entries
 
         val red: Int = (argb ushr RED_SHIFT) and BYTE_MASK
@@ -432,14 +474,15 @@ internal class RunPalette {
 
         for (coverage in 0..BYTE_MASK) {
             val alpha: Int = div255(coverage * tintAlpha)
-            entries[coverage] = if (alpha == 0) {
-                0
-            } else {
-                (alpha shl ALPHA_SHIFT) or
-                    (div255(red * alpha) shl RED_SHIFT) or
-                    (div255(green * alpha) shl GREEN_SHIFT) or
-                    div255(blue * alpha)
-            }
+            entries[coverage] =
+                if (alpha == 0) {
+                    0
+                } else {
+                    (alpha shl ALPHA_SHIFT) or
+                        (div255(red * alpha) shl RED_SHIFT) or
+                        (div255(green * alpha) shl GREEN_SHIFT) or
+                        div255(blue * alpha)
+                }
         }
 
         colour = argb
@@ -509,7 +552,11 @@ public class AssChangedRows internal constructor(
         bottom = -1
     }
 
-    internal fun include(row: Int, from: Int, to: Int) {
+    internal fun include(
+        row: Int,
+        from: Int,
+        to: Int,
+    ) {
         if (from > to) return
         if (left[row] > right[row]) {
             left[row] = from
@@ -535,10 +582,11 @@ public class AssChangedRows internal constructor(
     }
 
     internal companion object {
-        fun forHeight(height: Int): AssChangedRows = AssChangedRows(
-            IntArray(height) { EMPTY_LEFT },
-            IntArray(height) { EMPTY_RIGHT },
-        )
+        fun forHeight(height: Int): AssChangedRows =
+            AssChangedRows(
+                IntArray(height) { EMPTY_LEFT },
+                IntArray(height) { EMPTY_RIGHT },
+            )
 
         fun none(): AssChangedRows = forHeight(0)
 
@@ -554,16 +602,21 @@ public class AssChangedRows internal constructor(
 // no division at all. The straight-alpha version needed three divides per
 // channel per pixel to undo its own premultiply, and a divide is twenty times
 // the cost of the multiply beside it.
-internal fun over(source: Int, destination: Int): Int {
+internal fun over(
+    source: Int,
+    destination: Int,
+): Int {
     val sourceAlpha: Int = (source ushr ALPHA_SHIFT) and BYTE_MASK
     val inverse: Int = BYTE_MASK - sourceAlpha
     if (inverse == 0) return source
 
     val alpha: Int = sourceAlpha + div255(((destination ushr ALPHA_SHIFT) and BYTE_MASK) * inverse)
-    val red: Int = ((source ushr RED_SHIFT) and BYTE_MASK) +
-        div255(((destination ushr RED_SHIFT) and BYTE_MASK) * inverse)
-    val green: Int = ((source ushr GREEN_SHIFT) and BYTE_MASK) +
-        div255(((destination ushr GREEN_SHIFT) and BYTE_MASK) * inverse)
+    val red: Int =
+        ((source ushr RED_SHIFT) and BYTE_MASK) +
+            div255(((destination ushr RED_SHIFT) and BYTE_MASK) * inverse)
+    val green: Int =
+        ((source ushr GREEN_SHIFT) and BYTE_MASK) +
+            div255(((destination ushr GREEN_SHIFT) and BYTE_MASK) * inverse)
     val blue: Int = (source and BYTE_MASK) + div255((destination and BYTE_MASK) * inverse)
 
     return (alpha shl ALPHA_SHIFT) or (red shl RED_SHIFT) or (green shl GREEN_SHIFT) or blue
@@ -575,6 +628,7 @@ internal fun over(source: Int, destination: Int): Int {
 internal fun div255(value: Int): Int = (value + 1 + (value shr BYTE_BITS)) shr BYTE_BITS
 
 private const val BUFFER_COUNT = 2
+
 // Eight, measured rather than picked. Four left No Game No Life's ending
 // missing 32 frames in 4688 at 60fps; eight missed none, and its worst frame
 // went from 35.8ms to 10.7ms. A machine with fewer cores than this just runs

@@ -51,20 +51,22 @@ public fun mediaFormatError(
     code: String,
     message: String,
     context: Map<String, Any?> = emptyMap(),
-): MediaFormatError = MediaFormatError(
-    code = code,
-    scope = ErrorScope.core(),
-    message = "$code: $message",
-    context = context,
-)
+): MediaFormatError =
+    MediaFormatError(
+        code = code,
+        scope = ErrorScope.core(),
+        message = "$code: $message",
+        context = context,
+    )
 
 public fun resourceError(
     code: String,
     message: String,
     context: Map<String, Any?> = emptyMap(),
-): ResourceError = ResourceError(
-    code = code,
-    scope = ErrorScope.core(),
-    message = "$code: $message",
-    context = context,
-)
+): ResourceError =
+    ResourceError(
+        code = code,
+        scope = ErrorScope.core(),
+        message = "$code: $message",
+        context = context,
+    )

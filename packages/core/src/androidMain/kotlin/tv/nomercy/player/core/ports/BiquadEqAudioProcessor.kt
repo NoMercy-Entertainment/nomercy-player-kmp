@@ -47,7 +47,6 @@ public class BiquadEqAudioProcessor(
     // not care passes nothing and gets the web's default.
     private val history: SpectrumHistory = SpectrumHistory(),
 ) : BaseAudioProcessor() {
-
     // Per channel, per band. A biquad carries two samples of history and the
     // channels are independent signals — sharing state across them mixes left
     // into right, which is audible as a collapsed stereo image rather than as
@@ -155,7 +154,10 @@ public class BiquadEqAudioProcessor(
     // Every band in series, then the headroom. In that order because the bands
     // are what can push the signal past full scale, and applying headroom first
     // would leave the clipping it exists to prevent.
-    private fun filter(sample: Double, channel: Int): Double {
+    private fun filter(
+        sample: Double,
+        channel: Int,
+    ): Double {
         var value: Double = sample
         for (band in coefficients.indices) {
             // step, not process. The array form makes a fresh state per call,
@@ -194,7 +196,12 @@ public class BiquadEqAudioProcessor(
         readyElapsedSeconds = elapsedSeconds
         ready.set(writing)
         writing = 1 - writing
-        (worker ?: SpectrumWorker(::analyzeReady).also { worker = it; it.start() }).wake()
+        (
+            worker ?: SpectrumWorker(::analyzeReady).also {
+                worker = it
+                it.start()
+            }
+        ).wake()
     }
 
     // False when nothing waits, so the worker parks.
@@ -207,16 +214,17 @@ public class BiquadEqAudioProcessor(
             history.reset()
         }
         val tap: ((VisualizationFrame) -> Unit)? = frameTap
-        val frame: VisualizationFrame? = try {
-            val deltaMs: Double = FFT_SIZE * MILLIS_PER_SECOND / sampleRate
-            tap?.let {
-                runCatching { analyzer.analyze(windows[index], sampleRate, deltaMs, readyElapsedSeconds, history) }
-                    .getOrNull()
+        val frame: VisualizationFrame? =
+            try {
+                val deltaMs: Double = FFT_SIZE * MILLIS_PER_SECOND / sampleRate
+                tap?.let {
+                    runCatching { analyzer.analyze(windows[index], sampleRate, deltaMs, readyElapsedSeconds, history) }
+                        .getOrNull()
+                }
+            } finally {
+                // Free before the listener runs: a window fed while it still runs is kept, not dropped.
+                ready.set(NO_WINDOW)
             }
-        } finally {
-            // Free before the listener runs: a window fed while it still runs is kept, not dropped.
-            ready.set(NO_WINDOW)
-        }
         // A throwing listener must not end the thread that feeds every other one.
         if (tap != null && frame != null) runCatching { tap(frame) }
         return true
@@ -225,14 +233,15 @@ public class BiquadEqAudioProcessor(
     private fun rebuild() {
         if (sampleRate <= 0 || channels <= 0) return
 
-        coefficients = bands.map { band ->
-            BiquadPeaking.coefficients(
-                frequencyHz = band.frequency.toDouble(),
-                gainDb = band.gainDb,
-                bandwidth = band.bandwidth,
-                sampleRate = sampleRate,
-            )
-        }
+        coefficients =
+            bands.map { band ->
+                BiquadPeaking.coefficients(
+                    frequencyHz = band.frequency.toDouble(),
+                    gainDb = band.gainDb,
+                    bandwidth = band.bandwidth,
+                    sampleRate = sampleRate,
+                )
+            }
         resetStates()
     }
 
@@ -248,19 +257,24 @@ public class BiquadEqAudioProcessor(
     // reset the history on each one, and a filter restarted mid-signal clicks —
     // which is the difference between a slider that sounds smooth and one that
     // crackles all the way along.
-    private fun retune(index: Int, gainDb: Double) {
+    private fun retune(
+        index: Int,
+        gainDb: Double,
+    ) {
         val band: EqBand = bands[index].copy(gainDb = gainDb)
         bands = bands.toMutableList().also { it[index] = band }
         if (sampleRate <= 0) return
 
-        coefficients = coefficients.toMutableList().also {
-            it[index] = BiquadPeaking.coefficients(
-                frequencyHz = band.frequency.toDouble(),
-                gainDb = gainDb,
-                bandwidth = band.bandwidth,
-                sampleRate = sampleRate,
-            )
-        }
+        coefficients =
+            coefficients.toMutableList().also {
+                it[index] =
+                    BiquadPeaking.coefficients(
+                        frequencyHz = band.frequency.toDouble(),
+                        gainDb = gainDb,
+                        bandwidth = band.bandwidth,
+                        sampleRate = sampleRate,
+                    )
+            }
     }
 
     private inner class Graph : AudioDspGraph {
@@ -269,7 +283,10 @@ public class BiquadEqAudioProcessor(
             rebuild()
         }
 
-        override fun bandGain(frequencyHz: Int, gainDb: Double) {
+        override fun bandGain(
+            frequencyHz: Int,
+            gainDb: Double,
+        ) {
             val index: Int = bands.indexOfFirst { it.frequency == frequencyHz }
             if (index < 0) return
 
@@ -297,7 +314,9 @@ public class BiquadEqAudioProcessor(
 
 // The transform's own thread, at the lowest priority so the audio and video
 // threads always win a busy CPU. Parks when no window waits.
-private class SpectrumWorker(private val step: () -> Boolean) : Thread("nm-spectrum") {
+private class SpectrumWorker(
+    private val step: () -> Boolean,
+) : Thread("nm-spectrum") {
     @Volatile
     private var running = true
 

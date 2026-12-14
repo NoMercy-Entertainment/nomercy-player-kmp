@@ -17,7 +17,10 @@ import tv.nomercy.player.core.media.Chapter
 // and that is the one part of it that cannot be ported: a Chapter here carries a
 // start and no end, precisely so that two adjacent chapters cannot disagree
 // about where the boundary between them is.
-public fun chapterMarkers(chapters: List<Chapter>, duration: Double): List<ChapterMarker> {
+public fun chapterMarkers(
+    chapters: List<Chapter>,
+    duration: Double,
+): List<ChapterMarker> {
     // Nothing to divide by yet. Every marker would land at zero width on top of
     // every other one, which draws as a single dark line across the bar.
     if (!duration.isAKnownLength() || chapters.isEmpty()) return emptyList()
@@ -38,7 +41,10 @@ public fun chapterMarkers(chapters: List<Chapter>, duration: Double): List<Chapt
 // How much of one segment is behind a given point on the bar, from nothing to
 // all of it. The same answer drives progress, buffer and hover, which is why it
 // takes the point rather than a playback position.
-public fun chapterFill(marker: ChapterMarker, valuePercent: Double): Double {
+public fun chapterFill(
+    marker: ChapterMarker,
+    valuePercent: Double,
+): Double {
     // A scan that finds a one-frame segment produces two chapters starting on
     // the same second, and that marker is zero-width. It leaves through the
     // first branch, which is also why there is no minimum-span guard below:

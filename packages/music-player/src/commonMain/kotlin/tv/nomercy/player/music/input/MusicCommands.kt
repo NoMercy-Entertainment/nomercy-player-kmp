@@ -24,7 +24,6 @@ import tv.nomercy.player.core.player.ShuffleState
 // that must not drift between clients, so it stays in the library, in
 // [nextRepeatState], and a host supplies only the state it has.
 public interface MusicCommands {
-
     public fun next()
 
     public fun previous()

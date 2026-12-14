@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlinx.cinterop.ExperimentalForeignApi
 import libass.ass_library_init
+import tv.nomercy.player.video.subtitles.AssRenderer
 
 public actual class AssPlatformContext
 
@@ -19,7 +19,6 @@ public actual class AssPlatformContext
 // almost never otherwise.
 @OptIn(ExperimentalForeignApi::class)
 public actual object AssRenderers {
-
     public actual fun create(context: AssPlatformContext): AssRenderer? {
         val library = ass_library_init() ?: return null
         return AppleAssRenderer(library)

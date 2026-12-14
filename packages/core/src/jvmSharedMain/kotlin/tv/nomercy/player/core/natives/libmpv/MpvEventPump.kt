@@ -25,7 +25,6 @@ public class MpvEventPump(
     private val handle: MpvHandle,
     private val onEndFile: (reason: Int, error: Int) -> Unit,
 ) {
-
     @Volatile private var running: Boolean = false
 
     private val thread: Thread = Thread({ pump() }, "nomercy-mpv-events").apply { isDaemon = true }
@@ -53,11 +52,12 @@ public class MpvEventPump(
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun pump() {
         while (running) {
-            val keepGoing: Boolean = try {
-                readOne()
-            } catch (failure: RuntimeException) {
-                true
-            }
+            val keepGoing: Boolean =
+                try {
+                    readOne()
+                } catch (failure: RuntimeException) {
+                    true
+                }
             if (!keepGoing) return
         }
     }

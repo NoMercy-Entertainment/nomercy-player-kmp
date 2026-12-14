@@ -20,8 +20,9 @@ import kotlinx.coroutines.delay
 // The step is a fixed budget rather than a frame callback, which is what makes
 // it deterministic: a test drives it under a virtual clock and gets exactly the
 // same ramp the device does.
-public class EqualPowerCrossfader(private val stepMs: Long = DEFAULT_STEP_MS) {
-
+public class EqualPowerCrossfader(
+    private val stepMs: Long = DEFAULT_STEP_MS,
+) {
     // The three things that vary per transition, together. Separately they were
     // five positional arguments at the call site, two of which are numbers —
     // which is how a duration ends up in the volume.
@@ -37,7 +38,11 @@ public class EqualPowerCrossfader(private val stepMs: Long = DEFAULT_STEP_MS) {
     // Both gains are computed from the same progress rather than one from the
     // other, so the curve's own guarantee — in² + out² = 1 for equal power —
     // holds at every step instead of accumulating rounding across the fade.
-    public suspend fun run(outgoing: GainSink, incoming: GainSink, fade: Fade) {
+    public suspend fun run(
+        outgoing: GainSink,
+        incoming: GainSink,
+        fade: Fade,
+    ) {
         val startVolume: Float = fade.startVolume
         val durationMs: Long = fade.durationMs
         val curve: CrossfadeCurve = fade.curve
@@ -69,7 +74,11 @@ public class EqualPowerCrossfader(private val stepMs: Long = DEFAULT_STEP_MS) {
     // landed. A fade whose duration is not a whole number of steps otherwise
     // ends a fraction short, and a track that stays at 0.02 gain is a track a
     // listener can still hear under the next one.
-    private fun finish(outgoing: GainSink, incoming: GainSink, startVolume: Float) {
+    private fun finish(
+        outgoing: GainSink,
+        incoming: GainSink,
+        startVolume: Float,
+    ) {
         incoming.gain(startVolume)
         outgoing.gain(0f)
         outgoing.releaseAfterFade()

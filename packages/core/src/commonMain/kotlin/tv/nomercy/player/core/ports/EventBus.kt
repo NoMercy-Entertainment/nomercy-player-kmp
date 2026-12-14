@@ -18,17 +18,28 @@ package tv.nomercy.player.core.ports
  * three times per frame.
  */
 public interface EventBus {
-
-    public fun on(event: String, handler: (Any?) -> Unit)
+    public fun on(
+        event: String,
+        handler: (Any?) -> Unit,
+    )
 
     /** Fires at most once, then removes itself whether or not anyone unsubscribes. */
-    public fun once(event: String, handler: (Any?) -> Unit)
+    public fun once(
+        event: String,
+        handler: (Any?) -> Unit,
+    )
 
     /** One handler, or every handler for that event when null. */
-    public fun off(event: String, handler: ((Any?) -> Unit)? = null)
+    public fun off(
+        event: String,
+        handler: ((Any?) -> Unit)? = null,
+    )
 
     /** Everything, for every event. The teardown case. */
     public fun offAll()
 
-    public fun emit(event: String, data: Any? = null)
+    public fun emit(
+        event: String,
+        data: Any? = null,
+    )
 }

@@ -24,8 +24,9 @@ import tv.nomercy.player.video.ui.RecordingBackend
 // Open so a case can vary ONE answer. The buffered-ranges case needs an engine
 // that is ordinary in every respect except that it reports holes, and a final
 // class forces a second whole fake that then drifts from this one.
-open class RecordingVideoBackend : RecordingBackend(), tv.nomercy.player.core.ports.VideoBackend {
-
+open class RecordingVideoBackend :
+    RecordingBackend(),
+    tv.nomercy.player.core.ports.VideoBackend {
     private var audio: AudioTrack? = TRACKS.first()
     private var subtitle: SubtitleTrack? = null
     private var level: QualityLevel? = null
@@ -64,17 +65,20 @@ open class RecordingVideoBackend : RecordingBackend(), tv.nomercy.player.core.po
     }
 
     companion object {
-        val TRACKS: List<AudioTrack> = listOf(
-            AudioTrack(id = "en", language = "en", label = "English"),
-            AudioTrack(id = "nl", language = "nl", label = "Nederlands"),
-        )
-        val SUBTITLES: List<SubtitleTrack> = listOf(
-            SubtitleTrack(id = "en-sdh", language = "en", label = "English SDH"),
-        )
-        val LEVELS: List<QualityLevel> = listOf(
-            QualityLevel(height = 720, bitrate = 2_000_000, codec = "avc1"),
-            QualityLevel(height = 1080, bitrate = 5_000_000, codec = "avc1"),
-        )
+        val TRACKS: List<AudioTrack> =
+            listOf(
+                AudioTrack(id = "en", language = "en", label = "English"),
+                AudioTrack(id = "nl", language = "nl", label = "Nederlands"),
+            )
+        val SUBTITLES: List<SubtitleTrack> =
+            listOf(
+                SubtitleTrack(id = "en-sdh", language = "en", label = "English SDH"),
+            )
+        val LEVELS: List<QualityLevel> =
+            listOf(
+                QualityLevel(height = 720, bitrate = 2_000_000, codec = "avc1"),
+                QualityLevel(height = 1080, bitrate = 5_000_000, codec = "avc1"),
+            )
     }
 }
 

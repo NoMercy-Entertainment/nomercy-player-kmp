@@ -8,11 +8,8 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import tv.nomercy.player.core.format.formatSeconds
-import tv.nomercy.player.video.ui.rememberDeviceCapabilities
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -36,11 +32,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.nextChapterStart
 import tv.nomercy.player.video.tv.previousChapterStart
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
+import tv.nomercy.player.video.ui.rememberDeviceCapabilities
 import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
@@ -124,37 +121,42 @@ public fun TransportBar(
         val widthDp: Int = boundedWidthDp(maxWidth)
         val metrics: BarMetrics = remember(widthDp) { barMetricsFor(widthDp) }
 
-        val fits: Set<ChromeControl> = rememberFittingControls(
-            widthDp, buttons, state, DropOrder(priority, portraitHidden),
-        )
+        val fits: Set<ChromeControl> =
+            rememberFittingControls(
+                widthDp,
+                buttons,
+                state,
+                DropOrder(priority, portraitHidden),
+            )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // `.bottom-row { height: 40px; padding: 4px 16px }` — forty
-                // TOTAL, with the padding inside it and the 40dp controls
-                // overflowing by four top and bottom.
-                //
-                // Compose adds padding to its content instead, so a row of 40dp
-                // buttons with 4dp of vertical padding measured 48 — eight
-                // taller than the browser's, which pushed the progress strip
-                // that much further from the controls. The height has to be
-                // stated for the padding to be absorbed rather than added.
-                .height(TRANSPORT_ROW_HEIGHT)
-                .testTag(TRANSPORT_BAR_TAG)
-                // Horizontal only. Vertical padding applied here comes OUT of
-                // the stated forty, so the buttons laid out 32 tall while every
-                // width assertion passed — one axis had never been measured.
-                //
-                // The reference resolves 2px and 4px of vertical padding at
-                // these bands AND still lays the button out at forty inside a
-                // forty-tall row: its padding sits outside the button's box
-                // rather than eating into it. A row that is forty with
-                // forty-tall buttons is that outcome; adding the padding back
-                // as a height would make the row 44 and 48 and push the
-                // progress strip away from the controls, which is the bug the
-                // stated height was introduced to fix.
-                .padding(horizontal = metrics.paddingHorizontal),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    // `.bottom-row { height: 40px; padding: 4px 16px }` — forty
+                    // TOTAL, with the padding inside it and the 40dp controls
+                    // overflowing by four top and bottom.
+                    //
+                    // Compose adds padding to its content instead, so a row of 40dp
+                    // buttons with 4dp of vertical padding measured 48 — eight
+                    // taller than the browser's, which pushed the progress strip
+                    // that much further from the controls. The height has to be
+                    // stated for the padding to be absorbed rather than added.
+                    .height(TRANSPORT_ROW_HEIGHT)
+                    .testTag(TRANSPORT_BAR_TAG)
+                    // Horizontal only. Vertical padding applied here comes OUT of
+                    // the stated forty, so the buttons laid out 32 tall while every
+                    // width assertion passed — one axis had never been measured.
+                    //
+                    // The reference resolves 2px and 4px of vertical padding at
+                    // these bands AND still lays the button out at forty inside a
+                    // forty-tall row: its padding sits outside the button's box
+                    // rather than eating into it. A row that is forty with
+                    // forty-tall buttons is that outcome; adding the padding back
+                    // as a height would make the row 44 and 48 and push the
+                    // progress strip away from the controls, which is the bug the
+                    // stated height was introduced to fix.
+                    .padding(horizontal = metrics.paddingHorizontal),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(metrics.gap),
         ) {
@@ -207,15 +209,16 @@ private fun TransportButtons(
 
 // Web order 1-7: play, previous, the two ten-second steps, the two chapter
 // jumps, next.
-private val TRANSPORT_ORDER: List<ChromeControl> = listOf(
-    ChromeControl.PLAY,
-    ChromeControl.PREVIOUS,
-    ChromeControl.SEEK_BACK,
-    ChromeControl.SEEK_FORWARD,
-    ChromeControl.CHAPTER_PREV,
-    ChromeControl.CHAPTER_NEXT,
-    ChromeControl.NEXT,
-)
+private val TRANSPORT_ORDER: List<ChromeControl> =
+    listOf(
+        ChromeControl.PLAY,
+        ChromeControl.PREVIOUS,
+        ChromeControl.SEEK_BACK,
+        ChromeControl.SEEK_FORWARD,
+        ChromeControl.CHAPTER_PREV,
+        ChromeControl.CHAPTER_NEXT,
+        ChromeControl.NEXT,
+    )
 
 // One control, drawn.
 //
@@ -249,11 +252,12 @@ private fun TransportControlButton(
         // is invisible to anyone looking at the screen and wrong for everyone
         // who is not.
         ChromeControl.PLAY -> {
-            val transport: TransportControl = if (state.playing) {
-                TransportControl(FluentIcons.Pause, strings.pause)
-            } else {
-                TransportControl(FluentIcons.Play, strings.play)
-            }
+            val transport: TransportControl =
+                if (state.playing) {
+                    TransportControl(FluentIcons.Pause, strings.pause)
+                } else {
+                    TransportControl(FluentIcons.Play, strings.play)
+                }
 
             PlayerIconButton(
                 icon = transport.icon,
@@ -267,13 +271,14 @@ private fun TransportControlButton(
         // onFirst). It used to be hidden there, on the reasoning that a control
         // which does nothing should not be shown; that reads well and it makes
         // the bar jump every time a queue reaches either end.
-        ChromeControl.PREVIOUS -> PlayerIconButton(
-            icon = FluentIcons.Previous,
-            description = strings.previous,
-            enabled = state.hasPrevious,
-            onClick = { commands.previous() },
-            modifier = Modifier.testTag(PREVIOUS_TAG),
-        )
+        ChromeControl.PREVIOUS ->
+            PlayerIconButton(
+                icon = FluentIcons.Previous,
+                description = strings.previous,
+                enabled = state.hasPrevious,
+                onClick = { commands.previous() },
+                modifier = Modifier.testTag(PREVIOUS_TAG),
+            )
 
         else -> StepControlButton(control, state, commands, strings)
     }
@@ -293,19 +298,21 @@ private fun StepControlButton(
     val starts: List<Double> = state.chapters.map { it.startSeconds }
 
     when (control) {
-        ChromeControl.SEEK_BACK -> PlayerIconButton(
-            icon = FluentIcons.SeekBack,
-            description = strings.seekBack,
-            onClick = { commands.seekBy(-SEEK_STEP_SECONDS) },
-            modifier = Modifier.testTag(SEEK_BACK_TAG),
-        )
+        ChromeControl.SEEK_BACK ->
+            PlayerIconButton(
+                icon = FluentIcons.SeekBack,
+                description = strings.seekBack,
+                onClick = { commands.seekBy(-SEEK_STEP_SECONDS) },
+                modifier = Modifier.testTag(SEEK_BACK_TAG),
+            )
 
-        ChromeControl.SEEK_FORWARD -> PlayerIconButton(
-            icon = FluentIcons.SeekForward,
-            description = strings.seekForward,
-            onClick = { commands.seekBy(SEEK_STEP_SECONDS) },
-            modifier = Modifier.testTag(SEEK_FORWARD_TAG),
-        )
+        ChromeControl.SEEK_FORWARD ->
+            PlayerIconButton(
+                icon = FluentIcons.SeekForward,
+                description = strings.seekForward,
+                onClick = { commands.seekBy(SEEK_STEP_SECONDS) },
+                modifier = Modifier.testTag(SEEK_FORWARD_TAG),
+            )
 
         // Ranked separately by the web, so gated separately here. Drawn as a
         // pair they would appear and disappear together at whichever of the two
@@ -317,30 +324,33 @@ private fun StepControlButton(
         // The target used to fall back to 0.0, so this button always had
         // somewhere to go and was never disabled — at the very start of a film
         // it offered a jump to where the viewer already was.
-        ChromeControl.CHAPTER_PREV -> PlayerIconButton(
-            icon = FluentIcons.ChapterBack,
-            description = strings.chapterBack,
-            enabled = previousChapterStart(starts, state.timeSeconds) != null,
-            onClick = { previousChapterStart(starts, state.timeSeconds)?.let(commands::seekTo) },
-            modifier = Modifier.testTag(CHAPTER_BACK_TAG),
-        )
+        ChromeControl.CHAPTER_PREV ->
+            PlayerIconButton(
+                icon = FluentIcons.ChapterBack,
+                description = strings.chapterBack,
+                enabled = previousChapterStart(starts, state.timeSeconds) != null,
+                onClick = { previousChapterStart(starts, state.timeSeconds)?.let(commands::seekTo) },
+                modifier = Modifier.testTag(CHAPTER_BACK_TAG),
+            )
 
-        ChromeControl.CHAPTER_NEXT -> PlayerIconButton(
-            icon = FluentIcons.ChapterForward,
-            description = strings.chapterForward,
-            onClick = { nextChapterStart(starts, state.timeSeconds)?.let(commands::seekTo) },
-            modifier = Modifier.testTag(CHAPTER_FORWARD_TAG),
-        )
+        ChromeControl.CHAPTER_NEXT ->
+            PlayerIconButton(
+                icon = FluentIcons.ChapterForward,
+                description = strings.chapterForward,
+                onClick = { nextChapterStart(starts, state.timeSeconds)?.let(commands::seekTo) },
+                modifier = Modifier.testTag(CHAPTER_FORWARD_TAG),
+            )
 
         // Drawn at the end of a queue, disabled. Hiding it there reflows the bar
         // and moves every other control under the viewer's finger.
-        ChromeControl.NEXT -> PlayerIconButton(
-            icon = FluentIcons.Next,
-            description = strings.next,
-            enabled = state.hasNext,
-            onClick = { commands.next() },
-            modifier = Modifier.testTag(NEXT_TAG),
-        )
+        ChromeControl.NEXT ->
+            PlayerIconButton(
+                icon = FluentIcons.Next,
+                description = strings.next,
+                enabled = state.hasNext,
+                onClick = { commands.next() },
+                modifier = Modifier.testTag(NEXT_TAG),
+            )
 
         else -> Unit
     }
@@ -369,19 +379,19 @@ private fun VolumeCluster(
     )
 }
 
-
 // The web's four speaker glyphs, by level. Kept here beside the bar's other icon
 // choices and read by the volume control, so the button in the popup and the one
 // on the row cannot disagree about which speaker the level is.
-internal fun volumeIconFor(state: ChromeState): ImageVector = when {
-    state.muted || state.volume == 0 -> FluentIcons.VolumeMuted
-    state.volume < VOLUME_LOW -> FluentIcons.VolumeLow
-    // At or below, not below. The web's medium arm is `volume <= 60`, and a
-    // strict comparison here put the speaker one glyph higher at exactly
-    // sixty — the value a slider dragged to a round number lands on.
-    state.volume <= VOLUME_MEDIUM -> FluentIcons.VolumeMedium
-    else -> FluentIcons.VolumeHigh
-}
+internal fun volumeIconFor(state: ChromeState): ImageVector =
+    when {
+        state.muted || state.volume == 0 -> FluentIcons.VolumeMuted
+        state.volume < VOLUME_LOW -> FluentIcons.VolumeLow
+        // At or below, not below. The web's medium arm is `volume <= 60`, and a
+        // strict comparison here put the speaker one glyph higher at exactly
+        // sixty — the value a slider dragged to a round number lands on.
+        state.volume <= VOLUME_MEDIUM -> FluentIcons.VolumeMedium
+        else -> FluentIcons.VolumeHigh
+    }
 
 // Web order 9-11: current time, a divider element, remaining time.
 @Composable
@@ -437,11 +447,12 @@ private fun RowScope.TimeReadout(
     BasicText(
         text = remainingReadout(state.timeSeconds, state.durationSeconds, state.showRemaining),
         style = readout,
-        modifier = Modifier
-            .padding(end = TIME_EDGE_MARGIN)
-            .clip(RoundedCornerShape(REMAINING_RADIUS))
-            .clickable { commands.setShowRemaining(!state.showRemaining) }
-            .padding(horizontal = REMAINING_PADDING),
+        modifier =
+            Modifier
+                .padding(end = TIME_EDGE_MARGIN)
+                .clip(RoundedCornerShape(REMAINING_RADIUS))
+                .clickable { commands.setShowRemaining(!state.showRemaining) }
+                .padding(horizontal = REMAINING_PADDING),
     )
 }
 
@@ -459,18 +470,19 @@ private fun ViewButtons(
 }
 
 // Web order 9-20: the view toggles, then the menus, then fullscreen.
-private val RIGHT_ORDER: List<ChromeControl> = listOf(
-    ChromeControl.ASPECT_RATIO,
-    ChromeControl.THEATER,
-    ChromeControl.PIP,
-    ChromeControl.SPEED,
-    ChromeControl.SUBTITLES,
-    ChromeControl.AUDIO,
-    ChromeControl.QUALITY,
-    ChromeControl.PLAYLIST,
-    ChromeControl.SETTINGS,
-    ChromeControl.FULLSCREEN,
-)
+private val RIGHT_ORDER: List<ChromeControl> =
+    listOf(
+        ChromeControl.ASPECT_RATIO,
+        ChromeControl.THEATER,
+        ChromeControl.PIP,
+        ChromeControl.SPEED,
+        ChromeControl.SUBTITLES,
+        ChromeControl.AUDIO,
+        ChromeControl.QUALITY,
+        ChromeControl.PLAYLIST,
+        ChromeControl.SETTINGS,
+        ChromeControl.FULLSCREEN,
+    )
 
 // The other half of the dispatcher, after the volume glyphs, so the sequence
 // check-chrome-parity.py reads out of this file is still the web's.
@@ -488,44 +500,48 @@ private fun RightControlButton(
         // nothing opened it, so the button cycled the four modes instead — four
         // presses to reach the one a viewer wanted, and no way to see which was
         // current.
-        ChromeControl.ASPECT_RATIO -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.AspectFit,
-                description = strings.aspectRatio,
-                expanded = state.menu == MenuState.AspectRatio,
-                open = commands::openAspectRatioMenu,
-                tag = ASPECT_RATIO_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.ASPECT_RATIO ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.AspectFit,
+                    description = strings.aspectRatio,
+                    expanded = state.menu == MenuState.AspectRatio,
+                    open = commands::openAspectRatioMenu,
+                    tag = ASPECT_RATIO_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
-        ChromeControl.THEATER -> PlayerIconButton(
-            icon = if (state.theater) FluentIcons.TheaterExit else FluentIcons.Theater,
-            description = strings.theater,
-            onClick = { commands.setTheater(!state.theater) },
-            modifier = Modifier.testTag(THEATER_TAG),
-        )
+        ChromeControl.THEATER ->
+            PlayerIconButton(
+                icon = if (state.theater) FluentIcons.TheaterExit else FluentIcons.Theater,
+                description = strings.theater,
+                onClick = { commands.setTheater(!state.theater) },
+                modifier = Modifier.testTag(THEATER_TAG),
+            )
 
-        ChromeControl.PIP -> PlayerIconButton(
-            icon = if (state.pip) FluentIcons.PipExit else FluentIcons.PipEnter,
-            description = strings.pictureInPicture,
-            onClick = { commands.setPip(!state.pip) },
-            modifier = Modifier.testTag(PIP_TAG),
-        )
+        ChromeControl.PIP ->
+            PlayerIconButton(
+                icon = if (state.pip) FluentIcons.PipExit else FluentIcons.PipEnter,
+                description = strings.pictureInPicture,
+                onClick = { commands.setPip(!state.pip) },
+                modifier = Modifier.testTag(PIP_TAG),
+            )
 
-        ChromeControl.SPEED -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.Speed,
-                // The rate, when it is not 1. applyRate puts it in the aria-label and
-                // this said only "Speed" at every rate — invisible as an a11y gap until
-                // tooltips landed and started reading the same string.
-                description = speedButtonLabel(strings.speed, state.rate),
-                expanded = state.menu == MenuState.Speed,
-                open = commands::openSpeedMenu,
-                tag = SPEED_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.SPEED ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.Speed,
+                    // The rate, when it is not 1. applyRate puts it in the aria-label and
+                    // this said only "Speed" at every rate — invisible as an a11y gap until
+                    // tooltips landed and started reading the same string.
+                    description = speedButtonLabel(strings.speed, state.rate),
+                    expanded = state.menu == MenuState.Speed,
+                    open = commands::openSpeedMenu,
+                    tag = SPEED_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
         else -> MenuControlButton(control, state, commands, strings)
     }
@@ -544,29 +560,31 @@ private fun MenuControlButton(
     when (control) {
         // subtitlesOff when none is on, which is how the web says the difference
         // without a viewer opening the menu to find out.
-        ChromeControl.SUBTITLES -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = if (state.activeSubtitle == null) FluentIcons.SubtitlesOff else FluentIcons.Subtitles,
-                description = strings.subtitles,
-                expanded = state.menu == MenuState.Subtitle,
-                open = commands::openSubtitleMenu,
-                tag = SUBTITLES_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.SUBTITLES ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = if (state.activeSubtitle == null) FluentIcons.SubtitlesOff else FluentIcons.Subtitles,
+                    description = strings.subtitles,
+                    expanded = state.menu == MenuState.Subtitle,
+                    open = commands::openSubtitleMenu,
+                    tag = SUBTITLES_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
         // Offered only where there is a choice. One audio track is not a menu,
         // it is a row that opens onto itself.
-        ChromeControl.AUDIO -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.Language,
-                description = strings.language,
-                expanded = state.menu == MenuState.Audio,
-                open = commands::openAudioMenu,
-                tag = AUDIO_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.AUDIO ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.Language,
+                    description = strings.language,
+                    expanded = state.menu == MenuState.Audio,
+                    open = commands::openAudioMenu,
+                    tag = AUDIO_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
         else -> ListControlButton(control, state, commands, strings)
     }
@@ -583,43 +601,46 @@ private fun ListControlButton(
     strings: TvChromeStrings,
 ) {
     when (control) {
-        ChromeControl.QUALITY -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.Quality,
-                // What is PLAYING, not what was selected. On an adaptive ladder those
-                // differ constantly, and announcing the selection says "Auto" forever.
-                description = qualityButtonLabel(strings.quality, state.activeQuality?.describe()),
-                expanded = state.menu == MenuState.Quality,
-                open = commands::openQualityMenu,
-                tag = QUALITY_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.QUALITY ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.Quality,
+                    // What is PLAYING, not what was selected. On an adaptive ladder those
+                    // differ constantly, and announcing the selection says "Auto" forever.
+                    description = qualityButtonLabel(strings.quality, state.activeQuality?.describe()),
+                    expanded = state.menu == MenuState.Quality,
+                    open = commands::openQualityMenu,
+                    tag = QUALITY_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
-        ChromeControl.PLAYLIST -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.Playlist,
-                description = strings.playlist,
-                expanded = state.menu == MenuState.Playlist,
-                open = commands::openPlaylistMenu,
-                tag = PLAYLIST_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.PLAYLIST ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.Playlist,
+                    description = strings.playlist,
+                    expanded = state.menu == MenuState.Playlist,
+                    open = commands::openPlaylistMenu,
+                    tag = PLAYLIST_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
         // Expanded for the MAIN pane — `setMenuTriggerExpanded(null, …)` maps the
         // settings button to the top-level list, and each sub-pane to its own
         // trigger above.
-        ChromeControl.SETTINGS -> MenuTriggerButton(
-            MenuTriggerSpec(
-                icon = FluentIcons.Settings,
-                description = strings.settings,
-                expanded = state.menu == MenuState.Main,
-                open = commands::openSettingsMenu,
-                tag = SETTINGS_TAG,
-            ),
-            close = commands::closeMenu,
-        )
+        ChromeControl.SETTINGS ->
+            MenuTriggerButton(
+                MenuTriggerSpec(
+                    icon = FluentIcons.Settings,
+                    description = strings.settings,
+                    expanded = state.menu == MenuState.Main,
+                    open = commands::openSettingsMenu,
+                    tag = SETTINGS_TAG,
+                ),
+                close = commands::closeMenu,
+            )
 
         else -> FullscreenControlButton(control, state, commands, strings)
     }
@@ -664,7 +685,10 @@ private fun ControlButton(
 }
 
 // A glyph and what it announces itself as, which are the same choice.
-private data class TransportControl(val icon: ImageVector, val description: String)
+private data class TransportControl(
+    val icon: ImageVector,
+    val description: String,
+)
 
 // Rules 1 and 2 of the visibility composition — `allows` and `lacksContentFor`
 // — live in ChromeResponsive.kt with the rest of the rules they compose with.
@@ -688,7 +712,6 @@ private data class TransportControl(val icon: ImageVector, val description: Stri
  * Unbounded means "as much room as you want", so the widest band is the honest
  * answer as well as the convenient one.
  */
-
 
 internal const val TRANSPORT_BAR_TAG = "nm-transport-bar"
 internal const val PLAY_PAUSE_TAG = "nm-play-pause"
@@ -726,14 +749,14 @@ internal const val SETTINGS_TAG = "nm-settings"
 // different decision — a consumer shrinking the controls does not shrink the row
 // they sit in.
 
-
 private val TIME_COLOR: Color = Color(0xFFDDDDDD)
 
-private val READOUT = TextStyle(
-    color = TIME_COLOR,
-    fontFamily = FontFamily.Monospace,
-    fontWeight = FontWeight.Normal,
-)
+private val READOUT =
+    TextStyle(
+        color = TIME_COLOR,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Normal,
+    )
 
 // `.current-time { margin-left: 8px }` and `.remaining-time { margin-right: 8px }`.
 private val TIME_EDGE_MARGIN: Dp = 8.dp

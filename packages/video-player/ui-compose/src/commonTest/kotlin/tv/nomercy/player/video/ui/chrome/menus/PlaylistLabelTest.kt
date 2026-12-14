@@ -19,15 +19,15 @@ import kotlin.test.assertEquals
 // bucket of specials and "Episodes" over a shelf of films are both wrong in a way
 // that looks like the player not knowing what it is playing.
 class PlaylistLabelTest {
-
     private val strings = MenuStrings()
 
     @Test
     fun aRunOfTelevisionIsHeadedEpisodes() {
-        val queue: List<TvChromeItem> = listOf(
-            TvChromeItem(title = "Pilot", season = 1, episode = 1),
-            TvChromeItem(title = "Two", season = 1, episode = 2),
-        )
+        val queue: List<TvChromeItem> =
+            listOf(
+                TvChromeItem(title = "Pilot", season = 1, episode = 1),
+                TvChromeItem(title = "Two", season = 1, episode = 2),
+            )
 
         assertEquals(strings.episodes, playlistTitle(strings, queue))
     }
@@ -43,10 +43,11 @@ class PlaylistLabelTest {
 
     @Test
     fun aShelfOfFilmsIsHeadedPlaylist() {
-        val queue: List<TvChromeItem> = listOf(
-            TvChromeItem(title = "One", videoType = "movie", episode = 1),
-            TvChromeItem(title = "Two", videoType = "movie", episode = 2),
-        )
+        val queue: List<TvChromeItem> =
+            listOf(
+                TvChromeItem(title = "One", videoType = "movie", episode = 1),
+                TvChromeItem(title = "Two", videoType = "movie", episode = 2),
+            )
 
         assertEquals(strings.playlist, playlistTitle(strings, queue))
     }

@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // padding; AudioBuffer mBuffers[] } with AudioBuffer { UInt32 mNumberChannels;
 // UInt32 mDataByteSize; void* mData }, so the sizes sit at 12 and the pointer at 16.
 class CoreAudioBufferListLayoutTest {
-
     private val channels = 2
     private val samples = floatArrayOf(0.25f, -0.5f, 0.75f, -1.0f)
 

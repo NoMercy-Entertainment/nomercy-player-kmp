@@ -59,7 +59,10 @@ public fun WatchProgress.isLegacy(): Boolean = timestamp == null && date != null
 // The percentage is derived here because the old shape does not carry one, and it
 // needs the item's length to derive it. An unknown length gives nought rather
 // than a division by zero, which is the same rule the bar itself follows.
-public fun normalizeWatchProgress(progress: WatchProgress?, durationSeconds: Double?): WatchProgress? {
+public fun normalizeWatchProgress(
+    progress: WatchProgress?,
+    durationSeconds: Double?,
+): WatchProgress? {
     if (progress == null) return null
     if (!progress.isLegacy()) return progress
 
@@ -75,7 +78,10 @@ public fun normalizeWatchProgress(progress: WatchProgress?, durationSeconds: Dou
     )
 }
 
-private fun watchedPercentOf(position: Double, durationSeconds: Double?): Double {
+private fun watchedPercentOf(
+    position: Double,
+    durationSeconds: Double?,
+): Double {
     val known: Boolean = durationSeconds != null && durationSeconds > 0.0
     if (!known) return 0.0
 

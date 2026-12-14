@@ -38,7 +38,6 @@ private const val READ_TIMEOUT_MS: Int = 120_000
 // was installed on the machine is a library that behaves differently for every
 // user, which is the bug this exists to close.
 internal object NativePayloadStore {
-
     fun install(kind: NativeRuntimeKind): NativeInstall {
         val staged: File? = staged(kind)
         if (staged != null) return NativeInstall.at(staged)
@@ -48,7 +47,10 @@ internal object NativePayloadStore {
         return archive?.let(::obtain) ?: NativeInstall.absent(whyNoArchive(kind, platform))
     }
 
-    private fun whyNoArchive(kind: NativeRuntimeKind, platform: HostPlatform?): String =
+    private fun whyNoArchive(
+        kind: NativeRuntimeKind,
+        platform: HostPlatform?,
+    ): String =
         if (platform == null) {
             "no native payload is built for ${System.getProperty("os.name")} " +
                 "on ${System.getProperty("os.arch")}"
@@ -60,8 +62,9 @@ internal object NativePayloadStore {
     // purpose: its whole point is to be a build this project did not produce.
     private fun staged(kind: NativeRuntimeKind): File? {
         val slug: String = kind.slug
-        val named: String? = System.getProperty("nomercy.player.natives.$slug.dir")
-            ?: System.getenv("NOMERCY_PLAYER_${slug.uppercase()}_DIR")
+        val named: String? =
+            System.getProperty("nomercy.player.natives.$slug.dir")
+                ?: System.getenv("NOMERCY_PLAYER_${slug.uppercase()}_DIR")
         return named?.let(::File)?.takeIf { candidate -> candidate.isDirectory }
     }
 
@@ -83,16 +86,26 @@ internal object NativePayloadStore {
     // Under a lock, because two processes starting together — a testbed and its
     // own test run, an app and its updater — would otherwise unpack sixty
     // megabytes over each other and both read a half-written plugin.
-    private fun unpackOnce(archive: NativeArchive, target: File, stamp: File) {
+    private fun unpackOnce(
+        archive: NativeArchive,
+        target: File,
+        stamp: File,
+    ) {
         target.parentFile.mkdirs()
         val lock = File(target.parentFile, "${archive.installName}.lock")
-        FileChannel.open(lock.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+        FileChannel
+            .open(lock.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
             .use { channel -> underLock(channel, archive, target, stamp) }
     }
 
     // The second process through here finds the stamp already written and does
     // nothing, which is why the check is inside the lock rather than outside it.
-    private fun underLock(channel: FileChannel, archive: NativeArchive, target: File, stamp: File) {
+    private fun underLock(
+        channel: FileChannel,
+        archive: NativeArchive,
+        target: File,
+        stamp: File,
+    ) {
         channel.lock().use {
             if (!stamp.isFile) unpack(archive, target, stamp)
         }
@@ -102,7 +115,11 @@ internal object NativePayloadStore {
     // halfway through unpacking sixty megabytes has a directory full of plugins
     // and no stamp, and the next run treats that as absent and starts again —
     // where a stamp written first would leave it loading half a runtime forever.
-    private fun unpack(archive: NativeArchive, target: File, stamp: File) {
+    private fun unpack(
+        archive: NativeArchive,
+        target: File,
+        stamp: File,
+    ) {
         target.deleteRecursively()
         target.mkdirs()
         TarGz.extract(verified(archive).inputStream(), target)
@@ -118,9 +135,11 @@ internal object NativePayloadStore {
     // already unpacked by the time the check fails.
     private fun verified(archive: NativeArchive): ByteArray {
         val bytes: ByteArray = fromClasspath(archive) ?: downloaded(archive)
-        val digest: String = MessageDigest.getInstance("SHA-256")
-            .digest(bytes)
-            .joinToString("") { byte -> HEX_BYTE.format(byte) }
+        val digest: String =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(bytes)
+                .joinToString("") { byte -> HEX_BYTE.format(byte) }
         check(digest == archive.sha256) {
             "digest mismatch: expected ${archive.sha256} but got $digest"
         }
@@ -128,7 +147,8 @@ internal object NativePayloadStore {
     }
 
     private fun fromClasspath(archive: NativeArchive): ByteArray? =
-        NativePayloadStore::class.java.getResourceAsStream(archive.resourcePath)
+        NativePayloadStore::class.java
+            .getResourceAsStream(archive.resourcePath)
             ?.use(InputStream::readBytes)
 
     private fun downloaded(archive: NativeArchive): ByteArray {
@@ -141,7 +161,10 @@ internal object NativePayloadStore {
         return connection.getInputStream().use(InputStream::readBytes)
     }
 
-    private fun finished(archive: NativeArchive, target: File): NativeInstall {
+    private fun finished(
+        archive: NativeArchive,
+        target: File,
+    ): NativeInstall {
         PayloadFinishing.of(archive.kind).finish(target)
         return NativeInstall.at(target)
     }

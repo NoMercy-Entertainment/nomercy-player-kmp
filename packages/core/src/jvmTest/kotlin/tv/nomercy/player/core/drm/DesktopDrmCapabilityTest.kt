@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 // a change to it that contradicts the matrix reddens the build rather than
 // quietly disagreeing with a test that never sees it.
 class DesktopDrmCapabilityTest {
-
     private val desktop = DesktopDrmCapability()
 
     @Test

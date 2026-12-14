@@ -117,7 +117,10 @@ public class MediaList<T : PlaylistItem>(
         emitChange()
     }
 
-    public fun insert(items: List<T>, index: Int) {
+    public fun insert(
+        items: List<T>,
+        index: Int,
+    ) {
         if (items.isEmpty()) return
         val at: Int = index.coerceIn(0, entries.size)
         entries.addAll(at, items)
@@ -143,7 +146,10 @@ public class MediaList<T : PlaylistItem>(
         emitChange()
     }
 
-    public fun move(from: Int, to: Int) {
+    public fun move(
+        from: Int,
+        to: Int,
+    ) {
         if (from !in entries.indices) return
         val target: Int = to.coerceIn(0, entries.lastIndex)
         if (from == target) return
@@ -185,7 +191,10 @@ public class MediaList<T : PlaylistItem>(
         emitChange()
     }
 
-    public fun replaceItem(id: String, item: T) {
+    public fun replaceItem(
+        id: String,
+        item: T,
+    ) {
         val index: Int = indexOf(id)
         if (index < 0) return
         entries[index] = item
@@ -235,8 +244,9 @@ public class MediaList<T : PlaylistItem>(
     // so a selection cannot be re-applied over a later queue the caller never
     // asked it for.
     private fun applyPendingSelection() {
-        val index: Int? = pendingId?.let { indexOf(it).takeIf { found -> found >= 0 } }
-            ?: pendingIndex?.takeIf { it in entries.indices }
+        val index: Int? =
+            pendingId?.let { indexOf(it).takeIf { found -> found >= 0 } }
+                ?: pendingIndex?.takeIf { it in entries.indices }
 
         pendingIndex = null
         pendingId = null
@@ -250,14 +260,23 @@ public class MediaList<T : PlaylistItem>(
     }
 
     public fun onChange(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_CHANGE), fn)
+
     public fun onAppend(fn: (MediaListAppend<T>) -> Unit): Subscription = bus.on(key(EVENT_APPEND), fn)
+
     public fun onPrepend(fn: (MediaListPrepend<T>) -> Unit): Subscription = bus.on(key(EVENT_PREPEND), fn)
+
     public fun onInsert(fn: (MediaListInsert<T>) -> Unit): Subscription = bus.on(key(EVENT_INSERT), fn)
+
     public fun onRemove(fn: (MediaListRemove<T>) -> Unit): Subscription = bus.on(key(EVENT_REMOVE), fn)
+
     public fun onMove(fn: (MediaListMove) -> Unit): Subscription = bus.on(key(EVENT_MOVE), fn)
+
     public fun onClear(fn: (MediaListClear) -> Unit): Subscription = bus.on(key(EVENT_CLEAR), fn)
+
     public fun onShuffle(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SHUFFLE), fn)
+
     public fun onSort(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SORT), fn)
+
     public fun onCurrent(fn: (MediaListCurrent<T>) -> Unit): Subscription = bus.on(key(EVENT_CURRENT), fn)
 
     public fun dispose() {
@@ -288,7 +307,10 @@ public class MediaList<T : PlaylistItem>(
     // anything reading the platform session (confirmed live, real device,
     // 2026-09-07: Android Auto and dumpsys media_session both kept showing
     // the FIRST track played after a second, different one started).
-    private fun moveCursorAfterContentChange(next: Int, previousItemId: String?) {
+    private fun moveCursorAfterContentChange(
+        next: Int,
+        previousItemId: String?,
+    ) {
         if (cursor != next) {
             moveCursor(next)
             return
@@ -307,7 +329,10 @@ public class MediaList<T : PlaylistItem>(
     // Removing above the cursor shifts it down so the same item stays current.
     // Removing the current item leaves the cursor where it was, which now points
     // at whatever moved up into the gap — clamped when the gap was at the end.
-    private fun adjustCursorAfterRemoval(index: Int, removedId: String) {
+    private fun adjustCursorAfterRemoval(
+        index: Int,
+        removedId: String,
+    ) {
         when {
             entries.isEmpty() -> moveCursor(NO_CURSOR)
             index < cursor -> moveCursor(cursor - 1)
@@ -316,7 +341,10 @@ public class MediaList<T : PlaylistItem>(
         }
     }
 
-    private fun adjustCursorAfterMove(from: Int, to: Int) {
+    private fun adjustCursorAfterMove(
+        from: Int,
+        to: Int,
+    ) {
         when {
             cursor == from -> moveCursor(to)
             from < cursor && to >= cursor -> moveCursor(cursor - 1)

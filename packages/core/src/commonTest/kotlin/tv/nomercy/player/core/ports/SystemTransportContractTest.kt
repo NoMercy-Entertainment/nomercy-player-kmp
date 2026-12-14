@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // What is pinned here is the part they do share, because a contract that only
 // one implementation has ever been held to is a contract nobody has tested.
 class SystemTransportContractTest {
-
     @Test
     fun whatIsPlayingReachesTheSystemIntact() {
         val transport = FakeSystemTransport()

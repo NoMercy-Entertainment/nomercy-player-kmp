@@ -21,20 +21,42 @@ import kotlin.test.assertTrue
 // service from there. The behaviour is unchanged and it is now driveable, which
 // is the whole point of pulling it out.
 class TvChromeControllerTest {
-
     private class Callbacks : TvChromeCallbacks {
         val calls: MutableList<String> = mutableListOf()
         val seeks: MutableList<Float> = mutableListOf()
         val overrides: MutableList<Float?> = mutableListOf()
 
-        override fun play() { calls += "play" }
-        override fun pause() { calls += "pause" }
-        override fun togglePlay() { calls += "togglePlay" }
-        override fun seek(seconds: Float) { seeks += seconds }
-        override fun overrideTime(seconds: Float?) { overrides += seconds }
-        override fun restart() { calls += "restart" }
-        override fun next() { calls += "next" }
-        override fun exitPlayer() { calls += "exitPlayer" }
+        override fun play() {
+            calls += "play"
+        }
+
+        override fun pause() {
+            calls += "pause"
+        }
+
+        override fun togglePlay() {
+            calls += "togglePlay"
+        }
+
+        override fun seek(seconds: Float) {
+            seeks += seconds
+        }
+
+        override fun overrideTime(seconds: Float?) {
+            overrides += seconds
+        }
+
+        override fun restart() {
+            calls += "restart"
+        }
+
+        override fun next() {
+            calls += "next"
+        }
+
+        override fun exitPlayer() {
+            calls += "exitPlayer"
+        }
     }
 
     // Runs what it was given only when the test says so, which is what makes the
@@ -43,7 +65,10 @@ class TvChromeControllerTest {
         private val pending: MutableList<Pair<Long, () -> Unit>> = mutableListOf()
         private var nowMs: Long = 0
 
-        override fun schedule(delayMs: Long, action: () -> Unit): Cancellable {
+        override fun schedule(
+            delayMs: Long,
+            action: () -> Unit,
+        ): Cancellable {
             val entry: Pair<Long, () -> Unit> = (nowMs + delayMs) to action
             pending += entry
             return Cancellable { pending.remove(entry) }

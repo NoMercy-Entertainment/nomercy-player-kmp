@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
 // output. A rewriter tested against a single server's formatting passes until it
 // meets a second server.
 
-private val MASTER = """
+private val MASTER =
+    """
     #EXTM3U
     #EXT-X-INDEPENDENT-SEGMENTS
 
@@ -34,10 +35,9 @@ private val MASTER = """
     v/2160.m3u8
 
     #EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=180000,CODECS="avc1.640028",RESOLUTION=1920x1080,URI="i/1080.m3u8"
-""".trimIndent()
+    """.trimIndent()
 
 class MasterPlaylistRewriterTest {
-
     private val sd = QualityDescriptor(480, 1_000_000, DynamicRange.Sdr, "avc1.640028", width = 854)
     private val hd = QualityDescriptor(1080, 6_000_000, DynamicRange.Sdr, "avc1.640028", width = 1920)
     private val uhd = QualityDescriptor(2160, 20_000_000, DynamicRange.Hdr10, "av01.0.13M.10", width = 3840)
@@ -137,17 +137,19 @@ class MasterPlaylistRewriterTest {
 
     @Test
     fun aCommentBetweenTheTagAndItsUriIsNotMistakenForTheUri() {
-        val withComment = """
+        val withComment =
+            """
             #EXTM3U
             #EXT-X-STREAM-INF:BANDWIDTH=1280000,RESOLUTION=854x480
             # a comment the server left behind
             v/480.m3u8
-        """.trimIndent()
+            """.trimIndent()
 
-        val rewritten = MasterPlaylistRewriter.rewrite(
-            withComment,
-            listOf(QualityDescriptor(480, 1_280_000, width = 854)),
-        )
+        val rewritten =
+            MasterPlaylistRewriter.rewrite(
+                withComment,
+                listOf(QualityDescriptor(480, 1_280_000, width = 854)),
+            )
 
         assertTrue(rewritten.contains("v/480.m3u8"))
     }

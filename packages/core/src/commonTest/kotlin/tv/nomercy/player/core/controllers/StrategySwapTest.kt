@@ -19,17 +19,19 @@ import tv.nomercy.player.core.ports.PreloadStrategy
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionContext
 import tv.nomercy.player.core.ports.TransitionStrategy
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
 
 private class RecordingPreload : PreloadStrategy {
     var cancelled: Int = 0
         private set
 
     override fun shouldPreload(context: PreloadContext): Boolean = false
+
     override fun assetsToPreload(item: PlaylistItem): List<PreloadAsset> = emptyList()
+
     override fun cancel() {
         cancelled += 1
     }
@@ -39,9 +41,23 @@ private class RecordingTransition : TransitionStrategy {
     val cancelReasons: MutableList<String> = mutableListOf()
 
     override fun shouldTransition(context: PreloadContext): Boolean = false
-    override fun tick(context: TransitionContext, backend: TransitionBackend?): Unit = Unit
-    override fun start(outgoing: PlaylistItem, incoming: PlaylistItem, backend: TransitionBackend?): Unit = Unit
-    override fun complete(from: PlaylistItem, to: PlaylistItem): Unit = Unit
+
+    override fun tick(
+        context: TransitionContext,
+        backend: TransitionBackend?,
+    ): Unit = Unit
+
+    override fun start(
+        outgoing: PlaylistItem,
+        incoming: PlaylistItem,
+        backend: TransitionBackend?,
+    ): Unit = Unit
+
+    override fun complete(
+        from: PlaylistItem,
+        to: PlaylistItem,
+    ): Unit = Unit
+
     override fun cancel(reason: String) {
         cancelReasons += reason
     }
@@ -49,7 +65,6 @@ private class RecordingTransition : TransitionStrategy {
 
 // Swapping how the player fetches ahead and how it moves between items.
 class StrategySwapTest {
-
     private fun player(): ComposedPlayer = ComposedPlayer(backend = FakeMediaBackend())
 
     @Test

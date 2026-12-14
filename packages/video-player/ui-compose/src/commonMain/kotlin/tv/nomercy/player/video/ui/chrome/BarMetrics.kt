@@ -89,41 +89,46 @@ public data class BarMetrics(
  * are spaced, and one list serving both would tie a spacing change to a
  * visibility change.
  */
-public fun barMetricsFor(widthDp: Int): BarMetrics = when {
-    widthDp <= XS_MAX -> BarMetrics(
-        gap = 0.dp,
-        paddingVertical = 2.dp,
-        paddingHorizontal = 2.dp,
-        stripPaddingHorizontal = 4.dp,
-        timeFontSize = NARROW_TIME_SIZE,
-        showsRemaining = false,
-    )
+public fun barMetricsFor(widthDp: Int): BarMetrics =
+    when {
+        widthDp <= XS_MAX ->
+            BarMetrics(
+                gap = 0.dp,
+                paddingVertical = 2.dp,
+                paddingHorizontal = 2.dp,
+                stripPaddingHorizontal = 4.dp,
+                timeFontSize = NARROW_TIME_SIZE,
+                showsRemaining = false,
+            )
 
-    widthDp <= SM_MAX -> BarMetrics(
-        gap = 0.dp,
-        paddingVertical = 4.dp,
-        paddingHorizontal = 4.dp,
-        stripPaddingHorizontal = 8.dp,
-        timeFontSize = NARROW_TIME_SIZE,
-        showsRemaining = false,
-    )
+        widthDp <= SM_MAX ->
+            BarMetrics(
+                gap = 0.dp,
+                paddingVertical = 4.dp,
+                paddingHorizontal = 4.dp,
+                stripPaddingHorizontal = 8.dp,
+                timeFontSize = NARROW_TIME_SIZE,
+                showsRemaining = false,
+            )
 
-    widthDp <= MD_MAX -> BarMetrics(
-        gap = 0.dp,
-        paddingVertical = 4.dp,
-        paddingHorizontal = 8.dp,
-        stripPaddingHorizontal = 12.dp,
-        timeFontSize = NARROW_TIME_SIZE,
-    )
+        widthDp <= MD_MAX ->
+            BarMetrics(
+                gap = 0.dp,
+                paddingVertical = 4.dp,
+                paddingHorizontal = 8.dp,
+                stripPaddingHorizontal = 12.dp,
+                timeFontSize = NARROW_TIME_SIZE,
+            )
 
-    else -> BarMetrics(
-        gap = 2.dp,
-        paddingVertical = 4.dp,
-        paddingHorizontal = 16.dp,
-        stripPaddingHorizontal = BASE_STRIP_PADDING,
-        timeFontSize = BASE_TIME_SIZE,
-    )
-}
+        else ->
+            BarMetrics(
+                gap = 2.dp,
+                paddingVertical = 4.dp,
+                paddingHorizontal = 16.dp,
+                stripPaddingHorizontal = BASE_STRIP_PADDING,
+                timeFontSize = BASE_TIME_SIZE,
+            )
+    }
 
 internal const val XS_MAX = 360
 internal const val SM_MAX = 480

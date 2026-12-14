@@ -24,7 +24,12 @@ package tv.nomercy.player.core.i18n
         }
     }""",
 )
-private external fun jsDisplayLanguage(bcp47: JsString, locale: JsString): JsString?
+private external fun jsDisplayLanguage(
+    bcp47: JsString,
+    locale: JsString,
+): JsString?
 
-internal actual fun platformLanguageName(bcp47: String, locale: String): String? =
-    jsDisplayLanguage(bcp47.toJsString(), locale.toJsString())?.toString()
+internal actual fun platformLanguageName(
+    bcp47: String,
+    locale: String,
+): String? = jsDisplayLanguage(bcp47.toJsString(), locale.toJsString())?.toString()

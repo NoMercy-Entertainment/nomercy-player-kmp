@@ -21,7 +21,6 @@ import tv.nomercy.player.core.player.ActionSource
 // not set the volume — the system mixer does. Widening it would hand every
 // existing implementation a verb it has no business having.
 public interface VolumeCommands {
-
     // 0..100, matching the player's own scale rather than introducing a second
     // one for a caller to convert into.
     public fun volume(level: Int)
@@ -48,7 +47,6 @@ public open class PlayerVolumeCommands(
     private val player: ComposedPlayer,
     private val scope: CoroutineScope,
 ) : VolumeCommands {
-
     private val options = ActionOptions(source = ActionSource.PLUGIN)
 
     override fun volume(level: Int) {

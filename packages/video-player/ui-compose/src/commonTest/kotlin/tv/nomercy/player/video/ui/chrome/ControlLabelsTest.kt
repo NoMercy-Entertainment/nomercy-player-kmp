@@ -21,7 +21,6 @@ import kotlin.test.assertNull
 // the quality button said "Quality" while playing 1080p. Invisible as an a11y gap
 // until tooltips landed and started reading the same string.
 class ControlLabelsTest {
-
     @Test
     fun theRateIsNamedOnlyWhenItIsNotNormal() {
         // The web's condition. "Speed (1×)" on ordinary playback is noise, and a
@@ -71,10 +70,14 @@ class ControlLabelsTest {
     }
 }
 
-private fun rung(height: Int, label: String?): QualityLevel = QualityLevel(
-    height = height,
-    bitrate = 3_000_000,
-    codec = "h264",
-    dynamicRange = DynamicRange.SDR,
-    label = label,
-)
+private fun rung(
+    height: Int,
+    label: String?,
+): QualityLevel =
+    QualityLevel(
+        height = height,
+        bitrate = 3_000_000,
+        codec = "h264",
+        dynamicRange = DynamicRange.SDR,
+        label = label,
+    )

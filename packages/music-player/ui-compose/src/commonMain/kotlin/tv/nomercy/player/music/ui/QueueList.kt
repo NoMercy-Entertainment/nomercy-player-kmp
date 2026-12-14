@@ -50,13 +50,19 @@ public fun QueueList(
 }
 
 @Composable
-private fun QueueRow(track: MusicTrack, index: Int, isCurrent: Boolean, onSelect: () -> Unit) {
+private fun QueueRow(
+    track: MusicTrack,
+    index: Int,
+    isCurrent: Boolean,
+    onSelect: () -> Unit,
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSelect)
-            .padding(ROW_PADDING)
-            .testTag(queueRowTag(index)),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onSelect)
+                .padding(ROW_PADDING)
+                .testTag(queueRowTag(index)),
     ) {
         BasicText(
             text = track.title,
@@ -64,11 +70,12 @@ private fun QueueRow(track: MusicTrack, index: Int, isCurrent: Boolean, onSelect
             overflow = TextOverflow.Ellipsis,
             // Weight rather than colour, so the row somebody is on is readable
             // to anyone who cannot tell the two colours apart.
-            style = TextStyle(
-                color = Color.White,
-                fontSize = TITLE_SIZE,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            ),
+            style =
+                TextStyle(
+                    color = Color.White,
+                    fontSize = TITLE_SIZE,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                ),
         )
 
         track.artist?.takeIf { it.isNotBlank() }?.let { artist ->

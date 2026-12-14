@@ -63,14 +63,14 @@ public fun formatSeconds(seconds: Double): String {
  * case, and a playlist row claiming every unknown-length track is zero seconds
  * long reads as a library that failed to scan.
  */
-public fun formatDuration(seconds: Double?): String = when {
-    seconds == null || !seconds.isFinite() || seconds <= 0.0 -> ""
-    else -> formatSeconds(seconds)
-}
+public fun formatDuration(seconds: Double?): String =
+    when {
+        seconds == null || !seconds.isFinite() || seconds <= 0.0 -> ""
+        else -> formatSeconds(seconds)
+    }
 
 /** The wire's own `HH:MM:SS`, with a zero hours field dropped. */
-public fun formatDuration(wire: String?): String =
-    wire?.removePrefix(LEADING_ZERO_HOUR).orEmpty()
+public fun formatDuration(wire: String?): String = wire?.removePrefix(LEADING_ZERO_HOUR).orEmpty()
 
 // Minutes and seconds always carry two digits once there is a field to their
 // left, or 1:5 reads as one minute five rather than one minute and five seconds.

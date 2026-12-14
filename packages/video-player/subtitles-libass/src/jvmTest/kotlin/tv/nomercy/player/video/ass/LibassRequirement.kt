@@ -33,7 +33,6 @@ import kotlin.test.fail
 // payload, so the Linux job that installs the distribution package still says
 // so and still fails rather than skips.
 internal object LibassRequirement {
-
     private const val VARIABLE = "NOMERCY_REQUIRE_LIBASS"
 
     // The renderer, or null if this machine is allowed not to have one.
@@ -54,6 +53,5 @@ internal object LibassRequirement {
         return null
     }
 
-    fun isRequired(): Boolean =
-        System.getenv(VARIABLE) == "1" || NativeRuntimes.isPublished(NativeRuntimeKind.LIB_ASS)
+    fun isRequired(): Boolean = System.getenv(VARIABLE) == "1" || NativeRuntimes.isPublished(NativeRuntimeKind.LIB_ASS)
 }

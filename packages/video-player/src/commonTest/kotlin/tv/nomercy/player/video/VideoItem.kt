@@ -9,7 +9,6 @@
 package tv.nomercy.player.video
 
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.VideoBackend
 
 // Named for what it is, now that it is the only thing here.
 //

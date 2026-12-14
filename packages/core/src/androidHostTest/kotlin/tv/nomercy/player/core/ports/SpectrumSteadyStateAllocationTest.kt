@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 // A music stream is analyzed for hours, so the steady state may not allocate
 // arrays: on a weak TV the garbage collector stalled the audio track.
 class SpectrumSteadyStateAllocationTest {
-
     private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
     private fun allocatedBytes(): Long = threads.allThreadIds.sumOf { threads.getThreadAllocatedBytes(it) }
@@ -42,7 +41,11 @@ class SpectrumSteadyStateAllocationTest {
 
     // Feeds one window and waits until its frame reaches the tap, so the
     // count holds whether the analysis runs on the audio thread or beside it.
-    private fun feed(processor: BiquadEqAudioProcessor, seen: AtomicInteger, input: ByteBuffer) {
+    private fun feed(
+        processor: BiquadEqAudioProcessor,
+        seen: AtomicInteger,
+        input: ByteBuffer,
+    ) {
         val before: Int = seen.get()
         input.rewind()
         processor.queueInput(input)

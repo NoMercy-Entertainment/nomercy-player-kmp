@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
  * package's own test had, carried over when this moved into core.
  */
 class DurationTextTest {
-
     @Test
     fun theStartOfAFileIsZero() {
         assertEquals("0:00", formatSeconds(0.0))

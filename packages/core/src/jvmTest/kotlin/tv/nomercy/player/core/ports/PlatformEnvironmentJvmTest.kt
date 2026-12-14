@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 // Constructing a PlatformContext needs a platform actual, so the round-trip can
 // only be asserted from a platform source set.
 class PlatformEnvironmentJvmTest {
-
     @AfterTest
     fun tearDown() = PlatformEnvironment.reset()
 

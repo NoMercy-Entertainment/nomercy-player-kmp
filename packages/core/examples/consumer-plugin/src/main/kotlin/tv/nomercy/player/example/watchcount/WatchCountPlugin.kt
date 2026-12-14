@@ -20,7 +20,6 @@ import tv.nomercy.player.core.plugin.PluginManifest
 // jar. If this compiles and its test passes, the shipped surface is enough to
 // write a real plugin on.
 public class WatchCountPlugin : Plugin<Unit>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "watch-count"
         override val version: String = "1.0.0"

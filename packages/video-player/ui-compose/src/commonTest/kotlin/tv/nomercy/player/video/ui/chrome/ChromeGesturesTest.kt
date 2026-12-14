@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // quietly: a zone bound to the wrong corner is invisible until somebody
 // double-taps to skip and the screen dims instead.
 class ChromeGesturesTest {
-
     // Nothing bound and nothing assumed. A host that wires only the tap gets a
     // grid where the other eight zones fall through to it rather than one that
     // silently seeks.
@@ -44,16 +43,17 @@ class ChromeGesturesTest {
     fun theZonesCarryWhatTheAppsGridCarries() {
         val fired: MutableList<String> = mutableListOf()
 
-        val gestures = ChromeGestures(
-            onShowControls = { fired += "show" },
-            onTogglePlay = { fired += "play" },
-            onSeekBack = { fired += "seekBack" },
-            onSeekForward = { fired += "seekForward" },
-            onBrightnessUp = { fired += "brightnessUp" },
-            onBrightnessDown = { fired += "brightnessDown" },
-            onVolumeUp = { fired += "volumeUp" },
-            onVolumeDown = { fired += "volumeDown" },
-        )
+        val gestures =
+            ChromeGestures(
+                onShowControls = { fired += "show" },
+                onTogglePlay = { fired += "play" },
+                onSeekBack = { fired += "seekBack" },
+                onSeekForward = { fired += "seekForward" },
+                onBrightnessUp = { fired += "brightnessUp" },
+                onBrightnessDown = { fired += "brightnessDown" },
+                onVolumeUp = { fired += "volumeUp" },
+                onVolumeDown = { fired += "volumeDown" },
+            )
 
         // Top row, left to right.
         gestures.onBrightnessUp?.invoke()

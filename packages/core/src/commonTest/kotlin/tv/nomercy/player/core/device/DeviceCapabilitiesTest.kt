@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // are reached by moving a highlight or by touching where they are. Getting that
 // wrong is a television whose buttons cannot be reached at all.
 class DeviceCapabilitiesTest {
-
     @Test
     fun aTelevisionIsDrivenByFocusRatherThanByTouch() {
         val television = FakeDeviceCapabilities(formFactor = FormFactor.Tv)

@@ -18,9 +18,10 @@ private const val UNTITLED = "Untitled"
 private fun filler(): String = UNTITLED
 
 class FillChapterGapsTest {
-
-    private fun chapter(start: Double, title: String = "c$start"): Chapter =
-        Chapter(startTime = start, title = title)
+    private fun chapter(
+        start: Double,
+        title: String = "c$start",
+    ): Chapter = Chapter(startTime = start, title = title)
 
     @Test
     fun anItemWithNoChaptersStaysThatWay() {
@@ -116,11 +117,12 @@ class FillChapterGapsTest {
         // A scan that emitted them by track number rather than by time. Left
         // unsorted, the "first" chapter is whichever came out of the file first
         // and the filler goes in the wrong place.
-        val result: ChapterGapFill = fillChapterGaps(
-            listOf(chapter(60.0), chapter(30.0), chapter(90.0)),
-            100.0,
-            ::filler,
-        )
+        val result: ChapterGapFill =
+            fillChapterGaps(
+                listOf(chapter(60.0), chapter(30.0), chapter(90.0)),
+                100.0,
+                ::filler,
+            )
 
         assertEquals(listOf(0.0, 30.0, 60.0, 90.0), result.chapters.map { it.startTime })
     }

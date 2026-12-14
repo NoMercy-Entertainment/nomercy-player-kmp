@@ -9,10 +9,10 @@
 package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.video.Stretching
 
 // What the chrome does, as opposed to what a key press does.
 //
@@ -33,7 +33,6 @@ public interface ChromeCommands :
 // button on the bar, it does not reach the player, and it is the only command
 // here whose answer outlives the item being played.
 public interface ChromeSkipCommands {
-
     /**
      * Turn auto-skipping of openings and endings on or off.
      *
@@ -59,7 +58,6 @@ public interface ChromeSkipCommands {
 // caught happening once already.
 @Suppress("ComplexInterface")
 public interface ChromeTransportCommands {
-
     // Absolute, in seconds. A scrubber knows where it was dropped, and giving it
     // a relative seam would make it compute a delta from a position that has
     // moved since it read it.
@@ -137,7 +135,6 @@ public interface ChromeTransportCommands {
 
 // How loud it is.
 public interface ChromeAudioCommands {
-
     public fun setVolume(percent: Int)
 
     public fun setMuted(muted: Boolean)
@@ -145,7 +142,6 @@ public interface ChromeAudioCommands {
 
 // What is chosen from each list.
 public interface ChromeTrackCommands {
-
     // Named rather than indexed. An index into a list that has since changed
     // selects whatever moved into that slot, and track lists change when a
     // stream switches rendition.
@@ -155,12 +151,10 @@ public interface ChromeTrackCommands {
 
     // Null is captions off, which is a choice a menu offers as a row.
     public fun selectSubtitleTrack(track: SubtitleTrack?)
-
 }
 
 // How it is shown, and what the viewer was told.
 public interface ChromePresentationCommands {
-
     public fun setRate(rate: Float)
 
     public fun setFullscreen(fullscreen: Boolean)

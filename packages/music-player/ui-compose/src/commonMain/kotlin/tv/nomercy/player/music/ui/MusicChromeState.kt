@@ -28,18 +28,13 @@ import tv.nomercy.player.music.NMMusicPlayer
 public data class MusicChromeState(
     val playing: Boolean = false,
     val buffering: Boolean = false,
-
     val track: MusicTrack? = null,
-
     val timeSeconds: Double = 0.0,
     val durationSeconds: Double = 0.0,
-
     val volume: Int = 100,
     val muted: Boolean = false,
-
     val repeat: RepeatState = RepeatState.OFF,
     val shuffled: Boolean = false,
-
     val queueSize: Int = 0,
     val queueIndex: Int = 0,
     // What is coming, in order, so the list and the row are drawn from one
@@ -47,7 +42,6 @@ public data class MusicChromeState(
     // underneath the row somebody is tapping.
     val queue: List<MusicTrack> = emptyList(),
 ) {
-
     // Drawn by the thin line under the row, so it is computed once here. Zero
     // rather than a division by zero, which is every stream whose length is not
     // known yet.
@@ -91,20 +85,21 @@ public fun musicChromeStateOf(
     snapshot: PlayerState,
     track: MusicTrack?,
     queue: List<MusicTrack> = emptyList(),
-): MusicChromeState = MusicChromeState(
-    playing = snapshot.playState == PlayState.PLAYING,
-    buffering = snapshot.bufferState != BufferState.IDLE,
-    track = track,
-    timeSeconds = snapshot.time,
-    durationSeconds = snapshot.duration,
-    volume = snapshot.volume,
-    muted = snapshot.muted,
-    repeat = snapshot.repeatState,
-    shuffled = snapshot.shuffleState == ShuffleState.ON,
-    queueSize = snapshot.queueLength,
-    queueIndex = snapshot.index,
-    queue = queue,
-)
+): MusicChromeState =
+    MusicChromeState(
+        playing = snapshot.playState == PlayState.PLAYING,
+        buffering = snapshot.bufferState != BufferState.IDLE,
+        track = track,
+        timeSeconds = snapshot.time,
+        durationSeconds = snapshot.duration,
+        volume = snapshot.volume,
+        muted = snapshot.muted,
+        repeat = snapshot.repeatState,
+        shuffled = snapshot.shuffleState == ShuffleState.ON,
+        queueSize = snapshot.queueLength,
+        queueIndex = snapshot.index,
+        queue = queue,
+    )
 
 // The title, which is all a playlist item has. An artist and artwork are the
 // host's to supply, and a default that invented them would be guessing at a wire

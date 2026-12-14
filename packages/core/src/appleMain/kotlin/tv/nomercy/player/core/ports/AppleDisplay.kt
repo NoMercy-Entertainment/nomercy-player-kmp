@@ -37,10 +37,11 @@ public fun appleDisplayIsHdr(): Boolean {
 // the same trade the property itself is read for: an SDR decision on an HDR panel
 // costs one rung, and an HDR decision on an SDR panel is the washed-out picture.
 private fun headroomIsReadable(): Boolean {
-    val major: Int = UIDevice.currentDevice.systemVersion
-        .substringBefore('.')
-        .toIntOrNull()
-        ?: return false
+    val major: Int =
+        UIDevice.currentDevice.systemVersion
+            .substringBefore('.')
+            .toIntOrNull()
+            ?: return false
 
     return major >= EDR_HEADROOM_SYSTEM_VERSION
 }

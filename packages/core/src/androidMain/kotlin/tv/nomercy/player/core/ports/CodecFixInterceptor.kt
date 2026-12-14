@@ -37,7 +37,6 @@ import java.nio.charset.Charset
 public class CodecFixInterceptor(
     private val onRepaired: (Int) -> Unit = {},
 ) : Interceptor {
-
     override fun intercept(chain: Interceptor.Chain): Response {
         val response: Response = chain.proceed(chain.request())
         val body: ResponseBody = response.body ?: return response
@@ -56,10 +55,11 @@ public class CodecFixInterceptor(
         val bytes: ByteArray = body.bytes()
         val original: String = bytes.toString(UTF8)
         var count = 0
-        val fixed: String = MALFORMED_CODEC.replace(original) { match ->
-            count++
-            match.groupValues[PREFIX] + HIGH_PROFILE + match.groupValues[SUFFIX]
-        }
+        val fixed: String =
+            MALFORMED_CODEC.replace(original) { match ->
+                count++
+                match.groupValues[PREFIX] + HIGH_PROFILE + match.groupValues[SUFFIX]
+            }
 
         if (count == 0) return bytes.toResponseBody(body.contentType())
 

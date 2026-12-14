@@ -8,21 +8,21 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import tv.nomercy.player.core.player.PlayerPhase
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -84,7 +84,10 @@ internal fun waitIsWorthAnnouncing(phase: PlayerPhase): Boolean = phase != Playe
  * mid-play, and a viewer on a slow connection can tell which is happening.
  */
 @Composable
-public fun rememberChromeMessage(player: NMVideoPlayer, strings: TvChromeStrings): ChromeMessage? {
+public fun rememberChromeMessage(
+    player: NMVideoPlayer,
+    strings: TvChromeStrings,
+): ChromeMessage? {
     val channel: ChromeMessageChannel = remember { ChromeMessageChannel() }
 
     DisposableEffect(player, strings) {
@@ -120,8 +123,9 @@ public fun rememberChromeMessage(player: NMVideoPlayer, strings: TvChromeStrings
 // and six closures over them. What a subscription does to the channel is then a
 // named call, which is what lets the wiring below read as a list of events.
 @Stable
-internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.Monotonic) {
-
+internal class ChromeMessageChannel(
+    private val clock: TimeSource = TimeSource.Monotonic,
+) {
     public var message: ChromeMessage? by mutableStateOf(null)
         private set
 
@@ -134,7 +138,10 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
     public var noticeId: Long by mutableStateOf(0L)
         private set
 
-    fun feedback(text: String, replaceFailure: Boolean = false) {
+    fun feedback(
+        text: String,
+        replaceFailure: Boolean = false,
+    ) {
         if (!replaceFailure && message?.kind == ChromeMessage.Kind.Failure) return
         message = ChromeMessage(text, ChromeMessage.Kind.Feedback)
         expiresAfterMs = null
@@ -149,7 +156,10 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
         expiresAfterMs = TIMED_MESSAGE_MS
     }
 
-    fun host(text: String, ms: Double?) {
+    fun host(
+        text: String,
+        ms: Double?,
+    ) {
         if (message?.kind == ChromeMessage.Kind.Failure) return
         noticeId++
         message = ChromeMessage(text, ChromeMessage.Kind.Host)
@@ -163,8 +173,7 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
     private var itemLoading: Boolean = true
     private var settledAt: TimeMark? = null
 
-    private fun trackChangeIsAPick(): Boolean =
-        !itemLoading && settledAt?.hasPassedNow() != false
+    private fun trackChangeIsAPick(): Boolean = !itemLoading && settledAt?.hasPassedNow() != false
 
     fun track(text: String) {
         if (trackChangeIsAPick()) timed(text)
@@ -209,25 +218,29 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
     }
 
     // What the player is doing: arriving, waiting, running, failing.
-    fun subscribeToPlayback(player: NMVideoPlayer, strings: TvChromeStrings): List<Subscription> = listOf(
-        player.on(VideoEvents.Waiting) {
-            if (waitIsWorthAnnouncing(player.phase())) feedback(strings.buffering)
-        },
-        player.on(VideoEvents.Stalled) {
-            if (waitIsWorthAnnouncing(player.phase())) feedback(strings.buffering)
-        },
-        player.on(CoreEvents.Item) { feedback(strings.loading, replaceFailure = true) },
-        player.on(CoreEvents.Playing) { clearFeedback() },
-        player.on(CoreEvents.Time) { clearFeedback() },
-        // And a pause takes down whatever is already up.
-        player.on(CoreEvents.Pause) { clearFeedback() },
-        // Enough data to play, whether or not anybody pressed play. A viewer
-        // who never presses play — the pre-screen's still-paused preview —
-        // gets no Playing and no Time, so without this a load that finished
-        // during that wait kept "Buffering" over a fully ready picture.
-        player.on(CoreEvents.Ready) { clearFeedback() },
-        player.on(CoreEvents.Error) { failure(strings.error) },
-    )
+    fun subscribeToPlayback(
+        player: NMVideoPlayer,
+        strings: TvChromeStrings,
+    ): List<Subscription> =
+        listOf(
+            player.on(VideoEvents.Waiting) {
+                if (waitIsWorthAnnouncing(player.phase())) feedback(strings.buffering)
+            },
+            player.on(VideoEvents.Stalled) {
+                if (waitIsWorthAnnouncing(player.phase())) feedback(strings.buffering)
+            },
+            player.on(CoreEvents.Item) { feedback(strings.loading, replaceFailure = true) },
+            player.on(CoreEvents.Playing) { clearFeedback() },
+            player.on(CoreEvents.Time) { clearFeedback() },
+            // And a pause takes down whatever is already up.
+            player.on(CoreEvents.Pause) { clearFeedback() },
+            // Enough data to play, whether or not anybody pressed play. A viewer
+            // who never presses play — the pre-screen's still-paused preview —
+            // gets no Playing and no Time, so without this a load that finished
+            // during that wait kept "Buffering" over a fully ready picture.
+            player.on(CoreEvents.Ready) { clearFeedback() },
+            player.on(CoreEvents.Error) { failure(strings.error) },
+        )
 
     // What somebody just changed, and what a host asked to say.
     //
@@ -240,32 +253,45 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
     // A track change is named for the same reason, and the gap was worse: a
     // styled subtitle is fetched, then its fonts, then rasterised, so selecting
     // one showed nothing at all until the first cue arrived seconds later.
-    fun subscribeToNotices(player: NMVideoPlayer, strings: TvChromeStrings): List<Subscription> = listOf(
-        player.on(VideoEvents.DisplayMessage) { asked ->
-            host(asked.text, asked.ms?.takeIf { it > 0.0 })
-        },
-        player.on(VideoEvents.RemoveMessage) { clear() },
-        player.on(CoreEvents.Volume) { change ->
-            timed(strings.volumeMessage.replace(LEVEL_TOKEN, change.level.toString()))
-        },
-        player.on(CoreEvents.Mute) { change ->
-            timed(if (change.muted) strings.mutedMessage else strings.unmutedMessage)
-        },
-        player.on(CoreEvents.Item) { itemStarted() },
-        player.on(CoreEvents.Playing) { itemPlaying() },
-        player.on(CoreEvents.Subtitle) { change ->
-            track(trackMessage(strings.subtitles, player.subtitles().map { it.label }, change.track, strings.offValue))
-        },
-        // The choice notice above says a subtitle was picked, not that it
-        // arrived. A file that fails to load leaves a blank picture under a
-        // confirmed choice, so the failure gets its own, longer notice.
-        player.on(CoreEvents.Warning) { warning ->
-            if (warning.code == SIDECAR_LOAD_FAILED) host(strings.subtitleLoadFailed, FAILURE_NOTICE_MS)
-        },
-        player.on(CoreEvents.AudioTrack) { change ->
-            track(trackMessage(strings.language, player.audioTracks().map { it.label }, change.id, strings.offValue))
-        },
-    )
+    fun subscribeToNotices(
+        player: NMVideoPlayer,
+        strings: TvChromeStrings,
+    ): List<Subscription> =
+        listOf(
+            player.on(VideoEvents.DisplayMessage) { asked ->
+                host(asked.text, asked.ms?.takeIf { it > 0.0 })
+            },
+            player.on(VideoEvents.RemoveMessage) { clear() },
+            player.on(CoreEvents.Volume) { change ->
+                timed(strings.volumeMessage.replace(LEVEL_TOKEN, change.level.toString()))
+            },
+            player.on(CoreEvents.Mute) { change ->
+                timed(if (change.muted) strings.mutedMessage else strings.unmutedMessage)
+            },
+            player.on(CoreEvents.Item) { itemStarted() },
+            player.on(CoreEvents.Playing) { itemPlaying() },
+            player.on(CoreEvents.Subtitle) { change ->
+                track(
+                    trackMessage(
+                        strings.subtitles,
+                        player.subtitles().map { it.label },
+                        change.track,
+                        strings.offValue,
+                    ),
+                )
+            },
+            // The choice notice above says a subtitle was picked, not that it
+            // arrived. A file that fails to load leaves a blank picture under a
+            // confirmed choice, so the failure gets its own, longer notice.
+            player.on(CoreEvents.Warning) { warning ->
+                if (warning.code == SIDECAR_LOAD_FAILED) host(strings.subtitleLoadFailed, FAILURE_NOTICE_MS)
+            },
+            player.on(CoreEvents.AudioTrack) { change ->
+                track(
+                    trackMessage(strings.language, player.audioTracks().map { it.label }, change.id, strings.offValue),
+                )
+            },
+        )
 }
 
 /**
@@ -275,8 +301,12 @@ internal class ChromeMessageChannel(private val clock: TimeSource = TimeSource.M
  * `indexIn(audioTracks(), track)` — and a null or out-of-range one is the track
  * being turned off.
  */
-internal fun trackMessage(kind: String, labels: List<String>, index: Double?, off: String): String =
-    "$kind: ${index?.toInt()?.let(labels::getOrNull) ?: off}"
+internal fun trackMessage(
+    kind: String,
+    labels: List<String>,
+    index: Double?,
+    off: String,
+): String = "$kind: ${index?.toInt()?.let(labels::getOrNull) ?: off}"
 
 // The web's `{level}` placeholder, and its 1200ms for a notice that says what
 // just happened rather than what is happening.

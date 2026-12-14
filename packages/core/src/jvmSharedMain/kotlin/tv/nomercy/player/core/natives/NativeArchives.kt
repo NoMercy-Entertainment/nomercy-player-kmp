@@ -38,8 +38,9 @@ internal class NativeArchive(
     // unchanged, so a mirror serving the wrong bytes fails exactly as loudly.
     val url: String
         get() {
-            val base: String = System.getProperty("nomercy.player.natives.baseUrl")
-                ?: "$GITHUB/${kind.repository}/releases/download"
+            val base: String =
+                System.getProperty("nomercy.player.natives.baseUrl")
+                    ?: "$GITHUB/${kind.repository}/releases/download"
             return "$base/${kind.tagOf(version)}/$fileName"
         }
 
@@ -66,9 +67,10 @@ internal class NativeArchive(
 // beside the build's own copy is how libass came to be listed for no platform
 // at all while its archives had been published for months.
 internal object NativeArchives {
-
-    fun of(kind: NativeRuntimeKind, platform: HostPlatform): NativeArchive? =
-        published.firstOrNull { archive -> archive.kind == kind && archive.platform == platform }
+    fun of(
+        kind: NativeRuntimeKind,
+        platform: HostPlatform,
+    ): NativeArchive? = published.firstOrNull { archive -> archive.kind == kind && archive.platform == platform }
 
     private val published: List<NativeArchive> get() = NativeCatalogue.PUBLISHED
 }

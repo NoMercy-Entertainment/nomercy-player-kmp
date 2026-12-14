@@ -21,9 +21,9 @@ import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.subtitleKindOf
-import tv.nomercy.player.video.preferFullVariant
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.VideoEvents
+import tv.nomercy.player.video.preferFullVariant
 
 // What the viewer chose last time, applied to what they are watching now.
 //
@@ -47,7 +47,6 @@ public open class VideoPreferencesPlugin(
     private val player: NMVideoPlayer,
     opts: VideoPreferencesOptions = VideoPreferencesOptions(),
 ) : Plugin<VideoPreferencesOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "video-preferences"
         override val version: String = "1.0.0"
@@ -61,38 +60,39 @@ public open class VideoPreferencesPlugin(
 
     override val options: VideoPreferencesOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Toggle(
-            key = "restoreSubtitle",
-            label = "Restore subtitle",
-            value = opts.restoreSubtitle,
-            apply = { on -> opts = opts.copy(restoreSubtitle = on) },
-        ),
-        PluginOptionField.Toggle(
-            key = "restoreAudio",
-            label = "Restore audio track",
-            value = opts.restoreAudio,
-            apply = { on -> opts = opts.copy(restoreAudio = on) },
-        ),
-        PluginOptionField.Toggle(
-            key = "restoreQuality",
-            label = "Restore quality",
-            value = opts.restoreQuality,
-            apply = { on -> opts = opts.copy(restoreQuality = on) },
-        ),
-        PluginOptionField.Toggle(
-            key = "restoreVolume",
-            label = "Restore volume",
-            value = opts.restoreVolume,
-            apply = { on -> opts = opts.copy(restoreVolume = on) },
-        ),
-        PluginOptionField.Toggle(
-            key = "restoreSubtitleStyle",
-            label = "Restore subtitle style",
-            value = opts.restoreSubtitleStyle,
-            apply = { on -> opts = opts.copy(restoreSubtitleStyle = on) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Toggle(
+                key = "restoreSubtitle",
+                label = "Restore subtitle",
+                value = opts.restoreSubtitle,
+                apply = { on -> opts = opts.copy(restoreSubtitle = on) },
+            ),
+            PluginOptionField.Toggle(
+                key = "restoreAudio",
+                label = "Restore audio track",
+                value = opts.restoreAudio,
+                apply = { on -> opts = opts.copy(restoreAudio = on) },
+            ),
+            PluginOptionField.Toggle(
+                key = "restoreQuality",
+                label = "Restore quality",
+                value = opts.restoreQuality,
+                apply = { on -> opts = opts.copy(restoreQuality = on) },
+            ),
+            PluginOptionField.Toggle(
+                key = "restoreVolume",
+                label = "Restore volume",
+                value = opts.restoreVolume,
+                apply = { on -> opts = opts.copy(restoreVolume = on) },
+            ),
+            PluginOptionField.Toggle(
+                key = "restoreSubtitleStyle",
+                label = "Restore subtitle style",
+                value = opts.restoreSubtitleStyle,
+                apply = { on -> opts = opts.copy(restoreSubtitleStyle = on) },
+            ),
+        )
 
     private val store: VideoPreferencesStore get() = VideoPreferencesStore(storage)
 
@@ -261,15 +261,18 @@ public open class VideoPreferencesPlugin(
     // cannot land after a later choice, and awaitWrites() covers every earlier job.
     private fun remember(block: suspend () -> Unit) {
         val before: Job? = lastWrite
-        lastWrite = launch {
-            before?.join()
-            block()
-        }
+        lastWrite =
+            launch {
+                before?.join()
+                block()
+            }
     }
 
     // The event carries a place in the list the player held when it fired.
-    private fun <T> trackAt(list: List<T>, index: Double?): T? =
-        index?.toInt()?.let(list::getOrNull)
+    private fun <T> trackAt(
+        list: List<T>,
+        index: Double?,
+    ): T? = index?.toInt()?.let(list::getOrNull)
 
     private var lastWrite: Job? = null
 
@@ -337,10 +340,11 @@ public open class VideoPreferencesPlugin(
         // the outgoing item's list, and its track would announce as index -1.
         if (player.item()?.id != startedOn) return false
 
-        val wanted: SubtitleTrack? = saved
-            ?.takeUnless { matches(current, it) }
-            ?.let { bestSubtitleFor(available, it) }
-            ?.takeUnless { it.id == current?.id }
+        val wanted: SubtitleTrack? =
+            saved
+                ?.takeUnless { matches(current, it) }
+                ?.let { bestSubtitleFor(available, it) }
+                ?.takeUnless { it.id == current?.id }
 
         if (wanted != null) {
             applySelection { player.subtitle(wanted) }
@@ -357,14 +361,16 @@ public open class VideoPreferencesPlugin(
     private fun bestSubtitleFor(
         available: List<SubtitleTrack>,
         saved: SavedSubtitle,
-    ): SubtitleTrack? = available.firstOrNull {
-        it.language == saved.language &&
-            subtitleKindOf(it.label) == saved.kind &&
-            it.format == saved.format
-    } ?: available.firstOrNull {
-        it.language == saved.language && subtitleKindOf(it.label) == saved.kind
-    } ?: available.firstOrNull { it.language == saved.language }
-        ?.let { first -> available[preferFullVariant(available, available.indexOf(first))] }
+    ): SubtitleTrack? =
+        available.firstOrNull {
+            it.language == saved.language &&
+                subtitleKindOf(it.label) == saved.kind &&
+                it.format == saved.format
+        } ?: available.firstOrNull {
+            it.language == saved.language && subtitleKindOf(it.label) == saved.kind
+        } ?: available
+            .firstOrNull { it.language == saved.language }
+            ?.let { first -> available[preferFullVariant(available, available.indexOf(first))] }
 
     // Owed from the cursor move until that kind's list is ANNOUNCED. Per kind,
     // because the two lists do not arrive together, and cleared nowhere else:
@@ -394,7 +400,10 @@ public open class VideoPreferencesPlugin(
     //
     // True once a list exists to decide against, whether or not it holds the
     // saved language. False only while there is no list at all.
-    private fun matches(track: SubtitleTrack?, saved: SavedSubtitle): Boolean =
+    private fun matches(
+        track: SubtitleTrack?,
+        saved: SavedSubtitle,
+    ): Boolean =
         track != null &&
             track.language == saved.language &&
             subtitleKindOf(track.label) == saved.kind &&
@@ -403,9 +412,10 @@ public open class VideoPreferencesPlugin(
     private suspend fun restoreAudio(): Boolean {
         val available: List<AudioTrack> = player.audioTracks()
         if (available.isEmpty()) return false
-        val wanted: AudioTrack? = readAudio()
-            ?.takeUnless { it == player.audioTrack()?.language }
-            ?.let { language -> available.firstOrNull { it.language == language } }
+        val wanted: AudioTrack? =
+            readAudio()
+                ?.takeUnless { it == player.audioTrack()?.language }
+                ?.let { language -> available.firstOrNull { it.language == language } }
 
         if (wanted != null) {
             applySelection { player.audioTrack(wanted) }
@@ -428,9 +438,8 @@ public open class VideoPreferencesPlugin(
         applySelection { player.quality(level) }
     }
 
-    private fun chosenQuality(level: QualityLevel?): SavedQuality {
-        return if (level == null) SavedQuality(auto = true) else SavedQuality(auto = false, height = level.height)
-    }
+    private fun chosenQuality(level: QualityLevel?): SavedQuality =
+        if (level == null) SavedQuality(auto = true) else SavedQuality(auto = false, height = level.height)
 }
 
 // Marked as ours so a consumer watching every volume change can tell the one it

@@ -28,7 +28,6 @@ import kotlin.test.assertEquals
 // presses expecting the opposite of what happens.
 @OptIn(ExperimentalTestApi::class)
 abstract class MiniPlayerGate {
-
     private val strings = MusicStrings()
 
     private class Recording : MusicCommands {
@@ -40,14 +39,29 @@ abstract class MiniPlayerGate {
             lastPlaying = playing
         }
 
-        override fun next() { calls += "next" }
-        override fun previous() { calls += "previous" }
-        override fun seekTo(seconds: Double) { calls += "seekTo" }
+        override fun next() {
+            calls += "next"
+        }
+
+        override fun previous() {
+            calls += "previous"
+        }
+
+        override fun seekTo(seconds: Double) {
+            calls += "seekTo"
+        }
+
         override fun setVolume(percent: Int) = Unit
+
         override fun setMuted(muted: Boolean) = Unit
+
         override fun setShuffled(shuffled: Boolean) = Unit
+
         override fun setRepeat(repeat: RepeatState) = Unit
-        override fun playQueueIndex(index: Int) { calls += "playQueueIndex" }
+
+        override fun playQueueIndex(index: Int) {
+            calls += "playQueueIndex"
+        }
     }
 
     private val commands = Recording()
@@ -58,48 +72,53 @@ abstract class MiniPlayerGate {
     }
 
     @Test
-    fun aPausedTrackOffersPlay() = runComposeUiTest {
-        render(MusicChromeState(playing = false))
+    fun aPausedTrackOffersPlay() =
+        runComposeUiTest {
+            render(MusicChromeState(playing = false))
 
-        onNodeWithContentDescription(strings.play).assertIsDisplayed()
-    }
-
-    @Test
-    fun aPlayingOneOffersPause() = runComposeUiTest {
-        render(MusicChromeState(playing = true))
-
-        onNodeWithContentDescription(strings.pause).assertIsDisplayed()
-    }
+            onNodeWithContentDescription(strings.play).assertIsDisplayed()
+        }
 
     @Test
-    fun pressingItAsksForTheOppositeOfWhatIsOnScreen() = runComposeUiTest {
-        // Explicit rather than a toggle. State that changed underneath must not
-        // invert what the listener meant by pressing what they could see.
-        render(MusicChromeState(playing = false))
+    fun aPlayingOneOffersPause() =
+        runComposeUiTest {
+            render(MusicChromeState(playing = true))
 
-        onNodeWithTag(PLAY_PAUSE_TAG).performClick()
-
-        assertEquals(listOf("setPlaying"), commands.calls)
-        assertEquals(true, commands.lastPlaying)
-    }
+            onNodeWithContentDescription(strings.pause).assertIsDisplayed()
+        }
 
     @Test
-    fun itNamesWhatIsPlaying() = runComposeUiTest {
-        render(MusicChromeState(track = MusicTrack(title = TITLE, artist = ARTIST)))
+    fun pressingItAsksForTheOppositeOfWhatIsOnScreen() =
+        runComposeUiTest {
+            // Explicit rather than a toggle. State that changed underneath must not
+            // invert what the listener meant by pressing what they could see.
+            render(MusicChromeState(playing = false))
 
-        onNodeWithText(TITLE).assertExists()
-        onNodeWithText(ARTIST).assertExists()
-    }
+            onNodeWithTag(PLAY_PAUSE_TAG).performClick()
+
+            assertEquals(listOf("setPlaying"), commands.calls)
+            assertEquals(true, commands.lastPlaying)
+        }
 
     @Test
-    fun andSaysSoWhenNothingIs() = runComposeUiTest {
-        // A row with an empty line reads as something that failed to load. The
-        // honest answer is that there is nothing.
-        render(MusicChromeState())
+    fun itNamesWhatIsPlaying() =
+        runComposeUiTest {
+            render(MusicChromeState(track = MusicTrack(title = TITLE, artist = ARTIST)))
 
-        onNodeWithText(strings.nothingPlaying).assertExists()
-        onNodeWithTag(ARTIST_TAG).assertDoesNotExist()
-    }
+            onNodeWithText(TITLE).assertExists()
+            onNodeWithText(ARTIST).assertExists()
+        }
+
+    @Test
+    fun andSaysSoWhenNothingIs() =
+        runComposeUiTest {
+            // A row with an empty line reads as something that failed to load. The
+            // honest answer is that there is nothing.
+            render(MusicChromeState())
+
+            onNodeWithText(strings.nothingPlaying).assertExists()
+            onNodeWithTag(ARTIST_TAG).assertDoesNotExist()
+        }
 
     @Test
     fun andLeavesTheSecondLineOffATrackWithNoArtist() {
@@ -115,37 +134,41 @@ abstract class MiniPlayerGate {
     }
 
     @Test
-    fun aSkipButtonAppearsOnlyWhenThereIsSomewhereToSkipTo() = runComposeUiTest {
-        render(MusicChromeState(queueSize = 2, queueIndex = 1))
+    fun aSkipButtonAppearsOnlyWhenThereIsSomewhereToSkipTo() =
+        runComposeUiTest {
+            render(MusicChromeState(queueSize = 2, queueIndex = 1))
 
-        onNodeWithContentDescription(strings.next).assertDoesNotExist()
-        onNodeWithContentDescription(strings.previous).assertIsDisplayed()
-    }
-
-    @Test
-    fun andBothAppearInTheMiddleOfAQueue() = runComposeUiTest {
-        render(MusicChromeState(queueSize = 3, queueIndex = 1))
-
-        onNodeWithContentDescription(strings.next).assertIsDisplayed()
-        onNodeWithContentDescription(strings.previous).assertIsDisplayed()
-    }
+            onNodeWithContentDescription(strings.next).assertDoesNotExist()
+            onNodeWithContentDescription(strings.previous).assertIsDisplayed()
+        }
 
     @Test
-    fun skippingReachesThePlayer() = runComposeUiTest {
-        render(MusicChromeState(queueSize = 3, queueIndex = 1))
+    fun andBothAppearInTheMiddleOfAQueue() =
+        runComposeUiTest {
+            render(MusicChromeState(queueSize = 3, queueIndex = 1))
 
-        onNodeWithTag(NEXT_TAG).performClick()
-        onNodeWithTag(PREVIOUS_TAG).performClick()
-
-        assertEquals(listOf("next", "previous"), commands.calls)
-    }
+            onNodeWithContentDescription(strings.next).assertIsDisplayed()
+            onNodeWithContentDescription(strings.previous).assertIsDisplayed()
+        }
 
     @Test
-    fun theProgressLineIsDrawnAgainstTheLengthOfTheTrack() = runComposeUiTest {
-        render(MusicChromeState(timeSeconds = HALFWAY, durationSeconds = LENGTH))
+    fun skippingReachesThePlayer() =
+        runComposeUiTest {
+            render(MusicChromeState(queueSize = 3, queueIndex = 1))
 
-        onNodeWithTag(PROGRESS_TAG).assertExists()
-    }
+            onNodeWithTag(NEXT_TAG).performClick()
+            onNodeWithTag(PREVIOUS_TAG).performClick()
+
+            assertEquals(listOf("next", "previous"), commands.calls)
+        }
+
+    @Test
+    fun theProgressLineIsDrawnAgainstTheLengthOfTheTrack() =
+        runComposeUiTest {
+            render(MusicChromeState(timeSeconds = HALFWAY, durationSeconds = LENGTH))
+
+            onNodeWithTag(PROGRESS_TAG).assertExists()
+        }
 }
 
 private const val TITLE = "Neon Sky"

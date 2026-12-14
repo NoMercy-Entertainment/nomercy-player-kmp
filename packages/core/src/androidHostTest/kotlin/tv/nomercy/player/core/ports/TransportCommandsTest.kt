@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 // A car row tap reaches the app only if the session's player says it takes a
 // media item: Media3 drops playFromMediaId before onAddMediaItems otherwise.
 class TransportCommandsTest {
-
     @Test
     fun aBareTransportTakesAMediaItemSoACarTapReachesTheApp() {
         val ids = TransportSimpleBasePlayer.commandIdsFor(TransportActions())

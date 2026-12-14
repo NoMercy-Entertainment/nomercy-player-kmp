@@ -25,10 +25,11 @@ internal class NowPlayingBlankDebouncer<T>(
 
     fun clearNowPlaying() {
         cancel()
-        cancelPendingBlank = scheduler.schedule(delayMs) {
-            cancelPendingBlank = null
-            blank()
-        }
+        cancelPendingBlank =
+            scheduler.schedule(delayMs) {
+                cancelPendingBlank = null
+                blank()
+            }
     }
 
     fun cancel() {

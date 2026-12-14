@@ -39,20 +39,22 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun KeyboardDecoration(modifier: Modifier = Modifier) {
     Canvas(
-        modifier = modifier
-            .size(width = DECORATION_WIDTH, height = DECORATION_HEIGHT)
-            .rotate(DECORATION_ANGLE)
-            .alpha(DECORATION_ALPHA),
+        modifier =
+            modifier
+                .size(width = DECORATION_WIDTH, height = DECORATION_HEIGHT)
+                .rotate(DECORATION_ANGLE)
+                .alpha(DECORATION_ALPHA),
     ) {
         val unit: Float = size.width / VIEWBOX_WIDTH
 
         KEY_ROWS.forEachIndexed { rowIndex, row ->
             row.forEachIndexed { keyIndex, letter ->
                 drawKey(
-                    at = Offset(
-                        (keyIndex * KEY_PITCH + ROW_OFFSETS[rowIndex] + VIEWBOX_INSET) * unit,
-                        (rowIndex * ROW_PITCH + VIEWBOX_INSET) * unit,
-                    ),
+                    at =
+                        Offset(
+                            (keyIndex * KEY_PITCH + ROW_OFFSETS[rowIndex] + VIEWBOX_INSET) * unit,
+                            (rowIndex * ROW_PITCH + VIEWBOX_INSET) * unit,
+                        ),
                     unit = unit,
                     width = KEY_SIZE,
                     lit = letter in HIGHLIGHTED,
@@ -85,12 +87,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawKey(
 }
 
 // `'1234567890-='`, `'QWERTYUIOP'`, `'ASDFGHJKL'`, `'ZXCVBNM'`.
-private val KEY_ROWS: List<List<Char>> = listOf(
-    "1234567890-=".toList(),
-    "QWERTYUIOP".toList(),
-    "ASDFGHJKL".toList(),
-    "ZXCVBNM".toList(),
-)
+private val KEY_ROWS: List<List<Char>> =
+    listOf(
+        "1234567890-=".toList(),
+        "QWERTYUIOP".toList(),
+        "ASDFGHJKL".toList(),
+        "ZXCVBNM".toList(),
+    )
 
 private val HIGHLIGHTED: Set<Char> = "NOMERCY".toSet()
 

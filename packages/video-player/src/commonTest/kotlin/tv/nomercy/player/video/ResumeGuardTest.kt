@@ -25,7 +25,6 @@ private data class ResumableItem(
 // "has its own test today, so the behaviour is known and portable"). Same
 // inputs, same expected outputs; only the harness changed (JUnit -> kotlin.test).
 class ResumeGuardTest {
-
     private val duration = 3600L // 1 hour in seconds
 
     // ── Should RESUME (return savedSeconds * 1000) ─────────────────────────

@@ -39,17 +39,17 @@ public actual fun defaultAudioFocusPort(): AudioFocusPort = AVAudioSessionFocusP
 
 @OptIn(ExperimentalForeignApi::class)
 public class AVAudioSessionFocusPort : AudioFocusPort {
-
     private var observer: NSObjectProtocol? = null
 
     override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
         abandon()
 
-        observer = NSNotificationCenter.defaultCenter.addObserverForName(
-            name = AVAudioSessionInterruptionNotification,
-            `object` = null,
-            queue = NSOperationQueue.mainQueue,
-        ) { notification: NSNotification? -> notification?.let(::mapInterruption)?.let(onChange) }
+        observer =
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = AVAudioSessionInterruptionNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) { notification: NSNotification? -> notification?.let(::mapInterruption)?.let(onChange) }
 
         // The session itself decides whether this app may play at all — a
         // Bluetooth route mid-handshake, a higher-priority app already

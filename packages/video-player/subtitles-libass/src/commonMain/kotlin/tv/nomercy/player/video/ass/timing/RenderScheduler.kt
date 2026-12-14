@@ -19,7 +19,6 @@ package tv.nomercy.player.video.ass.timing
 // instead is ninety-six identical bitmaps, and on a low-end television that is
 // the difference between smooth playback and dropped frames.
 public object RenderScheduler {
-
     // Karaoke moves between boundaries, so it gets a frame cadence. Twenty-four
     // a second is enough for a wipe to look continuous and cheap enough that a
     // television keeps up.
@@ -35,7 +34,10 @@ public object RenderScheduler {
     // changes, which may be seconds away and is exactly the saving. With
     // nothing scheduled at all, the fallback keeps the loop alive without
     // burning it.
-    public fun nextRenderTime(model: AssTrackModel, currentMs: Long): Long {
+    public fun nextRenderTime(
+        model: AssTrackModel,
+        currentMs: Long,
+    ): Long {
         val active: List<AssCue> = model.activeCuesAt(currentMs)
         if (active.any { it.isDynamic }) return currentMs + DYNAMIC_INTERVAL_MS
 
@@ -48,8 +50,10 @@ public object RenderScheduler {
     // Index and start time rather than the text: two cues with identical text at
     // different times are different frames, and comparing text alone would hold
     // a stale bitmap across a repeated line — which subtitles are full of.
-    public fun fingerprintAt(model: AssTrackModel, timeMs: Long): String =
-        model.activeCuesAt(timeMs).joinToString("|") { "${it.index}:${it.startMs}" }
+    public fun fingerprintAt(
+        model: AssTrackModel,
+        timeMs: Long,
+    ): String = model.activeCuesAt(timeMs).joinToString("|") { "${it.index}:${it.startMs}" }
 
     // Whether this millisecond needs a new frame.
     //

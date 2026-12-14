@@ -38,7 +38,6 @@ import kotlin.test.assertTrue
 // viewer's. A pair of plain recording lambdas would not exercise that round
 // trip at all.
 class AudioFocusPluginTest {
-
     // ProcessPlaybackOwner is a process-wide singleton, so a claim left
     // standing from one test is the next test's stale second player.
     @AfterTest
@@ -74,93 +73,101 @@ class AudioFocusPluginTest {
     }
 
     @Test
-    fun playingRequestsFocus() = runTest {
-        val wiring: Wiring = wire()
+    fun playingRequestsFocus() =
+        runTest {
+            val wiring: Wiring = wire()
 
-        wiring.player.emit(CoreEvents.Play, PlaySource())
+            wiring.player.emit(CoreEvents.Play, PlaySource())
 
-        assertTrue(wiring.port.requested, "playing never asked the OS for focus")
-    }
-
-    @Test
-    fun aTransientLossPausesThePlayerItself() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
-
-        wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
-
-        assertEquals(1, wiring.pauseCount.size, "the transient loss never reached the player's own pause")
-    }
+            assertTrue(wiring.port.requested, "playing never asked the OS for focus")
+        }
 
     @Test
-    fun aGrantResumesAPauseThisPluginIssuedForTheLoss() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
-        wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
+    fun aTransientLossPausesThePlayerItself() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
 
-        wiring.port.simulate(FocusChange.Gained)
+            wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
 
-        assertEquals(2, wiring.playCount.size, "the grant never resumed the pause this plugin issued")
-    }
-
-    @Test
-    fun aRealUserPauseIsNeverResumedByAGrant() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
-        wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
-
-        // The viewer's own tap, arriving through the same event this plugin's
-        // own pause fires — the tag on ActionOptions is what tells them apart.
-        wiring.player.emit(CoreEvents.Pause, PlaySource(source = "user"))
-        wiring.port.simulate(FocusChange.Gained)
-
-        assertEquals(1, wiring.playCount.size, "a grant resumed a pause the viewer asked for")
-    }
+            assertEquals(1, wiring.pauseCount.size, "the transient loss never reached the player's own pause")
+        }
 
     @Test
-    fun aDuckCapableLossReachesTheVolumeSetterRatherThanPausing() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
+    fun aGrantResumesAPauseThisPluginIssuedForTheLoss() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
+            wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
 
-        wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK))
+            wiring.port.simulate(FocusChange.Gained)
 
-        assertEquals(0, wiring.pauseCount.size, "a duckable loss paused the player")
-        assertEquals(listOf(0.2f), wiring.duckGains)
-    }
-
-    @Test
-    fun aPermanentLossAbandonsFocusRatherThanWaitingForAGrantThatWillNotCome() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
-
-        wiring.port.simulate(FocusChange.Lost(FocusLossKind.PERMANENT))
-
-        assertEquals(1, wiring.pauseCount.size)
-        assertTrue(wiring.port.abandoned, "a permanent loss kept the focus request alive")
-    }
+            assertEquals(2, wiring.playCount.size, "the grant never resumed the pause this plugin issued")
+        }
 
     @Test
-    fun stoppingAbandonsFocus() = runTest {
-        val wiring: Wiring = wire()
-        wiring.player.emit(CoreEvents.Play, PlaySource())
+    fun aRealUserPauseIsNeverResumedByAGrant() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
+            wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
 
-        wiring.player.emit(CoreEvents.Stop, PlaySource())
+            // The viewer's own tap, arriving through the same event this plugin's
+            // own pause fires — the tag on ActionOptions is what tells them apart.
+            wiring.player.emit(CoreEvents.Pause, PlaySource(source = "user"))
+            wiring.port.simulate(FocusChange.Gained)
 
-        assertTrue(wiring.port.abandoned, "a deliberate stop left the focus request open")
-    }
+            assertEquals(1, wiring.playCount.size, "a grant resumed a pause the viewer asked for")
+        }
 
     @Test
-    fun aSecondPlayerStartingPausesTheFirstThroughTheSameProcessOwnerFocusAlone() = runTest {
-        // The scenario P21.13/P21.14 exist for: video and music are separate
-        // hosts, each with its own AudioFocusPlugin and its own OS-level
-        // focus grant, so the OS never tells either about the other.
-        // ProcessPlaybackOwner is the one thing both share.
-        val video: Wiring = wire()
-        val music: Wiring = wire()
+    fun aDuckCapableLossReachesTheVolumeSetterRatherThanPausing() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
 
-        video.player.emit(CoreEvents.Play, PlaySource())
-        music.player.emit(CoreEvents.Play, PlaySource())
+            wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK))
 
-        assertEquals(1, video.pauseCount.size, "the second player starting never paused the first")
-    }
+            assertEquals(0, wiring.pauseCount.size, "a duckable loss paused the player")
+            assertEquals(listOf(0.2f), wiring.duckGains)
+        }
+
+    @Test
+    fun aPermanentLossAbandonsFocusRatherThanWaitingForAGrantThatWillNotCome() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
+
+            wiring.port.simulate(FocusChange.Lost(FocusLossKind.PERMANENT))
+
+            assertEquals(1, wiring.pauseCount.size)
+            assertTrue(wiring.port.abandoned, "a permanent loss kept the focus request alive")
+        }
+
+    @Test
+    fun stoppingAbandonsFocus() =
+        runTest {
+            val wiring: Wiring = wire()
+            wiring.player.emit(CoreEvents.Play, PlaySource())
+
+            wiring.player.emit(CoreEvents.Stop, PlaySource())
+
+            assertTrue(wiring.port.abandoned, "a deliberate stop left the focus request open")
+        }
+
+    @Test
+    fun aSecondPlayerStartingPausesTheFirstThroughTheSameProcessOwnerFocusAlone() =
+        runTest {
+            // The scenario P21.13/P21.14 exist for: video and music are separate
+            // hosts, each with its own AudioFocusPlugin and its own OS-level
+            // focus grant, so the OS never tells either about the other.
+            // ProcessPlaybackOwner is the one thing both share.
+            val video: Wiring = wire()
+            val music: Wiring = wire()
+
+            video.player.emit(CoreEvents.Play, PlaySource())
+            music.player.emit(CoreEvents.Play, PlaySource())
+
+            assertEquals(1, video.pauseCount.size, "the second player starting never paused the first")
+        }
 }

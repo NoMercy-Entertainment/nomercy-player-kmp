@@ -79,10 +79,14 @@ public class StreamRecovery(
 
     // The step to take, and the counters move with it — asking twice is two
     // attempts, which is what a caller that asks and then acts means.
-    public fun stepFor(kind: FailureKind, nowMs: Long): RecoveryStep = when (kind) {
-        FailureKind.NETWORK -> networkStep()
-        else -> singleAttemptStep(nowMs)
-    }
+    public fun stepFor(
+        kind: FailureKind,
+        nowMs: Long,
+    ): RecoveryStep =
+        when (kind) {
+            FailureKind.NETWORK -> networkStep()
+            else -> singleAttemptStep(nowMs)
+        }
 
     private fun networkStep(): RecoveryStep {
         if (networkRetries >= maxNetworkRetries) return RecoveryStep.ESCALATE
@@ -109,10 +113,11 @@ public class StreamRecovery(
 
     // One second, then two, then four. How long to wait before the attempt the
     // step above just granted.
-    public fun retryDelayMs(kind: FailureKind): Long = when (kind) {
-        FailureKind.NETWORK -> FIRST_RETRY_DELAY_MS shl (networkRetries - 1).coerceAtLeast(0)
-        else -> 0L
-    }
+    public fun retryDelayMs(kind: FailureKind): Long =
+        when (kind) {
+            FailureKind.NETWORK -> FIRST_RETRY_DELAY_MS shl (networkRetries - 1).coerceAtLeast(0)
+            else -> 0L
+        }
 
     // Frames are flowing, so whatever went wrong is over. Without this a film
     // watched through three bad patches over two hours would exhaust its budget
@@ -170,9 +175,10 @@ internal class FailureRecovery(
         // Read BEFORE the reload, which resets the engine's clock. Without this a
         // recovered stream restarts the film, which is worse than the error card
         // it replaced.
-        val resumeAtMs: Long = ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
-            .toLong()
-            .coerceAtLeast(0L)
+        val resumeAtMs: Long =
+            ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
+                .toLong()
+                .coerceAtLeast(0L)
 
         // Non-fatal, the contract's word for "something went wrong and the stream
         // is not dead". A chrome can say so; one that says nothing shows the
@@ -191,8 +197,7 @@ internal class FailureRecovery(
     // The queue's item when there is a queue, and otherwise whatever was
     // actually loaded. An app that hands an item straight to load() had no
     // recovery at all, because current() answers null for it.
-    private fun reloadTarget(): PlaylistItem? =
-        if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
+    private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
 
     // Frames are flowing again, so the retries that got here are spent budget
     // rather than a running total.
@@ -218,9 +223,10 @@ internal class FailureRecovery(
         policy.progressed()
         val item: PlaylistItem = reloadTarget() ?: return
 
-        val resumeAtMs: Long = ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
-            .toLong()
-            .coerceAtLeast(0L)
+        val resumeAtMs: Long =
+            ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
+                .toLong()
+                .coerceAtLeast(0L)
 
         scheduleReload(item, resumeAtMs, 0L)
     }
@@ -228,28 +234,39 @@ internal class FailureRecovery(
     // One reload waits at a time. It is dropped when the viewer loaded, skipped
     // to another item or stopped meanwhile, and a failed one is reported like
     // any other engine failure instead of escaping into the scope.
-    private fun scheduleReload(item: PlaylistItem, resumeAtMs: Long, wait: Long) {
+    private fun scheduleReload(
+        item: PlaylistItem,
+        resumeAtMs: Long,
+        wait: Long,
+    ) {
         pending?.cancel()
         val loadsAtSchedule: Int = ctx.loadsRequested
-        pending = scope?.launch {
-            if (wait > 0L) delay(wait)
-            if (stillWanted(item, loadsAtSchedule)) reload(item, resumeAtMs)
-        }
+        pending =
+            scope?.launch {
+                if (wait > 0L) delay(wait)
+                if (stillWanted(item, loadsAtSchedule)) reload(item, resumeAtMs)
+            }
     }
 
-    private fun stillWanted(item: PlaylistItem, loadsAtSchedule: Int): Boolean =
+    private fun stillWanted(
+        item: PlaylistItem,
+        loadsAtSchedule: Int,
+    ): Boolean =
         ctx.loadsRequested == loadsAtSchedule &&
             ctx.playState != PlayState.STOPPED &&
             reloadTarget()?.id == item.id
 
-    private suspend fun reload(item: PlaylistItem, resumeAtMs: Long) {
+    private suspend fun reload(
+        item: PlaylistItem,
+        resumeAtMs: Long,
+    ) {
         try {
             ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = true))
-        }
-        catch (cause: CancellationException) {
+        } catch (cause: CancellationException) {
             throw cause
-        }
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
             announceReloadFailure(cause)
         }
     }
@@ -318,30 +335,33 @@ public fun failureKindOf(reported: String?): FailureKind {
 
 // The server answered and said no. Not a connection problem, whatever the
 // engine's constant happens to be spelled like.
-private val REFUSED_WORDS: List<String> = listOf(
-    "BAD_HTTP",
-    "HTTP_STATUS",
-    "NOT_FOUND",
-    "404",
-    "403",
-    "410",
-)
+private val REFUSED_WORDS: List<String> =
+    listOf(
+        "BAD_HTTP",
+        "HTTP_STATUS",
+        "NOT_FOUND",
+        "404",
+        "403",
+        "410",
+    )
 
-private val NETWORK_WORDS: List<String> = listOf(
-    "_IO_",
-    "NETWORK",
-    "TIMEOUT",
-    "CONNECTION",
-    "HTTP",
-    "UNREACHABLE",
-)
+private val NETWORK_WORDS: List<String> =
+    listOf(
+        "_IO_",
+        "NETWORK",
+        "TIMEOUT",
+        "CONNECTION",
+        "HTTP",
+        "UNREACHABLE",
+    )
 
-private val MEDIA_WORDS: List<String> = listOf(
-    "DECOD",
-    "DECRYPT",
-    "PARSING",
-    "MALFORMED",
-    "AUDIO_TRACK",
-    "CODEC",
-    "FORMAT",
-)
+private val MEDIA_WORDS: List<String> =
+    listOf(
+        "DECOD",
+        "DECRYPT",
+        "PARSING",
+        "MALFORMED",
+        "AUDIO_TRACK",
+        "CODEC",
+        "FORMAT",
+    )

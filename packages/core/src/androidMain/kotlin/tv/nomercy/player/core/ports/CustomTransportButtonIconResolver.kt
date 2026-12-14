@@ -21,9 +21,7 @@ public fun interface CustomTransportButtonIconResolver {
 @Volatile
 private var installedCustomTransportButtonIconResolver: CustomTransportButtonIconResolver? = null
 
-public fun PlatformEnvironment.installCustomTransportButtonIconResolver(
-    resolver: CustomTransportButtonIconResolver,
-) {
+public fun PlatformEnvironment.installCustomTransportButtonIconResolver(resolver: CustomTransportButtonIconResolver) {
     installedCustomTransportButtonIconResolver = resolver
 }
 

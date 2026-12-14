@@ -41,7 +41,6 @@ public class PlayerCommands(
 
 // What is playing and where in it.
 public interface VideoTransport {
-
     public fun togglePlay()
 
     public fun play()
@@ -71,7 +70,6 @@ public interface VideoTransport {
 // with the commands means every host implementing a transport also answers
 // questions it has no reason to be asked.
 public interface VideoState {
-
     public fun time(): Double
 
     public fun duration(): Double
@@ -94,7 +92,6 @@ public interface VideoState {
 // How it is shown, which includes the two things a key press changes about the
 // picture and the two tracks a viewer switches between.
 public interface VideoPresentation {
-
     public fun cycleSubtitles()
 
     public fun cycleAudioTracks()
@@ -123,7 +120,6 @@ public interface VideoPresentation {
 // records, and the key handler needs both halves for one press: Escape may only
 // LEAVE fullscreen, so it has to ask before it acts.
 public interface VideoWindow {
-
     public fun toggleFullscreen()
 
     /**
@@ -139,7 +135,6 @@ public interface VideoWindow {
 }
 
 public interface VideoVolume {
-
     public fun volumeUp()
 
     public fun volumeDown()

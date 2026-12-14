@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // they produce "S0E4" on a collection, or a blank line where an episode number
 // belonged, and nobody notices until somebody is looking at their own library.
 class TvChromeItemTest {
-
     @Test
     fun aFilmHasNoSecondLine() {
         // Its name is already across the top, and repeating it underneath is a
@@ -56,12 +55,13 @@ class TvChromeItemTest {
     fun aCollectionIsNumberedWithoutInventingASeason() {
         // The failure this exists to stop. Numbering a collection like a series
         // produces a season that does not exist.
-        val entry = TvChromeItem(
-            title = "The First One",
-            show = "A Collection",
-            episode = 1,
-            playlistType = "collection",
-        )
+        val entry =
+            TvChromeItem(
+                title = "The First One",
+                show = "A Collection",
+                episode = 1,
+                playlistType = "collection",
+            )
 
         assertEquals("1 • The First One", episodeLabel(entry))
     }

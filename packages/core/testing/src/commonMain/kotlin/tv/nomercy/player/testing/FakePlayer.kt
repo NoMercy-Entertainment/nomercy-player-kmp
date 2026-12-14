@@ -79,8 +79,9 @@ public class FakePlayer(
     override val rootLogger: Logger = FakeLogger(),
     private val fetcher: FakeFetcher? = null,
     private val realtime: ((String, RealtimeFactoryOptions) -> RealtimeChannel)? = null,
-) : Player<Unit>, PluginHost, EventFirehose {
-
+) : Player<Unit>,
+    PluginHost,
+    EventFirehose {
     private val bus: EventEmitter<Unit> = EventEmitter()
     private val holder: PlayerStateHolder = PlayerStateHolder()
 
@@ -151,13 +152,25 @@ public class FakePlayer(
 
     override fun index(): Int = holder.snapshot().index
 
-    override fun <T> on(key: EventKey<T>, fn: (T) -> Unit): Subscription = bus.on(key, fn)
+    override fun <T> on(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = bus.on(key, fn)
 
-    override fun <T> once(key: EventKey<T>, fn: (T) -> Unit): Subscription = bus.once(key, fn)
+    override fun <T> once(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Subscription = bus.once(key, fn)
 
-    override fun <T> off(key: EventKey<T>, fn: (T) -> Unit): Unit = bus.off(key, fn)
+    override fun <T> off(
+        key: EventKey<T>,
+        fn: (T) -> Unit,
+    ): Unit = bus.off(key, fn)
 
-    override fun on(name: String, fn: (Any?) -> Unit): Subscription = bus.on(name, fn)
+    override fun on(
+        name: String,
+        fn: (Any?) -> Unit,
+    ): Subscription = bus.on(name, fn)
 
     // The firehose, so an inspector attached to this sees what one attached to
     // the real player sees.
@@ -176,7 +189,10 @@ public class FakePlayer(
     // makes, and a plugin handed options of the wrong shape still fails at
     // registration rather than at first use.
     @Suppress("UNCHECKED_CAST", "NoUncheckedCast")
-    override fun <P : Plugin<*>> addPlugin(plugin: P, opts: Any?): Player<Unit> {
+    override fun <P : Plugin<*>> addPlugin(
+        plugin: P,
+        opts: Any?,
+    ): Player<Unit> {
         plugins.register(plugin as Plugin<Any>, opts)
         return this
     }
@@ -205,28 +221,39 @@ public class FakePlayer(
 
     // ── PluginHost ───────────────────────────────────────────────────────────
 
-    override fun <T> emit(key: EventKey<T>, data: T): Unit = bus.emit(key, data)
+    override fun <T> emit(
+        key: EventKey<T>,
+        data: T,
+    ): Unit = bus.emit(key, data)
 
     override suspend fun <T> dispatchBefore(
         key: EventKey<BeforeEvent<T>>,
         data: T,
     ): BeforeDispatchResult<T> = bus.dispatchBefore(key, data)
 
-    override suspend fun fetch(url: String, opts: FetchOptions): FetchResponse =
-        fetcher?.fetch(url, opts) ?: noTransport("fetch")
+    override suspend fun fetch(
+        url: String,
+        opts: FetchOptions,
+    ): FetchResponse = fetcher?.fetch(url, opts) ?: noTransport("fetch")
 
-    override fun websocket(url: String, opts: RealtimeFactoryOptions): RealtimeChannel =
-        realtime?.invoke(url, opts) ?: noTransport("websocket")
+    override fun websocket(
+        url: String,
+        opts: RealtimeFactoryOptions,
+    ): RealtimeChannel = realtime?.invoke(url, opts) ?: noTransport("websocket")
 
     // Falls back to the key, the way the real player does, so an untranslated
     // string reads as a key rather than as an empty label.
-    override fun t(namespacedKey: String, vars: Map<String, String>): String =
-        translations[namespacedKey] ?: namespacedKey
+    override fun t(
+        namespacedKey: String,
+        vars: Map<String, String>,
+    ): String = translations[namespacedKey] ?: namespacedKey
 
     override fun report(error: PlayerError) {
         reportedErrors += error
     }
 
-    override fun resolveCueParser(url: String, contentType: String?): CueParser<*>? =
-        cueParsers.resolve(url, contentType)
+    override fun resolveCueParser(
+        url: String,
+        contentType: String?,
+    ): CueParser<*>? = cueParsers.resolve(url, contentType)
 }

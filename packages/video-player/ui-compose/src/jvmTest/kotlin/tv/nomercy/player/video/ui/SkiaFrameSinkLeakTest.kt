@@ -30,14 +30,16 @@ import kotlin.test.assertTrue
  * can assert exactly.
  */
 class SkiaFrameSinkLeakTest {
-
     private val width = 32
     private val height = 32
 
     private fun frame(): ByteBuffer =
         ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
             repeat(width * height) {
-                put(0); put(0); put(0); put(0xFF.toByte())
+                put(0)
+                put(0)
+                put(0)
+                put(0xFF.toByte())
             }
             rewind()
         }
@@ -95,16 +97,21 @@ class SkiaFrameSinkLeakTest {
         val sink = SkiaFrameSink()
         sink.format(width, height)
 
-        val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
-        val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val failure =
+            java.util.concurrent.atomic
+                .AtomicReference<Throwable?>(null)
+        val stop =
+            java.util.concurrent.atomic
+                .AtomicBoolean(false)
 
-        val canvas = Thread {
-            try {
-                while (!stop.get()) sink.drawn(sink.version.intValue)
-            } catch (thrown: Throwable) {
-                failure.set(thrown)
+        val canvas =
+            Thread {
+                try {
+                    while (!stop.get()) sink.drawn(sink.version.intValue)
+                } catch (thrown: Throwable) {
+                    failure.set(thrown)
+                }
             }
-        }
 
         canvas.start()
         try {

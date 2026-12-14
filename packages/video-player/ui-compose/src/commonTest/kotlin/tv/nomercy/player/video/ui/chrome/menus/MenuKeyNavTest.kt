@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
  * different player from the one in the browser.
  */
 class MenuKeyNavTest {
-
     @Test
     fun downFromNothingLandsOnTheFirstRow() {
         assertEquals(0, menuNavTarget(index = -1, count = 5, down = true))

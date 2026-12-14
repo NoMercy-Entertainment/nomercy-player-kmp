@@ -77,14 +77,18 @@ internal fun KtClassOrObject.holdsPlayerNamed(name: String): Boolean {
 // names the player, the plugin host or the event bus, by the identifier it is
 // reachable through.
 private fun KtClassOrObject.playerLikeDeclarations(): List<String> {
-    val fromParameters: List<String> = (this as? KtClass)?.primaryConstructorParameters.orEmpty()
-        .filter { it.typeReference.namesPlayerLike() }
-        .mapNotNull { it.name }
+    val fromParameters: List<String> =
+        (this as? KtClass)
+            ?.primaryConstructorParameters
+            .orEmpty()
+            .filter { it.typeReference.namesPlayerLike() }
+            .mapNotNull { it.name }
 
-    val fromProperties: List<String> = declarations
-        .filterIsInstance<KtProperty>()
-        .filter { it.typeReference.namesPlayerLike() }
-        .mapNotNull { it.name }
+    val fromProperties: List<String> =
+        declarations
+            .filterIsInstance<KtProperty>()
+            .filter { it.typeReference.namesPlayerLike() }
+            .mapNotNull { it.name }
 
     return fromParameters + fromProperties
 }
@@ -100,12 +104,13 @@ private fun KtTypeReference?.namesPlayerLike(): Boolean {
 // FakePlayer is here because the shipped stand-in is a real PluginHost, so a
 // plugin written against it in a test leaks in exactly the way the harness then
 // reports — and being told at the call site beats being told at teardown.
-private val PLAYER_LIKE_TYPES: Set<String> = setOf(
-    "Player",
-    "ComposedPlayer",
-    "PluginHost",
-    "EventEmitter",
-    "FakePlayer",
-    "NMVideoPlayer",
-    "NMMusicPlayer",
-)
+private val PLAYER_LIKE_TYPES: Set<String> =
+    setOf(
+        "Player",
+        "ComposedPlayer",
+        "PluginHost",
+        "EventEmitter",
+        "FakePlayer",
+        "NMVideoPlayer",
+        "NMMusicPlayer",
+    )

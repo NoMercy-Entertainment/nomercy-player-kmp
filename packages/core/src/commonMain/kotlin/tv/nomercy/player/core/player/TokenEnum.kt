@@ -18,6 +18,9 @@ public interface TokenEnum {
 
 // Shared by every state enum's fromToken. Written once so the failure message
 // is worded the same everywhere and cannot drift enum by enum.
-internal fun <T : TokenEnum> List<T>.byToken(token: String, typeName: String): T =
+internal fun <T : TokenEnum> List<T>.byToken(
+    token: String,
+    typeName: String,
+): T =
     firstOrNull { it.token == token }
         ?: throw IllegalArgumentException("unknown $typeName token: $token")

@@ -10,9 +10,9 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.plugin.Plugin
@@ -30,9 +30,12 @@ import tv.nomercy.player.video.ui.tv.TvChromeStrings
  * something the host can call `handleBack()` on without knowing whose UI it is.
  */
 public interface PlayerUiPlugin {
-
     @Composable
-    public fun Content(player: NMVideoPlayer, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null)
+    public fun Content(
+        player: NMVideoPlayer,
+        modifier: Modifier = Modifier,
+        onBack: (() -> Unit)? = null,
+    )
 
     /** The screen a television shows before playback: resume, restart, subtitles. */
     public fun showPreScreen()
@@ -85,7 +88,6 @@ public data class VideoUiOptions(
     val kind: VideoUiKind = VideoUiKind.Full,
     val buttons: ChromeButtons = ChromeButtons.forKind(kind),
     val strings: TvChromeStrings = TvChromeStrings(),
-
     // The rest of DesktopUiOptions, which this had four of.
     //
     // The web plugin takes fourteen, and the missing ten were not obscure: his
@@ -94,10 +96,8 @@ public data class VideoUiOptions(
     // expressed through the plugin at all. A consumer moving the same line
     // across got a chrome that ignored most of it — silently, because an
     // unknown option in Kotlin is a compile error only if the field exists.
-
     /** `inactivityMs`. Four seconds is the web's; his mobile player uses three. */
     val inactivityMs: Long = DEFAULT_INACTIVITY_MS,
-
     /**
      * `buttonPriority` — the order controls are dropped in as the bar narrows.
      *
@@ -106,10 +106,8 @@ public data class VideoUiOptions(
      * controls for. The library had the walk and no way to reorder it.
      */
     val buttonPriority: List<ChromeControl> = CHROME_PRIORITY,
-
     /** `portraitHidden` — dropped at any width in portrait. His site replaces it. */
     val portraitHidden: Set<ChromeControl> = CHROME_PORTRAIT_HIDDEN,
-
     /**
      * `buttonOrder` — the visual override, distinct from [buttonPriority].
      *
@@ -124,10 +122,8 @@ public data class VideoUiOptions(
      * moving the same configuration across silently got the default order.
      */
     val buttonOrder: List<ChromeControl> = emptyList(),
-
     /** `hideTitle`. A player embedded under its own heading does not repeat it. */
     val hideTitle: Boolean = false,
-
     /**
      * `volumeSlider`. Auto, a horizontal track, or a vertical popup.
      *
@@ -135,7 +131,6 @@ public data class VideoUiOptions(
      * cannot be what a touch device is given.
      */
     val volumeSlider: VolumeSliderMode = VolumeSliderMode.Auto,
-
     /**
      * `disableClickToPause`.
      *
@@ -171,8 +166,8 @@ public data class VideoUiOptions(
  */
 public open class VideoUiPlugin(
     opts: VideoUiOptions,
-) : Plugin<VideoUiOptions>(), PlayerUiPlugin {
-
+) : Plugin<VideoUiOptions>(),
+    PlayerUiPlugin {
     public companion object Manifest : PluginManifest {
         override val id: String = "desktop-ui"
 
@@ -199,14 +194,15 @@ public open class VideoUiPlugin(
     //
     // Built from a table rather than written out seventeen times, so adding a
     // button to the chrome is one row here and not a block that gets forgotten.
-    override fun optionFields(): List<PluginOptionField> = BUTTON_FIELDS.map { field ->
-        PluginOptionField.Toggle(
-            key = "buttons.${field.key}",
-            label = field.label,
-            value = field.read(opts.buttons),
-            apply = { on -> opts = opts.copy(buttons = field.write(opts.buttons, on)) },
-        )
-    }
+    override fun optionFields(): List<PluginOptionField> =
+        BUTTON_FIELDS.map { field ->
+            PluginOptionField.Toggle(
+                key = "buttons.${field.key}",
+                label = field.label,
+                value = field.read(opts.buttons),
+                apply = { on -> opts = opts.copy(buttons = field.write(opts.buttons, on)) },
+            )
+        }
 
     private val preScreen: MutableState<Boolean> = mutableStateOf(false)
 
@@ -215,7 +211,11 @@ public open class VideoUiPlugin(
     private var backHandler: (() -> Boolean)? = null
 
     @Composable
-    override fun Content(player: NMVideoPlayer, modifier: Modifier, onBack: (() -> Unit)?) {
+    override fun Content(
+        player: NMVideoPlayer,
+        modifier: Modifier,
+        onBack: (() -> Unit)?,
+    ) {
         val resolved: VideoUiOptions = resolvedOptions ?: opts
 
         VideoChrome(
@@ -225,13 +225,14 @@ public open class VideoUiPlugin(
             strings = resolved.strings,
             buttons = resolved.buttons,
             inactivityMs = resolved.inactivityMs,
-            layout = ChromeLayout(
-                priority = resolved.buttonPriority,
-                portraitHidden = resolved.portraitHidden,
-                hideTitle = resolved.hideTitle,
-                volumeSlider = resolved.volumeSlider,
-                buttonOrder = resolved.buttonOrder,
-            ),
+            layout =
+                ChromeLayout(
+                    priority = resolved.buttonPriority,
+                    portraitHidden = resolved.portraitHidden,
+                    hideTitle = resolved.hideTitle,
+                    volumeSlider = resolved.volumeSlider,
+                    buttonOrder = resolved.buttonOrder,
+                ),
             onClose = onBack,
         )
     }
@@ -351,32 +352,33 @@ private class ButtonField(
     val write: (ChromeButtons, Boolean) -> ChromeButtons,
 )
 
-private val BUTTON_FIELDS: List<ButtonField> = listOf(
-    ButtonField("playPause", "Play / pause", { it.playPause }, { b, on -> b.copy(playPause = on) }),
-    ButtonField(
-        "previousNext",
-        "Previous and next",
-        { it.previousNext },
-        { b, on -> b.copy(previousNext = on) },
-    ),
-    ButtonField("volume", "Volume", { it.volume }, { b, on -> b.copy(volume = on) }),
-    ButtonField("time", "Time", { it.time }, { b, on -> b.copy(time = on) }),
-    ButtonField("chapters", "Chapters", { it.chapters }, { b, on -> b.copy(chapters = on) }),
-    ButtonField("fullscreen", "Fullscreen", { it.fullscreen }, { b, on -> b.copy(fullscreen = on) }),
-    ButtonField("settings", "Settings", { it.settings }, { b, on -> b.copy(settings = on) }),
-    ButtonField("seekBack", "Seek back", { it.seekBack }, { b, on -> b.copy(seekBack = on) }),
-    ButtonField("seekForward", "Seek forward", { it.seekForward }, { b, on -> b.copy(seekForward = on) }),
-    ButtonField("subtitles", "Subtitles", { it.subtitles }, { b, on -> b.copy(subtitles = on) }),
-    ButtonField("audio", "Audio tracks", { it.audio }, { b, on -> b.copy(audio = on) }),
-    ButtonField("quality", "Quality", { it.quality }, { b, on -> b.copy(quality = on) }),
-    ButtonField("speed", "Playback speed", { it.speed }, { b, on -> b.copy(speed = on) }),
-    ButtonField("aspectRatio", "Aspect ratio", { it.aspectRatio }, { b, on -> b.copy(aspectRatio = on) }),
-    ButtonField("playlist", "Playlist", { it.playlist }, { b, on -> b.copy(playlist = on) }),
-    ButtonField("theater", "Theater", { it.theater }, { b, on -> b.copy(theater = on) }),
-    ButtonField(
-        "pictureInPicture",
-        "Picture in picture",
-        { it.pictureInPicture },
-        { b, on -> b.copy(pictureInPicture = on) },
-    ),
-)
+private val BUTTON_FIELDS: List<ButtonField> =
+    listOf(
+        ButtonField("playPause", "Play / pause", { it.playPause }, { b, on -> b.copy(playPause = on) }),
+        ButtonField(
+            "previousNext",
+            "Previous and next",
+            { it.previousNext },
+            { b, on -> b.copy(previousNext = on) },
+        ),
+        ButtonField("volume", "Volume", { it.volume }, { b, on -> b.copy(volume = on) }),
+        ButtonField("time", "Time", { it.time }, { b, on -> b.copy(time = on) }),
+        ButtonField("chapters", "Chapters", { it.chapters }, { b, on -> b.copy(chapters = on) }),
+        ButtonField("fullscreen", "Fullscreen", { it.fullscreen }, { b, on -> b.copy(fullscreen = on) }),
+        ButtonField("settings", "Settings", { it.settings }, { b, on -> b.copy(settings = on) }),
+        ButtonField("seekBack", "Seek back", { it.seekBack }, { b, on -> b.copy(seekBack = on) }),
+        ButtonField("seekForward", "Seek forward", { it.seekForward }, { b, on -> b.copy(seekForward = on) }),
+        ButtonField("subtitles", "Subtitles", { it.subtitles }, { b, on -> b.copy(subtitles = on) }),
+        ButtonField("audio", "Audio tracks", { it.audio }, { b, on -> b.copy(audio = on) }),
+        ButtonField("quality", "Quality", { it.quality }, { b, on -> b.copy(quality = on) }),
+        ButtonField("speed", "Playback speed", { it.speed }, { b, on -> b.copy(speed = on) }),
+        ButtonField("aspectRatio", "Aspect ratio", { it.aspectRatio }, { b, on -> b.copy(aspectRatio = on) }),
+        ButtonField("playlist", "Playlist", { it.playlist }, { b, on -> b.copy(playlist = on) }),
+        ButtonField("theater", "Theater", { it.theater }, { b, on -> b.copy(theater = on) }),
+        ButtonField(
+            "pictureInPicture",
+            "Picture in picture",
+            { it.pictureInPicture },
+            { b, on -> b.copy(pictureInPicture = on) },
+        ),
+    )

@@ -15,7 +15,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AvcCodecStringTest {
-
     @Test
     fun high10IsReadAsProfile110() {
         assertEquals(AvcCodecString.HIGH_10, AvcCodecString.profileIdc("avc1.6E0028"))

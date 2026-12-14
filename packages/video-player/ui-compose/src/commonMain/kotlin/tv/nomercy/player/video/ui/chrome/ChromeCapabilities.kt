@@ -25,7 +25,6 @@ import tv.nomercy.player.core.device.FormFactor
 internal data class ChromeCapabilities(
     override val formFactor: FormFactor,
 ) : DeviceCapabilities {
-
     override val hasDpad: Boolean get() = formFactor == FormFactor.Tv
 
     override val hasTouch: Boolean get() = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet

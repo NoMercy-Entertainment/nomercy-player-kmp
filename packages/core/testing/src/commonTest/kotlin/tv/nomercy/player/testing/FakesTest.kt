@@ -41,7 +41,6 @@ private class GreetingPlugin : Plugin<Unit>() {
 }
 
 class FakesTest {
-
     // The spine is a real emitter, not a recording of one. A test double whose
     // on() only remembers the call would let a plugin that never fires look
     // exactly like one that does.
@@ -71,7 +70,11 @@ class FakesTest {
         assertSame(player, player.addPlugin(plugin))
         assertSame(plugin, player.getPlugin(GreetingPlugin::class))
 
-        player.emit(CoreEvents.Play, tv.nomercy.player.core.events.PlaySource("test"))
+        player.emit(
+            CoreEvents.Play,
+            tv.nomercy.player.core.events
+                .PlaySource("test"),
+        )
         assertEquals(1, plugin.greetings)
     }
 
@@ -116,15 +119,16 @@ class FakesTest {
     }
 
     @Test
-    fun fakeStorageRoundTripsAndForgets() = runTest {
-        val storage = FakeStorage()
+    fun fakeStorageRoundTripsAndForgets() =
+        runTest {
+            val storage = FakeStorage()
 
-        storage.set("k", "v")
-        assertEquals("v", storage.get("k"))
+            storage.set("k", "v")
+            assertEquals("v", storage.get("k"))
 
-        storage.remove("k")
-        assertNull(storage.get("k"))
-    }
+            storage.remove("k")
+            assertNull(storage.get("k"))
+        }
 
     // The channel records what a plugin sent and can be driven the other way,
     // because a plugin that only ever talks is half a test.
@@ -145,27 +149,29 @@ class FakesTest {
     }
 
     @Test
-    fun fakeFetchAnswersQueuedResponsesInOrderAndRecordsTheCalls() = runTest {
-        val fetcher = FakeFetcher()
-        fetcher.respondWith(FetchResponse(status = 200, body = "first"))
-        fetcher.respondWith(FetchResponse(status = 404, body = "second"))
+    fun fakeFetchAnswersQueuedResponsesInOrderAndRecordsTheCalls() =
+        runTest {
+            val fetcher = FakeFetcher()
+            fetcher.respondWith(FetchResponse(status = 200, body = "first"))
+            fetcher.respondWith(FetchResponse(status = 404, body = "second"))
 
-        assertEquals("first", fetcher.fetch("https://example.test/a", FetchOptions()).body)
-        assertEquals(404, fetcher.fetch("https://example.test/b", FetchOptions()).status)
+            assertEquals("first", fetcher.fetch("https://example.test/a", FetchOptions()).body)
+            assertEquals(404, fetcher.fetch("https://example.test/b", FetchOptions()).status)
 
-        assertEquals(
-            listOf("https://example.test/a", "https://example.test/b"),
-            fetcher.calls.map { it.url },
-        )
-    }
+            assertEquals(
+                listOf("https://example.test/a", "https://example.test/b"),
+                fetcher.calls.map { it.url },
+            )
+        }
 
     // An unqueued call fails rather than returning an empty 200. A plugin
     // cannot tell a stubbed empty response from a server that answered, so a
     // silent default would turn a missing arrangement into a passing test.
     @Test
-    fun fakeFetchRefusesToInventAResponse() = runTest {
-        assertFailsWith<PlayerError> {
-            FakeFetcher().fetch("https://example.test/unqueued", FetchOptions())
+    fun fakeFetchRefusesToInventAResponse() =
+        runTest {
+            assertFailsWith<PlayerError> {
+                FakeFetcher().fetch("https://example.test/unqueued", FetchOptions())
+            }
         }
-    }
 }

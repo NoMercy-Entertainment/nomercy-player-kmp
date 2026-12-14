@@ -8,20 +8,21 @@
 
 package tv.nomercy.player.core.dsp
 
+import tv.nomercy.player.core.plugins.audio.BandEnergies
+import tv.nomercy.player.core.plugins.audio.VisualizationFrame
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.sin
-import tv.nomercy.player.core.plugins.audio.BandEnergies
-import tv.nomercy.player.core.plugins.audio.VisualizationFrame
 
 // The reduction of AudioSpectrum with every buffer made once, for a stream that
 // is analyzed for hours. One analyzer per FFT size, driven from one thread. A
 // frame's arrays are overwritten OUTPUT_RING frames later, so a consumer that
 // keeps a frame longer copies the arrays first.
-internal class SpectrumAnalyzer(private val size: Int) {
-
+internal class SpectrumAnalyzer(
+    private val size: Int,
+) {
     init {
         require(size > 1 && size and (size - 1) == 0) { "FFT size must be a power of two, got $size" }
     }
@@ -65,11 +66,12 @@ internal class SpectrumAnalyzer(private val size: Int) {
         toDecibelScale(steadied, frequency)
         normalize(windowed, waveform)
 
-        val bands = BandEnergies(
-            bass = AudioSpectrum.bandEnergy(frequency, binHz, BASS_LOW_HZ, BASS_HIGH_HZ),
-            mid = AudioSpectrum.bandEnergy(frequency, binHz, MID_LOW_HZ, MID_HIGH_HZ),
-            treble = AudioSpectrum.bandEnergy(frequency, binHz, TREBLE_LOW_HZ, TREBLE_HIGH_HZ),
-        )
+        val bands =
+            BandEnergies(
+                bass = AudioSpectrum.bandEnergy(frequency, binHz, BASS_LOW_HZ, BASS_HIGH_HZ),
+                mid = AudioSpectrum.bandEnergy(frequency, binHz, MID_LOW_HZ, MID_HIGH_HZ),
+                treble = AudioSpectrum.bandEnergy(frequency, binHz, TREBLE_LOW_HZ, TREBLE_HIGH_HZ),
+            )
         val previous: BandEnergies? = history?.peaks
         val peaks: BandEnergies = if (previous == null) bands else held(previous, bands)
         history?.peaks = peaks
@@ -103,7 +105,10 @@ internal class SpectrumAnalyzer(private val size: Int) {
         }
     }
 
-    private fun butterfly(start: Int, span: Int) {
+    private fun butterfly(
+        start: Int,
+        span: Int,
+    ) {
         val halfSpan: Int = span / 2
         val stride: Int = size / span
         for (offset in 0 until halfSpan) {
@@ -141,19 +146,26 @@ internal class SpectrumAnalyzer(private val size: Int) {
     }
 
     // Silence is zero rather than negative infinity, so no NaN reaches a consumer.
-    private fun toDecibelScale(magnitudes: DoubleArray, out: DoubleArray) {
+    private fun toDecibelScale(
+        magnitudes: DoubleArray,
+        out: DoubleArray,
+    ) {
         val span: Double = MAX_DECIBELS - MIN_DECIBELS
         for (bin in 0 until half) {
             val scaled: Double = magnitudes[bin]
-            out[bin] = if (scaled <= 0.0) {
-                0.0
-            } else {
-                ((DECIBEL_FACTOR * log10(scaled) - MIN_DECIBELS) / span).coerceIn(0.0, 1.0)
-            }
+            out[bin] =
+                if (scaled <= 0.0) {
+                    0.0
+                } else {
+                    ((DECIBEL_FACTOR * log10(scaled) - MIN_DECIBELS) / span).coerceIn(0.0, 1.0)
+                }
         }
     }
 
-    private fun normalize(samples: DoubleArray, out: DoubleArray) {
+    private fun normalize(
+        samples: DoubleArray,
+        out: DoubleArray,
+    ) {
         var loudest = 0.0
         for (sample in samples) {
             val magnitude: Double = if (sample < 0.0) -sample else sample
@@ -166,7 +178,10 @@ internal class SpectrumAnalyzer(private val size: Int) {
         for (index in samples.indices) out[index] = samples[index] / loudest
     }
 
-    private fun peakFrequency(magnitudes: DoubleArray, binHz: Double): Double {
+    private fun peakFrequency(
+        magnitudes: DoubleArray,
+        binHz: Double,
+    ): Double {
         var loudestBin = 0
         var loudest = 0.0
         for (bin in 0 until half) {
@@ -178,11 +193,15 @@ internal class SpectrumAnalyzer(private val size: Int) {
         return loudestBin * binHz
     }
 
-    private fun held(previous: BandEnergies, now: BandEnergies): BandEnergies = BandEnergies(
-        bass = maxOf(now.bass, previous.bass - PEAK_DECAY),
-        mid = maxOf(now.mid, previous.mid - PEAK_DECAY),
-        treble = maxOf(now.treble, previous.treble - PEAK_DECAY),
-    )
+    private fun held(
+        previous: BandEnergies,
+        now: BandEnergies,
+    ): BandEnergies =
+        BandEnergies(
+            bass = maxOf(now.bass, previous.bass - PEAK_DECAY),
+            mid = maxOf(now.mid, previous.mid - PEAK_DECAY),
+            treble = maxOf(now.treble, previous.treble - PEAK_DECAY),
+        )
 
     companion object {
         const val OUTPUT_RING: Int = 3

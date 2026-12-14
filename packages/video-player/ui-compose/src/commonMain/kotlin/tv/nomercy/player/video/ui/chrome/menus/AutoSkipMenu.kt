@@ -8,13 +8,9 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
 
 /**
  * On and off, as his `AutoSkipChapterMenu` draws them.

@@ -33,7 +33,6 @@ public data class EmbedMessage(
 // JSON strings rather than a structured type, because both ends of this are
 // usually not both Kotlin. The web host page already parses this exact envelope.
 public interface EmbedTransport {
-
     public fun send(payload: String)
 
     public fun receive(fn: (EmbedMessage) -> Unit): Subscription

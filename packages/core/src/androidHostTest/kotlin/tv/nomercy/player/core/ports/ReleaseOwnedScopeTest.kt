@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // in-flight fireAndForget coroutine closing over the released ExoPlayer,
 // reachable for the rest of the process's life.
 class ReleaseOwnedScopeTest {
-
     @Test
     fun anOwnedScopeIsCancelledOnRelease() {
         val owned = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)

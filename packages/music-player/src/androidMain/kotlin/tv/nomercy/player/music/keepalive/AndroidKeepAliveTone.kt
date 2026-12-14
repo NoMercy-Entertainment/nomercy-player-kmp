@@ -28,15 +28,19 @@ import kotlin.math.sin
 // requested: the tone must mix into the output route regardless of which
 // app holds focus — Spotify, a cast session, anything — never ducking it and
 // never being silenced when something else is foreground-audio.
-public class AndroidKeepAliveTone(private val context: Context) : KeepAliveTone {
-
-    private val toneBuffer: ShortArray = ShortArray(SAMPLE_RATE) { i ->
-        val angle = 2.0 * PI * TONE_FREQ_HZ * i / SAMPLE_RATE
-        (sin(angle) * TONE_AMPLITUDE * Short.MAX_VALUE).toInt().toShort()
-    }
+public class AndroidKeepAliveTone(
+    private val context: Context,
+) : KeepAliveTone {
+    private val toneBuffer: ShortArray =
+        ShortArray(SAMPLE_RATE) { i ->
+            val angle = 2.0 * PI * TONE_FREQ_HZ * i / SAMPLE_RATE
+            (sin(angle) * TONE_AMPLITUDE * Short.MAX_VALUE).toInt().toShort()
+        }
 
     @Volatile private var track: AudioTrack? = null
+
     @Volatile private var writeThread: Thread? = null
+
     @Volatile private var running = false
 
     override fun start() {
@@ -46,32 +50,41 @@ public class AndroidKeepAliveTone(private val context: Context) : KeepAliveTone 
     }
 
     private fun openTrackAndStart() {
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
+        val audioAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
 
-        val minBuf = AudioTrack.getMinBufferSize(
-            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
-        )
+        val minBuf =
+            AudioTrack.getMinBufferSize(
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
         val bufSize = maxOf(minBuf * MIN_BUFFER_MULTIPLIER, WRITE_CHUNK * Short.SIZE_BYTES * WRITE_CHUNK_MULTIPLIER)
 
-        val audioFormat = AudioFormat.Builder()
-            .setSampleRate(SAMPLE_RATE)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .build()
+        val audioFormat =
+            AudioFormat
+                .Builder()
+                .setSampleRate(SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .build()
 
         // build() can throw UnsupportedOperationException on odd OEM HALs —
         // folded into the not-initialized path below.
-        val newTrack = runCatching {
-            AudioTrack.Builder()
-                .setAudioAttributes(audioAttributes)
-                .setAudioFormat(audioFormat)
-                .setBufferSizeInBytes(bufSize)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
-        }.getOrNull()
+        val newTrack =
+            runCatching {
+                AudioTrack
+                    .Builder()
+                    .setAudioAttributes(audioAttributes)
+                    .setAudioFormat(audioFormat)
+                    .setBufferSizeInBytes(bufSize)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrNull()
 
         if (newTrack == null || newTrack.state != AudioTrack.STATE_INITIALIZED) {
             newTrack?.release()
@@ -122,7 +135,6 @@ public class AndroidKeepAliveTone(private val context: Context) : KeepAliveTone 
         return if (next >= toneBuffer.size) 0 else next
     }
 
-
     // What output route the tone is actually reaching — expected HDMI/ARC or
     // a Bluetooth A2DP device on a television; `TYPE_BUILTIN_SPEAKER` means
     // it never reached the soundbar this exists for. Exposed rather than
@@ -133,26 +145,27 @@ public class AndroidKeepAliveTone(private val context: Context) : KeepAliveTone 
         return manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { device -> routeLabel(device.type) }
     }
 
-    private fun routeLabel(type: Int): String = when (type) {
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "BUILTIN_SPEAKER"
-        AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "WIRED_HEADPHONES"
-        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "WIRED_HEADSET"
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "BLUETOOTH_A2DP"
-        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "BLUETOOTH_SCO"
-        AudioDeviceInfo.TYPE_HDMI -> "HDMI"
-        AudioDeviceInfo.TYPE_HDMI_ARC -> "HDMI_ARC"
-        AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI_EARC"
-        AudioDeviceInfo.TYPE_LINE_ANALOG -> "LINE_ANALOG"
-        AudioDeviceInfo.TYPE_LINE_DIGITAL -> "LINE_DIGITAL"
-        AudioDeviceInfo.TYPE_DOCK -> "DOCK"
-        AudioDeviceInfo.TYPE_USB_DEVICE -> "USB_DEVICE"
-        AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB_ACCESSORY"
-        AudioDeviceInfo.TYPE_USB_HEADSET -> "USB_HEADSET"
-        AudioDeviceInfo.TYPE_HEARING_AID -> "HEARING_AID"
-        AudioDeviceInfo.TYPE_BLE_HEADSET -> "BLE_HEADSET"
-        AudioDeviceInfo.TYPE_BLE_SPEAKER -> "BLE_SPEAKER"
-        else -> "TYPE_$type"
-    }
+    private fun routeLabel(type: Int): String =
+        when (type) {
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "BUILTIN_SPEAKER"
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "WIRED_HEADPHONES"
+            AudioDeviceInfo.TYPE_WIRED_HEADSET -> "WIRED_HEADSET"
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "BLUETOOTH_A2DP"
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "BLUETOOTH_SCO"
+            AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+            AudioDeviceInfo.TYPE_HDMI_ARC -> "HDMI_ARC"
+            AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI_EARC"
+            AudioDeviceInfo.TYPE_LINE_ANALOG -> "LINE_ANALOG"
+            AudioDeviceInfo.TYPE_LINE_DIGITAL -> "LINE_DIGITAL"
+            AudioDeviceInfo.TYPE_DOCK -> "DOCK"
+            AudioDeviceInfo.TYPE_USB_DEVICE -> "USB_DEVICE"
+            AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB_ACCESSORY"
+            AudioDeviceInfo.TYPE_USB_HEADSET -> "USB_HEADSET"
+            AudioDeviceInfo.TYPE_HEARING_AID -> "HEARING_AID"
+            AudioDeviceInfo.TYPE_BLE_HEADSET -> "BLE_HEADSET"
+            AudioDeviceInfo.TYPE_BLE_SPEAKER -> "BLE_SPEAKER"
+            else -> "TYPE_$type"
+        }
 
     private companion object {
         const val SAMPLE_RATE = 44_100

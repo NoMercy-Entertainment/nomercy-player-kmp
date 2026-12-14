@@ -23,13 +23,14 @@ import kotlin.test.assertEquals
 // the whole subject. Every position below is a number only frame-stepping
 // reaches.
 class TvSeekStripTest {
-
     private val frames: List<SpriteCue> = parseVttSprite(FOUR_SECOND_SHEET)
 
     private val strip = SeekStrip(frames, WHOLE_FILM)
 
-    private fun press(key: Key, from: SeekCursor): SeekPress =
-        pressFor(key, KeyEventType.KeyDown, from, strip)
+    private fun press(
+        key: Key,
+        from: SeekCursor,
+    ): SeekPress = pressFor(key, KeyEventType.KeyDown, from, strip)
 
     @Test
     fun aSidewaysPressMovesOneFrameRatherThanAFixedNumberOfSeconds() {
@@ -142,7 +143,8 @@ class TvSeekStripTest {
 // Generated the way a real one is — parsed out of the VTT the media server
 // serves — rather than hand-built cues, so a change to the parser is visible
 // here rather than being mocked away.
-private val FOUR_SECOND_SHEET = """
+private val FOUR_SECOND_SHEET =
+    """
 WEBVTT
 
 00:00:00.000 --> 00:00:04.000
@@ -159,7 +161,7 @@ sprite.webp#xywh=960,0,320,178
 
 00:00:16.000 --> 00:00:20.000
 sprite.webp#xywh=1280,0,320,178
-""".trimIndent()
+    """.trimIndent()
 
 private const val FRAME_SECONDS = 4.0
 private const val TWO_FRAMES_IN = 9.0

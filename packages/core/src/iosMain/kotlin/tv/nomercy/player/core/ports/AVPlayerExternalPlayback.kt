@@ -34,8 +34,9 @@ import platform.darwin.NSObjectProtocol
 // nothing here starts or stops anything. It grants permission, hands over the
 // system's own picker, and watches for the moment the route changes.
 @OptIn(ExperimentalForeignApi::class)
-public class AVPlayerExternalPlayback(private val player: AVPlayer) : ExternalPlayback {
-
+public class AVPlayerExternalPlayback(
+    private val player: AVPlayer,
+) : ExternalPlayback {
     override val isSupported: Boolean = true
 
     private val current: MutableStateFlow<ExternalPlaybackState> =
@@ -65,11 +66,12 @@ public class AVPlayerExternalPlayback(private val player: AVPlayer) : ExternalPl
         // what the platform actually announces, it fires for every reason a
         // route can move including somebody walking out of range, and it needs
         // no observer object whose lifetime has to be managed by hand.
-        routeObserver = NSNotificationCenter.defaultCenter.addObserverForName(
-            name = AVAudioSessionRouteChangeNotification,
-            `object` = null,
-            queue = NSOperationQueue.mainQueue,
-        ) { _ -> republish() }
+        routeObserver =
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = AVAudioSessionRouteChangeNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) { _ -> republish() }
 
         republish()
     }
@@ -96,10 +98,11 @@ public class AVPlayerExternalPlayback(private val player: AVPlayer) : ExternalPl
 
     private fun republish() {
         val active: Boolean = player.externalPlaybackActive
-        current.value = ExternalPlaybackState.Available(
-            active = active,
-            activeRoute = if (active) currentRoute() else null,
-        )
+        current.value =
+            ExternalPlaybackState.Available(
+                active = active,
+                activeRoute = if (active) currentRoute() else null,
+            )
     }
 
     // Named from the audio session, which is where the platform reports what it
@@ -107,12 +110,14 @@ public class AVPlayerExternalPlayback(private val player: AVPlayer) : ExternalPl
     // moved, and "playing on Kitchen" is the whole reassurance somebody wants
     // when the sound leaves their hand.
     private fun currentRoute(): ExternalRoute? {
-        val output: AVAudioSessionPortDescription = AVAudioSession.sharedInstance()
-            .currentRoute
-            .outputs
-            .filterIsInstance<AVAudioSessionPortDescription>()
-            .firstOrNull()
-            ?: return null
+        val output: AVAudioSessionPortDescription =
+            AVAudioSession
+                .sharedInstance()
+                .currentRoute
+                .outputs
+                .filterIsInstance<AVAudioSessionPortDescription>()
+                .firstOrNull()
+                ?: return null
 
         return ExternalRoute(
             id = output.UID,

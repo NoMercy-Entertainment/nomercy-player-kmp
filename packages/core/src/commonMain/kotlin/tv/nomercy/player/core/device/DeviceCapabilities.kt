@@ -18,7 +18,6 @@ import tv.nomercy.player.core.ports.PlatformContext
 // the same television — which is how a set-top box ends up with touch zones
 // drawn for a finger that is not there.
 public interface DeviceCapabilities {
-
     public val formFactor: FormFactor
 
     // A directional pad: a remote, or a gamepad. Not the same question as the

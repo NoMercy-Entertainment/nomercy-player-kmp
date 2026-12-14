@@ -28,7 +28,6 @@ import kotlin.test.assertEquals
  * than constructing a TvChromeItem directly.
  */
 class ChromeItemEpisodeLineTest {
-
     private data class Episode(
         override val id: String = "s01e04",
         override val title: String = "The Quiet Earth",

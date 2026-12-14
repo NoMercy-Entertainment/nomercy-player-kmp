@@ -22,7 +22,6 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // a listener built from the wrong one is not an error, it is a listener that
 // never fires.
 public object DrmEvents {
-
     public val Unsupported: EventKey<DrmUnsupported> = EventKey("unsupported")
 
     public val KeyError: EventKey<DrmKeyError> = EventKey("key:error")

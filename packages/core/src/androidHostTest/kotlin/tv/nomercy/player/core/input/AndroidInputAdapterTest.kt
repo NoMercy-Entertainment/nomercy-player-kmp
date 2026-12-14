@@ -20,7 +20,6 @@ import kotlin.test.assertNull
 // thing, or nothing, on one client while working on another. That is exactly
 // what happened to the two clients this replaces.
 class AndroidInputAdapterTest {
-
     private val adapter: InputAdapter = defaultInputAdapter()
 
     @Test
@@ -90,13 +89,14 @@ class AndroidInputAdapterTest {
     fun theTableIsOneWayWithNoTwoCodesMeaningDifferentThings() {
         // A code mapped twice would resolve to whichever branch came first, and
         // which one that is depends on the order somebody happened to type.
-        val codes = listOf(
-            KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_PROG_RED,
-            KeyEvent.KEYCODE_MEDIA_PLAY,
-            KeyEvent.KEYCODE_CAPTIONS,
-        )
+        val codes =
+            listOf(
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_PROG_RED,
+                KeyEvent.KEYCODE_MEDIA_PLAY,
+                KeyEvent.KEYCODE_CAPTIONS,
+            )
 
         val resolved = codes.map { adapter.toPlayerKey(it) }
 

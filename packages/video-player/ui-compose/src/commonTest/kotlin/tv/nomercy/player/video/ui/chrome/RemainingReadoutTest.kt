@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 // live stream where the browser draws "0:00". A minus sign in front of nothing
 // reads as a broken clock.
 class RemainingReadoutTest {
-
     @Test
     fun whatIsLeftIsSignedAndCountsDown() {
         assertEquals(

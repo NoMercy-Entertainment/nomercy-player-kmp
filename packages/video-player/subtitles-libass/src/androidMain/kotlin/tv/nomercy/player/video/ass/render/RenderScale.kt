@@ -23,7 +23,11 @@ package tv.nomercy.player.video.ass.render
 // state answers with the known axis clamped against a height of zero — which is
 // a scale for a surface that does not exist yet, applied to the one that arrives
 // a frame later.
-internal fun renderScaleFor(width: Int, height: Int, tier: MemoryTier): Double {
+internal fun renderScaleFor(
+    width: Int,
+    height: Int,
+    tier: MemoryTier,
+): Double {
     if (width <= 0 || height <= 0) return 1.0
 
     val byWidth: Double = tier.maxRenderWidth.toDouble() / width

@@ -24,7 +24,6 @@ package tv.nomercy.player.core.ports
  * without a stream. [AdaptiveLadderDriver] is the part that reads an engine.
  */
 public object AdaptiveLadder {
-
     /**
      * The rung to play now, or null when the ladder has nothing to choose from.
      *
@@ -42,10 +41,11 @@ public object AdaptiveLadder {
     ): QualityLevel? {
         if (levels.isEmpty()) return null
 
-        val ceiling: QualityLevel? = SizeAbrConstraint.narrower(
-            SizeAbrConstraint.abrCeiling(levels, paneWidthPx, paneHeightPx),
-            HdrAbrConstraint.abrCeiling(levels, displayHdr),
-        )
+        val ceiling: QualityLevel? =
+            SizeAbrConstraint.narrower(
+                SizeAbrConstraint.abrCeiling(levels, paneWidthPx, paneHeightPx),
+                HdrAbrConstraint.abrCeiling(levels, displayHdr),
+            )
         val allowed: List<QualityLevel> = levels.filter { rung -> ceiling == null || rung.notAbove(ceiling) }
         if (allowed.isEmpty()) return levels.minWithOrNull(LADDER_ORDER)
 
@@ -56,10 +56,11 @@ public object AdaptiveLadder {
         // is already stalling, and waiting for it to be comfortably wrong costs
         // the viewer the stall.
         val budget: Double = bandwidthBps.toDouble()
-        val affordable: List<QualityLevel> = allowed.filter { rung ->
-            val margin: Double = if (current == null || rung.above(current)) CLIMB_MARGIN else 1.0
-            rung.bitrate <= 0 || rung.bitrate * margin <= budget
-        }
+        val affordable: List<QualityLevel> =
+            allowed.filter { rung ->
+                val margin: Double = if (current == null || rung.above(current)) CLIMB_MARGIN else 1.0
+                rung.bitrate <= 0 || rung.bitrate * margin <= budget
+            }
 
         return affordable.maxWithOrNull(LADDER_ORDER) ?: allowed.minWithOrNull(LADDER_ORDER)
     }

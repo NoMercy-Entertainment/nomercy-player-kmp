@@ -8,9 +8,6 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
-import tv.nomercy.player.video.subtitles.AssFrame
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -19,6 +16,9 @@ import kotlinx.coroutines.yield
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FetchResponse
+import tv.nomercy.player.video.subtitles.AssFrame
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,10 +35,12 @@ import kotlin.test.assertTrue
 // fonts, then load the track — and the damage from not serialising is a sequence
 // from one operation landing inside another's.
 private class OrderingRenderer : AssRenderer {
-
     val calls: MutableList<String> = mutableListOf()
 
-    override fun addFont(name: String, data: ByteArray) {
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ) {
         calls += "addFont:$name"
     }
 
@@ -48,11 +50,17 @@ private class OrderingRenderer : AssRenderer {
         calls += "loadTrack"
     }
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
     override fun storageSize(): AssSize? = null
 
-    override fun frameSize(width: Int, height: Int) {
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ) {
         calls += "frameSize"
     }
 
@@ -68,22 +76,22 @@ private class OrderingRenderer : AssRenderer {
 // calls into it. Each platform actual has its own lock; none of them can see
 // that a font arriving from one coroutine is racing a track loading in another.
 class SubtitleThreadSafetyTest {
-
-    private fun host(): ComposedPlayer = ComposedPlayer(
-        backend = null,
-        fetcher = { url, _ ->
-            // Yields inside the fetch, which is where the plugin actually
-            // suspends. Without this the whole load runs to completion before
-            // anything else is scheduled and no interleaving is possible —
-            // which is how the first version of this test passed on a bug.
-            yield()
-            when {
-                url.endsWith(".ass") -> FetchResponse(status = OK, body = ASS)
-                url.endsWith(".json") -> FetchResponse(status = OK, body = """["A.ttf"]""")
-                else -> FetchResponse(status = OK, bytes = byteArrayOf(1, 2, 3))
-            }
-        },
-    )
+    private fun host(): ComposedPlayer =
+        ComposedPlayer(
+            backend = null,
+            fetcher = { url, _ ->
+                // Yields inside the fetch, which is where the plugin actually
+                // suspends. Without this the whole load runs to completion before
+                // anything else is scheduled and no interleaving is possible —
+                // which is how the first version of this test passed on a bug.
+                yield()
+                when {
+                    url.endsWith(".ass") -> FetchResponse(status = OK, body = ASS)
+                    url.endsWith(".json") -> FetchResponse(status = OK, body = """["A.ttf"]""")
+                    else -> FetchResponse(status = OK, bytes = byteArrayOf(1, 2, 3))
+                }
+            },
+        )
 
     private suspend fun plugin(renderer: AssRenderer): SubtitlePlugin {
         val player: ComposedPlayer = host()
@@ -92,53 +100,55 @@ class SubtitleThreadSafetyTest {
     }
 
     @Test
-    fun aLateFontArrivingMidLoadStillEndsWithTheTrackLoaded() = runTest {
-        // The consequence that matters. addFontLate reloads the current track so
-        // libass resolves families again — but if it runs while load() is still
-        // fetching, there is no current track yet and the reload is skipped. The
-        // font is registered and never takes effect, which is a film that plays
-        // to the end in the wrong typeface.
-        val renderer = OrderingRenderer()
-        val subject: SubtitlePlugin = plugin(renderer)
+    fun aLateFontArrivingMidLoadStillEndsWithTheTrackLoaded() =
+        runTest {
+            // The consequence that matters. addFontLate reloads the current track so
+            // libass resolves families again — but if it runs while load() is still
+            // fetching, there is no current track yet and the reload is skipped. The
+            // font is registered and never takes effect, which is a film that plays
+            // to the end in the wrong typeface.
+            val renderer = OrderingRenderer()
+            val subject: SubtitlePlugin = plugin(renderer)
 
-        coroutineScope {
-            val loading = async { subject.load(SUBTITLE, MANIFEST) }
-            launch {
-                yield()
-                subject.addFontLate("Late.ttf", byteArrayOf(9))
+            coroutineScope {
+                val loading = async { subject.load(SUBTITLE, MANIFEST) }
+                launch {
+                    yield()
+                    subject.addFontLate("Late.ttf", byteArrayOf(9))
+                }
+                loading.await()
             }
-            loading.await()
-        }
 
-        val fonts: List<String> = renderer.calls.filter { it.startsWith("addFont") }
-        assertTrue(fonts.any { it.contains("Late") }, "the late font never reached libass: ${renderer.calls}")
-        assertEquals("loadTrack", renderer.calls.last(), "the last call was not a track load: ${renderer.calls}")
-    }
+            val fonts: List<String> = renderer.calls.filter { it.startsWith("addFont") }
+            assertTrue(fonts.any { it.contains("Late") }, "the late font never reached libass: ${renderer.calls}")
+            assertEquals("loadTrack", renderer.calls.last(), "the last call was not a track load: ${renderer.calls}")
+        }
 
     @Test
-    fun aTrackIsNeverLoadedBeforeItsFontsAreAttached() = runTest {
-        // The ordering invariant, under concurrency rather than in isolation.
-        // libass resolves a family when it draws, so a track loaded before its
-        // fonts renders in a fallback face and reports nothing.
-        val renderer = OrderingRenderer()
-        val subject: SubtitlePlugin = plugin(renderer)
+    fun aTrackIsNeverLoadedBeforeItsFontsAreAttached() =
+        runTest {
+            // The ordering invariant, under concurrency rather than in isolation.
+            // libass resolves a family when it draws, so a track loaded before its
+            // fonts renders in a fallback face and reports nothing.
+            val renderer = OrderingRenderer()
+            val subject: SubtitlePlugin = plugin(renderer)
 
-        coroutineScope {
-            launch { subject.load(SUBTITLE, MANIFEST) }
-            launch {
-                repeat(REPEATS) {
-                    subject.addFontLate("Extra$it.ttf", byteArrayOf(it.toByte()))
-                    yield()
+            coroutineScope {
+                launch { subject.load(SUBTITLE, MANIFEST) }
+                launch {
+                    repeat(REPEATS) {
+                        subject.addFontLate("Extra$it.ttf", byteArrayOf(it.toByte()))
+                        yield()
+                    }
                 }
             }
+
+            val firstLoad: Int = renderer.calls.indexOf("loadTrack")
+            val firstFont: Int = renderer.calls.indexOfFirst { it.startsWith("addFont") }
+
+            assertTrue(firstFont >= 0, "no font was ever attached: ${renderer.calls}")
+            assertTrue(firstLoad > firstFont, "a track loaded before any font: ${renderer.calls}")
         }
-
-        val firstLoad: Int = renderer.calls.indexOf("loadTrack")
-        val firstFont: Int = renderer.calls.indexOfFirst { it.startsWith("addFont") }
-
-        assertTrue(firstFont >= 0, "no font was ever attached: ${renderer.calls}")
-        assertTrue(firstLoad > firstFont, "a track loaded before any font: ${renderer.calls}")
-    }
 
     @Test
     fun oneOperationsNativeCallsAreContiguous() {
@@ -182,7 +192,8 @@ private const val OK = 200
 private const val REPEATS = 8
 private const val SUBTITLE = "https://media.example.test/ep/rail.ass"
 private const val MANIFEST = "https://media.example.test/ep/fonts.json"
-private val ASS = """
+private val ASS =
+    """
     [Script Info]
     Title: rail
 
@@ -193,4 +204,4 @@ private val ASS = """
     [Events]
     Format: Layer, Start, End, Style, Text
     Dialogue: 0,0:00:01.00,0:00:03.00,Default,hello
-""".trimIndent()
+    """.trimIndent()

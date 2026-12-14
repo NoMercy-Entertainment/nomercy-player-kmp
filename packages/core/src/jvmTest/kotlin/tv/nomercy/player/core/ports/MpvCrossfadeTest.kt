@@ -8,12 +8,12 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.runBlocking
+import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 
 /**
  * Two libmpv handles holding gains at once, and the fade between them.
@@ -28,7 +28,6 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * assertion and the thing asserted.
  */
 class MpvCrossfadeTest {
-
     private fun media(name: String): File {
         val file: File = File.createTempFile(name, ".y4m")
         file.writeBytes(rawClip())
@@ -82,18 +81,19 @@ class MpvCrossfadeTest {
         val second: File = media("mpv-fade-b")
 
         try {
-            val playing: Float = runBlocking {
-                backend.load(first.absolutePath, LoadOptions())
-                backend.play()
-                // Read with one engine live, because that is the level the fade
-                // has to arrive at. A hardcoded 1.0 would read the machine's
-                // saved volume as the contract.
-                val level: Float = backend.volume()
-                backend.loadSecondary(second.absolutePath)
-                backend.primeSecondary()
-                backend.crossfade(FADE_MS, CrossfadeCurve.EQUAL_POWER)
-                level
-            }
+            val playing: Float =
+                runBlocking {
+                    backend.load(first.absolutePath, LoadOptions())
+                    backend.play()
+                    // Read with one engine live, because that is the level the fade
+                    // has to arrive at. A hardcoded 1.0 would read the machine's
+                    // saved volume as the contract.
+                    val level: Float = backend.volume()
+                    backend.loadSecondary(second.absolutePath)
+                    backend.primeSecondary()
+                    backend.crossfade(FADE_MS, CrossfadeCurve.EQUAL_POWER)
+                    level
+                }
 
             assertTrue(
                 backend.volume() in playing - TOLERANCE..playing + TOLERANCE,

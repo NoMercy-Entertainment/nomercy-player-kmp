@@ -19,7 +19,6 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 // conversation the plugin owns — what it pushes and when — because the other
 // half is a lock screen, and nothing on a build machine has one of those.
 class FakeSystemTransport : SystemTransport {
-
     var lastNowPlaying: NowPlaying? = null
         private set
 
@@ -27,7 +26,10 @@ class FakeSystemTransport : SystemTransport {
     var lastNeighbours: Pair<NowPlaying?, NowPlaying?>? = null
         private set
 
-    override fun setQueueNeighbours(previous: NowPlaying?, next: NowPlaying?) {
+    override fun setQueueNeighbours(
+        previous: NowPlaying?,
+        next: NowPlaying?,
+    ) {
         lastNeighbours = previous to next
     }
 
@@ -144,15 +146,16 @@ class FakeSystemTransport : SystemTransport {
     // What the system would draw. A platform hides a control it has no handler
     // for, so this is the difference between a lock screen with a next button
     // and one without.
-    fun offeredActions(): Set<String> = mapOf<String, Any?>(
-        "play" to actions.onPlay,
-        "pause" to actions.onPause,
-        "stop" to actions.onStop,
-        "next" to actions.onNext,
-        "previous" to actions.onPrevious,
-        "seekTo" to actions.onSeekTo,
-        "skipBackward" to actions.onSkipBackward,
-        "skipForward" to actions.onSkipForward,
-        "volumeSet" to actions.onVolumeSet,
-    ).filterValues { handler -> handler != null }.keys
+    fun offeredActions(): Set<String> =
+        mapOf<String, Any?>(
+            "play" to actions.onPlay,
+            "pause" to actions.onPause,
+            "stop" to actions.onStop,
+            "next" to actions.onNext,
+            "previous" to actions.onPrevious,
+            "seekTo" to actions.onSeekTo,
+            "skipBackward" to actions.onSkipBackward,
+            "skipForward" to actions.onSkipForward,
+            "volumeSet" to actions.onVolumeSet,
+        ).filterValues { handler -> handler != null }.keys
 }

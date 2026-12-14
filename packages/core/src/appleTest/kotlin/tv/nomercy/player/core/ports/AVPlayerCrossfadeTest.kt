@@ -45,7 +45,6 @@ private const val HALF = 0.5f
 // on an audio session the app owns, which is precisely why it is worth asking.
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AVPlayerCrossfadeTest {
-
     // What an app does before it plays anything, and what the library
     // deliberately does not: the session is a global the app owns, and a library
     // that claimed it would fight whatever else is playing.
@@ -140,7 +139,10 @@ class AVPlayerCrossfadeTest {
 
     // Forty-four bytes of header and the rest zeroes. Real media for the
     // decoder, and nothing to download.
-    private fun writeSilentWav(path: String, seconds: Int): Boolean {
+    private fun writeSilentWav(
+        path: String,
+        seconds: Int,
+    ): Boolean {
         val channels = 1
         val bitsPerSample = 16
         val byteRate = SAMPLE_RATE * channels * bitsPerSample / 8
@@ -148,18 +150,30 @@ class AVPlayerCrossfadeTest {
         val bytes = ArrayList<Byte>(44 + dataSize)
 
         fun ascii(text: String) = text.forEach { bytes.add(it.code.toByte()) }
+
         fun int32(value: Int) = repeat(4) { bytes.add(((value shr (it * 8)) and 0xFF).toByte()) }
+
         fun int16(value: Int) = repeat(2) { bytes.add(((value shr (it * 8)) and 0xFF).toByte()) }
 
-        ascii("RIFF"); int32(36 + dataSize); ascii("WAVE")
-        ascii("fmt "); int32(16); int16(1); int16(channels)
-        int32(SAMPLE_RATE); int32(byteRate); int16(channels * bitsPerSample / 8); int16(bitsPerSample)
-        ascii("data"); int32(dataSize)
+        ascii("RIFF")
+        int32(36 + dataSize)
+        ascii("WAVE")
+        ascii("fmt ")
+        int32(16)
+        int16(1)
+        int16(channels)
+        int32(SAMPLE_RATE)
+        int32(byteRate)
+        int16(channels * bitsPerSample / 8)
+        int16(bitsPerSample)
+        ascii("data")
+        int32(dataSize)
         repeat(dataSize) { bytes.add(0) }
 
         val array: ByteArray = bytes.toByteArray()
         return array.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = array.size.toULong())
+            NSData
+                .create(bytes = pinned.addressOf(0), length = array.size.toULong())
                 .writeToFile(path, atomically = true)
         }
     }

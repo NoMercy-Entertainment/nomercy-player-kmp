@@ -19,7 +19,6 @@ package tv.nomercy.player.core.plugins.audio
 public data class VisualizationOptions(
     /** Clear the canvas before this visualiser's own render. */
     val clearBeforeRender: Boolean = false,
-
     /**
      * What drives the render loop.
      *
@@ -31,7 +30,9 @@ public data class VisualizationOptions(
 )
 
 /** Driven by the canvas plugin's loop, or polled when a frame is asked for. */
-public enum class VisualizationTick(public val id: String) {
+public enum class VisualizationTick(
+    public val id: String,
+) {
     FRAME("frame"),
     TIME("time"),
 }

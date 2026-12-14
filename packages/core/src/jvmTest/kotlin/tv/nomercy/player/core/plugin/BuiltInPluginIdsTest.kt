@@ -19,14 +19,14 @@ import kotlin.test.assertTrue
 // Reads every `val id: String = "..."` in the sources, so a plugin added later
 // is covered without anyone remembering to list it here.
 class BuiltInPluginIdsTest {
-
     private val literalId = Regex("""\bval id: String = "([^"]*)"""")
 
     private fun declaredIds(sourceRoot: String): List<Pair<String, String>> {
         val root = File(sourceRoot)
         assertTrue(root.isDirectory, "no sources at ${root.absolutePath}")
 
-        return root.walkTopDown()
+        return root
+            .walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "BuiltInPluginIdsTest.kt" }
             .flatMap { file -> literalId.findAll(file.readText()).map { match -> file.name to match.groupValues[1] } }
             .toList()
@@ -42,9 +42,10 @@ class BuiltInPluginIdsTest {
 
     @Test
     fun noDeclaredPluginIdCarriesAVendorPrefix() {
-        val prefixed = declaredIds("src")
-            .filter { (_, id) -> ':' in id }
-            .map { (fileName, id) -> "$fileName: $id" }
+        val prefixed =
+            declaredIds("src")
+                .filter { (_, id) -> ':' in id }
+                .map { (fileName, id) -> "$fileName: $id" }
         assertEquals(emptyList(), prefixed)
     }
 }

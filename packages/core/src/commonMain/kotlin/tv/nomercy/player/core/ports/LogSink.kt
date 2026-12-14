@@ -16,7 +16,11 @@ package tv.nomercy.player.core.ports
  * the sink only receives the result.
  */
 public fun interface LogSink {
-    public fun write(level: LogLevel, prefix: String, args: List<Any?>)
+    public fun write(
+        level: LogLevel,
+        prefix: String,
+        args: List<Any?>,
+    )
 }
 
 /**

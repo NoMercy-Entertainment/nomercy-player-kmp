@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ChromeControlStateTest {
-
     private val idle = ChromeControlValues()
 
     // One rule across eight controls: non-default state gets the filled icon.

@@ -14,9 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,13 +30,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.input.PlayerKey
-import tv.nomercy.player.video.ui.chrome.PluginOverlayContributions
-import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvChromeUi
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvTransportState
+import tv.nomercy.player.video.ui.chrome.PluginOverlayContributions
+import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 // The whole television chrome, over whatever is drawing the picture.
 //
@@ -83,19 +82,20 @@ public fun NMTvPlayerView(
     TvFocusWatchdog(root) { rootHasFocus }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag(ROOT_TAG)
-            .focusRequester(root)
-            .onFocusChanged { rootHasFocus = it.hasFocus }
-            .focusable()
-            // The chrome first, then the bindings. A press the chrome wants is
-            // about what is on screen; anything else is about the film, and one
-            // it wants neither of stays with the platform.
-            .onKeyEvent { event ->
-                val key: PlayerKey? = playerKeyOf(event)
-                key != null && (controller.onKey(key) || onUnhandledKey(key))
-            },
+        modifier =
+            modifier
+                .fillMaxSize()
+                .testTag(ROOT_TAG)
+                .focusRequester(root)
+                .onFocusChanged { rootHasFocus = it.hasFocus }
+                .focusable()
+                // The chrome first, then the bindings. A press the chrome wants is
+                // about what is on screen; anything else is about the film, and one
+                // it wants neither of stays with the platform.
+                .onKeyEvent { event ->
+                    val key: PlayerKey? = playerKeyOf(event)
+                    key != null && (controller.onKey(key) || onUnhandledKey(key))
+                },
     ) {
         surface()
 
@@ -116,7 +116,10 @@ public fun NMTvPlayerView(
 // "controls or scrubber, never both" off its own earlier draft: a viewer stepping
 // through thumbnails had no idea what time any of them was.
 @Composable
-private fun TvChromeLayers(ui: TvChromeUi, scene: TvScene) {
+private fun TvChromeLayers(
+    ui: TvChromeUi,
+    scene: TvScene,
+) {
     val undisturbed: Boolean = ui.dialog == TvDialog.None
 
     AnimatedVisibility(visible = undisturbed && ui.controlsVisible && !ui.seekMode) {
@@ -140,11 +143,12 @@ private fun TvChromeLayers(ui: TvChromeUi, scene: TvScene) {
         TvPreScreen(
             content = scene.content,
             strings = scene.strings,
-            actions = TvPreScreenActions(
-                resume = scene.controller::resume,
-                restart = scene.controller::restart,
-                open = scene.controller::openDialog,
-            ),
+            actions =
+                TvPreScreenActions(
+                    resume = scene.controller::resume,
+                    restart = scene.controller::restart,
+                    open = scene.controller::openDialog,
+                ),
             modifier = Modifier.tvSafeArea(),
         )
     }
@@ -210,35 +214,41 @@ private data class TvScene(
 )
 
 @Composable
-private fun TvChromeDialogs(dialog: TvDialog, scene: TvScene) {
+private fun TvChromeDialogs(
+    dialog: TvDialog,
+    scene: TvScene,
+) {
     val safeArea: Modifier = Modifier.tvSafeArea()
     val content: TvChromeContent = scene.content
     val strings: TvChromeStrings = scene.strings
     val controller: TvChromeController = scene.controller
 
     when (dialog) {
-        TvDialog.Episodes -> TvEpisodesDialog(
-            episodes = content.episodes,
-            onSelect = { controller.chooseEpisode(it) },
-            title = strings.episodes,
-            modifier = safeArea,
-        )
+        TvDialog.Episodes ->
+            TvEpisodesDialog(
+                episodes = content.episodes,
+                onSelect = { controller.chooseEpisode(it) },
+                title = strings.episodes,
+                modifier = safeArea,
+            )
 
-        TvDialog.Language -> TvTrackDialog(
-            tracks = content.audioTracks,
-            onSelect = { controller.chooseAudioTrack(it) },
-            title = strings.language,
-            tag = AUDIO_TAG,
-            modifier = safeArea,
-        )
+        TvDialog.Language ->
+            TvTrackDialog(
+                tracks = content.audioTracks,
+                onSelect = { controller.chooseAudioTrack(it) },
+                title = strings.language,
+                tag = AUDIO_TAG,
+                modifier = safeArea,
+            )
 
-        TvDialog.Subtitle -> TvSubtitleDialog(
-            tracks = content.subtitleTracks,
-            strings = strings,
-            onSelect = { controller.chooseSubtitleTrack(it) },
-            onSearchOnline = { controller.searchSubtitlesOnline() },
-            modifier = safeArea,
-        )
+        TvDialog.Subtitle ->
+            TvSubtitleDialog(
+                tracks = content.subtitleTracks,
+                strings = strings,
+                onSelect = { controller.chooseSubtitleTrack(it) },
+                onSearchOnline = { controller.searchSubtitlesOnline() },
+                modifier = safeArea,
+            )
 
         TvDialog.None, TvDialog.PreScreen, TvDialog.SubtitleSearch -> Unit
     }

@@ -25,9 +25,6 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.NMVideoPlayer
-import tv.nomercy.player.video.ui.chrome.chromeItemOf
-import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
-import tv.nomercy.player.video.tv.AUTO_HIDE_MS
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
@@ -36,6 +33,8 @@ import tv.nomercy.player.video.tv.TvContentCallbacks
 import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.tv.TvTransportState
+import tv.nomercy.player.video.ui.chrome.chromeItemOf
+import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 // The television chrome, bound to a player.
@@ -96,40 +95,48 @@ public fun rememberTvChrome(
     val latestSelect by rememberUpdatedState(onSelectEpisode)
     val latestSearch by rememberUpdatedState(onSearchSubtitles)
 
-    val callbacks: TvChromeCallbacks = remember(player, scope) {
-        PlayerTvCallbacks(player, scope, { latestExit() }) { preview = it }
-    }
-    val content: TvContentCallbacks = remember(player, scope) {
-        PlayerTvContent(player, scope, { latestSelect(it) }, { latestSearch() })
-    }
+    val callbacks: TvChromeCallbacks =
+        remember(player, scope) {
+            PlayerTvCallbacks(player, scope, { latestExit() }) { preview = it }
+        }
+    val content: TvContentCallbacks =
+        remember(player, scope) {
+            PlayerTvContent(player, scope, { latestSelect(it) }, { latestSearch() })
+        }
     val scheduler = rememberChromeScheduler()
 
-    val controller: TvChromeController = remember(player, scheduler) {
-        TvChromeController(callbacks, scheduler, content = content)
-    }
+    val controller: TvChromeController =
+        remember(player, scheduler) {
+            TvChromeController(callbacks, scheduler, content = content)
+        }
 
     DropScrubOnItemChange(snapshot.item?.id, controller)
 
     return TvChrome(
         controller = controller,
-        transport = TvTransportState(
-            isPlaying = snapshot.playState == PlayState.PLAYING,
-            timeSeconds = preview?.toDouble() ?: snapshot.time,
-            durationSeconds = snapshot.duration,
-            chapters = player.chapters().map(::tvChapterOf),
-        ),
-        content = TvChromeContent(
-            item = chromeItemOf(snapshot.item),
-            episodes = episodes,
-            audioTracks = player.audioTracks().map { tvTrackOf(it, player.audioTrack()) },
-            subtitleTracks = player.subtitles().map { tvTrackOf(it, player.subtitle()) },
-        ),
+        transport =
+            TvTransportState(
+                isPlaying = snapshot.playState == PlayState.PLAYING,
+                timeSeconds = preview?.toDouble() ?: snapshot.time,
+                durationSeconds = snapshot.duration,
+                chapters = player.chapters().map(::tvChapterOf),
+            ),
+        content =
+            TvChromeContent(
+                item = chromeItemOf(snapshot.item),
+                episodes = episodes,
+                audioTracks = player.audioTracks().map { tvTrackOf(it, player.audioTrack()) },
+                subtitleTracks = player.subtitles().map { tvTrackOf(it, player.subtitle()) },
+            ),
         sprite = previewSprite,
     )
 }
 
 @Composable
-private fun DropScrubOnItemChange(itemId: String?, controller: TvChromeController) {
+private fun DropScrubOnItemChange(
+    itemId: String?,
+    controller: TvChromeController,
+) {
     var shownItemId: String? by remember { mutableStateOf(itemId) }
     LaunchedEffect(itemId) {
         if (itemId != shownItemId) {
@@ -141,11 +148,15 @@ private fun DropScrubOnItemChange(itemId: String?, controller: TvChromeControlle
 
 internal fun tvChapterOf(chapter: Chapter): TvChapter = TvChapter(chapter.startTime, chapter.title)
 
-internal fun tvTrackOf(track: AudioTrack, current: AudioTrack?): TvTrack =
-    TvTrack(track.id, track.label, track.language, track.id == current?.id)
+internal fun tvTrackOf(
+    track: AudioTrack,
+    current: AudioTrack?,
+): TvTrack = TvTrack(track.id, track.label, track.language, track.id == current?.id)
 
-internal fun tvTrackOf(track: SubtitleTrack, current: SubtitleTrack?): TvTrack =
-    TvTrack(track.id, track.label, track.language, track.id == current?.id)
+internal fun tvTrackOf(
+    track: SubtitleTrack,
+    current: SubtitleTrack?,
+): TvTrack = TvTrack(track.id, track.label, track.language, track.id == current?.id)
 
 private class PlayerTvCallbacks(
     private val player: NMVideoPlayer,
@@ -153,7 +164,6 @@ private class PlayerTvCallbacks(
     private val onExit: () -> Unit,
     private val onPreview: (Float?) -> Unit,
 ) : TvChromeCallbacks {
-
     override fun play() {
         scope.launch { player.play() }
     }
@@ -193,7 +203,6 @@ private class PlayerTvContent(
     private val onSelectEpisode: (String) -> Unit,
     private val onSearchSubtitles: () -> Unit,
 ) : TvContentCallbacks {
-
     override fun selectEpisode(id: String): Unit = onSelectEpisode(id)
 
     // By identifier against the list the player reported, so a track that has

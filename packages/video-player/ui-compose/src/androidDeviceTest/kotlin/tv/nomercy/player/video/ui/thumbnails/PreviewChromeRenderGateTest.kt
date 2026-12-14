@@ -9,16 +9,15 @@
 package tv.nomercy.player.video.ui.thumbnails
 
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.platform.testTag
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.chapters.ChapterController
@@ -28,6 +27,7 @@ import tv.nomercy.player.video.ui.chrome.CHAPTER_BAR_TAG
 import tv.nomercy.player.video.ui.chrome.ChapterBarState
 import tv.nomercy.player.video.ui.chrome.ChapterProgressBar
 import kotlin.test.assertTrue
+import android.graphics.Color as AndroidColor
 
 // Does the preview chrome actually paint, on a real device.
 //
@@ -41,7 +41,6 @@ import kotlin.test.assertTrue
 // Run on a phone (SM-A137F, API 34) and on an Android TV box (Nokia Streaming
 // Box 8010, API 34). CI has no device attached.
 class PreviewChromeRenderGateTest {
-
     @get:Rule
     val compose = createComposeRule()
 
@@ -57,12 +56,13 @@ class PreviewChromeRenderGateTest {
 
         compose.setContent {
             ChapterProgressBar(
-                state = ChapterBarState(
-                    currentSeconds = DURATION / 2.0,
-                    duration = DURATION,
-                    bufferedFraction = 0.75,
-                    chapters = controller.chapters(),
-                ),
+                state =
+                    ChapterBarState(
+                        currentSeconds = DURATION / 2.0,
+                        duration = DURATION,
+                        bufferedFraction = 0.75,
+                        chapters = controller.chapters(),
+                    ),
                 onSeek = {},
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -139,12 +139,16 @@ class PreviewChromeRenderGateTest {
 }
 
 private fun solidBitmap(color: Int): ImageBitmap =
-    Bitmap.createBitmap(TILE_EDGE, TILE_EDGE, Bitmap.Config.ARGB_8888)
+    Bitmap
+        .createBitmap(TILE_EDGE, TILE_EDGE, Bitmap.Config.ARGB_8888)
         .apply { eraseColor(color) }
         .asImageBitmap()
 
-private class FixedTiles(private val pixels: ImageBitmap?) : SpriteTileSource {
+private class FixedTiles(
+    private val pixels: ImageBitmap?,
+) : SpriteTileSource {
     override fun frame(index: Int): ImageBitmap? = pixels
+
     override fun release() = Unit
 }
 
@@ -156,12 +160,14 @@ private const val SHEET_URL = "s.webp"
 private const val TILE_EDGE = 16
 private const val CHANNEL_MAJORITY = 128
 
-private val FRAMES = listOf(
-    SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 0, y = 0, width = 320, height = 178),
-    SpriteCue(start = 10.0, end = 20.0, url = SHEET_URL, x = 320, y = 0, width = 320, height = 178),
-)
+private val FRAMES =
+    listOf(
+        SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 0, y = 0, width = 320, height = 178),
+        SpriteCue(start = 10.0, end = 20.0, url = SHEET_URL, x = 320, y = 0, width = 320, height = 178),
+    )
 
-private val REAL_CHAPTERS_VTT = """
+private val REAL_CHAPTERS_VTT =
+    """
 WEBVTT
 
 Chapter 1
@@ -185,4 +191,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-""".trimIndent()
+    """.trimIndent()

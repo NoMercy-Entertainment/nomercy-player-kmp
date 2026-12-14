@@ -52,7 +52,6 @@ public class ChromeController(
     private val scheduler: Scheduler,
     private val inactivityMs: Long = DEFAULT_INACTIVITY_MS,
 ) {
-
     private val state = MutableStateFlow(ChromeUi())
 
     public val ui: StateFlow<ChromeUi> = state.asStateFlow()

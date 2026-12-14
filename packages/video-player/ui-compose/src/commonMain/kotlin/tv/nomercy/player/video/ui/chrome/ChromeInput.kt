@@ -9,19 +9,18 @@
 package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
-import tv.nomercy.player.core.input.KeyHandlerScope
 import tv.nomercy.player.core.input.KeyCombo
+import tv.nomercy.player.core.input.KeyHandlerScope
 import tv.nomercy.player.core.input.PlayerKey
-import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 
 /**
@@ -81,7 +80,6 @@ internal class ChromeInput(
      */
     val focus: FocusRequester,
 ) {
-
     val pointerDriven: Boolean get() = keys != null
 
     // The node the key handler listens through, and the thing that keeps it
@@ -141,7 +139,10 @@ internal class ChromeInput(
         }
     }
 
-    private fun handlePress(handler: VideoKeyHandlerPlugin, combo: KeyCombo?): Boolean {
+    private fun handlePress(
+        handler: VideoKeyHandlerPlugin,
+        combo: KeyCombo?,
+    ): Boolean {
         if (combo == null) return false
 
         controller.bumpActivity()
@@ -158,7 +159,6 @@ internal class ChromeInput(
 
     private fun isShortcutsKey(combo: KeyCombo): Boolean = isShortcutsCombo(combo, panel.open)
 }
-
 
 /**
  * The keyboard reference, with its own strings, drawn only when it is open.
@@ -189,7 +189,10 @@ internal fun ShortcutsLayer(panel: ShortcutsPanel) {
  * would compile, read correctly, and never fire. That is not something the render
  * proves either: the overlay simply never appears and looks unimplemented.
  */
-internal fun isShortcutsCombo(combo: KeyCombo, open: Boolean): Boolean =
+internal fun isShortcutsCombo(
+    combo: KeyCombo,
+    open: Boolean,
+): Boolean =
     when (combo.canonical.lowercase()) {
         // `?` on a layout that has its own key for it, and Shift-and-slash on the
         // layouts that do not. Both are the web's `shortcuts.help`.

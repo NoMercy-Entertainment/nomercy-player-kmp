@@ -8,25 +8,21 @@
 
 package tv.nomercy.player.core.conformance
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonPrimitive
 import tv.nomercy.player.conformance.Scenario
 import tv.nomercy.player.conformance.ScenarioAction
 import tv.nomercy.player.conformance.ScenarioResult
 import tv.nomercy.player.conformance.firstUnmatched
 import tv.nomercy.player.conformance.scenarioItems
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.testing.FakeMediaBackend
-import tv.nomercy.player.testing.TestItem
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ShuffleState
-import java.io.File
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 
 // The same scenarios the web harness runs, against the native player.
 //
@@ -44,9 +40,14 @@ import java.io.File
 // hard-coded so a before-event added to the contract is captured without anyone
 // remembering to add it here.
 fun beforeEventNames(): List<String> =
-    CoreEvents.all.map { it.name }.filter { it.startsWith("before") }.sorted()
+    CoreEvents.all
+        .map { it.name }
+        .filter { it.startsWith("before") }
+        .sorted()
 
-class NativeCapture(player: ComposedPlayer) {
+class NativeCapture(
+    player: ComposedPlayer,
+) {
     private val order: MutableList<String> = mutableListOf()
     private val payloads: MutableList<Any?> = mutableListOf()
 
@@ -61,7 +62,10 @@ class NativeCapture(player: ComposedPlayer) {
 
     // The payload is not compared — scenarios assert on order, not contents —
     // but taking it keeps the door open for a scenario that needs to.
-    private fun record(name: String, payload: Any?) {
+    private fun record(
+        name: String,
+        payload: Any?,
+    ) {
         order.add(name)
         payloads.add(payload)
     }
@@ -84,7 +88,10 @@ private fun JsonElement.asInt(): Int = (this as JsonPrimitive).content.toDouble(
 private fun JsonElement.asBoolean(): Boolean = (this as JsonPrimitive).content.toBooleanStrict()
 
 @Suppress("CyclomaticComplexMethod")
-private suspend fun applyMethod(player: ComposedPlayer, action: ScenarioAction) {
+private suspend fun applyMethod(
+    player: ComposedPlayer,
+    action: ScenarioAction,
+) {
     val args = action.args
     when (action.method) {
         "play" -> player.play()
@@ -103,7 +110,10 @@ private suspend fun applyMethod(player: ComposedPlayer, action: ScenarioAction) 
 
 // Drives the fake engine, standing in for the web harness's ScenarioBackend
 // script() seam.
-private fun applyBackend(backend: FakeMediaBackend, action: ScenarioAction) {
+private fun applyBackend(
+    backend: FakeMediaBackend,
+    action: ScenarioAction,
+) {
     backend.fire(action.backend ?: return)
 }
 
@@ -117,9 +127,10 @@ private suspend fun applyAction(
 ) {
     when {
         action.method == "queue" -> player.queue(playlistOf(scenario))
-        action.preventVia != null -> player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
-            (event as? BeforeEvent<*>)?.preventDefault()
-        }
+        action.preventVia != null ->
+            player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
+                (event as? BeforeEvent<*>)?.preventDefault()
+            }
         action.backend != null -> applyBackend(backend, action)
         else -> applyMethod(player, action)
     }
@@ -147,12 +158,18 @@ suspend fun runScenario(scenario: Scenario): ScenarioResult {
         ok = failedAt == -1,
         expected = scenario.expect,
         observed = observed,
-        reason = if (failedAt == -1) {
-            null
-        } else {
-            "expected \"${scenario.expect[failedAt]}\" after " +
-                (scenario.expect.take(failedAt).joinToString(" -> ").ifEmpty { "the start" }) +
-                ", and it never arrived in that order"
-        },
+        reason =
+            if (failedAt == -1) {
+                null
+            } else {
+                "expected \"${scenario.expect[failedAt]}\" after " +
+                    (
+                        scenario.expect
+                            .take(failedAt)
+                            .joinToString(" -> ")
+                            .ifEmpty { "the start" }
+                    ) +
+                    ", and it never arrived in that order"
+            },
     )
 }

@@ -45,12 +45,10 @@ private const val FIRST_FRAME_TIMEOUT_S = 20L
 // developer machine against real hardware and the CI matrix does not pretend to
 // cover it.
 class AndroidRenderGateTest {
-
     @get:Rule
     val compose = createComposeRule()
 
-    private fun mediaOnDevice(context: Context): File =
-        writeTestClip(File(context.cacheDir, MEDIA_FILE))
+    private fun mediaOnDevice(context: Context): File = writeTestClip(File(context.cacheDir, MEDIA_FILE))
 
     @Test
     fun theEngineRendersItsFirstFrameIntoTheMountedSurface() {
@@ -60,9 +58,11 @@ class AndroidRenderGateTest {
         val painted = CountDownLatch(1)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            backend.exoPlayer.addListener(object : Player.Listener {
-                override fun onRenderedFirstFrame() = painted.countDown()
-            })
+            backend.exoPlayer.addListener(
+                object : Player.Listener {
+                    override fun onRenderedFirstFrame() = painted.countDown()
+                },
+            )
         }
 
         try {

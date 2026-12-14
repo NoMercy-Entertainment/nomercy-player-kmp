@@ -9,8 +9,8 @@
 package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.graphics.toPixelMap
-import org.junit.Test
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Test
 import org.junit.runner.RunWith
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import tv.nomercy.player.video.subtitles.AssImage
@@ -29,7 +29,6 @@ import kotlin.test.assertEquals
 // int unchanged, so it agrees with either byte order and can arbitrate neither.
 @RunWith(AndroidJUnit4::class)
 class AssPictureChannelsDeviceTest {
-
     @Test
     fun aCueKeepsTheColourItWasAuthoredIn() {
         // libass packs 0xRRGGBBAA with an INVERSE alpha byte, so this is the
@@ -53,16 +52,17 @@ class AssPictureChannelsDeviceTest {
     }
 
     private fun drawOnePixel(libassColour: Int): Channels {
-        val image = AssImage(
-            width = 1,
-            height = 1,
-            stride = 1,
-            x = 0,
-            y = 0,
-            colour = libassColour,
-            // Full coverage: one solid pixel of the run's own colour.
-            pixels = byteArrayOf(0xFF.toByte()),
-        )
+        val image =
+            AssImage(
+                width = 1,
+                height = 1,
+                stride = 1,
+                x = 0,
+                y = 0,
+                colour = libassColour,
+                // Full coverage: one solid pixel of the run's own colour.
+                pixels = byteArrayOf(0xFF.toByte()),
+            )
         val frame = AssFrameCompositor().render(listOf(image), 1, 1)
         val pixel = AssPictureSurface().bitmap(frame, 1, 1).toPixelMap()[0, 0]
 
@@ -73,7 +73,11 @@ class AssPictureChannelsDeviceTest {
         )
     }
 
-    private data class Channels(val red: Int, val green: Int, val blue: Int)
+    private data class Channels(
+        val red: Int,
+        val green: Int,
+        val blue: Int,
+    )
 }
 
 // The channels the authored navy resolves to, and a fully lit one.

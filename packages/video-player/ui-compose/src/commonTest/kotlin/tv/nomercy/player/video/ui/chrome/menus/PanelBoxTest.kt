@@ -23,7 +23,6 @@ import kotlin.test.assertNull
 // picture, and the playlist pane had 256px to fit a 16rem seasons rail beside a
 // 36rem episode rail: both were drawn and the second had no width left.
 class PanelBoxTest {
-
     private val movie = TvChromeItem(title = "A film", videoType = "movie")
     private val seasonOne = TvChromeItem(title = "Pilot", season = 1, episode = 1)
     private val seasonTwo = TvChromeItem(title = "Return", season = 2, episode = 1)
@@ -57,10 +56,11 @@ class PanelBoxTest {
     fun aCollectionOfFilmsIsFlatEvenWithSeasonNumbersOnIt() {
         // shouldShowSeasonSidebar excludes movies, and this reads its answer
         // rather than counting distinct seasons again.
-        val films: List<TvChromeItem> = listOf(
-            TvChromeItem(title = "One", season = 1, videoType = "movie"),
-            TvChromeItem(title = "Two", season = 2, videoType = "movie"),
-        )
+        val films: List<TvChromeItem> =
+            listOf(
+                TvChromeItem(title = "One", season = 1, videoType = "movie"),
+                TvChromeItem(title = "Two", season = 2, videoType = "movie"),
+            )
 
         assertEquals(576.dp, widthOf(MenuState.Playlist, films, room = 1920.dp))
     }
@@ -161,8 +161,11 @@ class PanelBoxTest {
         assertEquals(false, isPortrait(360.dp, Dp.Infinity))
     }
 
-    private fun widthOf(menu: MenuState, queue: List<TvChromeItem>, room: Dp): Dp =
-        panelBoxOf(menu, queue, room, BOUNDED_HEIGHT).width
+    private fun widthOf(
+        menu: MenuState,
+        queue: List<TvChromeItem>,
+        room: Dp,
+    ): Dp = panelBoxOf(menu, queue, room, BOUNDED_HEIGHT).width
 
     private companion object {
         // Any finite height: every case here is about the width.

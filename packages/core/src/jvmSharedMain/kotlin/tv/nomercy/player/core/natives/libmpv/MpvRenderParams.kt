@@ -29,11 +29,13 @@ import com.sun.jna.Structure
  * same crash by a slower route.
  */
 internal class MpvRenderParams {
-
     private val values: MutableList<Pair<Int, Pointer?>> = mutableListOf()
     private val held: MutableList<Memory> = mutableListOf()
 
-    fun string(type: Int, value: String) = apply {
+    fun string(
+        type: Int,
+        value: String,
+    ) = apply {
         val bytes: ByteArray = value.toByteArray(Charsets.UTF_8)
         val block = Memory((bytes.size + 1).toLong())
         block.write(0, bytes, 0, bytes.size)
@@ -42,7 +44,10 @@ internal class MpvRenderParams {
         values += type to block
     }
 
-    fun ints(type: Int, vararg value: Int) = apply {
+    fun ints(
+        type: Int,
+        vararg value: Int,
+    ) = apply {
         val block = Memory((value.size * Int.SIZE_BYTES).toLong())
         value.forEachIndexed { index, item -> block.setInt((index * Int.SIZE_BYTES).toLong(), item) }
         held += block
@@ -57,7 +62,10 @@ internal class MpvRenderParams {
      * render call comes back "invalid parameter" — which reads as a wrong format
      * or a wrong size, the two things that are actually right.
      */
-    fun size(type: Int, value: Long) = apply {
+    fun size(
+        type: Int,
+        value: Long,
+    ) = apply {
         val block = Memory(Native.SIZE_T_SIZE.toLong())
         when (Native.SIZE_T_SIZE) {
             Long.SIZE_BYTES -> block.setLong(0, value)
@@ -67,7 +75,10 @@ internal class MpvRenderParams {
         values += type to block
     }
 
-    fun pointer(type: Int, value: Pointer) = apply {
+    fun pointer(
+        type: Int,
+        value: Pointer,
+    ) = apply {
         values += type to value
     }
 
@@ -118,6 +129,7 @@ internal class MpvRenderParams {
 internal object MpvRenderParamType {
     const val INVALID: Int = 0
     const val API_TYPE: Int = 1
+
     // Read out of render.h in the payload rather than from memory of the enum.
     // The first pass numbered these 20..23 from a stale listing, which is what
     // MPV_RENDER_PARAM_DRM_* occupy — so mpv found no software parameters at
@@ -143,6 +155,6 @@ internal const val MPV_RENDER_API_TYPE_SW: String = "sw"
 @Structure.FieldOrder("type", "data")
 internal open class MpvRenderParam : Structure() {
     @JvmField var type: Int = 0
+
     @JvmField var data: Pointer? = null
 }
-

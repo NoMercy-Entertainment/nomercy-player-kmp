@@ -16,15 +16,29 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class VideoEventsTest {
-
     @Test
     fun everyKeyNameIsTheWebVideoEventMapKeyVerbatim() {
         assertEquals(
             listOf(
-                "aspectRatio", "audioTracks", "back", "canplay", "cast", "close",
-                "display-message", "fullscreen", "levels", "pip", "quality:requested",
-                "remove-message", "segmentBoundary", "stalled", "subtitle-size-down",
-                "subtitle-size-up", "theater", "videoRect", "waiting",
+                "aspectRatio",
+                "audioTracks",
+                "back",
+                "canplay",
+                "cast",
+                "close",
+                "display-message",
+                "fullscreen",
+                "levels",
+                "pip",
+                "quality:requested",
+                "remove-message",
+                "segmentBoundary",
+                "stalled",
+                "subtitle-size-down",
+                "subtitle-size-up",
+                "theater",
+                "videoRect",
+                "waiting",
             ),
             VideoEvents.all.map { it.name },
         )
@@ -56,7 +70,11 @@ class VideoEventsTest {
         bus.on(CoreEvents.Play) { played = true }
 
         bus.emit(VideoEvents.Fullscreen, ViewModeChange(active = true))
-        bus.emit(CoreEvents.Play, tv.nomercy.player.core.events.PlaySource())
+        bus.emit(
+            CoreEvents.Play,
+            tv.nomercy.player.core.events
+                .PlaySource(),
+        )
 
         // One bus, one set of names. The split is about which library owns the
         // declaration, not about where the event travels.

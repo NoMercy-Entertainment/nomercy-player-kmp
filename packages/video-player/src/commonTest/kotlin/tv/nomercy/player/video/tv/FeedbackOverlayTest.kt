@@ -15,15 +15,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FeedbackOverlayTest {
+    private val strings =
+        FeedbackStrings(
+            loading = "Loading",
+            buffering = "Buffering",
+            error = "Something went wrong",
+        )
 
-    private val strings = FeedbackStrings(
-        loading = "Loading",
-        buffering = "Buffering",
-        error = "Something went wrong",
-    )
-
-    private fun next(current: FeedbackState, event: FeedbackEvent) =
-        nextFeedbackState(current, event, strings)
+    private fun next(
+        current: FeedbackState,
+        event: FeedbackEvent,
+    ) = nextFeedbackState(current, event, strings)
 
     private fun after(vararg events: FeedbackEvent): FeedbackState =
         events.fold(FeedbackState()) { state, event -> next(state, event) }
@@ -81,11 +83,12 @@ class FeedbackOverlayTest {
     // next time update, which lands within a second of it being raised.
     @Test
     fun playbackResumingDoesNotClearSomebodyElsesMessage() {
-        val state = after(
-            FeedbackEvent.Display("Skipping intro"),
-            FeedbackEvent.Playing,
-            FeedbackEvent.Progressed,
-        )
+        val state =
+            after(
+                FeedbackEvent.Display("Skipping intro"),
+                FeedbackEvent.Playing,
+                FeedbackEvent.Progressed,
+            )
 
         assertEquals("Skipping intro", state.text)
         assertTrue(state.visible)
@@ -95,11 +98,12 @@ class FeedbackOverlayTest {
     // a spinner turning behind it.
     @Test
     fun theSpinnerStopsEvenWhenTheMessageStays() {
-        val state = after(
-            FeedbackEvent.Waiting,
-            FeedbackEvent.Display("Skipping intro"),
-            FeedbackEvent.Playing,
-        )
+        val state =
+            after(
+                FeedbackEvent.Waiting,
+                FeedbackEvent.Display("Skipping intro"),
+                FeedbackEvent.Playing,
+            )
 
         assertFalse(state.buffering)
         assertTrue(state.visible)
@@ -146,11 +150,12 @@ class FeedbackOverlayTest {
 
     @Test
     fun removeClearsTheTextButLeavesTheSpinnerAlone() {
-        val state = after(
-            FeedbackEvent.Waiting,
-            FeedbackEvent.Display("Hi"),
-            FeedbackEvent.Remove,
-        )
+        val state =
+            after(
+                FeedbackEvent.Waiting,
+                FeedbackEvent.Display("Hi"),
+                FeedbackEvent.Remove,
+            )
 
         assertFalse(state.visible)
         assertTrue(state.buffering)

@@ -12,7 +12,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-private class RecordingPlayback(private val playable: Boolean = true) : ReceiverPlayback {
+private class RecordingPlayback(
+    private val playable: Boolean = true,
+) : ReceiverPlayback {
     val applied: MutableList<ReceiverCommand> = mutableListOf()
 
     override fun apply(command: ReceiverCommand) {
@@ -23,7 +25,6 @@ private class RecordingPlayback(private val playable: Boolean = true) : Receiver
 }
 
 class ReceiverSessionTest {
-
     @Test
     fun aFirstLaunchIsAcceptedAndTakesTheSession() {
         val playback = RecordingPlayback()

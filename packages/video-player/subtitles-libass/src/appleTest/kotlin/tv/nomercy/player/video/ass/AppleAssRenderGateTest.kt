@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssFrame
+import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -25,11 +25,11 @@ private const val FRAME_HEIGHT = 1080
 // built for the simulator. Three implementations answering the same questions
 // the same way is the only evidence the contract is worth anything.
 class AppleAssRenderGateTest {
-
-    private fun renderer(): AssRenderer = assertNotNull(
-        AssRenderers.create(AssPlatformContext()),
-        "libass is linked in on Apple and still refused to start: ${AssRenderers.whyUnavailable()}",
-    )
+    private fun renderer(): AssRenderer =
+        assertNotNull(
+            AssRenderers.create(AssPlatformContext()),
+            "libass is linked in on Apple and still refused to start: ${AssRenderers.whyUnavailable()}",
+        )
 
     @Test
     fun oneCueRasterizesVisiblePixelsAtItsOwnTimestamp() {
@@ -38,10 +38,11 @@ class AppleAssRenderGateTest {
             renderer.frameSize(FRAME_WIDTH, FRAME_HEIGHT)
             renderer.loadTrack(skeletonAss())
 
-            val frame: AssFrame = assertNotNull(
-                renderer.render(INSIDE_CUE_MILLIS),
-                "libass drew nothing inside the cue's own time range",
-            )
+            val frame: AssFrame =
+                assertNotNull(
+                    renderer.render(INSIDE_CUE_MILLIS),
+                    "libass drew nothing inside the cue's own time range",
+                )
 
             assertTrue(frame.images.isNotEmpty(), "the frame carried no images")
             assertTrue(

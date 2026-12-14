@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // an AVMediaSelectionOption cannot be constructed in a test, and what is easy to
 // get wrong here is a locale string and a float that arrives as NaN.
 class AVTrackMapperTest {
-
     @Test
     fun aLanguageTagIsNormalisedWithoutBeingFlattened() {
         // The region matters — Brazilian and European Portuguese are different

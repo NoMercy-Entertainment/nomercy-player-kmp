@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // actually reaching mpv through the property setter) is compile-verified
 // only; a real speaker is what proves the sound changed.
 class MpvAudioFilterChainTest {
-
     @Test
     fun disabledOrEmptyProducesNoFilterChain() {
         assertEquals("", MpvAudioFilterChain.build(emptyList(), preGain = 1.0, enabled = true))

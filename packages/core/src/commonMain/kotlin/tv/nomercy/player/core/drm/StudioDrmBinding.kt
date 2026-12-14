@@ -20,15 +20,16 @@ package tv.nomercy.player.core.drm
 // between a feature waiting on one known dependency and a feature nobody can
 // account for.
 public interface StudioDrmBinding {
-
     public fun prepare(config: DrmConfig): DrmBindingResult
 }
 
 public sealed interface DrmBindingResult {
-
     public data object Ready : DrmBindingResult
 
-    public data class Blocked(val code: String, val reason: String) : DrmBindingResult
+    public data class Blocked(
+        val code: String,
+        val reason: String,
+    ) : DrmBindingResult
 }
 
 // A binding cannot start without somewhere to send the challenge. Checked here

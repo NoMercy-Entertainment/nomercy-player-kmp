@@ -27,5 +27,4 @@ internal object WebReceiverCapabilities : DeviceCapabilities {
     override val hasHdrDisplay: Boolean = false
 }
 
-public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities =
-    WebReceiverCapabilities
+public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities = WebReceiverCapabilities

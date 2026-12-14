@@ -35,7 +35,6 @@ import java.nio.ByteBuffer
 // the window. It costs a copy per frame, which is the price of compositing at
 // all — but only a copy, and that is the whole subject of this file.
 internal class SkiaFrameSink : VideoFrameSink {
-
     /**
      * The frame Compose draws, republished on every one.
      *
@@ -72,6 +71,7 @@ internal class SkiaFrameSink : VideoFrameSink {
     val version: MutableIntState = mutableIntStateOf(0)
 
     private var pixels: ByteArray = ByteArray(0)
+
     // OPAQUE, not PREMUL, and the difference is a whole picture.
     //
     // Decoded video has no transparency on either engine, and the fourth byte
@@ -90,7 +90,10 @@ internal class SkiaFrameSink : VideoFrameSink {
     // The picture on screen is left alone. Whatever was last published stays up
     // until the first frame of the new size arrives; blanking here would put a
     // black flash into every resize.
-    override fun format(width: Int, height: Int) {
+    override fun format(
+        width: Int,
+        height: Int,
+    ) {
         rowBytes = width * BYTES_PER_PIXEL
         pixels = ByteArray(rowBytes * height)
         info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
@@ -114,11 +117,12 @@ internal class SkiaFrameSink : VideoFrameSink {
         // rather than throwing anything catchable.
         // Every one of them. The canvas has been told there is nothing to draw,
         // so nothing it holds can be painted again.
-        val freed: List<Bitmap> = synchronized(held) {
-            val all: List<Bitmap> = held.map { it.second }
-            held.clear()
-            all
-        }
+        val freed: List<Bitmap> =
+            synchronized(held) {
+                val all: List<Bitmap> = held.map { it.second }
+                held.clear()
+                all
+            }
         freed.forEach { bitmap -> bitmap.close() }
         closed += freed.size
     }
@@ -213,7 +217,9 @@ internal class SkiaFrameSink : VideoFrameSink {
         }
     }
 
-    private val reportedBacklog = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val reportedBacklog =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
 
     /**
      * The canvas reporting which frame it has painted.
@@ -232,11 +238,12 @@ internal class SkiaFrameSink : VideoFrameSink {
         //
         // Copied out under the lock and closed outside it: close() is a native
         // call and holding a lock across one blocks the decoder on the renderer.
-        val freed: List<Bitmap> = synchronized(held) {
-            val done: List<Bitmap> = held.filter { (published, _) -> published < painted }.map { it.second }
-            held.removeAll { (published, _) -> published < painted }
-            done
-        }
+        val freed: List<Bitmap> =
+            synchronized(held) {
+                val done: List<Bitmap> = held.filter { (published, _) -> published < painted }.map { it.second }
+                held.removeAll { (published, _) -> published < painted }
+                done
+            }
 
         freed.forEach { bitmap -> bitmap.close() }
         closed += freed.size

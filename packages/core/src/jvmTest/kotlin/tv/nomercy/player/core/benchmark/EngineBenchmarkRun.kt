@@ -34,8 +34,10 @@ internal class EngineBenchmarkRun(
     private val openBudgetMs: Long,
     private val seekBudgetMs: Long,
 ) {
-
-    suspend fun measure(fixtureId: String, url: String): EngineBenchmarkResult {
+    suspend fun measure(
+        fixtureId: String,
+        url: String,
+    ): EngineBenchmarkResult {
         val backend: VideoBackend = provider.create() as VideoBackend
         val pictures = PictureClock()
         val milestones = PlaybackMilestones(backend).attach()
@@ -47,12 +49,13 @@ internal class EngineBenchmarkRun(
             backend.load(url, LoadOptions(autoplay = true))
             awaitOpen(backend, pictures, milestones)
 
-            val opened = Opened(
-                metadataMs = milestones.at(BackendEvents.LOADED_METADATA),
-                canPlayMs = milestones.at(BackendEvents.CAN_PLAY),
-                firstPictureMs = pictures.firstPictureMs(),
-                duration = backend.duration(),
-            )
+            val opened =
+                Opened(
+                    metadataMs = milestones.at(BackendEvents.LOADED_METADATA),
+                    canPlayMs = milestones.at(BackendEvents.CAN_PLAY),
+                    firstPictureMs = pictures.firstPictureMs(),
+                    duration = backend.duration(),
+                )
 
             val steady: Double = measureSteadyRate(pictures)
             val seekMs: Long? = measureSeek(backend, pictures)
@@ -114,7 +117,10 @@ internal class EngineBenchmarkRun(
     // A seek is done when the playhead has moved AND a picture from the new
     // position has been drawn. Landing the playhead alone is what makes a scrub
     // feel broken: the number under the thumb is right and the screen is stale.
-    private suspend fun measureSeek(backend: MediaBackend, pictures: PictureClock): Long? {
+    private suspend fun measureSeek(
+        backend: MediaBackend,
+        pictures: PictureClock,
+    ): Long? {
         pictures.mark()
         backend.currentTime(SEEK_TO)
 

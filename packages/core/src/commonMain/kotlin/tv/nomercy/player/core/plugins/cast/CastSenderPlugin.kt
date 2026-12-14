@@ -41,7 +41,6 @@ public open class CastSenderPlugin(
     private val session: CastSession? = null,
     private val opts: CastSenderOptions = CastSenderOptions(),
 ) : Plugin<CastSenderOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "cast-sender"
 
@@ -109,16 +108,22 @@ public open class CastSenderPlugin(
     protected open fun defaultContentType(): String = DEFAULT_CONTENT_TYPE
 
     /** The player's current item, as the receiver should load it. */
-    protected open fun currentMediaInfo(): CastMediaInfo? = item()?.let { current ->
-        CastMediaInfo(
-            contentId = current.url,
-            contentType = "",
-            metadata = current.title?.let { title -> CastMediaMetadata(title = title) },
-            extras = buildMap {
-                receiverCustomData(current.backdrop, current.themeColor, brand = null)?.let { put(CUSTOM_DATA, it) }
-            },
-        )
-    }
+    protected open fun currentMediaInfo(): CastMediaInfo? =
+        item()?.let { current ->
+            CastMediaInfo(
+                contentId = current.url,
+                contentType = "",
+                metadata = current.title?.let { title -> CastMediaMetadata(title = title) },
+                extras =
+                    buildMap {
+                        receiverCustomData(
+                            current.backdrop,
+                            current.themeColor,
+                            brand = null,
+                        )?.let { put(CUSTOM_DATA, it) }
+                    },
+            )
+        }
 
     /** Ask the receiver for its screen (true) or dark (false). Nothing is sent without a connected session. */
     public fun screen(on: Boolean) {
@@ -149,36 +154,40 @@ public open class CastSenderPlugin(
         emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(IllegalStateException(reason), reason))
     }
 
-    private val receiver: CastRemoteSession = object : CastRemoteSession {
-        override fun currentTime(): Double = remotePosition()
+    private val receiver: CastRemoteSession =
+        object : CastRemoteSession {
+            override fun currentTime(): Double = remotePosition()
 
-        override fun isPaused(): Boolean = remotePaused ?: true
+            override fun isPaused(): Boolean = remotePaused ?: true
 
-        override fun playsCurrentItem(): Boolean {
-            val id: String = currentMediaInfo()?.contentId ?: return false
-            return id == lastSentContentId
-        }
+            override fun playsCurrentItem(): Boolean {
+                val id: String = currentMediaInfo()?.contentId ?: return false
+                return id == lastSentContentId
+            }
 
-        override suspend fun play() = forward { it.play() }
+            override suspend fun play() = forward { it.play() }
 
-        override suspend fun pause() = forward { it.pause() }
+            override suspend fun pause() = forward { it.pause() }
 
-        override suspend fun seek(seconds: Double) = forward { it.seekTo(seconds) }
+            override suspend fun seek(seconds: Double) = forward { it.seekTo(seconds) }
 
-        override suspend fun loadCurrentItem(startTime: Double, autoplay: Boolean) {
-            val media: CastMediaInfo = currentMediaInfo() ?: return
-            forward { session ->
-                session.load(media.withDefaults(), startTime)
-                lastSentContentId = media.contentId
-                if (!autoplay) session.pause()
+            override suspend fun loadCurrentItem(
+                startTime: Double,
+                autoplay: Boolean,
+            ) {
+                val media: CastMediaInfo = currentMediaInfo() ?: return
+                forward { session ->
+                    session.load(media.withDefaults(), startTime)
+                    lastSentContentId = media.contentId
+                    if (!autoplay) session.pause()
+                }
+            }
+
+            override fun onChange(listener: (CastRemoteChange) -> Unit): () -> Unit {
+                remoteListeners += listener
+                return { remoteListeners -= listener }
             }
         }
-
-        override fun onChange(listener: (CastRemoteChange) -> Unit): () -> Unit {
-            remoteListeners += listener
-            return { remoteListeners -= listener }
-        }
-    }
 
     private suspend fun forward(command: suspend (CastSession) -> Unit) {
         val target: CastSession = session ?: return
@@ -192,13 +201,14 @@ public open class CastSenderPlugin(
     }
 
     override fun use() {
-        val remote: CastSession = session ?: run {
-            emit(
-                CastSenderEventKeys.Unsupported,
-                CastSenderEvents.Unsupported("no cast session was supplied to this player"),
-            )
-            return
-        }
+        val remote: CastSession =
+            session ?: run {
+                emit(
+                    CastSenderEventKeys.Unsupported,
+                    CastSenderEvents.Unsupported("no cast session was supplied to this player"),
+                )
+                return
+            }
 
         val stopEvents: () -> Unit = remote.observe(::onRemote)
         val stopMessages: () -> Unit =
@@ -212,13 +222,15 @@ public open class CastSenderPlugin(
     }
 
     /** Maps now-playing metadata to what the receiver shows; override per library. */
-    protected open fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = CastMediaMetadata(
-        title = meta.title.orEmpty(),
-        extras = buildMap {
-            meta.artist?.takeIf { it.isNotEmpty() }?.let { put("subtitle", it) }
-            if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
-        },
-    )
+    protected open fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata =
+        CastMediaMetadata(
+            title = meta.title.orEmpty(),
+            extras =
+                buildMap {
+                    meta.artist?.takeIf { it.isNotEmpty() }?.let { put("subtitle", it) }
+                    if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
+                },
+        )
 
     // Only while the receiver plays this player's own media; anything else is left alone.
     private fun followNowPlaying(meta: MediaSessionMetadata) {
@@ -265,7 +277,10 @@ public open class CastSenderPlugin(
      * load what it is already playing starts it again from the beginning, which
      * a viewer experiences as the film jumping back to the top on a reconnect.
      */
-    public suspend fun cast(media: CastMediaInfo, positionSeconds: Double) {
+    public suspend fun cast(
+        media: CastMediaInfo,
+        positionSeconds: Double,
+    ) {
         val remote: CastSession = session ?: return
         if (media.contentId == lastSentContentId) return
 
@@ -331,11 +346,12 @@ public open class CastSenderPlugin(
         val moved: Boolean = event.time != remotePositionSeconds
         remotePositionSeconds = event.time
 
-        val paused: Boolean? = when (event.state) {
-            CastPlaybackState.PLAYING -> false
-            CastPlaybackState.PAUSED, CastPlaybackState.ENDED -> true
-            CastPlaybackState.BUFFERING -> remotePaused
-        }
+        val paused: Boolean? =
+            when (event.state) {
+                CastPlaybackState.PLAYING -> false
+                CastPlaybackState.PAUSED, CastPlaybackState.ENDED -> true
+                CastPlaybackState.BUFFERING -> remotePaused
+            }
         val flipped: Boolean = paused != remotePaused
         remotePaused = paused
         emit(CastSenderEventKeys.RemoteState, event)
@@ -380,18 +396,27 @@ public open class CastSenderPlugin(
     // of the two it is talking to — asking is how a pause button pauses a phone
     // that was already silent and leaves the television playing.
     public suspend fun play() {
-        if (connected) session?.let { remote -> runCatching { remote.play() }.onFailure(::report) }
-        else commands.play()
+        if (connected) {
+            session?.let { remote -> runCatching { remote.play() }.onFailure(::report) }
+        } else {
+            commands.play()
+        }
     }
 
     public suspend fun pause() {
-        if (connected) session?.let { remote -> runCatching { remote.pause() }.onFailure(::report) }
-        else commands.pause()
+        if (connected) {
+            session?.let { remote -> runCatching { remote.pause() }.onFailure(::report) }
+        } else {
+            commands.pause()
+        }
     }
 
     public suspend fun stop() {
-        if (connected) session?.let { remote -> runCatching { remote.stop() }.onFailure(::report) }
-        else commands.stop()
+        if (connected) {
+            session?.let { remote -> runCatching { remote.stop() }.onFailure(::report) }
+        } else {
+            commands.stop()
+        }
     }
 
     public suspend fun seekTo(positionSeconds: Double) {
@@ -442,11 +467,15 @@ private const val MILLIS_PER_SECOND: Double = 1000.0
  * content type sends a receiver a stream it will not recognise and the failure
  * arrives as a blank television.
  */
-private fun CastMediaInfo.withDefaultsFrom(opts: CastSenderOptions, fallbackType: String): CastMediaInfo = copy(
-    contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
-    streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
-    extras = withReceiverData(opts.brand),
-)
+private fun CastMediaInfo.withDefaultsFrom(
+    opts: CastSenderOptions,
+    fallbackType: String,
+): CastMediaInfo =
+    copy(
+        contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
+        streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
+        extras = withReceiverData(opts.brand),
+    )
 
 // The brand rides every load, next to whatever customData the item already carries.
 private fun CastMediaInfo.withReceiverData(brand: CastBrand?): Map<String, Any?> {

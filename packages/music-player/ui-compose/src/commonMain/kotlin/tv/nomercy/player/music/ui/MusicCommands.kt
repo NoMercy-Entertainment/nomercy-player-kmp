@@ -20,7 +20,6 @@ import tv.nomercy.player.music.NMMusicPlayer
 // recorder in a test and so a host embedding the row in something larger can
 // route the same presses at whatever it already has.
 public interface MusicCommands {
-
     // Explicit rather than a toggle. A row drawn from state that has since
     // changed would toggle to the wrong thing, and the listener pressed the
     // button they could see.
@@ -52,8 +51,10 @@ public interface MusicCommands {
     public fun playQueueIndex(index: Int)
 }
 
-public fun musicCommandsOf(player: NMMusicPlayer, scope: CoroutineScope): MusicCommands =
-    PlayerMusicCommands(player, scope)
+public fun musicCommandsOf(
+    player: NMMusicPlayer,
+    scope: CoroutineScope,
+): MusicCommands = PlayerMusicCommands(player, scope)
 
 // Every call is launched because half the player's transport suspends and a
 // button press does not. The scope is the caller's, so the coroutines go when
@@ -62,7 +63,6 @@ private class PlayerMusicCommands(
     private val player: NMMusicPlayer,
     private val scope: CoroutineScope,
 ) : MusicCommands {
-
     override fun setPlaying(playing: Boolean) {
         scope.launch { if (playing) player.play() else player.pause() }
     }

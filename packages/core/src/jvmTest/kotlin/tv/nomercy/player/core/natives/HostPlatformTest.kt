@@ -18,7 +18,6 @@ import kotlin.test.assertNull
 // megabytes of the wrong architecture and fails at the linker with a message
 // about a file format, on somebody else's machine.
 class HostPlatformTest {
-
     @Test
     fun `names every architecture spelling a JVM reports`() {
         // amd64 from HotSpot on Linux and Windows, x86_64 from one on macOS,

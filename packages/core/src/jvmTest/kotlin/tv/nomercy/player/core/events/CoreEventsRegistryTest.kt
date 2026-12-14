@@ -8,15 +8,13 @@
 
 package tv.nomercy.player.core.events
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
+import tv.nomercy.player.conformance.ContractFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.conformance.ContractFixture
 
 // Events of a newer web release than the vendored contract pin (2.0.4). An entry
 // leaves this set when the pin moves past the release that added it.
@@ -33,12 +31,14 @@ internal val AHEAD_OF_PINNED_CONTRACT: Set<String> = setOf("descriptionCue")
 // JVM-only because reading a file is trivial here and pointless to make work on
 // six other targets for the same answer.
 class CoreEventsRegistryTest {
-
     private fun contractBaseEventNames(): Set<String> {
         // The base map only: an event tagged video or music is one this
         // registry is not responsible for, and counting it would fail core for
         // a name it was never meant to carry.
-        return ContractFixture.read().getValue("events").jsonArray
+        return ContractFixture
+            .read()
+            .getValue("events")
+            .jsonArray
             .map { it.jsonObject }
             .filter { it["map"]?.jsonPrimitive?.content == "base" }
             .map { it.getValue("name").jsonPrimitive.content }
@@ -91,10 +91,11 @@ class CoreEventsRegistryTest {
 
         // beforeX without XPrevented means a listener can refuse the action and
         // nothing tells the caller why it did not happen.
-        val orphaned = befores.filter { before ->
-            val action = before.removePrefix("before").replaceFirstChar { it.lowercase() }
-            "${action}Prevented" !in names
-        }
+        val orphaned =
+            befores.filter { before ->
+                val action = before.removePrefix("before").replaceFirstChar { it.lowercase() }
+                "${action}Prevented" !in names
+            }
 
         assertEquals(emptyList(), orphaned)
     }

@@ -32,57 +32,111 @@ internal open class RecordingMenuCommands : ChromeCommands {
         lastPlayedItem = id
     }
 
-    override fun seekTo(seconds: Double) { calls += "seekTo" }
+    override fun seekTo(seconds: Double) {
+        calls += "seekTo"
+    }
 
-    override fun seekBy(deltaSeconds: Float) { calls += "seekBy" }
+    override fun seekBy(deltaSeconds: Float) {
+        calls += "seekBy"
+    }
 
-    override fun setPlaying(playing: Boolean) { calls += "setPlaying" }
+    override fun setPlaying(playing: Boolean) {
+        calls += "setPlaying"
+    }
 
-    override fun next() { calls += "next" }
+    override fun next() {
+        calls += "next"
+    }
 
-    override fun previous() { calls += "previous" }
+    override fun previous() {
+        calls += "previous"
+    }
 
-    override fun openAudioMenu() { calls += "openAudioMenu" }
+    override fun openAudioMenu() {
+        calls += "openAudioMenu"
+    }
 
-    override fun openSubtitleMenu() { calls += "openSubtitleMenu" }
+    override fun openSubtitleMenu() {
+        calls += "openSubtitleMenu"
+    }
 
-    override fun openQualityMenu() { calls += "openQualityMenu" }
+    override fun openQualityMenu() {
+        calls += "openQualityMenu"
+    }
 
-    override fun openSpeedMenu() { calls += "openSpeedMenu" }
+    override fun openSpeedMenu() {
+        calls += "openSpeedMenu"
+    }
 
-    override fun openPlaylistMenu() { calls += "openPlaylistMenu" }
+    override fun openPlaylistMenu() {
+        calls += "openPlaylistMenu"
+    }
 
-    override fun openSettingsMenu() { calls += "openSettingsMenu" }
+    override fun openSettingsMenu() {
+        calls += "openSettingsMenu"
+    }
 
-    override fun closeMenu() { calls += "closeMenu" }
+    override fun closeMenu() {
+        calls += "closeMenu"
+    }
 
-    override fun setVolume(percent: Int) { calls += "setVolume" }
+    override fun setVolume(percent: Int) {
+        calls += "setVolume"
+    }
 
-    override fun setMuted(muted: Boolean) { calls += "setMuted" }
+    override fun setMuted(muted: Boolean) {
+        calls += "setMuted"
+    }
 
-    override fun selectQuality(level: QualityLevel?) { calls += "selectQuality" }
+    override fun selectQuality(level: QualityLevel?) {
+        calls += "selectQuality"
+    }
 
-    override fun selectAudioTrack(track: AudioTrack) { calls += "selectAudioTrack" }
+    override fun selectAudioTrack(track: AudioTrack) {
+        calls += "selectAudioTrack"
+    }
 
-    override fun selectSubtitleTrack(track: SubtitleTrack?) { calls += "selectSubtitleTrack" }
+    override fun selectSubtitleTrack(track: SubtitleTrack?) {
+        calls += "selectSubtitleTrack"
+    }
 
-    override fun setRate(rate: Float) { calls += "setRate" }
+    override fun setRate(rate: Float) {
+        calls += "setRate"
+    }
 
-    override fun setFullscreen(fullscreen: Boolean) { calls += "setFullscreen" }
+    override fun setFullscreen(fullscreen: Boolean) {
+        calls += "setFullscreen"
+    }
 
-    override fun setTheater(theater: Boolean) { calls += "setTheater" }
+    override fun setTheater(theater: Boolean) {
+        calls += "setTheater"
+    }
 
-    override fun setPip(pip: Boolean) { calls += "setPip" }
+    override fun setPip(pip: Boolean) {
+        calls += "setPip"
+    }
 
-    override fun cycleAspectRatio() { calls += "cycleAspectRatio" }
+    override fun cycleAspectRatio() {
+        calls += "cycleAspectRatio"
+    }
 
-    override fun setAspectRatio(value: Stretching) { calls += "setAspectRatio" }
+    override fun setAspectRatio(value: Stretching) {
+        calls += "setAspectRatio"
+    }
 
-    override fun setSubtitleStyle(style: SubtitleStyle) { calls += "setSubtitleStyle" }
+    override fun setSubtitleStyle(style: SubtitleStyle) {
+        calls += "setSubtitleStyle"
+    }
 
-    override fun setAutoSkipChapters(enabled: Boolean) { calls += "setAutoSkipChapters" }
+    override fun setAutoSkipChapters(enabled: Boolean) {
+        calls += "setAutoSkipChapters"
+    }
 
-    override fun setShowRemaining(show: Boolean) { calls += "setShowRemaining:$show" }
+    override fun setShowRemaining(show: Boolean) {
+        calls += "setShowRemaining:$show"
+    }
 
-    override fun dismissMessage() { calls += "dismissMessage" }
+    override fun dismissMessage() {
+        calls += "dismissMessage"
+    }
 }

@@ -19,7 +19,6 @@ import tv.nomercy.player.core.plugin.pluginEventKey
  * finds out until a television in another room fails to appear in a menu.
  */
 public object CastSenderEventKeys {
-
     public val Availability: EventKey<CastSenderEvents.Availability> = EventKey("cast:availability")
 
     public val Connected: EventKey<CastSenderEvents.Connected> = EventKey("cast:connected")

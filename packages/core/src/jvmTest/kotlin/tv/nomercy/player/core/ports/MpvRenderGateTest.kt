@@ -8,13 +8,13 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.nio.ByteBuffer
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 
 /**
  * Does mpv's software renderer actually produce a picture.
@@ -26,14 +26,16 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * wrong width of integer and refused every frame with "invalid parameter".
  */
 class MpvRenderGateTest {
-
     private class CountingSink : VideoFrameSink {
         var frames: Int = 0
         var lit: Int = 0
         var width: Int = 0
         var height: Int = 0
 
-        override fun format(width: Int, height: Int) {
+        override fun format(
+            width: Int,
+            height: Int,
+        ) {
             this.width = width
             this.height = height
         }
@@ -72,18 +74,19 @@ class MpvRenderGateTest {
         drawFrom(fixture)
     }
 
-    private fun drawFrom(fixture: String) = runBlocking {
-        val engine = MpvVideoBackend().also { backend = it }
-        val sink = CountingSink()
-        engine.videoFrameSink(sink)
+    private fun drawFrom(fixture: String) =
+        runBlocking {
+            val engine = MpvVideoBackend().also { backend = it }
+            val sink = CountingSink()
+            engine.videoFrameSink(sink)
 
-        engine.load(fixture, LoadOptions(autoplay = true))
-        delay(SETTLE_MS)
+            engine.load(fixture, LoadOptions(autoplay = true))
+            delay(SETTLE_MS)
 
-        assertTrue(sink.frames > 0, "no frame reached the sink at all")
-        assertTrue(sink.width > 0 && sink.height > 0, "the sink was never told a picture size")
-        assertTrue(sink.lit > 0, "${sink.frames} frames arrived and every one of them was black")
-    }
+            assertTrue(sink.frames > 0, "no frame reached the sink at all")
+            assertTrue(sink.width > 0 && sink.height > 0, "the sink was never told a picture size")
+            assertTrue(sink.lit > 0, "${sink.frames} frames arrived and every one of them was black")
+        }
 
     private companion object {
         const val SETTLE_MS: Long = 12_000L

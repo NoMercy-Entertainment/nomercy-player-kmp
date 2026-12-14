@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SegmentWindowTest {
-
     private val tenSecondSegments: List<SegmentSpan> = (0 until 6).map { SegmentSpan(it * TEN_S, TEN_S) }
 
     @Test

@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // gives up too early on a slow box or burns a frame budget forever, and neither
 // failure is visible in a composable test on a fast machine.
 class TvFocusWatchdogTest {
-
     // Thirty frames is over 400ms at 60fps, which is the room his comment says a
     // slow ARM box needs to place a node. A burst shorter than that gives up
     // while the node it is asking for is still being laid out.

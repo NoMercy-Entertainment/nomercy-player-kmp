@@ -19,7 +19,6 @@ package tv.nomercy.player.core.ports
 // before any single platform's integration is finished — and so a platform
 // gaining one is a change in one file rather than a change to the seam.
 public open class NoSystemTransport : SystemTransport {
-
     override fun setNowPlaying(nowPlaying: NowPlaying): Unit = Unit
 
     override fun setPlaybackState(

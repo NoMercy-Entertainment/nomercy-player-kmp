@@ -18,4 +18,6 @@ import kotlin.jvm.JvmInline
  * this library the only place a backend can be named.
  */
 @JvmInline
-public value class BackendId(public val value: String)
+public value class BackendId(
+    public val value: String,
+)

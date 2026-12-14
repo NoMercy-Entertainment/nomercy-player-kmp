@@ -41,7 +41,6 @@ public open class MediaSessionPlugin(
     private val commands: TransportCommands,
     private val openTransport: () -> SystemTransport = ::defaultSystemTransport,
 ) : Plugin<Unit>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "media-session"
 
@@ -207,13 +206,14 @@ public open class MediaSessionPlugin(
     // else — artwork, artist and album belong to the libraries that have them,
     // and a core that invented fields for them would be guessing at every
     // consumer's model.
-    protected open fun nowPlayingFor(item: PlaylistItem): NowPlaying = NowPlaying(
-        title = item.title ?: item.url.substringAfterLast('/'),
-        durationMs = durationMs,
-        // Live only once a real update has confirmed there is no duration —
-        // never on the transient durationMs==0 every item starts at.
-        isLive = durationKnown && durationMs <= 0L,
-    )
+    protected open fun nowPlayingFor(item: PlaylistItem): NowPlaying =
+        NowPlaying(
+            title = item.title ?: item.url.substringAfterLast('/'),
+            durationMs = durationMs,
+            // Live only once a real update has confirmed there is no duration —
+            // never on the transient durationMs==0 every item starts at.
+            isLive = durationKnown && durationMs <= 0L,
+        )
 
     // The lego-brick custom buttons for this item — favorite, or whatever
     // else a consumer wants beside the standard transport controls. Empty by
@@ -362,6 +362,7 @@ public open class MediaSessionPlugin(
     // What the system may ask for. Seek and the two transport verbs always;
     // queue movement only if the player has a queue, because a control with no
     // handler is hidden rather than drawn doing nothing.
+
     /**
      * A hardware volume press, in notches, or null to leave the platform's own
      * default alone. Overridden by a consumer whose device may be controlling
@@ -399,6 +400,7 @@ public open class MediaSessionPlugin(
      * which sends the press to the local speaker instead. A consumer that knows
      * playback is live somewhere else says so here.
      */
+
     /**
      * Publish the item a mirroring device is showing.
      *
@@ -416,11 +418,15 @@ public open class MediaSessionPlugin(
      * there in the frame this call is built from. Confirmed live, real Samsung
      * device, 2026-09-09.
      */
-    protected fun publishMirroredItem(item: PlaylistItem, durationMs: Long) {
-        val playing: NowPlaying = nowPlayingFor(item).copy(
-            durationMs = durationMs,
-            isLive = durationMs <= 0L,
-        )
+    protected fun publishMirroredItem(
+        item: PlaylistItem,
+        durationMs: Long,
+    ) {
+        val playing: NowPlaying =
+            nowPlayingFor(item).copy(
+                durationMs = durationMs,
+                isLive = durationMs <= 0L,
+            )
         val live: SystemTransport = liveTransport() ?: return
         live.setNowPlaying(playing)
         // The far side's queue is not known here, so no rows are claimed.
@@ -428,7 +434,10 @@ public open class MediaSessionPlugin(
         live.setQueueNeighbours(null, null)
     }
 
-    protected fun publishMirroredState(isPlaying: Boolean, positionMs: Long) {
+    protected fun publishMirroredState(
+        isPlaying: Boolean,
+        positionMs: Long,
+    ) {
         liveTransport()?.setPlaybackState(
             if (isPlaying) TransportPlaybackState.PLAYING else TransportPlaybackState.PAUSED,
             positionMs,
@@ -463,36 +472,37 @@ public open class MediaSessionPlugin(
         liveTransport()?.setRoutingControllerId(routingControllerId)
     }
 
-    private fun handlers(): TransportActions = TransportActions(
-        onPlay = commands::play,
-        onPause = commands::pause,
-        onStop = commands::stop,
-        onNext = commands::next,
-        onPrevious = commands::previous,
-        onSeekTo = commands::seekTo,
-
-        // Wired unconditionally, like next and previous: TransportCommands
-        // defaults both to nothing, so a player that cannot skip registers a
-        // handler that does nothing rather than the platform hiding a control
-        // the web player draws. That is the web plugin's own shape — its
-        // seekbackward and seekforward handlers call optional player methods.
-        onSkipBackward = commands::skipBackward,
-        onSkipForward = commands::skipForward,
-        onVolumeStep = volumeStepHandler(),
-        onVolumeSet = volumeSetHandler(),
-        isVolumeRemote = { volumeIsRemote() },
-    )
+    private fun handlers(): TransportActions =
+        TransportActions(
+            onPlay = commands::play,
+            onPause = commands::pause,
+            onStop = commands::stop,
+            onNext = commands::next,
+            onPrevious = commands::previous,
+            onSeekTo = commands::seekTo,
+            // Wired unconditionally, like next and previous: TransportCommands
+            // defaults both to nothing, so a player that cannot skip registers a
+            // handler that does nothing rather than the platform hiding a control
+            // the web player draws. That is the web plugin's own shape — its
+            // seekbackward and seekforward handlers call optional player methods.
+            onSkipBackward = commands::skipBackward,
+            onSkipForward = commands::skipForward,
+            onVolumeStep = volumeStepHandler(),
+            onVolumeSet = volumeSetHandler(),
+            isVolumeRemote = { volumeIsRemote() },
+        )
 }
 
 // The core reports seconds and every one of these systems wants something else.
 // Converting once here means each actual converts from a known unit rather than
 // from whatever the last caller happened to have.
-private fun NowPlaying.toSessionMetadata(): MediaSessionMetadata = MediaSessionMetadata(
-    title = title,
-    artist = artist,
-    album = album,
-    artwork = listOfNotNull(artworkUrl?.let { MediaImage(src = it) }),
-)
+private fun NowPlaying.toSessionMetadata(): MediaSessionMetadata =
+    MediaSessionMetadata(
+        title = title,
+        artist = artist,
+        album = album,
+        artwork = listOfNotNull(artworkUrl?.let { MediaImage(src = it) }),
+    )
 
 private fun toMillis(seconds: Double): Long =
     if (seconds.isFinite() && seconds > 0) (seconds * MILLIS_PER_SECOND).toLong() else 0

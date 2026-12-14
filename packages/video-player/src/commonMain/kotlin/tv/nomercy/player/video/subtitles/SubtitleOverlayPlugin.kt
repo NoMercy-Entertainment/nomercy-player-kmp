@@ -43,7 +43,6 @@ public data class SubtitleOverlayOptions(
 public open class SubtitleOverlayPlugin(
     opts: SubtitleOverlayOptions = SubtitleOverlayOptions(),
 ) : Plugin<SubtitleOverlayOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "subtitle-overlay"
 
@@ -58,16 +57,17 @@ public open class SubtitleOverlayPlugin(
 
     override val options: SubtitleOverlayOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "cueHeightPercent",
-            label = "Cue height (% of the picture)",
-            value = opts.cueHeightPercent,
-            min = MIN_CUE_HEIGHT,
-            max = MAX_CUE_HEIGHT,
-            apply = { chosen -> opts = opts.copy(cueHeightPercent = chosen) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "cueHeightPercent",
+                label = "Cue height (% of the picture)",
+                value = opts.cueHeightPercent,
+                min = MIN_CUE_HEIGHT,
+                max = MAX_CUE_HEIGHT,
+                apply = { chosen -> opts = opts.copy(cueHeightPercent = chosen) },
+            ),
+        )
 
     private val mutable: MutableStateFlow<List<CueBox>> = MutableStateFlow(emptyList())
 

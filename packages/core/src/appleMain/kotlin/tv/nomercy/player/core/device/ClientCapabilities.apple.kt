@@ -23,42 +23,48 @@ public actual fun platformDecodeProfile(): DeviceDecodeProfile {
 
     val hdr: List<String> = HDR_PROBES.filter { (probe, _) -> plays(probe) }.map { (_, format) -> format }.distinct()
 
-    val video: List<VideoCodecCapability> = VIDEO_CODEC_PROBES
-        .filter { entry -> entry.profiles.any { (probe, _) -> plays(probe) } }
-        .map { entry ->
-            val codec = entry.codec
-            val profiles: List<String> = entry.profiles.filter { (probe, _) -> plays(probe) }.map { (_, name) -> name }
-            val maxBitDepth: Int = if (entry.tenBitProbes.any(::plays)) TEN_BIT_DEPTH else EIGHT_BIT_DEPTH
+    val video: List<VideoCodecCapability> =
+        VIDEO_CODEC_PROBES
+            .filter { entry -> entry.profiles.any { (probe, _) -> plays(probe) } }
+            .map { entry ->
+                val codec = entry.codec
+                val profiles: List<String> =
+                    entry.profiles
+                        .filter { (probe, _) ->
+                            plays(probe)
+                        }.map { (_, name) -> name }
+                val maxBitDepth: Int = if (entry.tenBitProbes.any(::plays)) TEN_BIT_DEPTH else EIGHT_BIT_DEPTH
 
-            VideoCodecCapability(
-                codec = codec,
-                profiles = profiles,
-                maxBitDepth = maxBitDepth,
-                // Left at the platform ceiling rather than guessed. On an Apple
-                // TV the panel is whatever is plugged in today, and AVFoundation
-                // has no API answering the attached display's actual resolution.
-                maxWidth = DecodeResolution.UHD,
-                maxHeight = DecodeResolution.UHD,
-                maxFramerate = MAX_FRAMERATE,
-                hdrFormats = if (codec == DecodeCodec.H265 || codec == DecodeCodec.AV1) hdr else emptyList(),
-                maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
-            )
-        }
+                VideoCodecCapability(
+                    codec = codec,
+                    profiles = profiles,
+                    maxBitDepth = maxBitDepth,
+                    // Left at the platform ceiling rather than guessed. On an Apple
+                    // TV the panel is whatever is plugged in today, and AVFoundation
+                    // has no API answering the attached display's actual resolution.
+                    maxWidth = DecodeResolution.UHD,
+                    maxHeight = DecodeResolution.UHD,
+                    maxFramerate = MAX_FRAMERATE,
+                    hdrFormats = if (codec == DecodeCodec.H265 || codec == DecodeCodec.AV1) hdr else emptyList(),
+                    maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
+                )
+            }
 
-    val audio: List<AudioCodecCapability> = AUDIO_PROBES
-        .filter { (probe, _) -> plays(probe) }
-        .map { (_, codec) ->
-            AudioCodecCapability(
-                codec = codec,
-                maxChannels = if (codec == DecodeCodec.AAC) DeviceDecodeProfile.STEREO else MAX_SURROUND_CHANNELS,
-                // AVPlayer decodes what it plays; passthrough is a
-                // receiver-attached question tvOS answers through
-                // AVAudioSession, not through this MIME probe, so this actual
-                // claims decode only.
-                passthrough = false,
-                decode = true,
-            )
-        }
+    val audio: List<AudioCodecCapability> =
+        AUDIO_PROBES
+            .filter { (probe, _) -> plays(probe) }
+            .map { (_, codec) ->
+                AudioCodecCapability(
+                    codec = codec,
+                    maxChannels = if (codec == DecodeCodec.AAC) DeviceDecodeProfile.STEREO else MAX_SURROUND_CHANNELS,
+                    // AVPlayer decodes what it plays; passthrough is a
+                    // receiver-attached question tvOS answers through
+                    // AVAudioSession, not through this MIME probe, so this actual
+                    // claims decode only.
+                    passthrough = false,
+                    decode = true,
+                )
+            }
 
     return DeviceDecodeProfile(
         video = video,
@@ -78,11 +84,12 @@ private const val EIGHT_BIT_DEPTH: Int = 8
 // The probe string each HDR format is asked with, so a chip that plays HLG
 // but not Dolby Vision names only HLG rather than losing that to a single
 // flag.
-private val HDR_PROBES: List<Pair<String, String>> = listOf(
-    mp4Codec(HEVC_MAIN10_HVC1) to HdrFormat.HDR10,
-    mp4Codec("dvh1.05.06") to HdrFormat.DOLBY_VISION,
-    mp4Codec("hvc1.2.20.L120.B0") to HdrFormat.HLG,
-)
+private val HDR_PROBES: List<Pair<String, String>> =
+    listOf(
+        mp4Codec(HEVC_MAIN10_HVC1) to HdrFormat.HDR10,
+        mp4Codec("dvh1.05.06") to HdrFormat.DOLBY_VISION,
+        mp4Codec("hvc1.2.20.L120.B0") to HdrFormat.HLG,
+    )
 
 // The two spellings of HEVC Main10 a stream can carry — named because each is
 // asked for both as a profile probe and as a 10-bit probe.
@@ -103,44 +110,50 @@ private class CodecProbe(
 // The probe string each wire name/profile is asked with, as a table rather
 // than a run of ifs — the run was one line repeated with two words changed,
 // which is where a copied line keeps the previous line's codec.
-private val VIDEO_CODEC_PROBES: List<CodecProbe> = listOf(
-    CodecProbe(
-        codec = DecodeCodec.H264,
-        profiles = listOf(
-            mp4Codec("avc1.42E01E") to VideoProfileName.BASELINE,
-            mp4Codec("avc1.4D401E") to VideoProfileName.MAIN,
-            mp4Codec("avc1.640028") to VideoProfileName.HIGH,
-            mp4Codec("avc1.6E0033") to VideoProfileName.HIGH10,
+private val VIDEO_CODEC_PROBES: List<CodecProbe> =
+    listOf(
+        CodecProbe(
+            codec = DecodeCodec.H264,
+            profiles =
+                listOf(
+                    mp4Codec("avc1.42E01E") to VideoProfileName.BASELINE,
+                    mp4Codec("avc1.4D401E") to VideoProfileName.MAIN,
+                    mp4Codec("avc1.640028") to VideoProfileName.HIGH,
+                    mp4Codec("avc1.6E0033") to VideoProfileName.HIGH10,
+                ),
+            tenBitProbes = listOf(mp4Codec("avc1.6E0033")),
         ),
-        tenBitProbes = listOf(mp4Codec("avc1.6E0033")),
-    ),
-    CodecProbe(
-        codec = DecodeCodec.H265,
-        profiles = listOf(
-            mp4Codec("hvc1.1.6.L150.B0") to VideoProfileName.MAIN,
-            mp4Codec(HEVC_MAIN10_HVC1) to VideoProfileName.MAIN10,
-            mp4Codec(HEVC_MAIN10_HEV1) to VideoProfileName.MAIN10,
+        CodecProbe(
+            codec = DecodeCodec.H265,
+            profiles =
+                listOf(
+                    mp4Codec("hvc1.1.6.L150.B0") to VideoProfileName.MAIN,
+                    mp4Codec(HEVC_MAIN10_HVC1) to VideoProfileName.MAIN10,
+                    mp4Codec(HEVC_MAIN10_HEV1) to VideoProfileName.MAIN10,
+                ),
+            tenBitProbes =
+                listOf(
+                    mp4Codec(HEVC_MAIN10_HVC1),
+                    mp4Codec(HEVC_MAIN10_HEV1),
+                ),
         ),
-        tenBitProbes = listOf(
-            mp4Codec(HEVC_MAIN10_HVC1),
-            mp4Codec(HEVC_MAIN10_HEV1),
+        CodecProbe(
+            codec = DecodeCodec.AV1,
+            profiles =
+                listOf(
+                    mp4Codec("av01.0.05M.08") to VideoProfileName.MAIN,
+                    mp4Codec("av01.0.08M.10") to VideoProfileName.MAIN10,
+                ),
+            tenBitProbes = listOf(mp4Codec("av01.0.08M.10")),
         ),
-    ),
-    CodecProbe(
-        codec = DecodeCodec.AV1,
-        profiles = listOf(
-            mp4Codec("av01.0.05M.08") to VideoProfileName.MAIN,
-            mp4Codec("av01.0.08M.10") to VideoProfileName.MAIN10,
-        ),
-        tenBitProbes = listOf(mp4Codec("av01.0.08M.10")),
-    ),
-)
+    )
 
-private val AUDIO_PROBES: List<Pair<String, String>> = listOf(
-    mp4Audio("mp4a.40.2") to DecodeCodec.AAC,
-    mp4Audio("ec-3") to DecodeCodec.EAC3,
-    mp4Audio("ac-3") to DecodeCodec.AC3,
-    mp4Audio("fLaC") to DecodeCodec.FLAC,
-    mp4Audio("Opus") to DecodeCodec.OPUS,
-    """audio/mpeg""" to DecodeCodec.MP3,
-)
+private val AUDIO_PROBES: List<Pair<String, String>> =
+    listOf(
+        mp4Audio("mp4a.40.2") to DecodeCodec.AAC,
+        mp4Audio("ec-3") to DecodeCodec.EAC3,
+        mp4Audio("ac-3") to DecodeCodec.AC3,
+        mp4Audio("fLaC") to DecodeCodec.FLAC,
+        mp4Audio("Opus") to DecodeCodec.OPUS,
+        """audio/mpeg""" to DecodeCodec.MP3,
+    )

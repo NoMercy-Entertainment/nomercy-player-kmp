@@ -24,8 +24,11 @@ internal class RecordingPlayerCommands(
     private var position: Double = 0.0,
     private var length: Double = 0.0,
     private var fullscreen: Boolean = false,
-) : VideoTransport, VideoPresentation, VideoVolume, VideoState, VideoWindow {
-
+) : VideoTransport,
+    VideoPresentation,
+    VideoVolume,
+    VideoState,
+    VideoWindow {
     val calls: MutableList<String> = mutableListOf()
 
     val seeks: MutableList<Float> = mutableListOf()
@@ -36,36 +39,62 @@ internal class RecordingPlayerCommands(
 
     val commands: PlayerCommands = PlayerCommands(this, this, this, this, this)
 
-    override fun togglePlay() { calls += "togglePlay" }
+    override fun togglePlay() {
+        calls += "togglePlay"
+    }
 
-    override fun play() { calls += "play" }
+    override fun play() {
+        calls += "play"
+    }
 
-    override fun pause() { calls += "pause" }
+    override fun pause() {
+        calls += "pause"
+    }
 
-    override fun stop() { calls += "stop" }
+    override fun stop() {
+        calls += "stop"
+    }
 
     override fun seekBy(deltaSeconds: Float) {
         calls += "seekBy"
         seeks += deltaSeconds
     }
 
-    override fun next() { calls += "next" }
+    override fun next() {
+        calls += "next"
+    }
 
-    override fun previous() { calls += "previous" }
+    override fun previous() {
+        calls += "previous"
+    }
 
-    override fun nextChapter() { calls += "nextChapter" }
+    override fun nextChapter() {
+        calls += "nextChapter"
+    }
 
-    override fun previousChapter() { calls += "previousChapter" }
+    override fun previousChapter() {
+        calls += "previousChapter"
+    }
 
-    override fun cycleSubtitles() { calls += "cycleSubtitles" }
+    override fun cycleSubtitles() {
+        calls += "cycleSubtitles"
+    }
 
-    override fun cycleAudioTracks() { calls += "cycleAudioTracks" }
+    override fun cycleAudioTracks() {
+        calls += "cycleAudioTracks"
+    }
 
-    override fun volumeUp() { calls += "volumeUp" }
+    override fun volumeUp() {
+        calls += "volumeUp"
+    }
 
-    override fun volumeDown() { calls += "volumeDown" }
+    override fun volumeDown() {
+        calls += "volumeDown"
+    }
 
-    override fun toggleMute() { calls += "toggleMute" }
+    override fun toggleMute() {
+        calls += "toggleMute"
+    }
 
     override fun toggleFullscreen() {
         calls += "toggleFullscreen"
@@ -74,7 +103,9 @@ internal class RecordingPlayerCommands(
 
     override fun isFullscreen(): Boolean = fullscreen
 
-    override fun cycleAspectRatio() { calls += "cycleAspectRatio" }
+    override fun cycleAspectRatio() {
+        calls += "cycleAspectRatio"
+    }
 
     override fun rate(): Float = currentRate
 
@@ -101,7 +132,10 @@ internal class RecordingPlayerCommands(
         messages += text
     }
 
-    fun at(seconds: Double, of: Double) {
+    fun at(
+        seconds: Double,
+        of: Double,
+    ) {
         position = seconds
         length = of
     }

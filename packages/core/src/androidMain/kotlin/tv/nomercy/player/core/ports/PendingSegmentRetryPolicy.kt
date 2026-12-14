@@ -46,7 +46,6 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 internal class PendingSegmentRetryPolicy(
     private val allowPendingSegments: Boolean = true,
 ) : DefaultLoadErrorHandlingPolicy() {
-
     override fun getMinimumLoadableRetryCount(dataType: Int): Int =
         if (PendingSegment.appliesTo(dataType, allowPendingSegments)) {
             PENDING_SEGMENT_RETRIES
@@ -54,16 +53,17 @@ internal class PendingSegmentRetryPolicy(
             super.getMinimumLoadableRetryCount(dataType)
         }
 
-    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long = when {
-        isPending(loadErrorInfo) ->
-            (loadErrorInfo.errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
-        // The raised count above is for pending segments alone. Everything else
-        // is held to the default's own limit for its data type, so a genuinely
-        // missing file still fails when it used to.
-        loadErrorInfo.errorCount > super.getMinimumLoadableRetryCount(loadErrorInfo.mediaLoadData.dataType) ->
-            C.TIME_UNSET
-        else -> super.getRetryDelayMsFor(loadErrorInfo)
-    }
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+        when {
+            isPending(loadErrorInfo) ->
+                (loadErrorInfo.errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
+            // The raised count above is for pending segments alone. Everything else
+            // is held to the default's own limit for its data type, so a genuinely
+            // missing file still fails when it used to.
+            loadErrorInfo.errorCount > super.getMinimumLoadableRetryCount(loadErrorInfo.mediaLoadData.dataType) ->
+                C.TIME_UNSET
+            else -> super.getRetryDelayMsFor(loadErrorInfo)
+        }
 
     /**
      * Never blacklist a variant over a pending segment.
@@ -79,8 +79,9 @@ internal class PendingSegmentRetryPolicy(
         if (isPending(loadErrorInfo)) null else super.getFallbackSelectionFor(fallbackOptions, loadErrorInfo)
 
     private fun isPending(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Boolean {
-        val error: InvalidResponseCodeException = loadErrorInfo.exception as? InvalidResponseCodeException
-            ?: return false
+        val error: InvalidResponseCodeException =
+            loadErrorInfo.exception as? InvalidResponseCodeException
+                ?: return false
         return PendingSegment.isPending(loadErrorInfo.mediaLoadData.dataType, error.responseCode, allowPendingSegments)
     }
 }
@@ -106,13 +107,17 @@ internal class PendingSegmentRetryPolicy(
  * unverified and one media type quietly inherits the other's patience.
  */
 internal object PendingSegment {
-
     /** Only media segments wait, and only where waiting can mean anything. */
-    fun appliesTo(dataType: Int, allowPendingSegments: Boolean = true): Boolean =
-        allowPendingSegments && dataType == C.DATA_TYPE_MEDIA
+    fun appliesTo(
+        dataType: Int,
+        allowPendingSegments: Boolean = true,
+    ): Boolean = allowPendingSegments && dataType == C.DATA_TYPE_MEDIA
 
-    fun isPending(dataType: Int, responseCode: Int, allowPendingSegments: Boolean = true): Boolean =
-        appliesTo(dataType, allowPendingSegments) && responseCode == NOT_WRITTEN_YET
+    fun isPending(
+        dataType: Int,
+        responseCode: Int,
+        allowPendingSegments: Boolean = true,
+    ): Boolean = appliesTo(dataType, allowPendingSegments) && responseCode == NOT_WRITTEN_YET
 
     private const val NOT_WRITTEN_YET = 404
 }

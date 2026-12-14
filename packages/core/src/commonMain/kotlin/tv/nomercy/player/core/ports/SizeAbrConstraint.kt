@@ -21,7 +21,6 @@ package tv.nomercy.player.core.ports
 // and taking two integers rather than a surface, so every branch is provable
 // without a window.
 public object SizeAbrConstraint {
-
     // The rung adaptation must not exceed for a pane this size, or null when
     // nothing needs capping.
     //
@@ -42,10 +41,11 @@ public object SizeAbrConstraint {
     ): QualityLevel? {
         if (paneWidthPx <= 0 || paneHeightPx <= 0) return null
 
-        val ceiling: QualityLevel = levels
-            .filter { it.covers(paneWidthPx, paneHeightPx) }
-            .minWithOrNull(compareBy<QualityLevel> { it.height }.thenBy { it.bitrate })
-            ?: return null
+        val ceiling: QualityLevel =
+            levels
+                .filter { it.covers(paneWidthPx, paneHeightPx) }
+                .minWithOrNull(compareBy<QualityLevel> { it.height }.thenBy { it.bitrate })
+                ?: return null
 
         // A ceiling at the top of the ladder is not a ceiling. Applied, it would
         // still narrow what adaptation may pick if anything about the comparison is
@@ -61,7 +61,10 @@ public object SizeAbrConstraint {
     // both have something to say, and they answer different questions — so
     // neither may overwrite the other. One writer, one answer: whichever is
     // lower.
-    public fun narrower(first: QualityLevel?, second: QualityLevel?): QualityLevel? {
+    public fun narrower(
+        first: QualityLevel?,
+        second: QualityLevel?,
+    ): QualityLevel? {
         if (first == null || second == null) return first ?: second
 
         val byHeight: Int = first.height.compareTo(second.height)
@@ -81,7 +84,10 @@ public object SizeAbrConstraint {
     // Falling back to the height instead is just as wrong, and worse because it
     // looks reasonable: on a 1200x300 pane a 1920x818 rung would read as 818 wide,
     // fail the test, and hand the viewer 4K.
-    private fun QualityLevel.covers(paneWidthPx: Int, paneHeightPx: Int): Boolean {
+    private fun QualityLevel.covers(
+        paneWidthPx: Int,
+        paneHeightPx: Int,
+    ): Boolean {
         if (height < paneHeightPx) return false
         val declaredWidth: Int = width ?: return true
         return declaredWidth >= paneWidthPx

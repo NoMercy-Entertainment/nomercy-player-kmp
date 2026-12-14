@@ -18,10 +18,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.doubleClick
-import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -49,7 +49,6 @@ import kotlin.test.assertEquals
 // which cannot be done from common code.
 @OptIn(ExperimentalTestApi::class)
 abstract class VideoChromeGate {
-
     private val strings = TvChromeStrings()
 
     private fun player(): NMVideoPlayer = NMVideoPlayer(RecordingVideoBackend())
@@ -123,119 +122,131 @@ abstract class VideoChromeGate {
     }
 
     @Test
-    fun aPausedFilmKeepsItsControlsOnScreen() = runComposeUiTest {
-        // Rule four of the autohide, at the assembly rather than in the state
-        // machine's own test: a paused film with nothing over it is a still
-        // image, and there is no way to tell it apart from a player that died.
-        mount(player())
+    fun aPausedFilmKeepsItsControlsOnScreen() =
+        runComposeUiTest {
+            // Rule four of the autohide, at the assembly rather than in the state
+            // machine's own test: a paused film with nothing over it is a still
+            // image, and there is no way to tell it apart from a player that died.
+            mount(player())
 
-        onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
-        onNodeWithTag(TRANSPORT_BAR_TAG).assertIsDisplayed()
-    }
-
-    @Test
-    fun pressingPlayStartsTheEngine() = runComposeUiTest {
-        val player = player()
-        mount(player)
-
-        onNodeWithTag(PLAY_PAUSE_TAG).performClick()
-        settle()
-
-        assertEquals(PlayState.PLAYING, player.state().playState)
-    }
-
-    @Test
-    fun andTheEngineDrivesTheGlyphBack() = runComposeUiTest {
-        // The half that a remembered flag would fake. The button has to follow
-        // what the engine is doing, not what it was last asked to do.
-        val player = player()
-        mount(player)
-
-        onNodeWithTag(PLAY_PAUSE_TAG).performClick()
-        settle()
-
-        onNodeWithContentDescription(strings.pause).assertExists()
-    }
-
-    @Test
-    fun theScrubberIsThereToDragAlong() = runComposeUiTest {
-        mount(player())
-
-        onNodeWithTag(SCRUBBER_TAG).assertExists()
-    }
-
-    @Test
-    fun andItIsTheChromesOwnBarThatIsDrawn() = runComposeUiTest {
-        // Two ChapterProgressBar composables exist and the scrubber drew the
-        // television's, so every fix to the segmented drawing landed on a copy this
-        // never renders. Nothing could say so: only the tv copy had a tag, which
-        // left every check grading the file the fix was applied to rather than the
-        // thing on screen.
-        mount(player())
-
-        onNodeWithTag(CHAPTER_BAR_TAG).assertExists()
-        onNodeWithTag(TV_PROGRESS_TAG).assertDoesNotExist()
-    }
-
-    @Test
-    fun aDragLetGoOffTheStripStillSeeks() = runComposeUiTest {
-        // `finalizeScrub` is bound on `document`, not on the bar. A viewer who
-        // drags along the strip, wanders off it and lets go there has still chosen
-        // a place, and dropping the seek would leave the film where it was with a
-        // bubble showing where they meant to go.
-        val backend = RecordingVideoBackend()
-        mount(NMVideoPlayer(backend))
-
-        onNodeWithTag(SCRUBBER_TAG).performTouchInput {
-            down(centerLeft)
-            moveTo(center)
-            moveTo(Offset(center.x, height * OFF_THE_STRIP))
-            up()
+            onNodeWithTag(TOUCH_CHROME_TAG).assertExists()
+            onNodeWithTag(TRANSPORT_BAR_TAG).assertIsDisplayed()
         }
-        settle()
-
-        assertEquals(
-            listOf(MIDPOINT_SECONDS),
-            backend.seeks,
-            "a drag released off the strip did not commit at the position it was let go",
-        )
-    }
 
     @Test
-    fun aPressOnTheBarSeeksToWhereItLanded() = runComposeUiTest {
-        // A click on `.slider-bar` is a mousedown and a mouseup with no travel in
-        // between, and `finalizeScrub` seeks to where the pointer was released.
-        // detectDragGestures never fires for that, so pressing the bar here did
-        // nothing at all — the one gesture every viewer tries first.
-        val backend = RecordingVideoBackend()
-        mount(NMVideoPlayer(backend))
+    fun pressingPlayStartsTheEngine() =
+        runComposeUiTest {
+            val player = player()
+            mount(player)
 
-        onNodeWithTag(SCRUBBER_TAG).performTouchInput {
-            down(center)
-            up()
+            onNodeWithTag(PLAY_PAUSE_TAG).performClick()
+            settle()
+
+            assertEquals(PlayState.PLAYING, player.state().playState)
         }
-        settle()
-
-        assertEquals(listOf(MIDPOINT_SECONDS), backend.seeks, "a press on the bar seeked nowhere")
-    }
 
     @Test
-    fun theTopBarNamesWhatIsPlaying() = runComposeUiTest {
-        mount(player())
+    fun andTheEngineDrivesTheGlyphBack() =
+        runComposeUiTest {
+            // The half that a remembered flag would fake. The button has to follow
+            // what the engine is doing, not what it was last asked to do.
+            val player = player()
+            mount(player)
 
-        onNodeWithText(ChromeTestItem().title).assertExists()
-    }
+            onNodeWithTag(PLAY_PAUSE_TAG).performClick()
+            settle()
+
+            onNodeWithContentDescription(strings.pause).assertExists()
+        }
 
     @Test
-    fun aTouchBuildGetsTheTapZones() = runComposeUiTest {
-        mount(player(), FormFactor.Phone)
+    fun theScrubberIsThereToDragAlong() =
+        runComposeUiTest {
+            mount(player())
 
-        onNodeWithTag(TOUCH_ZONES_TAG).assertExists()
-    }
+            onNodeWithTag(SCRUBBER_TAG).assertExists()
+        }
+
+    @Test
+    fun andItIsTheChromesOwnBarThatIsDrawn() =
+        runComposeUiTest {
+            // Two ChapterProgressBar composables exist and the scrubber drew the
+            // television's, so every fix to the segmented drawing landed on a copy this
+            // never renders. Nothing could say so: only the tv copy had a tag, which
+            // left every check grading the file the fix was applied to rather than the
+            // thing on screen.
+            mount(player())
+
+            onNodeWithTag(CHAPTER_BAR_TAG).assertExists()
+            onNodeWithTag(TV_PROGRESS_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun aDragLetGoOffTheStripStillSeeks() =
+        runComposeUiTest {
+            // `finalizeScrub` is bound on `document`, not on the bar. A viewer who
+            // drags along the strip, wanders off it and lets go there has still chosen
+            // a place, and dropping the seek would leave the film where it was with a
+            // bubble showing where they meant to go.
+            val backend = RecordingVideoBackend()
+            mount(NMVideoPlayer(backend))
+
+            onNodeWithTag(SCRUBBER_TAG).performTouchInput {
+                down(centerLeft)
+                moveTo(center)
+                moveTo(Offset(center.x, height * OFF_THE_STRIP))
+                up()
+            }
+            settle()
+
+            assertEquals(
+                listOf(MIDPOINT_SECONDS),
+                backend.seeks,
+                "a drag released off the strip did not commit at the position it was let go",
+            )
+        }
+
+    @Test
+    fun aPressOnTheBarSeeksToWhereItLanded() =
+        runComposeUiTest {
+            // A click on `.slider-bar` is a mousedown and a mouseup with no travel in
+            // between, and `finalizeScrub` seeks to where the pointer was released.
+            // detectDragGestures never fires for that, so pressing the bar here did
+            // nothing at all — the one gesture every viewer tries first.
+            val backend = RecordingVideoBackend()
+            mount(NMVideoPlayer(backend))
+
+            onNodeWithTag(SCRUBBER_TAG).performTouchInput {
+                down(center)
+                up()
+            }
+            settle()
+
+            assertEquals(listOf(MIDPOINT_SECONDS), backend.seeks, "a press on the bar seeked nowhere")
+        }
+
+    @Test
+    fun theTopBarNamesWhatIsPlaying() =
+        runComposeUiTest {
+            mount(player())
+
+            onNodeWithText(ChromeTestItem().title).assertExists()
+        }
+
+    @Test
+    fun aTouchBuildGetsTheTapZones() =
+        runComposeUiTest {
+            mount(player(), FormFactor.Phone)
+
+            onNodeWithTag(TOUCH_ZONES_TAG).assertExists()
+        }
 
     // A double tap at a fraction of the picture, which is how the zones are
     // addressed now that the grid is arithmetic rather than five boxes.
-    private fun ComposeUiTest.doubleTapZone(x: Float, y: Float) {
+    private fun ComposeUiTest.doubleTapZone(
+        x: Float,
+        y: Float,
+    ) {
         onNodeWithTag(TOUCH_ZONES_TAG).performTouchInput {
             doubleClick(percentOffset(x, y))
         }
@@ -243,89 +254,96 @@ abstract class VideoChromeGate {
     }
 
     @Test
-    fun aDoubleTapInTheMiddleTogglesFullscreenBothWays() = runComposeUiTest {
-        // It called setFullscreen(true). Going in worked and the gesture every
-        // viewer uses to come back out did nothing, on every touch build.
-        val player: NMVideoPlayer = player()
-        mount(player, FormFactor.Phone)
+    fun aDoubleTapInTheMiddleTogglesFullscreenBothWays() =
+        runComposeUiTest {
+            // It called setFullscreen(true). Going in worked and the gesture every
+            // viewer uses to come back out did nothing, on every touch build.
+            val player: NMVideoPlayer = player()
+            mount(player, FormFactor.Phone)
 
-        doubleTapZone(CENTRE_X, MIDDLE_Y)
-        assertEquals(true, player.fullscreen())
+            doubleTapZone(CENTRE_X, MIDDLE_Y)
+            assertEquals(true, player.fullscreen())
 
-        doubleTapZone(CENTRE_X, MIDDLE_Y)
-        assertEquals(false, player.fullscreen())
-    }
-
-    @Test
-    fun aDoubleTapUnderTheTopOfTheMiddleTurnsTheVolumeDown() = runComposeUiTest {
-        // The zone the web adds on a touch device and this had nowhere to put:
-        // a finger has no scroll wheel. The whole centre column was play/pause,
-        // so this gesture changed nothing at all.
-        val player: NMVideoPlayer = player()
-        mount(player, FormFactor.Phone)
-
-        doubleTapZone(CENTRE_X, BOTTOM_Y)
-
-        assertEquals(VOLUME_AFTER_ONE_STEP_DOWN, player.volume())
-    }
+            doubleTapZone(CENTRE_X, MIDDLE_Y)
+            assertEquals(false, player.fullscreen())
+        }
 
     @Test
-    fun theSeekColumnsOwnTheirFullHeight() = runComposeUiTest {
-        // Reading the row before the column would spread the volume zones across
-        // the top of the picture, where the corner is the seek column.
-        val player: NMVideoPlayer = player()
-        mount(player, FormFactor.Phone)
+    fun aDoubleTapUnderTheTopOfTheMiddleTurnsTheVolumeDown() =
+        runComposeUiTest {
+            // The zone the web adds on a touch device and this had nowhere to put:
+            // a finger has no scroll wheel. The whole centre column was play/pause,
+            // so this gesture changed nothing at all.
+            val player: NMVideoPlayer = player()
+            mount(player, FormFactor.Phone)
 
-        doubleTapZone(LEFT_X, TOP_Y)
+            doubleTapZone(CENTRE_X, BOTTOM_Y)
 
-        assertEquals(FULL_VOLUME, player.volume())
-    }
-
-    @Test
-    fun aDesktopBuildDoesNot() = runComposeUiTest {
-        // A pointer has a button for everything the zones offer, and three
-        // invisible columns over the picture would swallow clicks meant for
-        // whatever the host drew underneath.
-        mount(player(), FormFactor.Desktop)
-
-        onNodeWithTag(TOUCH_ZONES_TAG).assertDoesNotExist()
-    }
+            assertEquals(VOLUME_AFTER_ONE_STEP_DOWN, player.volume())
+        }
 
     @Test
-    fun openingTheSubtitleMenuPutsAListOnScreen() = runComposeUiTest {
-        mount(player(), buttons = ChromeButtons(subtitles = true))
+    fun theSeekColumnsOwnTheirFullHeight() =
+        runComposeUiTest {
+            // Reading the row before the column would spread the volume zones across
+            // the top of the picture, where the corner is the seek column.
+            val player: NMVideoPlayer = player()
+            mount(player, FormFactor.Phone)
 
-        onNodeWithContentDescription(strings.subtitles).performClick()
-        settleWithTheClockRunning()
+            doubleTapZone(LEFT_X, TOP_Y)
 
-        onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
-    }
-
-    @Test
-    fun aMessageFromThePlayerReachesTheViewer() = runComposeUiTest {
-        // The key handler says "2x" through the player rather than through the
-        // chrome, so this is the only path a speed change has to the screen.
-        val player = player()
-        mount(player)
-
-        player.message(SPEED_MESSAGE)
-        settleWithTheClockRunning()
-
-        onNodeWithText(SPEED_MESSAGE).assertExists()
-    }
+            assertEquals(FULL_VOLUME, player.volume())
+        }
 
     @Test
-    fun andGoesAwayWhenThePlayerClearsIt() = runComposeUiTest {
-        val player = player()
-        mount(player)
+    fun aDesktopBuildDoesNot() =
+        runComposeUiTest {
+            // A pointer has a button for everything the zones offer, and three
+            // invisible columns over the picture would swallow clicks meant for
+            // whatever the host drew underneath.
+            mount(player(), FormFactor.Desktop)
 
-        player.message(SPEED_MESSAGE)
-        settleWithTheClockRunning()
-        player.clearMessage()
-        settleWithTheClockRunning()
+            onNodeWithTag(TOUCH_ZONES_TAG).assertDoesNotExist()
+        }
 
-        onNodeWithText(SPEED_MESSAGE).assertDoesNotExist()
-    }
+    @Test
+    fun openingTheSubtitleMenuPutsAListOnScreen() =
+        runComposeUiTest {
+            mount(player(), buttons = ChromeButtons(subtitles = true))
+
+            onNodeWithContentDescription(strings.subtitles).performClick()
+            settleWithTheClockRunning()
+
+            onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+        }
+
+    @Test
+    fun aMessageFromThePlayerReachesTheViewer() =
+        runComposeUiTest {
+            // The key handler says "2x" through the player rather than through the
+            // chrome, so this is the only path a speed change has to the screen.
+            val player = player()
+            mount(player)
+
+            player.message(SPEED_MESSAGE)
+            settleWithTheClockRunning()
+
+            onNodeWithText(SPEED_MESSAGE).assertExists()
+        }
+
+    @Test
+    fun andGoesAwayWhenThePlayerClearsIt() =
+        runComposeUiTest {
+            val player = player()
+            mount(player)
+
+            player.message(SPEED_MESSAGE)
+            settleWithTheClockRunning()
+            player.clearMessage()
+            settleWithTheClockRunning()
+
+            onNodeWithText(SPEED_MESSAGE).assertDoesNotExist()
+        }
 }
 
 private const val SETTLE_MS = 500L

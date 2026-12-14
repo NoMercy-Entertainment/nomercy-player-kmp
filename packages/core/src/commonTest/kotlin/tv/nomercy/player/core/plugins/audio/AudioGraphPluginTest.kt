@@ -17,7 +17,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AudioGraphPluginTest {
-
     @Test
     fun aGraphComesUpReady() {
         val plugin = AudioGraphPlugin(RecordingGraph())

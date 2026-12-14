@@ -20,25 +20,47 @@ import kotlin.test.assertEquals
 // With no track the layer drew a new full-screen empty picture on every tick, and
 // on a 3 GB phone that ran out of memory opening an episode (2026-09-14).
 class AssBlankFrameTest {
-
     private class SwitchableRenderer : AssRenderer {
         var track: Boolean = false
         var changed: Boolean = true
-        override fun addFont(name: String, data: ByteArray): Unit = Unit
+
+        override fun addFont(
+            name: String,
+            data: ByteArray,
+        ): Unit = Unit
+
         override fun clearFonts(): Unit = Unit
+
         override fun loadTrack(assContent: String): Unit = Unit
+
         override fun storageSize(): AssSize? = null
-        override fun storageSize(width: Int, height: Int): Unit = Unit
-        override fun frameSize(width: Int, height: Int): Unit = Unit
+
+        override fun storageSize(
+            width: Int,
+            height: Int,
+        ): Unit = Unit
+
+        override fun frameSize(
+            width: Int,
+            height: Int,
+        ): Unit = Unit
+
         override fun render(timeMillis: Long): AssFrame? =
             if (track) AssFrame(images = emptyList(), changed = changed) else null
+
         override fun hasTrack(): Boolean = track
+
         override fun release(): Unit = Unit
     }
 
-    private fun published(renderer: SwitchableRenderer, drawing: AssDrawing, ticks: Int): Int = runBlocking {
-        (1..ticks).count { tick -> nextPicture(renderer, drawing, tick * 16L, SIZE) != null }
-    }
+    private fun published(
+        renderer: SwitchableRenderer,
+        drawing: AssDrawing,
+        ticks: Int,
+    ): Int =
+        runBlocking {
+            (1..ticks).count { tick -> nextPicture(renderer, drawing, tick * 16L, SIZE) != null }
+        }
 
     @Test
     fun sixtyTicksWithoutATrackPublishOneEmptyPicture() {
@@ -72,9 +94,10 @@ class AssBlankFrameTest {
         renderer.changed = false
         published(renderer, drawing, ticks = 3)
 
-        val cleared: Int = runBlocking {
-            (1..3).count { nextPicture(renderer, drawing, 1_000L, SIZE, clear = it == 1) != null }
-        }
+        val cleared: Int =
+            runBlocking {
+                (1..3).count { nextPicture(renderer, drawing, 1_000L, SIZE, clear = it == 1) != null }
+            }
 
         assertEquals(1, cleared, "the old episode's picture stayed up until a new one was drawn")
     }

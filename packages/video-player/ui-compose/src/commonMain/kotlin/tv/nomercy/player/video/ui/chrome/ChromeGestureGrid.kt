@@ -117,14 +117,15 @@ private fun GestureCell(
     modifier: Modifier,
 ) {
     Box(
-        modifier = modifier.pointerInput(onDoubleTap, onTap) {
-            detectTapGestures(
-                onTap = { onTap() },
-                // Null rather than an empty lambda, so a cell with nothing bound
-                // does not swallow the second tap waiting for a gesture it will
-                // never report.
-                onDoubleTap = onDoubleTap?.let { handler -> { _ -> handler() } },
-            )
-        },
+        modifier =
+            modifier.pointerInput(onDoubleTap, onTap) {
+                detectTapGestures(
+                    onTap = { onTap() },
+                    // Null rather than an empty lambda, so a cell with nothing bound
+                    // does not swallow the second tap waiting for a gesture it will
+                    // never report.
+                    onDoubleTap = onDoubleTap?.let { handler -> { _ -> handler() } },
+                )
+            },
     )
 }

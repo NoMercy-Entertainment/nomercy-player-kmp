@@ -20,7 +20,6 @@ import kotlin.test.assertNull
 // point of this layer is that Android and iOS stop parsing the sheet themselves
 // and agree on one answer — and a hand-built list agrees with whatever built it.
 class SpriteFramesTest {
-
     private val frames: List<SpriteCue> = parseVttSprite(REAL_SPRITE_VTT)
 
     @Test
@@ -88,9 +87,10 @@ class SpriteFramesTest {
         // aspect, which lays out as a box with no height and, in some passes,
         // takes the scrubber down on the divide. Sixteen by nine is wrong in a
         // way nobody notices.
-        val broken: List<SpriteCue> = listOf(
-            SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 0),
-        )
+        val broken: List<SpriteCue> =
+            listOf(
+                SpriteCue(start = 0.0, end = 10.0, url = "s.webp", x = 0, y = 0, width = 320, height = 0),
+            )
 
         assertEquals(16f / 9f, spriteFrameAspect(broken))
     }
@@ -107,7 +107,8 @@ class SpriteFramesTest {
 
 // Four cues in the shape the media server writes, including the #xywh fragment
 // that carries each frame's region within the sheet.
-private val REAL_SPRITE_VTT = """
+private val REAL_SPRITE_VTT =
+    """
 WEBVTT
 
 00:00:00.000 --> 00:00:10.000
@@ -121,4 +122,4 @@ sprite.webp#xywh=640,0,320,178
 
 00:00:30.000 --> 00:00:40.000
 sprite.webp#xywh=960,0,320,178
-""".trimIndent()
+    """.trimIndent()

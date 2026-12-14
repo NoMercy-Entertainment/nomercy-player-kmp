@@ -41,8 +41,9 @@ public data class ScrobbleRules(
  * Fed position updates rather than reading a clock, so the decision is
  * testable without one and identical on every platform.
  */
-public class ScrobbleTracker(private val rules: ScrobbleRules = ScrobbleRules()) {
-
+public class ScrobbleTracker(
+    private val rules: ScrobbleRules = ScrobbleRules(),
+) {
     private var trackId: String? = null
     private var listened: Double = 0.0
     private var lastPosition: Double = 0.0
@@ -104,10 +105,11 @@ public class ScrobbleTracker(private val rules: ScrobbleRules = ScrobbleRules())
         if (trackId == null || reported) return false
         if (!durationSeconds.isFinite() || durationSeconds < rules.minDurationSeconds) return false
 
-        val threshold: Double = min(
-            durationSeconds * rules.thresholdRatio,
-            rules.thresholdSeconds,
-        )
+        val threshold: Double =
+            min(
+                durationSeconds * rules.thresholdRatio,
+                rules.thresholdSeconds,
+            )
         return listened >= threshold
     }
 

@@ -21,7 +21,6 @@ import kotlin.test.assertEquals
 // and could not turn it down. setVolume was on ChromeCommands with a working
 // implementation behind it and no caller.
 class VolumeControlTest {
-
     // `.volume-slider` opens to 80px, then 60, 48 and 32 as the container crosses
     // 720, 480 and 360 — the same breakpoints the bar's spacing uses. A track that
     // stayed 80 wide on a narrow player pushes the clocks off the end of the row.

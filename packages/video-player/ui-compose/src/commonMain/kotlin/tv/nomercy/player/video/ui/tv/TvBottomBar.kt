@@ -15,17 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import tv.nomercy.player.core.format.formatSeconds
-import tv.nomercy.player.video.ui.chrome.ChromeTranslations
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
+import tv.nomercy.player.video.ui.chrome.ChromeTranslations
 
 // The transport row along the bottom.
 //
@@ -101,8 +101,7 @@ public fun TvBottomBar(
 // This class used to be the only translations the native chrome had — English,
 // reworded on the way in. Both halves of that were divergence.
 public fun tvChromeStrings(locale: String): TvChromeStrings {
-    fun tip(name: String): String =
-        ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name")
+    fun tip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name")
 
     return TvChromeStrings(
         play = tip("play"),
@@ -125,20 +124,17 @@ public fun tvChromeStrings(locale: String): TvChromeStrings {
         quality = tip("quality"),
         playlist = tip("playlist"),
         settings = tip("settings"),
-
         // The two top-bar labels, which are not tooltips on the web and so do
         // not live under the tooltip prefix. Reading them through `tip` would
         // have found nothing and quietly left the English defaults in place in
         // every locale.
         back = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.back"),
         cast = ChromeTranslations.get(locale, "plugin.desktop-ui.button.cast"),
-
         // Two more the table carries that nothing was reading, so a Dutch
         // viewer's fullscreen button announced itself in English while the
         // Dutch word sat in the same file.
         fullscreen = tip("fullscreen"),
         episodes = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.episodes"),
-
         // The message channel's three, under `message.` rather than `tooltip.`.
         // All three sit in the table for every locale and none was being read.
         loading = ChromeTranslations.get(locale, "plugin.desktop-ui.message.loading"),
@@ -159,7 +155,6 @@ public data class TvChromeStrings(
     val subtitles: String = "Subtitles",
     val episodes: String = "Episodes",
     val loading: String = "Loading…",
-
     // The other two the message channel needs. There were no fields for them, so
     // the chrome had nothing to say while a stream stalled or a decode failed —
     // and `loading` had a field and no mapping, which is why it read "Loading" in
@@ -173,7 +168,6 @@ public data class TvChromeStrings(
     // data class is positional to anyone who constructed one that way and
     // inserting a field in the middle would silently move their arguments along.
     val close: String = "Close",
-
     // The web bar's labels, wording included, from
     // desktop-ui/i18n/en.ts. "Seek back 10 s" rather than "Rewind" because
     // that is what a viewer who has used the web player has read, and the
@@ -195,41 +189,34 @@ public data class TvChromeStrings(
     val quality: String = "Quality",
     val playlist: String = "Playlist",
     val settings: String = "Settings",
-
     // Two labels for one button, because the glyph swaps and the label has to
     // swap with it. A fullscreen control still announcing "Fullscreen" while
     // the player is fullscreen tells a screen-reader user the opposite of what
     // pressing it does.
     val fullscreen: String = "Fullscreen",
     val exitFullscreen: String = "Exit fullscreen",
-
     // The skip prompt's two labels, in his wording.
     val skipIntro: String = "Skip intro",
     val skipOutro: String = "Skip outro",
-
     // The top bar's two, appended for the same positional reason as the rest.
     val back: String = "Back",
     val cast: String = "Cast to device",
-
     // What each thumbnail on the television's seek strip announces itself as,
     // followed by the moment it shows. His own is the literal "Seek preview" and
     // the web has no key for it — there is no strip in a browser — so this is one
     // of the handful that cannot be read out of the generated table and has to be
     // supplied by a host that wants it translated.
     val seekPreview: String = "Seek preview",
-
     // The three message-channel notices the web shows and this had no fields
     // for, so a viewer changing the volume or muting got nothing on screen while
     // the browser says so every time. `{level}` is the web's own placeholder.
     val volumeMessage: String = "Volume: {level}%",
     val mutedMessage: String = "Muted",
     val unmutedMessage: String = "Unmuted",
-
     // What a track change says. A styled subtitle is fetched, its fonts fetched
     // after it and only then rasterised, so the seconds between the press and
     // the first cue looked to a viewer exactly like a press that did nothing.
     val offValue: String = "Off",
-
     // Said when a chosen subtitle file never arrives. The web has no key for it
     // (its sidecar path fails silently), so it cannot be read out of the generated
     // table and a host that wants it translated supplies it, like seekPreview.

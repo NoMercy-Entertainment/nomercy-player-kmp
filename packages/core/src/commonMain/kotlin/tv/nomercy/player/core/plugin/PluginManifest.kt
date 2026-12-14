@@ -63,5 +63,7 @@ public data class Requirement(
 // listening for it cannot disagree about the string — which is the failure a
 // hand-written "plugin:lyrics:line" produces the first time someone types it
 // slightly differently.
-public fun <T> pluginEventKey(manifest: PluginManifest, name: String): EventKey<T> =
-    EventKey("plugin:${manifest.id}:$name")
+public fun <T> pluginEventKey(
+    manifest: PluginManifest,
+    name: String,
+): EventKey<T> = EventKey("plugin:${manifest.id}:$name")

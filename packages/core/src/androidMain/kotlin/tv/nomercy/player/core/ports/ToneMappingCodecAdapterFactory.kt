@@ -32,8 +32,9 @@ import kotlin.concurrent.Volatile
 // buildVideoRenderers feeds into MediaCodecVideoRenderer.Builder — so one
 // override reaches the video decoder without replacing the renderer.
 @OptIn(UnstableApi::class)
-internal class ToneMappingCodecAdapterFactory(context: Context) : MediaCodecAdapter.Factory {
-
+internal class ToneMappingCodecAdapterFactory(
+    context: Context,
+) : MediaCodecAdapter.Factory {
     private val delegate: MediaCodecAdapter.Factory = MediaCodecAdapter.Factory.getDefault(context)
 
     // Written from the main thread when a decision changes and read on the

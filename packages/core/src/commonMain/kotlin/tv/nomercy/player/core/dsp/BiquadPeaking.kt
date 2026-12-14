@@ -35,7 +35,6 @@ public data class BiquadCoefficients(
 // thing on a phone. That is not a nicety: an EQ that sounded different per
 // platform would be a setting people had to redo per device.
 public object BiquadPeaking {
-
     // The RBJ Audio-EQ-Cookbook peaking filter.
     //
     // [bandwidth] is the filter's Q: how wide the band is, inversely. One is a
@@ -74,21 +73,27 @@ public object BiquadPeaking {
     // Evaluated from the coefficients rather than measured by running a tone
     // through, which means a test can check the filter is what it claims without
     // an engine, a buffer, or a sample rate's worth of arithmetic per assertion.
-    public fun magnitudeAt(coefficients: BiquadCoefficients, frequencyHz: Double, sampleRate: Int): Double {
+    public fun magnitudeAt(
+        coefficients: BiquadCoefficients,
+        frequencyHz: Double,
+        sampleRate: Int,
+    ): Double {
         val omega: Double = 2.0 * PI * frequencyHz / sampleRate
         val cos1: Double = cos(omega)
         val sin1: Double = sin(omega)
         val cos2: Double = cos(2.0 * omega)
         val sin2: Double = sin(2.0 * omega)
 
-        val numerator: Double = hypot(
-            coefficients.b0 + coefficients.b1 * cos1 + coefficients.b2 * cos2,
-            -(coefficients.b1 * sin1 + coefficients.b2 * sin2),
-        )
-        val denominator: Double = hypot(
-            coefficients.a0 + coefficients.a1 * cos1 + coefficients.a2 * cos2,
-            -(coefficients.a1 * sin1 + coefficients.a2 * sin2),
-        )
+        val numerator: Double =
+            hypot(
+                coefficients.b0 + coefficients.b1 * cos1 + coefficients.b2 * cos2,
+                -(coefficients.b1 * sin1 + coefficients.b2 * sin2),
+            )
+        val denominator: Double =
+            hypot(
+                coefficients.a0 + coefficients.a1 * cos1 + coefficients.a2 * cos2,
+                -(coefficients.a1 * sin1 + coefficients.a2 * sin2),
+            )
 
         return if (denominator == 0.0) 0.0 else numerator / denominator
     }
@@ -103,7 +108,10 @@ public object BiquadPeaking {
     // State is per call. A caller filtering a stream block by block wants
     // [BiquadState] instead, or the filter restarts at every block boundary and
     // clicks.
-    public fun process(coefficients: BiquadCoefficients, input: DoubleArray): DoubleArray {
+    public fun process(
+        coefficients: BiquadCoefficients,
+        input: DoubleArray,
+    ): DoubleArray {
         val state = BiquadState()
         return DoubleArray(input.size) { index -> state.step(coefficients, input[index]) }
     }
@@ -121,19 +129,22 @@ public object BiquadPeaking {
 // is a position: changing the gain must not reset where the filter is, or every
 // slider move clicks.
 public class BiquadState {
-
     private var lastInput: Double = 0.0
     private var priorInput: Double = 0.0
     private var lastOutput: Double = 0.0
     private var priorOutput: Double = 0.0
 
-    public fun step(coefficients: BiquadCoefficients, sample: Double): Double {
-        val output: Double = (
-            coefficients.b0 * sample +
-                coefficients.b1 * lastInput +
-                coefficients.b2 * priorInput -
-                coefficients.a1 * lastOutput -
-                coefficients.a2 * priorOutput
+    public fun step(
+        coefficients: BiquadCoefficients,
+        sample: Double,
+    ): Double {
+        val output: Double =
+            (
+                coefficients.b0 * sample +
+                    coefficients.b1 * lastInput +
+                    coefficients.b2 * priorInput -
+                    coefficients.a1 * lastOutput -
+                    coefficients.a2 * priorOutput
             ) / coefficients.a0
 
         priorInput = lastInput

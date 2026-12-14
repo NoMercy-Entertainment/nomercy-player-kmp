@@ -21,7 +21,6 @@ package tv.nomercy.player.video.input
 // If a word ever appears in one of these, it belongs in the generator with the
 // rest and this file should go.
 public object InputTranslations {
-
     public const val SPEED: String = "plugin.key-handler.speed"
     public const val SEEK_BACK: String = "plugin.touch-zones.seek.back"
     public const val SEEK_FORWARD: String = "plugin.touch-zones.seek.forward"
@@ -29,9 +28,10 @@ public object InputTranslations {
     // Verbatim from the web's en.ts, placeholders included: a host substitutes
     // {speed} and {seconds} the same way it does for every other key, so a
     // chrome does not need to know these are special.
-    public val ALL: Map<String, String> = mapOf(
-        SPEED to "{speed}x",
-        SEEK_BACK to "-{seconds}s",
-        SEEK_FORWARD to "+{seconds}s",
-    )
+    public val ALL: Map<String, String> =
+        mapOf(
+            SPEED to "{speed}x",
+            SEEK_BACK to "-{seconds}s",
+            SEEK_FORWARD to "+{seconds}s",
+        )
 }

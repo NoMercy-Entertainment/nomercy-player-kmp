@@ -63,11 +63,12 @@ public fun titleBarText(
     val episodeTitle: String = if (title.isNotEmpty() && title != show) title else ""
     val season: Int? = item.season
 
-    val label: String = when {
-        season != null && season > 0 -> seasonLabel(season) + episodeLabel(episode)
-        season == 0 -> extrasLabel() + " " + episodeLabel(episode)
-        else -> episodeLabel(episode)
-    }
+    val label: String =
+        when {
+            season != null && season > 0 -> seasonLabel(season) + episodeLabel(episode)
+            season == 0 -> extrasLabel() + " " + episodeLabel(episode)
+            else -> episodeLabel(episode)
+        }
 
     val secondary: String = if (episodeTitle.isNotEmpty()) "$label $SEPARATOR $episodeTitle" else label
 

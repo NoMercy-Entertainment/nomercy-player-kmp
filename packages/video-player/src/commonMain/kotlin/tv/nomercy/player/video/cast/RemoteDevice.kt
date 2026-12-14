@@ -17,7 +17,6 @@ public data class RemoteDevice(
     val loginState: String = "",
     val fingerprint: String = "",
 ) {
-
     // Without the digits the set appends to make its name unique on the
     // network. Those exist so two televisions in one house do not collide, and
     // showing them to a viewer picking between rooms is showing plumbing.

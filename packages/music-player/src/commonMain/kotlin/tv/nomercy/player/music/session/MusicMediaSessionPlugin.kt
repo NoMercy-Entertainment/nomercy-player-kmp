@@ -30,7 +30,6 @@ public open class MusicMediaSessionPlugin(
     commands: TransportCommands,
     openTransport: () -> SystemTransport = ::defaultSystemTransport,
 ) : MediaSessionPlugin(commands, { ReleaseSafeTransport(openTransport()) }) {
-
     override fun nowPlayingFor(item: PlaylistItem): NowPlaying {
         val track: MusicPlaylistItem = item as? MusicPlaylistItem ?: return super.nowPlayingFor(item)
 
@@ -46,16 +45,20 @@ public open class MusicMediaSessionPlugin(
 // A released session can still fire its last pause/stop, with the same PLUGIN
 // source as a real button, so Connect would forward it to the active device.
 // The old session's pause and stop stay inert from release on.
-private class ReleaseSafeTransport(private val delegate: SystemTransport) : SystemTransport by delegate {
+private class ReleaseSafeTransport(
+    private val delegate: SystemTransport,
+) : SystemTransport by delegate {
     private var releasing: Boolean = false
 
     override val isReleased: Boolean get() = releasing || delegate.isReleased
 
     override fun setActionHandlers(actions: TransportActions) {
-        delegate.setActionHandlers(actions.copy(
-            onPause = actions.onPause?.let { pause -> { if (!isReleased) pause() } },
-            onStop = actions.onStop?.let { stop -> { if (!isReleased) stop() } },
-        ))
+        delegate.setActionHandlers(
+            actions.copy(
+                onPause = actions.onPause?.let { pause -> { if (!isReleased) pause() } },
+                onStop = actions.onStop?.let { stop -> { if (!isReleased) stop() } },
+            ),
+        )
     }
 
     override fun release() {

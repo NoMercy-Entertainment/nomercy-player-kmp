@@ -30,7 +30,6 @@ internal actual val platformVideoEngines: List<VideoEngineProvider> = listOf(Exo
  * behind it for the files this cannot open at all.
  */
 public object ExoVideoEngineProvider : VideoEngineProvider {
-
     public override val id: String = "exoplayer"
 
     // Always. Media3 is a dependency of this library rather than something a
@@ -61,7 +60,8 @@ public object ExoVideoEngineProvider : VideoEngineProvider {
     }
 
     private fun decoderProfiles(): List<CodecProfileLevel> =
-        MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+        MediaCodecList(MediaCodecList.REGULAR_CODECS)
+            .codecInfos
             .filterNot(MediaCodecInfo::isEncoder)
             .filter { info -> info.supportedTypes.any { type -> type.equals(AVC, ignoreCase = true) } }
             .flatMap { info -> info.getCapabilitiesForType(AVC).profileLevels.asList() }

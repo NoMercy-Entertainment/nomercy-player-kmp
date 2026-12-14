@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
  * can count from events it already has.
  */
 class MetricsCountingTest {
-
     @Test
     fun aStallIsCountedOnceAndItsSecondsAddUp() {
         val clock = SteppingClock()
@@ -111,28 +110,29 @@ private class SteppingClock : Clock {
  * than shipping a log full of zeros again.
  */
 class PlayerMetricsWiringTest {
+    @Test
+    fun aStallReportedByTheEngineReachesTheMetrics() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+            player.setup(PlayerConfig())
+
+            backend.fire(CanonicalBackendEvent.WAITING)
+
+            assertEquals(1.0, player.metrics().bufferingEvents)
+        }
 
     @Test
-    fun aStallReportedByTheEngineReachesTheMetrics() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.setup(PlayerConfig())
+    fun playingAgainClosesTheStall() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+            player.setup(PlayerConfig())
 
-        backend.fire(CanonicalBackendEvent.WAITING)
+            backend.fire(CanonicalBackendEvent.WAITING)
+            backend.fire(CanonicalBackendEvent.PLAYING)
+            backend.fire(CanonicalBackendEvent.WAITING)
 
-        assertEquals(1.0, player.metrics().bufferingEvents)
-    }
-
-    @Test
-    fun playingAgainClosesTheStall() = runTest {
-        val backend = FakeMediaBackend()
-        val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-        player.setup(PlayerConfig())
-
-        backend.fire(CanonicalBackendEvent.WAITING)
-        backend.fire(CanonicalBackendEvent.PLAYING)
-        backend.fire(CanonicalBackendEvent.WAITING)
-
-        assertEquals(2.0, player.metrics().bufferingEvents)
-    }
+            assertEquals(2.0, player.metrics().bufferingEvents)
+        }
 }

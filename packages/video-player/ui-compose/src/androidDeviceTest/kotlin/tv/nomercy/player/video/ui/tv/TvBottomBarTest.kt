@@ -8,17 +8,17 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
+import kotlin.test.assertEquals
 
 // The transport row, rendered on a television.
 //
@@ -26,19 +26,28 @@ import tv.nomercy.player.video.tv.TvTransportState
 // both about what actually reached the screen: which glyph is on the button, and
 // where the bar has filled to.
 class TvBottomBarTest {
-
     @get:Rule
     val compose = createComposeRule()
 
     private class NoopCallbacks : TvChromeCallbacks {
         var toggles: Int = 0
+
         override fun play() = Unit
+
         override fun pause() = Unit
-        override fun togglePlay() { toggles += 1 }
+
+        override fun togglePlay() {
+            toggles += 1
+        }
+
         override fun seek(seconds: Float) = Unit
+
         override fun overrideTime(seconds: Float?) = Unit
+
         override fun restart() = Unit
+
         override fun next() = Unit
+
         override fun exitPlayer() = Unit
     }
 
@@ -60,7 +69,8 @@ class TvBottomBarTest {
     }
 
     private fun reportedProgress(): Float =
-        compose.onNodeWithTag(TV_PROGRESS_TAG)
+        compose
+            .onNodeWithTag(TV_PROGRESS_TAG)
             .fetchSemanticsNode()
             .config[SemanticsProperties.ProgressBarRangeInfo]
             .current

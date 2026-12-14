@@ -32,11 +32,13 @@ class SharedHttpClientTest {
 
     @Test
     fun noLibraryCodeBuildsAClientFromScratch() {
-        val offenders = File("src/androidMain/kotlin").walkTopDown()
-            .filter { it.extension == "kt" && it.name != "SharedHttpClient.kt" }
-            .filter { file -> file.readText().contains("OkHttpClient.Builder()") }
-            .map { it.name }
-            .toList()
+        val offenders =
+            File("src/androidMain/kotlin")
+                .walkTopDown()
+                .filter { it.extension == "kt" && it.name != "SharedHttpClient.kt" }
+                .filter { file -> file.readText().contains("OkHttpClient.Builder()") }
+                .map { it.name }
+                .toList()
         assertEquals(emptyList<String>(), offenders)
     }
 

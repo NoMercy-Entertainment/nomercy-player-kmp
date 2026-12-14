@@ -43,25 +43,26 @@ public object VideoEvents {
 
     // Every key, for the conformance gate that checks this registry against the
     // contract's video map.
-    public val all: List<EventKey<*>> = listOf(
-        AspectRatio,
-        AudioTracks,
-        Back,
-        CanPlay,
-        Cast,
-        Close,
-        DisplayMessage,
-        Fullscreen,
-        Levels,
-        Pip,
-        QualityRequested,
-        RemoveMessage,
-        SegmentBoundary,
-        Stalled,
-        SubtitleSizeDown,
-        SubtitleSizeUp,
-        Theater,
-        VideoRect,
-        Waiting,
-    )
+    public val all: List<EventKey<*>> =
+        listOf(
+            AspectRatio,
+            AudioTracks,
+            Back,
+            CanPlay,
+            Cast,
+            Close,
+            DisplayMessage,
+            Fullscreen,
+            Levels,
+            Pip,
+            QualityRequested,
+            RemoveMessage,
+            SegmentBoundary,
+            Stalled,
+            SubtitleSizeDown,
+            SubtitleSizeUp,
+            Theater,
+            VideoRect,
+            Waiting,
+        )
 }

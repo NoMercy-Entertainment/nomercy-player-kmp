@@ -19,7 +19,8 @@ internal const val SINTEL_MASTER_URL: String =
     "https://raw.githubusercontent.com/NoMercy-Entertainment/nomercy-media/master/" +
         "Films/Sintel.(2010)/Sintel.(2010).NoMercy.m3u8"
 
-internal val SINTEL_MASTER: String = """
+internal val SINTEL_MASTER: String =
+    """
     #EXTM3U
     #EXT-X-VERSION:6
 
@@ -36,4 +37,4 @@ internal val SINTEL_MASTER: String = """
 
     #EXT-X-STREAM-INF:BANDWIDTH=2402870,RESOLUTION=3840x1635,CODECS="avc1.4D401E,mp4a.40.2",AUDIO="audio_aac",VIDEO-RANGE=PQ,NAME="3840x1635 HDR"
     video_3840x1635/video_3840x1635.m3u8
-""".trimIndent()
+    """.trimIndent()

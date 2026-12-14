@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
 // JVM-only: reading a file is trivial here and pointless to make work on six
 // other targets for the same answer.
 class VideoEventsRegistryTest {
-
     private fun contractNames(map: String): Set<String> {
         // Vendored so this repo runs standalone in CI, where the generator's
         // output does not exist.
@@ -34,7 +33,9 @@ class VideoEventsRegistryTest {
         assertTrue(file.exists(), "no vendored contract at ${file.absolutePath}")
 
         val root = Json.parseToJsonElement(file.readText()).jsonObject
-        return root.getValue("events").jsonArray
+        return root
+            .getValue("events")
+            .jsonArray
             .map { it.jsonObject }
             .filter { it["map"]?.jsonPrimitive?.content == map }
             .map { it.getValue("name").jsonPrimitive.content }

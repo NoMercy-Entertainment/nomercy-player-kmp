@@ -25,8 +25,9 @@ public data class UsableRung(
 
 // The renditions a stream offers, in one order regardless of which engine
 // reported them.
-public class QualityLadder(descriptors: List<QualityDescriptor>) {
-
+public class QualityLadder(
+    descriptors: List<QualityDescriptor>,
+) {
     // Sorted on construction, so every consumer sees the same ladder. The three
     // engines hand it over in three different orders and none of them is wrong.
     public val descriptors: List<QualityDescriptor> = descriptors.distinct().sorted()
@@ -43,13 +44,14 @@ public class QualityLadder(descriptors: List<QualityDescriptor>) {
     // is the failure this whole path exists to prevent.
     public suspend fun usable(probe: CapabilitiesProbe): List<UsableRung> =
         descriptors.mapNotNull { descriptor ->
-            val capability = probe.canDecode(
-                DecodeProfile(
-                    contentType = descriptor.codec ?: "",
-                    height = descriptor.height,
-                    bitrate = descriptor.bitrate,
-                ),
-            )
+            val capability =
+                probe.canDecode(
+                    DecodeProfile(
+                        contentType = descriptor.codec ?: "",
+                        height = descriptor.height,
+                        bitrate = descriptor.bitrate,
+                    ),
+                )
             if (!capability.supported) {
                 null
             } else {
@@ -63,8 +65,7 @@ public class QualityLadder(descriptors: List<QualityDescriptor>) {
     public fun bestSmooth(rungs: List<UsableRung>): QualityDescriptor? =
         rungs.filter { it.smooth }.maxByOrNull { it.descriptor }?.descriptor
 
-    override fun equals(other: Any?): Boolean =
-        other is QualityLadder && descriptors == other.descriptors
+    override fun equals(other: Any?): Boolean = other is QualityLadder && descriptors == other.descriptors
 
     override fun hashCode(): Int = descriptors.hashCode()
 

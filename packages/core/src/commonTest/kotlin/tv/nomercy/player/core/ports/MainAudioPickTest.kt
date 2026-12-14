@@ -15,14 +15,16 @@ import kotlin.test.assertNull
 // Four English tracks in a shuffled file order: stereo AAC (the file's default),
 // 5.1 EAC3, a commentary and an audio description.
 class MainAudioPickTest {
-
     private val stereoAac = AudioPickCandidate("en", "English", true, false, 2, true)
     private val surroundEac3 = AudioPickCandidate("en", "English 5.1", false, false, 6, true)
     private val commentary = AudioPickCandidate("en", "Commentary", false, false, 2, true)
     private val description = AudioPickCandidate("en", "Audio Description", false, false, 2, true)
 
-    private fun pick(list: List<AudioPickCandidate>, current: Int = 0, max: Int = 6): AudioPickCandidate? =
-        MainAudioPick.pick(list, current, max)?.let(list::get)
+    private fun pick(
+        list: List<AudioPickCandidate>,
+        current: Int = 0,
+        max: Int = 6,
+    ): AudioPickCandidate? = MainAudioPick.pick(list, current, max)?.let(list::get)
 
     @Test
     fun aCommentaryOrDescriptionTrackIsNeverPickedWhileAMainTrackExists() {
@@ -44,12 +46,13 @@ class MainAudioPickTest {
 
     @Test
     fun withoutADefaultTheTrackWithTheMostOutputChannelsWins() {
-        val list = listOf(
-            commentary,
-            stereoAac.copy(isDefault = false),
-            surroundEac3,
-            description,
-        )
+        val list =
+            listOf(
+                commentary,
+                stereoAac.copy(isDefault = false),
+                surroundEac3,
+                description,
+            )
 
         assertEquals(surroundEac3, pick(list, current = 0, max = 6))
     }
@@ -104,12 +107,13 @@ class MainAudioPickTest {
 
     @Test
     fun unlabeledTracksOnADeviceThatCannotDecodeSurroundPlayTheDefaultStereoTrack() {
-        val noSurround = listOf(
-            aacOther,
-            eac3Side.copy(decodesNatively = false),
-            aacDefault,
-            eac3Default.copy(decodesNatively = false),
-        )
+        val noSurround =
+            listOf(
+                aacOther,
+                eac3Side.copy(decodesNatively = false),
+                aacDefault,
+                eac3Default.copy(decodesNatively = false),
+            )
 
         assertEquals(aacDefault, pick(noSurround, current = 0, max = 2))
     }

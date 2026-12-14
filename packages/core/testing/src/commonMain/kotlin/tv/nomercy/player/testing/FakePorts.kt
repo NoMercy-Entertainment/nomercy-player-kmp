@@ -9,9 +9,9 @@
 package tv.nomercy.player.testing
 
 import tv.nomercy.player.core.errors.NotImplementedError
-import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
+import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.RealtimeChannel
 import tv.nomercy.player.core.ports.RealtimeEvent
@@ -29,12 +29,17 @@ import tv.nomercy.player.core.ports.Storage
 // Keys and values, nothing else. The namespacing a plugin gets is applied
 // above this by the Plugin base, so what lands here is the prefixed key — which
 // is exactly what a test asserting two plugins do not collide needs to see.
-public class FakeStorage(initial: Map<String, String> = emptyMap()) : Storage {
+public class FakeStorage(
+    initial: Map<String, String> = emptyMap(),
+) : Storage {
     public val entries: MutableMap<String, String> = initial.toMutableMap()
 
     override suspend fun get(key: String): String? = entries[key]
 
-    override suspend fun set(key: String, value: String) {
+    override suspend fun set(
+        key: String,
+        value: String,
+    ) {
         entries[key] = value
     }
 
@@ -48,7 +53,9 @@ public class FakeStorage(initial: Map<String, String> = emptyMap()) : Storage {
 // Text and binary are recorded apart rather than in one list of Any: a test
 // asserting a plugin sent a JSON frame should not have to filter out the
 // heartbeat bytes to find it.
-public class FakeRealtimeChannel(initial: RealtimeState = RealtimeState.OPEN) : RealtimeChannel {
+public class FakeRealtimeChannel(
+    initial: RealtimeState = RealtimeState.OPEN,
+) : RealtimeChannel {
     public val sentText: MutableList<String> = mutableListOf()
     public val sentBytes: MutableList<ByteArray> = mutableListOf()
     public var closeCode: Int? = null
@@ -76,7 +83,10 @@ public class FakeRealtimeChannel(initial: RealtimeState = RealtimeState.OPEN) : 
         sentBytes += data
     }
 
-    override fun close(code: Int?, reason: String?) {
+    override fun close(
+        code: Int?,
+        reason: String?,
+    ) {
         if (state == RealtimeState.CLOSED) return
         closeCode = code
         closeReason = reason
@@ -84,24 +94,36 @@ public class FakeRealtimeChannel(initial: RealtimeState = RealtimeState.OPEN) : 
         deliver(RealtimeEvent.CLOSE, reason)
     }
 
-    override fun on(event: RealtimeEvent, fn: (Any?) -> Unit) {
+    override fun on(
+        event: RealtimeEvent,
+        fn: (Any?) -> Unit,
+    ) {
         listeners.getOrPut(event) { mutableListOf() } += fn
     }
 
-    override fun off(event: RealtimeEvent, fn: (Any?) -> Unit) {
+    override fun off(
+        event: RealtimeEvent,
+        fn: (Any?) -> Unit,
+    ) {
         listeners[event]?.removeAll { it === fn }
     }
 
     // The other direction. Without this a plugin under test can only ever be
     // observed talking, and the half that reacts to what the server said is the
     // half worth testing.
-    public fun deliver(event: RealtimeEvent, data: Any? = null) {
+    public fun deliver(
+        event: RealtimeEvent,
+        data: Any? = null,
+    ) {
         listeners[event]?.toList()?.forEach { it(data) }
     }
 
     // A server that hung up on its own, as opposed to a close this side asked
     // for. A plugin's reconnect path only runs on this one.
-    public fun dropped(code: Int = 1006, reason: String = "abnormal closure") {
+    public fun dropped(
+        code: Int = 1006,
+        reason: String = "abnormal closure",
+    ) {
         state = RealtimeState.CLOSED
         closeCode = code
         closeReason = reason
@@ -134,15 +156,20 @@ public class FakeFetcher : Fetcher {
         return this
     }
 
-    public fun respondWith(status: Int = 200, body: String = ""): FakeFetcher =
-        respondWith(FetchResponse(status = status, body = body))
+    public fun respondWith(
+        status: Int = 200,
+        body: String = "",
+    ): FakeFetcher = respondWith(FetchResponse(status = status, body = body))
 
     public fun reset() {
         calls.clear()
         queued.clear()
     }
 
-    override suspend fun fetch(url: String, opts: FetchOptions): FetchResponse {
+    override suspend fun fetch(
+        url: String,
+        opts: FetchOptions,
+    ): FetchResponse {
         calls += FakeFetchCall(url, opts)
         if (queued.isEmpty()) {
             throw NotImplementedError(
@@ -160,13 +187,30 @@ public class FakeFetcher : Fetcher {
 // A test that wants to assert a plugin warned about something reads [lines]; a
 // test that does not never notices this exists. Printing instead would make
 // every suite noisy for the benefit of the few that care.
-public class FakeLogger(private val scope: String = "") : Logger {
+public class FakeLogger(
+    private val scope: String = "",
+) : Logger {
     public val lines: MutableList<String> = mutableListOf()
 
-    override fun error(message: String, vararg args: Any?): Unit = record("error", message, args)
-    override fun warn(message: String, vararg args: Any?): Unit = record("warn", message, args)
-    override fun info(message: String, vararg args: Any?): Unit = record("info", message, args)
-    override fun debug(message: String, vararg args: Any?): Unit = record("debug", message, args)
+    override fun error(
+        message: String,
+        vararg args: Any?,
+    ): Unit = record("error", message, args)
+
+    override fun warn(
+        message: String,
+        vararg args: Any?,
+    ): Unit = record("warn", message, args)
+
+    override fun info(
+        message: String,
+        vararg args: Any?,
+    ): Unit = record("info", message, args)
+
+    override fun debug(
+        message: String,
+        vararg args: Any?,
+    ): Unit = record("debug", message, args)
 
     // Children share the parent's list. A plugin's logger is a child of the
     // host's, and a test asserting "the plugin warned" holds the host's.
@@ -182,7 +226,11 @@ public class FakeLogger(private val scope: String = "") : Logger {
     // written to its own list.
     public fun allLines(): List<String> = lines + children.flatMap { it.allLines() }
 
-    private fun record(level: String, message: String, args: Array<out Any?>) {
+    private fun record(
+        level: String,
+        message: String,
+        args: Array<out Any?>,
+    ) {
         val prefix: String = if (scope.isEmpty()) "" else "[$scope]"
         val suffix: String = if (args.isEmpty()) "" else " " + args.joinToString(" ")
         lines += "$prefix[$level] $message$suffix"
@@ -191,8 +239,9 @@ public class FakeLogger(private val scope: String = "") : Logger {
 
 // A port the test did not supply. Named rather than silent: a plugin that
 // reached for a transport nobody arranged should say which one.
-internal fun noTransport(feature: String): Nothing = throw NotImplementedError(
-    "This FakePlayer was built without a $feature transport. " +
-        "Pass one to the constructor if the code under test needs it.",
-    feature,
-)
+internal fun noTransport(feature: String): Nothing =
+    throw NotImplementedError(
+        "This FakePlayer was built without a $feature transport. " +
+            "Pass one to the constructor if the code under test needs it.",
+        feature,
+    )

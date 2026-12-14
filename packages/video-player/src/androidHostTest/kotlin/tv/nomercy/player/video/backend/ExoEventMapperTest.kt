@@ -9,10 +9,10 @@
 package tv.nomercy.player.video.backend
 
 import androidx.media3.common.Player
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.core.ports.CanonicalBackendEvent
 
 // The ruler for Media3's state machine.
 //
@@ -27,7 +27,6 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 // device, would take seconds per case, and could not reach the ordering rules
 // at all: an engine cannot be asked to become READY twice on demand.
 class ExoEventMapperTest {
-
     @Test
     fun becomingReadyAnnouncesMetadataThenCanPlay() {
         val mapper = ExoEventMapper()

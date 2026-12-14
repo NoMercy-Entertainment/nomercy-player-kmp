@@ -20,7 +20,6 @@ package tv.nomercy.player.core.plugin
 // injection the rest of the ports use: one interface, one dispatcher, no lookup
 // by string.
 public interface TransportCommands {
-
     public fun play()
 
     public fun pause()

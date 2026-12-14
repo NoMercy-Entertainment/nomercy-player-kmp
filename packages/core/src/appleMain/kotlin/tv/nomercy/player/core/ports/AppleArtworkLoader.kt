@@ -34,12 +34,14 @@ import platform.darwin.dispatch_get_main_queue
 internal class AppleArtworkLoader(
     private val fetch: (NSURL, (NSData?) -> Unit) -> Unit = ::fetchOverNetwork,
 ) {
-
     // Delivers nothing rather than something wrong. A cover that fails to load
     // leaves the previous announcement's text on screen, which is what a viewer
     // wants; blanking the item because its image 404'd is strictly worse than
     // showing the title with no picture.
-    fun load(url: String, onReady: (MPMediaItemArtwork) -> Unit) {
+    fun load(
+        url: String,
+        onReady: (MPMediaItemArtwork) -> Unit,
+    ) {
         val parsed: NSURL = NSURL.URLWithString(url) ?: return
 
         fetch(parsed) { data ->
@@ -53,11 +55,13 @@ internal class AppleArtworkLoader(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun artworkOf(image: UIImage): MPMediaItemArtwork =
-    MPMediaItemArtwork(boundsSize = image.size) { _ -> image }
+private fun artworkOf(image: UIImage): MPMediaItemArtwork = MPMediaItemArtwork(boundsSize = image.size) { _ -> image }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun fetchOverNetwork(url: NSURL, done: (NSData?) -> Unit) {
+private fun fetchOverNetwork(
+    url: NSURL,
+    done: (NSData?) -> Unit,
+) {
     NSURLSession.sharedSession
         .dataTaskWithURL(url) { data, _, _ -> done(data) }
         .resume()

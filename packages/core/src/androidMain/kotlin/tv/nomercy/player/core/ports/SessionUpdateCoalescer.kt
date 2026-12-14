@@ -14,7 +14,10 @@ import kotlin.math.abs
 // Schedules [task] after [delayMs] and returns the call that cancels it. A seam
 // so a test drives time by hand, and the bridge hands it a main-looper Handler.
 internal fun interface UpdateScheduler {
-    fun schedule(delayMs: Long, task: () -> Unit): () -> Unit
+    fun schedule(
+        delayMs: Long,
+        task: () -> Unit,
+    ): () -> Unit
 }
 
 // Tells Media3 its state changed, at most once per window.
@@ -55,36 +58,46 @@ internal class UpdateCoalescer(
 
     private fun openWindow() {
         windowOpen = true
-        cancelWindow = scheduler.schedule(windowMs) {
-            windowOpen = false
-            cancelWindow = null
-            if (held) {
-                held = false
-                publish()
-                openWindow()
+        cancelWindow =
+            scheduler.schedule(windowMs) {
+                windowOpen = false
+                cancelWindow = null
+                if (held) {
+                    held = false
+                    publish()
+                    openWindow()
+                }
             }
-        }
     }
 }
 
 // What Media3 is told the player is doing; an item that waits for data is BUFFERING.
-internal fun mediaStateFor(hasItem: Boolean, waiting: Boolean): Int = when {
-    !hasItem -> Player.STATE_IDLE
-    waiting -> Player.STATE_BUFFERING
-    else -> Player.STATE_READY
-}
+internal fun mediaStateFor(
+    hasItem: Boolean,
+    waiting: Boolean,
+): Int =
+    when {
+        !hasItem -> Player.STATE_IDLE
+        waiting -> Player.STATE_BUFFERING
+        else -> Player.STATE_READY
+    }
 
 // Whether a playback report changes what Media3 would draw.
 //
 // Media3 extrapolates a playing position from the last one it was given, so a
 // report that lands where the extrapolation already is carries nothing new. A
 // seek, a pause or a resume moves it off that line.
-internal class PlaybackProgress(private val nowMs: () -> Long) {
+internal class PlaybackProgress(
+    private val nowMs: () -> Long,
+) {
     private var playing = false
     private var positionMs = 0L
     private var shownAtMs = 0L
 
-    fun report(playing: Boolean, positionMs: Long): Boolean {
+    fun report(
+        playing: Boolean,
+        positionMs: Long,
+    ): Boolean {
         val now = nowMs()
         val expected = if (this.playing) this.positionMs + (now - shownAtMs) else this.positionMs
         if (playing == this.playing && abs(positionMs - expected) <= DRIFT_MS) return false

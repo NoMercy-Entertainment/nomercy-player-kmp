@@ -60,7 +60,6 @@ public data class ClockPreference(
  * purpose. It clears on the item, which is [forget].
  */
 public class AutoSkipTracker {
-
     private val skipped: MutableSet<Double> = mutableSetOf()
 
     /** A new item, so nothing has been skipped yet. */
@@ -76,13 +75,17 @@ public class AutoSkipTracker {
      * skipped once, and the last chapter of the last item — which has nothing
      * after it to seek to and would strand playback at the duration.
      */
-    public fun targetFor(chapters: List<TvChapter>, position: SkipPosition): Double? {
+    public fun targetFor(
+        chapters: List<TvChapter>,
+        position: SkipPosition,
+    ): Double? {
         val chapter: TvChapter = skippableAt(chapters, position) ?: return null
 
-        val target: Double? = chapters
-            .map { it.startSeconds }
-            .filter { it > position.currentSeconds }
-            .minOrNull()
+        val target: Double? =
+            chapters
+                .map { it.startSeconds }
+                .filter { it > position.currentSeconds }
+                .minOrNull()
 
         // Put it back when there is nowhere to go, so the chapter is still
         // skippable if the item gains a chapter after it.
@@ -94,8 +97,12 @@ public class AutoSkipTracker {
     // The chapter under the playhead, if it is one to skip and has not been
     // skipped already. Marks it on the way out, so a caller that finds somewhere
     // to seek has nothing left to remember.
-    private fun skippableAt(chapters: List<TvChapter>, position: SkipPosition): TvChapter? =
-        SkipPrompt.chapterAt(chapters, position.currentSeconds)
+    private fun skippableAt(
+        chapters: List<TvChapter>,
+        position: SkipPosition,
+    ): TvChapter? =
+        SkipPrompt
+            .chapterAt(chapters, position.currentSeconds)
             ?.takeIf { it.title != null }
             ?.takeIf { SkipPrompt.shouldOffer(it.title.orEmpty(), position) }
             ?.takeIf { skipped.add(it.startSeconds) }

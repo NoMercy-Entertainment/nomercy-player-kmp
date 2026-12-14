@@ -10,17 +10,24 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 
-public actual fun defaultStorage(namespace: String): Storage = object : Storage {
-    private val prefs = PlatformEnvironment.requireContext().androidContext
-        .getSharedPreferences("nmplayer-" + namespace, Context.MODE_PRIVATE)
+public actual fun defaultStorage(namespace: String): Storage =
+    object : Storage {
+        private val prefs =
+            PlatformEnvironment
+                .requireContext()
+                .androidContext
+                .getSharedPreferences("nmplayer-" + namespace, Context.MODE_PRIVATE)
 
-    override suspend fun get(key: String): String? = prefs.getString(key, null)
+        override suspend fun get(key: String): String? = prefs.getString(key, null)
 
-    override suspend fun set(key: String, value: String) {
-        prefs.edit().putString(key, value).apply()
+        override suspend fun set(
+            key: String,
+            value: String,
+        ) {
+            prefs.edit().putString(key, value).apply()
+        }
+
+        override suspend fun remove(key: String) {
+            prefs.edit().remove(key).apply()
+        }
     }
-
-    override suspend fun remove(key: String) {
-        prefs.edit().remove(key).apply()
-    }
-}

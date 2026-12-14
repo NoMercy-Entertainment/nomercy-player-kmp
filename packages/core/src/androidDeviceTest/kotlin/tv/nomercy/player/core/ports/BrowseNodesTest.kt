@@ -24,14 +24,14 @@ import kotlin.test.assertTrue
 // whether a row opens or plays, and a node with neither is drawn and then does
 // nothing when tapped — a browse tree that looks finished and is not.
 class BrowseNodesTest {
-
     @Test
     fun aFolderIsMarkedBrowsableAndNotPlayable() {
-        val item: MediaItem = BrowseNode(
-            id = "library-films",
-            title = "Films",
-            browsable = true,
-        ).toMediaItem()
+        val item: MediaItem =
+            BrowseNode(
+                id = "library-films",
+                title = "Films",
+                browsable = true,
+            ).toMediaItem()
 
         assertEquals(true, item.mediaMetadata.isBrowsable)
         assertEquals(false, item.mediaMetadata.isPlayable)
@@ -39,11 +39,12 @@ class BrowseNodesTest {
 
     @Test
     fun anEpisodeIsMarkedPlayableAndNotBrowsable() {
-        val item: MediaItem = BrowseNode(
-            id = "episode-1",
-            title = "Pilot",
-            playable = true,
-        ).toMediaItem()
+        val item: MediaItem =
+            BrowseNode(
+                id = "episode-1",
+                title = "Pilot",
+                playable = true,
+            ).toMediaItem()
 
         assertEquals(true, item.mediaMetadata.isPlayable)
         assertEquals(false, item.mediaMetadata.isBrowsable)
@@ -53,12 +54,13 @@ class BrowseNodesTest {
     fun anAlbumCanBeBothAtOnce() {
         // The case a single kind field cannot express, and a real one: an album
         // opens to its tracks and also plays from the top.
-        val item: MediaItem = BrowseNode(
-            id = "album-1",
-            title = "Blade Runner 2049",
-            playable = true,
-            browsable = true,
-        ).toMediaItem()
+        val item: MediaItem =
+            BrowseNode(
+                id = "album-1",
+                title = "Blade Runner 2049",
+                playable = true,
+                browsable = true,
+            ).toMediaItem()
 
         assertEquals(true, item.mediaMetadata.isPlayable)
         assertEquals(true, item.mediaMetadata.isBrowsable)
@@ -75,13 +77,14 @@ class BrowseNodesTest {
 
     @Test
     fun titleAndSubtitleAndArtworkAllReachTheHeadUnit() {
-        val item: MediaItem = BrowseNode(
-            id = "1",
-            title = "Blade Runner 2049",
-            subtitle = "Denis Villeneuve",
-            artworkUrl = "https://cdn.example.test/poster.jpg",
-            playable = true,
-        ).toMediaItem()
+        val item: MediaItem =
+            BrowseNode(
+                id = "1",
+                title = "Blade Runner 2049",
+                subtitle = "Denis Villeneuve",
+                artworkUrl = "https://cdn.example.test/poster.jpg",
+                playable = true,
+            ).toMediaItem()
 
         assertEquals("Blade Runner 2049", item.mediaMetadata.title.toString())
         assertEquals("Denis Villeneuve", item.mediaMetadata.subtitle.toString())
@@ -91,7 +94,11 @@ class BrowseNodesTest {
             SystemArtwork.linkFor("https://cdn.example.test/poster.jpg"),
             item.mediaMetadata.artworkUri.toString(),
         )
-        assertTrue(item.mediaMetadata.artworkUri.toString().startsWith("content://"))
+        assertTrue(
+            item.mediaMetadata.artworkUri
+                .toString()
+                .startsWith("content://"),
+        )
     }
 
     @Test

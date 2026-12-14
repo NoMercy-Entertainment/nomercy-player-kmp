@@ -14,10 +14,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private class FakeTranslator(private var current: String = "en") : Translator {
+private class FakeTranslator(
+    private var current: String = "en",
+) : Translator {
     private val table = mutableMapOf<String, MutableMap<String, String>>()
 
-    override fun t(key: String, vars: Map<String, String>): String {
+    override fun t(
+        key: String,
+        vars: Map<String, String>,
+    ): String {
         var text: String = table[current]?.get(key) ?: key
         vars.forEach { (name, value) -> text = text.replace("{$name}", value) }
         return text
@@ -33,13 +38,23 @@ private class FakeTranslator(private var current: String = "en") : Translator {
         bundle.forEach { (lang, entries) -> table.getOrPut(lang) { mutableMapOf() }.putAll(entries) }
     }
 
-    override fun translation(lang: String, key: String): String? = table[lang]?.get(key)
+    override fun translation(
+        lang: String,
+        key: String,
+    ): String? = table[lang]?.get(key)
 
-    override fun translation(lang: String, key: String, value: String) {
+    override fun translation(
+        lang: String,
+        key: String,
+        value: String,
+    ) {
         table.getOrPut(lang) { mutableMapOf() }[key] = value
     }
 
-    override fun removeTranslations(prefix: String, lang: String?) {
+    override fun removeTranslations(
+        prefix: String,
+        lang: String?,
+    ) {
         val targets: Collection<MutableMap<String, String>> =
             lang?.let { listOfNotNull(table[it]) } ?: table.values
         targets.forEach { entries -> entries.keys.filter { it.startsWith(prefix) }.forEach(entries::remove) }
@@ -51,7 +66,6 @@ private class FakeTranslator(private var current: String = "en") : Translator {
 }
 
 class TranslatorRealtimeTest {
-
     @Test
     fun placeholdersAreFilledFromTheVarsMap() {
         val translator = FakeTranslator()
@@ -68,21 +82,22 @@ class TranslatorRealtimeTest {
     }
 
     @Test
-    fun switchingLanguageChangesWhatTIsResolvedAgainst() = runTest {
-        val translator = FakeTranslator()
-        translator.addTranslations(
-            mapOf(
-                "en" to mapOf("play" to "Play"),
-                "nl" to mapOf("play" to "Afspelen"),
-            ),
-        )
-        assertEquals("Play", translator.t("play"))
+    fun switchingLanguageChangesWhatTIsResolvedAgainst() =
+        runTest {
+            val translator = FakeTranslator()
+            translator.addTranslations(
+                mapOf(
+                    "en" to mapOf("play" to "Play"),
+                    "nl" to mapOf("play" to "Afspelen"),
+                ),
+            )
+            assertEquals("Play", translator.t("play"))
 
-        translator.language("nl")
+            translator.language("nl")
 
-        assertEquals("Afspelen", translator.t("play"))
-        assertEquals("nl", translator.language())
-    }
+            assertEquals("Afspelen", translator.t("play"))
+            assertEquals("nl", translator.language())
+        }
 
     @Test
     fun removingByPrefixTakesAPluginsStringsWithIt() {

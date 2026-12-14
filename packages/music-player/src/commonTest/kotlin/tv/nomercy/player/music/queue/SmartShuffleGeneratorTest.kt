@@ -38,16 +38,16 @@ private fun sequence(vararg values: Double): () -> Double {
 }
 
 class SmartShuffleGeneratorTest {
-
     @Test
     fun aCandidateSharingBothTagsLosesToOneSharingNeither() {
         // The whole point of the generator. With no jitter at all the scores are
         // -2 and 0, and only the untagged-against-current track can win.
-        val items = listOf(
-            Track("current", genres = listOf("jazz"), decade = "1960s"),
-            Track("same", genres = listOf("jazz"), decade = "1960s"),
-            Track("different", genres = listOf("punk"), decade = "1980s"),
-        )
+        val items =
+            listOf(
+                Track("current", genres = listOf("jazz"), decade = "1960s"),
+                Track("same", genres = listOf("jazz"), decade = "1960s"),
+                Track("different", genres = listOf("punk"), decade = "1980s"),
+            )
         val generator = SmartShuffleGenerator(random = sequence(0.0))
 
         assertEquals(2, generator.next(items, currentIndex = 0))
@@ -55,11 +55,12 @@ class SmartShuffleGeneratorTest {
 
     @Test
     fun sharingOneTagIsPenalisedLessThanSharingBoth() {
-        val items = listOf(
-            Track("current", genres = listOf("jazz"), decade = "1960s"),
-            Track("both", genres = listOf("jazz"), decade = "1960s"),
-            Track("genreOnly", genres = listOf("jazz"), decade = "1980s"),
-        )
+        val items =
+            listOf(
+                Track("current", genres = listOf("jazz"), decade = "1960s"),
+                Track("both", genres = listOf("jazz"), decade = "1960s"),
+                Track("genreOnly", genres = listOf("jazz"), decade = "1980s"),
+            )
         val generator = SmartShuffleGenerator(random = sequence(0.0))
 
         assertEquals(2, generator.next(items, currentIndex = 0), "the doubly-penalised track was picked")
@@ -70,11 +71,12 @@ class SmartShuffleGeneratorTest {
         // The reason the jitter is 0.5 and a penalty is 1. At the largest jitter
         // a shared-genre track can reach, it is still below an unpenalised track
         // at the smallest.
-        val items = listOf(
-            Track("current", genres = listOf("jazz")),
-            Track("shares", genres = listOf("jazz")),
-            Track("fresh", genres = listOf("punk")),
-        )
+        val items =
+            listOf(
+                Track("current", genres = listOf("jazz")),
+                Track("shares", genres = listOf("jazz")),
+                Track("fresh", genres = listOf("punk")),
+            )
         // 0.999 for the penalised candidate, 0.0 for the fresh one, 0.0 to pick.
         val generator = SmartShuffleGenerator(random = sequence(0.999, 0.0, 0.0))
 

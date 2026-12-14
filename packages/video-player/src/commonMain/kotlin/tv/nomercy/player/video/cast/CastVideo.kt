@@ -42,11 +42,12 @@ public fun videoCastPlugin(
 // Unknown keys are ignored, which is the compatibility rule the whole cast
 // surface rests on: a television running a newer build sends fields this one has
 // never heard of, and a strict reader would refuse to control a working set.
-public fun defaultCastHttpClient(): HttpClient = HttpClient {
-    install(ContentNegotiation) {
-        json(Json { ignoreUnknownKeys = true })
+public fun defaultCastHttpClient(): HttpClient =
+    HttpClient {
+        install(ContentNegotiation) {
+            json(Json { ignoreUnknownKeys = true })
+        }
     }
-}
 
 // What a NoMercy television listens on. Named rather than repeated at every call
 // site, because a viewer never types it and a caller should not have to know it.

@@ -27,7 +27,6 @@ import tv.nomercy.player.core.ports.VideoFrameSink
  * asked rather than assumed: Skia wants BGRA, ARGB_8888 is RGBA in memory.
  */
 internal expect class ComposeFrameSink() : VideoFrameSink {
-
     /** The last complete frame, or null before one has arrived. */
     val frame: MutableState<ImageBitmap?>
 

@@ -25,7 +25,6 @@ import tv.nomercy.player.core.plugin.PluginManifest
 public abstract class VisualizationPlugin(
     private val spectrum: SpectrumPlugin,
 ) : Plugin<Unit>() {
-
     public companion object Manifest : PluginManifest {
         // The web's base plugin carries this id and its subclasses override it
         // — a consumer's own visualizer ships as `winamp-classic`. The
@@ -53,10 +52,11 @@ public abstract class VisualizationPlugin(
     public open fun start() {
         if (subscription != null) return
 
-        subscription = spectrum.onFrame { frame ->
-            latestFrame = frame
-            if (enabled()) renderGuarded(frame)
-        }
+        subscription =
+            spectrum.onFrame { frame ->
+                latestFrame = frame
+                if (enabled()) renderGuarded(frame)
+            }
     }
 
     // A renderer that throws used to take the frame subscription with it, so a
@@ -66,8 +66,9 @@ public abstract class VisualizationPlugin(
     private fun renderGuarded(frame: VisualizationFrame) {
         try {
             render(frame)
-        }
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
             report(
                 VisualizationErrorCodes.RENDER_FAILED,
                 "render() threw — stopping this visualiser so a buggy author cannot storm the error bus every frame.",

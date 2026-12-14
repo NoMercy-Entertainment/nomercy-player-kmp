@@ -29,7 +29,6 @@ import kotlin.test.assertTrue
  * therefore never skips.
  */
 class RejectedScriptBlanksTheRendererTest {
-
     @Test
     fun aScriptTheParserRefusesLeavesNoTrackAndAnEmptyAnswer() {
         val parser = ScriptedParser(accepts = setOf(GOOD))
@@ -61,30 +60,34 @@ class RejectedScriptBlanksTheRendererTest {
     // The parts of libass this renderer touches, answering "no" to every script
     // it was not told to accept. Pointers are opaque tokens here; nothing reads
     // through them because ass_render_frame answers an empty list.
-    private class ScriptedParser(private val accepts: Set<String>) {
+    private class ScriptedParser(
+        private val accepts: Set<String>,
+    ) {
         var reads: Int = 0
             private set
 
-        fun lib(): LibAss = Proxy.newProxyInstance(
-            LibAss::class.java.classLoader,
-            arrayOf(LibAss::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "ass_renderer_init" -> Pointer(RENDERER)
-                "ass_read_memory" -> {
-                    reads++
-                    val script = String(args[1] as ByteArray, 0, args[2] as Int)
-                    if (script in accepts) Pointer(TRACK) else null
+        fun lib(): LibAss =
+            Proxy.newProxyInstance(
+                LibAss::class.java.classLoader,
+                arrayOf(LibAss::class.java),
+            ) { _, method, args ->
+                when (method.name) {
+                    "ass_renderer_init" -> Pointer(RENDERER)
+                    "ass_read_memory" -> {
+                        reads++
+                        val script = String(args[1] as ByteArray, 0, args[2] as Int)
+                        if (script in accepts) Pointer(TRACK) else null
+                    }
+                    "ass_render_frame" -> null
+                    else ->
+                        when (method.returnType) {
+                            Int::class.javaPrimitiveType -> 0
+                            Long::class.javaPrimitiveType -> 0L
+                            Double::class.javaPrimitiveType -> 0.0
+                            else -> null
+                        }
                 }
-                "ass_render_frame" -> null
-                else -> when (method.returnType) {
-                    Int::class.javaPrimitiveType -> 0
-                    Long::class.javaPrimitiveType -> 0L
-                    Double::class.javaPrimitiveType -> 0.0
-                    else -> null
-                }
-            }
-        } as LibAss
+            } as LibAss
     }
 
     private companion object {

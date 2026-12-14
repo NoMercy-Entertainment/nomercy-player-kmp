@@ -45,15 +45,13 @@ public class AssTrackModel private constructor(
     public val styles: List<AssStyle>,
     public val cues: List<AssCue>,
 ) {
-
     // Every cue on screen at this moment.
     //
     // Sorted by start time and scanned from the first cue that could be open —
     // not filtered by end time alone. Cues overlap constantly in styled
     // subtitles: a sign at the top and dialogue at the bottom, karaoke on two
     // lines. Returning only the latest would drop one of them.
-    public fun activeCuesAt(timeMs: Long): List<AssCue> =
-        cues.filter { timeMs >= it.startMs && timeMs < it.endMs }
+    public fun activeCuesAt(timeMs: Long): List<AssCue> = cues.filter { timeMs >= it.startMs && timeMs < it.endMs }
 
     // When what is on screen next changes.
     //
@@ -61,12 +59,12 @@ public class AssTrackModel private constructor(
     // scheduler that only looked at starts would leave the last line of a scene
     // on screen until the next one arrived.
     public fun nextBoundaryAfter(timeMs: Long): Long? =
-        cues.flatMap { listOf(it.startMs, it.endMs) }
+        cues
+            .flatMap { listOf(it.startMs, it.endMs) }
             .filter { it > timeMs }
             .minOrNull()
 
     public companion object {
-
         public fun parse(assText: String): AssTrackModel {
             var playResX = 0
             var playResY = 0
@@ -118,12 +116,16 @@ public class AssTrackModel private constructor(
         // boundaries, so a renderer cannot hold one frame for the cue.
         private val DYNAMIC = Regex("""\\(?:k[fo]?\d|t\(|move\(|fad[e]?\()""", RegexOption.IGNORE_CASE)
 
-        private fun parseStyle(line: String, format: List<String>): AssStyle? {
+        private fun parseStyle(
+            line: String,
+            format: List<String>,
+        ): AssStyle? {
             val values: List<String> = line.substringAfter(':').split(',').map { it.trim() }
             if (values.isEmpty()) return null
 
             fun at(field: String): String? =
-                format.indexOfFirst { it.equals(field, ignoreCase = true) }
+                format
+                    .indexOfFirst { it.equals(field, ignoreCase = true) }
                     .takeIf { it >= 0 && it < values.size }
                     ?.let(values::get)
 
@@ -134,10 +136,16 @@ public class AssTrackModel private constructor(
             )
         }
 
-        private fun parseDialogue(line: String, format: List<String>, index: Int): AssCue? {
+        private fun parseDialogue(
+            line: String,
+            format: List<String>,
+            index: Int,
+        ): AssCue? {
             val body: String = line.substringAfter(':')
-            val textField: Int = format.indexOfFirst { it.equals("Text", ignoreCase = true) }
-                .takeIf { it >= 0 } ?: LAST_FIELD
+            val textField: Int =
+                format
+                    .indexOfFirst { it.equals("Text", ignoreCase = true) }
+                    .takeIf { it >= 0 } ?: LAST_FIELD
 
             // Split only up to the text field. The text itself contains commas
             // constantly — override tags are full of them — and splitting it
@@ -146,7 +154,8 @@ public class AssTrackModel private constructor(
             if (values.size <= textField) return null
 
             fun at(field: String): String? =
-                format.indexOfFirst { it.equals(field, ignoreCase = true) }
+                format
+                    .indexOfFirst { it.equals(field, ignoreCase = true) }
                     .takeIf { it >= 0 && it < values.size }
                     ?.let(values::get)
 

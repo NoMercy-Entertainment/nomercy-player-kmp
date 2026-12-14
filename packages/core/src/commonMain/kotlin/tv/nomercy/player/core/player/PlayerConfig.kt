@@ -11,10 +11,13 @@ package tv.nomercy.player.core.player
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
 // What to do about the screen blanking during playback.
-public enum class WakeLockPolicy(override val token: String) : TokenEnum {
+public enum class WakeLockPolicy(
+    override val token: String,
+) : TokenEnum {
     AUTO("auto"),
     ALWAYS("always"),
-    NEVER("never");
+    NEVER("never"),
+    ;
 
     public companion object {
         public fun fromToken(token: String): WakeLockPolicy = entries.byToken(token, "WakeLockPolicy")
@@ -24,10 +27,13 @@ public enum class WakeLockPolicy(override val token: String) : TokenEnum {
 // What to do when the network drops mid-playback. The default keeps playing
 // what is already buffered: pausing on a two-second dropout is worse than the
 // dropout.
-public enum class OfflinePolicy(override val token: String) : TokenEnum {
+public enum class OfflinePolicy(
+    override val token: String,
+) : TokenEnum {
     PAUSE("pause"),
     CONTINUE_BUFFERED("continue-buffered"),
-    IGNORE("ignore");
+    IGNORE("ignore"),
+    ;
 
     public companion object {
         public fun fromToken(token: String): OfflinePolicy = entries.byToken(token, "OfflinePolicy")
@@ -46,7 +52,6 @@ public data class PlayerConfig(
     val baseUrl: String? = null,
     val baseImageUrl: String? = null,
     val language: String? = null,
-
     // Which subtitle and audio track to select when the engine's lists arrive.
     //
     // BCP-47 tags, matched exactly first and by prefix second, so "en" finds
@@ -56,7 +61,6 @@ public data class PlayerConfig(
     // with a Dutch interface has not thereby asked for Dutch audio.
     val defaultSubtitleLanguage: String? = null,
     val defaultAudioLanguage: String? = null,
-
     val defaultVolume: Int = 100,
     val metricsIntervalMs: Long = 10_000,
     val progressIntervalMs: Long = 5_000,
@@ -72,7 +76,6 @@ public data class PlayerConfig(
     val controls: Boolean = false,
     val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
     val onOffline: OfflinePolicy = OfflinePolicy.CONTINUE_BUFFERED,
-
     // What to do when HDR content meets an SDR screen and the engine cannot
     // convert it. Play by default: a washed-out picture is a picture, and a
     // library that refused by default would turn a colour problem into a black

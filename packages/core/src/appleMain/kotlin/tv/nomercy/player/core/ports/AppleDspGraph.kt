@@ -8,22 +8,22 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.LongVar
-import kotlinx.cinterop.UIntVar
-import kotlinx.cinterop.get
-import kotlinx.cinterop.set
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.StableRef
+import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.asStableRef
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.set
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.value
 import platform.AVFoundation.AVAssetTrack
@@ -62,7 +62,6 @@ public class AppleDspGraph(
     private val sampleRate: Int = DEFAULT_SAMPLE_RATE,
     private val channels: Int = DEFAULT_CHANNELS,
 ) : AudioDspGraph {
-
     // The shared arithmetic. Apple contributes plumbing, not a second filter.
     private val equaliser = PcmEqualiser(sampleRate, channels)
 
@@ -90,30 +89,35 @@ public class AppleDspGraph(
         return mix
     }
 
-    private fun createTap(): MTAudioProcessingTapRef? = memScoped {
-        val callbacks = alloc<MTAudioProcessingTapCallbacks>()
-        callbacks.version = kMTAudioProcessingTapCallbacksVersion_0
-        callbacks.clientInfo = self.asCPointer()
-        callbacks.init = null
-        callbacks.finalize = null
-        callbacks.prepare = null
-        callbacks.unprepare = null
-        callbacks.process = staticCFunction(::processTap)
+    private fun createTap(): MTAudioProcessingTapRef? =
+        memScoped {
+            val callbacks = alloc<MTAudioProcessingTapCallbacks>()
+            callbacks.version = kMTAudioProcessingTapCallbacksVersion_0
+            callbacks.clientInfo = self.asCPointer()
+            callbacks.init = null
+            callbacks.finalize = null
+            callbacks.prepare = null
+            callbacks.unprepare = null
+            callbacks.process = staticCFunction(::processTap)
 
-        val out = alloc<CPointerVar<cnames.structs.opaqueMTAudioProcessingTap>>()
-        val status: Int = MTAudioProcessingTapCreate(
-            null,
-            callbacks.ptr,
-            kMTAudioProcessingTapCreationFlag_PreEffects.toUInt(),
-            out.ptr,
-        )
-        if (status != 0) null else out.value
-    }
+            val out = alloc<CPointerVar<cnames.structs.opaqueMTAudioProcessingTap>>()
+            val status: Int =
+                MTAudioProcessingTapCreate(
+                    null,
+                    callbacks.ptr,
+                    kMTAudioProcessingTapCreationFlag_PreEffects.toUInt(),
+                    out.ptr,
+                )
+            if (status != 0) null else out.value
+        }
 
     // Called from the realtime callback. Interleaved float is what the tap
     // hands over, which is the same shape the desktop's amem gives, so the
     // shared filter takes it unchanged.
-    internal fun shape(buffer: CPointer<AudioBufferList>, frames: Int) {
+    internal fun shape(
+        buffer: CPointer<AudioBufferList>,
+        frames: Int,
+    ) {
         val list: AudioBufferList = buffer.pointed
         // mBuffers is a flexible array member, so cinterop exposes the first
         // element directly. Interleaved audio lives entirely in it — one buffer
@@ -134,7 +138,10 @@ public class AppleDspGraph(
     // that reimplemented the filtering to avoid the pointer would be measuring
     // its own arithmetic rather than the graph's, which is the shape of test
     // this project keeps catching.
-    internal fun shapeSamples(samples: FloatArray, frames: Int) {
+    internal fun shapeSamples(
+        samples: FloatArray,
+        frames: Int,
+    ) {
         equaliser.process(samples, frames)
     }
 
@@ -147,7 +154,10 @@ public class AppleDspGraph(
     // platform it is on — which is the whole point of the seam.
     override fun setEqBands(bands: List<EqBand>): Unit = equaliser.setEqBands(bands)
 
-    override fun bandGain(frequencyHz: Int, gainDb: Double): Unit = equaliser.bandGain(frequencyHz, gainDb)
+    override fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    ): Unit = equaliser.bandGain(frequencyHz, gainDb)
 
     override fun preGain(linear: Double): Unit = equaliser.preGain(linear)
 
@@ -187,14 +197,15 @@ private fun processTap(
     // Pulls the samples the item is about to play into the buffer list. Without
     // this the list is empty and the filter would shape nothing while appearing
     // to work.
-    val status: Int = MTAudioProcessingTapGetSourceAudio(
-        tap,
-        numberFrames,
-        bufferListInOut,
-        flagsOut,
-        null,
-        numberFramesOut,
-    )
+    val status: Int =
+        MTAudioProcessingTapGetSourceAudio(
+            tap,
+            numberFrames,
+            bufferListInOut,
+            flagsOut,
+            null,
+            numberFramesOut,
+        )
     if (status != 0) return
 
     val storage: COpaquePointer = MTAudioProcessingTapGetStorage(tap) ?: return

@@ -22,7 +22,6 @@ public enum class DesktopFamily {
     ;
 
     public companion object {
-
         // From the name the JVM reports. Matched loosely on purpose: the exact
         // string differs across JVMs and Windows versions, and the family is all
         // that is being asked.

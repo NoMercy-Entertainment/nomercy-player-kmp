@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
  * failure looks like "Hi10P still does not play".
  */
 class LibMpvAndroidTest {
-
     private fun install() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         PlatformEnvironment.install(PlatformContext(context.applicationContext))
@@ -38,11 +37,14 @@ class LibMpvAndroidTest {
     // glibc-linked desktop libraries.
     @Test
     fun theDeviceAsksForTheAndroidPayloadAndNotTheDesktopOne() {
-        val expected: HostPlatform = if (android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) {
-            HostPlatform.ANDROID_ARM64
-        } else {
-            HostPlatform.ANDROID_ARM
-        }
+        val expected: HostPlatform =
+            if (android.os.Build.SUPPORTED_64_BIT_ABIS
+                    .isNotEmpty()
+            ) {
+                HostPlatform.ANDROID_ARM64
+            } else {
+                HostPlatform.ANDROID_ARM
+            }
 
         // Not a constant, because half this fleet is 32-bit: a Galaxy A13 and a
         // Nokia streaming box are armeabi-v7a only, and the first run of this
@@ -66,8 +68,9 @@ class LibMpvAndroidTest {
         install()
 
         val platform: HostPlatform = requireNotNull(HostPlatform.current())
-        val stream = javaClass.classLoader
-            ?.getResourceAsStream("tv/nomercy/player/natives/libmpv-0.41.0-${platform.id}.tar.gz")
+        val stream =
+            javaClass.classLoader
+                ?.getResourceAsStream("tv/nomercy/player/natives/libmpv-0.41.0-${platform.id}.tar.gz")
 
         assertNotNull(stream, "the android libmpv payload is not packaged in the artifact")
         stream.use { open -> assertTrue(open.read() >= 0, "the packaged payload is empty") }

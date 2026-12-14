@@ -44,13 +44,15 @@ public data class Chapter(
 // arrives several times a second and a linear scan through a long audiobook's
 // chapter list on each one is real work for a question whose answer usually has
 // not changed.
-public class ChapterTrack(chapters: List<Chapter>) {
-
+public class ChapterTrack(
+    chapters: List<Chapter>,
+) {
     // Sorted and de-duplicated on construction. A server that emits them out of
     // order, or twice, should not produce a scrubber that jumps backwards.
-    public val chapters: List<Chapter> = chapters
-        .distinctBy { it.startTime }
-        .sortedBy { it.startTime }
+    public val chapters: List<Chapter> =
+        chapters
+            .distinctBy { it.startTime }
+            .sortedBy { it.startTime }
 
     public fun isEmpty(): Boolean = chapters.isEmpty()
 
@@ -75,7 +77,10 @@ public class ChapterTrack(chapters: List<Chapter>) {
     // the one before, and after that it restarts the current one — the
     // behaviour every music player has, because pressing previous mid-chapter
     // almost always means "start this again".
-    public fun previousStart(time: Double, restartWindow: Double = DEFAULT_RESTART_WINDOW): Double? {
+    public fun previousStart(
+        time: Double,
+        restartWindow: Double = DEFAULT_RESTART_WINDOW,
+    ): Double? {
         val current: Chapter = at(time) ?: return null
         if (time - current.startTime > restartWindow) return current.startTime
         return chapters.lastOrNull { it.startTime < current.startTime }?.startTime

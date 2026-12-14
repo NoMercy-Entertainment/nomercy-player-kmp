@@ -17,7 +17,9 @@ import kotlin.math.cos
 // to less power in the middle than either track alone, so every transition
 // dips. EQUAL_POWER is the cosine fade whose in and out gains satisfy
 // in² + out² = 1 across the whole window, which is why the level holds.
-public enum class CrossfadeCurve(public val wire: String) {
+public enum class CrossfadeCurve(
+    public val wire: String,
+) {
     LINEAR("linear"),
     EQUAL_POWER("equal-power"),
     ;

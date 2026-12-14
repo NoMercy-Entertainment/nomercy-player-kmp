@@ -14,16 +14,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
@@ -44,7 +44,6 @@ import kotlin.test.assertEquals
 // worse.
 @OptIn(ExperimentalTestApi::class)
 abstract class PlayerControlsGate {
-
     private fun player(): ComposedPlayer = ComposedPlayer(backend = RecordingBackend())
 
     // setup() suspends, and a Compose test body does not. LaunchedEffect is the
@@ -60,94 +59,100 @@ abstract class PlayerControlsGate {
     }
 
     @Test
-    fun clickingTheControlStartsTheEngine() = runComposeUiTest {
-        val player = player()
-        mount(player)
+    fun clickingTheControlStartsTheEngine() =
+        runComposeUiTest {
+            val player = player()
+            mount(player)
 
-        onNodeWithContentDescription(PLAY_LABEL).performClick()
-        waitForIdle()
+            onNodeWithContentDescription(PLAY_LABEL).performClick()
+            waitForIdle()
 
-        assertEquals(PlayState.PLAYING, player.state().playState)
-    }
-
-    @Test
-    fun clickingItAgainPausesTheEngine() = runComposeUiTest {
-        val player = player()
-        mount(player)
-
-        onNodeWithContentDescription(PLAY_LABEL).performClick()
-        waitForIdle()
-        onNodeWithContentDescription(PAUSE_LABEL).performClick()
-        waitForIdle()
-
-        assertEquals(PlayState.PAUSED, player.state().playState)
-    }
-
-    @Test
-    fun theEnginePlayingOnItsOwnRedrawsTheControl() = runComposeUiTest {
-        // Nothing touched the button. A player that starts for its own reasons —
-        // autoplay, a queue advancing, a remote command — must still be drawn
-        // accurately, which a button remembering its own clicks cannot do.
-        val player = player()
-        mount(player)
-
-        player.play()
-        waitForIdle()
-
-        onNodeWithContentDescription(PAUSE_LABEL).assertIsDisplayed()
-    }
-
-    @Test
-    fun theSelectKeyTogglesPlaybackWithNothingToAimAt() = runComposeUiTest {
-        // The ten-foot case. There is no pointer on a television, so the surface
-        // takes focus and the select key is the play button.
-        val player = player()
-        setContent {
-            LaunchedEffect(player) { player.setup(PlayerConfig()) }
-            Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+            assertEquals(PlayState.PLAYING, player.state().playState)
         }
-        waitForIdle()
-
-        onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
-        waitForIdle()
-
-        assertEquals(PlayState.PLAYING, player.state().playState)
-    }
 
     @Test
-    fun theSelectKeyPausesAPlayingPlayerToo() = runComposeUiTest {
-        val player = player()
-        setContent {
-            LaunchedEffect(player) { player.setup(PlayerConfig()) }
-            Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+    fun clickingItAgainPausesTheEngine() =
+        runComposeUiTest {
+            val player = player()
+            mount(player)
+
+            onNodeWithContentDescription(PLAY_LABEL).performClick()
+            waitForIdle()
+            onNodeWithContentDescription(PAUSE_LABEL).performClick()
+            waitForIdle()
+
+            assertEquals(PlayState.PAUSED, player.state().playState)
         }
-        waitForIdle()
-
-        onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
-        waitForIdle()
-        onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
-        waitForIdle()
-
-        assertEquals(PlayState.PAUSED, player.state().playState)
-    }
 
     @Test
-    fun aKeyThatIsNotSelectIsLeftForWhoeverWantsIt() = runComposeUiTest {
-        // A player that swallowed every key would break navigation out of
-        // itself, which on a television is the difference between a player and
-        // a trap.
-        val player = player()
-        setContent {
-            LaunchedEffect(player) { player.setup(PlayerConfig()) }
-            Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+    fun theEnginePlayingOnItsOwnRedrawsTheControl() =
+        runComposeUiTest {
+            // Nothing touched the button. A player that starts for its own reasons —
+            // autoplay, a queue advancing, a remote command — must still be drawn
+            // accurately, which a button remembering its own clicks cannot do.
+            val player = player()
+            mount(player)
+
+            player.play()
+            waitForIdle()
+
+            onNodeWithContentDescription(PAUSE_LABEL).assertIsDisplayed()
         }
-        waitForIdle()
 
-        onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionDown) }
-        waitForIdle()
+    @Test
+    fun theSelectKeyTogglesPlaybackWithNothingToAimAt() =
+        runComposeUiTest {
+            // The ten-foot case. There is no pointer on a television, so the surface
+            // takes focus and the select key is the play button.
+            val player = player()
+            setContent {
+                LaunchedEffect(player) { player.setup(PlayerConfig()) }
+                Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+            }
+            waitForIdle()
 
-        assertEquals(PlayState.IDLE, player.state().playState)
-    }
+            onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
+            waitForIdle()
+
+            assertEquals(PlayState.PLAYING, player.state().playState)
+        }
+
+    @Test
+    fun theSelectKeyPausesAPlayingPlayerToo() =
+        runComposeUiTest {
+            val player = player()
+            setContent {
+                LaunchedEffect(player) { player.setup(PlayerConfig()) }
+                Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+            }
+            waitForIdle()
+
+            onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
+            waitForIdle()
+            onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionCenter) }
+            waitForIdle()
+
+            assertEquals(PlayState.PAUSED, player.state().playState)
+        }
+
+    @Test
+    fun aKeyThatIsNotSelectIsLeftForWhoeverWantsIt() =
+        runComposeUiTest {
+            // A player that swallowed every key would break navigation out of
+            // itself, which on a television is the difference between a player and
+            // a trap.
+            val player = player()
+            setContent {
+                LaunchedEffect(player) { player.setup(PlayerConfig()) }
+                Box(Modifier.testTag(SURFACE_TAG).size(SURFACE_SIZE).remoteControl(player))
+            }
+            waitForIdle()
+
+            onNodeWithTag(SURFACE_TAG).performKeyInput { pressKey(Key.DirectionDown) }
+            waitForIdle()
+
+            assertEquals(PlayState.IDLE, player.state().playState)
+        }
 }
 
 private const val SURFACE_TAG = "surface"

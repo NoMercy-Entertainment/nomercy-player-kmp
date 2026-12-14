@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 
 // Asking the platform to move playback somewhere else.
 class AirPlayHandoffTest {
-
     @Test
     fun onAPlatformThatCanRouteItAsksTheSystemToShowItsPicker() {
         val external = FakeExternalPlayback()

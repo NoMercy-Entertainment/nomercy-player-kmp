@@ -8,11 +8,6 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.ass.render.RenderGeometry
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssImage
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
@@ -32,7 +27,6 @@ import libass.ass_add_font
 import libass.ass_clear_fonts
 import libass.ass_free_track
 import libass.ass_library_done
-import libass.ass_library_init
 import libass.ass_read_memory
 import libass.ass_render_frame
 import libass.ass_renderer_done
@@ -43,6 +37,11 @@ import libass.ass_set_fonts
 import libass.ass_set_frame_size
 import libass.ass_set_selective_style_override_enabled
 import libass.ass_set_storage_size
+import tv.nomercy.player.video.ass.render.RenderGeometry
+import tv.nomercy.player.video.subtitles.AssFrame
+import tv.nomercy.player.video.subtitles.AssImage
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 
 // libass on Apple, over Kotlin/Native cinterop.
 //
@@ -56,14 +55,16 @@ import libass.ass_set_storage_size
 @OptIn(ExperimentalForeignApi::class)
 internal class AppleAssRenderer(
     private val library: CPointer<ASS_Library>,
-) : AssRenderer, ByteTrackRenderer {
-
+) : AssRenderer,
+    ByteTrackRenderer {
     private var renderer: CPointer<ASS_Renderer>? = null
     private var track: CPointer<ASS_Track>? = null
+
     // Bytes, not a String: the script is kept for as long as the track is loaded.
     private var trackBytes: ByteArray? = null
     private var width: Int = 0
     private var height: Int = 0
+
     // Zero until a host or a track says otherwise, and zero means "the frame",
     // which is libass's own default rather than a guess of ours.
     private var storageWidth: Int = 0
@@ -72,7 +73,10 @@ internal class AppleAssRenderer(
     private var fontScale: Double = 1.0
     private var released: Boolean = false
 
-    override fun addFont(name: String, data: ByteArray) {
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ) {
         if (released || data.isEmpty()) return
         memScoped {
             ass_add_font(library, name.cstr.ptr, data.refTo(0), data.size)
@@ -109,10 +113,11 @@ internal class AppleAssRenderer(
         // where its full one is 1920x1080 — and a storage size left on the
         // previous track's value lays the new one out in the wrong coordinates.
         if (!hostStorage) {
-            val primed: Pair<Int, Int>? = RenderGeometry.primeStorageFromScript(
-                playRes(header, "PlayResX:"),
-                playRes(header, "PlayResY:"),
-            )
+            val primed: Pair<Int, Int>? =
+                RenderGeometry.primeStorageFromScript(
+                    playRes(header, "PlayResX:"),
+                    playRes(header, "PlayResY:"),
+                )
             storageWidth = primed?.first ?: 0
             storageHeight = primed?.second ?: 0
         }
@@ -123,7 +128,10 @@ internal class AppleAssRenderer(
     override fun storageSize(): AssSize? =
         if (storageWidth > 0 && storageHeight > 0) AssSize(storageWidth, storageHeight) else null
 
-    override fun storageSize(width: Int, height: Int) {
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ) {
         if (released) return
         // A host that knows the decoded size outranks the script, and keeps
         // outranking it: the next track must not quietly take the answer back.
@@ -135,11 +143,17 @@ internal class AppleAssRenderer(
 
     // The header only. The full parse walks thirteen thousand events on a track
     // like this one, and this runs on the thread that is about to draw a frame.
-    private fun playRes(header: String, key: String): Int =
-        header.lineSequence()
+    private fun playRes(
+        header: String,
+        key: String,
+    ): Int =
+        header
+            .lineSequence()
             .take(HEADER_LINES)
             .firstOrNull { it.trimStart().startsWith(key, ignoreCase = true) }
-            ?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0
+            ?.substringAfter(':')
+            ?.trim()
+            ?.toIntOrNull() ?: 0
 
     override fun fontScale(scale: Double) {
         if (released) return
@@ -147,7 +161,10 @@ internal class AppleAssRenderer(
         renderer?.let { applyFontScale(it) }
     }
 
-    override fun frameSize(width: Int, height: Int) {
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ) {
         if (released) return
         this.width = width.coerceAtLeast(1)
         this.height = height.coerceAtLeast(1)
@@ -176,15 +193,16 @@ internal class AppleAssRenderer(
         while (cursor != null) {
             val image = cursor.pointed
             val size: Int = image.stride * image.h
-            images += AssImage(
-                x = image.dst_x,
-                y = image.dst_y,
-                width = image.w,
-                height = image.h,
-                stride = image.stride,
-                colour = image.color.toInt(),
-                pixels = image.bitmap?.readBytes(size) ?: ByteArray(0),
-            )
+            images +=
+                AssImage(
+                    x = image.dst_x,
+                    y = image.dst_y,
+                    width = image.w,
+                    height = image.h,
+                    stride = image.stride,
+                    colour = image.color.toInt(),
+                    pixels = image.bitmap?.readBytes(size) ?: ByteArray(0),
+                )
             cursor = image.next
         }
         return images
@@ -232,9 +250,10 @@ internal class AppleAssRenderer(
         val content: ByteArray = trackBytes ?: return null
         if (content.isEmpty()) return null
 
-        val loaded: CPointer<ASS_Track>? = memScoped {
-            ass_read_memory(library, content.refTo(0), content.size.toULong(), null)
-        }
+        val loaded: CPointer<ASS_Track>? =
+            memScoped {
+                ass_read_memory(library, content.refTo(0), content.size.toULong(), null)
+            }
         track = loaded
         return loaded
     }

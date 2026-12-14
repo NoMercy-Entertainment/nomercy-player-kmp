@@ -8,12 +8,12 @@
 
 package tv.nomercy.player.video.ass
 
+import com.sun.jna.Pointer
 import tv.nomercy.player.video.ass.render.RenderGeometry
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssImage
-import com.sun.jna.Pointer
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -37,8 +37,8 @@ internal class NativeAssRenderer(
     private val library: Pointer,
     private val glyphMax: Int,
     private val bitmapCacheMegabytes: Int,
-) : AssRenderer, ByteTrackRenderer {
-
+) : AssRenderer,
+    ByteTrackRenderer {
     // A ReentrantLock, not `synchronized`, because [render] needs `tryLock` —
     // see there for why. Every other call still takes it unconditionally: they
     // run off the frame-render path (from the plugin's own suspend functions),
@@ -50,11 +50,13 @@ internal class NativeAssRenderer(
 
     private var renderer: Pointer? = null
     private var track: Pointer? = null
+
     // Bytes, not a String: a 72 MB script is 144 MB as UTF-16, and this copy is
     // kept for the whole time the track is loaded.
     private var trackBytes: ByteArray? = null
     private var width: Int = 0
     private var height: Int = 0
+
     // Zero until a host or a track says otherwise, and zero means "the frame",
     // which is libass's own default rather than a guess of ours.
     private var storageWidth: Int = 0
@@ -63,21 +65,26 @@ internal class NativeAssRenderer(
     private var fontScale: Double = 1.0
     private var released: Boolean = false
 
-    override fun addFont(name: String, data: ByteArray): Unit = lock.withLock {
-        if (released) return
-        lib.ass_add_font(library, name, data, data.size)
-        disposeRenderer()
-    }
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ): Unit =
+        lock.withLock {
+            if (released) return
+            lib.ass_add_font(library, name, data, data.size)
+            disposeRenderer()
+        }
 
     // Drops every font the library holds. A queue advancing to a title with its
     // own attached fonts otherwise resolves against the previous one's, and that
     // failure is silent — the cue renders in a face that exists rather than the
     // one the disc carried.
-    override fun clearFonts(): Unit = lock.withLock {
-        if (released) return
-        lib.ass_clear_fonts(library)
-        disposeRenderer()
-    }
+    override fun clearFonts(): Unit =
+        lock.withLock {
+            if (released) return
+            lib.ass_clear_fonts(library)
+            disposeRenderer()
+        }
 
     // Read off the content it was last handed, which it already keeps. An empty
     // script is how this renderer is told to draw nothing, and without a way to
@@ -88,74 +95,92 @@ internal class NativeAssRenderer(
     override fun loadTrack(assContent: String): Unit = loadTrackBytes(assContent.encodeToByteArray())
 
     // Keeps [content] itself, not a copy: the caller hands it over.
-    override fun loadTrackBytes(content: ByteArray): Unit = lock.withLock {
-        if (released) return
-        // Only the header is decoded; the guard and the PlayRes keys live there.
-        val header: String = content.decodeToString(0, minOf(content.size, HEADER_BYTES))
-        // Structural gate before ass_read_memory — see AssContentGuard.
-        if (!looksLikeAssScript(header)) {
-            trackBytes = null
+    override fun loadTrackBytes(content: ByteArray): Unit =
+        lock.withLock {
+            if (released) return
+            // Only the header is decoded; the guard and the PlayRes keys live there.
+            val header: String = content.decodeToString(0, minOf(content.size, HEADER_BYTES))
+            // Structural gate before ass_read_memory — see AssContentGuard.
+            if (!looksLikeAssScript(header)) {
+                trackBytes = null
+                disposeTrack()
+                return
+            }
+            trackBytes = content
+            // Primed from the script, because one title ships tracks authored in
+            // different spaces — No Game No Life's alternative track is 1280x720
+            // where its full one is 1920x1080 — and a storage size left on the
+            // previous track's value lays the new one out in the wrong coordinates.
+            if (!hostStorage) {
+                val primed: Pair<Int, Int>? =
+                    RenderGeometry.primeStorageFromScript(
+                        playRes(header, "PlayResX:"),
+                        playRes(header, "PlayResY:"),
+                    )
+                storageWidth = primed?.first ?: 0
+                storageHeight = primed?.second ?: 0
+            }
             disposeTrack()
-            return
+            // Parsed now, on the caller's thread, and not on the first frame. The
+            // parse used to be lazy inside render(): a script that passed the
+            // structural gate and was then refused by libass left hasTrack() true
+            // with nothing to draw, so the layer read the null from render() as
+            // "nothing changed" and kept the previous track's last cue on screen,
+            // re-trying the parse on every frame. A refusal is a track of none.
+            if (activeTrack() == null) return
+            renderer?.let { applySize(it) }
         }
-        trackBytes = content
-        // Primed from the script, because one title ships tracks authored in
-        // different spaces — No Game No Life's alternative track is 1280x720
-        // where its full one is 1920x1080 — and a storage size left on the
-        // previous track's value lays the new one out in the wrong coordinates.
-        if (!hostStorage) {
-            val primed: Pair<Int, Int>? = RenderGeometry.primeStorageFromScript(
-                playRes(header, "PlayResX:"),
-                playRes(header, "PlayResY:"),
-            )
-            storageWidth = primed?.first ?: 0
-            storageHeight = primed?.second ?: 0
+
+    override fun storageSize(): AssSize? =
+        lock.withLock {
+            if (storageWidth > 0 && storageHeight > 0) AssSize(storageWidth, storageHeight) else null
         }
-        disposeTrack()
-        // Parsed now, on the caller's thread, and not on the first frame. The
-        // parse used to be lazy inside render(): a script that passed the
-        // structural gate and was then refused by libass left hasTrack() true
-        // with nothing to draw, so the layer read the null from render() as
-        // "nothing changed" and kept the previous track's last cue on screen,
-        // re-trying the parse on every frame. A refusal is a track of none.
-        if (activeTrack() == null) return
-        renderer?.let { applySize(it) }
-    }
 
-    override fun storageSize(): AssSize? = lock.withLock {
-        if (storageWidth > 0 && storageHeight > 0) AssSize(storageWidth, storageHeight) else null
-    }
-
-    override fun storageSize(width: Int, height: Int): Unit = lock.withLock {
-        if (released) return
-        // A host that knows the decoded size outranks the script, and keeps
-        // outranking it: the next track must not quietly take the answer back.
-        hostStorage = width > 0 && height > 0
-        storageWidth = width.coerceAtLeast(0)
-        storageHeight = height.coerceAtLeast(0)
-        renderer?.let { applySize(it) }
-    }
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit =
+        lock.withLock {
+            if (released) return
+            // A host that knows the decoded size outranks the script, and keeps
+            // outranking it: the next track must not quietly take the answer back.
+            hostStorage = width > 0 && height > 0
+            storageWidth = width.coerceAtLeast(0)
+            storageHeight = height.coerceAtLeast(0)
+            renderer?.let { applySize(it) }
+        }
 
     // The header only. The full parse walks thirteen thousand events on a track
     // like this one, and this runs on the thread that is about to draw a frame.
-    private fun playRes(header: String, key: String): Int =
-        header.lineSequence()
+    private fun playRes(
+        header: String,
+        key: String,
+    ): Int =
+        header
+            .lineSequence()
             .take(HEADER_LINES)
             .firstOrNull { it.trimStart().startsWith(key, ignoreCase = true) }
-            ?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0
+            ?.substringAfter(':')
+            ?.trim()
+            ?.toIntOrNull() ?: 0
 
-    override fun fontScale(scale: Double): Unit = lock.withLock {
-        if (released) return
-        fontScale = scale
-        renderer?.let { applyFontScale(it) }
-    }
+    override fun fontScale(scale: Double): Unit =
+        lock.withLock {
+            if (released) return
+            fontScale = scale
+            renderer?.let { applyFontScale(it) }
+        }
 
-    override fun frameSize(width: Int, height: Int): Unit = lock.withLock {
-        if (released) return
-        this.width = width.coerceAtLeast(1)
-        this.height = height.coerceAtLeast(1)
-        renderer?.let { applySize(it) }
-    }
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ): Unit =
+        lock.withLock {
+            if (released) return
+            this.width = width.coerceAtLeast(1)
+            this.height = height.coerceAtLeast(1)
+            renderer?.let { applySize(it) }
+        }
 
     // Called every drawn frame, on the same dispatcher a subtitle switch's
     // clearFonts()+addFont()×N+loadTrack() runs on — and that sequence can hold
@@ -226,15 +251,16 @@ internal class NativeAssRenderer(
             val readable: Int = readableBytes(image.stride, image.h, image.w)
             if (readable > 0) image.bitmap?.read(0, pixels, 0, readable)
 
-            images += AssImage(
-                x = image.dstX,
-                y = image.dstY,
-                width = image.w,
-                height = image.h,
-                stride = image.stride,
-                colour = image.color,
-                pixels = pixels,
-            )
+            images +=
+                AssImage(
+                    x = image.dstX,
+                    y = image.dstY,
+                    width = image.w,
+                    height = image.h,
+                    stride = image.stride,
+                    colour = image.color,
+                    pixels = pixels,
+                )
             cursor = image.next
             run++
         }
@@ -244,7 +270,10 @@ internal class NativeAssRenderer(
     // Exactly the declared size, because AssImage.stride and height describe the
     // array and a longer one would be read past its content by anything that
     // trusted its length instead.
-    private fun borrow(run: Int, size: Int): ByteArray {
+    private fun borrow(
+        run: Int,
+        size: Int,
+    ): ByteArray {
         while (coverage.size <= run) coverage += ByteArray(0)
         val held: ByteArray = coverage[run]
         if (held.size == size) return held
@@ -306,9 +335,10 @@ internal class NativeAssRenderer(
 
         val content: ByteArray = trackBytes ?: return null
         // Backstop for whatever looksLikeAssScript doesn't catch — JNA exceptions are catchable here.
-        val loaded: Pointer? = runCatching {
-            lib.ass_read_memory(library, content, content.size, null)
-        }.getOrNull()
+        val loaded: Pointer? =
+            runCatching {
+                lib.ass_read_memory(library, content, content.size, null)
+            }.getOrNull()
         if (loaded == null) {
             trackBytes = null
             return null
@@ -331,13 +361,14 @@ internal class NativeAssRenderer(
         renderer = null
     }
 
-    override fun release(): Unit = lock.withLock {
-        if (released) return
-        released = true
-        disposeRenderer()
-        trackBytes = null
-        lib.ass_library_done(library)
-    }
+    override fun release(): Unit =
+        lock.withLock {
+            if (released) return
+            released = true
+            disposeRenderer()
+            trackBytes = null
+            lib.ass_library_done(library)
+        }
 
     private companion object {
         // Every ASS header ends well inside this; [Events] on the densest track
@@ -357,5 +388,8 @@ internal class NativeAssRenderer(
  * `stride - w` bytes more than the allocation, which on a bitmap that ends on a
  * page boundary is a segfault rather than a stale byte.
  */
-internal fun readableBytes(stride: Int, height: Int, width: Int): Int =
-    if (stride <= 0 || height <= 0 || width <= 0) 0 else stride * (height - 1) + width
+internal fun readableBytes(
+    stride: Int,
+    height: Int,
+    width: Int,
+): Int = if (stride <= 0 || height <= 0 || width <= 0) 0 else stride * (height - 1) + width

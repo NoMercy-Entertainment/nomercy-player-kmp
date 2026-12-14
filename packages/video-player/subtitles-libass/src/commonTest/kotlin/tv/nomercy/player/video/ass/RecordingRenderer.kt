@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
+import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
-import tv.nomercy.player.video.subtitles.AssFrame
 
 // A renderer that records the order it was called in.
 //
@@ -19,13 +19,15 @@ import tv.nomercy.player.video.subtitles.AssFrame
 // hardware. What cannot be observed from a real renderer is the *order* — a
 // track loaded before its fonts renders perfectly well in the wrong typeface.
 class RecordingRenderer : AssRenderer {
-
     val calls: MutableList<String> = mutableListOf()
     val fonts: MutableMap<String, ByteArray> = mutableMapOf()
     var released: Boolean = false
         private set
 
-    override fun addFont(name: String, data: ByteArray) {
+    override fun addFont(
+        name: String,
+        data: ByteArray,
+    ) {
         calls += "addFont:$name"
         fonts[name] = data
     }
@@ -39,11 +41,17 @@ class RecordingRenderer : AssRenderer {
         calls += "loadTrack"
     }
 
-    override fun storageSize(width: Int, height: Int): Unit = Unit
+    override fun storageSize(
+        width: Int,
+        height: Int,
+    ): Unit = Unit
 
     override fun storageSize(): AssSize? = null
 
-    override fun frameSize(width: Int, height: Int) {
+    override fun frameSize(
+        width: Int,
+        height: Int,
+    ) {
         calls += "frameSize"
     }
 

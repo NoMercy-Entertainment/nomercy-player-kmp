@@ -25,13 +25,13 @@ import kotlin.test.assertTrue
 // has moved on — that is the sweep's job, and it needs every repository at once,
 // which no single repository's CI has.
 class VersionAlignmentTest {
-
     private fun declared(): String {
         // The property lives in the repository root; the tests run from a package folder.
-        val file = generateSequence(File("").absoluteFile) { it.parentFile }
-            .map { File(it, "gradle.properties") }
-            .firstOrNull { it.exists() && it.readText().contains("CONTRACT_VERSION") }
-            ?: File("gradle.properties")
+        val file =
+            generateSequence(File("").absoluteFile) { it.parentFile }
+                .map { File(it, "gradle.properties") }
+                .firstOrNull { it.exists() && it.readText().contains("CONTRACT_VERSION") }
+                ?: File("gradle.properties")
         assertTrue(file.exists(), "no gradle.properties at ${file.absolutePath}")
 
         val properties = Properties()

@@ -20,10 +20,16 @@ internal external interface JsAudioTimeRanges : JsAny {
 }
 
 @JsFun("(ranges, i) => ranges.start(i)")
-internal external fun jsAudioRangeStart(ranges: JsAudioTimeRanges, index: Int): Double
+internal external fun jsAudioRangeStart(
+    ranges: JsAudioTimeRanges,
+    index: Int,
+): Double
 
 @JsFun("(ranges, i) => ranges.end(i)")
-internal external fun jsAudioRangeEnd(ranges: JsAudioTimeRanges, index: Int): Double
+internal external fun jsAudioRangeEnd(
+    ranges: JsAudioTimeRanges,
+    index: Int,
+): Double
 
 internal external interface JsAudioMediaError : JsAny {
     val code: Int
@@ -48,10 +54,20 @@ internal external interface JsAudioElement : JsAny {
     val error: JsAudioMediaError?
 
     fun play(): JsAny?
+
     fun pause()
+
     fun load()
-    fun addEventListener(type: JsString, listener: (JsAny) -> Unit)
-    fun removeEventListener(type: JsString, listener: (JsAny) -> Unit)
+
+    fun addEventListener(
+        type: JsString,
+        listener: (JsAny) -> Unit,
+    )
+
+    fun removeEventListener(
+        type: JsString,
+        listener: (JsAny) -> Unit,
+    )
 }
 
 @JsFun("() => new Audio()")

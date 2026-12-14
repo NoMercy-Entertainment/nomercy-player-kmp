@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // A car opens the address from its own process, so every assertion here is
 // about what that process can and cannot learn from it.
 class ArtworkLinksTest {
-
     private val links = ArtworkLinks()
 
     @Test

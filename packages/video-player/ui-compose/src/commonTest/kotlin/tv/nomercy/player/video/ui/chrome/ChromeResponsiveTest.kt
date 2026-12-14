@@ -21,12 +21,10 @@ import kotlin.test.assertTrue
 // this port had invented, and every case passed. A test written from the same
 // misreading as the code agrees with it.
 class ChromeResponsiveTest {
-
     // Rule 1 is on by default, so most of these ask for every control: they are
     // testing the FIT rule, and leaving ten controls switched off would make
     // them pass for the wrong reason.
     private val all: (ChromeControl) -> Boolean = { true }
-
 
     // The bands are still right — the web picks them with `width <= maxWidth`,
     // and the browser confirmed the boundary sits exactly there.

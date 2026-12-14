@@ -33,7 +33,6 @@ public class ActivityController(
     private val scope: CoroutineScope,
     private val inactivityMs: Long,
 ) {
-
     private var active: Boolean = false
     private var countdown: Job? = null
 
@@ -100,11 +99,12 @@ public class ActivityController(
     private fun armCountdown() {
         cancelCountdown()
         if (inactivityMs <= 0L) return
-        countdown = scope.launch {
-            delay(inactivityMs)
-            countdown = null
-            maybeHide()
-        }
+        countdown =
+            scope.launch {
+                delay(inactivityMs)
+                countdown = null
+                maybeHide()
+            }
     }
 
     private fun cancelCountdown() {

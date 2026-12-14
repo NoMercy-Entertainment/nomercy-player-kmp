@@ -19,18 +19,18 @@ import kotlin.test.Test
 // measurement that separates them: the rule is a pure function, so it can be
 // asked directly what it would keep.
 class PhoneWidthSurvivalTest {
-
     @Test
     fun whatEachWidthKeeps() {
         for (width in WIDTHS) {
-            val kept: List<ChromeControl> = visibleControls(
-                widthDp = width,
-                noHover = true,
-                contentHidden = { false },
-                enabled = { true },
-                priority = CHROME_PRIORITY,
-                portraitHidden = CHROME_PORTRAIT_HIDDEN,
-            )
+            val kept: List<ChromeControl> =
+                visibleControls(
+                    widthDp = width,
+                    noHover = true,
+                    contentHidden = { false },
+                    enabled = { true },
+                    priority = CHROME_PRIORITY,
+                    portraitHidden = CHROME_PORTRAIT_HIDDEN,
+                )
             println("width=$width kept=${kept.size} -> ${kept.joinToString(",")}")
         }
     }

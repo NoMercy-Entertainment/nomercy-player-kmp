@@ -18,10 +18,13 @@ import kotlin.test.assertTrue
 
 // The session a car is bound to must outlive every playback that comes and goes.
 class SwappableSessionTest {
+    private class Player(
+        val label: String,
+    )
 
-    private class Player(val label: String)
-
-    private class Session(val firstPlayer: Player) {
+    private class Session(
+        val firstPlayer: Player,
+    ) {
         var current: Player = firstPlayer
         var disposed = false
     }
@@ -31,18 +34,19 @@ class SwappableSessionTest {
         val idlePlayers = mutableListOf<Player>()
         val swaps = mutableListOf<Player>()
 
-        val slot = SwappableSession<Session, Player>(
-            newIdle = { Player("idle").also { idlePlayers += it } },
-            build = { player ->
-                sessionsBuilt++
-                Session(player)
-            },
-            setPlayer = { session, player ->
-                swaps += player
-                session.current = player
-            },
-            dispose = { session -> session.disposed = true },
-        )
+        val slot =
+            SwappableSession<Session, Player>(
+                newIdle = { Player("idle").also { idlePlayers += it } },
+                build = { player ->
+                    sessionsBuilt++
+                    Session(player)
+                },
+                setPlayer = { session, player ->
+                    swaps += player
+                    session.current = player
+                },
+                dispose = { session -> session.disposed = true },
+            )
     }
 
     @Test

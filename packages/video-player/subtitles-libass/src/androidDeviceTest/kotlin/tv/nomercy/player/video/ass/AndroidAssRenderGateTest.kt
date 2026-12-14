@@ -8,12 +8,12 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssImage
-import androidx.test.platform.app.InstrumentationRegistry
+import tv.nomercy.player.video.subtitles.AssRenderer
 import java.io.File
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -28,7 +28,6 @@ private const val FRAME_HEIGHT = 1080
 // this slice exists to rule out, and every one of those steps succeeds while it
 // happens.
 class AndroidAssRenderGateTest {
-
     private fun renderer(): AssRenderer {
         val context = AssPlatformContext(InstrumentationRegistry.getInstrumentation().targetContext)
         return assertNotNull(
@@ -44,10 +43,11 @@ class AndroidAssRenderGateTest {
             renderer.frameSize(FRAME_WIDTH, FRAME_HEIGHT)
             renderer.loadTrack(skeletonAss())
 
-            val frame: AssFrame = assertNotNull(
-                renderer.render(INSIDE_CUE_MILLIS),
-                "libass drew nothing inside the cue's own time range",
-            )
+            val frame: AssFrame =
+                assertNotNull(
+                    renderer.render(INSIDE_CUE_MILLIS),
+                    "libass drew nothing inside the cue's own time range",
+                )
 
             assertTrue(frame.images.isNotEmpty(), "the frame carried no images")
             assertTrue(
@@ -113,8 +113,9 @@ class AndroidAssRenderGateTest {
         // label for the embedded blob. Attaching a real font under an invented
         // name therefore resolves nothing, which is exactly why the app carries
         // a TTF name parser instead of trusting the manifest's filename.
-        val realFont: ByteArray = File(SUBSTITUTE_FONT).takeIf { it.exists() }?.readBytes()
-            ?: error("no font at $SUBSTITUTE_FONT to attach")
+        val realFont: ByteArray =
+            File(SUBSTITUTE_FONT).takeIf { it.exists() }?.readBytes()
+                ?: error("no font at $SUBSTITUTE_FONT to attach")
 
         val underAnInventedName: List<AssImage> = draw(attach = realFont, font = SKELETON_FONT)
         val notAttachedAtAll: List<AssImage> = draw(attach = null, font = SKELETON_FONT)
@@ -127,7 +128,10 @@ class AndroidAssRenderGateTest {
         )
     }
 
-    private fun draw(attach: ByteArray?, font: String): List<AssImage> {
+    private fun draw(
+        attach: ByteArray?,
+        font: String,
+    ): List<AssImage> {
         val renderer: AssRenderer = renderer()
         try {
             attach?.let { renderer.addFont(font, it) }

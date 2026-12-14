@@ -32,14 +32,16 @@ internal class RecordingGraph : AudioDspGraph {
 
     override fun setEqBands(bands: List<EqBand>) {}
 
-    override fun bandGain(frequencyHz: Int, gainDb: Double) {}
+    override fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    ) {}
 
     override fun preGain(linear: Double) {
         preGains += linear
     }
 
-    override fun installFrameTap(onFrame: (VisualizationFrame) -> Unit): Subscription =
-        Subscription {}
+    override fun installFrameTap(onFrame: (VisualizationFrame) -> Unit): Subscription = Subscription {}
 
     override fun removeFrameTap() {}
 
@@ -49,8 +51,11 @@ internal class RecordingGraph : AudioDspGraph {
 }
 
 class MixerPluginTest {
-
-    private fun assertClose(expected: Double, actual: Double, what: String) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+        what: String,
+    ) {
         assertTrue(abs(expected - actual) < 0.001, "$what: expected ~$expected, got $actual")
     }
 

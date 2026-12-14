@@ -18,7 +18,6 @@ package tv.nomercy.player.core.stream
  * file, so reading it is worth doing properly rather than by substring.
  */
 public object AvcCodecString {
-
     /** Profile 110, the one a 10-bit AVC file needs. */
     public const val HIGH_10: Int = 110
 
@@ -29,14 +28,15 @@ public object AvcCodecString {
      * Null rather than a default, because "not AVC" and "AVC, profile unknown"
      * are both answers a caller must not read as "ordinary High profile".
      */
-    public fun profileIdc(codec: String?): Int? = codec
-        ?.trim()
-        ?.lowercase()
-        ?.takeIf { candidate -> AVC_PREFIXES.any(candidate::startsWith) }
-        ?.substringAfter('.')
-        ?.takeIf { hex -> hex.length >= PROFILE_HEX_DIGITS }
-        ?.take(PROFILE_HEX_DIGITS)
-        ?.toIntOrNull(radix = HEX)
+    public fun profileIdc(codec: String?): Int? =
+        codec
+            ?.trim()
+            ?.lowercase()
+            ?.takeIf { candidate -> AVC_PREFIXES.any(candidate::startsWith) }
+            ?.substringAfter('.')
+            ?.takeIf { hex -> hex.length >= PROFILE_HEX_DIGITS }
+            ?.take(PROFILE_HEX_DIGITS)
+            ?.toIntOrNull(radix = HEX)
 
     /**
      * Whether this codec string names 10-bit AVC.

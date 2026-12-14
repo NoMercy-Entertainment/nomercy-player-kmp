@@ -28,17 +28,18 @@ import kotlin.math.roundToInt
  * `NAMED_COLORS` verbatim. Eight of them are what the settings menu offers, and
  * `gray` is the ninth the web keeps for a style saved before that list settled.
  */
-public val NAMED_SUBTITLE_COLORS: Map<String, String> = mapOf(
-    "white" to "#FFFFFF",
-    "black" to "#000000",
-    "red" to "#FF0000",
-    "green" to "#00FF00",
-    "blue" to "#0000FF",
-    "yellow" to "#FFFF00",
-    "cyan" to "#00FFFF",
-    "magenta" to "#FF00FF",
-    "gray" to "#808080",
-)
+public val NAMED_SUBTITLE_COLORS: Map<String, String> =
+    mapOf(
+        "white" to "#FFFFFF",
+        "black" to "#000000",
+        "red" to "#FF0000",
+        "green" to "#00FF00",
+        "blue" to "#0000FF",
+        "yellow" to "#FFFF00",
+        "cyan" to "#00FFFF",
+        "magenta" to "#FF00FF",
+        "gray" to "#808080",
+    )
 
 /**
  * A colour and an opacity, as `#RRGGBBAA`.
@@ -58,7 +59,10 @@ public val NAMED_SUBTITLE_COLORS: Map<String, String> = mapOf(
  * rather than guessed. A wrong colour is worse than none: it is a subtitle the
  * viewer cannot read and cannot explain.
  */
-public fun parseColorToHex(color: String, opacity: Double): String {
+public fun parseColorToHex(
+    color: String,
+    opacity: Double,
+): String {
     val value: String = color.trim()
     val lower: String = value.lowercase()
     val named: String? = NAMED_SUBTITLE_COLORS[lower]
@@ -79,7 +83,10 @@ public fun parseColorToHex(color: String, opacity: Double): String {
  * already carries its own alpha has been given one deliberately, and folding the
  * style's opacity in on top would multiply two settings the viewer set once.
  */
-public fun normalizeHex(hex: String, opacity: Double): String {
+public fun normalizeHex(
+    hex: String,
+    opacity: Double,
+): String {
     val value: String = hex.uppercase()
 
     return when (value.length) {
@@ -95,11 +102,16 @@ public fun normalizeHex(hex: String, opacity: Double): String {
 }
 
 /** `rgb(0, 255, 0)` or `rgba(…)` — the first three numbers, then the opacity. */
-public fun rgbToHex(rgb: String, opacity: Double): String {
-    val channels: List<Int> = DIGITS.findAll(rgb)
-        .map { it.value.toInt() }
-        .take(CHANNELS)
-        .toList()
+public fun rgbToHex(
+    rgb: String,
+    opacity: Double,
+): String {
+    val channels: List<Int> =
+        DIGITS
+            .findAll(rgb)
+            .map { it.value.toInt() }
+            .take(CHANNELS)
+            .toList()
 
     if (channels.size < CHANNELS) return TRANSPARENT
 
@@ -131,24 +143,27 @@ public data class SubtitleEdge(
  * negative sign is not a near miss: it is the depressed style under another
  * name, and the setting they picked is unreachable.
  */
-public fun subtitleEdgeOf(token: String): SubtitleEdge = when (token) {
-    "depressed" -> SubtitleEdge(offsetXPx = 1.0, offsetYPx = 1.0, blurPx = 2.0, layers = 1)
-    "dropShadow" -> SubtitleEdge(offsetXPx = 2.0, offsetYPx = 2.0, blurPx = 4.0, layers = 1)
-    "raised" -> SubtitleEdge(offsetXPx = -1.0, offsetYPx = -1.0, blurPx = 2.0, layers = 1)
-    "uniform" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = 1)
-    "textShadow" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = TEXT_SHADOW_LAYERS)
-    else -> NO_EDGE
-}
+public fun subtitleEdgeOf(token: String): SubtitleEdge =
+    when (token) {
+        "depressed" -> SubtitleEdge(offsetXPx = 1.0, offsetYPx = 1.0, blurPx = 2.0, layers = 1)
+        "dropShadow" -> SubtitleEdge(offsetXPx = 2.0, offsetYPx = 2.0, blurPx = 4.0, layers = 1)
+        "raised" -> SubtitleEdge(offsetXPx = -1.0, offsetYPx = -1.0, blurPx = 2.0, layers = 1)
+        "uniform" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = 1)
+        "textShadow" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = TEXT_SHADOW_LAYERS)
+        else -> NO_EDGE
+    }
 
 /** No shadow — `none`, and anything the table does not name. */
 public val NO_EDGE: SubtitleEdge = SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 0.0, layers = 0)
 
 private fun alphaByte(opacity: Double): String = byteOf((opacity.coerceIn(0.0, 1.0) * FULL_BYTE).roundToInt())
 
-private fun byteOf(value: Int): String = value.coerceIn(0, FULL_BYTE)
-    .toString(HEX_RADIX)
-    .uppercase()
-    .padStart(2, '0')
+private fun byteOf(value: Int): String =
+    value
+        .coerceIn(0, FULL_BYTE)
+        .toString(HEX_RADIX)
+        .uppercase()
+        .padStart(2, '0')
 
 private val DIGITS = Regex("\\d+")
 

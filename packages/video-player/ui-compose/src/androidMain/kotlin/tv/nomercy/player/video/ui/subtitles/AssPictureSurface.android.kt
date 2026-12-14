@@ -34,7 +34,6 @@ import java.nio.IntBuffer
 // be read back, so one allocated as such renders black with nothing reported —
 // which looks exactly like a subtitle that failed to arrive.
 internal actual class AssPictureSurface actual constructor() {
-
     // One scratch buffer per compositor slot, holding that slot's pixels in the
     // byte order the bitmap reads. Per slot rather than one shared, for the
     // reason the compositor rotates at all: the frame handed out last is still
@@ -44,7 +43,11 @@ internal actual class AssPictureSurface actual constructor() {
     private var width: Int = 0
     private var height: Int = 0
 
-    actual fun bitmap(frame: AssSurfaceFrame, frameWidth: Int, frameHeight: Int): ImageBitmap {
+    actual fun bitmap(
+        frame: AssSurfaceFrame,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): ImageBitmap {
         val fresh: Boolean = adopt(frame.generation, frameWidth, frameHeight)
         val swapped: IntArray = buffers[frame.slot]
 
@@ -62,8 +65,14 @@ internal actual class AssPictureSurface actual constructor() {
             }
         }
 
-        val bitmap: Bitmap = bitmaps[frame.slot]
-            ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888).also { bitmaps[frame.slot] = it }
+        val bitmap: Bitmap =
+            bitmaps[frame.slot]
+                ?: Bitmap
+                    .createBitmap(
+                        frameWidth,
+                        frameHeight,
+                        Bitmap.Config.ARGB_8888,
+                    ).also { bitmaps[frame.slot] = it }
         bitmap.copyPixelsFromBuffer(IntBuffer.wrap(swapped))
         return bitmap.asImageBitmap()
     }
@@ -74,7 +83,11 @@ internal actual class AssPictureSurface actual constructor() {
 
     // True when the buffers were replaced, so the caller knows its region is
     // meaningless against them.
-    private fun adopt(frameGeneration: Int, frameWidth: Int, frameHeight: Int): Boolean {
+    private fun adopt(
+        frameGeneration: Int,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Boolean {
         val sameSize: Boolean = frameWidth == width && frameHeight == height
         val sameFrame: Boolean = frameGeneration == generation && sameSize
         if (buffers.isNotEmpty() && sameFrame) {
@@ -92,7 +105,12 @@ internal actual class AssPictureSurface actual constructor() {
     // Red and blue exchanged across one contiguous run, by absolute index. The
     // caller resolves a row and a span into that run, which is what lets a
     // whole fresh buffer be one call instead of one per row.
-    private fun swap(source: IntArray, target: IntArray, from: Int, to: Int) {
+    private fun swap(
+        source: IntArray,
+        target: IntArray,
+        from: Int,
+        to: Int,
+    ) {
         for (index in from..to) {
             val pixel: Int = source[index]
             target[index] = (pixel and ALPHA_GREEN) or

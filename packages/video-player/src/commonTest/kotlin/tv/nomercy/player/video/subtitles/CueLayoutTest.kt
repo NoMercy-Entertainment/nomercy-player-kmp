@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CueLayoutTest {
-
     private fun cue(
         text: String = "line",
         line: Double? = null,
@@ -36,11 +35,12 @@ class CueLayoutTest {
     // The cue speaks the format's own three spellings; the layout speaks the
     // enum. This is the same pairing cueAlignOf reads in the other direction,
     // written out so a test that disagreed with it would say so.
-    private fun tokenOf(align: CueAlign): String = when (align) {
-        CueAlign.Start -> ALIGN_START
-        CueAlign.End -> ALIGN_END
-        CueAlign.Center -> ALIGN_CENTER
-    }
+    private fun tokenOf(align: CueAlign): String =
+        when (align) {
+            CueAlign.Start -> ALIGN_START
+            CueAlign.End -> ALIGN_END
+            CueAlign.Center -> ALIGN_CENTER
+        }
 
     // W3C WebVTT: left = position - anchor * size, and position defaults to the
     // edge the alignment names.
@@ -66,9 +66,10 @@ class CueLayoutTest {
     // requested anchor and never loses trailing text off-screen.
     @Test
     fun aBoxRunningPastTheEdgeIsClampedRatherThanAbandoned() {
-        val (left, width) = layOutHorizontally(
-            cue(align = CueAlign.Start, position = 80.0, size = 40.0),
-        )
+        val (left, width) =
+            layOutHorizontally(
+                cue(align = CueAlign.Start, position = 80.0, size = 40.0),
+            )
 
         assertEquals(80.0, left)
         assertEquals(20.0, width)
@@ -105,10 +106,11 @@ class CueLayoutTest {
     // two cues a percent apart paint one illegible smear, not two subtitles.
     @Test
     fun overlappingCuesArePushedApart() {
-        val boxes = layOutCues(
-            listOf(cue("first", line = 14.0), cue("second", line = 15.0)),
-            cueHeightPercent = 8.0,
-        )
+        val boxes =
+            layOutCues(
+                listOf(cue("first", line = 14.0), cue("second", line = 15.0)),
+                cueHeightPercent = 8.0,
+            )
 
         assertEquals(2, boxes.size)
         val tops = boxes.map { it.linePercent }
@@ -120,10 +122,11 @@ class CueLayoutTest {
 
     @Test
     fun cuesThatDoNotOverlapAreLeftWhereTheyWereAsked() {
-        val boxes = layOutCues(
-            listOf(cue("top", line = 10.0), cue("lower", line = 40.0)),
-            cueHeightPercent = 8.0,
-        )
+        val boxes =
+            layOutCues(
+                listOf(cue("top", line = 10.0), cue("lower", line = 40.0)),
+                cueHeightPercent = 8.0,
+            )
 
         assertEquals(10.0, boxes[0].linePercent)
         assertEquals(40.0, boxes[1].linePercent)
@@ -133,10 +136,11 @@ class CueLayoutTest {
     // whose subtitles all sit near the bottom, which is where they usually sit.
     @Test
     fun aDisplacedCueMovesDownWhenThereIsRoom() {
-        val boxes = layOutCues(
-            listOf(cue("first", line = 20.0), cue("second", line = 20.0)),
-            cueHeightPercent = 8.0,
-        )
+        val boxes =
+            layOutCues(
+                listOf(cue("first", line = 20.0), cue("second", line = 20.0)),
+                cueHeightPercent = 8.0,
+            )
 
         assertEquals(20.0, boxes[0].linePercent)
         assertEquals(28.0, boxes[1].linePercent)
@@ -146,10 +150,11 @@ class CueLayoutTest {
     // to place one would drop a line of dialogue entirely.
     @Test
     fun everyCueIsPlacedEvenWhenThereIsNoRoomToSeparateThem() {
-        val boxes = layOutCues(
-            List(6) { cue("line $it", line = 50.0) },
-            cueHeightPercent = 40.0,
-        )
+        val boxes =
+            layOutCues(
+                List(6) { cue("line $it", line = 50.0) },
+                cueHeightPercent = 40.0,
+            )
 
         assertEquals(6, boxes.size)
         assertTrue(boxes.all { it.text.isNotEmpty() })
@@ -157,10 +162,11 @@ class CueLayoutTest {
 
     @Test
     fun alignmentSurvivesLayout() {
-        val boxes = layOutCues(
-            listOf(cue(align = CueAlign.End, size = 50.0)),
-            cueHeightPercent = 8.0,
-        )
+        val boxes =
+            layOutCues(
+                listOf(cue(align = CueAlign.End, size = 50.0)),
+                cueHeightPercent = 8.0,
+            )
 
         assertEquals(CueAlign.End, boxes.single().align)
         assertEquals(50.0, boxes.single().leftPercent)

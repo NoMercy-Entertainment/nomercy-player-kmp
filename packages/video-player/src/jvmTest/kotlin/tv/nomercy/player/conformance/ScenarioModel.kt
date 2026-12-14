@@ -120,7 +120,10 @@ private fun scenarioChapters(element: JsonElement?): List<ScenarioChapter> {
 // scenario does not name is not a divergence, and a port firing the named ones
 // out of order is. Returns the index of the first expectation that never
 // arrived, or -1 when they all did.
-public fun firstUnmatched(expected: List<String>, observed: List<String>): Int {
+public fun firstUnmatched(
+    expected: List<String>,
+    observed: List<String>,
+): Int {
     var cursor = 0
     for (index in expected.indices) {
         if (cursor > observed.size) return index

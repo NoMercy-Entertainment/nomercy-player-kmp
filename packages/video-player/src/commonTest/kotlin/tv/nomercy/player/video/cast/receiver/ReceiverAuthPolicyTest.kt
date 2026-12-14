@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ReceiverAuthPolicyTest {
-
     @Test
     fun denyAllRefusesEveryHandshake() {
         val withBearer = ReceiverHandshake("sender-1", "test-token", "127.0.0.1")
@@ -27,10 +26,11 @@ class ReceiverAuthPolicyTest {
     @Test
     fun aPolicySeesSenderBearerAndRemoteHost() {
         var seen: ReceiverHandshake? = null
-        val policy = ReceiverAuthPolicy { handshake ->
-            seen = handshake
-            handshake.bearer == "test-token"
-        }
+        val policy =
+            ReceiverAuthPolicy { handshake ->
+                seen = handshake
+                handshake.bearer == "test-token"
+            }
 
         assertTrue(policy.authorize(ReceiverHandshake("sender-2", "test-token", "192.0.2.7")))
         assertEquals(ReceiverHandshake("sender-2", "test-token", "192.0.2.7"), seen)

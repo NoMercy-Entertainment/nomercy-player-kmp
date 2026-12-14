@@ -23,8 +23,9 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 // and MPRIS has enough sharp edges in that mapping to be worth testing: lengths
 // and positions are microseconds rather than milliseconds, artwork is a URI the
 // desktop will try to open itself, and the status strings are matched verbatim.
-public class LinuxMprisTransport(private val bus: MprisBus) : SystemTransport {
-
+public class LinuxMprisTransport(
+    private val bus: MprisBus,
+) : SystemTransport {
     @Volatile private var lastPositionMs: Long = 0
 
     override fun setNowPlaying(nowPlaying: NowPlaying) {
@@ -65,7 +66,11 @@ public class LinuxMprisTransport(private val bus: MprisBus) : SystemTransport {
         bus.unexport()
     }
 
-    private fun dispatch(method: MprisMethod, argumentMicroseconds: Long, actions: TransportActions) {
+    private fun dispatch(
+        method: MprisMethod,
+        argumentMicroseconds: Long,
+        actions: TransportActions,
+    ) {
         when (method) {
             MprisMethod.PLAY -> actions.onPlay?.invoke()
             MprisMethod.PAUSE -> actions.onPause?.invoke()
@@ -91,11 +96,12 @@ public const val MPRIS_PLAYING: String = "Playing"
 public const val MPRIS_PAUSED: String = "Paused"
 public const val MPRIS_STOPPED: String = "Stopped"
 
-public fun mprisStatusOf(state: TransportPlaybackState): String = when (state) {
-    TransportPlaybackState.PLAYING -> MPRIS_PLAYING
-    TransportPlaybackState.PAUSED -> MPRIS_PAUSED
-    TransportPlaybackState.STOPPED -> MPRIS_STOPPED
-}
+public fun mprisStatusOf(state: TransportPlaybackState): String =
+    when (state) {
+        TransportPlaybackState.PLAYING -> MPRIS_PLAYING
+        TransportPlaybackState.PAUSED -> MPRIS_PAUSED
+        TransportPlaybackState.STOPPED -> MPRIS_STOPPED
+    }
 
 // MPRIS counts in microseconds. Everything else in this library counts in
 // milliseconds, and the two being a thousand apart is exactly the kind of
@@ -125,7 +131,6 @@ public fun mprisMetadataOf(nowPlaying: NowPlaying): Map<String, Any> {
 
 // The D-Bus surface, which is all that is left to write against Linux.
 public interface MprisBus {
-
     public fun publishMetadata(metadata: Map<String, Any>)
 
     public fun publishStatus(status: String)

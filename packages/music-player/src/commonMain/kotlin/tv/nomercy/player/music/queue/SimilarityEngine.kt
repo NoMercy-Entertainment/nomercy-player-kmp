@@ -25,7 +25,6 @@ import tv.nomercy.player.core.media.PlaylistItem
  * to move.
  */
 public interface SimilarityEngine<T : PlaylistItem> {
-
     /** Human-readable identifier. Used in logging and debug tooling. */
     public val id: String
 
@@ -35,7 +34,10 @@ public interface SimilarityEngine<T : PlaylistItem> {
      * Empty when there is nothing to offer, which is an answer rather than a
      * failure: a radio mode that stops is better than one that repeats.
      */
-    public suspend fun findSimilar(seed: T, options: SimilarityQuery = SimilarityQuery()): List<T>
+    public suspend fun findSimilar(
+        seed: T,
+        options: SimilarityQuery = SimilarityQuery(),
+    ): List<T>
 }
 
 /** Tuning knobs for a [SimilarityEngine.findSimilar] query. */

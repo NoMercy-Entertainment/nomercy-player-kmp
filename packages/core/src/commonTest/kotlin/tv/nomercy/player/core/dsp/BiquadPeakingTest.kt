@@ -24,19 +24,26 @@ private val BANDS = intArrayOf(70, 180, 320, 600, 1_000, 3_000, 6_000, 12_000, 1
 // centre frequency is exactly what was asked for. Everything else about an EQ
 // can look right while being wrong; this identity cannot.
 class BiquadPeakingTest {
-
     private fun decibels(linear: Double): Double = 20.0 * log10(linear)
 
-    private fun band(frequencyHz: Double, gainDb: Double, bandwidth: Double = 1.0): BiquadCoefficients =
-        BiquadPeaking.coefficients(frequencyHz, gainDb, bandwidth, SAMPLE_RATE)
+    private fun band(
+        frequencyHz: Double,
+        gainDb: Double,
+        bandwidth: Double = 1.0,
+    ): BiquadCoefficients = BiquadPeaking.coefficients(frequencyHz, gainDb, bandwidth, SAMPLE_RATE)
 
     @Test
     fun everyBandGivesExactlyTheGainItWasAskedFor() {
         for (frequency in BANDS) {
             for (gainDb in doubleArrayOf(-12.0, -6.0, 6.0, 12.0)) {
-                val measured: Double = decibels(
-                    BiquadPeaking.magnitudeAt(band(frequency.toDouble(), gainDb), frequency.toDouble(), SAMPLE_RATE),
-                )
+                val measured: Double =
+                    decibels(
+                        BiquadPeaking.magnitudeAt(
+                            band(frequency.toDouble(), gainDb),
+                            frequency.toDouble(),
+                            SAMPLE_RATE,
+                        ),
+                    )
 
                 assertTrue(
                     abs(measured - gainDb) < 0.2,
@@ -63,9 +70,10 @@ class BiquadPeakingTest {
         // The position every slider sits at until someone moves it. A filter
         // that coloured the sound at zero would colour it for everyone.
         for (frequency in BANDS) {
-            val measured: Double = decibels(
-                BiquadPeaking.magnitudeAt(band(frequency.toDouble(), 0.0), frequency.toDouble(), SAMPLE_RATE),
-            )
+            val measured: Double =
+                decibels(
+                    BiquadPeaking.magnitudeAt(band(frequency.toDouble(), 0.0), frequency.toDouble(), SAMPLE_RATE),
+                )
 
             assertTrue(abs(measured) < 0.001, "a flat band at ${frequency}Hz changed the level by $measured dB")
         }

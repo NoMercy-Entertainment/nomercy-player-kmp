@@ -8,9 +8,6 @@
 
 package tv.nomercy.player.core.controllers
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
@@ -18,6 +15,9 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.testing.FakeMediaBackend
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // The fatal channel, which was declared and emitted by nothing.
 //
@@ -26,14 +26,14 @@ import tv.nomercy.player.testing.FakeMediaBackend
 // heard nothing ever, and PlayState.ERROR was unreachable because the only thing
 // that would write it was a fatal that never arrived.
 class FatalChannelTest {
-
-    private fun fatal(): PlayerError = PlayerError(
-        code = "media.decode-failed",
-        scope = ErrorScope.backend("engine"),
-        severity = Severity.FATAL,
-        message = "the decoder gave up",
-        suggestion = "try another quality",
-    )
+    private fun fatal(): PlayerError =
+        PlayerError(
+            code = "media.decode-failed",
+            scope = ErrorScope.backend("engine"),
+            severity = Severity.FATAL,
+            message = "the decoder gave up",
+            suggestion = "try another quality",
+        )
 
     private fun player(): ComposedPlayer {
         val backend = FakeMediaBackend()

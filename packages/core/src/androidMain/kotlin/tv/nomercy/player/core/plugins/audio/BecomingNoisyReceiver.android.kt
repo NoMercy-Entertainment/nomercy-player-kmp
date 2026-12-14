@@ -26,10 +26,12 @@ import android.media.AudioManager
 public class BecomingNoisyReceiver(
     private val plugin: AudioFocusPlugin,
 ) : BroadcastReceiver() {
-
     private var registeredIn: Context? = null
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
         plugin.handleBecomingNoisy()
     }

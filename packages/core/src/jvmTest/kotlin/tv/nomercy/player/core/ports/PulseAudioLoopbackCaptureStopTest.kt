@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // AUD-3034: stop() must not free the pulse stream while the capture thread is
 // still inside a blocked read.
 class PulseAudioLoopbackCaptureStopTest {
-
     private class BlockingStream : PulseStream {
         val readEntered = CountDownLatch(1)
         val releaseRead = CountDownLatch(1)

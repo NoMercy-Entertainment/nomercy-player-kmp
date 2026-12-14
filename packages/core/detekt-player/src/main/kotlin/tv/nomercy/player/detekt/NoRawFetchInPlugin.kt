@@ -13,13 +13,16 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 // A plugin that builds its own HTTP client sends unauthenticated requests to a
 // server that signs its urls, and gets a 401 it then has to handle itself. The
 // host's fetch already carries the token, the base url and the refresh-and-retry.
-class NoRawFetchInPlugin(config: Config) : Rule(config) {
-    override val issue: Issue = Issue(
-        id = "NoRawFetchInPlugin",
-        severity = Severity.Warning,
-        description = "A plugin's own HTTP client misses the token, the base url and the retry; this.fetch has them.",
-        debt = Debt.FIVE_MINS,
-    )
+class NoRawFetchInPlugin(
+    config: Config,
+) : Rule(config) {
+    override val issue: Issue =
+        Issue(
+            id = "NoRawFetchInPlugin",
+            severity = Severity.Warning,
+            description = "A plugin's own HTTP client misses the token, the base url and the retry; this.fetch has them.",
+            debt = Debt.FIVE_MINS,
+        )
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)

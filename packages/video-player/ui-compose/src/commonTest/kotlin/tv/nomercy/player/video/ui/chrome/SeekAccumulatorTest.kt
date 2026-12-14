@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // seconds" flashes tell them nothing about where they have got to; what they
 // want to read is forty.
 class SeekAccumulatorTest {
-
     private val window = 1_000L
     private val step = 10f
 

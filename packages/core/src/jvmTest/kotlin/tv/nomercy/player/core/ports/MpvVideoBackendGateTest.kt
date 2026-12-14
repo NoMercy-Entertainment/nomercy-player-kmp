@@ -8,14 +8,14 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The mpv backend against a real libmpv, headless.
@@ -31,7 +31,6 @@ import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
  * connection between the assertion and the thing asserted.
  */
 class MpvVideoBackendGateTest {
-
     private var backend: MpvVideoBackend? = null
 
     private fun engineOrSkip(): MpvVideoBackend? {
@@ -74,10 +73,11 @@ class MpvVideoBackendGateTest {
     @Test
     fun aFileLoadsPlaysAndReportsTheCanonicalEvents() {
         val engine: MpvVideoBackend = engineOrSkip() ?: return
-        val fixture: String = System.getProperty("nomercy.mpv.fixture") ?: run {
-            println("SKIPPED: no -Dnomercy.mpv.fixture=<file or url>")
-            return
-        }
+        val fixture: String =
+            System.getProperty("nomercy.mpv.fixture") ?: run {
+                println("SKIPPED: no -Dnomercy.mpv.fixture=<file or url>")
+                return
+            }
 
         val seen: MutableList<String> = mutableListOf()
         for (event in listOf(
@@ -120,10 +120,11 @@ class MpvVideoBackendGateTest {
         // rendition, so quality(level) returned without doing anything and the
         // menu built from the manifest could never select against it.
         val engine: MpvVideoBackend = engineOrSkip() ?: return
-        val master: String = System.getProperty("nomercy.mpv.master") ?: run {
-            println("SKIPPED: no -Dnomercy.mpv.master=<hls master url>")
-            return
-        }
+        val master: String =
+            System.getProperty("nomercy.mpv.master") ?: run {
+                println("SKIPPED: no -Dnomercy.mpv.master=<hls master url>")
+                return
+            }
 
         // Played, not merely loaded. A paused mpv opens the stream lazily, so a
         // rendition list read from a paused engine is read before the demuxer

@@ -9,7 +9,6 @@
 package tv.nomercy.player.core.plugins.audio
 
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.plugin.Plugin
@@ -74,7 +73,6 @@ public open class MixerPlugin(
      */
     private val panSupported: Boolean = false,
 ) : Plugin<MixerOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "mixer"
 
@@ -286,7 +284,10 @@ public open class MixerPlugin(
     // One tick of the exponential approach, or the snap that ends it. Cancels
     // the ramp from inside rather than leaving an interval running against a
     // value that has already arrived.
-    private fun step(target: Double, alpha: Double) {
+    private fun step(
+        target: Double,
+        alpha: Double,
+    ) {
         if (kotlin.math.abs(target - appliedLinearGain) > RAMP_EPSILON) {
             appliedLinearGain += (target - appliedLinearGain) * alpha
             stage.setMixer(appliedLinearGain)
@@ -318,7 +319,6 @@ private const val RAMP_EPSILON: Double = 0.0005
 // error — it is a listener that never fires. This file was written with only
 // the first half and the test caught it.
 public object MixerEvents {
-
     public val GainChanged: EventKey<Double> = EventKey("gain:changed")
 
     public val PanChanged: EventKey<Double> = EventKey("pan:changed")

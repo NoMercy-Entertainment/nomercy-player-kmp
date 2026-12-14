@@ -36,7 +36,6 @@ import tv.nomercy.player.video.subtitles.AssSurfaceFrame
 // UNPREMUL made Skia multiply them a second time, and the way that shows is a
 // subtitle whose antialiased edges are darker than its face.
 internal actual class AssPictureSurface actual constructor() {
-
     private var buffers: Array<ByteArray> = emptyArray()
 
     // A FRESH bitmap per frame, deliberately, and it is not an oversight that it
@@ -68,7 +67,11 @@ internal actual class AssPictureSurface actual constructor() {
     private val held: MutableList<Pair<Int, Bitmap>> = mutableListOf()
     private var published: Int = 0
 
-    actual fun bitmap(frame: AssSurfaceFrame, frameWidth: Int, frameHeight: Int): ImageBitmap {
+    actual fun bitmap(
+        frame: AssSurfaceFrame,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): ImageBitmap {
         val fresh: Boolean = adopt(frame.generation, frameWidth, frameHeight)
         val bytes: ByteArray = buffers[frame.slot]
 
@@ -114,11 +117,12 @@ internal actual class AssPictureSurface actual constructor() {
         // Copied out under the lock and closed outside it: close() is a native
         // call, and holding the lock across one blocks the rasteriser on the
         // composition thread.
-        val freed: List<Bitmap> = synchronized(held) {
-            val done: List<Bitmap> = held.filter { (version, _) -> version < painted }.map { it.second }
-            held.removeAll { (version, _) -> version < painted }
-            done
-        }
+        val freed: List<Bitmap> =
+            synchronized(held) {
+                val done: List<Bitmap> = held.filter { (version, _) -> version < painted }.map { it.second }
+                held.removeAll { (version, _) -> version < painted }
+                done
+            }
 
         freed.forEach { bitmap -> bitmap.close() }
     }
@@ -132,7 +136,11 @@ internal actual class AssPictureSurface actual constructor() {
 
     // True when the buffers were just replaced, which is a resize or the first
     // frame.
-    private fun adopt(compositorGeneration: Int, frameWidth: Int, frameHeight: Int): Boolean {
+    private fun adopt(
+        compositorGeneration: Int,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Boolean {
         if (compositorGeneration == generation && sized(frameWidth, frameHeight)) return false
 
         generation = compositorGeneration
@@ -142,14 +150,24 @@ internal actual class AssPictureSurface actual constructor() {
         return true
     }
 
-    private fun sized(frameWidth: Int, frameHeight: Int): Boolean = frameWidth == width && frameHeight == height
+    private fun sized(
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Boolean = frameWidth == width && frameHeight == height
 
     // Written out by hand rather than through an IntBuffer view. A
     // little-endian int view over a heap byte array is not a bulk copy — the
     // JVM writes it a pixel at a time with the swap, which measured slower than
     // this loop and hid the cost behind an API that reads like a memcpy.
     @Suppress("LongParameterList")
-    private fun convert(pixels: IntArray, bytes: ByteArray, row: Int, left: Int, right: Int, stride: Int) {
+    private fun convert(
+        pixels: IntArray,
+        bytes: ByteArray,
+        row: Int,
+        left: Int,
+        right: Int,
+        stride: Int,
+    ) {
         if (left > right) return
 
         var source: Int = row * stride + left

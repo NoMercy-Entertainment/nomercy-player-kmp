@@ -9,23 +9,23 @@
 package tv.nomercy.player.core.controllers
 
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.player.NetworkState
 import tv.nomercy.player.core.player.VisibilityState
-import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CapabilitiesProbe
 import tv.nomercy.player.core.ports.NetworkMonitor
 import tv.nomercy.player.core.ports.NetworkSnapshot
 import tv.nomercy.player.core.ports.NetworkType
-import tv.nomercy.player.core.ports.Platform
-import tv.nomercy.player.core.ports.VisibilityMonitor
 import tv.nomercy.player.core.ports.NoopWakeLock
 import tv.nomercy.player.core.ports.PermissiveCapabilitiesProbe
+import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.VisibilityMonitor
 import tv.nomercy.player.core.ports.WakeLock
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import tv.nomercy.player.testing.FakeMediaBackend
 
 // What the host's own observers would report, over the real Platform port.
 private class StubPlatform(
@@ -36,22 +36,28 @@ private class StubPlatform(
     override val wakeLock: WakeLock = NoopWakeLock
     override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
 
-    override val network: NetworkMonitor = object : NetworkMonitor {
-        override fun isOnline(): Boolean = online
-        override fun type(): NetworkType = NetworkType.UNKNOWN
-        override fun downlinkMbps(): Double? = downlink
-        override fun rttMs(): Double? = null
-        override fun subscribe(fn: (NetworkSnapshot) -> Unit): Subscription = Subscription {}
-    }
+    override val network: NetworkMonitor =
+        object : NetworkMonitor {
+            override fun isOnline(): Boolean = online
 
-    override val visibility: VisibilityMonitor = object : VisibilityMonitor {
-        override fun isVisible(): Boolean = onScreen
-        override fun subscribe(fn: (Boolean) -> Unit): Subscription = Subscription {}
-    }
+            override fun type(): NetworkType = NetworkType.UNKNOWN
+
+            override fun downlinkMbps(): Double? = downlink
+
+            override fun rttMs(): Double? = null
+
+            override fun subscribe(fn: (NetworkSnapshot) -> Unit): Subscription = Subscription {}
+        }
+
+    override val visibility: VisibilityMonitor =
+        object : VisibilityMonitor {
+            override fun isVisible(): Boolean = onScreen
+
+            override fun subscribe(fn: (Boolean) -> Unit): Subscription = Subscription {}
+        }
 }
 
 class EnvironmentStateTest {
-
     @Test
     fun theMonitorIsAskedEveryTimeRatherThanCached() {
         // The whole point of it being a port: connectivity changes while the
@@ -89,10 +95,11 @@ class EnvironmentStateTest {
         // A downlink figure from a connection that is gone is stale by
         // definition, and 'slow' would send a consumer down a retry path when
         // there is nothing to retry against.
-        val player = ComposedPlayer(
-            backend = FakeMediaBackend(),
-            platform = StubPlatform(online = false, downlink = 0.5),
-        )
+        val player =
+            ComposedPlayer(
+                backend = FakeMediaBackend(),
+                platform = StubPlatform(online = false, downlink = 0.5),
+            )
 
         assertEquals(NetworkState.OFFLINE, player.networkState())
     }

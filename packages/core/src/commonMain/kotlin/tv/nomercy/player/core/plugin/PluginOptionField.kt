@@ -23,7 +23,6 @@ package tv.nomercy.player.core.plugin
 // A plugin that declares nothing is not broken — it has no options worth
 // editing, and the host draws its row with a toggle and no block.
 public sealed class PluginOptionField {
-
     /** Stable within one plugin. What a host stores a changed value against. */
     public abstract val key: String
 

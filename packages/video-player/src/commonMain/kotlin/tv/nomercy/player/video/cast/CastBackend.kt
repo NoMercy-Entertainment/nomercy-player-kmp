@@ -27,7 +27,6 @@ internal class CastBackend(
     private val inner: VideoBackend,
     private val scope: CoroutineScope,
 ) : VideoBackend by inner {
-
     private var remote: CastRemoteSession? = null
     private var unsubscribe: (() -> Unit)? = null
 
@@ -94,7 +93,10 @@ internal class CastBackend(
         if (playing) scope.launch { inner.play() } else fire(CanonicalBackendEvent.PAUSE)
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         inner.load(url, opts)
         val session: CastRemoteSession = remote ?: return
 
@@ -135,15 +137,19 @@ internal class CastBackend(
 
     override fun volume(): Float = if (remote != null) localVolume else inner.volume()
 
-    override fun state(): BackendState = when {
-        remote == null -> inner.state()
-        remotePaused -> BackendState.PAUSED
-        else -> BackendState.PLAYING
-    }
+    override fun state(): BackendState =
+        when {
+            remote == null -> inner.state()
+            remotePaused -> BackendState.PAUSED
+            else -> BackendState.PLAYING
+        }
 
     override fun buffered(): Double = if (remote != null) duration() else inner.buffered()
 
-    override fun on(event: String, fn: (Any?) -> Unit) {
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         if (event !in CAST_EVENTS) return inner.on(event, fn)
 
         castListeners.getValue(event).add(fn)
@@ -154,7 +160,10 @@ internal class CastBackend(
         inner.on(event, forwarder)
     }
 
-    override fun off(event: String, fn: (Any?) -> Unit) {
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ) {
         if (event !in CAST_EVENTS) return inner.off(event, fn)
 
         castListeners.getValue(event).remove(fn)
@@ -206,12 +215,13 @@ internal class CastBackend(
     }
 
     private companion object {
-        val CAST_EVENTS: List<String> = listOf(
-            CanonicalBackendEvent.PLAY,
-            CanonicalBackendEvent.PLAYING,
-            CanonicalBackendEvent.PAUSE,
-            CanonicalBackendEvent.TIME_UPDATE,
-            CanonicalBackendEvent.ENDED,
-        )
+        val CAST_EVENTS: List<String> =
+            listOf(
+                CanonicalBackendEvent.PLAY,
+                CanonicalBackendEvent.PLAYING,
+                CanonicalBackendEvent.PAUSE,
+                CanonicalBackendEvent.TIME_UPDATE,
+                CanonicalBackendEvent.ENDED,
+            )
     }
 }

@@ -8,12 +8,12 @@
 
 package tv.nomercy.player.core.controllers
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.testing.FakeVideoBackend
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 // Picking a quality, from the menu's point of view.
 //
@@ -24,19 +24,19 @@ import tv.nomercy.player.testing.FakeVideoBackend
 // demuxer picks its own representation and publishes one track. So a viewer
 // chose a rung and the menu forgot on the next recomposition.
 class QualitySelectionTest {
-
     private fun player(): ComposedPlayer {
         val backend = FakeVideoBackend()
         return ComposedPlayer(backend, video = backend)
     }
 
-    private fun rung(): QualityLevel = QualityLevel(
-        height = 1080,
-        bitrate = 5_000_000,
-        codec = "avc1",
-        width = 1920,
-        label = "1080p",
-    )
+    private fun rung(): QualityLevel =
+        QualityLevel(
+            height = 1080,
+            bitrate = 5_000_000,
+            codec = "avc1",
+            width = 1920,
+            label = "1080p",
+        )
 
     @Test
     fun choosingARungAnnouncesIt() {

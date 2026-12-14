@@ -20,37 +20,39 @@ package tv.nomercy.player.core.ports
 // it means building an ExoPlayer. The decision is the part worth testing, so it
 // is the part that got extracted.
 public object TunnelingRule {
-
     public fun shouldTunnel(
         isTv: Boolean,
         sourceIsHls: Boolean,
         refusedByAudioSink: Boolean,
-    ): Boolean = when {
-        // Phones have no tunnel surface contract with their displays. Enabling
-        // it there is not a slower path, it is a black picture.
-        !isTv -> false
+    ): Boolean =
+        when {
+            // Phones have no tunnel surface contract with their displays. Enabling
+            // it there is not a slower path, it is a black picture.
+            !isTv -> false
 
-        // HLS switches representation mid-stream, and a tunneled decoder cannot
-        // be reconfigured without tearing down the surface. The symptom is a
-        // freeze at the first quality change rather than a failure to start.
-        sourceIsHls -> false
+            // HLS switches representation mid-stream, and a tunneled decoder cannot
+            // be reconfigured without tearing down the surface. The symptom is a
+            // freeze at the first quality change rather than a failure to start.
+            sourceIsHls -> false
 
-        // Tunneling needs an AudioTrack with hardware A/V sync, and some audio
-        // HALs refuse to open one. Once a device has said no, it will say no
-        // every time, so this stays off for the life of the player rather than
-        // failing again at the first frame of every item.
-        refusedByAudioSink -> false
+            // Tunneling needs an AudioTrack with hardware A/V sync, and some audio
+            // HALs refuse to open one. Once a device has said no, it will say no
+            // every time, so this stays off for the life of the player rather than
+            // failing again at the first frame of every item.
+            refusedByAudioSink -> false
 
-        else -> true
-    }
+            else -> true
+        }
 
     // Whether a playback failure is the audio sink refusing a tunneled track.
     //
     // Checked before any decoder-error handling, because the message contains
     // "codec" and a substring match sends it down the rebuild path — which
     // rebuilds with the same tunneling parameters and fails again identically.
-    public fun isTunnelingRefusal(errorCode: Int, tunnelingWasEnabled: Boolean): Boolean =
-        tunnelingWasEnabled && errorCode == AUDIO_TRACK_INIT_FAILED
+    public fun isTunnelingRefusal(
+        errorCode: Int,
+        tunnelingWasEnabled: Boolean,
+    ): Boolean = tunnelingWasEnabled && errorCode == AUDIO_TRACK_INIT_FAILED
 
     // Media3's ERROR_CODE_AUDIO_TRACK_INIT_FAILED. Named here rather than
     // imported so the rule stays in commonMain and testable off Android.

@@ -78,11 +78,12 @@ internal fun panelBoxOf(
         // height is already the smaller `100% - 16px - 52px`. Subtracting the
         // 2rem instead let the card run 36dp past the bottom inset it is
         // supposed to sit on, and its last rows fell off the player.
-        maxHeight = if (roomHeight.value.isFinite()) {
-            (roomHeight - FRAME_INSET - FRAME_BOTTOM_INSET).coerceAtLeast(0.dp)
-        } else {
-            null
-        },
+        maxHeight =
+            if (roomHeight.value.isFinite()) {
+                (roomHeight - FRAME_INSET - FRAME_BOTTOM_INSET).coerceAtLeast(0.dp)
+            } else {
+                null
+            },
     )
 }
 
@@ -102,8 +103,10 @@ internal data class PanelBox(
  * measurement: an infinity is not a tall window, it is a harness that has not
  * decided, and the popover card is the shape that copes with that.
  */
-internal fun isPortrait(width: Dp, height: Dp): Boolean =
-    width.value.isFinite() && height.value.isFinite() && height >= width
+internal fun isPortrait(
+    width: Dp,
+    height: Dp,
+): Boolean = width.value.isFinite() && height.value.isFinite() && height >= width
 
 /**
  * `width: min-content` — what the open pane cannot be drawn narrower than.
@@ -117,11 +120,15 @@ internal fun isPortrait(width: Dp, height: Dp): Boolean =
  * The rail is only there when `sidebarSeasons` says so, so the flat case asks for
  * the episode rail's floor alone rather than for room it will not use.
  */
-private fun contentWidthOf(menu: MenuState, queue: List<TvChromeItem>): Dp = when {
-    menu != MenuState.Playlist -> PANEL_MIN_WIDTH
-    sidebarSeasons(queue).isNotEmpty() -> SEASONS_MIN_WIDTH + EPISODES_MIN_WIDTH
-    else -> EPISODES_MIN_WIDTH
-}
+private fun contentWidthOf(
+    menu: MenuState,
+    queue: List<TvChromeItem>,
+): Dp =
+    when {
+        menu != MenuState.Playlist -> PANEL_MIN_WIDTH
+        sidebarSeasons(queue).isNotEmpty() -> SEASONS_MIN_WIDTH + EPISODES_MIN_WIDTH
+        else -> EPISODES_MIN_WIDTH
+    }
 
 /**
  * The frame's insets — 16px on three sides, the bar's 52px below — or none at
@@ -145,11 +152,12 @@ internal fun panelInsets(panel: PanelBox): PaddingValues =
  * and `height: 100%` for the portrait playlist, which is a height. Unbounded
  * gets neither, for the reason panelBoxOf's ceiling is nullable.
  */
-internal fun panelHeight(panel: PanelBox): Modifier = when {
-    panel.maxHeight == null -> Modifier
-    panel.fullBleed -> Modifier.height(panel.maxHeight)
-    else -> Modifier.heightIn(max = panel.maxHeight)
-}
+internal fun panelHeight(panel: PanelBox): Modifier =
+    when {
+        panel.maxHeight == null -> Modifier
+        panel.fullBleed -> Modifier.height(panel.maxHeight)
+        else -> Modifier.heightIn(max = panel.maxHeight)
+    }
 
 // Read off .menu-frame, .main-menu and .menu-header on the running player.
 //

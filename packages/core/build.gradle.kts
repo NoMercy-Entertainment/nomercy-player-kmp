@@ -1,10 +1,10 @@
-import java.io.File as JavaFile
-import java.security.MessageDigest
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFrameworkConfig
+import java.security.MessageDigest
+import java.io.File as JavaFile
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -37,73 +37,78 @@ data class NativePayload(
     val bundle: Boolean,
 ) {
     val slug: String get() = if (kind == "LIB_ASS") "libass" else "libmpv"
-    val platformId: String get() = when (platform) {
-        "WINDOWS_X64" -> "windows-x64"
-        "MACOS_ARM64" -> "macos-arm64"
-        "ANDROID_ARM64" -> "android-arm64"
-        "ANDROID_ARM" -> "android-arm"
-        else -> "linux-x64"
-    }
+    val platformId: String get() =
+        when (platform) {
+            "WINDOWS_X64" -> "windows-x64"
+            "MACOS_ARM64" -> "macos-arm64"
+            "ANDROID_ARM64" -> "android-arm64"
+            "ANDROID_ARM" -> "android-arm"
+            else -> "linux-x64"
+        }
 
     val fileName: String get() = "$slug-$version-$platformId.tar.gz"
     val repository: String get() = if (kind == "LIB_ASS") "nomercy-libass" else "nomercy-player-core-kmp"
     val tag: String get() = if (kind == "LIB_ASS") "v$version" else "natives-$slug-$version"
 }
 
-val nativePayloads: List<NativePayload> = run {
-    val source: JavaFile = layout.projectDirectory.file("natives/payloads.json").asFile
-    val text: String = source.readText()
-    val entries: groovy.json.JsonSlurper = groovy.json.JsonSlurper()
+val nativePayloads: List<NativePayload> =
+    run {
+        val source: JavaFile = layout.projectDirectory.file("natives/payloads.json").asFile
+        val text: String = source.readText()
+        val entries: groovy.json.JsonSlurper = groovy.json.JsonSlurper()
 
-    @Suppress("UNCHECKED_CAST")
-    val parsed: Map<String, Any> = entries.parseText(text) as Map<String, Any>
+        @Suppress("UNCHECKED_CAST")
+        val parsed: Map<String, Any> = entries.parseText(text) as Map<String, Any>
 
-    @Suppress("UNCHECKED_CAST")
-    (parsed["payloads"] as List<Map<String, Any>>).map { row ->
-        NativePayload(
-            kind = row["kind"] as String,
-            platform = row["platform"] as String,
-            version = row["version"] as String,
-            sha256 = row["sha256"] as String,
-            marker = row["marker"] as String,
-            bundle = row["bundle"] as Boolean,
-        )
-    }
-}
-
-val generateNativeCatalogue: TaskProvider<Task> = tasks.register("generateNativeCatalogue") {
-    val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/kotlin")
-    val payloads: List<NativePayload> = nativePayloads
-    val bundleDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/resources")
-
-    dependsOn("bundleNativePayloads")
-    inputs.file(layout.projectDirectory.file("natives/payloads.json"))
-    inputs.dir(bundleDirectory)
-    outputs.dir(outputDirectory)
-
-    doLast {
-        val packageDirectory: JavaFile =
-            outputDirectory.get().asFile.resolve("tv/nomercy/player/core/natives")
-        packageDirectory.mkdirs()
-
-        val digestOf: (JavaFile) -> String = { file ->
-            MessageDigest.getInstance("SHA-256")
-                .digest(file.readBytes())
-                .joinToString("") { byte: Byte -> "%02x".format(byte) }
+        @Suppress("UNCHECKED_CAST")
+        (parsed["payloads"] as List<Map<String, Any>>).map { row ->
+            NativePayload(
+                kind = row["kind"] as String,
+                platform = row["platform"] as String,
+                version = row["version"] as String,
+                sha256 = row["sha256"] as String,
+                marker = row["marker"] as String,
+                bundle = row["bundle"] as Boolean,
+            )
         }
+    }
 
-        val rows: String = payloads.joinToString("\n") { payload ->
-            // A payload BUILT here carries the digest of the archive that was
-            // actually produced, because repacking a verified upstream through
-            // a different tar and gzip changes the bytes without changing what
-            // is inside. Pinning a literal would make the install-time check
-            // reject the library's own payload on whichever machine did not
-            // build it. The supply-chain anchor is the upstream digest in
-            // tools/native-payloads.lock, checked before anything is unpacked.
-            val built = JavaFile(bundleDirectory.get().asFile, "tv/nomercy/player/natives/${payload.fileName}")
-            val sha: String = if (payload.bundle && built.isFile) digestOf(built) else payload.sha256
+val generateNativeCatalogue: TaskProvider<Task> =
+    tasks.register("generateNativeCatalogue") {
+        val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/kotlin")
+        val payloads: List<NativePayload> = nativePayloads
+        val bundleDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/resources")
 
-            """
+        dependsOn("bundleNativePayloads")
+        inputs.file(layout.projectDirectory.file("natives/payloads.json"))
+        inputs.dir(bundleDirectory)
+        outputs.dir(outputDirectory)
+
+        doLast {
+            val packageDirectory: JavaFile =
+                outputDirectory.get().asFile.resolve("tv/nomercy/player/core/natives")
+            packageDirectory.mkdirs()
+
+            val digestOf: (JavaFile) -> String = { file ->
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(file.readBytes())
+                    .joinToString("") { byte: Byte -> "%02x".format(byte) }
+            }
+
+            val rows: String =
+                payloads.joinToString("\n") { payload ->
+                    // A payload BUILT here carries the digest of the archive that was
+                    // actually produced, because repacking a verified upstream through
+                    // a different tar and gzip changes the bytes without changing what
+                    // is inside. Pinning a literal would make the install-time check
+                    // reject the library's own payload on whichever machine did not
+                    // build it. The supply-chain anchor is the upstream digest in
+                    // tools/native-payloads.lock, checked before anything is unpacked.
+                    val built = JavaFile(bundleDirectory.get().asFile, "tv/nomercy/player/natives/${payload.fileName}")
+                    val sha: String = if (payload.bundle && built.isFile) digestOf(built) else payload.sha256
+
+                    """
             |        NativeArchive(
             |            kind = NativeRuntimeKind.${payload.kind},
             |            platform = HostPlatform.${payload.platform},
@@ -111,11 +116,11 @@ val generateNativeCatalogue: TaskProvider<Task> = tasks.register("generateNative
             |            sha256 = "$sha",
             |            marker = "${payload.marker}",
             |        ),
-            """.trimMargin()
-        }
+                    """.trimMargin()
+                }
 
-        packageDirectory.resolve("NativeCatalogue.kt").writeText(
-            """
+            packageDirectory.resolve("NativeCatalogue.kt").writeText(
+                """
             |// -----------------------------------------------------------------------------
             |//  Copyright (c) NoMercy Entertainment
             |//
@@ -134,10 +139,10 @@ val generateNativeCatalogue: TaskProvider<Task> = tasks.register("generateNative
             |    )
             |}
             |
-            """.trimMargin(),
-        )
+                """.trimMargin(),
+            )
+        }
     }
-}
 
 // The payloads that ride inside the published jar.
 //
@@ -157,274 +162,308 @@ val generateNativeCatalogue: TaskProvider<Task> = tasks.register("generateNative
 // A bundled payload is verified against the same digest on the way out of the
 // jar as a downloaded one is off the network, so this changes where the bytes
 // come from and nothing about whether they are trusted.
-val bundleNativePayloads: TaskProvider<Task> = tasks.register("bundleNativePayloads") {
-    val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/resources")
-    val bundled: List<NativePayload> = nativePayloads.filter { payload -> payload.bundle }
-    val projectRoot: JavaFile = layout.projectDirectory.asFile
-    // Which bash, said explicitly, because on Windows `bash` is not the one we
-    // mean. System32/bash.exe is the WSL launcher, it comes first on PATH, and
-    // on a runner with no distribution installed it answers "Windows Subsystem
-    // for Linux has no installed distributions" — which arrives as a payload
-    // that could not be obtained and reads like a missing release.
-    //
-    // Git ships one and every Windows host that can clone this repo has it.
-    val bashExecutable: String = run {
-        val candidates: List<String> = listOfNotNull(
-            System.getenv("NOMERCY_BASH"),
-            "C:/Program Files/Git/bin/bash.exe",
-            "C:/Program Files (x86)/Git/bin/bash.exe",
-        )
-        candidates.firstOrNull { path -> JavaFile(path).isFile } ?: "bash"
-    }
-
-    // The same problem one tool along: a launchd-started CI runner inherits no
-    // login shell, so Homebrew's directories are not on its PATH and `gh` --
-    // which is how a fetched payload is downloaded from a private release --
-    // fails as "Cannot run program gh ... No such file or directory". The
-    // workflow already calls brew by absolute path and the payload script
-    // already looks for gtar this way; this is the third tool in the same
-    // situation. Docker below was the fourth, found the same way.
-    val ghExecutable: String = run {
-        val candidates: List<String> = listOfNotNull(
-            System.getenv("NOMERCY_GH"),
-            "/opt/homebrew/bin/gh",
-            "/usr/local/bin/gh",
-            "/usr/bin/gh",
-        )
-        candidates.firstOrNull { path -> JavaFile(path).isFile } ?: "gh"
-    }
-
-    // Whether this machine has a Docker that answers, which is what the Linux
-    // payload is actually built by.
-    //
-    // `docker info` rather than the binary on PATH: a macOS runner with the CLI
-    // installed and no daemon behind it would pass a file check and then fail
-    // the build thirty seconds later, which is the shape of failure this is here
-    // to stop reporting as a broken commit.
-    // Docker is asked what it serves, which is the only thing that decides this.
-    //
-    // Two rules were written before this one and both inferred it. The first
-    // listed the host/payload pairings that had already failed, so a macOS
-    // runner tried to fetch a WINDOWS mpv package. The second said "anything
-    // that is not Windows can run a Linux container", and GitHub's macOS
-    // runners have no Docker at all -- and a Windows desktop with Docker in
-    // Linux mode, measured here, runs them perfectly well. Neither the host
-    // family nor the presence of the binary answers the question; `OSType` is
-    // the question, spelled out.
-    //
-    // Through providers.exec rather than ProcessBuilder: the configuration
-    // cache refuses an external process started at configuration time outright,
-    // and the refusal is a build failure rather than a warning.
-    //
-    // Located before it is asked anything, for the same reason bash, gh and
-    // gtar are: a launchd-started runner inherits no login shell, so Docker
-    // Desktop's CLI is not on its PATH. The catch below cannot cover that. A
-    // value source that fails to START is recorded as a configuration cache
-    // PROBLEM, and the build fails when the cache is stored, long after every
-    // task has passed — measured on the macOS release runner, where 346 tasks
-    // succeeded and the release still failed on "A problem occurred starting
-    // process 'command 'docker''".
-    //
-    // Still `docker info` and not a file check alone: the binary being present
-    // says nothing about a daemon answering, which is the thing that decides
-    // whether a Linux container can run.
-    val dockerExecutable: String? = run {
-        val explicit: List<String> = listOfNotNull(
-            System.getenv("NOMERCY_DOCKER"),
-            "/opt/homebrew/bin/docker",
-            "/usr/local/bin/docker",
-            "/usr/bin/docker",
-            "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
-        )
-        val onPath: List<String> = System.getenv("PATH").orEmpty()
-            .split(JavaFile.pathSeparatorChar)
-            .filter { entry -> entry.isNotBlank() }
-            .flatMap { dir -> listOf("$dir/docker", "$dir/docker.exe") }
-
-        (explicit + onPath).firstOrNull { path -> JavaFile(path).isFile }
-    }
-
-    val dockerServesLinux: Boolean = dockerExecutable != null && try {
-        val probe = providers.exec {
-            commandLine(dockerExecutable, "info", "--format", "{{.OSType}}")
-            isIgnoreExitValue = true
-        }
-        probe.result.get().exitValue == 0 &&
-            probe.standardOutput.asText.get().trim() == "linux"
-    } catch (@Suppress("SwallowedException", "TooGenericExceptionCaught") missing: RuntimeException) {
-        false
-    }
-
-    val hostPlatform: String = run {
-        val os: String = System.getProperty("os.name").lowercase()
-        when {
-            os.startsWith("windows") -> "WINDOWS_X64"
-            os.contains("linux") -> "LINUX_X64"
-            os.contains("mac") -> "MACOS_ARM64"
-            else -> "NONE"
-        }
-    }
-
-    inputs.file(layout.projectDirectory.file("natives/payloads.json"))
-    inputs.file(layout.projectDirectory.file("tools/native-payloads.lock"))
-    outputs.dir(outputDirectory)
-
-    // Self-contained on purpose: the configuration cache cannot serialise a
-    // reference to a helper declared in the script, so everything this needs is
-    // either captured as a value above or declared inside the action.
-    doLast {
-        val digestOf: (JavaFile) -> String = { file ->
-            MessageDigest.getInstance("SHA-256")
-                .digest(file.readBytes())
-                .joinToString("") { byte: Byte -> "%02x".format(byte) }
-        }
-
-        val target: JavaFile = outputDirectory.get().asFile.resolve("tv/nomercy/player/natives")
-        target.mkdirs()
-
-        // Anything no longer in payloads.json goes.
+val bundleNativePayloads: TaskProvider<Task> =
+    tasks.register("bundleNativePayloads") {
+        val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/natives/resources")
+        val bundled: List<NativePayload> = nativePayloads.filter { payload -> payload.bundle }
+        val projectRoot: JavaFile = layout.projectDirectory.asFile
+        // Which bash, said explicitly, because on Windows `bash` is not the one we
+        // mean. System32/bash.exe is the WSL launcher, it comes first on PATH, and
+        // on a runner with no distribution installed it answers "Windows Subsystem
+        // for Linux has no installed distributions" — which arrives as a payload
+        // that could not be obtained and reads like a missing release.
         //
-        // This directory is only ever added to, so removing an engine from the
-        // catalogue left its archive sitting here and it kept shipping: after
-        // libVLC was deleted, libvlc-3.0.23-windows-x64.tar.gz was still in the
-        // jar — sixty megabytes of an engine nothing can construct.
-        val wanted: Set<String> = bundled.map { payload -> payload.fileName }.toSet()
-        target.listFiles()?.forEach { file ->
-            if (file.isFile && file.name !in wanted) {
-                logger.lifecycle("bundleNativePayloads: dropping ${file.name} — no longer in payloads.json")
-                file.delete()
-            }
-        }
-
-        for (payload in bundled) {
-            val destination = JavaFile(target, payload.fileName)
-            if (destination.isFile && digestOf(destination) == payload.sha256) continue
-
-            // libVLC is built from upstream; libass is fetched from its release.
-            //
-            // The build regenerates plugins.dat with vlc-cache-gen, which is a
-            // native binary for the platform being packaged, so a payload can
-            // only be produced ON its own target. Each platform's runner
-            // produces its own and the host's is always available locally —
-            // which is what matters here, because the machine running this is
-            // the machine whose desktop has to play.
-            // libmpv is built here too, from the upstream dev package: one DLL
-            // out of a 7z, no plugin tree and no cache, so unlike libVLC it can
-            // be produced on any host rather than only its own.
-            // A macOS payload can only be assembled on macOS: otool and
-            // install_name_tool are the tools that read and rewrite a Mach-O
-            // dependency list, and neither exists anywhere else. Its own runner
-            // produces it.
-            //
-            // The Linux and Android payloads are assembled in a Linux
-            // container, so a Windows host cannot make them either: Docker
-            // there runs Windows containers and answers "no matching manifest
-            // for windows/amd64", which arrives as a payload that could not be
-            // obtained. Each runner makes what it can and the host's own is
-            // always among them, which is what matters — the machine running
-            // this is the machine whose desktop has to play.
-            // A host builds its OWN payload, and the Linux family when it can
-            // run a Linux container.
-            //
-            // Stated as one rule rather than as a list of the cases that have
-            // failed so far, because the list was the bug. It named macOS
-            // payloads off macOS and Linux payloads on Windows, and every other
-            // pairing fell through to "buildable" — so a macOS runner tried to
-            // fetch the WINDOWS mpv development package and the job died on a
-            // download for a platform it was never going to assemble.
-            //
-            // Each runner produces what it can and the host's own is always
-            // among them, which is the property that matters: the machine
-            // running this is the machine whose desktop has to play.
-            val family: String = payload.platform.substringBefore('_')
-            val hostFamily: String = hostPlatform.substringBefore('_')
-
-            val canRunLinuxContainer: Boolean = dockerServesLinux
-
-            // A host builds its OWN family and nothing else.
-            //
-            // ANDROID used to ride along with LINUX because both are assembled
-            // in a Linux container. That is true and it is not a reason: the
-            // Android payload is a cross-compile that takes tens of minutes on a
-            // cold cache, and nothing in another repo's CI needs it — video's
-            // Linux job wants libass, and it was failing on
-            // "building nomercy/libmpv-android:arm64" instead. An artifact that
-            // long-running belongs to a release, not to every consumer build
-            // that happens to resolve this project.
-            val unbuildableHere: String? = when {
-                payload.kind != "LIB_MPV" -> null
-                family != hostFamily -> "a $family payload is not assembled on a $hostFamily host"
-                family == "LINUX" && !canRunLinuxContainer -> "the linux payload is assembled in a container"
-                else -> null
+        // Git ships one and every Windows host that can clone this repo has it.
+        val bashExecutable: String =
+            run {
+                val candidates: List<String> =
+                    listOfNotNull(
+                        System.getenv("NOMERCY_BASH"),
+                        "C:/Program Files/Git/bin/bash.exe",
+                        "C:/Program Files (x86)/Git/bin/bash.exe",
+                    )
+                candidates.firstOrNull { path -> JavaFile(path).isFile } ?: "bash"
             }
 
-            if (unbuildableHere != null) {
-                logger.lifecycle(
-                    "bundleNativePayloads: skipping ${payload.fileName} — " +
-                        "$unbuildableHere and this host is $hostPlatform.",
-                )
-                continue
+        // The same problem one tool along: a launchd-started CI runner inherits no
+        // login shell, so Homebrew's directories are not on its PATH and `gh` --
+        // which is how a fetched payload is downloaded from a private release --
+        // fails as "Cannot run program gh ... No such file or directory". The
+        // workflow already calls brew by absolute path and the payload script
+        // already looks for gtar this way; this is the third tool in the same
+        // situation. Docker below was the fourth, found the same way.
+        val ghExecutable: String =
+            run {
+                val candidates: List<String> =
+                    listOfNotNull(
+                        System.getenv("NOMERCY_GH"),
+                        "/opt/homebrew/bin/gh",
+                        "/usr/local/bin/gh",
+                        "/usr/bin/gh",
+                    )
+                candidates.firstOrNull { path -> JavaFile(path).isFile } ?: "gh"
             }
 
-            val command: List<String> = if (payload.kind == "LIB_MPV") {
-                listOf(bashExecutable, "tools/build-native-payload.sh", "libmpv", payload.platformId, "build/payloads")
-            } else {
-                listOf(
-                    ghExecutable, "release", "download", payload.tag,
-                    "--repo", "NoMercy-Entertainment/${payload.repository}",
-                    "--pattern", payload.fileName,
-                    "--output", destination.absolutePath,
-                    "--clobber",
-                )
+        // Whether this machine has a Docker that answers, which is what the Linux
+        // payload is actually built by.
+        //
+        // `docker info` rather than the binary on PATH: a macOS runner with the CLI
+        // installed and no daemon behind it would pass a file check and then fail
+        // the build thirty seconds later, which is the shape of failure this is here
+        // to stop reporting as a broken commit.
+        // Docker is asked what it serves, which is the only thing that decides this.
+        //
+        // Two rules were written before this one and both inferred it. The first
+        // listed the host/payload pairings that had already failed, so a macOS
+        // runner tried to fetch a WINDOWS mpv package. The second said "anything
+        // that is not Windows can run a Linux container", and GitHub's macOS
+        // runners have no Docker at all -- and a Windows desktop with Docker in
+        // Linux mode, measured here, runs them perfectly well. Neither the host
+        // family nor the presence of the binary answers the question; `OSType` is
+        // the question, spelled out.
+        //
+        // Through providers.exec rather than ProcessBuilder: the configuration
+        // cache refuses an external process started at configuration time outright,
+        // and the refusal is a build failure rather than a warning.
+        //
+        // Located before it is asked anything, for the same reason bash, gh and
+        // gtar are: a launchd-started runner inherits no login shell, so Docker
+        // Desktop's CLI is not on its PATH. The catch below cannot cover that. A
+        // value source that fails to START is recorded as a configuration cache
+        // PROBLEM, and the build fails when the cache is stored, long after every
+        // task has passed — measured on the macOS release runner, where 346 tasks
+        // succeeded and the release still failed on "A problem occurred starting
+        // process 'command 'docker''".
+        //
+        // Still `docker info` and not a file check alone: the binary being present
+        // says nothing about a daemon answering, which is the thing that decides
+        // whether a Linux container can run.
+        val dockerExecutable: String? =
+            run {
+                val explicit: List<String> =
+                    listOfNotNull(
+                        System.getenv("NOMERCY_DOCKER"),
+                        "/opt/homebrew/bin/docker",
+                        "/usr/local/bin/docker",
+                        "/usr/bin/docker",
+                        "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+                    )
+                val onPath: List<String> =
+                    System
+                        .getenv("PATH")
+                        .orEmpty()
+                        .split(JavaFile.pathSeparatorChar)
+                        .filter { entry -> entry.isNotBlank() }
+                        .flatMap { dir -> listOf("$dir/docker", "$dir/docker.exe") }
+
+                (explicit + onPath).firstOrNull { path -> JavaFile(path).isFile }
             }
 
-            val process: Process = ProcessBuilder(command)
-                .directory(projectRoot)
-                .redirectErrorStream(true)
-                .start()
-
-            val output: String = process.inputStream.bufferedReader().readText()
-            check(process.waitFor() == 0) { "could not obtain ${payload.fileName}: $output" }
-
-            // The build script writes where it was told; move it into the
-            // resource tree the loader reads from.
-            // Both BUILT payloads land where the script was told to write and
-            // are moved into the resource tree the loader reads from. Only the
-            // fetched one arrives at its destination directly.
-            if (payload.kind == "LIB_MPV") {
-                // Checked here, with the script's output in hand.
-                //
-                // `copyTo` on a missing source raises "the source file doesn't
-                // exist" and nothing else — and because the script exited 0 its
-                // output was discarded, so a macOS run reported a missing file
-                // and not one word about why it was missing.
-                val built = JavaFile(projectRoot, "build/payloads/${payload.fileName}")
-                check(built.isFile) {
-                    "the build script reported success and produced no ${payload.fileName}:\n$output"
+        val dockerServesLinux: Boolean =
+            dockerExecutable != null &&
+                try {
+                    val probe =
+                        providers.exec {
+                            commandLine(dockerExecutable, "info", "--format", "{{.OSType}}")
+                            isIgnoreExitValue = true
+                        }
+                    probe.result.get().exitValue == 0 &&
+                        probe.standardOutput.asText
+                            .get()
+                            .trim() == "linux"
+                } catch (
+                    @Suppress("SwallowedException", "TooGenericExceptionCaught") missing: RuntimeException,
+                ) {
+                    false
                 }
-                built.copyTo(destination, overwrite = true)
+
+        val hostPlatform: String =
+            run {
+                val os: String = System.getProperty("os.name").lowercase()
+                when {
+                    os.startsWith("windows") -> "WINDOWS_X64"
+                    os.contains("linux") -> "LINUX_X64"
+                    os.contains("mac") -> "MACOS_ARM64"
+                    else -> "NONE"
+                }
             }
 
-            // A FETCHED payload must match the digest we pinned — that is the
-            // supply-chain check and it is not negotiable.
+        inputs.file(layout.projectDirectory.file("natives/payloads.json"))
+        inputs.file(layout.projectDirectory.file("tools/native-payloads.lock"))
+        outputs.dir(outputDirectory)
+
+        // Self-contained on purpose: the configuration cache cannot serialise a
+        // reference to a helper declared in the script, so everything this needs is
+        // either captured as a value above or declared inside the action.
+        doLast {
+            val digestOf: (JavaFile) -> String = { file ->
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(file.readBytes())
+                    .joinToString("") { byte: Byte -> "%02x".format(byte) }
+            }
+
+            val target: JavaFile = outputDirectory.get().asFile.resolve("tv/nomercy/player/natives")
+            target.mkdirs()
+
+            // Anything no longer in payloads.json goes.
             //
-            // A BUILT one cannot be pinned that way and pretending otherwise is
-            // a false contract: repacking the same verified upstream through a
-            // different tar and gzip produces different bytes, so the archive
-            // digest depends on which shell ran the script. Measured here —
-            // git-bash gives c159cf42, the shell Gradle spawns gives 7421e397,
-            // from identical inputs. Its trust anchor is the UPSTREAM digest,
-            // which tools/native-payloads.lock pins and the script verifies
-            // before it unpacks anything.
-            if (payload.kind != "LIB_MPV") {
-                val actual: String = digestOf(destination)
-                check(actual == payload.sha256) {
-                    "digest mismatch for ${payload.fileName}: expected ${payload.sha256} but got $actual"
+            // This directory is only ever added to, so removing an engine from the
+            // catalogue left its archive sitting here and it kept shipping: after
+            // libVLC was deleted, libvlc-3.0.23-windows-x64.tar.gz was still in the
+            // jar — sixty megabytes of an engine nothing can construct.
+            val wanted: Set<String> = bundled.map { payload -> payload.fileName }.toSet()
+            target.listFiles()?.forEach { file ->
+                if (file.isFile && file.name !in wanted) {
+                    logger.lifecycle("bundleNativePayloads: dropping ${file.name} — no longer in payloads.json")
+                    file.delete()
+                }
+            }
+
+            for (payload in bundled) {
+                val destination = JavaFile(target, payload.fileName)
+                if (destination.isFile && digestOf(destination) == payload.sha256) continue
+
+                // libVLC is built from upstream; libass is fetched from its release.
+                //
+                // The build regenerates plugins.dat with vlc-cache-gen, which is a
+                // native binary for the platform being packaged, so a payload can
+                // only be produced ON its own target. Each platform's runner
+                // produces its own and the host's is always available locally —
+                // which is what matters here, because the machine running this is
+                // the machine whose desktop has to play.
+                // libmpv is built here too, from the upstream dev package: one DLL
+                // out of a 7z, no plugin tree and no cache, so unlike libVLC it can
+                // be produced on any host rather than only its own.
+                // A macOS payload can only be assembled on macOS: otool and
+                // install_name_tool are the tools that read and rewrite a Mach-O
+                // dependency list, and neither exists anywhere else. Its own runner
+                // produces it.
+                //
+                // The Linux and Android payloads are assembled in a Linux
+                // container, so a Windows host cannot make them either: Docker
+                // there runs Windows containers and answers "no matching manifest
+                // for windows/amd64", which arrives as a payload that could not be
+                // obtained. Each runner makes what it can and the host's own is
+                // always among them, which is what matters — the machine running
+                // this is the machine whose desktop has to play.
+                // A host builds its OWN payload, and the Linux family when it can
+                // run a Linux container.
+                //
+                // Stated as one rule rather than as a list of the cases that have
+                // failed so far, because the list was the bug. It named macOS
+                // payloads off macOS and Linux payloads on Windows, and every other
+                // pairing fell through to "buildable" — so a macOS runner tried to
+                // fetch the WINDOWS mpv development package and the job died on a
+                // download for a platform it was never going to assemble.
+                //
+                // Each runner produces what it can and the host's own is always
+                // among them, which is the property that matters: the machine
+                // running this is the machine whose desktop has to play.
+                val family: String = payload.platform.substringBefore('_')
+                val hostFamily: String = hostPlatform.substringBefore('_')
+
+                val canRunLinuxContainer: Boolean = dockerServesLinux
+
+                // A host builds its OWN family and nothing else.
+                //
+                // ANDROID used to ride along with LINUX because both are assembled
+                // in a Linux container. That is true and it is not a reason: the
+                // Android payload is a cross-compile that takes tens of minutes on a
+                // cold cache, and nothing in another repo's CI needs it — video's
+                // Linux job wants libass, and it was failing on
+                // "building nomercy/libmpv-android:arm64" instead. An artifact that
+                // long-running belongs to a release, not to every consumer build
+                // that happens to resolve this project.
+                val unbuildableHere: String? =
+                    when {
+                        payload.kind != "LIB_MPV" -> null
+                        family != hostFamily -> "a $family payload is not assembled on a $hostFamily host"
+                        family == "LINUX" && !canRunLinuxContainer -> "the linux payload is assembled in a container"
+                        else -> null
+                    }
+
+                if (unbuildableHere != null) {
+                    logger.lifecycle(
+                        "bundleNativePayloads: skipping ${payload.fileName} — " +
+                            "$unbuildableHere and this host is $hostPlatform.",
+                    )
+                    continue
+                }
+
+                val command: List<String> =
+                    if (payload.kind == "LIB_MPV") {
+                        listOf(
+                            bashExecutable,
+                            "tools/build-native-payload.sh",
+                            "libmpv",
+                            payload.platformId,
+                            "build/payloads",
+                        )
+                    } else {
+                        listOf(
+                            ghExecutable,
+                            "release",
+                            "download",
+                            payload.tag,
+                            "--repo",
+                            "NoMercy-Entertainment/${payload.repository}",
+                            "--pattern",
+                            payload.fileName,
+                            "--output",
+                            destination.absolutePath,
+                            "--clobber",
+                        )
+                    }
+
+                val process: Process =
+                    ProcessBuilder(command)
+                        .directory(projectRoot)
+                        .redirectErrorStream(true)
+                        .start()
+
+                val output: String = process.inputStream.bufferedReader().readText()
+                check(process.waitFor() == 0) { "could not obtain ${payload.fileName}: $output" }
+
+                // The build script writes where it was told; move it into the
+                // resource tree the loader reads from.
+                // Both BUILT payloads land where the script was told to write and
+                // are moved into the resource tree the loader reads from. Only the
+                // fetched one arrives at its destination directly.
+                if (payload.kind == "LIB_MPV") {
+                    // Checked here, with the script's output in hand.
+                    //
+                    // `copyTo` on a missing source raises "the source file doesn't
+                    // exist" and nothing else — and because the script exited 0 its
+                    // output was discarded, so a macOS run reported a missing file
+                    // and not one word about why it was missing.
+                    val built = JavaFile(projectRoot, "build/payloads/${payload.fileName}")
+                    check(built.isFile) {
+                        "the build script reported success and produced no ${payload.fileName}:\n$output"
+                    }
+                    built.copyTo(destination, overwrite = true)
+                }
+
+                // A FETCHED payload must match the digest we pinned — that is the
+                // supply-chain check and it is not negotiable.
+                //
+                // A BUILT one cannot be pinned that way and pretending otherwise is
+                // a false contract: repacking the same verified upstream through a
+                // different tar and gzip produces different bytes, so the archive
+                // digest depends on which shell ran the script. Measured here —
+                // git-bash gives c159cf42, the shell Gradle spawns gives 7421e397,
+                // from identical inputs. Its trust anchor is the UPSTREAM digest,
+                // which tools/native-payloads.lock pins and the script verifies
+                // before it unpacks anything.
+                if (payload.kind != "LIB_MPV") {
+                    val actual: String = digestOf(destination)
+                    check(actual == payload.sha256) {
+                        "digest mismatch for ${payload.fileName}: expected ${payload.sha256} but got $actual"
+                    }
                 }
             }
         }
     }
-}
 
 // One bundle, split per target, because a target must not ship another's
 // payload.
@@ -440,67 +479,70 @@ val bundleNativePayloads: TaskProvider<Task> = tasks.register("bundleNativePaylo
 // ends in its platform id, so a pattern says the same thing.
 val androidPayloadPattern = "**/*-android-*.tar.gz"
 
-val desktopNativePayloads: TaskProvider<Sync> = tasks.register<Sync>("desktopNativePayloads") {
-    from(bundleNativePayloads)
-    exclude(androidPayloadPattern)
-    into(layout.buildDirectory.dir("generated/natives/desktop"))
-}
+val desktopNativePayloads: TaskProvider<Sync> =
+    tasks.register<Sync>("desktopNativePayloads") {
+        from(bundleNativePayloads)
+        exclude(androidPayloadPattern)
+        into(layout.buildDirectory.dir("generated/natives/desktop"))
+    }
 
-val androidNativePayloads: TaskProvider<Sync> = tasks.register<Sync>("androidNativePayloads") {
-    from(bundleNativePayloads)
-    include(androidPayloadPattern)
-    into(layout.buildDirectory.dir("generated/natives/android"))
-}
+val androidNativePayloads: TaskProvider<Sync> =
+    tasks.register<Sync>("androidNativePayloads") {
+        from(bundleNativePayloads)
+        include(androidPayloadPattern)
+        into(layout.buildDirectory.dir("generated/natives/android"))
+    }
 
 // Both versions reach Kotlin through generation, never through a hand-typed
 // literal. A literal and its assertion drift together silently — the exact
 // defect that let the web contract generator claim 2.0.0 after 2.0.1 shipped,
 // with a green test agreeing with it.
-val generateKitVersion: TaskProvider<Task> = tasks.register("generateKitVersion") {
-    val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/kitVersion/kotlin")
-    val version: String = libraryVersion
-    val contractVersion: String = webContractVersion
+val generateKitVersion: TaskProvider<Task> =
+    tasks.register("generateKitVersion") {
+        val outputDirectory: Provider<Directory> = layout.buildDirectory.dir("generated/kitVersion/kotlin")
+        val version: String = libraryVersion
+        val contractVersion: String = webContractVersion
 
-    inputs.property("version", version)
-    inputs.property("contractVersion", contractVersion)
-    outputs.dir(outputDirectory)
+        inputs.property("version", version)
+        inputs.property("contractVersion", contractVersion)
+        outputs.dir(outputDirectory)
 
-    doLast {
-        val packageDirectory: java.io.File = outputDirectory.get().asFile.resolve("tv/nomercy/player/core")
-        packageDirectory.mkdirs()
-        packageDirectory.resolve("KitVersion.kt").writeText(
-            """
-            // -----------------------------------------------------------------------------
-            //  Copyright (c) NoMercy Entertainment
-            //
-            //  Licensed under the Apache License, Version 2.0. See LICENSE for details.
-            //
-            //  SPDX-License-Identifier: Apache-2.0
-            // -----------------------------------------------------------------------------
+        doLast {
+            val packageDirectory: java.io.File = outputDirectory.get().asFile.resolve("tv/nomercy/player/core")
+            packageDirectory.mkdirs()
+            packageDirectory.resolve("KitVersion.kt").writeText(
+                """
+                // -----------------------------------------------------------------------------
+                //  Copyright (c) NoMercy Entertainment
+                //
+                //  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+                //
+                //  SPDX-License-Identifier: Apache-2.0
+                // -----------------------------------------------------------------------------
 
-            package tv.nomercy.player.core
+                package tv.nomercy.player.core
 
-            /**
-             * This library's own published version. Plugins gate on it through
-             * `minCoreVersion`, exactly as `KIT_VERSION` does on the web trio.
-             *
-             * Generated by the `generateKitVersion` Gradle task from VERSION_NAME in
-             * gradle.properties. Do not edit: every write is overwritten next build.
-             */
-            public const val KIT_VERSION: String = "$version"
+                /**
+                 * This library's own published version. Plugins gate on it through
+                 * `minCoreVersion`, exactly as `KIT_VERSION` does on the web trio.
+                 *
+                 * Generated by the `generateKitVersion` Gradle task from VERSION_NAME in
+                 * gradle.properties. Do not edit: every write is overwritten next build.
+                 */
+                public const val KIT_VERSION: String = "$version"
 
-            /**
-             * The published web trio release whose contract this library implements.
-             * Conformance checks read it to pick the contract they measure against.
-             *
-             * Generated from CONTRACT_VERSION in gradle.properties.
-             */
-            public const val CONTRACT_VERSION: String = "$contractVersion"
+                /**
+                 * The published web trio release whose contract this library implements.
+                 * Conformance checks read it to pick the contract they measure against.
+                 *
+                 * Generated from CONTRACT_VERSION in gradle.properties.
+                 */
+                public const val CONTRACT_VERSION: String = "$contractVersion"
 
-            """.trimIndent(),
-        )
+                """.trimIndent(),
+            )
+        }
     }
-}
 
 kotlin {
     explicitApi()
@@ -546,17 +588,17 @@ kotlin {
     // machine / ABR / event contract only; the browser owns decode.
     wasmJs {
         browser {
-        // Chrome refuses to start as root without --no-sandbox, and the
-        // self-hosted Linux runners run as root. karma.config.d/no-sandbox.js
-        // says the same thing, but the run log still named the stock
-        // "ChromeHeadless" launcher timing out, so say it here too, where
-        // Gradle cannot skip it.
-        testTask {
-            useKarma {
-                useChromeHeadlessNoSandbox()
-                useConfigDirectory(rootProject.file("karma.config.d"))
+            // Chrome refuses to start as root without --no-sandbox, and the
+            // self-hosted Linux runners run as root. karma.config.d/no-sandbox.js
+            // says the same thing, but the run log still named the stock
+            // "ChromeHeadless" launcher timing out, so say it here too, where
+            // Gradle cannot skip it.
+            testTask {
+                useKarma {
+                    useChromeHeadlessNoSandbox()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
             }
-        }
         }
         binaries.executable()
     }
@@ -892,7 +934,8 @@ tasks.withType<Test>().configureEach {
     // gets investigated.
     val forwarded: Map<String, String> =
         providers.gradlePropertiesPrefixedBy("nomercy.").get() +
-            System.getProperties()
+            System
+                .getProperties()
                 .stringPropertyNames()
                 .filter { name -> name.startsWith("nomercy.") }
                 .associateWith { name -> System.getProperty(name) }
@@ -907,10 +950,10 @@ tasks.withType<Test>().configureEach {
         System.getProperty(name)?.let { value -> systemProperty(name, value) }
     }
 
-    inputs.files(
-        fileTree("contract") { include("*.json") },
-        fileTree("scenarios") { include("*.json") },
-    )
-        .withPropertyName("conformanceFixtures")
+    inputs
+        .files(
+            fileTree("contract") { include("*.json") },
+            fileTree("scenarios") { include("*.json") },
+        ).withPropertyName("conformanceFixtures")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

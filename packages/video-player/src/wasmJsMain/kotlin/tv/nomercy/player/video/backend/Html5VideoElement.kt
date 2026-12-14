@@ -21,10 +21,16 @@ internal external interface JsTimeRanges : JsAny {
 }
 
 @JsFun("(ranges, i) => ranges.start(i)")
-internal external fun jsTimeRangeStart(ranges: JsTimeRanges, index: Int): Double
+internal external fun jsTimeRangeStart(
+    ranges: JsTimeRanges,
+    index: Int,
+): Double
 
 @JsFun("(ranges, i) => ranges.end(i)")
-internal external fun jsTimeRangeEnd(ranges: JsTimeRanges, index: Int): Double
+internal external fun jsTimeRangeEnd(
+    ranges: JsTimeRanges,
+    index: Int,
+): Double
 
 internal external interface JsTextTrack : JsAny {
     val kind: JsString
@@ -38,7 +44,10 @@ internal external interface JsTextTrackList : JsAny {
 }
 
 @JsFun("(list, i) => list[i]")
-internal external fun jsTextTrackAt(list: JsTextTrackList, index: Int): JsTextTrack
+internal external fun jsTextTrackAt(
+    list: JsTextTrackList,
+    index: Int,
+): JsTextTrack
 
 internal external interface JsAudioTrack : JsAny {
     val id: JsString
@@ -52,7 +61,10 @@ internal external interface JsAudioTrackList : JsAny {
 }
 
 @JsFun("(list, i) => list[i]")
-internal external fun jsAudioTrackAt(list: JsAudioTrackList, index: Int): JsAudioTrack
+internal external fun jsAudioTrackAt(
+    list: JsAudioTrackList,
+    index: Int,
+): JsAudioTrack
 
 internal external interface JsMediaError : JsAny {
     val code: Int
@@ -83,10 +95,21 @@ internal external interface JsVideoElement : JsAny {
     val error: JsMediaError?
 
     fun play(): JsAny?
+
     fun pause()
+
     fun load()
-    fun addEventListener(type: JsString, listener: (JsAny) -> Unit)
-    fun removeEventListener(type: JsString, listener: (JsAny) -> Unit)
+
+    fun addEventListener(
+        type: JsString,
+        listener: (JsAny) -> Unit,
+    )
+
+    fun removeEventListener(
+        type: JsString,
+        listener: (JsAny) -> Unit,
+    )
+
     fun removeAttribute(name: JsString)
 }
 

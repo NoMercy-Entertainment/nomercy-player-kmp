@@ -35,7 +35,6 @@ import kotlin.test.assertTrue
 // makes unreliable in the same way it makes time progression unreliable. That
 // is device QA, and it is named rather than pretended at.
 class AppleDspGraphTest {
-
     private val graph = AppleDspGraph(SAMPLE_RATE, CHANNELS)
 
     @AfterTest
@@ -52,7 +51,10 @@ class AppleDspGraphTest {
         return samples
     }
 
-    private fun levelDb(samples: FloatArray, hz: Double): Double {
+    private fun levelDb(
+        samples: FloatArray,
+        hz: Double,
+    ): Double {
         val mono = DoubleArray(FFT_SIZE) { frame -> samples[frame * CHANNELS].toDouble() }
         val magnitudes: DoubleArray = Fft.magnitudes(HannWindow.apply(mono))
         val bin: Int = (hz * FFT_SIZE / SAMPLE_RATE).toInt()
@@ -118,18 +120,19 @@ class AppleDspGraphTest {
 
         var expected = 0.0
         for (band in EqPresets.ROCK.bands) {
-            expected += 20.0 * log10(
-                tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
-                    tv.nomercy.player.core.dsp.BiquadPeaking.coefficients(
-                        band.frequency.toDouble(),
-                        band.gainDb,
-                        band.bandwidth,
+            expected += 20.0 *
+                log10(
+                    tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
+                        tv.nomercy.player.core.dsp.BiquadPeaking.coefficients(
+                            band.frequency.toDouble(),
+                            band.gainDb,
+                            band.bandwidth,
+                            SAMPLE_RATE,
+                        ),
+                        at,
                         SAMPLE_RATE,
                     ),
-                    at,
-                    SAMPLE_RATE,
-                ),
-            )
+                )
         }
 
         val measured: Double = shaped(at)
@@ -167,13 +170,16 @@ class AppleDspGraphTest {
         graph.bandGain(TONE.toInt(), BOOST_DB)
         val throughGraph: Double = shaped(TONE)
 
-        val direct: Double = 20.0 * log10(
-            tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
-                tv.nomercy.player.core.dsp.BiquadPeaking.coefficients(TONE, BOOST_DB, 1.0, SAMPLE_RATE),
-                TONE,
-                SAMPLE_RATE,
-            ),
-        )
+        val direct: Double =
+            20.0 *
+                log10(
+                    tv.nomercy.player.core.dsp.BiquadPeaking.magnitudeAt(
+                        tv.nomercy.player.core.dsp.BiquadPeaking
+                            .coefficients(TONE, BOOST_DB, 1.0, SAMPLE_RATE),
+                        TONE,
+                        SAMPLE_RATE,
+                    ),
+                )
 
         assertEquals(direct, throughGraph, absoluteTolerance = TOLERANCE_DB)
     }

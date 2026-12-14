@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,12 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 
 // Nine properties and a reset, in the web's SETTING_ROWS order.
 //
@@ -85,14 +82,15 @@ internal fun SubtitleSettingsMenu(
 // Which label belongs to which row, kept beside the strings rather than on the
 // enum: the enum is the web's property list and this is a translation table, and
 // putting the words on the enum would make every new locale a code change there.
-internal fun MenuStrings.subtitleSettingLabel(setting: SubtitleSetting): String = when (setting) {
-    SubtitleSetting.Font -> subtitleFont
-    SubtitleSetting.TextSize -> subtitleTextSize
-    SubtitleSetting.TextColor -> subtitleTextColor
-    SubtitleSetting.TextOpacity -> subtitleTextOpacity
-    SubtitleSetting.EdgeStyle -> subtitleEdgeStyle
-    SubtitleSetting.BackgroundColor -> subtitleBackgroundColor
-    SubtitleSetting.BackgroundOpacity -> subtitleBackgroundOpacity
-    SubtitleSetting.AreaColor -> subtitleAreaColor
-    SubtitleSetting.AreaOpacity -> subtitleAreaOpacity
-}
+internal fun MenuStrings.subtitleSettingLabel(setting: SubtitleSetting): String =
+    when (setting) {
+        SubtitleSetting.Font -> subtitleFont
+        SubtitleSetting.TextSize -> subtitleTextSize
+        SubtitleSetting.TextColor -> subtitleTextColor
+        SubtitleSetting.TextOpacity -> subtitleTextOpacity
+        SubtitleSetting.EdgeStyle -> subtitleEdgeStyle
+        SubtitleSetting.BackgroundColor -> subtitleBackgroundColor
+        SubtitleSetting.BackgroundOpacity -> subtitleBackgroundOpacity
+        SubtitleSetting.AreaColor -> subtitleAreaColor
+        SubtitleSetting.AreaOpacity -> subtitleAreaOpacity
+    }

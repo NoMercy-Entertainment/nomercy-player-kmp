@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 
 // Both plugins drive the one pre-gain node, so neither may undo the other.
 class MixerWithEqualizerTest {
-
     @Test
     fun aPresetKeepsTheMixerMuted() {
         val graph = RecordingGraph()

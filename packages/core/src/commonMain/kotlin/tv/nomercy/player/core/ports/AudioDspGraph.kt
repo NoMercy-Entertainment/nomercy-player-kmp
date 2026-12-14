@@ -24,7 +24,6 @@ import tv.nomercy.player.core.plugins.audio.VisualizationFrame
 // So this is the seam. A plugin decides what the sound should be; a backend
 // owns where that happens. Neither has to know the other's half.
 public interface AudioDspGraph {
-
     // Install or replace the whole chain. Called when a preset is chosen, which
     // moves every band at once — sending ten separate updates would let a
     // listener hear the chain reshape one band at a time.
@@ -33,7 +32,10 @@ public interface AudioDspGraph {
     // Move one band without rebuilding the chain, which is what a slider drag
     // does sixty times a second. Rebuilding on each would drop the filter state
     // and click on every frame.
-    public fun bandGain(frequencyHz: Int, gainDb: Double)
+    public fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    )
 
     // A linear multiplier, not decibels. Boosting ten bands at once overflows
     // the signal, and this is the headroom that stops it clipping; the slider

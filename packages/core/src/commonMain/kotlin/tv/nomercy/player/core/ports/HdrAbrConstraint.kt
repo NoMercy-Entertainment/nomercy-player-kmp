@@ -20,14 +20,16 @@ package tv.nomercy.player.core.ports
 // is pure and takes a boolean rather than a Display, so the decision is provable
 // without a device and the device only has to answer one question.
 public object HdrAbrConstraint {
-
     // The rung adaptation must not exceed, or null when nothing needs capping.
     //
     // Null on an HDR display, and null on an SDR display whose ladder has no HDR
     // in it — because a cap that changes nothing still narrows what adaptation
     // may pick if anything about the comparison is subtly wrong, and the safest
     // constraint is the one not applied.
-    public fun abrCeiling(levels: List<QualityLevel>, displayHdr: Boolean): QualityLevel? {
+    public fun abrCeiling(
+        levels: List<QualityLevel>,
+        displayHdr: Boolean,
+    ): QualityLevel? {
         if (displayHdr) return null
         if (levels.none { it.isHdr() }) return null
 
@@ -42,8 +44,10 @@ public object HdrAbrConstraint {
     // True when every rung is HDR and the display is not. There is nothing to
     // cap to, and the caller has to decide between a bad picture and no picture
     // — which is a decision a library must surface rather than make.
-    public fun isUnplayable(levels: List<QualityLevel>, displayHdr: Boolean): Boolean =
-        !displayHdr && levels.isNotEmpty() && levels.all { it.isHdr() }
+    public fun isUnplayable(
+        levels: List<QualityLevel>,
+        displayHdr: Boolean,
+    ): Boolean = !displayHdr && levels.isNotEmpty() && levels.all { it.isHdr() }
 
     private fun QualityLevel.isHdr(): Boolean = dynamicRange != DynamicRange.SDR
 }

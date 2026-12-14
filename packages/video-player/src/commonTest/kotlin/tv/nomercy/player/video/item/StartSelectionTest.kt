@@ -26,7 +26,6 @@ private data class Episode(
 // and nothing read them to decide anything: a native player autoplaying a
 // season began at episode one from zero, whatever the viewer had watched.
 class StartSelectionTest {
-
     @Test
     fun aQueueNobodyHasWatchedStartsAtTheTop() {
         val selection = pickStartItem(listOf(Episode("a"), Episode("b")))
@@ -39,11 +38,12 @@ class StartSelectionTest {
     fun theMostRecentlyWatchedItemWinsRatherThanTheFirstOrTheFurthestThrough() {
         // Deliberately arranged so "first with progress" and "furthest through"
         // both answer a, and only "most recent" answers c.
-        val items = listOf(
-            Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 80.0, time = 1920.0)),
-            Episode("b"),
-            Episode("c", progress = WatchProgress(timestamp = 900L, percentage = 10.0, time = 240.0)),
-        )
+        val items =
+            listOf(
+                Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 80.0, time = 1920.0)),
+                Episode("b"),
+                Episode("c", progress = WatchProgress(timestamp = 900L, percentage = 10.0, time = 240.0)),
+            )
 
         val selection = pickStartItem(items)
 
@@ -55,10 +55,11 @@ class StartSelectionTest {
     fun anItemPastNinetyPercentRollsOverToTheNextOneAndStartsItFresh() {
         // Resuming four minutes from the end of an episode somebody finished is
         // the case this rule exists for.
-        val items = listOf(
-            Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 96.0, time = 2304.0)),
-            Episode("b"),
-        )
+        val items =
+            listOf(
+                Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 96.0, time = 2304.0)),
+                Episode("b"),
+            )
 
         val selection = pickStartItem(items)
 
@@ -70,10 +71,11 @@ class StartSelectionTest {
     fun exactlyNinetyResumesRatherThanRollingOver() {
         // The reference tests strictly greater. A threshold that rounded the
         // other way would skip an episode a viewer was ten percent short of.
-        val items = listOf(
-            Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 90.0, time = 2160.0)),
-            Episode("b"),
-        )
+        val items =
+            listOf(
+                Episode("a", progress = WatchProgress(timestamp = 100L, percentage = 90.0, time = 2160.0)),
+                Episode("b"),
+            )
 
         val selection = pickStartItem(items)
 
@@ -83,10 +85,11 @@ class StartSelectionTest {
 
     @Test
     fun theLastItemInAQueueHasNothingToRollOverIntoSoItStays() {
-        val items = listOf(
-            Episode("a"),
-            Episode("b", progress = WatchProgress(timestamp = 100L, percentage = 99.0, time = 2376.0)),
-        )
+        val items =
+            listOf(
+                Episode("a"),
+                Episode("b", progress = WatchProgress(timestamp = 100L, percentage = 99.0, time = 2376.0)),
+            )
 
         val selection = pickStartItem(items)
 
@@ -107,10 +110,11 @@ class StartSelectionTest {
     fun aSessionWithNoReadableDateDoesNotBeatOneThatKnowsWhenItHappened() {
         // The older wire shape with a date nothing could parse normalises to a
         // null timestamp. Sorting it first would resume the wrong episode.
-        val items = listOf(
-            Episode("a", progress = WatchProgress(percentage = 20.0, time = 480.0)),
-            Episode("b", progress = WatchProgress(timestamp = 50L, percentage = 30.0, time = 720.0)),
-        )
+        val items =
+            listOf(
+                Episode("a", progress = WatchProgress(percentage = 20.0, time = 480.0)),
+                Episode("b", progress = WatchProgress(timestamp = 50L, percentage = 30.0, time = 720.0)),
+            )
 
         val selection = pickStartItem(items)
 

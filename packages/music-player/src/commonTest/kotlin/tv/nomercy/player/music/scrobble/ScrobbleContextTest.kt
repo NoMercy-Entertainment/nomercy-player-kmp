@@ -17,12 +17,14 @@ import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.music.NMMusicPlayer
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-private class FixedClock(private val millis: Long) : Clock {
+private class FixedClock(
+    private val millis: Long,
+) : Clock {
     override fun now(): Long = millis
 }
 
@@ -34,7 +36,10 @@ private class RecordingScrobbler : Scrobbler {
         nowPlayingCalls += trackId
     }
 
-    override suspend fun scrobble(trackId: String, context: ScrobbleContext) {
+    override suspend fun scrobble(
+        trackId: String,
+        context: ScrobbleContext,
+    ) {
         reports += trackId to context
     }
 }
@@ -43,7 +48,6 @@ private class RecordingScrobbler : Scrobbler {
 // submission API requires `timestamp` and rejects a report without one. The
 // plugin was dropping it, so every report it built was unsubmittable.
 class ScrobbleContextTest {
-
     // 2026-08-01T00:00:00Z as milliseconds, so the seconds conversion is
     // visible rather than asserted against whatever the wall clock said.
     private val startMillis: Long = 1_785_888_000_000L
@@ -77,53 +81,75 @@ class ScrobbleContextTest {
     }
 
     @Test
-    fun theReportCarriesTheMomentTheTrackStarted() = runTest {
-        val scrobbler = RecordingScrobbler()
-        val player = rig(scrobbler)
+    fun theReportCarriesTheMomentTheTrackStarted() =
+        runTest {
+            val scrobbler = RecordingScrobbler()
+            val player = rig(scrobbler)
 
-        heardEnough(player)
-        runCurrent()
+            heardEnough(player)
+            runCurrent()
 
-        assertEquals(startMillis / 1_000L, scrobbler.reports.single().second.startedAt)
-    }
-
-    @Test
-    fun theReportCarriesTheTracksOwnLength() = runTest {
-        val scrobbler = RecordingScrobbler()
-        val player = rig(scrobbler)
-
-        heardEnough(player)
-        runCurrent()
-
-        assertEquals(300.0, scrobbler.reports.single().second.durationSeconds)
-    }
+            assertEquals(
+                startMillis / 1_000L,
+                scrobbler.reports
+                    .single()
+                    .second.startedAt,
+            )
+        }
 
     @Test
-    fun aTrackStartingIsAnnouncedAndNotOnlyReported() = runTest {
-        // The backend was being told and nobody else was, so a chrome drawing a
-        // "scrobbling to Last.fm" badge had nothing to bind to.
-        val scrobbler = RecordingScrobbler()
-        val seen: MutableList<String> = mutableListOf()
-        val player = rig(scrobbler)
-        player.on(nowPlaying) { seen += it.trackId }
+    fun theReportCarriesTheTracksOwnLength() =
+        runTest {
+            val scrobbler = RecordingScrobbler()
+            val player = rig(scrobbler)
 
-        player.emit(CoreEvents.Item, tv.nomercy.player.core.events.ItemChange(TestItem("track-b"), 1))
-        runCurrent()
+            heardEnough(player)
+            runCurrent()
 
-        assertEquals(listOf("track-b"), seen)
-    }
+            assertEquals(
+                300.0,
+                scrobbler.reports
+                    .single()
+                    .second.durationSeconds,
+            )
+        }
 
     @Test
-    fun theBackendIsStillToldFirst() = runTest {
-        val scrobbler = RecordingScrobbler()
-        val player = rig(scrobbler)
-        val order: MutableList<String> = mutableListOf()
-        player.on(nowPlaying) { order += "event" }
+    fun aTrackStartingIsAnnouncedAndNotOnlyReported() =
+        runTest {
+            // The backend was being told and nobody else was, so a chrome drawing a
+            // "scrobbling to Last.fm" badge had nothing to bind to.
+            val scrobbler = RecordingScrobbler()
+            val seen: MutableList<String> = mutableListOf()
+            val player = rig(scrobbler)
+            player.on(nowPlaying) { seen += it.trackId }
 
-        player.emit(CoreEvents.Item, tv.nomercy.player.core.events.ItemChange(TestItem("track-b"), 1))
-        runCurrent()
+            player.emit(
+                CoreEvents.Item,
+                tv.nomercy.player.core.events
+                    .ItemChange(TestItem("track-b"), 1),
+            )
+            runCurrent()
 
-        assertEquals(listOf("track-a", "track-b"), scrobbler.nowPlayingCalls)
-        assertEquals(listOf("event"), order)
-    }
+            assertEquals(listOf("track-b"), seen)
+        }
+
+    @Test
+    fun theBackendIsStillToldFirst() =
+        runTest {
+            val scrobbler = RecordingScrobbler()
+            val player = rig(scrobbler)
+            val order: MutableList<String> = mutableListOf()
+            player.on(nowPlaying) { order += "event" }
+
+            player.emit(
+                CoreEvents.Item,
+                tv.nomercy.player.core.events
+                    .ItemChange(TestItem("track-b"), 1),
+            )
+            runCurrent()
+
+            assertEquals(listOf("track-a", "track-b"), scrobbler.nowPlayingCalls)
+            assertEquals(listOf("event"), order)
+        }
 }

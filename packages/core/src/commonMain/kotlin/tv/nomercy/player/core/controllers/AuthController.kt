@@ -37,7 +37,10 @@ public open class AuthController {
     // Suspending, because a signature can need a key the host has to fetch or
     // unwrap first. Pass-through by default: a consumer whose media needs no
     // signing writes nothing.
-    public open suspend fun signRequest(url: String, request: FetchOptions): FetchOptions = request
+    public open suspend fun signRequest(
+        url: String,
+        request: FetchOptions,
+    ): FetchOptions = request
 
     // What the ENGINE must send with every request for this url.
     //

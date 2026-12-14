@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import tv.nomercy.player.video.Stretching
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -18,19 +17,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
-import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
+import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 import tv.nomercy.player.video.item.normalizeWatchProgress
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeItem
 import kotlin.math.roundToInt
-import tv.nomercy.player.core.ports.QualityMode
 
 // The player, as the chrome reads it.
 //
@@ -94,22 +93,23 @@ private fun rememberViewModeRevision(player: NMVideoPlayer): Int {
     // parameter is what makes the payload safe, and a `List<EventKey<*>>` gives
     // that away for four lines of brevity.
     DisposableEffect(player) {
-        val subscriptions: List<Subscription> = listOf(
-            player.on(VideoEvents.Fullscreen) { revision += 1 },
-            player.on(VideoEvents.Theater) { revision += 1 },
-            player.on(VideoEvents.Pip) { revision += 1 },
-            player.on(VideoEvents.AspectRatio) { revision += 1 },
-            // The tracks, for the same reason and with the same symptom. The
-            // rungs, the chosen one and whether adaptation owns the choice are
-            // all read off the player below and live in no snapshot, so picking
-            // a quality moved the engine and left the menu drawing its tick
-            // against the value it was composed with. It read as a selector that
-            // does nothing, and the engine was switching the whole time.
-            player.on(CoreEvents.QualityState) { revision += 1 },
-            player.on(CoreEvents.StreamsReady) { revision += 1 },
-            player.on(CoreEvents.AudioTrack) { revision += 1 },
-            player.on(CoreEvents.Subtitle) { revision += 1 },
-        )
+        val subscriptions: List<Subscription> =
+            listOf(
+                player.on(VideoEvents.Fullscreen) { revision += 1 },
+                player.on(VideoEvents.Theater) { revision += 1 },
+                player.on(VideoEvents.Pip) { revision += 1 },
+                player.on(VideoEvents.AspectRatio) { revision += 1 },
+                // The tracks, for the same reason and with the same symptom. The
+                // rungs, the chosen one and whether adaptation owns the choice are
+                // all read off the player below and live in no snapshot, so picking
+                // a quality moved the engine and left the menu drawing its tick
+                // against the value it was composed with. It read as a selector that
+                // does nothing, and the engine was switching the whole time.
+                player.on(CoreEvents.QualityState) { revision += 1 },
+                player.on(CoreEvents.StreamsReady) { revision += 1 },
+                player.on(CoreEvents.AudioTrack) { revision += 1 },
+                player.on(CoreEvents.Subtitle) { revision += 1 },
+            )
 
         onDispose { subscriptions.forEach { it.dispose() } }
     }
@@ -146,52 +146,53 @@ public fun chromeStateOf(
     message: String? = null,
     error: ChromeError? = null,
     queue: List<TvChromeItem> = emptyList(),
-): ChromeState = ChromeState(
-    playing = snapshot.playState == PlayState.PLAYING,
-    // Anything other than idle means the picture is not advancing, which is the
-    // one question a spinner answers. Naming the three busy states separately
-    // would be three chances to add a fourth and forget this.
-    buffering = snapshot.bufferState != BufferState.IDLE,
-    timeSeconds = snapshot.time,
-    durationSeconds = snapshot.duration,
-    // The player's own frontier, which is an absolute position on the same
-    // timeline as the duration below it.
-    //
-    // This walked the engine's ranges here instead, because one backend answered
-    // `buffered` with the furthest end out of every range and a bar drawn from it
-    // promised an hour of buffer over a hole. That is fixed where it was wrong —
-    // MediaBackend derives the frontier from the ranges for every engine that
-    // reports them — so a chrome working around it now would be a second walk to
-    // keep in step with the first.
-    bufferedFraction = fractionOf(player.buffered(), snapshot.duration),
-    volume = snapshot.volume,
-    muted = snapshot.muted,
-    chapters = player.chapters().map { TvChapter(it.startTime, it.title) },
-    qualityLevels = player.qualityLevels(),
-    activeQuality = player.quality(),
-    qualityAuto = player.qualityMode() == QualityMode.AUTO,
-    audioTracks = player.audioTracks(),
-    activeAudio = player.audioTrack(),
-    subtitleTracks = player.subtitles(),
-    activeSubtitle = player.subtitle(),
-    rate = snapshot.playbackRate.toFloat(),
-    item = item,
-    queue = queue,
-    queueSize = snapshot.queueLength,
-    queueIndex = snapshot.index,
-    fullscreen = player.fullscreen(),
-    // The two the comment above already promised and this did not read. Left
-    // out, both sat at their `false` default for the life of the composition:
-    // the icons never swapped to their exit glyphs, and `setTheater(!theater)`
-    // passed `true` on every press — so theater and picture-in-picture could be
-    // entered and never left.
-    theater = player.theater(),
-    pip = player.pip(),
-    aspectRatio = player.aspectRatio(),
-    subtitleStyle = player.subtitleStyle(),
-    message = message,
-    error = error,
-)
+): ChromeState =
+    ChromeState(
+        playing = snapshot.playState == PlayState.PLAYING,
+        // Anything other than idle means the picture is not advancing, which is the
+        // one question a spinner answers. Naming the three busy states separately
+        // would be three chances to add a fourth and forget this.
+        buffering = snapshot.bufferState != BufferState.IDLE,
+        timeSeconds = snapshot.time,
+        durationSeconds = snapshot.duration,
+        // The player's own frontier, which is an absolute position on the same
+        // timeline as the duration below it.
+        //
+        // This walked the engine's ranges here instead, because one backend answered
+        // `buffered` with the furthest end out of every range and a bar drawn from it
+        // promised an hour of buffer over a hole. That is fixed where it was wrong —
+        // MediaBackend derives the frontier from the ranges for every engine that
+        // reports them — so a chrome working around it now would be a second walk to
+        // keep in step with the first.
+        bufferedFraction = fractionOf(player.buffered(), snapshot.duration),
+        volume = snapshot.volume,
+        muted = snapshot.muted,
+        chapters = player.chapters().map { TvChapter(it.startTime, it.title) },
+        qualityLevels = player.qualityLevels(),
+        activeQuality = player.quality(),
+        qualityAuto = player.qualityMode() == QualityMode.AUTO,
+        audioTracks = player.audioTracks(),
+        activeAudio = player.audioTrack(),
+        subtitleTracks = player.subtitles(),
+        activeSubtitle = player.subtitle(),
+        rate = snapshot.playbackRate.toFloat(),
+        item = item,
+        queue = queue,
+        queueSize = snapshot.queueLength,
+        queueIndex = snapshot.index,
+        fullscreen = player.fullscreen(),
+        // The two the comment above already promised and this did not read. Left
+        // out, both sat at their `false` default for the life of the composition:
+        // the icons never swapped to their exit glyphs, and `setTheater(!theater)`
+        // passed `true` on every press — so theater and picture-in-picture could be
+        // entered and never left.
+        theater = player.theater(),
+        pip = player.pip(),
+        aspectRatio = player.aspectRatio(),
+        subtitleStyle = player.subtitleStyle(),
+        message = message,
+        error = error,
+    )
 
 // What the library can honestly say about what is playing.
 //
@@ -246,5 +247,7 @@ public fun chromeItemOf(item: PlaylistItem?): TvChromeItem? {
 
 // Zero rather than a division by zero, which is every live stream: the duration
 // is unknown and a bar has nothing to fill against.
-private fun fractionOf(part: Double, whole: Double): Float =
-    if (whole <= 0.0) 0f else (part / whole).coerceIn(0.0, 1.0).toFloat()
+private fun fractionOf(
+    part: Double,
+    whole: Double,
+): Float = if (whole <= 0.0) 0f else (part / whole).coerceIn(0.0, 1.0).toFloat()

@@ -22,9 +22,11 @@ import kotlin.test.assertEquals
 // not a number a viewer has ever seen - and it is the same stream the browser
 // names 1280x536.
 class QualityLabelTest {
-
-    private fun level(width: Int?, height: Int, range: DynamicRange = DynamicRange.SDR): QualityLevel =
-        QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
+    private fun level(
+        width: Int?,
+        height: Int,
+        range: DynamicRange = DynamicRange.SDR,
+    ): QualityLevel = QualityLevel(height = height, bitrate = 0, codec = "avc1", dynamicRange = range, width = width)
 
     @Test
     fun aRungIsNamedByBothOfItsDimensions() {

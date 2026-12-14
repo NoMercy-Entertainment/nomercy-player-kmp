@@ -21,34 +21,35 @@ import kotlin.test.assertTrue
 // reason. This one is published, so somebody else's tests are downstream of it
 // too.
 class FakeMediaBackendTest {
-
     @Test
-    fun loadingReportsWhatARealEngineReportsOnceItHasReadTheContainer() = runTest {
-        val backend = FakeMediaBackend()
-        val seen: MutableList<String> = mutableListOf()
-        for (name in listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY)) {
-            backend.on(name) { seen += name }
+    fun loadingReportsWhatARealEngineReportsOnceItHasReadTheContainer() =
+        runTest {
+            val backend = FakeMediaBackend()
+            val seen: MutableList<String> = mutableListOf()
+            for (name in listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY)) {
+                backend.on(name) { seen += name }
+            }
+
+            backend.load("https://example.test/a")
+
+            assertEquals(listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY), seen)
         }
 
-        backend.load("https://example.test/a")
-
-        assertEquals(listOf(CanonicalBackendEvent.LOADED_METADATA, CanonicalBackendEvent.CAN_PLAY), seen)
-    }
-
     @Test
-    fun playingConfirmsItselfOnTheEventStream() = runTest {
-        // play and playing are different moments and the bridge exists because
-        // of it. A stand-in that stayed silent would let that gap pass unnoticed
-        // in every suite downstream.
-        val backend = FakeMediaBackend()
-        val seen: MutableList<String> = mutableListOf()
-        backend.on(CanonicalBackendEvent.PLAY) { seen += "play" }
-        backend.on(CanonicalBackendEvent.PLAYING) { seen += "playing" }
+    fun playingConfirmsItselfOnTheEventStream() =
+        runTest {
+            // play and playing are different moments and the bridge exists because
+            // of it. A stand-in that stayed silent would let that gap pass unnoticed
+            // in every suite downstream.
+            val backend = FakeMediaBackend()
+            val seen: MutableList<String> = mutableListOf()
+            backend.on(CanonicalBackendEvent.PLAY) { seen += "play" }
+            backend.on(CanonicalBackendEvent.PLAYING) { seen += "playing" }
 
-        backend.play()
+            backend.play()
 
-        assertEquals(listOf("play", "playing"), seen)
-    }
+            assertEquals(listOf("play", "playing"), seen)
+        }
 
     @Test
     fun aRemovedListenerStopsHearing() {
@@ -67,15 +68,16 @@ class FakeMediaBackendTest {
     }
 
     @Test
-    fun itRecordsWhatItWasAskedToDoRatherThanOnlyThatItWasAsked() = runTest {
-        val backend = FakeMediaBackend()
+    fun itRecordsWhatItWasAskedToDoRatherThanOnlyThatItWasAsked() =
+        runTest {
+            val backend = FakeMediaBackend()
 
-        backend.currentTime(42.0)
-        backend.volume(0.25f)
+            backend.currentTime(42.0)
+            backend.volume(0.25f)
 
-        assertEquals(listOf(42.0), backend.seekedTo)
-        assertEquals(listOf(0.25f), backend.volumesSet)
-    }
+            assertEquals(listOf(42.0), backend.seekedTo)
+            assertEquals(listOf(0.25f), backend.volumesSet)
+        }
 
     @Test
     fun theDefaultUrlGoesNowhereOnPurpose() {

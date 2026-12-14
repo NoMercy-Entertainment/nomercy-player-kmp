@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // silently never runs. The Swift side gained the same check before the JVM had
 // one at all.
 class EventSurfaceConformanceTest {
-
     private val documented: Set<String> = ContractFixture.eventNames("music")
 
     private val declared: Set<String> = MusicEvents.all.map { it.name }.toSet()
@@ -63,7 +62,7 @@ class EventSurfaceConformanceTest {
     }
 
     @Test
-    fun theMapIsPopulatedRatherThanEmpty()  {
+    fun theMapIsPopulatedRatherThanEmpty() {
         // A comparison against an empty set passes forever, which is how a
         // filter that matched nothing would look exactly like a port that is
         // complete.

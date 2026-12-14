@@ -17,10 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntSize
-import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +34,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tv.nomercy.player.core.controllers.ComposedPlayer
@@ -46,6 +44,8 @@ import tv.nomercy.player.core.events.ALIGN_START
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.video.Stretching
+import tv.nomercy.player.video.subtitles.AssSize
 
 /**
  * Plain-text cues — WebVTT, SRT — drawn as Compose text rather than rasterized.
@@ -94,23 +94,25 @@ public fun PlainSubtitleLayer(
         BoxWithConstraints(Modifier.size(box)) {
             val fill: TextStyle = subtitleStyle.toTextStyle(maxWidth.value, fontResolver)
             val outlineWidthPx: Float = with(LocalDensity.current) { fill.fontSize.toPx() } * SUBTITLE_OUTLINE_RATIO
-            val paint = CuePaint(
-                fill = fill,
-                outline = subtitleStyle.toOutlineStyle(fill, outlineWidthPx),
-                textBackground = subtitleStyle.toBackgroundColor(),
-                areaBackground = subtitleStyle.toAreaColor(),
-            )
+            val paint =
+                CuePaint(
+                    fill = fill,
+                    outline = subtitleStyle.toOutlineStyle(fill, outlineWidthPx),
+                    textBackground = subtitleStyle.toBackgroundColor(),
+                    areaBackground = subtitleStyle.toAreaColor(),
+                )
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        bottom = maxHeight * SAFE_BLOCK,
-                        top = maxHeight * SAFE_BLOCK,
-                        start = maxWidth * SAFE_INLINE,
-                        end = maxWidth * SAFE_INLINE,
-                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            bottom = maxHeight * SAFE_BLOCK,
+                            top = maxHeight * SAFE_BLOCK,
+                            start = maxWidth * SAFE_INLINE,
+                            end = maxWidth * SAFE_INLINE,
+                        ),
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 cues.forEach { cue -> CueRow(cue, paint) }
@@ -121,7 +123,11 @@ public fun PlainSubtitleLayer(
 
 // The painted picture clipped to the pane, the same box the styled layer draws in.
 @Composable
-private fun cueBox(picture: IntSize?, pane: IntSize, stretching: Stretching): DpSize {
+private fun cueBox(
+    picture: IntSize?,
+    pane: IntSize,
+    stretching: Stretching,
+): DpSize {
     val box: IntSize = rasterSize(picture?.let { AssSize(it.width, it.height) }, pane, stretching)
     return with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
 }
@@ -133,12 +139,16 @@ private fun cueBox(picture: IntSize?, pane: IntSize, stretching: Stretching): Dp
 // node. The stroke is hidden from accessibility, so a screen reader announces
 // each line once instead of twice.
 @Composable
-private fun CueRow(cue: SubtitleCue, paint: CuePaint) {
+private fun CueRow(
+    cue: SubtitleCue,
+    paint: CuePaint,
+) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(paint.areaBackground)
-            .padding(vertical = AREA_PADDING_DP.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(paint.areaBackground)
+                .padding(vertical = AREA_PADDING_DP.dp),
         contentAlignment = cue.align.toAlignment(),
     ) {
         Box(Modifier.background(paint.textBackground)) {
@@ -160,24 +170,27 @@ private fun CueRow(cue: SubtitleCue, paint: CuePaint) {
     }
 }
 
-private fun String.toTextAlign(): TextAlign = when (this) {
-    ALIGN_START -> TextAlign.Start
-    ALIGN_END -> TextAlign.End
-    else -> TextAlign.Center
-}
+private fun String.toTextAlign(): TextAlign =
+    when (this) {
+        ALIGN_START -> TextAlign.Start
+        ALIGN_END -> TextAlign.End
+        else -> TextAlign.Center
+    }
 
-private fun String.toAlignment(): Alignment = when (this) {
-    ALIGN_START -> Alignment.CenterStart
-    ALIGN_END -> Alignment.CenterEnd
-    else -> Alignment.Center
-}
+private fun String.toAlignment(): Alignment =
+    when (this) {
+        ALIGN_START -> Alignment.CenterStart
+        ALIGN_END -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
 
 /** Used when a host supplies no styling of its own. */
-public val DefaultPlainSubtitleStyle: TextStyle = TextStyle(
-    color = Color.White,
-    fontSize = FONT_SIZE_SP.sp,
-    shadow = Shadow(color = Color.Black, blurRadius = SHADOW_BLUR_PX),
-)
+public val DefaultPlainSubtitleStyle: TextStyle =
+    TextStyle(
+        color = Color.White,
+        fontSize = FONT_SIZE_SP.sp,
+        shadow = Shadow(color = Color.Black, blurRadius = SHADOW_BLUR_PX),
+    )
 
 internal const val PLAIN_SUBTITLE_TAG: String = "nm-plain-subtitles"
 

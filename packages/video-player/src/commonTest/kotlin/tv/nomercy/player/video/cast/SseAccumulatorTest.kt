@@ -18,7 +18,6 @@ import kotlin.test.assertNull
 // slowly: a bug here is a set whose events stop being understood partway through
 // an evening. Fed by hand so each case is one line at a time.
 class SseAccumulatorTest {
-
     private fun feedAll(lines: List<String>): List<Pair<String, String>> {
         val accumulator = SseAccumulator()
 
@@ -27,9 +26,10 @@ class SseAccumulatorTest {
 
     @Test
     fun aNamedFrameArrivesWithItsNameAndItsPayload() {
-        val frames: List<Pair<String, String>> = feedAll(
-            listOf("event:transport", """data:{"transport":"paused"}""", ""),
-        )
+        val frames: List<Pair<String, String>> =
+            feedAll(
+                listOf("event:transport", """data:{"transport":"paused"}""", ""),
+            )
 
         assertEquals(listOf("transport" to """{"transport":"paused"}"""), frames)
     }
@@ -72,18 +72,20 @@ class SseAccumulatorTest {
         // The failure this class exists to prevent, and the one that only shows
         // up on the second event: a name held past its own blank line makes
         // every later state frame decode as whatever came before it.
-        val frames: List<Pair<String, String>> = feedAll(
-            listOf("event:transport", "data:{}", "", "data:{}", ""),
-        )
+        val frames: List<Pair<String, String>> =
+            feedAll(
+                listOf("event:transport", "data:{}", "", "data:{}", ""),
+            )
 
         assertEquals(listOf("transport" to "{}", "state" to "{}"), frames)
     }
 
     @Test
     fun oneFramesPayloadDoesNotLeakIntoTheNext() {
-        val frames: List<Pair<String, String>> = feedAll(
-            listOf("data:first", "", "data:second", ""),
-        )
+        val frames: List<Pair<String, String>> =
+            feedAll(
+                listOf("data:first", "", "data:second", ""),
+            )
 
         assertEquals(listOf("state" to "first", "state" to "second"), frames)
     }
@@ -92,9 +94,10 @@ class SseAccumulatorTest {
     fun aCommentOrAnythingElseIsIgnored() {
         // Streams carry retry hints and comments. Neither is a frame and neither
         // should end up inside one.
-        val frames: List<Pair<String, String>> = feedAll(
-            listOf(":ping", "retry:5000", "data:payload", ""),
-        )
+        val frames: List<Pair<String, String>> =
+            feedAll(
+                listOf(":ping", "retry:5000", "data:payload", ""),
+            )
 
         assertEquals(listOf("state" to "payload"), frames)
     }

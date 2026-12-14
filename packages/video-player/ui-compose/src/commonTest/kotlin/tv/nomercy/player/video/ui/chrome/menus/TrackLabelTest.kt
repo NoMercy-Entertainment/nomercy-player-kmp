@@ -26,9 +26,10 @@ import kotlin.test.assertEquals
 // between two rows both called "und" where the browser offers a spelled-out
 // language and a numbered track.
 class TrackLabelTest {
-
-    private fun audio(label: String, language: String): AudioTrack =
-        AudioTrack(id = "1", language = language, label = label, channels = 2, codec = "aac")
+    private fun audio(
+        label: String,
+        language: String,
+    ): AudioTrack = AudioTrack(id = "1", language = language, label = label, channels = 2, codec = "aac")
 
     @Test
     fun aTrackThatNamesItselfKeepsItsName() {

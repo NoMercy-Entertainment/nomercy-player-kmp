@@ -37,7 +37,6 @@ private const val SHORT_RUNG = 180
 // the network instead of on the code. Media3 reports them as separate rungs and
 // an override picks between them, which is the same path.
 class ExoQualitySwitchTest {
-
     private fun backendWithTracks(): Pair<ExoPlayerVideoBackend, File> {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
         val media: File = writeLadderClip(File(context.cacheDir, MEDIA_FILE))
@@ -73,10 +72,11 @@ class ExoQualitySwitchTest {
         // and every quality menu in the library is wrong in the same way.
         val (backend, media) = backendWithTracks()
         try {
-            val wanted: QualityLevel = assertNotNull(
-                backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
-                "no ${SHORT_RUNG}p rung to select",
-            )
+            val wanted: QualityLevel =
+                assertNotNull(
+                    backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
+                    "no ${SHORT_RUNG}p rung to select",
+                )
 
             backend.quality(wanted)
             Thread.sleep(SETTLE_MS)
@@ -142,7 +142,6 @@ class ExoQualitySwitchTest {
 // fires when it should not is a player that silently refuses the top of every
 // ladder, and it would look exactly like a bandwidth problem.
 class ExoHdrConstraintTest {
-
     @Test
     fun anSdrLadderIsNotCappedOnAnyDisplay() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -180,9 +179,10 @@ class ExoHdrConstraintTest {
             runBlocking { backend.load(media.absolutePath, LoadOptions()) }
             assertTrue(ready.await(TRACKS_TIMEOUT_S, TimeUnit.SECONDS), "no metadata")
 
-            val chosen: QualityLevel = assertNotNull(
-                backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
-            )
+            val chosen: QualityLevel =
+                assertNotNull(
+                    backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG },
+                )
             backend.quality(chosen)
             Thread.sleep(SETTLE_MS)
             Thread.sleep(SETTLE_MS)

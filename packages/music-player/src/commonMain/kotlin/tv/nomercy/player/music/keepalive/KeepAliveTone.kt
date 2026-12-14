@@ -19,7 +19,9 @@ package tv.nomercy.player.music.keepalive
 // never a real audio device.
 public interface KeepAliveTone {
     public fun start()
+
     public fun stop()
+
     public val isRunning: Boolean
 }
 
@@ -28,6 +30,8 @@ public interface KeepAliveTone {
 // audio return channel does.
 public object NoKeepAliveTone : KeepAliveTone {
     override fun start(): Unit = Unit
+
     override fun stop(): Unit = Unit
+
     override val isRunning: Boolean = false
 }

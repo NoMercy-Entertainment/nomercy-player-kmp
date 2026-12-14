@@ -15,9 +15,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CueTrackerTest {
-
-    private fun cue(start: Double, end: Double, text: String) =
-        Cue(id = text, start = start, end = end, payload = text)
+    private fun cue(
+        start: Double,
+        end: Double,
+        text: String,
+    ) = Cue(id = text, start = start, end = end, payload = text)
 
     @Test
     fun aPositionInsideACueEntersIt() {

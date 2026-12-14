@@ -19,7 +19,6 @@ package tv.nomercy.player.core.media
 // neither. An empty registry leaves every token verbatim, so core's default is
 // a guaranteed no-op rather than a wrong guess.
 public object TitleTokens {
-
     // One pattern for every token, and the digits are part of it: %S2 is season
     // two, not the letter S followed by a stray 2. Matching the letter alone
     // would leave the number behind as loose text.

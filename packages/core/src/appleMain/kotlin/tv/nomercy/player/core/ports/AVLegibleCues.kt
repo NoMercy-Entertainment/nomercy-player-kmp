@@ -15,7 +15,6 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemLegibleOutput
 import platform.AVFoundation.AVPlayerItemLegibleOutputPushDelegateProtocol
 import platform.AVFoundation.addOutput
-import platform.AVFoundation.outputs
 import platform.AVFoundation.removeOutput
 import platform.CoreMedia.CMTime
 import platform.Foundation.NSAttributedString
@@ -39,17 +38,18 @@ import tv.nomercy.player.core.events.SubtitleCue
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class AVLegibleCues(
     private val announce: (List<SubtitleCue>) -> Unit,
-) : NSObject(), AVPlayerItemLegibleOutputPushDelegateProtocol {
-
+) : NSObject(),
+    AVPlayerItemLegibleOutputPushDelegateProtocol {
     // Its own queue, for the same reason the periodic time observer has one: the
     // main queue reports nothing while the main thread is busy, and a caption
     // that arrives late is a caption on the wrong frame.
     private val queue = dispatch_queue_create("tv.nomercy.player.avplayer.legible", null)
 
-    private val output: AVPlayerItemLegibleOutput = AVPlayerItemLegibleOutput().apply {
-        setDelegate(this@AVLegibleCues, queue)
-        suppressesPlayerRendering = true
-    }
+    private val output: AVPlayerItemLegibleOutput =
+        AVPlayerItemLegibleOutput().apply {
+            setDelegate(this@AVLegibleCues, queue)
+            suppressesPlayerRendering = true
+        }
 
     // The item this output is currently on, because it can only be on one.
     //

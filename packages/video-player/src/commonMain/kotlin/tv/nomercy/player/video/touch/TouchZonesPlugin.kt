@@ -49,7 +49,6 @@ public open class TouchZonesPlugin(
      */
     private val volumeZones: Boolean = true,
 ) : Plugin<TouchZoneOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "touch-zones"
 
@@ -65,26 +64,26 @@ public open class TouchZonesPlugin(
 
     override val options: TouchZoneOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "seekSeconds",
-            label = "Double-tap seek (seconds)",
-            value = opts.seekSeconds,
-            min = MIN_TOUCH_SEEK,
-            max = MAX_TOUCH_SEEK,
-            apply = { chosen -> opts = opts.copy(seekSeconds = chosen) },
-        ),
-        PluginOptionField.Number(
-            key = "doubleTapWindowMs",
-            label = "Double-tap window (ms)",
-            value = opts.doubleTapWindowMs.toDouble(),
-            min = MIN_DOUBLE_TAP_MS,
-            max = MAX_DOUBLE_TAP_MS,
-            step = TOUCH_STEP_MS,
-            apply = { chosen -> opts = opts.copy(doubleTapWindowMs = chosen.toLong()) },
-        ),
-    )
-
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "seekSeconds",
+                label = "Double-tap seek (seconds)",
+                value = opts.seekSeconds,
+                min = MIN_TOUCH_SEEK,
+                max = MAX_TOUCH_SEEK,
+                apply = { chosen -> opts = opts.copy(seekSeconds = chosen) },
+            ),
+            PluginOptionField.Number(
+                key = "doubleTapWindowMs",
+                label = "Double-tap window (ms)",
+                value = opts.doubleTapWindowMs.toDouble(),
+                min = MIN_DOUBLE_TAP_MS,
+                max = MAX_DOUBLE_TAP_MS,
+                step = TOUCH_STEP_MS,
+                apply = { chosen -> opts = opts.copy(doubleTapWindowMs = chosen.toLong()) },
+            ),
+        )
 
     private var lastTapAtMs: Long = 0
     private var lastZone: TouchZone? = null
@@ -104,7 +103,11 @@ public open class TouchZonesPlugin(
      * Returns what it did, so a chrome can show the matching feedback overlay
      * without working the rule out a second time and disagreeing with it.
      */
-    public fun tap(x: Float, y: Float, atMs: Long): TouchAction {
+    public fun tap(
+        x: Float,
+        y: Float,
+        atMs: Long,
+    ): TouchAction {
         val zone: TouchZone = zoneAt(x, y, volumeZones)
         val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapWindowMs
         val sameZone: Boolean = zone == lastZone
@@ -118,12 +121,13 @@ public open class TouchZonesPlugin(
         lastZone = zone
         lastTapAtMs = atMs
 
-        val action: TouchAction = if (inRun || opensRun) {
-            runZone = zone
-            doubleTapAction(zone)
-        } else {
-            singleTapAction(zone)
-        }
+        val action: TouchAction =
+            if (inRun || opensRun) {
+                runZone = zone
+                doubleTapAction(zone)
+            } else {
+                singleTapAction(zone)
+            }
 
         perform(action)
         return action

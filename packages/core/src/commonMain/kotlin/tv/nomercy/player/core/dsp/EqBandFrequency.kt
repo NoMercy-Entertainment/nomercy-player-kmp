@@ -18,10 +18,11 @@ import kotlin.jvm.JvmInline
  * draw a curve has to leave it out or draw a bar at 0 Hz.
  */
 public sealed interface EqBandFrequency {
-
     /** One band, in hertz. */
     @JvmInline
-    public value class Hertz(public val value: Int) : EqBandFrequency
+    public value class Hertz(
+        public val value: Int,
+    ) : EqBandFrequency
 
     /** The preamp, which is not a band. */
     public data object Preamp : EqBandFrequency

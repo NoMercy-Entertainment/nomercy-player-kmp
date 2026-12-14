@@ -23,43 +23,47 @@ import kotlin.test.assertTrue
 // nothing, and neither a compiler nor a test of the methods that do exist would
 // say so.
 class MethodSurfaceConformanceTest {
-
     // Everything a caller can reach, by name. Properties count: the contract
     // does not distinguish `player.plugins` from `player.plugins()`, and neither
     // does somebody reading a name in a document.
     private fun playerSurface(): Set<String> {
-        val functions: List<String> = NMVideoPlayer::class.memberFunctions
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .map { it.name }
+        val functions: List<String> =
+            NMVideoPlayer::class
+                .memberFunctions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .map { it.name }
 
-        val properties: List<String> = NMVideoPlayer::class.memberProperties
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .map { it.name }
+        val properties: List<String> =
+            NMVideoPlayer::class
+                .memberProperties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .map { it.name }
 
         return (functions + properties).toSet()
     }
 
     // What the web exposes and no native player can.
-    private val webOnly: Set<String> = setOf(
-        // Browser affordances with no native counterpart. A Kotlin player has no
-        // document to make an element in and no video element to hand back; the
-        // web player exposes these because a consumer there styles the container
-        // it was mounted into.
-        //
-        // Separate from notYetPorted on purpose: that set can only shrink and
-        // shrinking it is the work, while this one never will. Merged, a real
-        // gap could hide behind a permanent one forever.
-        "addClasses",
-        "removeClasses",
-        "container",
-        "videoElement",
-        "createElement",
-        "createButton",
-        "createSVG",
-        "audioContext",
-        "selectAudioOutput",
-        "experimental",
-    )
+    private val webOnly: Set<String> =
+        setOf(
+            // Browser affordances with no native counterpart. A Kotlin player has no
+            // document to make an element in and no video element to hand back; the
+            // web player exposes these because a consumer there styles the container
+            // it was mounted into.
+            //
+            // Separate from notYetPorted on purpose: that set can only shrink and
+            // shrinking it is the work, while this one never will. Merged, a real
+            // gap could hide behind a permanent one forever.
+            "addClasses",
+            "removeClasses",
+            "container",
+            "videoElement",
+            "createElement",
+            "createButton",
+            "createSVG",
+            "audioContext",
+            "selectAudioOutput",
+            "experimental",
+        )
 
     // Named rather than counted. A port in progress will not have every method,
     // and a threshold lets the list grow back silently; a set can only be

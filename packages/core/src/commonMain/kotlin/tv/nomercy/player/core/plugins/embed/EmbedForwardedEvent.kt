@@ -20,7 +20,6 @@ import tv.nomercy.player.core.player.ActionOptions
  * event a public API the day it was added.
  */
 public sealed interface EmbedForwardedEvent {
-
     /** The wire name, exactly as the host reads it. */
     public val name: String
 
@@ -29,11 +28,15 @@ public sealed interface EmbedForwardedEvent {
         override val name: String = "ready"
     }
 
-    public data class Play(val options: ActionOptions = ActionOptions()) : EmbedForwardedEvent {
+    public data class Play(
+        val options: ActionOptions = ActionOptions(),
+    ) : EmbedForwardedEvent {
         override val name: String = "play"
     }
 
-    public data class Pause(val options: ActionOptions = ActionOptions()) : EmbedForwardedEvent {
+    public data class Pause(
+        val options: ActionOptions = ActionOptions(),
+    ) : EmbedForwardedEvent {
         override val name: String = "pause"
     }
 
@@ -42,19 +45,27 @@ public sealed interface EmbedForwardedEvent {
         override val name: String = "ended"
     }
 
-    public data class Time(val time: Double) : EmbedForwardedEvent {
+    public data class Time(
+        val time: Double,
+    ) : EmbedForwardedEvent {
         override val name: String = "time"
     }
 
-    public data class Volume(val level: Double) : EmbedForwardedEvent {
+    public data class Volume(
+        val level: Double,
+    ) : EmbedForwardedEvent {
         override val name: String = "volume"
     }
 
-    public data class Mute(val muted: Boolean) : EmbedForwardedEvent {
+    public data class Mute(
+        val muted: Boolean,
+    ) : EmbedForwardedEvent {
         override val name: String = "mute"
     }
 
-    public data class Error(val error: EmbedSerializedError) : EmbedForwardedEvent {
+    public data class Error(
+        val error: EmbedSerializedError,
+    ) : EmbedForwardedEvent {
         override val name: String = "error"
     }
 }

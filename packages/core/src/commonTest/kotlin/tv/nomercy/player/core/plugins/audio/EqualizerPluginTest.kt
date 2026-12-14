@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // preset arrives in one piece, whether a drag rebuilds the chain, and whether
 // the UI is being told the truth about what it is showing.
 class EqualizerPluginTest {
-
     @Test
     fun aPresetIsSentAsOneChange() {
         val graph = FakeDspGraph()

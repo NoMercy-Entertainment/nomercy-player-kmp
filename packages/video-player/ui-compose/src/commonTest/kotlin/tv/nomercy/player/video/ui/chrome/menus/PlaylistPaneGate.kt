@@ -38,7 +38,6 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class PlaylistPaneGate {
-
     private val commands = RecordingMenuCommands()
     private var menu: MenuState = MenuState.Playlist
 
@@ -61,67 +60,73 @@ abstract class PlaylistPaneGate {
     }
 
     @Test
-    fun aRunOfTwoSeasonsDrawsBothRails() = runComposeUiTest {
-        open(TWO_SEASONS)
+    fun aRunOfTwoSeasonsDrawsBothRails() =
+        runComposeUiTest {
+            open(TWO_SEASONS)
 
-        onNodeWithTag(SEASONS_RAIL_TAG).assertIsDisplayed()
-        onNodeWithTag(EPISODES_RAIL_TAG).assertIsDisplayed()
-    }
-
-    @Test
-    fun andACardForEveryEpisodeOfTheSeasonItOpenedOn() = runComposeUiTest {
-        // Opened on season 1 because nothing is playing, so its two episodes are
-        // the ones on screen and season 2's is not. An episode rail with no width
-        // draws none of them, which is what shipped.
-        open(TWO_SEASONS)
-
-        onNodeWithTag("${ROW_EPISODE}0").assertIsDisplayed()
-        onNodeWithTag("${ROW_EPISODE}1").assertIsDisplayed()
-        onNodeWithTag("${ROW_EPISODE}2").assertDoesNotExist()
-    }
+            onNodeWithTag(SEASONS_RAIL_TAG).assertIsDisplayed()
+            onNodeWithTag(EPISODES_RAIL_TAG).assertIsDisplayed()
+        }
 
     @Test
-    fun choosingASeasonFiltersTheEpisodeRailToIt() = runComposeUiTest {
-        // The season buttons did nothing at all before: their click handler
-        // re-opened the pane they were already in.
-        open(TWO_SEASONS)
+    fun andACardForEveryEpisodeOfTheSeasonItOpenedOn() =
+        runComposeUiTest {
+            // Opened on season 1 because nothing is playing, so its two episodes are
+            // the ones on screen and season 2's is not. An episode rail with no width
+            // draws none of them, which is what shipped.
+            open(TWO_SEASONS)
 
-        onNodeWithTag("${ROW_SEASON}2").performClick()
-
-        onNodeWithTag("${ROW_EPISODE}2").assertIsDisplayed()
-        onNodeWithTag("${ROW_EPISODE}0").assertDoesNotExist()
-    }
-
-    @Test
-    fun aSingleSeasonDrawsNoRailAndStillDrawsItsEpisodes() = runComposeUiTest {
-        // `.playlist-flat .seasons-pane { display: none }`, and the episode rail
-        // takes the full width rather than sharing it with an empty column.
-        open(ONE_SEASON)
-
-        onNodeWithTag(SEASONS_RAIL_TAG).assertDoesNotExist()
-        onNodeWithTag("${ROW_EPISODE}0").assertIsDisplayed()
-        onNodeWithTag("${ROW_EPISODE}1").assertIsDisplayed()
-    }
+            onNodeWithTag("${ROW_EPISODE}0").assertIsDisplayed()
+            onNodeWithTag("${ROW_EPISODE}1").assertIsDisplayed()
+            onNodeWithTag("${ROW_EPISODE}2").assertDoesNotExist()
+        }
 
     @Test
-    fun choosingACardPlaysThatItemRatherThanItsPosition() = runComposeUiTest {
-        // By id, so a queue reordered while the menu was open still plays the
-        // episode somebody aimed at. The old rows played nothing whatsoever.
-        open(TWO_SEASONS)
+    fun choosingASeasonFiltersTheEpisodeRailToIt() =
+        runComposeUiTest {
+            // The season buttons did nothing at all before: their click handler
+            // re-opened the pane they were already in.
+            open(TWO_SEASONS)
 
-        onNodeWithTag("${ROW_EPISODE}1").performClick()
+            onNodeWithTag("${ROW_SEASON}2").performClick()
 
-        assertEquals("s1e2", commands.lastPlayedItem)
-    }
+            onNodeWithTag("${ROW_EPISODE}2").assertIsDisplayed()
+            onNodeWithTag("${ROW_EPISODE}0").assertDoesNotExist()
+        }
 
     @Test
-    fun andClosesTheMenuBehindIt() = runComposeUiTest {
-        open(TWO_SEASONS)
+    fun aSingleSeasonDrawsNoRailAndStillDrawsItsEpisodes() =
+        runComposeUiTest {
+            // `.playlist-flat .seasons-pane { display: none }`, and the episode rail
+            // takes the full width rather than sharing it with an empty column.
+            open(ONE_SEASON)
 
-        onNodeWithTag("${ROW_EPISODE}1").performClick()
+            onNodeWithTag(SEASONS_RAIL_TAG).assertDoesNotExist()
+            onNodeWithTag("${ROW_EPISODE}0").assertIsDisplayed()
+            onNodeWithTag("${ROW_EPISODE}1").assertIsDisplayed()
+        }
 
-        assertEquals(MenuState.Hidden, menu)
-    }
+    @Test
+    fun choosingACardPlaysThatItemRatherThanItsPosition() =
+        runComposeUiTest {
+            // By id, so a queue reordered while the menu was open still plays the
+            // episode somebody aimed at. The old rows played nothing whatsoever.
+            open(TWO_SEASONS)
+
+            onNodeWithTag("${ROW_EPISODE}1").performClick()
+
+            assertEquals("s1e2", commands.lastPlayedItem)
+        }
+
+    @Test
+    fun andClosesTheMenuBehindIt() =
+        runComposeUiTest {
+            open(TWO_SEASONS)
+
+            onNodeWithTag("${ROW_EPISODE}1").performClick()
+
+            assertEquals(MenuState.Hidden, menu)
+        }
 }
 
 // Wide and tall enough for 52rem of card inside the frame's 16px insets, so a
@@ -129,13 +134,15 @@ abstract class PlaylistPaneGate {
 private const val PLAYER_WIDTH = 1280
 private const val PLAYER_HEIGHT = 720
 
-private val TWO_SEASONS: List<TvChromeItem> = listOf(
-    TvChromeItem(id = "s1e1", title = "Pilot", season = 1, episode = 1, durationSeconds = 2_700.0),
-    TvChromeItem(id = "s1e2", title = "Second", season = 1, episode = 2, progressPercent = 40),
-    TvChromeItem(id = "s2e1", title = "Return", season = 2, episode = 1),
-)
+private val TWO_SEASONS: List<TvChromeItem> =
+    listOf(
+        TvChromeItem(id = "s1e1", title = "Pilot", season = 1, episode = 1, durationSeconds = 2_700.0),
+        TvChromeItem(id = "s1e2", title = "Second", season = 1, episode = 2, progressPercent = 40),
+        TvChromeItem(id = "s2e1", title = "Return", season = 2, episode = 1),
+    )
 
-private val ONE_SEASON: List<TvChromeItem> = listOf(
-    TvChromeItem(id = "a", title = "Pilot", season = 1, episode = 1, description = "It begins."),
-    TvChromeItem(id = "b", title = "Second", season = 1, episode = 2),
-)
+private val ONE_SEASON: List<TvChromeItem> =
+    listOf(
+        TvChromeItem(id = "a", title = "Pilot", season = 1, episode = 1, description = "It begins."),
+        TvChromeItem(id = "b", title = "Second", season = 1, episode = 2),
+    )

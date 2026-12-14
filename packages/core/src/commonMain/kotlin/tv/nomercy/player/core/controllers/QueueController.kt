@@ -32,8 +32,9 @@ import tv.nomercy.player.core.player.PlayerPhase
 // alternative is a consumer reaching into the MediaList directly, which is
 // exactly the coupling this exists to prevent.
 @Suppress("TooManyFunctions")
-public open class QueueController(private val ctx: PlayerContext) {
-
+public open class QueueController(
+    private val ctx: PlayerContext,
+) {
     // Set when the player is composed. Without it the cursor still moves and
     // the item still loads; only autoplay needs a transport.
     public var transport: TransportController? = null
@@ -68,14 +69,19 @@ public open class QueueController(private val ctx: PlayerContext) {
 
     public fun queuePrepend(items: List<PlaylistItem>): Unit = ctx.queue.prepend(items.map(::ingest))
 
-    public fun queueInsert(items: List<PlaylistItem>, index: Int): Unit =
-        ctx.queue.insert(items.map(::ingest), index)
+    public fun queueInsert(
+        items: List<PlaylistItem>,
+        index: Int,
+    ): Unit = ctx.queue.insert(items.map(::ingest), index)
 
     public fun queueRemove(id: String): Unit = ctx.queue.remove(id)
 
     public fun queueRemoveAt(index: Int): Unit = ctx.queue.removeAt(index)
 
-    public fun queueMove(from: Int, to: Int): Unit = ctx.queue.move(from, to)
+    public fun queueMove(
+        from: Int,
+        to: Int,
+    ): Unit = ctx.queue.move(from, to)
 
     public fun queueClear(): Unit = ctx.queue.clear()
 
@@ -157,7 +163,10 @@ public open class QueueController(private val ctx: PlayerContext) {
     // has nothing to normalise against.
     protected open fun ingest(item: PlaylistItem): PlaylistItem = item
 
-    private fun wire(list: MediaList<PlaylistItem>, backlog: Boolean) {
+    private fun wire(
+        list: MediaList<PlaylistItem>,
+        backlog: Boolean,
+    ) {
         list.onChange { ctx.emit(if (backlog) CoreEvents.Backlog else CoreEvents.Queue, QueueChange(it.items)) }
         list.onAppend {
             ctx.emit(
@@ -195,7 +204,10 @@ public open class QueueController(private val ctx: PlayerContext) {
     // incoming item to inherit — a listener reading time() inside this very
     // event otherwise gets the previous item's end position and attributes it
     // to the new one.
-    private fun announceCursorMove(item: PlaylistItem?, index: Int) {
+    private fun announceCursorMove(
+        item: PlaylistItem?,
+        index: Int,
+    ) {
         if (ctx.mediaIsStale()) {
             ctx.internalCurrentTime = 0.0
             ctx.internalDuration = 0.0

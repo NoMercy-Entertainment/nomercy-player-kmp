@@ -11,10 +11,10 @@ package tv.nomercy.player.core.plugins.audio
 import tv.nomercy.player.core.dsp.AudioSpectrum
 import tv.nomercy.player.core.dsp.SpectrumHistory
 import tv.nomercy.player.core.events.Subscription
-import tv.nomercy.player.core.ports.DEFAULT_FFT_SIZE
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.AudioDspGraph
+import tv.nomercy.player.core.ports.DEFAULT_FFT_SIZE
 
 // Frames from the audio path, held for whoever is drawing.
 //
@@ -36,7 +36,6 @@ public open class SpectrumPlugin(
     // to steady.
     private val history: SpectrumHistory,
 ) : Plugin<Unit>() {
-
     // Spelled out rather than defaulted: a defaulted Kotlin parameter reaches
     // Swift as a required argument, so a default here would break every
     // `SpectrumPlugin(graph)` already written against the framework.
@@ -153,7 +152,10 @@ public open class SpectrumPlugin(
     //
     // Zero before the first frame rather than a guess. A consumer polling this
     // to size a bar gets a bar of nothing, which is the truth.
-    public open fun bandEnergy(loHz: Double, hiHz: Double): Double {
+    public open fun bandEnergy(
+        loHz: Double,
+        hiHz: Double,
+    ): Double {
         val frame: VisualizationFrame = latest ?: return 0.0
 
         return AudioSpectrum.bandEnergy(frame.frequency, frame.binHz, loHz, hiHz)

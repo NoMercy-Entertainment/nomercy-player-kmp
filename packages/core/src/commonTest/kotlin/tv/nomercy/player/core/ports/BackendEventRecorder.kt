@@ -31,10 +31,11 @@ class BackendEventRecorder {
 
     // Engine callbacks arrive off their own threads, so recording has to be
     // safe from all of them or the recorded order is fiction.
-    private fun add(name: String): Unit = synchronized(lock) {
-        order.add(name)
-        Unit
-    }
+    private fun add(name: String): Unit =
+        synchronized(lock) {
+            order.add(name)
+            Unit
+        }
 
     fun names(): List<String> = synchronized(lock) { order.toList() }
 }
@@ -45,7 +46,10 @@ class BackendEventRecorder {
 // tracks, rate changes — and requiring an exact match would fail every engine
 // for being itself. What has to hold is the relative order of the points that
 // mean something to the controllers above.
-fun assertCanonicalSubsequence(recorded: List<String>, required: List<String>) {
+fun assertCanonicalSubsequence(
+    recorded: List<String>,
+    required: List<String>,
+) {
     var cursor = 0
     for (event in recorded) {
         if (cursor < required.size && event == required[cursor]) cursor++

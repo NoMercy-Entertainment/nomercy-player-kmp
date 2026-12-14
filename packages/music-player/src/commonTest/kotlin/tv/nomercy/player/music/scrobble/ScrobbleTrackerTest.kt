@@ -14,9 +14,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ScrobbleTrackerTest {
-
     // Plays a track second by second, which is what a real tick looks like.
-    private fun ScrobbleTracker.play(seconds: Int, from: Double = 0.0) {
+    private fun ScrobbleTracker.play(
+        seconds: Int,
+        from: Double = 0.0,
+    ) {
         var position = from
         repeat(seconds) {
             position += 1.0
@@ -148,9 +150,10 @@ class ScrobbleTrackerTest {
 
     @Test
     fun theThresholdsAreOverridable() {
-        val tracker = ScrobbleTracker(
-            ScrobbleRules(thresholdRatio = 0.1, minDurationSeconds = 5.0),
-        )
+        val tracker =
+            ScrobbleTracker(
+                ScrobbleRules(thresholdRatio = 0.1, minDurationSeconds = 5.0),
+            )
         tracker.startTrack("a")
         tracker.play(6)
 

@@ -18,7 +18,6 @@ import kotlin.test.assertNull
  * was parsed rather than composed when the row was drawn.
  */
 class LanguageDisplayNameTest {
-
     @Test
     fun aLanguageIsNamedInTheViewersLanguage() {
         assertEquals("Engels", languageDisplayName("eng", "nl"), "eng in Dutch")

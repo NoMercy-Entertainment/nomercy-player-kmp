@@ -24,7 +24,6 @@ public data class TvChromeItem(
     // arrive labelled either way.
     val playlistType: String? = null,
     val videoType: String? = null,
-
     // What the playlist card draws, appended rather than woven in so a host
     // constructing this positionally keeps compiling.
     //
@@ -50,7 +49,10 @@ public data class TvChromeItem(
 // A show name where there is one, because on a television the row underneath
 // carries the episode and repeating the show there reads as a stutter. A film
 // has no show, so its own title goes here instead.
-public fun showTitle(item: TvChromeItem?, loading: String): String {
+public fun showTitle(
+    item: TvChromeItem?,
+    loading: String,
+): String {
     if (item == null) return loading
 
     return item.show?.takeIf { it.isNotBlank() }
@@ -64,7 +66,10 @@ public fun showTitle(item: TvChromeItem?, loading: String): String {
 // goes wrong quietly. Every arm produces something a viewer can read, and the
 // failure mode is not a crash: it is "S0E4" on a collection, or an empty line
 // where an episode number belonged.
-public fun episodeLabel(item: TvChromeItem?, labels: EpisodeLabels = EpisodeLabels()): String {
+public fun episodeLabel(
+    item: TvChromeItem?,
+    labels: EpisodeLabels = EpisodeLabels(),
+): String {
     // A film is the empty case, and so is anything with a position but nothing
     // to hold that position within. Its name is already across the top, and a
     // second line repeating it is the stutter this avoids.
@@ -78,7 +83,10 @@ public fun episodeLabel(item: TvChromeItem?, labels: EpisodeLabels = EpisodeLabe
 
 // Collections and specials have no seasons, so numbering them like a series
 // produces a season that does not exist. They carry a position and nothing else.
-private fun numberOf(item: TvChromeItem, labels: EpisodeLabels): String? {
+private fun numberOf(
+    item: TvChromeItem,
+    labels: EpisodeLabels,
+): String? {
     val episode: Int = item.episode ?: return null
     val season: Int? = item.season
 

@@ -21,7 +21,6 @@ public class AssFrameTick(
  * picture when that frame is released, so the sign is drawn for the frame it appears with.
  */
 public interface AssFrameSource {
-
     /** Suspends until a frame is announced and answers the next one in order. */
     public suspend fun next(): AssFrameTick
 

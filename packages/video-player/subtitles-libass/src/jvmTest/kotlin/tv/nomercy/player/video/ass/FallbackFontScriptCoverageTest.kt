@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
  * glyph, an empty box, for every letter of those cues.
  */
 class FallbackFontScriptCoverageTest {
-
     private val face: Font by lazy {
         val path = assertNotNull(FallbackFont.path, "the fallback face must unpack")
         Font.createFont(Font.TRUETYPE_FONT, File(path))
@@ -29,7 +28,10 @@ class FallbackFontScriptCoverageTest {
     @Test
     fun mapsThaiKoKai() = assertMapped(0x0E01, "Thai ko kai")
 
-    private fun assertMapped(codePoint: Int, name: String) {
+    private fun assertMapped(
+        codePoint: Int,
+        name: String,
+    ) {
         assertTrue(face.canDisplay(codePoint), "fallback font has no glyph for $name (U+%04X)".format(codePoint))
     }
 }

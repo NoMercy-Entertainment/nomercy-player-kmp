@@ -108,17 +108,18 @@ public fun ChapterScrubber(
         // because every control in the row was still the right size in the right
         // place — the ROW was in the wrong place.
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(SCRUBBER_TOUCH_HEIGHT)
-            .testTag(SCRUBBER_TAG)
-            // The whole strip is the target, not the few pixels the bar is
-            // drawn in. A three-pixel drag target is one nobody hits with a
-            // finger, and the drawn height is a design decision rather than a
-            // reachability one.
-            .onSizeChanged { track.width = it.width.toFloat().coerceAtLeast(1f) }
-            .scrubPointers(duration, sprite, scrubGestures(track, commands, report, onScrubbing))
-            .semantics { contentDescription = formatSeconds(track.drag ?: state.timeSeconds) },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(SCRUBBER_TOUCH_HEIGHT)
+                .testTag(SCRUBBER_TAG)
+                // The whole strip is the target, not the few pixels the bar is
+                // drawn in. A three-pixel drag target is one nobody hits with a
+                // finger, and the drawn height is a design decision rather than a
+                // reachability one.
+                .onSizeChanged { track.width = it.width.toFloat().coerceAtLeast(1f) }
+                .scrubPointers(duration, sprite, scrubGestures(track, commands, report, onScrubbing))
+                .semantics { contentDescription = formatSeconds(track.drag ?: state.timeSeconds) },
     ) {
         ScrubberBar(state, track, barHeight)
     }
@@ -133,7 +134,9 @@ public fun ChapterScrubber(
 //
 // The length lives here too, so the strip's scale is stated once rather than
 // carried alongside the track through every handler that converts a position.
-private class ScrubTrack(private val duration: Double) {
+private class ScrubTrack(
+    private val duration: Double,
+) {
     var drag: Double? by mutableStateOf(null)
     var hover: Double? by mutableStateOf(null)
     var width: Float by mutableStateOf(1f)
@@ -167,34 +170,35 @@ private fun scrubGestures(
     commands: ChromeCommands,
     report: (Double?) -> Unit,
     onScrubbing: (Boolean) -> Unit,
-): ScrubGestures = ScrubGestures(
-    begin = { onScrubbing(true) },
-    drag = { x ->
-        track.drag = track.at(x)
-        report(track.hunted)
-    },
-    finish = { commit ->
-        // Only on a completed drag does the film move. A cancel leaves it alone.
-        if (commit) track.drag?.let { commands.seekTo(it) }
-        track.drag = null
-        onScrubbing(false)
-        // The pointer may still be resting on the strip, in which case the web's
-        // `:hover` is still true and the bubble stays under it. Otherwise this is
-        // the same clearing `mouseleave` does, and everything goes.
-        report(track.hover)
-    },
-    hover = { x ->
-        track.hover = x?.let { track.at(it) }
-        // A drag outranks a hover. Both arrive together on a mouse, and a bubble
-        // following the pointer rather than the drag would jump between them.
-        if (track.drag == null) report(track.hover)
-    },
-    // `mousedown` and then a `mouseup` the document catches, with no travel in
-    // between: `finalizeScrub` runs and seeks to where the pointer was let go.
-    // detectDragGestures never fires for that, because a tap does not move far
-    // enough to be a drag — so pressing the bar here did nothing whatsoever.
-    tap = { x -> commands.seekTo(track.at(x)) },
-)
+): ScrubGestures =
+    ScrubGestures(
+        begin = { onScrubbing(true) },
+        drag = { x ->
+            track.drag = track.at(x)
+            report(track.hunted)
+        },
+        finish = { commit ->
+            // Only on a completed drag does the film move. A cancel leaves it alone.
+            if (commit) track.drag?.let { commands.seekTo(it) }
+            track.drag = null
+            onScrubbing(false)
+            // The pointer may still be resting on the strip, in which case the web's
+            // `:hover` is still true and the bubble stays under it. Otherwise this is
+            // the same clearing `mouseleave` does, and everything goes.
+            report(track.hover)
+        },
+        hover = { x ->
+            track.hover = x?.let { track.at(it) }
+            // A drag outranks a hover. Both arrive together on a mouse, and a bubble
+            // following the pointer rather than the drag would jump between them.
+            if (track.drag == null) report(track.hover)
+        },
+        // `mousedown` and then a `mouseup` the document catches, with no travel in
+        // between: `finalizeScrub` runs and seeks to where the pointer was let go.
+        // detectDragGestures never fires for that, because a tap does not move far
+        // enough to be a drag — so pressing the bar here did nothing whatsoever.
+        tap = { x -> commands.seekTo(track.at(x)) },
+    )
 
 // Three detectors on one strip, keyed on everything the handlers close over.
 //
@@ -206,24 +210,25 @@ private fun Modifier.scrubPointers(
     duration: Double,
     sprite: List<SpriteCue>,
     gestures: ScrubGestures,
-): Modifier = this
-    .pointerInput(duration, sprite) { trackHover(gestures) }
-    .pointerInput(duration, sprite) { detectTapGestures { at -> gestures.tap(at.x) } }
-    .pointerInput(duration, sprite) {
-        detectDragGestures(
-            onDragStart = { at ->
-                gestures.begin()
-                gestures.drag(at.x)
-            },
-            onDrag = { change, _ -> gestures.drag(change.position.x) },
-            // On RELEASE, wherever the pointer has got to by then. `finalizeScrub`
-            // is bound on `document` rather than on the bar, so a drag let go
-            // outside the strip still commits — and Compose keeps a pointer's hit
-            // path until it comes up, which makes onDragEnd the same statement.
-            onDragEnd = { gestures.finish(true) },
-            onDragCancel = { gestures.finish(false) },
-        )
-    }
+): Modifier =
+    this
+        .pointerInput(duration, sprite) { trackHover(gestures) }
+        .pointerInput(duration, sprite) { detectTapGestures { at -> gestures.tap(at.x) } }
+        .pointerInput(duration, sprite) {
+            detectDragGestures(
+                onDragStart = { at ->
+                    gestures.begin()
+                    gestures.drag(at.x)
+                },
+                onDrag = { change, _ -> gestures.drag(change.position.x) },
+                // On RELEASE, wherever the pointer has got to by then. `finalizeScrub`
+                // is bound on `document` rather than on the bar, so a drag let go
+                // outside the strip still commits — and Compose keeps a pointer's hit
+                // path until it comes up, which makes onDragEnd the same statement.
+                onDragEnd = { gestures.finish(true) },
+                onDragCancel = { gestures.finish(false) },
+            )
+        }
 
 // A pointer resting on the strip, which has no gesture detector of its own.
 //
@@ -253,21 +258,29 @@ private suspend fun PointerInputScope.trackHover(gestures: ScrubGestures) {
 // counted as ten branches, which is the point at which nobody checks it by eye.
 private enum class HoverMove { IGNORE, AT, LEFT }
 
-private fun hoverMoveOf(event: PointerEvent, change: PointerInputChange): HoverMove = when {
-    // A pressed pointer is the drag's, and a touch has no hover at all — which is
-    // exactly what `@media (hover: hover)` says about the growth this drives,
-    // without having to ask the platform what kind of device it is.
-    change.pressed || change.type == PointerType.Touch -> HoverMove.IGNORE
-    event.type == PointerEventType.Exit -> HoverMove.LEFT
-    event.type == PointerEventType.Enter || event.type == PointerEventType.Move -> HoverMove.AT
-    else -> HoverMove.IGNORE
-}
+private fun hoverMoveOf(
+    event: PointerEvent,
+    change: PointerInputChange,
+): HoverMove =
+    when {
+        // A pressed pointer is the drag's, and a touch has no hover at all — which is
+        // exactly what `@media (hover: hover)` says about the growth this drives,
+        // without having to ask the platform what kind of device it is.
+        change.pressed || change.type == PointerType.Touch -> HoverMove.IGNORE
+        event.type == PointerEventType.Exit -> HoverMove.LEFT
+        event.type == PointerEventType.Enter || event.type == PointerEventType.Move -> HoverMove.AT
+        else -> HoverMove.IGNORE
+    }
 
 // Where along the film a horizontal position falls.
 //
 // Clamped at both ends, because a drag that leaves the strip reports a position
 // outside it and an unclamped answer is a seek past the end or before the start.
-internal fun secondsAt(x: Float, width: Float, durationSeconds: Double): Double {
+internal fun secondsAt(
+    x: Float,
+    width: Float,
+    durationSeconds: Double,
+): Double {
     if (durationSeconds <= 0.0 || width <= 0f) return 0.0
 
     val fraction: Double = (x / width).toDouble().coerceIn(0.0, 1.0)
@@ -295,19 +308,24 @@ private val BAR_GROW_EASING: Easing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 // fix looks applied, the gate reads the file it was applied to, and the screen
 // shows the other one.
 @Composable
-private fun ScrubberBar(state: ChromeState, track: ScrubTrack, height: Dp) {
+private fun ScrubberBar(
+    state: ChromeState,
+    track: ScrubTrack,
+    height: Dp,
+) {
     ChapterProgressBar(
-        state = ChapterBarState(
-            currentSeconds = track.drag ?: state.timeSeconds,
-            duration = state.durationSeconds,
-            bufferedFraction = state.bufferedFraction.toDouble(),
-            chapters = state.chapters.map { Chapter(startTime = it.startSeconds, title = it.title.orEmpty()) },
-            // Null the moment the pointer leaves or the drag ends, which is
-            // `mouseleave` resetting every `.chapter-marker-hover` to scaleX(0).
-            // Left set, the last place a viewer looked stayed lit on the bar and
-            // went on advertising a position nobody was pointing at.
-            hoverSeconds = track.hunted,
-        ),
+        state =
+            ChapterBarState(
+                currentSeconds = track.drag ?: state.timeSeconds,
+                duration = state.durationSeconds,
+                bufferedFraction = state.bufferedFraction.toDouble(),
+                chapters = state.chapters.map { Chapter(startTime = it.startSeconds, title = it.title.orEmpty()) },
+                // Null the moment the pointer leaves or the drag ends, which is
+                // `mouseleave` resetting every `.chapter-marker-hover` to scaleX(0).
+                // Left set, the last place a viewer looked stayed lit on the bar and
+                // went on advertising a position nobody was pointing at.
+                hoverSeconds = track.hunted,
+            ),
         // Null: this composable owns the gesture and seeks once on release.
         onSeek = null,
         modifier = Modifier.fillMaxWidth(),

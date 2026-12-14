@@ -83,7 +83,6 @@ public open class LyricsPlugin(
     private val source: LyricsSource = NoLyricsSource,
     private val opts: LyricsOptions = LyricsOptions(),
 ) : Plugin<LyricsOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "lyrics"
 
@@ -175,18 +174,22 @@ public open class LyricsPlugin(
         emit(LyricsEvents.Loaded, cues.size)
     }
 
-    private suspend fun fetchInto(url: String, generation: Long) {
+    private suspend fun fetchInto(
+        url: String,
+        generation: Long,
+    ) {
         val fetched: String? = source.fetch(url)
         if (generation != itemGeneration) return
-        val raw: String = fetched ?: run {
-            // The event says what happened to a lyrics view; the code says it
-            // in the ecosystem's words, which is what a consumer's single error
-            // surface and a dashboard both match on. Reported as well as
-            // emitted, because until now this failure had no code at all.
-            report(LyricsErrorCodes.FETCH_FAILED, "Failed to fetch lyrics from $url", context = mapOf("url" to url))
-            emit(LyricsEvents.Unavailable, url)
-            return
-        }
+        val raw: String =
+            fetched ?: run {
+                // The event says what happened to a lyrics view; the code says it
+                // in the ecosystem's words, which is what a consumer's single error
+                // surface and a dashboard both match on. Reported as well as
+                // emitted, because until now this failure had no code at all.
+                report(LyricsErrorCodes.FETCH_FAILED, "Failed to fetch lyrics from $url", context = mapOf("url" to url))
+                emit(LyricsEvents.Unavailable, url)
+                return
+            }
 
         val parser: CueParser<*>? = resolveCueParser(url)
         if (parser == null) {
@@ -224,7 +227,6 @@ public open class LyricsPlugin(
 // Both halves, because a plugin's emit is namespaced on the way out and a
 // listener built from the wrong one never fires.
 public object LyricsEvents {
-
     public val Loaded: EventKey<Int> = EventKey("loaded")
 
     public val Line: EventKey<Cue<TextPayload>?> = EventKey("line")

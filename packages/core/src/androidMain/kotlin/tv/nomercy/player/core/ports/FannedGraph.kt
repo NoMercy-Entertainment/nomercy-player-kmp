@@ -19,7 +19,6 @@ internal class FannedGraph(
     private val targets: () -> List<AudioDspGraph>,
     private val audible: () -> AudioDspGraph,
 ) : AudioDspGraph {
-
     private var bands: List<EqBand>? = null
     private val gains: MutableMap<Int, Double> = linkedMapOf()
     private var gain: Double? = null
@@ -48,7 +47,10 @@ internal class FannedGraph(
         each { it.setEqBands(bands) }
     }
 
-    override fun bandGain(frequencyHz: Int, gainDb: Double) {
+    override fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    ) {
         gains[frequencyHz] = gainDb
         each { it.bandGain(frequencyHz, gainDb) }
     }

@@ -45,28 +45,29 @@ import tv.nomercy.player.core.player.PlayerState
 public fun Modifier.remoteControl(
     player: ComposedPlayer,
     autoFocus: Boolean = true,
-): Modifier = composed {
-    val state: State<PlayerState> = player.stateFlow.collectAsState()
-    val scope: CoroutineScope = rememberCoroutineScope()
-    val requester: FocusRequester = remember { FocusRequester() }
+): Modifier =
+    composed {
+        val state: State<PlayerState> = player.stateFlow.collectAsState()
+        val scope: CoroutineScope = rememberCoroutineScope()
+        val requester: FocusRequester = remember { FocusRequester() }
 
-    // Focus has to land somewhere or the first key press goes nowhere and the
-    // remote appears dead. A TV app that manages its own focus turns this off.
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) requester.requestFocus()
-    }
-
-    this
-        .focusRequester(requester)
-        .focusable()
-        .onKeyEvent { event ->
-            // KeyUp, not KeyDown: a held key repeats, and a repeating toggle
-            // flickers a player between playing and paused until the viewer
-            // lets go.
-            val handled: Boolean = event.type == KeyEventType.KeyUp && event.key in SELECT_KEYS
-            if (handled) scope.launch { togglePlayback(player, state.value) }
-            handled
+        // Focus has to land somewhere or the first key press goes nowhere and the
+        // remote appears dead. A TV app that manages its own focus turns this off.
+        LaunchedEffect(autoFocus) {
+            if (autoFocus) requester.requestFocus()
         }
-}
+
+        this
+            .focusRequester(requester)
+            .focusable()
+            .onKeyEvent { event ->
+                // KeyUp, not KeyDown: a held key repeats, and a repeating toggle
+                // flickers a player between playing and paused until the viewer
+                // lets go.
+                val handled: Boolean = event.type == KeyEventType.KeyUp && event.key in SELECT_KEYS
+                if (handled) scope.launch { togglePlayback(player, state.value) }
+                handled
+            }
+    }
 
 private val SELECT_KEYS: Set<Key> = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar)

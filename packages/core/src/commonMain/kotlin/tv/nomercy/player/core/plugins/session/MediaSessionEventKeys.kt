@@ -19,7 +19,6 @@ import tv.nomercy.player.core.plugin.pluginEventKey
  * namespaced name another plugin (the cast sender) subscribes to.
  */
 public object MediaSessionEventKeys {
-
     /** New now-playing metadata was announced; the cast sender follows it. */
     public val Metadata: EventKey<MediaSessionMetadata> = EventKey("metadata")
 

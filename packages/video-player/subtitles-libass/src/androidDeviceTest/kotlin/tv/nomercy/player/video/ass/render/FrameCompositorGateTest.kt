@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.video.ass.render
 
-import tv.nomercy.player.video.subtitles.AssImage
 import android.graphics.Bitmap
 import android.graphics.Color
 import org.junit.Test
+import tv.nomercy.player.video.subtitles.AssImage
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
@@ -20,18 +20,18 @@ import kotlin.test.assertTrue
 // Turning libass coverage into pixels, on a device, because none of this exists
 // on a host JVM: Bitmap and Canvas are stubs there that throw.
 class FrameCompositorGateTest {
-
     @Test
     fun aFullyCoveredRunComesOutTheColourLibassAsked() {
         // libass packs 0xRRGGBBAA with an INVERSE alpha byte, so pure opaque red
         // arrives as 0xFF000000. Reading that last byte as ordinary alpha draws
         // every fully-opaque subtitle at zero alpha — nothing on screen, which
         // looks exactly like a subtitle that never arrived.
-        val frame: Bitmap = AndroidFrameCompositor().composite(
-            listOf(solidRun(colour = OPAQUE_RED)),
-            FRAME,
-            FRAME,
-        )
+        val frame: Bitmap =
+            AndroidFrameCompositor().composite(
+                listOf(solidRun(colour = OPAQUE_RED)),
+                FRAME,
+                FRAME,
+            )
 
         assertEquals(Color.RED, frame.getPixel(RUN_EDGE / 2, RUN_EDGE / 2))
     }
@@ -40,11 +40,12 @@ class FrameCompositorGateTest {
     fun anInverseAlphaOfFullMeansInvisible() {
         // The other end of the same byte. 0x000000FF is "transparent black", and
         // a compositor reading it as opaque paints a black box over the video.
-        val frame: Bitmap = AndroidFrameCompositor().composite(
-            listOf(solidRun(colour = TRANSPARENT_BLACK)),
-            FRAME,
-            FRAME,
-        )
+        val frame: Bitmap =
+            AndroidFrameCompositor().composite(
+                listOf(solidRun(colour = TRANSPARENT_BLACK)),
+                FRAME,
+                FRAME,
+            )
 
         assertEquals(0, Color.alpha(frame.getPixel(RUN_EDGE / 2, RUN_EDGE / 2)))
     }
@@ -54,11 +55,12 @@ class FrameCompositorGateTest {
         // Positions are frame coordinates. Drawing every run at the origin gives
         // a frame that is never blank and never right, and the unit tests cannot
         // tell the difference.
-        val frame: Bitmap = AndroidFrameCompositor().composite(
-            listOf(solidRun(colour = OPAQUE_RED, x = 100, y = 60)),
-            FRAME,
-            FRAME,
-        )
+        val frame: Bitmap =
+            AndroidFrameCompositor().composite(
+                listOf(solidRun(colour = OPAQUE_RED, x = 100, y = 60)),
+                FRAME,
+                FRAME,
+            )
 
         assertEquals(Color.RED, frame.getPixel(100 + RUN_EDGE / 2, 60 + RUN_EDGE / 2))
         assertEquals(0, Color.alpha(frame.getPixel(RUN_EDGE / 2, RUN_EDGE / 2)))
@@ -79,15 +81,16 @@ class FrameCompositorGateTest {
     fun aRunTruncatedInTransitIsSkippedRatherThanRead() {
         // Fewer bytes than the declared rectangle. Handing that to
         // copyPixelsFromBuffer reads past the array in native code.
-        val short = AssImage(
-            x = 0,
-            y = 0,
-            width = RUN_EDGE,
-            height = RUN_EDGE,
-            stride = RUN_EDGE,
-            colour = OPAQUE_RED,
-            pixels = ByteArray(RUN_EDGE),
-        )
+        val short =
+            AssImage(
+                x = 0,
+                y = 0,
+                width = RUN_EDGE,
+                height = RUN_EDGE,
+                stride = RUN_EDGE,
+                colour = OPAQUE_RED,
+                pixels = ByteArray(RUN_EDGE),
+            )
 
         val frame: Bitmap = AndroidFrameCompositor().composite(listOf(short), FRAME, FRAME)
 
@@ -164,15 +167,20 @@ class FrameCompositorGateTest {
     }
 }
 
-private fun solidRun(colour: Int, x: Int = 0, y: Int = 0): AssImage = AssImage(
-    x = x,
-    y = y,
-    width = RUN_EDGE,
-    height = RUN_EDGE,
-    stride = RUN_EDGE,
-    colour = colour,
-    pixels = ByteArray(RUN_EDGE * RUN_EDGE) { FULL_COVERAGE },
-)
+private fun solidRun(
+    colour: Int,
+    x: Int = 0,
+    y: Int = 0,
+): AssImage =
+    AssImage(
+        x = x,
+        y = y,
+        width = RUN_EDGE,
+        height = RUN_EDGE,
+        stride = RUN_EDGE,
+        colour = colour,
+        pixels = ByteArray(RUN_EDGE * RUN_EDGE) { FULL_COVERAGE },
+    )
 
 private const val FRAME = 320
 private const val RUN_EDGE = 32

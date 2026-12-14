@@ -16,10 +16,8 @@ import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import tv.nomercy.player.core.ports.AudioTrack
-import tv.nomercy.player.core.ports.DynamicRange
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.RecordingChromeCommands
 import kotlin.test.assertEquals
@@ -33,11 +31,8 @@ import kotlin.test.assertTrue
 // a film somebody has just changed is one they dismiss by pressing back into
 // something else.
 class SettingsMenuTest {
-
     @get:Rule
     val compose = createComposeRule()
-
-
 
     private val commands = RecordingChromeCommands()
     private val strings = MenuStrings()
@@ -49,7 +44,10 @@ class SettingsMenuTest {
     private val commentary = AudioTrack(id = "en2", language = "en", label = "English (Commentary)")
     private val dutchSubs = SubtitleTrack(id = "nl", language = "nl", label = "Nederlands")
 
-    private fun render(state: ChromeState, open: MenuState) {
+    private fun render(
+        state: ChromeState,
+        open: MenuState,
+    ) {
         menu = open
         compose.setContent {
             SettingsMenu(state, commands, menu, onMenuChange = { menu = it }, strings = strings)

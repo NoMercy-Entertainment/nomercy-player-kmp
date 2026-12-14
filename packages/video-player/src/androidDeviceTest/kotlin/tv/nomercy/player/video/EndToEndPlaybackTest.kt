@@ -39,11 +39,13 @@ import kotlin.test.assertTrue
 // So this composes the real thing end to end: Media3 underneath, core's
 // controllers in the middle, the video library's own API on top.
 class EndToEndPlaybackTest {
-
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun playing(name: String, body: (NMVideoPlayer, ExoPlayerVideoBackend) -> Unit) {
+    private fun playing(
+        name: String,
+        body: (NMVideoPlayer, ExoPlayerVideoBackend) -> Unit,
+    ) {
         val media: File = writeDualAudioClip(File(context.cacheDir, name))
         val backend = ExoPlayerVideoBackend(context)
         val player = NMVideoPlayer(backend, video = backend)
@@ -79,7 +81,11 @@ class EndToEndPlaybackTest {
         playing("e2e-tracks.mp4") { player, _ ->
             val audio: List<AudioTrack> = player.audioTracks()
 
-            assertEquals(EXPECTED_DUBS, audio.size, "the library reports ${audio.size} dubs, the file has $EXPECTED_DUBS")
+            assertEquals(
+                EXPECTED_DUBS,
+                audio.size,
+                "the library reports ${audio.size} dubs, the file has $EXPECTED_DUBS",
+            )
             assertTrue(audio.map { it.language }.containsAll(listOf("en", "nl")), "wrong languages: $audio")
             assertNotNull(player.audioTrack(), "no current dub while playing")
         }
@@ -173,7 +179,10 @@ class EndToEndPlaybackTest {
     // Verified by reversing the required order and watching it redden, because
     // a subsequence check that always passes is indistinguishable from one that
     // works until the day it matters.
-    private fun assertCanonicalSubsequence(recorded: List<String>, required: List<String>) {
+    private fun assertCanonicalSubsequence(
+        recorded: List<String>,
+        required: List<String>,
+    ) {
         var index = 0
         for (name in recorded) {
             if (index < required.size && name == required[index]) index++
@@ -195,9 +204,12 @@ class EndToEndPlaybackTest {
         playing("e2e-chapters.mp4") { player, backend ->
             player.chapters(
                 listOf(
-                    tv.nomercy.player.core.media.Chapter(startTime = 0.0, title = "Open"),
-                    tv.nomercy.player.core.media.Chapter(startTime = 3.0, title = "Middle"),
-                    tv.nomercy.player.core.media.Chapter(startTime = 6.0, title = "Close"),
+                    tv.nomercy.player.core.media
+                        .Chapter(startTime = 0.0, title = "Open"),
+                    tv.nomercy.player.core.media
+                        .Chapter(startTime = 3.0, title = "Middle"),
+                    tv.nomercy.player.core.media
+                        .Chapter(startTime = 6.0, title = "Close"),
                 ),
             )
 
@@ -207,7 +219,11 @@ class EndToEndPlaybackTest {
                 backend.currentTime() >= 6.0 - SEEK_TOLERANCE_S,
                 "seekToChapter(2) landed at ${backend.currentTime()}, expected close to 6.0",
             )
-            assertEquals("Close", player.chapter()?.title, "the library's own chapter() disagrees with where seekToChapter put the engine")
+            assertEquals(
+                "Close",
+                player.chapter()?.title,
+                "the library's own chapter() disagrees with where seekToChapter put the engine",
+            )
 
             runBlocking { player.previousChapter() }
             Thread.sleep(SETTLE_MS)
@@ -250,8 +266,9 @@ private const val SEEK_TOLERANCE_S = 0.5
 // The order a consumer builds behaviour on. Loadstart is not in it because it
 // fires before this gate can subscribe — the load is what makes the engine
 // exist to subscribe to.
-private val SPINE: List<String> = listOf(
-    CanonicalBackendEvent.PLAY,
-    CanonicalBackendEvent.TIME_UPDATE,
-    CanonicalBackendEvent.PAUSE,
-)
+private val SPINE: List<String> =
+    listOf(
+        CanonicalBackendEvent.PLAY,
+        CanonicalBackendEvent.TIME_UPDATE,
+        CanonicalBackendEvent.PAUSE,
+    )

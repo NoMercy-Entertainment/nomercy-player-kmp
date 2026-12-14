@@ -22,17 +22,22 @@ import java.security.MessageDigest
 // The link carries a key and never the address. A link that carried the
 // address would let any app on the phone fetch any URL with the viewer's
 // token; a key opens only a cover this process itself published.
-internal class ArtworkLinks(private val capacity: Int = DEFAULT_CAPACITY) {
-
-    private val urls = object : LinkedHashMap<String, String>(INITIAL_SIZE, LOAD_FACTOR, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean = size > capacity
-    }
+internal class ArtworkLinks(
+    private val capacity: Int = DEFAULT_CAPACITY,
+) {
+    private val urls =
+        object : LinkedHashMap<String, String>(INITIAL_SIZE, LOAD_FACTOR, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean = size > capacity
+        }
 
     // Null authority means no provider to answer the link (a host test, or a
     // process whose startup never ran), so the address goes out as it came in.
     // Only a web address is swapped: anything else is either already openable
     // by the system (content, android.resource) or not an address at all.
-    fun linkFor(url: String?, authority: String?): String? {
+    fun linkFor(
+        url: String?,
+        authority: String?,
+    ): String? {
         val address: String = url?.trim().orEmpty()
         val isWebAddress: Boolean = address.startsWith("http://") || address.startsWith("https://")
         return when {
@@ -62,7 +67,8 @@ internal class ArtworkLinks(private val capacity: Int = DEFAULT_CAPACITY) {
         fun isKey(text: String): Boolean = KEY.matches(text)
 
         fun keyOf(url: String): String =
-            MessageDigest.getInstance("SHA-256")
+            MessageDigest
+                .getInstance("SHA-256")
                 .digest(url.toByteArray(Charsets.UTF_8))
                 .take(KEY_BYTES)
                 .joinToString("") { byte -> "%02x".format(byte) }

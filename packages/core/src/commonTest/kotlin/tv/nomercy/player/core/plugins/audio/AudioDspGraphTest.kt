@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // exactly once, that a bypass is a bypass. Each has a specific way of going
 // wrong that a listener hears and a unit test of the biquad never would.
 class AudioDspGraphTest {
-
     @Test
     fun aPresetArrivesAsOneChangeRatherThanTen() {
         // Ten separate updates let a listener hear the chain reshape band by
@@ -110,16 +109,17 @@ class AudioDspGraphTest {
         assertEquals(1.0, graph.preGain)
     }
 
-    private fun frameAt(seconds: Double): VisualizationFrame = VisualizationFrame(
-        frequency = DoubleArray(1),
-        waveform = DoubleArray(1),
-        time = seconds,
-        deltaMs = 16.0,
-        energy = 0.0,
-        bandEnergies = BandEnergies(0.0, 0.0, 0.0),
-        sampleRate = 48_000,
-        binHz = 1.0,
-        peakHz = 0.0,
-        peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
-    )
+    private fun frameAt(seconds: Double): VisualizationFrame =
+        VisualizationFrame(
+            frequency = DoubleArray(1),
+            waveform = DoubleArray(1),
+            time = seconds,
+            deltaMs = 16.0,
+            energy = 0.0,
+            bandEnergies = BandEnergies(0.0, 0.0, 0.0),
+            sampleRate = 48_000,
+            binHz = 1.0,
+            peakHz = 0.0,
+            peakBandEnergies = BandEnergies(0.0, 0.0, 0.0),
+        )
 }

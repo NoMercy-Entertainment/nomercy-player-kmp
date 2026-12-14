@@ -23,14 +23,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 // lose its cleanup to another plugin's error. A supervisorScope here would read
 // as if it were carrying that guarantee while doing nothing, and no test could
 // tell the difference — which is exactly how a defence stops being one.
-internal suspend fun awaitDelayGates(gates: List<suspend () -> Unit>, timeoutMs: Long): String? {
+internal suspend fun awaitDelayGates(
+    gates: List<suspend () -> Unit>,
+    timeoutMs: Long,
+): String? {
     if (gates.isEmpty()) return null
 
-    val results: List<Result<Unit>> = withTimeoutOrNull(timeoutMs) {
-        coroutineScope {
-            gates.map { gate -> async { runGate(gate) } }.awaitAll()
-        }
-    } ?: return PreventReason.DelayTimeout
+    val results: List<Result<Unit>> =
+        withTimeoutOrNull(timeoutMs) {
+            coroutineScope {
+                gates.map { gate -> async { runGate(gate) } }.awaitAll()
+            }
+        } ?: return PreventReason.DelayTimeout
 
     return if (results.any { it.isFailure }) PreventReason.DelayRejected else null
 }

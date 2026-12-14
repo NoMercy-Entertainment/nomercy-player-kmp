@@ -29,7 +29,6 @@ public open class PlayerError(
     public val context: Map<String, Any?> = emptyMap(),
     public val suggestion: String? = null,
 ) : Exception(message ?: code, cause) {
-
     private var handled: Boolean = false
 
     // Whether a listener has already dealt with this.
@@ -78,9 +77,10 @@ public fun stateError(
     code: String,
     message: String,
     context: Map<String, Any?> = emptyMap(),
-): StateError = StateError(
-    code = code,
-    scope = ErrorScope.core(),
-    message = "$code: $message",
-    context = context,
-)
+): StateError =
+    StateError(
+        code = code,
+        scope = ErrorScope.core(),
+        message = "$code: $message",
+        context = context,
+    )

@@ -31,7 +31,6 @@ package tv.nomercy.player.video.ui.chrome
  * narrow.
  */
 public object ChromeTooltip {
-
     /** The web's 500ms hover delay. */
     public const val DELAY_MS: Long = 500
 

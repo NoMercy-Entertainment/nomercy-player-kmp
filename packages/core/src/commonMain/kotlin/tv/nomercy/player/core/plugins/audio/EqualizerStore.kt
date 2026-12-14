@@ -21,8 +21,9 @@ import tv.nomercy.player.core.ports.Storage
 // custom presets and the reading and writing of them is a second subject, and
 // keeping it here is what stops the plugin becoming the file nobody wants to
 // open.
-internal class EqualizerStore(private val opts: EqualizerOptions) {
-
+internal class EqualizerStore(
+    private val opts: EqualizerOptions,
+) {
     private val custom: LinkedHashMap<String, EqPreset> = LinkedHashMap()
 
     fun customPresets(): List<EqPreset> = custom.values.toList()
@@ -43,13 +44,19 @@ internal class EqualizerStore(private val opts: EqualizerOptions) {
     // Two conditions rather than one: a host can keep a key and still turn the
     // automatic write off, which is how a settings screen commits on close
     // instead of on every step of a drag.
-    suspend fun autoSave(storage: Storage, state: EqualizerState) {
+    suspend fun autoSave(
+        storage: Storage,
+        state: EqualizerState,
+    ) {
         if (!opts.autoSave) return
 
         save(storage, state)
     }
 
-    suspend fun save(storage: Storage, state: EqualizerState) {
+    suspend fun save(
+        storage: Storage,
+        state: EqualizerState,
+    ) {
         val key: String = opts.persistKey ?: return
 
         storage.setJSON(key, state.stored(customPresets()), StoredEqualizerState.serializer())
@@ -105,28 +112,32 @@ internal data class StoredPreset(
     val bands: List<StoredBand>,
 )
 
-private fun EqualizerState.stored(presets: List<EqPreset>): StoredEqualizerState = StoredEqualizerState(
-    bands = bands.map { it.stored() },
-    selectedPreset = preset,
-    customPresets = presets.map { preset -> StoredPreset(preset.name, preset.bands.map { it.stored() }) },
-    preGain = preGain,
-)
+private fun EqualizerState.stored(presets: List<EqPreset>): StoredEqualizerState =
+    StoredEqualizerState(
+        bands = bands.map { it.stored() },
+        selectedPreset = preset,
+        customPresets = presets.map { preset -> StoredPreset(preset.name, preset.bands.map { it.stored() }) },
+        preGain = preGain,
+    )
 
-private fun EqBand.stored(): StoredBand = StoredBand(
-    frequency = frequency,
-    gain = gainDb,
-    bandwidth = bandwidth,
-)
+private fun EqBand.stored(): StoredBand =
+    StoredBand(
+        frequency = frequency,
+        gain = gainDb,
+        bandwidth = bandwidth,
+    )
 
-private fun StoredEqualizerState.restored(): EqualizerState = EqualizerState(
-    bands = bands.map { it.restored() },
-    preset = selectedPreset.orEmpty(),
-    preGain = preGain,
-    customPresets = customPresets.map { preset -> EqPreset(preset.name, preset.bands.map { it.restored() }) },
-)
+private fun StoredEqualizerState.restored(): EqualizerState =
+    EqualizerState(
+        bands = bands.map { it.restored() },
+        preset = selectedPreset.orEmpty(),
+        preGain = preGain,
+        customPresets = customPresets.map { preset -> EqPreset(preset.name, preset.bands.map { it.restored() }) },
+    )
 
-private fun StoredBand.restored(): EqBand = EqBand(
-    frequency = frequency,
-    gainDb = gain,
-    bandwidth = bandwidth,
-)
+private fun StoredBand.restored(): EqBand =
+    EqBand(
+        frequency = frequency,
+        gainDb = gain,
+        bandwidth = bandwidth,
+    )

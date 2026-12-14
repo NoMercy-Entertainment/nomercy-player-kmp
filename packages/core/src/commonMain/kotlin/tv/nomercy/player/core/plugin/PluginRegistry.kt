@@ -55,11 +55,13 @@ public class PluginRegistry(
     // priority rather than by being registered earlier — which is the consumer's
     // choice, not the author's.
     public fun enabledPlugins(): List<Plugin<*>> =
-        registrations.withIndex()
+        registrations
+            .withIndex()
             .filter { it.value.plugin.enabled() }
-            .sortedWith(compareByDescending<IndexedValue<Registration>> { it.value.plugin.manifest.priority }
-                .thenBy { it.index })
-            .map { it.value.plugin }
+            .sortedWith(
+                compareByDescending<IndexedValue<Registration>> { it.value.plugin.manifest.priority }
+                    .thenBy { it.index },
+            ).map { it.value.plugin }
 
     public fun isDisposed(): Boolean = disposed
 
@@ -109,19 +111,20 @@ public class PluginRegistry(
                 registration.plugin.manifest.contributions
                     .filter { it.slot == slot }
                     .map { Triple(index, registration.plugin.manifest, it) }
-            }
-            .sortedWith(
+            }.sortedWith(
                 compareByDescending<Triple<Int, PluginManifest, ChromeContribution>> { it.third.replaces }
                     .thenBy { it.third.order }
                     .thenByDescending { it.second.priority }
                     .thenBy { it.first },
-            )
-            .map { ContributionBinding(it.second.id, it.third) }
+            ).map { ContributionBinding(it.second.id, it.third) }
 
     // Validate, wire, run use(), announce. Throws a coded PlayerError rather
     // than registering something broken.
     @Suppress("TooGenericExceptionCaught")
-    public fun <O : Any> register(plugin: Plugin<O>, opts: O? = null): PluginRegistry {
+    public fun <O : Any> register(
+        plugin: Plugin<O>,
+        opts: O? = null,
+    ): PluginRegistry {
         val manifest: PluginManifest = plugin.manifest
         val id: String = manifest.id
         if (disposed) {
@@ -163,9 +166,12 @@ public class PluginRegistry(
         val index: Int = registrations.indexOfFirst { it.plugin.id == id }
         if (index < 0) return
 
-        val dependents: List<String> = registrations
-            .filter { entry -> entry.plugin.manifest.requires.any { !it.optional && it.manifest.id == id } }
-            .map { it.plugin.id }
+        val dependents: List<String> =
+            registrations
+                .filter { entry ->
+                    entry.plugin.manifest.requires
+                        .any { !it.optional && it.manifest.id == id }
+                }.map { it.plugin.id }
         if (dependents.isNotEmpty()) {
             throw registryError(
                 PluginErrorCodes.HAS_DEPENDENTS,
@@ -191,13 +197,19 @@ public class PluginRegistry(
         registrations.clear()
     }
 
-    private fun validate(manifest: PluginManifest, replacing: Set<String>) {
+    private fun validate(
+        manifest: PluginManifest,
+        replacing: Set<String>,
+    ) {
         checkNotAlreadyRegistered(manifest.id, replacing)
         checkRequirements(manifest, replacing)
         checkCoreVersion(manifest)
     }
 
-    private fun checkNotAlreadyRegistered(id: String, replacing: Set<String>) {
+    private fun checkNotAlreadyRegistered(
+        id: String,
+        replacing: Set<String>,
+    ) {
         if (id !in replacing && registrations.any { it.plugin.id == id }) {
             throw registryError(
                 PluginErrorCodes.DUPLICATE_ID,
@@ -207,10 +219,14 @@ public class PluginRegistry(
         }
     }
 
-    private fun checkRequirements(manifest: PluginManifest, replacing: Set<String>) {
+    private fun checkRequirements(
+        manifest: PluginManifest,
+        replacing: Set<String>,
+    ) {
         for (requirement in manifest.requires) {
-            val installed: Registration? = registrations
-                .firstOrNull { it.plugin.id == requirement.manifest.id && it.plugin.id !in replacing }
+            val installed: Registration? =
+                registrations
+                    .firstOrNull { it.plugin.id == requirement.manifest.id && it.plugin.id !in replacing }
             if (installed == null) {
                 requireDependency(manifest.id, requirement)
             } else {
@@ -271,7 +287,10 @@ public class PluginRegistry(
 
 // An optional dependency that is absent is not a failure: the plugin loads
 // and does less, which is how a visualiser degrades without an audio graph.
-private fun requireDependency(id: String, requirement: Requirement) {
+private fun requireDependency(
+    id: String,
+    requirement: Requirement,
+) {
     if (requirement.optional) return
     throw registryError(
         PluginErrorCodes.MISSING_DEP,
@@ -280,7 +299,11 @@ private fun requireDependency(id: String, requirement: Requirement) {
     )
 }
 
-private fun requireVersion(id: String, requirement: Requirement, installedVersion: String) {
+private fun requireVersion(
+    id: String,
+    requirement: Requirement,
+    installedVersion: String,
+) {
     val minVersion: String = requirement.minVersion ?: return
     if (compareSemver(installedVersion, minVersion) >= 0) return
     throw registryError(
@@ -302,11 +325,12 @@ private fun registryError(
     context: Map<String, Any?>,
     severity: Severity = Severity.ERROR,
     cause: Throwable? = null,
-): PlayerError = PlayerError(
-    code = code,
-    scope = ErrorScope.core(),
-    severity = severity,
-    message = message,
-    cause = cause,
-    context = context,
-)
+): PlayerError =
+    PlayerError(
+        code = code,
+        scope = ErrorScope.core(),
+        severity = severity,
+        message = message,
+        cause = cause,
+        context = context,
+    )

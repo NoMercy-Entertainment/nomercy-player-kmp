@@ -8,76 +8,73 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.CValue
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
+import platform.AVFoundation.AVAsset
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVKeyValueStatusLoaded
 import platform.AVFoundation.AVMediaCharacteristicAudible
-import platform.AVFoundation.AVMediaTypeAudio
-import platform.AVFoundation.AVMutableAudioMix
-import platform.AVFoundation.audioMix
-import platform.AVFoundation.tracksWithMediaType
 import platform.AVFoundation.AVMediaCharacteristicContainsOnlyForcedSubtitles
 import platform.AVFoundation.AVMediaCharacteristicLegible
 import platform.AVFoundation.AVMediaSelectionGroup
 import platform.AVFoundation.AVMediaSelectionOption
+import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
-import platform.AVFoundation.AVPlayerItemAccessLogEvent
-import platform.AVFoundation.accessLog
-import platform.AVFoundation.currentMediaSelection
-import platform.AVFoundation.mediaSelectionGroupForMediaCharacteristic
-import platform.AVFoundation.preferredPeakBitRate
-import platform.AVFoundation.presentationSize
-import platform.AVFoundation.selectMediaOption
-import kotlin.concurrent.Volatile
-import tv.nomercy.player.core.errors.CoreErrorCodes
-import tv.nomercy.player.core.events.SubtitleCue
-import tv.nomercy.player.core.events.SubtitleCueChange
-import tv.nomercy.player.core.media.QualityDescriptor
-import platform.AVFoundation.AVAsset
-import platform.AVFoundation.hasMediaCharacteristic
-import platform.AVFoundation.setPreferredMaximumResolution
-import platform.CoreGraphics.CGSize
-import platform.CoreGraphics.CGSizeMake
 import platform.AVFoundation.AVPlayerItem
-import platform.AVFoundation.AVKeyValueStatusLoaded
-import platform.AVFoundation.AVURLAsset
-import platform.AVFoundation.loadValuesAsynchronouslyForKeys
-import platform.AVFoundation.playable
-import platform.AVFoundation.statusOfValueForKey
+import platform.AVFoundation.AVPlayerItemAccessLogEvent
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPaused
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.CMTimeRangeValue
+import platform.AVFoundation.accessLog
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
+import platform.AVFoundation.currentMediaSelection
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
+import platform.AVFoundation.hasMediaCharacteristic
+import platform.AVFoundation.loadValuesAsynchronouslyForKeys
+import platform.AVFoundation.loadedTimeRanges
+import platform.AVFoundation.mediaSelectionGroupForMediaCharacteristic
 import platform.AVFoundation.muted
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
+import platform.AVFoundation.playable
+import platform.AVFoundation.preferredPeakBitRate
+import platform.AVFoundation.presentationSize
 import platform.AVFoundation.rate
 import platform.AVFoundation.removeTimeObserver
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
-import platform.AVFoundation.timeControlStatus
-import platform.AVFoundation.volume
-import kotlinx.cinterop.readValue
-import kotlinx.cinterop.useContents
-import platform.AVFoundation.loadedTimeRanges
 import platform.AVFoundation.seekableTimeRanges
+import platform.AVFoundation.selectMediaOption
+import platform.AVFoundation.setPreferredMaximumResolution
+import platform.AVFoundation.statusOfValueForKey
+import platform.AVFoundation.timeControlStatus
+import platform.AVFoundation.tracksWithMediaType
+import platform.AVFoundation.volume
+import platform.CoreGraphics.CGSize
+import platform.CoreGraphics.CGSizeMake
 import platform.CoreMedia.CMTimeGetSeconds
-import platform.CoreMedia.CMTimeRange
-import platform.AVFoundation.CMTimeRangeValue
-import platform.Foundation.NSValue
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
+import platform.Foundation.NSValue
 import platform.darwin.dispatch_queue_create
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.events.SubtitleCue
+import tv.nomercy.player.core.events.SubtitleCueChange
+import tv.nomercy.player.core.media.QualityDescriptor
+import kotlin.concurrent.Volatile
 
 private const val TIME_OBSERVER_HZ = 4.0
 private const val NANOS_PER_SECOND = 1_000_000_000
@@ -117,8 +114,8 @@ private const val HTTP_HEADER_FIELDS_KEY = "AVURLAssetHTTPHeaderFieldsKey"
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("TooManyFunctions")
 public class AVPlayerVideoBackend : VideoBackend {
-
     private val bus = StringEventBus()
+
     // Public because video has to be drawn somewhere and only the caller knows
     // where. AVPlayerLayer is handed the player itself, so a backend that kept
     // this private could decode a film and show no one. Nothing above the UI
@@ -159,29 +156,34 @@ public class AVPlayerVideoBackend : VideoBackend {
     private var cachedState: BackendState = BackendState.IDLE
 
     init {
-        endObserver = NSNotificationCenter.defaultCenter.addObserverForName(
-            name = AVPlayerItemDidPlayToEndTimeNotification,
-            `object` = null,
-            queue = NSOperationQueue.mainQueue,
-        ) { notification ->
-            val ended = notification?.`object`
-            if (ended != null && ended == player.currentItem) {
-                cachedState = BackendState.READY
-                bus.emit(CanonicalBackendEvent.ENDED)
+        endObserver =
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = AVPlayerItemDidPlayToEndTimeNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) { notification ->
+                val ended = notification?.`object`
+                if (ended != null && ended == player.currentItem) {
+                    cachedState = BackendState.READY
+                    bus.emit(CanonicalBackendEvent.ENDED)
+                }
             }
-        }
 
-        timeObserver = player.addPeriodicTimeObserverForInterval(
-            interval = CMTimeMakeWithSeconds(1.0 / TIME_OBSERVER_HZ, NANOS_PER_SECOND),
-            queue = observerQueue,
-        ) { _ ->
-            refreshCache()
-            reportStatusChanges()
-            bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
-        }
+        timeObserver =
+            player.addPeriodicTimeObserverForInterval(
+                interval = CMTimeMakeWithSeconds(1.0 / TIME_OBSERVER_HZ, NANOS_PER_SECOND),
+                queue = observerQueue,
+            ) { _ ->
+                refreshCache()
+                reportStatusChanges()
+                bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+            }
     }
 
-    override suspend fun load(url: String, opts: LoadOptions) {
+    override suspend fun load(
+        url: String,
+        opts: LoadOptions,
+    ) {
         bus.emit(CanonicalBackendEvent.LOAD_START, url)
         announcedCanPlay = false
         lastSubtitleTracks = emptyList()
@@ -212,9 +214,10 @@ public class AVPlayerVideoBackend : VideoBackend {
         //
         // Undocumented-but-public rather than private API: the key is declared
         // in AVAsset.h and has been the supported answer since iOS 8.
-        val options: Map<Any?, *>? = opts.headers
-            .takeIf { headers -> headers.isNotEmpty() }
-            ?.let { headers -> mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to headers) }
+        val options: Map<Any?, *>? =
+            opts.headers
+                .takeIf { headers -> headers.isNotEmpty() }
+                ?.let { headers -> mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to headers) }
 
         val asset: AVURLAsset? = NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
         if (asset == null) {
@@ -295,16 +298,19 @@ public class AVPlayerVideoBackend : VideoBackend {
     // An indefinite CMTime reads back as NaN, and a scrubber comparing against
     // NaN answers false to every question — so one bad entry would make the
     // whole timeline look unbuffered. Dropped rather than clamped.
-    private fun isRealRange(from: Double, length: Double): Boolean =
-        from.isFinite() && length.isFinite() && length > 0.0
+    private fun isRealRange(
+        from: Double,
+        length: Double,
+    ): Boolean = from.isFinite() && length.isFinite() && length > 0.0
 
-    private fun rangesOf(values: List<*>?): List<TimeRange> = values.orEmpty().mapNotNull { boxed ->
-        (boxed as? NSValue)?.CMTimeRangeValue?.useContents {
-            val from: Double = CMTimeGetSeconds(start.readValue())
-            val length: Double = CMTimeGetSeconds(duration.readValue())
-            if (isRealRange(from, length)) TimeRange(from, from + length) else null
+    private fun rangesOf(values: List<*>?): List<TimeRange> =
+        values.orEmpty().mapNotNull { boxed ->
+            (boxed as? NSValue)?.CMTimeRangeValue?.useContents {
+                val from: Double = CMTimeGetSeconds(start.readValue())
+                val length: Double = CMTimeGetSeconds(duration.readValue())
+                if (isRealRange(from, length)) TimeRange(from, from + length) else null
+            }
         }
-    }
 
     override fun playbackRate(): Double = cachedRate
 
@@ -315,9 +321,15 @@ public class AVPlayerVideoBackend : VideoBackend {
 
     override fun state(): BackendState = cachedState
 
-    override fun on(event: String, fn: (Any?) -> Unit): Unit = bus.on(event, fn)
+    override fun on(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.on(event, fn)
 
-    override fun off(event: String, fn: (Any?) -> Unit): Unit = bus.off(event, fn)
+    override fun off(
+        event: String,
+        fn: (Any?) -> Unit,
+    ): Unit = bus.off(event, fn)
 
     override fun release() {
         timeObserver?.let { player.removeTimeObserver(it) }
@@ -407,8 +419,14 @@ public class AVPlayerVideoBackend : VideoBackend {
 
         return QualityLevel(
             height = height,
-            bitrate = AVTrackMapper.bitrateOf(item.accessLog()?.events?.lastOrNull()
-                ?.let { (it as? AVPlayerItemAccessLogEvent)?.indicatedBitrate?.toFloat() } ?: 0f),
+            bitrate =
+                AVTrackMapper.bitrateOf(
+                    item
+                        .accessLog()
+                        ?.events
+                        ?.lastOrNull()
+                        ?.let { (it as? AVPlayerItemAccessLogEvent)?.indicatedBitrate?.toFloat() } ?: 0f,
+                ),
             codec = "unknown",
             dynamicRange = DynamicRange.SDR,
             width = size.useContents { width }.toInt().takeIf { it > 0 },
@@ -424,8 +442,7 @@ public class AVPlayerVideoBackend : VideoBackend {
             )
         }
 
-    override fun audioTrack(): AudioTrack? =
-        selectedIndexIn(AUDIBLE)?.let { audioTracks().getOrNull(it) }
+    override fun audioTrack(): AudioTrack? = selectedIndexIn(AUDIBLE)?.let { audioTracks().getOrNull(it) }
 
     override fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
 
@@ -442,16 +459,19 @@ public class AVPlayerVideoBackend : VideoBackend {
             )
         }
 
-    override fun subtitleTrack(): SubtitleTrack? =
-        selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
+    override fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
 
     // Null selects nothing in the group, which is AVFoundation's way of saying
     // captions off — a selection rather than an error.
     override fun subtitleTrack(track: SubtitleTrack?) {
         val item: AVPlayerItem = player.currentItem ?: return
         val group: AVMediaSelectionGroup = groupFor(LEGIBLE) ?: return
-        val option = track?.id?.substringAfter(':')?.toIntOrNull()
-            ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
+        val option =
+            track
+                ?.id
+                ?.substringAfter(':')
+                ?.toIntOrNull()
+                ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
         item.selectMediaOption(option, group)
         // Deselecting produces no further callback — there is no track left to
         // report an empty cue list — so the picture is cleared here or the last
@@ -496,18 +516,25 @@ public class AVPlayerVideoBackend : VideoBackend {
 
     private fun selectedIndexIn(characteristic: String): Int? {
         val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return null
-        val selected = player.currentItem
-            ?.currentMediaSelection
-            ?.selectedMediaOptionInMediaSelectionGroup(group)
+        val selected =
+            player.currentItem
+                ?.currentMediaSelection
+                ?.selectedMediaOptionInMediaSelectionGroup(group)
         return selected?.let { chosen ->
             optionsIn(characteristic).indexOfFirst { it == chosen }.takeIf { it >= 0 }
         }
     }
 
-    private fun select(characteristic: String, id: String) {
+    private fun select(
+        characteristic: String,
+        id: String,
+    ) {
         val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return
-        val option: AVMediaSelectionOption? = id.substringAfter(':').toIntOrNull()
-            ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
+        val option: AVMediaSelectionOption? =
+            id
+                .substringAfter(':')
+                .toIntOrNull()
+                ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
         option?.let { player.currentItem?.selectMediaOption(it, group) }
     }
 
@@ -527,7 +554,10 @@ public class AVPlayerVideoBackend : VideoBackend {
     // Set by the audio backend; a tap lives on one item's mix, so every new item needs its own.
     internal var audioMixSource: ((AVAssetTrack) -> AVMutableAudioMix?)? = null
 
-    private fun attachAudioMix(item: AVPlayerItem, asset: AVURLAsset) {
+    private fun attachAudioMix(
+        item: AVPlayerItem,
+        asset: AVURLAsset,
+    ) {
         val source: (AVAssetTrack) -> AVMutableAudioMix? = audioMixSource ?: return
         val track: AVAssetTrack = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return
         item.audioMix = source(track)
@@ -610,12 +640,15 @@ public class AVPlayerVideoBackend : VideoBackend {
     private var refusedAsUnplayable: Boolean = false
 
     private fun applyHdrDecision() {
-        when (val decision: HdrDecision = hdrDecision(
-            levels = qualityLevels(),
-            displayHdr = appleDisplayIsHdr(),
-            backendCanToneMap = canToneMapHdrToSdr,
-            fallback = hdrFallback,
-        )) {
+        when (
+            val decision: HdrDecision =
+                hdrDecision(
+                    levels = qualityLevels(),
+                    displayHdr = appleDisplayIsHdr(),
+                    backendCanToneMap = canToneMapHdrToSdr,
+                    fallback = hdrFallback,
+                )
+        ) {
             HdrDecision.AsIs -> Unit
             is HdrDecision.CapTo -> quality(decision.level)
             HdrDecision.ToneMap -> Unit
@@ -637,16 +670,18 @@ public class AVPlayerVideoBackend : VideoBackend {
 
     private fun reportTimeControlChanges() {
         when (player.timeControlStatus) {
-            AVPlayerTimeControlStatusPlaying -> if (cachedState != BackendState.PLAYING) {
-                cachedState = BackendState.PLAYING
-                bus.emit(CanonicalBackendEvent.PLAYING)
-            }
+            AVPlayerTimeControlStatusPlaying ->
+                if (cachedState != BackendState.PLAYING) {
+                    cachedState = BackendState.PLAYING
+                    bus.emit(CanonicalBackendEvent.PLAYING)
+                }
             // Waiting is AVFoundation saying it wants to play and cannot yet,
             // which is the same thing every other engine calls waiting.
-            AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate -> if (cachedState != BackendState.LOADING) {
-                cachedState = BackendState.LOADING
-                bus.emit(CanonicalBackendEvent.WAITING)
-            }
+            AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ->
+                if (cachedState != BackendState.LOADING) {
+                    cachedState = BackendState.LOADING
+                    bus.emit(CanonicalBackendEvent.WAITING)
+                }
             AVPlayerTimeControlStatusPaused -> cachedState = BackendState.PAUSED
             else -> Unit
         }
@@ -656,7 +691,8 @@ public class AVPlayerVideoBackend : VideoBackend {
     // NaN for it. NaN reaching a scrubber draws nothing and explains nothing.
     private fun refreshCache() {
         cachedTime = CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() && it > 0 } ?: 0.0
-        cachedDuration = player.currentItem?.duration
+        cachedDuration = player.currentItem
+            ?.duration
             ?.let { CMTimeGetSeconds(it) }
             ?.takeIf { it.isFinite() && it > 0 }
             ?: 0.0

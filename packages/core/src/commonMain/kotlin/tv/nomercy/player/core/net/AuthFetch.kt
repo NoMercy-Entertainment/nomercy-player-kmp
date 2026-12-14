@@ -39,9 +39,13 @@ private const val DEFAULT_TIMEOUT_MS = 30_000L
 
 /** What happened to one attempt, before the loop decides what to do about it. */
 private sealed interface Outcome {
-    data class Done(val response: FetchResponse) : Outcome
+    data class Done(
+        val response: FetchResponse,
+    ) : Outcome
 
-    data class Fail(val error: NetworkError) : Outcome
+    data class Fail(
+        val error: NetworkError,
+    ) : Outcome
 
     // [terminal] is what to raise if the budget runs out on this reason, so
     // exhausting three retries against a 503 reports the 503 rather than a
@@ -57,33 +61,45 @@ private sealed interface Outcome {
 
 /** What a host forwards onto the event bus while a request is in flight. */
 public sealed interface FetchSignal {
-    public data class Start(val url: String) : FetchSignal
+    public data class Start(
+        val url: String,
+    ) : FetchSignal
 
-    public data class Retry(val url: String, val attempt: Int, val reason: String, val delayMs: Long) : FetchSignal
+    public data class Retry(
+        val url: String,
+        val attempt: Int,
+        val reason: String,
+        val delayMs: Long,
+    ) : FetchSignal
 
-    public data class Complete(val url: String, val ok: Boolean, val status: Int?) : FetchSignal
+    public data class Complete(
+        val url: String,
+        val ok: Boolean,
+        val status: Int?,
+    ) : FetchSignal
 }
 
 // 4xx and 5xx, split exactly as the web splits them. A default arm rather than
 // an exhaustive list, because a status nobody has a name for is still a client
 // or a server failure and inventing a code per number would be worse.
 public object HttpFailure {
+    public fun codeForClientError(status: Int): String =
+        when (status) {
+            HttpStatus.NOT_FOUND -> CoreErrorCodes.NOT_FOUND
+            HttpStatus.REQUEST_TIMEOUT -> CoreErrorCodes.REQUEST_TIMEOUT
+            HttpStatus.GONE -> CoreErrorCodes.GONE
+            HttpStatus.TOO_MANY_REQUESTS -> CoreErrorCodes.RATE_LIMITED
+            else -> CoreErrorCodes.CLIENT_ERROR
+        }
 
-    public fun codeForClientError(status: Int): String = when (status) {
-        HttpStatus.NOT_FOUND -> CoreErrorCodes.NOT_FOUND
-        HttpStatus.REQUEST_TIMEOUT -> CoreErrorCodes.REQUEST_TIMEOUT
-        HttpStatus.GONE -> CoreErrorCodes.GONE
-        HttpStatus.TOO_MANY_REQUESTS -> CoreErrorCodes.RATE_LIMITED
-        else -> CoreErrorCodes.CLIENT_ERROR
-    }
-
-    public fun codeForServerError(status: Int): String = when (status) {
-        HttpStatus.INTERNAL_SERVER_ERROR -> CoreErrorCodes.SERVER_ERROR
-        HttpStatus.BAD_GATEWAY -> CoreErrorCodes.BAD_GATEWAY
-        HttpStatus.SERVICE_UNAVAILABLE -> CoreErrorCodes.SERVICE_UNAVAILABLE
-        HttpStatus.GATEWAY_TIMEOUT -> CoreErrorCodes.GATEWAY_TIMEOUT
-        else -> CoreErrorCodes.SERVER_ERROR_OTHER
-    }
+    public fun codeForServerError(status: Int): String =
+        when (status) {
+            HttpStatus.INTERNAL_SERVER_ERROR -> CoreErrorCodes.SERVER_ERROR
+            HttpStatus.BAD_GATEWAY -> CoreErrorCodes.BAD_GATEWAY
+            HttpStatus.SERVICE_UNAVAILABLE -> CoreErrorCodes.SERVICE_UNAVAILABLE
+            HttpStatus.GATEWAY_TIMEOUT -> CoreErrorCodes.GATEWAY_TIMEOUT
+            else -> CoreErrorCodes.SERVER_ERROR_OTHER
+        }
 }
 
 public class AuthFetch(
@@ -95,7 +111,6 @@ public class AuthFetch(
     private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     private val onSignal: (FetchSignal) -> Unit = {},
 ) {
-
     public suspend fun fetch(
         url: String,
         opts: FetchOptions = FetchOptions(),
@@ -144,19 +159,23 @@ public class AuthFetch(
 
         return try {
             parse(response.body)
-        }
-        catch (cause: CancellationException) {
+        } catch (cause: CancellationException) {
             throw cause
-        }
-        // A parser can throw anything at all; that it threw IS the failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
+            // A parser can throw anything at all; that it threw IS the failure.
             throw netError(CoreErrorCodes.PARSE_FAILED, response.status, "response parser threw", cause)
         }
     }
 
     // What happens between one attempt and the next, and what the caller is
     // told when the budget runs out.
-    private suspend fun waitAndRecord(url: String, outcome: Outcome.Again, ledger: RetryLedger) {
+    private suspend fun waitAndRecord(
+        url: String,
+        outcome: Outcome.Again,
+        ledger: RetryLedger,
+    ) {
         ledger.record(
             status = outcome.status,
             error = outcome.terminal,
@@ -181,38 +200,44 @@ public class AuthFetch(
         try {
             signed = auth?.transformUrl(url) ?: url
             request = auth?.signRequest(signed, opts) ?: opts
-        }
-        catch (cause: CancellationException) {
+        } catch (cause: CancellationException) {
             throw cause
-        }
-        // A hook can throw anything; the caller gets the player's auth error with the cause.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+        } catch (
+            @Suppress("TooGenericExceptionCaught") cause: Throwable,
+        ) {
+            // A hook can throw anything; the caller gets the player's auth error with the cause.
             return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, null, "auth hook threw", cause))
         }
 
-        val response: FetchResponse = try {
-            withTimeoutOrNull(timeoutMs) { fetcher.fetch(signed, request) }
-                ?: return Outcome.Again(
-                    reason = "timeout",
+        val response: FetchResponse =
+            try {
+                withTimeoutOrNull(timeoutMs) { fetcher.fetch(signed, request) }
+                    ?: return Outcome.Again(
+                        reason = "timeout",
+                        delayMs = retry.delayMs(attempt),
+                        consumesAttempt = true,
+                        terminal =
+                            netError(
+                                CoreErrorCodes.NETWORK_TIMEOUT,
+                                null,
+                                "fetch timed out after ${timeoutMs}ms",
+                            ),
+                    )
+            } catch (cause: CancellationException) {
+                // Cancellation is the caller withdrawing the request, not a failure of
+                // it. Kotlin reserves that path, so it goes back up untouched.
+                throw cause
+            } catch (
+                @Suppress("TooGenericExceptionCaught") cause: Throwable,
+            ) {
+                // A transport can throw anything; that it threw IS the network failure.
+                return Outcome.Again(
+                    reason = "network",
                     delayMs = retry.delayMs(attempt),
                     consumesAttempt = true,
-                    terminal = netError(CoreErrorCodes.NETWORK_TIMEOUT, null, "fetch timed out after ${timeoutMs}ms"),
+                    terminal = netError(CoreErrorCodes.OFFLINE, null, "network error", cause),
                 )
-        }
-        // Cancellation is the caller withdrawing the request, not a failure of
-        // it. Kotlin reserves that path, so it goes back up untouched.
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A transport can throw anything; that it threw IS the network failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            return Outcome.Again(
-                reason = "network",
-                delayMs = retry.delayMs(attempt),
-                consumesAttempt = true,
-                terminal = netError(CoreErrorCodes.OFFLINE, null, "network error", cause),
-            )
-        }
+            }
 
         return classify(response, retry, attempt, ledger.refreshesUsed)
     }
@@ -261,21 +286,25 @@ public class AuthFetch(
     // Budget exhausted, refresh threw, refresh declined, refresh worked — four
     // outcomes a caller must be able to tell apart from the code.
     @Suppress("ReturnCount")
-    private suspend fun unauthenticated(status: Int, refreshesUsed: Int): Outcome {
+    private suspend fun unauthenticated(
+        status: Int,
+        refreshesUsed: Int,
+    ): Outcome {
         if (refreshesUsed >= maxRefreshes) {
             return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, status, "authentication required (401)"))
         }
 
-        val refreshed: Boolean = try {
-            auth?.refresh() ?: false
-        }
-        catch (cause: CancellationException) {
-            throw cause
-        }
-        // A transport can throw anything; that it threw IS the network failure.
-        catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-            return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed", cause))
-        }
+        val refreshed: Boolean =
+            try {
+                auth?.refresh() ?: false
+            } catch (cause: CancellationException) {
+                throw cause
+            } catch (
+                @Suppress("TooGenericExceptionCaught") cause: Throwable,
+            ) {
+                // A transport can throw anything; that it threw IS the network failure.
+                return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed", cause))
+            }
 
         if (!refreshed) {
             return Outcome.Fail(authError(CoreErrorCodes.REFRESH_FAILED, status, "token refresh failed"))
@@ -286,7 +315,12 @@ public class AuthFetch(
         return Outcome.Again(UNAUTHENTICATED_RETRY, 0L, consumesAttempt = false, status = status)
     }
 
-    private fun netError(code: String, status: Int?, message: String, cause: Throwable? = null): NetworkError =
+    private fun netError(
+        code: String,
+        status: Int?,
+        message: String,
+        cause: Throwable? = null,
+    ): NetworkError =
         NetworkError(
             code = code,
             scope = ErrorScope.core(),
@@ -296,7 +330,12 @@ public class AuthFetch(
             context = statusContext(status),
         )
 
-    private fun authError(code: String, status: Int?, message: String, cause: Throwable? = null): AuthError =
+    private fun authError(
+        code: String,
+        status: Int?,
+        message: String,
+        cause: Throwable? = null,
+    ): AuthError =
         AuthError(
             code = code,
             scope = ErrorScope.core(),

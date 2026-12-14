@@ -18,15 +18,17 @@ import kotlin.test.assertTrue
 // A cast remote starts the service again while Media3's notification from the
 // first start is still posted. That second start has its own platform clock.
 class StartClockTest {
-
-    private class Rig(var media3: String? = null) {
+    private class Rig(
+        var media3: String? = null,
+    ) {
         val events = mutableListOf<String>()
         val requested = AtomicBoolean(false)
-        val clock = StartClock(
-            media3Notification = { media3 },
-            promote = { existing -> events += if (existing == null) PLACEHOLDER else PROMOTED_MEDIA3 },
-            startRequested = requested,
-        )
+        val clock =
+            StartClock(
+                media3Notification = { media3 },
+                promote = { existing -> events += if (existing == null) PLACEHOLDER else PROMOTED_MEDIA3 },
+                startRequested = requested,
+            )
 
         fun stop() = clock.answerThenStop { events += STOP }
     }

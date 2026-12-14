@@ -30,7 +30,6 @@ private val BANDWIDTH = Regex("""(?<![-A-Z])(BANDWIDTH=)(\d+)""")
 // is the part a transport cannot help testing. The interceptor that uses it is a
 // dozen lines.
 public object BandwidthSanitizer {
-
     public data class Result(
         val playlist: String,
         val adjustments: List<Adjustment>,
@@ -38,29 +37,41 @@ public object BandwidthSanitizer {
         public val changed: Boolean get() = adjustments.isNotEmpty()
     }
 
-    public data class Adjustment(val from: Long, val to: Long)
+    public data class Adjustment(
+        val from: Long,
+        val to: Long,
+    )
 
     // [ceiling] is what the device can actually decode; [floor] is the lowest
     // rung worth adapting to.
-    public fun sanitize(playlist: String, ceiling: Long, floor: Long = DEFAULT_FLOOR): Result {
+    public fun sanitize(
+        playlist: String,
+        ceiling: Long,
+        floor: Long = DEFAULT_FLOOR,
+    ): Result {
         val adjustments: MutableList<Adjustment> = mutableListOf()
 
-        val rewritten: String = BANDWIDTH.replace(playlist) { match ->
-            val key: String = match.groupValues[1]
-            // A value too long for a Long is already past every limit below, so
-            // it becomes the floor rather than the ceiling: a rung whose
-            // bandwidth cannot be parsed is not a rung anyone should adapt into.
-            val original: Long = match.groupValues[2].toLongOrNull() ?: floor
-            val adjusted: Long = clamp(original, ceiling, floor)
+        val rewritten: String =
+            BANDWIDTH.replace(playlist) { match ->
+                val key: String = match.groupValues[1]
+                // A value too long for a Long is already past every limit below, so
+                // it becomes the floor rather than the ceiling: a rung whose
+                // bandwidth cannot be parsed is not a rung anyone should adapt into.
+                val original: Long = match.groupValues[2].toLongOrNull() ?: floor
+                val adjusted: Long = clamp(original, ceiling, floor)
 
-            if (adjusted != original) adjustments += Adjustment(original, adjusted)
-            "$key$adjusted"
-        }
+                if (adjusted != original) adjustments += Adjustment(original, adjusted)
+                "$key$adjusted"
+            }
 
         return Result(rewritten, adjustments)
     }
 
-    private fun clamp(value: Long, ceiling: Long, floor: Long): Long {
+    private fun clamp(
+        value: Long,
+        ceiling: Long,
+        floor: Long,
+    ): Long {
         // Int.MAX_VALUE first and unconditionally, because that limit is the
         // parser's rather than the device's: exceeding it does not degrade
         // playback, it stops the manifest being read at all.

@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // The first is most of them, and it has to be an ordinary answer rather than an
 // error: a desktop with no AirPlay is not a desktop with a problem.
 class ExternalPlaybackTest {
-
     @Test
     fun aPlatformWithNoRouteSenderSaysSoRatherThanFailing() {
         val external: ExternalPlayback = UnsupportedExternalPlayback

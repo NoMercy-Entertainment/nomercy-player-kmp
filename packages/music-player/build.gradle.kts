@@ -58,17 +58,17 @@ kotlin {
     // means. The audio backend itself is core's `Html5AudioBackend`.
     wasmJs {
         browser {
-        // Chrome refuses to start as root without --no-sandbox, and the
-        // self-hosted Linux runners run as root. karma.config.d/no-sandbox.js
-        // says the same thing, but the run log still named the stock
-        // "ChromeHeadless" launcher timing out, so say it here too, where
-        // Gradle cannot skip it.
-        testTask {
-            useKarma {
-                useChromeHeadlessNoSandbox()
-                useConfigDirectory(rootProject.file("karma.config.d"))
+            // Chrome refuses to start as root without --no-sandbox, and the
+            // self-hosted Linux runners run as root. karma.config.d/no-sandbox.js
+            // says the same thing, but the run log still named the stock
+            // "ChromeHeadless" launcher timing out, so say it here too, where
+            // Gradle cannot skip it.
+            testTask {
+                useKarma {
+                    useChromeHeadlessNoSandbox()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
             }
-        }
         }
         binaries.executable()
     }
@@ -204,15 +204,19 @@ tasks.withType<Test>().configureEach {
     //
     // Set here rather than in the workflow because it is a property of running
     // these tests anywhere, not of one runner.
-    val temporary: java.io.File = layout.buildDirectory.dir("tmp/test-jvm").get().asFile
+    val temporary: java.io.File =
+        layout.buildDirectory
+            .dir("tmp/test-jvm")
+            .get()
+            .asFile
     systemProperty("java.io.tmpdir", temporary.absolutePath)
     doFirst { temporary.mkdirs() }
 
-    inputs.files(
-        fileTree("contract") { include("*.json") },
-        fileTree("scenarios") { include("*.json") },
-    )
-        .withPropertyName("conformanceFixtures")
+    inputs
+        .files(
+            fileTree("contract") { include("*.json") },
+            fileTree("scenarios") { include("*.json") },
+        ).withPropertyName("conformanceFixtures")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 
     // What this library IS, so a test can compare it to the core it RESOLVED.
@@ -220,7 +224,6 @@ tasks.withType<Test>().configureEach {
     // renumber without anything noticing — see CoreVersionPinTest.
     systemProperty("nomercy.library.version", providers.gradleProperty("VERSION_NAME").get())
 }
-
 
 // The conformance gate, by name.
 //

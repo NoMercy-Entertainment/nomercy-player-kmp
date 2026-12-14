@@ -18,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.FrameSourceBackend
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MpvVideoBackend
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.engines.EngineSelection
@@ -51,21 +51,21 @@ private const val POLL_MS = 50L
 // with -Dnomercy.video.engine to run the same gate against it.
 @OptIn(ExperimentalComposeUiApi::class)
 class DesktopRenderGateTest {
-
     // The engine the registry picks, or null with the reason printed. A gate
     // that skips silently on a machine with no engine says the desktop works
     // everywhere it was never run.
-    private fun engineOrSkip(): VideoBackend? = when (val decision = VideoEngines.select()) {
-        is EngineSelection.None -> {
-            println("skipped: ${decision.reason}")
-            null
-        }
+    private fun engineOrSkip(): VideoBackend? =
+        when (val decision = VideoEngines.select()) {
+            is EngineSelection.None -> {
+                println("skipped: ${decision.reason}")
+                null
+            }
 
-        is EngineSelection.Chosen -> {
-            println("engine: ${decision.provider.id}")
-            decision.provider.create()
+            is EngineSelection.Chosen -> {
+                println("engine: ${decision.provider.id}")
+                decision.provider.create()
+            }
         }
-    }
 
     @Test
     fun aRealEngineDeliversRealFramesToTheComposeSink() {
@@ -84,11 +84,12 @@ class DesktopRenderGateTest {
             // A picture, not merely a frame. An engine's first callbacks can land
             // before it has decoded anything, so waiting for "a frame arrived"
             // would pass on a blank one and prove nothing.
-            val frame: ImageBitmap = awaitPicture(sink)
-                ?: error(
-                    "no picture reached the Compose sink in ${FRAME_WAIT_MS}ms " +
-                        "(last frame: ${describe(sink.frame.value)})",
-                )
+            val frame: ImageBitmap =
+                awaitPicture(sink)
+                    ?: error(
+                        "no picture reached the Compose sink in ${FRAME_WAIT_MS}ms " +
+                            "(last frame: ${describe(sink.frame.value)})",
+                    )
 
             assertTrue(frame.width > 0 && frame.height > 0, "frame was ${frame.width}x${frame.height}")
         } finally {
@@ -107,11 +108,13 @@ class DesktopRenderGateTest {
         return null
     }
 
-    private fun describe(frame: ImageBitmap?): String = when (frame) {
-        null -> "none"
-        else -> "${frame.width}x${frame.height}, ${distinctLuminances(frame)} distinct values, " +
-            "first pixel ${frame.toPixelMap()[0, 0].value.toULong().toString(HEX)}"
-    }
+    private fun describe(frame: ImageBitmap?): String =
+        when (frame) {
+            null -> "none"
+            else ->
+                "${frame.width}x${frame.height}, ${distinctLuminances(frame)} distinct values, " +
+                    "first pixel ${frame.toPixelMap()[0, 0].value.toULong().toString(HEX)}"
+        }
 
     // A black screen and a decoded picture are both "a frame arrived". Counting
     // distinct values is what tells them apart, and it is why the test media is
@@ -137,13 +140,17 @@ class DesktopRenderGateTest {
         (backend as? MpvVideoBackend)?.release()
     }
 
-    private fun sample(width: Int, height: Int): Sequence<Pair<Int, Int>> = sequence {
-        for (y in 0 until height step SAMPLE_STEP) {
-            for (x in 0 until width step SAMPLE_STEP) {
-                yield(x to y)
+    private fun sample(
+        width: Int,
+        height: Int,
+    ): Sequence<Pair<Int, Int>> =
+        sequence {
+            for (y in 0 until height step SAMPLE_STEP) {
+                for (x in 0 until width step SAMPLE_STEP) {
+                    yield(x to y)
+                }
             }
         }
-    }
 
     @Test
     fun theControlDrawsOverTheVideoRatherThanBehindIt() {
@@ -181,22 +188,23 @@ class DesktopRenderGateTest {
     // The same layering the view uses: the frame fills the box, the control sits
     // on top of it. Rendered offscreen so the gate needs no window.
     private fun renderVideoUnderControl(video: ImageBitmap): ImageBitmap {
-        val scene = ImageComposeScene(width = SCENE_SIZE, height = SCENE_SIZE) {
-            Box(Modifier.fillMaxSize()) {
-                Image(
-                    bitmap = video,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
-                )
-                PlayPauseControl(
-                    playing = false,
-                    onToggle = {},
-                    tint = CONTROL_TINT,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+        val scene =
+            ImageComposeScene(width = SCENE_SIZE, height = SCENE_SIZE) {
+                Box(Modifier.fillMaxSize()) {
+                    Image(
+                        bitmap = video,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds,
+                    )
+                    PlayPauseControl(
+                        playing = false,
+                        onToggle = {},
+                        tint = CONTROL_TINT,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
             }
-        }
         try {
             return scene.render().toComposeImageBitmap()
         } finally {

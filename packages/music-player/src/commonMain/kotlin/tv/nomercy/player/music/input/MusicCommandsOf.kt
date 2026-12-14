@@ -20,14 +20,15 @@ import tv.nomercy.player.music.NMMusicPlayer
 // previous and both state writes are suspending and a key press is not, so
 // something has to hold the coroutines, and a binding that made its own scope
 // would keep running after the screen it belongs to has gone.
-public fun musicCommandsOf(player: NMMusicPlayer, scope: CoroutineScope): MusicCommands =
-    PlayerMusicCommands(player, scope)
+public fun musicCommandsOf(
+    player: NMMusicPlayer,
+    scope: CoroutineScope,
+): MusicCommands = PlayerMusicCommands(player, scope)
 
 private class PlayerMusicCommands(
     private val player: NMMusicPlayer,
     private val scope: CoroutineScope,
 ) : MusicCommands {
-
     override fun next() {
         scope.launch { player.next() }
     }

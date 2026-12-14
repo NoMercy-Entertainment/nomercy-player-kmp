@@ -33,8 +33,9 @@ import kotlin.test.assertTrue
 // that cannot run one scheme can very often play another version of the same
 // film, and a chrome handed an exception has nothing left to offer.
 class DrmPluginTest {
-
-    private class Engine(private val runs: Set<DrmScheme>) : DrmCapability {
+    private class Engine(
+        private val runs: Set<DrmScheme>,
+    ) : DrmCapability {
         override fun supports(scheme: DrmScheme): Boolean = scheme in runs
     }
 
@@ -48,72 +49,78 @@ class DrmPluginTest {
     }
 
     @Test
-    fun anEngineThatCannotRunTheSchemeSaysSoInsteadOfThrowing() = runTest {
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE), Engine(setOf(DrmScheme.AES_128)))
+    fun anEngineThatCannotRunTheSchemeSaysSoInsteadOfThrowing() =
+        runTest {
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE), Engine(setOf(DrmScheme.AES_128)))
 
-        val (_, announced) = playerWith(plugin)
+            val (_, announced) = playerWith(plugin)
 
-        assertEquals(listOf(DrmErrorCodes.UNSUPPORTED_SCHEME), announced)
-    }
-
-    @Test
-    fun itNamesTheSchemeThatWillNotPlay() = runTest {
-        // A chrome offering another version needs to know which one to avoid.
-        // "Something failed" leaves it choosing at random.
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.FAIRPLAY), Engine(setOf(DrmScheme.AES_128)))
-        val player = ComposedPlayer(backend = FakeMediaBackend())
-        val seen: MutableList<DrmScheme> = mutableListOf()
-        player.on(DrmEvents.UnsupportedOnPlayer) { seen += it.scheme }
-        player.setup()
-
-        player.addPlugin(plugin)
-
-        assertEquals(listOf(DrmScheme.FAIRPLAY), seen)
-    }
+            assertEquals(listOf(DrmErrorCodes.UNSUPPORTED_SCHEME), announced)
+        }
 
     @Test
-    fun anEngineThatCanRunItStaysQuiet() = runTest {
-        // The other half. A plugin that announced unsupported whatever happened
-        // would pass the case above and be useless.
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.AES_128), Engine(setOf(DrmScheme.AES_128)))
+    fun itNamesTheSchemeThatWillNotPlay() =
+        runTest {
+            // A chrome offering another version needs to know which one to avoid.
+            // "Something failed" leaves it choosing at random.
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.FAIRPLAY), Engine(setOf(DrmScheme.AES_128)))
+            val player = ComposedPlayer(backend = FakeMediaBackend())
+            val seen: MutableList<DrmScheme> = mutableListOf()
+            player.on(DrmEvents.UnsupportedOnPlayer) { seen += it.scheme }
+            player.setup()
 
-        val (_, announced) = playerWith(plugin)
+            player.addPlugin(plugin)
 
-        assertEquals(emptyList(), announced)
-    }
-
-    @Test
-    fun whetherItWillPlayCanBeAskedBeforeAnythingHasBeenTried() = runTest {
-        // Asked at install rather than at the first key, so a chrome can choose
-        // another version before a viewer has watched a spinner for it.
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE), Engine(setOf(DrmScheme.AES_128)))
-        playerWith(plugin)
-
-        assertFalse(plugin.isPlayable)
-    }
+            assertEquals(listOf(DrmScheme.FAIRPLAY), seen)
+        }
 
     @Test
-    fun aPlayerWithNoDrmAwareEngineRefusesRatherThanClaimingItCanDecrypt() = runTest {
-        // The default. Claiming support it would then fail to deliver moves the
-        // failure to the worst possible moment, which is halfway through.
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE))
+    fun anEngineThatCanRunItStaysQuiet() =
+        runTest {
+            // The other half. A plugin that announced unsupported whatever happened
+            // would pass the case above and be useless.
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.AES_128), Engine(setOf(DrmScheme.AES_128)))
 
-        val (_, announced) = playerWith(plugin)
+            val (_, announced) = playerWith(plugin)
 
-        assertEquals(listOf(DrmErrorCodes.UNSUPPORTED_SCHEME), announced)
-    }
+            assertEquals(emptyList(), announced)
+        }
 
     @Test
-    fun unprotectedContentPlaysOnAnEngineThatDoesNoDrmAtAll() = runTest {
-        // Most content. A default that refused everything would make the plugin
-        // impossible to install on a player that mostly plays clear files.
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.CLEAR))
+    fun whetherItWillPlayCanBeAskedBeforeAnythingHasBeenTried() =
+        runTest {
+            // Asked at install rather than at the first key, so a chrome can choose
+            // another version before a viewer has watched a spinner for it.
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE), Engine(setOf(DrmScheme.AES_128)))
+            playerWith(plugin)
 
-        val (_, announced) = playerWith(plugin)
+            assertFalse(plugin.isPlayable)
+        }
 
-        assertEquals(emptyList(), announced)
-        assertTrue(plugin.isPlayable)
-    }
+    @Test
+    fun aPlayerWithNoDrmAwareEngineRefusesRatherThanClaimingItCanDecrypt() =
+        runTest {
+            // The default. Claiming support it would then fail to deliver moves the
+            // failure to the worst possible moment, which is halfway through.
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.WIDEVINE))
+
+            val (_, announced) = playerWith(plugin)
+
+            assertEquals(listOf(DrmErrorCodes.UNSUPPORTED_SCHEME), announced)
+        }
+
+    @Test
+    fun unprotectedContentPlaysOnAnEngineThatDoesNoDrmAtAll() =
+        runTest {
+            // Most content. A default that refused everything would make the plugin
+            // impossible to install on a player that mostly plays clear files.
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.CLEAR))
+
+            val (_, announced) = playerWith(plugin)
+
+            assertEquals(emptyList(), announced)
+            assertTrue(plugin.isPlayable)
+        }
 
     @Test
     fun theManifestMatchesTheWebPlugin() {
@@ -122,19 +129,21 @@ class DrmPluginTest {
     }
 
     @Test
-    fun aLicenseResponseWithoutBytesIsAFailureNotAnEmptyLicense() = runTest {
-        val host = FakePluginHost()
-        val registry = PluginRegistry(
-            host,
-            coreVersion = "2.0.0",
-            scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
-        )
-        val plugin = DrmPlugin(DrmConfig(DrmScheme.CLEAR, licenseUrl = "https://license.example/l"))
-        registry.register(plugin)
-        host.nextFetch = FetchResponse(status = 200, body = "denied", bytes = null)
+    fun aLicenseResponseWithoutBytesIsAFailureNotAnEmptyLicense() =
+        runTest {
+            val host = FakePluginHost()
+            val registry =
+                PluginRegistry(
+                    host,
+                    coreVersion = "2.0.0",
+                    scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+                )
+            val plugin = DrmPlugin(DrmConfig(DrmScheme.CLEAR, licenseUrl = "https://license.example/l"))
+            registry.register(plugin)
+            host.nextFetch = FetchResponse(status = 200, body = "denied", bytes = null)
 
-        val error = assertFailsWith<PlayerError> { plugin.fetchLicense(byteArrayOf(1)) }
+            val error = assertFailsWith<PlayerError> { plugin.fetchLicense(byteArrayOf(1)) }
 
-        assertEquals(DrmErrorCodes.LICENSE_REQUEST_FAILED, error.code)
-    }
+            assertEquals(DrmErrorCodes.LICENSE_REQUEST_FAILED, error.code)
+        }
 }

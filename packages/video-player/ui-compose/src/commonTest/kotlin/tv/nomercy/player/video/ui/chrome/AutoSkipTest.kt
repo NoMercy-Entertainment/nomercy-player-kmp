@@ -16,18 +16,22 @@ import kotlin.test.assertNull
 // The seek his ChapterAutoSkipPlugin performs, and the guard that stops it
 // performing it twice.
 class AutoSkipTest {
-
-    private val chapters = listOf(
-        TvChapter(0.0, "Opening Credits"),
-        TvChapter(90.0, "Episode"),
-        TvChapter(1_400.0, "Ending"),
-        TvChapter(1_500.0, "Preview"),
-    )
+    private val chapters =
+        listOf(
+            TvChapter(0.0, "Opening Credits"),
+            TvChapter(90.0, "Episode"),
+            TvChapter(1_400.0, "Ending"),
+            TvChapter(1_500.0, "Preview"),
+        )
 
     // Item two of three, so neither playlist guard applies and what is left is
     // the auto-skip's own decision. The first item's opening is watched, which
     // theFirstItemsOpeningIsLeftAlone pins separately.
-    private fun at(seconds: Double, index: Int = 1, size: Int = 3) = SkipPosition(
+    private fun at(
+        seconds: Double,
+        index: Int = 1,
+        size: Int = 3,
+    ) = SkipPosition(
         durationSeconds = 1_600.0,
         currentSeconds = seconds,
         index = index,
@@ -91,12 +95,13 @@ class AutoSkipTest {
     fun anEndingWithNothingAfterItStaysArmed() {
         val trailing = listOf(TvChapter(0.0, "Episode"), TvChapter(1_400.0, "Ending"))
         val tracker = AutoSkipTracker()
-        val position = SkipPosition(
-            durationSeconds = 1_600.0,
-            currentSeconds = 1_450.0,
-            index = 1,
-            playlistSize = 3,
-        )
+        val position =
+            SkipPosition(
+                durationSeconds = 1_600.0,
+                currentSeconds = 1_450.0,
+                index = 1,
+                playlistSize = 3,
+            )
 
         assertNull(tracker.targetFor(trailing, position))
         assertEquals(1_500.0, tracker.targetFor(trailing + TvChapter(1_500.0, "Preview"), position))

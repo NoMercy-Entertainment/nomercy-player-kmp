@@ -27,8 +27,8 @@ import kotlin.test.assertTrue
  * codecs at all still can, and is kept.
  */
 class AudioOnlyRungTest {
-
-    private val bipbop = """
+    private val bipbop =
+        """
         #EXTM3U
         #EXT-X-STREAM-INF:BANDWIDTH=263851,CODECS="mp4a.40.2, avc1.4d400d",RESOLUTION=416x234
         gear1/prog_index.m3u8
@@ -36,7 +36,7 @@ class AudioOnlyRungTest {
         gear4/prog_index.m3u8
         #EXT-X-STREAM-INF:BANDWIDTH=41457,CODECS="mp4a.40.2"
         gear0/prog_index.m3u8
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
     fun theAudioOnlyRungIsDropped() {
@@ -57,13 +57,14 @@ class AudioOnlyRungTest {
         // No resolution and no codecs is an unknown, not an audio track. Dropping
         // it would discard a rendition on the strength of an attribute the server
         // chose not to send.
-        val manifest = """
+        val manifest =
+            """
             #EXTM3U
             #EXT-X-STREAM-INF:BANDWIDTH=263851,RESOLUTION=416x234
             low.m3u8
             #EXT-X-STREAM-INF:BANDWIDTH=41457
             unknown.m3u8
-        """.trimIndent()
+            """.trimIndent()
 
         val out = MasterPlaylistRewriter.rewrite(manifest, MasterPlaylistRewriter.variants(manifest))
 

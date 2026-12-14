@@ -21,13 +21,18 @@ package tv.nomercy.player.core.ports
 // audio focus, which is arbitrated by the system across apps, and a desktop app
 // wanting one player across two windows needs neither.
 public interface LeaderLock {
-
     // Queue for [key]. [onGranted] runs when this caller holds it, which may be
     // before this call returns if nobody else does.
-    public fun request(key: String, onGranted: () -> Unit): LeaderLockRequest
+    public fun request(
+        key: String,
+        onGranted: () -> Unit,
+    ): LeaderLockRequest
 
     // Take [key] from its holder, who is told through onStolen. Null: this lock cannot take.
-    public fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest? = null
+    public fun steal(
+        key: String,
+        onGranted: () -> Unit,
+    ): LeaderLockRequest? = null
 }
 
 // A place in the queue, whether or not it has come up yet.
@@ -56,7 +61,6 @@ public interface LeaderLockRequest {
 // dispatcher; a lock that took a lock to hand out a lock would be buying
 // safety for a contention that does not happen.
 public class InProcessLeaderLock : LeaderLock {
-
     public companion object {
         // What [tv.nomercy.player.core.plugins.leader.TabLeaderPlugin] uses when
         // the consumer names none. Shared on purpose: two players electing on
@@ -66,7 +70,10 @@ public class InProcessLeaderLock : LeaderLock {
 
     private val queues: MutableMap<String, MutableList<Waiter>> = mutableMapOf()
 
-    override fun request(key: String, onGranted: () -> Unit): LeaderLockRequest {
+    override fun request(
+        key: String,
+        onGranted: () -> Unit,
+    ): LeaderLockRequest {
         val waiter = Waiter(onGranted)
         val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
         queue += waiter
@@ -76,7 +83,10 @@ public class InProcessLeaderLock : LeaderLock {
         return Request(key, waiter)
     }
 
-    override fun steal(key: String, onGranted: () -> Unit): LeaderLockRequest {
+    override fun steal(
+        key: String,
+        onGranted: () -> Unit,
+    ): LeaderLockRequest {
         val waiter = Waiter(onGranted)
         val queue: MutableList<Waiter> = queues.getOrPut(key) { mutableListOf() }
         val robbed: Waiter? = queue.removeFirstOrNull()
@@ -92,7 +102,10 @@ public class InProcessLeaderLock : LeaderLock {
     // Whether this caller was the holder or still waiting, the queue moves on
     // the same way. The next in line is granted only if the one leaving was
     // holding — releasing a queued request must not promote anybody.
-    private fun release(key: String, waiter: Waiter) {
+    private fun release(
+        key: String,
+        waiter: Waiter,
+    ) {
         val queue: MutableList<Waiter> = queues[key] ?: return
         val wasHolder: Boolean = queue.firstOrNull() === waiter
 
@@ -105,7 +118,9 @@ public class InProcessLeaderLock : LeaderLock {
         if (wasHolder) queue.first().grant()
     }
 
-    private class Waiter(private val onGranted: () -> Unit) {
+    private class Waiter(
+        private val onGranted: () -> Unit,
+    ) {
         private var granted: Boolean = false
         var stolen: (() -> Unit)? = null
 

@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 // because there was no policy here: a failure was announced and that was the
 // whole behaviour, so nothing could be asserted about it beyond that it happened.
 class StreamRecoveryTest {
-
     @Test
     fun aDroppedConnectionIsRetriedThreeTimesAndThenGivenUpOn() {
         val recovery = StreamRecovery()
@@ -40,10 +39,11 @@ class StreamRecoveryTest {
     @Test
     fun theGapBetweenNetworkRetriesWidens() {
         val recovery = StreamRecovery()
-        val waits: List<Long> = List(3) {
-            recovery.stepFor(FailureKind.NETWORK, nowMs = 0L)
-            recovery.retryDelayMs(FailureKind.NETWORK)
-        }
+        val waits: List<Long> =
+            List(3) {
+                recovery.stepFor(FailureKind.NETWORK, nowMs = 0L)
+                recovery.retryDelayMs(FailureKind.NETWORK)
+            }
 
         // One second, then two, then four. Retrying a congested link immediately
         // three times is three failures in the time the first one needed.
@@ -131,7 +131,6 @@ class StreamRecoveryTest {
  * escalation that shows the offline screen arriving a minute late.
  */
 class RefusedStatusRecoveryTest {
-
     @Test
     fun aRefusedHttpStatusIsNotTreatedAsADroppedConnection() {
         assertEquals(FailureKind.OTHER, failureKindOf("ERROR_CODE_IO_BAD_HTTP_STATUS"))

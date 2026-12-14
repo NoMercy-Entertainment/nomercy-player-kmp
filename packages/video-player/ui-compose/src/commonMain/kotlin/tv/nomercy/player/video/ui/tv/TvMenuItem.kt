@@ -24,8 +24,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -58,24 +56,25 @@ public fun TvMenuItem(
     val text: String = if (isCurrent) "$CURRENT_MARK $label" else label
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(rowColour)
-            .padding(ITEM_PADDING)
-            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
-            .onKeyEvent { event ->
-                val activated: Boolean = isActivation(event.key, event.type)
-                if (activated) onSelect()
-                activated
-            }
-            // Both, because a reader has to announce which one is already
-            // chosen and a test has to find the row by what it says.
-            .semantics {
-                contentDescription = label
-                selected = isCurrent
-            },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(rowColour)
+                .padding(ITEM_PADDING)
+                .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .onFocusChanged { focused = it.isFocused }
+                .focusable()
+                .onKeyEvent { event ->
+                    val activated: Boolean = isActivation(event.key, event.type)
+                    if (activated) onSelect()
+                    activated
+                }
+                // Both, because a reader has to announce which one is already
+                // chosen and a test has to find the row by what it says.
+                .semantics {
+                    contentDescription = label
+                    selected = isCurrent
+                },
     ) {
         BasicText(text = text, style = TextStyle(color = labelColour, fontSize = LABEL_SIZE))
 

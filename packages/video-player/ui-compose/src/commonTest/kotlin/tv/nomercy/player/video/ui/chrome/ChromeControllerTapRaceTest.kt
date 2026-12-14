@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 // the way down, so by the time the tap resolves they are always visible, and a
 // toggle that read the live state would hide them again inside the same gesture.
 class ChromeControllerTapRaceTest {
-
     private val scheduler = Scheduler { _, _ -> Cancellable { } }
 
     private fun controller(): ChromeController = ChromeController({ true }, scheduler, INACTIVITY)

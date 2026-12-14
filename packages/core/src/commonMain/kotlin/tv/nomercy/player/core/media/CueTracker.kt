@@ -29,8 +29,9 @@ import tv.nomercy.player.core.cues.Cue
  * nothing changed — a tracker that reported the same line on every time update
  * would make a consumer dedupe what this already knows.
  */
-public class CueTracker<T>(cues: List<Cue<T>> = emptyList()) {
-
+public class CueTracker<T>(
+    cues: List<Cue<T>> = emptyList(),
+) {
     // Sorted on the way in. A parser is not required to emit in order, and a
     // caller that had to sort first would be a caller who forgets to.
     private var ordered: List<Cue<T>> = cues.sortedBy { it.start }

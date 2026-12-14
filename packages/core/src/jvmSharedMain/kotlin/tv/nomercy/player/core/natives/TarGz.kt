@@ -56,13 +56,18 @@ private const val TYPE_LONG_NAME: Char = 'L'
 // unpacked, and every launch afterwards pays for a full scan of the plugin
 // directory — the exact cost the cache exists to remove.
 internal object TarGz {
-
     @Throws(IOException::class)
-    fun extract(source: InputStream, into: File) {
+    fun extract(
+        source: InputStream,
+        into: File,
+    ) {
         GZIPInputStream(source).use { stream -> entries(stream, into) }
     }
 
-    private fun entries(stream: InputStream, into: File) {
+    private fun entries(
+        stream: InputStream,
+        into: File,
+    ) {
         var pendingLongName: String? = null
         var header: ByteArray? = readBlock(stream)
         // Two blocks of zeroes are how a tar says it is finished, and a reader
@@ -77,10 +82,16 @@ internal object TarGz {
 
     // A GNU long-name entry is not a file: it is the name of the file in the
     // NEXT entry, carried in a body because the header field is a hundred bytes.
-    private fun longNameIn(entry: TarEntry, stream: InputStream): String? =
-        if (entry.type == TYPE_LONG_NAME) readString(stream, entry.size) else null
+    private fun longNameIn(
+        entry: TarEntry,
+        stream: InputStream,
+    ): String? = if (entry.type == TYPE_LONG_NAME) readString(stream, entry.size) else null
 
-    private fun write(entry: TarEntry, stream: InputStream, into: File) {
+    private fun write(
+        entry: TarEntry,
+        stream: InputStream,
+        into: File,
+    ) {
         val target: File = resolveSafely(into, entry.name)
         when (entry.type) {
             TYPE_DIRECTORY -> target.mkdirs()
@@ -91,7 +102,11 @@ internal object TarGz {
         if (entry.type != TYPE_SYMLINK) target.setLastModified(entry.mtime * MILLIS_PER_SECOND)
     }
 
-    private fun file(target: File, entry: TarEntry, stream: InputStream) {
+    private fun file(
+        target: File,
+        entry: TarEntry,
+        stream: InputStream,
+    ) {
         target.parentFile?.mkdirs()
         target.outputStream().use { output -> copy(stream, output, entry.size) }
         skip(stream, padding(entry.size))
@@ -102,7 +117,10 @@ internal object TarGz {
     // developer mode cannot create one — so the link becomes a copy of what it
     // pointed at. Same bytes under the same name, at the cost of the disk space
     // the link was saving.
-    private fun link(target: File, to: String) {
+    private fun link(
+        target: File,
+        to: String,
+    ) {
         target.parentFile?.mkdirs()
         target.delete()
         runCatching { Files.createSymbolicLink(target.toPath(), File(to).toPath()) }
@@ -117,7 +135,10 @@ internal object TarGz {
     // arbitrary write. These archives are ours and digest-checked; this is still
     // here, because "the input is trusted" is the sentence in front of every one
     // of these.
-    private fun resolveSafely(into: File, name: String): File {
+    private fun resolveSafely(
+        into: File,
+        name: String,
+    ): File {
         val target = File(into, name)
         val root: String = into.canonicalPath
         val path: String = target.canonicalPath
@@ -144,7 +165,11 @@ internal object TarGz {
         return if (count < 0 && read == 0) null else block
     }
 
-    private fun copy(stream: InputStream, output: OutputStream, size: Long) {
+    private fun copy(
+        stream: InputStream,
+        output: OutputStream,
+        size: Long,
+    ) {
         val buffer = ByteArray(COPY_BUFFER)
         var remaining: Long = size
         while (remaining > 0) {
@@ -155,7 +180,10 @@ internal object TarGz {
         }
     }
 
-    private fun readString(stream: InputStream, size: Long): String {
+    private fun readString(
+        stream: InputStream,
+        size: Long,
+    ): String {
         val bytes = ByteArray(size.toInt())
         var read = 0
         while (read < bytes.size) {
@@ -167,7 +195,10 @@ internal object TarGz {
         return String(bytes, Charsets.UTF_8).substringBefore(PAD)
     }
 
-    private fun skip(stream: InputStream, count: Long) {
+    private fun skip(
+        stream: InputStream,
+        count: Long,
+    ) {
         var remaining: Long = count
         while (remaining > 0) {
             val skipped: Long = stream.skip(remaining)
@@ -179,8 +210,7 @@ internal object TarGz {
     // so a loop that only trusts skip spins forever. Reading one byte makes
     // progress; a stream that has ended consumes the rest of the count so the
     // loop finishes rather than spinning on end-of-input.
-    private fun oneByte(stream: InputStream): Long =
-        if (stream.read() < 0) Long.MAX_VALUE else 1L
+    private fun oneByte(stream: InputStream): Long = if (stream.read() < 0) Long.MAX_VALUE else 1L
 
     private fun padding(size: Long): Long = (BLOCK - size % BLOCK) % BLOCK
 
@@ -193,14 +223,18 @@ internal object TarGz {
         val type: Char,
     ) {
         companion object {
-            fun of(header: ByteArray, longName: String?): TarEntry = TarEntry(
-                name = longName ?: joinName(header),
-                link = text(header, LINK_OFFSET, NAME_LENGTH),
-                size = octal(header, SIZE_OFFSET, OCTAL_FIELD),
-                mtime = octal(header, MTIME_OFFSET, OCTAL_FIELD),
-                mode = octal(header, MODE_OFFSET, MODE_FIELD).toInt(),
-                type = header[TYPE_OFFSET].toInt().toChar(),
-            )
+            fun of(
+                header: ByteArray,
+                longName: String?,
+            ): TarEntry =
+                TarEntry(
+                    name = longName ?: joinName(header),
+                    link = text(header, LINK_OFFSET, NAME_LENGTH),
+                    size = octal(header, SIZE_OFFSET, OCTAL_FIELD),
+                    mtime = octal(header, MTIME_OFFSET, OCTAL_FIELD),
+                    mode = octal(header, MODE_OFFSET, MODE_FIELD).toInt(),
+                    type = header[TYPE_OFFSET].toInt().toChar(),
+                )
 
             // ustar splits a long path across a prefix field and the name field,
             // and a reader that only looks at the name silently unpacks three
@@ -211,10 +245,17 @@ internal object TarGz {
                 return if (prefix.isEmpty()) name else "$prefix/$name"
             }
 
-            private fun text(header: ByteArray, offset: Int, length: Int): String =
-                String(header, offset, length, Charsets.UTF_8).substringBefore(PAD).trim()
+            private fun text(
+                header: ByteArray,
+                offset: Int,
+                length: Int,
+            ): String = String(header, offset, length, Charsets.UTF_8).substringBefore(PAD).trim()
 
-            private fun octal(header: ByteArray, offset: Int, length: Int): Long {
+            private fun octal(
+                header: ByteArray,
+                offset: Int,
+                length: Int,
+            ): Long {
                 val raw: String = text(header, offset, length).takeWhile { digit -> digit in '0'..'7' }
                 return raw.toLongOrNull(OCTAL_RADIX) ?: 0L
             }

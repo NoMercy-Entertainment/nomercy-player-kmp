@@ -20,7 +20,6 @@ import tv.nomercy.player.core.ports.AudioDspGraph
 // stops receiving frames. A fake is the right tool for that and the wrong one
 // for the numbers.
 public class FakeDspGraph : AudioDspGraph {
-
     public var installedBands: List<EqBand> = emptyList()
         private set
 
@@ -52,7 +51,10 @@ public class FakeDspGraph : AudioDspGraph {
         installedBands = bands
     }
 
-    override fun bandGain(frequencyHz: Int, gainDb: Double) {
+    override fun bandGain(
+        frequencyHz: Int,
+        gainDb: Double,
+    ) {
         bandUpdates += frequencyHz to gainDb
     }
 

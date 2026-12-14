@@ -14,7 +14,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ChapterTrackTest {
-
     private val coldOpen = Chapter(90.0, "Cold open")
     private val titles = Chapter(150.0, "Titles")
     private val act = Chapter(210.0, "Act one")

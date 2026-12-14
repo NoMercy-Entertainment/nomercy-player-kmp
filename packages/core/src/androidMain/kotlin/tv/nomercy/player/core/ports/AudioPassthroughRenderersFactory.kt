@@ -43,7 +43,6 @@ public open class AudioPassthroughRenderersFactory protected constructor(
     context: Context,
     enablePassthrough: Boolean,
 ) : DefaultRenderersFactory(context) {
-
     private val capabilities: AudioCapabilities = AudioCapabilities.getCapabilities(context)
 
     private val codecAdapters: ToneMappingCodecAdapterFactory = ToneMappingCodecAdapterFactory(context)
@@ -75,11 +74,12 @@ public open class AudioPassthroughRenderersFactory protected constructor(
     // so in a settings screen. Empty on a phone by construction, not by
     // accident: the passthrough gate is applied before the question is asked.
     public val advertisedEncodings: List<String>
-        get() = if (!deviceSupportsSurround) {
-            emptyList()
-        } else {
-            SURROUND_ENCODINGS.filter { capabilities.supportsEncoding(it.first) }.map { it.second }
-        }
+        get() =
+            if (!deviceSupportsSurround) {
+                emptyList()
+            } else {
+                SURROUND_ENCODINGS.filter { capabilities.supportsEncoding(it.first) }.map { it.second }
+            }
 
     init {
         // A decoder that refuses a stream should hand it to the next one rather
@@ -104,25 +104,27 @@ public open class AudioPassthroughRenderersFactory protected constructor(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioTrackPlaybackParams: Boolean,
-    ): AudioSink = StereoBitstreamDecodingSink(
-        DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(false)
-            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .build(),
-    )
+    ): AudioSink =
+        StereoBitstreamDecodingSink(
+            DefaultAudioSink
+                .Builder(context)
+                .setEnableFloatOutput(false)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .build(),
+        )
 
     public companion object {
-
         // In preference order, best first. All of them are evaluated rather
         // than short-circuited so a host can report everything the sink claims.
-        public val SURROUND_ENCODINGS: List<Pair<Int, String>> = listOf(
-            C.ENCODING_DOLBY_TRUEHD to "TrueHD/Atmos",
-            C.ENCODING_E_AC3_JOC to "EAC3-JOC (Atmos)",
-            C.ENCODING_E_AC3 to "EAC3 (DD+)",
-            C.ENCODING_AC3 to "AC3 (DD)",
-            C.ENCODING_DTS_HD to "DTS-HD MA",
-            C.ENCODING_DTS to "DTS",
-        )
+        public val SURROUND_ENCODINGS: List<Pair<Int, String>> =
+            listOf(
+                C.ENCODING_DOLBY_TRUEHD to "TrueHD/Atmos",
+                C.ENCODING_E_AC3_JOC to "EAC3-JOC (Atmos)",
+                C.ENCODING_E_AC3 to "EAC3 (DD+)",
+                C.ENCODING_AC3 to "AC3 (DD)",
+                C.ENCODING_DTS_HD to "DTS-HD MA",
+                C.ENCODING_DTS to "DTS",
+            )
 
         public fun hasSurroundCapability(capabilities: AudioCapabilities): Boolean =
             SURROUND_ENCODINGS.any { capabilities.supportsEncoding(it.first) }
@@ -140,7 +142,10 @@ public open class AudioPassthroughRenderersFactory protected constructor(
         // Fallback retries the next decoder in the list, which is the software
         // one. Slower on the rungs where it is needed, and needed on exactly the
         // streams that otherwise refuse to play at all.
-        public fun create(context: Context, isTvForm: Boolean): AudioPassthroughRenderersFactory =
+        public fun create(
+            context: Context,
+            isTvForm: Boolean,
+        ): AudioPassthroughRenderersFactory =
             AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm)
                 .apply { setEnableDecoderFallback(true) } as AudioPassthroughRenderersFactory
     }

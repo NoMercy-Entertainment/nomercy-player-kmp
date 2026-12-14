@@ -13,14 +13,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.video.Stretching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import kotlin.math.abs
 
@@ -43,7 +43,6 @@ internal class VideoChromeCommands(
     private val onAutoSkipChange: (Boolean) -> Unit,
     private val onShowRemainingChange: (Boolean) -> Unit,
 ) : ChromeCommands {
-
     // Straight back out to the host. The player has no opinion about this and
     // no place to keep it — see AutoSkipPreference.
     override fun setAutoSkipChapters(enabled: Boolean): Unit = onAutoSkipChange(enabled)

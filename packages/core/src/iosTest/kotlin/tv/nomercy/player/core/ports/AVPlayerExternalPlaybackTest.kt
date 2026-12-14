@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // permission actually reaches the player, and tearing it down is safe from the
 // two places that both think they own it.
 class AVPlayerExternalPlaybackTest {
-
     @Test
     fun aniOSPlayerReportsThatItCanSendPlaybackElsewhere() {
         val external = AVPlayerExternalPlayback(AVPlayer())

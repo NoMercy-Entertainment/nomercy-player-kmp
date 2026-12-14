@@ -35,5 +35,4 @@ internal object AppleTvCapabilities : DeviceCapabilities {
     override val hasHdrDisplay: Boolean by lazy { appleDisplayIsHdr() }
 }
 
-public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities =
-    AppleTvCapabilities
+public actual fun platformDeviceCapabilities(context: PlatformContext): DeviceCapabilities = AppleTvCapabilities

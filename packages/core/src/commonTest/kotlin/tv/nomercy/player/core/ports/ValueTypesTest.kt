@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 private const val TOLERANCE = 1e-9
 
 class ValueTypesTest {
-
     @Test
     fun everyWireNameMatchesTheWebContract() {
         assertEquals(

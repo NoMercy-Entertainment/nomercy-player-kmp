@@ -49,7 +49,6 @@ public data class Message(
 public open class MessagePlugin(
     opts: MessageOptions = MessageOptions(),
 ) : Plugin<MessageOptions>() {
-
     // Held rather than fixed, because an option a host can edit has to be an
     // option the plugin reads again afterwards.
     private var opts: MessageOptions = opts
@@ -65,17 +64,18 @@ public open class MessagePlugin(
 
     override val options: MessageOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "durationMs",
-            label = "Transient message duration (ms)",
-            value = opts.durationMs.toDouble(),
-            min = MIN_MESSAGE_MS,
-            max = MAX_MESSAGE_MS,
-            step = MESSAGE_STEP_MS,
-            apply = { chosen -> opts = opts.copy(durationMs = chosen.toLong()) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "durationMs",
+                label = "Transient message duration (ms)",
+                value = opts.durationMs.toDouble(),
+                min = MIN_MESSAGE_MS,
+                max = MAX_MESSAGE_MS,
+                step = MESSAGE_STEP_MS,
+                apply = { chosen -> opts = opts.copy(durationMs = chosen.toLong()) },
+            ),
+        )
 
     private val transient: MutableStateFlow<String?> = MutableStateFlow(null)
     private val named: MutableStateFlow<Map<String, String>> = MutableStateFlow(emptyMap())
@@ -97,7 +97,10 @@ public open class MessagePlugin(
      * notifications about the same action are one notification and one piece of
      * stale text.
      */
-    public fun show(text: String, ms: Long = opts.durationMs) {
+    public fun show(
+        text: String,
+        ms: Long = opts.durationMs,
+    ) {
         // Cancels the running queue too. A caller saying something directly has
         // just overtaken whatever sequence was playing, and letting the queue
         // continue would replace their message a second later.
@@ -106,6 +109,7 @@ public open class MessagePlugin(
     }
 
     /** Hide the transient message now, and cancel its timer. */
+
     /**
      * Show a message, by the name the reference gives this.
      *
@@ -113,7 +117,10 @@ public open class MessagePlugin(
      * holding a Message with its own duration should not have to unpack it at
      * the call site. Absent here, a UI ported from the web found nothing.
      */
-    public fun displayMessage(text: String, ms: Long = opts.durationMs) {
+    public fun displayMessage(
+        text: String,
+        ms: Long = opts.durationMs,
+    ) {
         show(text, ms)
     }
 
@@ -130,7 +137,10 @@ public open class MessagePlugin(
      * it — and re-showing an id replaces its text rather than stacking, as
      * there.
      */
-    public fun displayPersistent(text: String, id: String) {
+    public fun displayPersistent(
+        text: String,
+        id: String,
+    ) {
         showPersistent(id, text)
     }
 
@@ -164,7 +174,10 @@ public open class MessagePlugin(
     // The text is set BEFORE the timer, so queue() puts something on screen
     // exactly as show() does. A first message that waited for a dispatcher
     // would be a blank moment nobody asked for.
-    private fun step(messages: List<Message>, index: Int) {
+    private fun step(
+        messages: List<Message>,
+        index: Int,
+    ) {
         if (index !in messages.indices) {
             transient.value = null
             queueJob = null
@@ -190,7 +203,10 @@ public open class MessagePlugin(
      * a status that updates — a progress percentage, a device name — does not
      * leave a trail behind it.
      */
-    public fun showPersistent(id: String, text: String) {
+    public fun showPersistent(
+        id: String,
+        text: String,
+    ) {
         named.value = named.value + (id to text)
     }
 
@@ -209,7 +225,10 @@ public open class MessagePlugin(
         clear()
     }
 
-    private fun showOne(text: String, ms: Long) {
+    private fun showOne(
+        text: String,
+        ms: Long,
+    ) {
         hideJob?.cancel()
         transient.value = text
 

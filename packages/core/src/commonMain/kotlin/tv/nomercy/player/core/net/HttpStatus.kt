@@ -19,7 +19,6 @@ package tv.nomercy.player.core.net
  * set of these on the kit's public surface is a second thing to keep in step.
  */
 internal object HttpStatus {
-
     const val BAD_REQUEST: Int = 400
     const val UNAUTHORIZED: Int = 401
     const val FORBIDDEN: Int = 403

@@ -16,16 +16,16 @@ import kotlin.test.assertEquals
 // Copied out of a run against the engine rather than composed here, because the
 // thing this parser gets wrong is always a shape nobody imagined: the first
 // version read the audio sample rate as the bitrate on every one of these.
-private val BIPBOP: List<String> = listOf(
-    "Bitrate: 232 kbps (h264 [Main] 400x300 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
-    "Bitrate: 650 kbps (h264 [Main] 640x480 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
-    "Bitrate: 992 kbps (h264 [Main] 640x480 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
-    "Bitrate: 1.928 Mbps (h264 [Main] 960x720 29.9167 fps 1928 kbps) (aac [LC] 2ch 22050 Hz 1928 kbps)",
-    "Bitrate: 41 kbps (aac [LC] 2ch 22050 Hz 6 kbps)",
-)
+private val BIPBOP: List<String> =
+    listOf(
+        "Bitrate: 232 kbps (h264 [Main] 400x300 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
+        "Bitrate: 650 kbps (h264 [Main] 640x480 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
+        "Bitrate: 992 kbps (h264 [Main] 640x480 29.9167 fps) (aac [LC] 2ch 22050 Hz)",
+        "Bitrate: 1.928 Mbps (h264 [Main] 960x720 29.9167 fps 1928 kbps) (aac [LC] 2ch 22050 Hz 1928 kbps)",
+        "Bitrate: 41 kbps (aac [LC] 2ch 22050 Hz 6 kbps)",
+    )
 
 class MpvEditionTitleTest {
-
     @Test
     fun theSampleRateIsNotTheBitrate() {
         // 22050 Hz appears in every one of these. Read as a bitrate it makes
@@ -38,10 +38,11 @@ class MpvEditionTitleTest {
 
     @Test
     fun theDimensionsAreTheVideosNotTheFrameRate() {
-        val sizes: List<Pair<Int?, Int>> = BIPBOP.map { title ->
-            val level: QualityLevel = MpvEditionTitle.parse(title)
-            level.width to level.height
-        }
+        val sizes: List<Pair<Int?, Int>> =
+            BIPBOP.map { title ->
+                val level: QualityLevel = MpvEditionTitle.parse(title)
+                level.width to level.height
+            }
 
         assertEquals(
             listOf(400 to 300, 640 to 480, 640 to 480, 960 to 720, null to 0),

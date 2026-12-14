@@ -30,7 +30,6 @@ public open class MusicKeyHandlerPlugin(
     protected val commands: MusicCommands,
     nowMs: () -> Long,
 ) : KeyHandlerPlugin<Unit>(nowMs) {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "key-handler"
         override val version: String = "2.0.0"

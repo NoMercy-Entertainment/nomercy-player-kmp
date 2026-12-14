@@ -52,7 +52,6 @@ public enum class NativeRuntimeKind(
 }
 
 public object NativeRuntimes {
-
     // Where this kind's native files are, or null when there is no payload for
     // this machine and nothing pre-staged.
     //
@@ -83,14 +82,19 @@ public object NativeRuntimes {
     private val cache: MutableMap<NativeRuntimeKind, NativeInstall> =
         EnumMap(NativeRuntimeKind::class.java)
 
-    private fun resolved(kind: NativeRuntimeKind): NativeInstall = synchronized(cache) {
-        cache.getOrPut(kind) { NativePayloadStore.install(kind) }
-    }
+    private fun resolved(kind: NativeRuntimeKind): NativeInstall =
+        synchronized(cache) {
+            cache.getOrPut(kind) { NativePayloadStore.install(kind) }
+        }
 }
 
-internal class NativeInstall(val directory: File?, val reason: String?) {
+internal class NativeInstall(
+    val directory: File?,
+    val reason: String?,
+) {
     companion object {
         fun at(directory: File): NativeInstall = NativeInstall(directory, null)
+
         fun absent(reason: String): NativeInstall = NativeInstall(null, reason)
     }
 }

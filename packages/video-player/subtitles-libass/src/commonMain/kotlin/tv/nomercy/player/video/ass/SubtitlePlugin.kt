@@ -10,29 +10,28 @@
 
 package tv.nomercy.player.video.ass
 
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.core.plugin.Plugin
-import tv.nomercy.player.core.plugin.PluginManifest
-import tv.nomercy.player.core.ports.FetchOptions
-import tv.nomercy.player.core.ports.FetchResponse
-import tv.nomercy.player.video.subtitles.AssFontNames
-import tv.nomercy.player.video.subtitles.FontManifest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.ports.SubtitleTrack
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import tv.nomercy.player.video.ass.fonts.CachedFont
-import tv.nomercy.player.video.item.VideoPlaylistItem
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.ports.FetchOptions
+import tv.nomercy.player.core.ports.FetchResponse
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.ass.fonts.TwoTierFontCache
+import tv.nomercy.player.video.item.VideoPlaylistItem
+import tv.nomercy.player.video.subtitles.AssFontNames
+import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.FontManifest
 import tv.nomercy.player.video.subtitles.TtfNameParser
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 // Where a styled subtitle comes from and what has to happen before it is drawn.
 //
@@ -53,7 +52,6 @@ public class SubtitlePlugin(
     // episode of a series registers from disk.
     private val fontCache: TwoTierFontCache? = null,
 ) : Plugin<SubtitleOptions>() {
-
     override val manifest: PluginManifest = SubtitleManifest
 
     // libass is not reentrant. Two threads inside it at once is not a wrong
@@ -223,11 +221,13 @@ public class SubtitlePlugin(
     private fun adoptCarriedSelection() {
         if (selectionSeen || currentSubtitleUrl != null) return
         val carried: SubtitleTrack = selectedSubtitle() ?: return
-        val index: Int = available.indexOfFirst { it.id == carried.id }
-            .takeIf { it >= 0 }
-            ?: available.indexOfFirst {
-                it.language == carried.language && it.label == carried.label && it.format == carried.format
-            }
+        val index: Int =
+            available
+                .indexOfFirst { it.id == carried.id }
+                .takeIf { it >= 0 }
+                ?: available.indexOfFirst {
+                    it.language == carried.language && it.label == carried.label && it.format == carried.format
+                }
         if (index < 0) return
         selected = index
         reconcile()
@@ -336,7 +336,10 @@ public class SubtitlePlugin(
     // Read and written under [nativeLock].
     private var installedUrl: String? = null
 
-    public suspend fun load(subtitleUrl: String, fontManifestUrl: String?): Boolean {
+    public suspend fun load(
+        subtitleUrl: String,
+        fontManifestUrl: String?,
+    ): Boolean {
         currentSubtitleUrl = subtitleUrl
         return loadTrack(subtitleUrl, fontManifestUrl, issue())
     }
@@ -350,7 +353,11 @@ public class SubtitlePlugin(
     // warning rather than the previous track still drawing under the new name.
     // [ticket] is what the web does not have: only the newest request may
     // install.
-    private suspend fun loadTrack(subtitleUrl: String, fontManifestUrl: String?, ticket: Int): Boolean {
+    private suspend fun loadTrack(
+        subtitleUrl: String,
+        fontManifestUrl: String?,
+        ticket: Int,
+    ): Boolean {
         if (!isCurrent(ticket)) return false
 
         // Remembered, so a reselection inside the same film reloads with the
@@ -370,24 +377,31 @@ public class SubtitlePlugin(
             if (isCurrent(ticket) && showing != null && showing != subtitleUrl) blankLocked()
         }
 
-        val fetched: FetchedTrack = fetchTrack(subtitleUrl, scanFonts = fontManifestUrl != null) ?: run {
-            // A false with nothing said. The caller can fall back, and everyone
-            // else — a consumer's error surface, a support ticket — had no way
-            // to learn the track never arrived.
-            abandon(
-                ticket,
-                code = LOAD_FAILED,
-                message = "no subtitle at $subtitleUrl; nothing was loaded",
-                url = subtitleUrl,
-            )
-            return false
-        }
+        val fetched: FetchedTrack =
+            fetchTrack(subtitleUrl, scanFonts = fontManifestUrl != null) ?: run {
+                // A false with nothing said. The caller can fall back, and everyone
+                // else — a consumer's error surface, a support ticket — had no way
+                // to learn the track never arrived.
+                abandon(
+                    ticket,
+                    code = LOAD_FAILED,
+                    message = "no subtitle at $subtitleUrl; nothing was loaded",
+                    url = subtitleUrl,
+                )
+                return false
+            }
 
         // Fonts first, and every one of them, before the track exists. A font
         // that arrives after the renderer has drawn once is a font libass has
         // already decided not to use.
         val fonts: List<ResolvedFont> =
-            if (fontManifestUrl == null || !fetched.namesFonts) emptyList() else fetchFonts(fontManifestUrl, fetched.fontNames)
+            if (fontManifestUrl == null ||
+                !fetched.namesFonts
+            ) {
+                emptyList()
+            } else {
+                fetchFonts(fontManifestUrl, fetched.fontNames)
+            }
 
         // One critical section for the whole sequence. Attaching and loading
         // are one operation from libass's point of view, and a late font
@@ -432,8 +446,9 @@ public class SubtitlePlugin(
 
             try {
                 handToRenderer(fetched.bytes)
-            }
-            catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught") cause: Throwable,
+            ) {
                 // libass refusing a track is a rendering failure, not a missing
                 // file, and it used to unwind out of here as whatever the
                 // native layer threw.
@@ -469,7 +484,12 @@ public class SubtitlePlugin(
     // A load that did not arrive: blank, forget the url, say so. Only for the
     // newest request; an out-of-date one failing has no bearing on what is
     // wanted now.
-    private suspend fun abandon(ticket: Int, code: String, message: String, url: String) {
+    private suspend fun abandon(
+        ticket: Int,
+        code: String,
+        message: String,
+        url: String,
+    ) {
         nativeLock.withLock {
             if (!isCurrent(ticket)) return
             // Nothing installed means nothing to take down: the renderer is
@@ -504,14 +524,22 @@ public class SubtitlePlugin(
     //
     // Only the fonts the track names when the manifest declares every font's
     // families; otherwise every font, since a file-name guess could miss the face.
-    private suspend fun fetchFonts(manifestUrl: String, trackFonts: List<String>): List<ResolvedFont> {
+    private suspend fun fetchFonts(
+        manifestUrl: String,
+        trackFonts: List<String>,
+    ): List<ResolvedFont> {
         val body: String? = get(manifestUrl)?.body
         val all: Map<String, String> = body?.let { FontManifest.parse(it, manifestUrl) }.orEmpty()
         val families: Map<String, List<String>> = body?.let(FontManifest::families).orEmpty()
         val wanted: Set<String> = trackFonts.mapTo(mutableSetOf()) { it.lowercase() }
-        val manifest: Map<String, String> = if (families.isEmpty()) all else all.filterKeys { fileName ->
-            families[fileName].orEmpty().any { family -> family.lowercase() in wanted }
-        }
+        val manifest: Map<String, String> =
+            if (families.isEmpty()) {
+                all
+            } else {
+                all.filterKeys { fileName ->
+                    families[fileName].orEmpty().any { family -> family.lowercase() in wanted }
+                }
+            }
         if (manifest.isEmpty()) {
             reportFontsUnavailable(manifestUrl)
             return emptyList()
@@ -569,7 +597,10 @@ public class SubtitlePlugin(
     //
     // Reloading is cheap and visible. Not reloading is a film that plays to the
     // end in a fallback typeface with nothing reporting why.
-    public suspend fun addFontLate(fileName: String, data: ByteArray) {
+    public suspend fun addFontLate(
+        fileName: String,
+        data: ByteArray,
+    ) {
         val families: List<String> = TtfNameParser.extractFontNames(data, TtfNameParser.fallbackNameFor(fileName))
 
         // The same critical section load() uses. Registering a font and handing
@@ -592,7 +623,10 @@ public class SubtitlePlugin(
     // Throwing would take a watchable episode away over a cosmetic problem;
     // saying nothing is what makes "the subtitles look wrong" unanswerable a
     // week later.
-    private fun reportFontUnreadable(fileName: String, url: String) {
+    private fun reportFontUnreadable(
+        fileName: String,
+        url: String,
+    ) {
         report(
             code = FONT_UNREADABLE,
             message = "no bytes for $fileName at $url; the cue will draw in a fallback face",
@@ -612,7 +646,10 @@ public class SubtitlePlugin(
 
     // The body becomes bytes before anything else runs, so the text a 72 MB
     // track downloads as is gone before the fonts are fetched.
-    private suspend fun fetchTrack(url: String, scanFonts: Boolean): FetchedTrack? {
+    private suspend fun fetchTrack(
+        url: String,
+        scanFonts: Boolean,
+    ): FetchedTrack? {
         val text: String = get(url)?.body ?: return null
         val fontNames: List<String> = if (scanFonts) AssFontNames.parse(text) else emptyList()
         return FetchedTrack(text.encodeToByteArray(), fontNames)
@@ -664,7 +701,10 @@ private class ResolvedFont(
     var bytes: ByteArray?,
 )
 
-private class FetchedTrack(val bytes: ByteArray, val fontNames: List<String>) {
+private class FetchedTrack(
+    val bytes: ByteArray,
+    val fontNames: List<String>,
+) {
     val namesFonts: Boolean get() = fontNames.isNotEmpty()
 }
 

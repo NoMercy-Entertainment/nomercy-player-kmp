@@ -22,17 +22,17 @@ public data class SeekRun(
     val seconds: Float = 0f,
     val lastTapMs: Long = 0,
 ) {
-
     public val isEmpty: Boolean get() = side == null
 
     // What the indicator reads. Signed, because the sign is the whole message on
     // a control with no other label.
     public val label: String
-        get() = when (side) {
-            SeekSide.Forward -> "+${seconds.toInt()}s"
-            SeekSide.Back -> "-${seconds.toInt()}s"
-            null -> ""
-        }
+        get() =
+            when (side) {
+                SeekSide.Forward -> "+${seconds.toInt()}s"
+                SeekSide.Back -> "-${seconds.toInt()}s"
+                null -> ""
+            }
 }
 
 public enum class SeekSide { Back, Forward }
@@ -42,7 +42,12 @@ public enum class SeekSide { Back, Forward }
 // A tap after the window has passed starts a new run, and so does a tap on the
 // other side. Both are the same rule: the figure describes one continuous
 // gesture, and anything else is a different gesture.
-public fun SeekRun.plus(side: SeekSide, seconds: Float, nowMs: Long, windowMs: Long): SeekRun {
+public fun SeekRun.plus(
+    side: SeekSide,
+    seconds: Float,
+    nowMs: Long,
+    windowMs: Long,
+): SeekRun {
     val continues: Boolean = this.side == side && nowMs - lastTapMs < windowMs
 
     return SeekRun(
@@ -56,8 +61,10 @@ public fun SeekRun.plus(side: SeekSide, seconds: Float, nowMs: Long, windowMs: L
 //
 // Asked rather than scheduled, so the run has no timer of its own and nothing to
 // dispose. Whatever is drawing it already recomposes on a clock.
-public fun SeekRun.isVisible(nowMs: Long, windowMs: Long): Boolean =
-    !isEmpty && nowMs - lastTapMs < windowMs
+public fun SeekRun.isVisible(
+    nowMs: Long,
+    windowMs: Long,
+): Boolean = !isEmpty && nowMs - lastTapMs < windowMs
 
 // Where the disc is in its life, which is three states and not two.
 //

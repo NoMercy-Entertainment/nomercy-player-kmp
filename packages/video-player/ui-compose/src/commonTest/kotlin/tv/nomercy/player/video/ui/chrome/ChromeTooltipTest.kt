@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 // cannot go wrong; the first and last buttons are the ones that push a label
 // off the picture.
 class ChromeTooltipTest {
-
     private val left = 0f
     private val right = 1000f
 

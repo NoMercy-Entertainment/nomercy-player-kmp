@@ -36,10 +36,11 @@ public fun <O : Any, P : Plugin<O>> testPlugin(
     player: FakePlayer = FakePlayer(),
     options: O? = null,
     exercise: (player: FakePlayer, plugin: P) -> Unit = { _, _ -> },
-): LeakAssertionResult = assertNoListenerLeak(
-    subjectId = plugin.id,
-    player = player,
-    setup = { player.plugins.register(plugin, options) },
-    exercise = { exercise(player, plugin) },
-    teardown = { player.plugins.remove(plugin.id) },
-)
+): LeakAssertionResult =
+    assertNoListenerLeak(
+        subjectId = plugin.id,
+        player = player,
+        setup = { player.plugins.register(plugin, options) },
+        exercise = { exercise(player, plugin) },
+        teardown = { player.plugins.remove(plugin.id) },
+    )

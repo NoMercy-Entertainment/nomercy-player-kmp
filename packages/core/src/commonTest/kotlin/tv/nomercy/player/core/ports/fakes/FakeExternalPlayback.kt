@@ -21,11 +21,14 @@ import tv.nomercy.player.core.ports.ExternalRoute
 internal class FakeExternalPlayback(
     override val isSupported: Boolean = true,
 ) : ExternalPlayback {
-
-    private val current = MutableStateFlow<ExternalPlaybackState>(
-        if (isSupported) ExternalPlaybackState.Available(active = false, activeRoute = null)
-        else ExternalPlaybackState.Unsupported,
-    )
+    private val current =
+        MutableStateFlow<ExternalPlaybackState>(
+            if (isSupported) {
+                ExternalPlaybackState.Available(active = false, activeRoute = null)
+            } else {
+                ExternalPlaybackState.Unsupported
+            },
+        )
 
     override val state: StateFlow<ExternalPlaybackState> = current
 

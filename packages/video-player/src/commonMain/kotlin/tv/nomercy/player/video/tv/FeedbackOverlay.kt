@@ -72,7 +72,10 @@ public sealed interface FeedbackEvent {
     public data object Failed : FeedbackEvent
 
     /** Somebody else's message. [ms] null keeps it up until removed. */
-    public data class Display(val text: String, val ms: Long? = null) : FeedbackEvent
+    public data class Display(
+        val text: String,
+        val ms: Long? = null,
+    ) : FeedbackEvent
 
     public data object Remove : FeedbackEvent
 }
@@ -94,42 +97,46 @@ public fun nextFeedbackState(
     current: FeedbackState,
     event: FeedbackEvent,
     strings: FeedbackStrings,
-): FeedbackState = when (event) {
-    FeedbackEvent.Mounted, FeedbackEvent.ItemChanged -> buffer(strings.loading)
+): FeedbackState =
+    when (event) {
+        FeedbackEvent.Mounted, FeedbackEvent.ItemChanged -> buffer(strings.loading)
 
-    FeedbackEvent.Waiting, FeedbackEvent.Stalled -> buffer(strings.buffering)
+        FeedbackEvent.Waiting, FeedbackEvent.Stalled -> buffer(strings.buffering)
 
-    // The spinner always stops. The text only clears if the player is the one
-    // who put it there — a caller's message outlives playback resuming.
-    FeedbackEvent.CanPlay, FeedbackEvent.Playing, FeedbackEvent.Progressed ->
-        if (current.kind == FeedbackKind.Feedback) {
-            FeedbackState()
-        } else {
-            current.copy(buffering = false)
-        }
+        // The spinner always stops. The text only clears if the player is the one
+        // who put it there — a caller's message outlives playback resuming.
+        FeedbackEvent.CanPlay, FeedbackEvent.Playing, FeedbackEvent.Progressed ->
+            if (current.kind == FeedbackKind.Feedback) {
+                FeedbackState()
+            } else {
+                current.copy(buffering = false)
+            }
 
-    // An error stops the spinner and keeps the text. Leaving the spinner
-    // running under an error message reads as "still trying", which it is not.
-    FeedbackEvent.Failed -> FeedbackState(
-        text = strings.error,
+        // An error stops the spinner and keeps the text. Leaving the spinner
+        // running under an error message reads as "still trying", which it is not.
+        FeedbackEvent.Failed ->
+            FeedbackState(
+                text = strings.error,
+                kind = FeedbackKind.Feedback,
+                buffering = false,
+            )
+
+        is FeedbackEvent.Display ->
+            FeedbackState(
+                text = event.text,
+                kind = FeedbackKind.Message,
+                buffering = current.buffering,
+                // A zero or negative duration is not a request to hide immediately;
+                // the web's `ms > 0` check treats it as no timer at all.
+                hideAfterMs = event.ms?.takeIf { it > 0 },
+            )
+
+        FeedbackEvent.Remove -> FeedbackState(buffering = current.buffering)
+    }
+
+private fun buffer(text: String): FeedbackState =
+    FeedbackState(
+        text = text,
         kind = FeedbackKind.Feedback,
-        buffering = false,
+        buffering = true,
     )
-
-    is FeedbackEvent.Display -> FeedbackState(
-        text = event.text,
-        kind = FeedbackKind.Message,
-        buffering = current.buffering,
-        // A zero or negative duration is not a request to hide immediately;
-        // the web's `ms > 0` check treats it as no timer at all.
-        hideAfterMs = event.ms?.takeIf { it > 0 },
-    )
-
-    FeedbackEvent.Remove -> FeedbackState(buffering = current.buffering)
-}
-
-private fun buffer(text: String): FeedbackState = FeedbackState(
-    text = text,
-    kind = FeedbackKind.Feedback,
-    buffering = true,
-)

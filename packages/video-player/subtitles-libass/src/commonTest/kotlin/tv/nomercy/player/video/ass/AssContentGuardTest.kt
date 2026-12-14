@@ -15,10 +15,10 @@ import kotlin.test.assertTrue
 // The one gate standing between whatever a queue hands loadTrack() and a
 // native call with no exception boundary — see AssContentGuard's own doc.
 class AssContentGuardTest {
-
     @Test
     fun aRealAssScriptPasses() {
-        val content = """
+        val content =
+            """
             [Script Info]
             Title: Example
             PlayResX: 1920
@@ -30,7 +30,7 @@ class AssContentGuardTest {
             [Events]
             Format: Layer, Start, End, Text
             Dialogue: 0,0:00:00.00,0:00:02.00,Hello
-        """.trimIndent()
+            """.trimIndent()
 
         assertTrue(looksLikeAssScript(content))
     }
@@ -47,10 +47,11 @@ class AssContentGuardTest {
 
     @Test
     fun aTruncatedDownloadWithNoEventsSectionFails() {
-        val content = """
+        val content =
+            """
             [Script Info]
             Title: Example
-        """.trimIndent()
+            """.trimIndent()
 
         assertFalse(looksLikeAssScript(content))
     }

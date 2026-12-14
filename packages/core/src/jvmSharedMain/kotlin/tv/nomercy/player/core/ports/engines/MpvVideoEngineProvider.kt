@@ -29,7 +29,6 @@ import tv.nomercy.player.core.ports.VideoBackend
  * stripped payload actually produces.
  */
 public object MpvVideoEngineProvider : VideoEngineProvider {
-
     public override val id: String = "mpv"
 
     public override fun isAvailable(): Boolean = whyUnavailable() == null
@@ -44,25 +43,33 @@ public object MpvVideoEngineProvider : VideoEngineProvider {
     // depending on where the load failed, and naming the shapes one at a time
     // means missing the one that reaches a user.
     @Suppress("TooGenericExceptionCaught")
-    private fun probeOnce(): String? = try {
-        val mpv: LibMpv = LibMpv.load()
-        val handle: MpvHandle = mpv.mpv_create() ?: error("mpv_create returned null")
-        val started: Int = mpv.mpv_initialize(handle)
-        mpv.mpv_terminate_destroy(handle)
+    private fun probeOnce(): String? =
+        try {
+            val mpv: LibMpv = LibMpv.load()
+            val handle: MpvHandle = mpv.mpv_create() ?: error("mpv_create returned null")
+            val started: Int = mpv.mpv_initialize(handle)
+            mpv.mpv_terminate_destroy(handle)
 
-        if (started < 0) "libmpv would not initialise: ${mpv.mpv_error_string(started)}. ${payloadState()}" else null
-    } catch (missing: LinkageError) {
-        "${LibMpv.SONAME} could not be loaded: ${missing.message}. ${payloadState()}"
-    } catch (refused: RuntimeException) {
-        "libmpv could not be started: ${refused.message}. ${payloadState()}"
-    }
+            if (started <
+                0
+            ) {
+                "libmpv would not initialise: ${mpv.mpv_error_string(started)}. ${payloadState()}"
+            } else {
+                null
+            }
+        } catch (missing: LinkageError) {
+            "${LibMpv.SONAME} could not be loaded: ${missing.message}. ${payloadState()}"
+        } catch (refused: RuntimeException) {
+            "libmpv could not be started: ${refused.message}. ${payloadState()}"
+        }
 
     // What happened to the copy that was supposed to arrive with the library.
     // Without it the message sends a developer looking for an installer, and the
     // answer is nearly always that no payload is published for their platform
     // yet.
     private fun payloadState(): String =
-        NativeRuntimes.whyUnavailable(NativeRuntimeKind.LIB_MPV)
+        NativeRuntimes
+            .whyUnavailable(NativeRuntimeKind.LIB_MPV)
             ?.let { why -> "The bundled runtime was not used: $why" }
             ?: "The bundled runtime is present, so this is a load failure rather than a missing library."
 

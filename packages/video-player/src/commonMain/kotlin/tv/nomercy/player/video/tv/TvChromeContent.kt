@@ -46,7 +46,6 @@ public data class TvChromeContent(
 // a different consumer: a host that has no track lists implements the transport
 // and leaves this empty.
 public interface TvContentCallbacks {
-
     public fun selectEpisode(id: String)
 
     public fun selectAudioTrack(id: String)

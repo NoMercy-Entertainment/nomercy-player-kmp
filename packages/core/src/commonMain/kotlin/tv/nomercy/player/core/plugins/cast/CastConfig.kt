@@ -18,17 +18,12 @@ package tv.nomercy.player.core.plugins.cast
 public data class CastConfig(
     /** Load the receiver framework at setup rather than on first use. */
     val autoLoad: Boolean = false,
-
     val receiverApplicationId: String? = null,
-
     val autoJoinPolicy: CastAutoJoinPolicy? = null,
-
     /** Rejoin a session left running from a previous visit. */
     val resumeSavedSession: Boolean = false,
-
     /** Where the receiver framework is loaded from, when it is loaded at all. */
     val scriptUrl: String? = null,
-
     val loadTimeoutMs: Long? = null,
 )
 
@@ -39,7 +34,9 @@ public data class CastConfig(
  * rejoins. The difference is whether opening a second tab takes over the
  * television somebody else in the house is watching.
  */
-public enum class CastAutoJoinPolicy(public val id: String) {
+public enum class CastAutoJoinPolicy(
+    public val id: String,
+) {
     ORIGIN_SCOPED("origin-scoped"),
     TAB_AND_ORIGIN_SCOPED("tab-and-origin-scoped"),
     PAGE_SCOPED("page-scoped"),

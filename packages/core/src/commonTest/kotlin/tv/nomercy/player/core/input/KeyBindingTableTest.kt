@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
 
 // What a press does, and how often it is allowed to do it.
 class KeyBindingTableTest {
-
     private var clock: Long = 0
 
     private fun table(): KeyBindingTable = KeyBindingTable { clock }

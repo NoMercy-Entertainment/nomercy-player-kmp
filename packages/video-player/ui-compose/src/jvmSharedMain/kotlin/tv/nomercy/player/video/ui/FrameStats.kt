@@ -31,7 +31,6 @@ import java.util.concurrent.atomic.AtomicLong
  * because a Gradle `run` task forwards the environment and not the properties.
  */
 internal object FrameStats {
-
     internal val enabled: Boolean =
         System.getProperty(PROPERTY) != null || System.getenv(VARIABLE) != null
 
@@ -45,7 +44,10 @@ internal object FrameStats {
     private val windowOpenedAt: AtomicLong = AtomicLong(System.nanoTime())
 
     /** The size libVLC negotiated, which an adaptive source changes mid-play. */
-    fun format(sourceWidth: Int, sourceHeight: Int) {
+    fun format(
+        sourceWidth: Int,
+        sourceHeight: Int,
+    ) {
         if (!enabled) return
         width.set(sourceWidth.toLong())
         height.set(sourceHeight.toLong())
@@ -55,7 +57,10 @@ internal object FrameStats {
      * One frame handed over by libVLC, split by where its time went: reading it
      * out of libVLC's buffer, and handing it to Skia.
      */
-    fun delivered(readNanos: Long, handOverNanos: Long) {
+    fun delivered(
+        readNanos: Long,
+        handOverNanos: Long,
+    ) {
         if (!enabled) return
         delivered.incrementAndGet()
         copyNanos.addAndGet(readNanos)
@@ -103,10 +108,15 @@ internal object FrameStats {
         )
     }
 
-    private fun rate(count: Long, seconds: Double): String =
-        ((count / seconds) * TENTHS).toLong().let { "${it / TENTHS}.${it % TENTHS}" }
+    private fun rate(
+        count: Long,
+        seconds: Double,
+    ): String = ((count / seconds) * TENTHS).toLong().let { "${it / TENTHS}.${it % TENTHS}" }
 
-    private fun millis(nanos: Long, frames: Long): String {
+    private fun millis(
+        nanos: Long,
+        frames: Long,
+    ): String {
         if (frames == 0L) return "0.00"
         val hundredths: Long = nanos / frames * HUNDREDTHS / NANOS_PER_MILLI
         return "${hundredths / HUNDREDTHS}.${hundredths % HUNDREDTHS}"

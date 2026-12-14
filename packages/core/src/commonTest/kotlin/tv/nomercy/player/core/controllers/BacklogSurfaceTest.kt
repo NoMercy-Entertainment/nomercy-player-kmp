@@ -10,11 +10,11 @@ package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
-import tv.nomercy.player.testing.TestItem
 
 // The backlog through the player.
 //
@@ -23,7 +23,6 @@ import tv.nomercy.player.testing.TestItem
 // behaviour leaks with it: an append that moves the cursor, a clear that stops
 // playback, a history that quietly becomes the thing that plays next.
 class BacklogSurfaceTest {
-
     private fun playerWithQueue(): ComposedPlayer =
         ComposedPlayer(backend = FakeMediaBackend()).also {
             it.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
@@ -35,17 +34,18 @@ class BacklogSurfaceTest {
     }
 
     @Test
-    fun appendingToTheBacklogLeavesTheQueueAndCursorAlone() = runTest {
-        val player: ComposedPlayer = playerWithQueue()
-        // One-based: track 2 is index 1.
-        player.seekToIndex(2)
+    fun appendingToTheBacklogLeavesTheQueueAndCursorAlone() =
+        runTest {
+            val player: ComposedPlayer = playerWithQueue()
+            // One-based: track 2 is index 1.
+            player.seekToIndex(2)
 
-        player.backlogAppend(listOf(TestItem("old")))
+            player.backlogAppend(listOf(TestItem("old")))
 
-        assertEquals(1, player.index(), "the cursor moved when history was recorded")
-        assertEquals(listOf("a", "b", "c"), player.queue().map { it.id })
-        assertEquals(listOf("old"), player.backlog().map { it.id })
-    }
+            assertEquals(1, player.index(), "the cursor moved when history was recorded")
+            assertEquals(listOf("a", "b", "c"), player.queue().map { it.id })
+            assertEquals(listOf("old"), player.backlog().map { it.id })
+        }
 
     @Test
     fun clearingTheBacklogLeavesTheQueueIntact() {

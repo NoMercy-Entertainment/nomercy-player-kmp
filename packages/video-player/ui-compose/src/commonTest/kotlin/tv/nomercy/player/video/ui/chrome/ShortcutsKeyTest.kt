@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 // a render does not catch that either: the overlay simply never appears and the
 // whole thing looks unimplemented.
 class ShortcutsKeyTest {
-
     @Test
     fun questionMarkOpensIt() {
         // The two spellings a keyboard produces: a layout with its own `?` key, and

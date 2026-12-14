@@ -9,26 +9,26 @@
 package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -36,13 +36,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -98,31 +98,37 @@ public fun ChromeTopBar(
     trailing: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            // Before the padding, not after.
-            //
-            // A testTag placed after `.padding(...)` names the INNER box, so
-            // this reported 51px where the browser's `#top-bar` is 115 — the
-            // sixteen above and forty-eight below, and the gradient drawn over
-            // both, all outside the thing being measured. The two title lines
-            // inside it matched the reference to the pixel the whole time,
-            // which is the signature of a box named at the wrong level rather
-            // than a layout that is wrong.
-            .testTag(CHROME_TOP_BAR_TAG)
-            .background(Brush.verticalGradient(GRADIENT))
-            // The cutout, and the status bar behind it.
-            //
-            // The picture goes THROUGH the notch — that is what fullscreen means
-            // and the film should use every pixel. The controls must not: a close
-            // button under a camera hole is a button nobody can press. This adds
-            // the safe inset on a phone that has one and nothing at all on a
-            // desktop, and it cancels itself when an ancestor has already consumed
-            // the inset, so an embedded player halfway down a page does not get a
-            // status bar's worth of empty space above its title.
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            // Top inset mirrors the bottom stack's, so both bars sit the same distance from their edge.
-            .padding(start = BAR_PADDING, top = BOTTOM_STACK_PADDING, end = BAR_PADDING, bottom = BAR_BOTTOM_PADDING),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // Before the padding, not after.
+                //
+                // A testTag placed after `.padding(...)` names the INNER box, so
+                // this reported 51px where the browser's `#top-bar` is 115 — the
+                // sixteen above and forty-eight below, and the gradient drawn over
+                // both, all outside the thing being measured. The two title lines
+                // inside it matched the reference to the pixel the whole time,
+                // which is the signature of a box named at the wrong level rather
+                // than a layout that is wrong.
+                .testTag(CHROME_TOP_BAR_TAG)
+                .background(Brush.verticalGradient(GRADIENT))
+                // The cutout, and the status bar behind it.
+                //
+                // The picture goes THROUGH the notch — that is what fullscreen means
+                // and the film should use every pixel. The controls must not: a close
+                // button under a camera hole is a button nobody can press. This adds
+                // the safe inset on a phone that has one and nothing at all on a
+                // desktop, and it cancels itself when an ancestor has already consumed
+                // the inset, so an embedded player halfway down a page does not get a
+                // status bar's worth of empty space above its title.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                // Top inset mirrors the bottom stack's, so both bars sit the same distance from their edge.
+                .padding(
+                    start = BAR_PADDING,
+                    top = BOTTOM_STACK_PADDING,
+                    end = BAR_PADDING,
+                    bottom = BAR_BOTTOM_PADDING,
+                ),
     ) {
         val width: Int = maxWidth.value.toInt()
 
@@ -160,11 +166,12 @@ public fun ChromeTopBar(
  * check-chrome-parity.py can read the media queries and this list and compare
  * them rather than trusting that somebody transcribed them.
  */
-private fun titleRemFor(widthDp: Int): Float = when {
-    widthDp <= TITLE_XS_MAX -> TITLE_REM_XS
-    widthDp <= TITLE_SM_MAX -> TITLE_REM_SM
-    else -> TITLE_REM
-}
+private fun titleRemFor(widthDp: Int): Float =
+    when {
+        widthDp <= TITLE_XS_MAX -> TITLE_REM_XS
+        widthDp <= TITLE_SM_MAX -> TITLE_REM_SM
+        else -> TITLE_REM
+    }
 
 private fun showsEpisodeLine(widthDp: Int): Boolean = widthDp > TITLE_XS_MAX
 
@@ -288,20 +295,21 @@ private fun TopBarButton(
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            // requiredSize for the same reason the transport buttons use it:
-            // a coerced height turns the rest fill these three carry into an
-            // oval, and these are the ones drawn filled at all times.
-            .requiredSize(BUTTON_SIZE)
-            .background(if (hovered) BUTTON_HOVER_FILL else BUTTON_REST_FILL, CircleShape)
-            .hoverable(interaction)
-            // Its own indication rather than the platform's, because the web
-            // states one: these three are the only buttons in the chrome with a
-            // fill at rest, and a ripple over it is a second answer to the same
-            // question.
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .semantics { contentDescription = description }
-            .testTag(tag),
+        modifier =
+            Modifier
+                // requiredSize for the same reason the transport buttons use it:
+                // a coerced height turns the rest fill these three carry into an
+                // oval, and these are the ones drawn filled at all times.
+                .requiredSize(BUTTON_SIZE)
+                .background(if (hovered) BUTTON_HOVER_FILL else BUTTON_REST_FILL, CircleShape)
+                .hoverable(interaction)
+                // Its own indication rather than the platform's, because the web
+                // states one: these three are the only buttons in the chrome with a
+                // fill at rest, and a ripple over it is a second answer to the same
+                // question.
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .semantics { contentDescription = description }
+                .testTag(tag),
     ) {
         Image(
             painter = rememberVectorPainter(icon),
@@ -352,11 +360,12 @@ private const val RIGHT_COLUMN_SHARE = 0.75f
 // `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.4), rgba(0,0,0,0))`.
 // Three stops, not two: the middle one is what keeps the fade from looking like
 // a grey band laid over the picture.
-private val GRADIENT = listOf(
-    Color.Black.copy(alpha = 0.85f),
-    Color.Black.copy(alpha = 0.40f),
-    Color.Transparent,
-)
+private val GRADIENT =
+    listOf(
+        Color.Black.copy(alpha = 0.85f),
+        Color.Black.copy(alpha = 0.40f),
+        Color.Transparent,
+    )
 
 // Sizes are rem on the web and the browser's root is sixteen pixels, so the
 // arithmetic is written out rather than the answer: 1.05rem is 16.8, not 17.
@@ -373,22 +382,24 @@ private const val TITLE_REM_XS = 0.8f
 private const val TITLE_SM_MAX = 480
 private const val TITLE_XS_MAX = 360
 
-private val TITLE_STYLE = TextStyle(
-    color = Color.White,
-    fontSize = (TITLE_REM * REM).sp,
-    fontWeight = FontWeight.Bold,
-    textAlign = TextAlign.End,
-    // `text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8)`. A white title over a bright
-    // frame is unreadable without it, which is exactly when it matters.
-    shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), offset = Offset(0f, 1f), blurRadius = 4f),
-)
+private val TITLE_STYLE =
+    TextStyle(
+        color = Color.White,
+        fontSize = (TITLE_REM * REM).sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.End,
+        // `text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8)`. A white title over a bright
+        // frame is unreadable without it, which is exactly when it matters.
+        shadow = Shadow(color = Color.Black.copy(alpha = 0.8f), offset = Offset(0f, 1f), blurRadius = 4f),
+    )
 
-private val SHOW_INFO_STYLE = TextStyle(
-    color = Color.White.copy(alpha = 0.75f),
-    fontSize = (0.88f * REM).sp,
-    fontWeight = FontWeight.SemiBold,
-    textAlign = TextAlign.End,
-)
+private val SHOW_INFO_STYLE =
+    TextStyle(
+        color = Color.White.copy(alpha = 0.75f),
+        fontSize = (0.88f * REM).sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.End,
+    )
 
 // `margin-bottom: 2px`.
 private val SHOW_INFO_BOTTOM = 2.dp

@@ -33,7 +33,6 @@ import kotlin.test.assertEquals
 // it is the chosen one.
 @OptIn(ExperimentalTestApi::class)
 class MenuRowAlignmentTest {
-
     private fun ComposeUiTest.openSpeedPane() {
         val player = NMVideoPlayer(RecordingVideoBackend())
 
@@ -63,18 +62,19 @@ class MenuRowAlignmentTest {
             .left
 
     @Test
-    fun theChosenSpeedStartsWhereEveryOtherSpeedStarts() = runComposeUiTest {
-        openSpeedPane()
+    fun theChosenSpeedStartsWhereEveryOtherSpeedStarts() =
+        runComposeUiTest {
+            openSpeedPane()
 
-        // Normal is the speed a player starts at, so it is the checked row, and
-        // the two either side of it are not.
-        val chosen: Dp = labelLeft(SPEED_ROW_NORMAL)
-        val slower: Dp = labelLeft(SPEED_ROW_SLOWER)
-        val faster: Dp = labelLeft(SPEED_ROW_FASTER)
+            // Normal is the speed a player starts at, so it is the checked row, and
+            // the two either side of it are not.
+            val chosen: Dp = labelLeft(SPEED_ROW_NORMAL)
+            val slower: Dp = labelLeft(SPEED_ROW_SLOWER)
+            val faster: Dp = labelLeft(SPEED_ROW_FASTER)
 
-        assertEquals(slower, chosen, "the checked row is inset from the rest of the list")
-        assertEquals(slower, faster, "two unchecked rows disagree with each other")
-    }
+            assertEquals(slower, chosen, "the checked row is inset from the rest of the list")
+            assertEquals(slower, faster, "two unchecked rows disagree with each other")
+        }
 }
 
 private const val SETTLE = 600L

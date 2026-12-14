@@ -19,7 +19,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class FannedGraphTest {
-
     private class RecordingGraph : AudioDspGraph {
         var bands: List<EqBand>? = null
         val gains: MutableMap<Int, Double> = mutableMapOf()
@@ -32,7 +31,10 @@ class FannedGraphTest {
             gains.clear()
         }
 
-        override fun bandGain(frequencyHz: Int, gainDb: Double) {
+        override fun bandGain(
+            frequencyHz: Int,
+            gainDb: Double,
+        ) {
             gains[frequencyHz] = gainDb
         }
 

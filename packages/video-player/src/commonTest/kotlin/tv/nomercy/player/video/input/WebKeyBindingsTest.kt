@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // happens, which is the least reportable kind of bug: it feels like the key was
 // never meant to work, so it does not get reported at all.
 class WebKeyBindingsTest {
-
     @Test
     fun theWholeWebSetIsHere() {
         assertEquals(EXPECTED_BINDINGS, WEB_KEY_BINDINGS.size)
@@ -39,11 +38,12 @@ class WebKeyBindingsTest {
 
     @Test
     fun noComboIsBoundTwice() {
-        val duplicates: List<String> = WEB_KEY_BINDINGS
-            .groupBy { it.combo }
-            .filterValues { it.size > 1 }
-            .keys
-            .toList()
+        val duplicates: List<String> =
+            WEB_KEY_BINDINGS
+                .groupBy { it.combo }
+                .filterValues { it.size > 1 }
+                .keys
+                .toList()
 
         assertTrue(duplicates.isEmpty(), "bound twice: $duplicates")
     }
@@ -60,8 +60,14 @@ class WebKeyBindingsTest {
     @Test
     fun theMediaKeysARemoteSendsSurvive() {
         for (combo in listOf(
-            "MediaPlay", "MediaPause", "MediaPlayPause", "MediaStop",
-            "MediaRewind", "MediaFastForward", "MediaTrackNext", "MediaTrackPrevious",
+            "MediaPlay",
+            "MediaPause",
+            "MediaPlayPause",
+            "MediaStop",
+            "MediaRewind",
+            "MediaFastForward",
+            "MediaTrackNext",
+            "MediaTrackPrevious",
         )) {
             assertTrue(combo in WEB_KEY_COMBOS, "$combo is not bound")
         }
@@ -71,12 +77,14 @@ class WebKeyBindingsTest {
     // tidying and is how a viewer's habit stops working.
     @Test
     fun subtitlesAndAudioKeepAllThreeKeysEach() {
-        val subtitles: List<String> = WEB_KEY_BINDINGS
-            .filter { it.action == KeyAction.CYCLE_SUBTITLES }
-            .map { it.combo }
-        val audio: List<String> = WEB_KEY_BINDINGS
-            .filter { it.action == KeyAction.CYCLE_AUDIO }
-            .map { it.combo }
+        val subtitles: List<String> =
+            WEB_KEY_BINDINGS
+                .filter { it.action == KeyAction.CYCLE_SUBTITLES }
+                .map { it.combo }
+        val audio: List<String> =
+            WEB_KEY_BINDINGS
+                .filter { it.action == KeyAction.CYCLE_AUDIO }
+                .map { it.combo }
 
         assertEquals(listOf("Subtitle", "5", "v"), subtitles)
         assertEquals(listOf("Audio", "2", "b"), audio)
@@ -166,9 +174,10 @@ class WebKeyBindingsTest {
     // Both aspect-ratio keys, and neither of them opens anything.
     @Test
     fun theAspectRatioKeysAreALetterAndARemoteButton() {
-        val cycles: List<String> = WEB_KEY_BINDINGS
-            .filter { it.action == KeyAction.CYCLE_ASPECT_RATIO }
-            .map { it.combo }
+        val cycles: List<String> =
+            WEB_KEY_BINDINGS
+                .filter { it.action == KeyAction.CYCLE_ASPECT_RATIO }
+                .map { it.combo }
 
         assertEquals(listOf("a", "BrowserFavorites"), cycles)
     }

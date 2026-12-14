@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 
 // The cases are the web's `__tests__/translator-bcp47.test.ts`.
 class Bcp47FallbackChainTest {
-
     @Test
     fun aBareLanguageIsItsOwnChain() {
         assertEquals(listOf("en"), Bcp47FallbackChain.candidatesFor("en"))

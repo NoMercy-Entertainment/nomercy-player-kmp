@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // second and only then fades. Drawn as on-or-off at the collapse — which is what
 // this did — the disc vanishes mid-gesture and reads as a glitch.
 class SeekIndicatorPhaseTest {
-
     @Test
     fun nothingIsDrawnBeforeAnybodyHasTapped() {
         assertEquals(SeekIndicatorPhase.Gone, seekIndicatorPhase(SeekRun(), nowMs = 0, options = OPTIONS))

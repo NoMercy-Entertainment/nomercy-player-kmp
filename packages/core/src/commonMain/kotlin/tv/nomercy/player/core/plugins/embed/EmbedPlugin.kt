@@ -30,7 +30,6 @@ public data class EmbedOptions(
     // default and the right one: an embed that accepts commands from anywhere
     // hands its playback to any page that can reach it. "*" opts out.
     val allowedOrigins: List<String> = emptyList(),
-
     val forwardEvents: List<EmbedEventName> = DEFAULT_EMBED_EVENTS,
 )
 
@@ -57,7 +56,6 @@ public open class EmbedPlugin(
     private val transport: EmbedTransport? = null,
     opts: EmbedOptions = EmbedOptions(),
 ) : Plugin<EmbedOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "embed"
 
@@ -126,7 +124,10 @@ public open class EmbedPlugin(
     }
 
     /** Put one event on the wire. Does nothing with no transport attached. */
-    public fun sendToHost(name: EmbedEventName, data: JsonObject) {
+    public fun sendToHost(
+        name: EmbedEventName,
+        data: JsonObject,
+    ) {
         val pipe: EmbedTransport = transport ?: return
         pipe.send(embedEvent(name, data).toString())
     }
@@ -137,11 +138,12 @@ public open class EmbedPlugin(
      * Open so a consumer can widen it — a wildcard subdomain, a signed token —
      * without giving up the check entirely by listing "*".
      */
-    protected open fun isOriginAllowed(origin: String): Boolean = when {
-        origins.isEmpty() -> false
-        origins.contains(WILDCARD_ORIGIN) -> true
-        else -> origins.contains(origin)
-    }
+    protected open fun isOriginAllowed(origin: String): Boolean =
+        when {
+            origins.isEmpty() -> false
+            origins.contains(WILDCARD_ORIGIN) -> true
+            else -> origins.contains(origin)
+        }
 
     /**
      * Do what the host asked.
@@ -185,8 +187,7 @@ public open class EmbedPlugin(
             .onFailure { cause: Throwable ->
                 if (cause !is SerializationException && cause !is IllegalArgumentException) throw cause
                 logger.warn("embed: unreadable message $payload")
-            }
-            .getOrNull()
+            }.getOrNull()
 
     private fun forwardTransport() {
         forwarded(EmbedEventName.READY) { on(CoreEvents.Ready) { sendToHost(EmbedEventName.READY, EMPTY_BODY) } }
@@ -220,7 +221,10 @@ public open class EmbedPlugin(
         }
     }
 
-    private fun forwarded(name: EmbedEventName, subscribe: () -> Unit) {
+    private fun forwarded(
+        name: EmbedEventName,
+        subscribe: () -> Unit,
+    ) {
         if (current.forwardEvents.contains(name)) subscribe()
     }
 }

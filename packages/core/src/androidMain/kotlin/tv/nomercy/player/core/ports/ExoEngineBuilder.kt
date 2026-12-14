@@ -11,6 +11,7 @@ package tv.nomercy.player.core.ports
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Looper
+import android.util.DisplayMetrics
 import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -19,14 +20,13 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import android.util.DisplayMetrics
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import androidx.media3.extractor.DefaultExtractorsFactory
 import okhttp3.OkHttpClient
 import tv.nomercy.player.core.media.QualityDescriptor
 
@@ -59,52 +59,62 @@ import tv.nomercy.player.core.media.QualityDescriptor
 // turned. Taking the larger edge for both is what Media3's own helper does.
 private fun physicalDisplaySize(context: Context): Pair<Int, Int> {
     val metrics: DisplayMetrics = context.resources.displayMetrics
-    val mode: Display.Mode? = context.getSystemService(DisplayManager::class.java)
-        ?.getDisplay(Display.DEFAULT_DISPLAY)?.mode
-    val edge: Int = panelEdgePx(
-        uiWidth = metrics.widthPixels,
-        uiHeight = metrics.heightPixels,
-        panelWidth = mode?.physicalWidth ?: 0,
-        panelHeight = mode?.physicalHeight ?: 0,
-    )
+    val mode: Display.Mode? =
+        context
+            .getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)
+            ?.mode
+    val edge: Int =
+        panelEdgePx(
+            uiWidth = metrics.widthPixels,
+            uiHeight = metrics.heightPixels,
+            panelWidth = mode?.physicalWidth ?: 0,
+            panelHeight = mode?.physicalHeight ?: 0,
+        )
     return edge to edge
 }
 
 // A 4K box draws its UI at 1080p, so the UI surface alone caps ABR at 1080p.
-internal fun panelEdgePx(uiWidth: Int, uiHeight: Int, panelWidth: Int, panelHeight: Int): Int =
-    maxOf(uiWidth, uiHeight, panelWidth, panelHeight)
+internal fun panelEdgePx(
+    uiWidth: Int,
+    uiHeight: Int,
+    panelWidth: Int,
+    panelHeight: Int,
+): Int = maxOf(uiWidth, uiHeight, panelWidth, panelHeight)
 
 private fun applySelectorParameters(
     selector: DefaultTrackSelector,
     displaySize: Pair<Int, Int>,
     renderers: AudioPassthroughRenderersFactory,
 ) {
-    selector.parameters = selector.buildUponParameters()
-        // A rung change that is not seamless is still better than a stall. On
-        // TV hardware the seamless path is often unavailable and refusing to
-        // adapt at all is what a viewer sees as buffering.
-        .setAllowVideoNonSeamlessAdaptiveness(true)
-        // Adapt to the panel, not to the decoder's ambitions. Without this a
-        // 4K ladder is climbed on a 1080p television, spending bandwidth on
-        // pixels that are thrown away before they are shown.
-        //
-        // The size is measured and passed, not asked for by name. Media3 1.9
-        // deprecated the Context overload and the context-less one has no
-        // display to read, so between them the viewport came out as
-        // Integer.MAX_VALUE — no cap at all. That is not a cosmetic difference:
-        // Sintel declares avc1.4D401E, Main at LEVEL 3.0, for all four rungs
-        // including the two at 3840x1635, so capability filtering believes the
-        // 4K rung is fine, and the phone's decoder dies on the first frame with
-        // ERROR_CODE_DECODING_FAILED. The viewport is the only guard that
-        // survives a manifest lying about its own level, and it was not on.
-        .setViewportSize(displaySize.first, displaySize.second, true)
-        // Never offer a stream this device cannot actually decode. Exceeding
-        // capabilities turns a rung that would have been skipped into one that
-        // starts and then fails partway through.
-        .setExceedRendererCapabilitiesIfNecessary(false)
-        .setExceedVideoConstraintsIfNecessary(false)
-        .setAudioOffloadPreferences(offloadFor(renderers))
-        .build()
+    selector.parameters =
+        selector
+            .buildUponParameters()
+            // A rung change that is not seamless is still better than a stall. On
+            // TV hardware the seamless path is often unavailable and refusing to
+            // adapt at all is what a viewer sees as buffering.
+            .setAllowVideoNonSeamlessAdaptiveness(true)
+            // Adapt to the panel, not to the decoder's ambitions. Without this a
+            // 4K ladder is climbed on a 1080p television, spending bandwidth on
+            // pixels that are thrown away before they are shown.
+            //
+            // The size is measured and passed, not asked for by name. Media3 1.9
+            // deprecated the Context overload and the context-less one has no
+            // display to read, so between them the viewport came out as
+            // Integer.MAX_VALUE — no cap at all. That is not a cosmetic difference:
+            // Sintel declares avc1.4D401E, Main at LEVEL 3.0, for all four rungs
+            // including the two at 3840x1635, so capability filtering believes the
+            // 4K rung is fine, and the phone's decoder dies on the first frame with
+            // ERROR_CODE_DECODING_FAILED. The viewport is the only guard that
+            // survives a manifest lying about its own level, and it was not on.
+            .setViewportSize(displaySize.first, displaySize.second, true)
+            // Never offer a stream this device cannot actually decode. Exceeding
+            // capabilities turns a rung that would have been skipped into one that
+            // starts and then fails partway through.
+            .setExceedRendererCapabilitiesIfNecessary(false)
+            .setExceedVideoConstraintsIfNecessary(false)
+            .setAudioOffloadPreferences(offloadFor(renderers))
+            .build()
 }
 
 internal fun buildEngine(
@@ -127,64 +137,66 @@ internal fun buildEngine(
 ): ExoEngine {
     val displaySize: Pair<Int, Int> = physicalDisplaySize(context)
     val budget: BufferConfig = bufferConfigForDevice(context)
-    val renderers: AudioPassthroughRenderersFactory = if (processor == null) {
-        AudioPassthroughRenderersFactory.create(context, budget.isTvDevice)
-    } else {
-        EqualiserRenderersFactory(context, budget.isTvDevice, processor)
-    }
+    val renderers: AudioPassthroughRenderersFactory =
+        if (processor == null) {
+            AudioPassthroughRenderersFactory.create(context, budget.isTvDevice)
+        } else {
+            EqualiserRenderersFactory(context, budget.isTvDevice, processor)
+        }
 
     applySelectorParameters(selector, displaySize, renderers)
     val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants))
 
-    val player: ExoPlayer = ExoPlayer.Builder(context)
-        .setLooper(Looper.getMainLooper())
-        .setRenderersFactory(renderers)
-        .setTrackSelector(selector)
-        .setMediaSourceFactory(
-            DefaultMediaSourceFactory(
-                prefetcher.playback,
-                DefaultExtractorsFactory(),
-            ).setLoadErrorHandlingPolicy(
-                // processor is only ever given to the audio engine (this
-                // function's own doc) — the one engine that never live-
-                // transcodes, so it never has a "not written yet" 404 to wait
-                // out. See PendingSegmentRetryPolicy's own doc for the bug
-                // this closes.
-                PendingSegmentRetryPolicy(allowPendingSegments = processor == null),
-            ),
-        )
-        .setLoadControl(loadControlFor(budget))
-        // Hold a network wakelock while playing. Without it a TV that dims its
-        // screen can let the radio idle mid-stream, and the rebuffer that
-        // follows looks like the server stopped sending.
-        .setWakeMode(C.WAKE_MODE_NETWORK)
-        // Prepare the next item only when it is nearly due. The alternative
-        // holds two decoders open, which on a low-heap device is the difference
-        // between a gapless transition and an OOM.
-        .setUseLazyPreparation(true)
-        .setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
-        // handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
-        // is what decides pause/duck/resume now, over the shared
-        // AudioFocusPort (AndroidAudioFocusPort on Android) — the same
-        // arbitration every platform uses, including the cross-player
-        // ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
-        // way to know about (a video and a music player each requesting
-        // focus independently, with neither aware the other exists). Media3
-        // requesting focus itself would double-request behind the plugin's
-        // back and could win a race the plugin's "never resume a user
-        // pause" guarantee depends on. A consumer that has not yet added
-        // AudioFocusPlugin gets no focus handling at all until it does —
-        // true only for a KMP-adopting consumer; nomercy-app-kmp has not
-        // adopted this engine on Android yet (P32.5), so nothing shipping
-        // today is affected by this flip.
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(),
-            false,
-        )
-        .build()
+    val player: ExoPlayer =
+        ExoPlayer
+            .Builder(context)
+            .setLooper(Looper.getMainLooper())
+            .setRenderersFactory(renderers)
+            .setTrackSelector(selector)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(
+                    prefetcher.playback,
+                    DefaultExtractorsFactory(),
+                ).setLoadErrorHandlingPolicy(
+                    // processor is only ever given to the audio engine (this
+                    // function's own doc) — the one engine that never live-
+                    // transcodes, so it never has a "not written yet" 404 to wait
+                    // out. See PendingSegmentRetryPolicy's own doc for the bug
+                    // this closes.
+                    PendingSegmentRetryPolicy(allowPendingSegments = processor == null),
+                ),
+            ).setLoadControl(loadControlFor(budget))
+            // Hold a network wakelock while playing. Without it a TV that dims its
+            // screen can let the radio idle mid-stream, and the rebuffer that
+            // follows looks like the server stopped sending.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            // Prepare the next item only when it is nearly due. The alternative
+            // holds two decoders open, which on a low-heap device is the difference
+            // between a gapless transition and an OOM.
+            .setUseLazyPreparation(true)
+            .setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+            // handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
+            // is what decides pause/duck/resume now, over the shared
+            // AudioFocusPort (AndroidAudioFocusPort on Android) — the same
+            // arbitration every platform uses, including the cross-player
+            // ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
+            // way to know about (a video and a music player each requesting
+            // focus independently, with neither aware the other exists). Media3
+            // requesting focus itself would double-request behind the plugin's
+            // back and could win a race the plugin's "never resume a user
+            // pause" guarantee depends on. A consumer that has not yet added
+            // AudioFocusPlugin gets no focus handling at all until it does —
+            // true only for a KMP-adopting consumer; nomercy-app-kmp has not
+            // adopted this engine on Android yet (P32.5), so nothing shipping
+            // today is affected by this flip.
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                false,
+            ).build()
 
     return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher)
 }
@@ -202,18 +214,19 @@ private class EqualiserRenderersFactory(
     isTvForm: Boolean,
     private val processor: BiquadEqAudioProcessor,
 ) : AudioPassthroughRenderersFactory(context, isTvForm) {
-
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioTrackPlaybackParams: Boolean,
-    ): AudioSink = StereoBitstreamDecodingSink(
-        DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(false)
-            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(processor))
-            .build(),
-    )
+    ): AudioSink =
+        StereoBitstreamDecodingSink(
+            DefaultAudioSink
+                .Builder(context)
+                .setEnableFloatOutput(false)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(processor))
+                .build(),
+        )
 }
 
 // ENABLED, never REQUIRED.
@@ -227,7 +240,8 @@ private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloa
     if (!renderers.deviceSupportsSurround) {
         AudioOffloadPreferences.DEFAULT
     } else {
-        AudioOffloadPreferences.Builder()
+        AudioOffloadPreferences
+            .Builder()
             .setAudioOffloadMode(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
             // Gapless needs the decoder's own trim information, which offload
             // skips. Requiring it here would disable offload on exactly the
@@ -263,14 +277,13 @@ private fun dataSourceFactory(
     context: Context,
     auth: AuthHeaders,
     onVariants: (List<QualityDescriptor>) -> Unit,
-): DataSource.Factory =
-    DefaultDataSource.Factory(context, OkHttpDataSource.Factory(engineHttpClient(auth, onVariants)))
+): DataSource.Factory = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(engineHttpClient(auth, onVariants)))
 
 internal fun engineHttpClient(
     auth: AuthHeaders,
     onVariants: (List<QualityDescriptor>) -> Unit,
-): OkHttpClient {
-    return SharedHttpClient.derive {
+): OkHttpClient =
+    SharedHttpClient.derive {
         // A live-transcoded segment does not exist until the encoder writes
         // it, and the server holds the request open until it does. OkHttp's
         // 10s default gave up first: measured on an SM-A137F playing a
@@ -292,7 +305,6 @@ internal fun engineHttpClient(
             ),
         )
     }
-}
 
 // The allocator is primed to the whole budget up front.
 //
@@ -303,7 +315,8 @@ private fun loadControlFor(budget: BufferConfig): DefaultLoadControl {
     val allocator = DefaultAllocator(true, ALLOCATION_CHUNK_BYTES)
     allocator.setTargetBufferSize(budget.targetBufferBytes)
 
-    return DefaultLoadControl.Builder()
+    return DefaultLoadControl
+        .Builder()
         .setAllocator(allocator)
         .setBufferDurationsMs(
             budget.minBufferMs,

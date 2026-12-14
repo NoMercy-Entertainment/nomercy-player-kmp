@@ -21,7 +21,6 @@ package tv.nomercy.player.core.player
  * "the next unwatched one".
  */
 public interface WithCurrentItem<T : BasePlaylistItem> {
-
     /** What is loaded, or null before anything is. */
     public fun item(): T?
 

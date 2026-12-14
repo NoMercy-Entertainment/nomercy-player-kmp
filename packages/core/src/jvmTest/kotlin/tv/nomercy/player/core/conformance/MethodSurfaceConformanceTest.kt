@@ -8,44 +8,40 @@
 
 package tv.nomercy.player.core.conformance
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import tv.nomercy.player.conformance.ContractFixture
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import java.io.File
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.memberProperties
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.conformance.ContractFixture
 
 // Methods that exist on the web player because the web has a DOM. There is no
 // element to add a class to and no SVG to create, and a native player growing
 // them to satisfy a count would be worse than not having them.
-private val WEB_ONLY_METHODS = setOf(
-    "addClasses",
-    "removeClasses",
-    "container",
-    "createButton",
-    "createElement",
-    "createSVG",
-    "audioContext",
-    // The browser's own output-device picker, Chrome only. No native platform
-    // has a picker to open — routing to a device you already know is
-    // audioOutput(id), which this player has. It used to be spelled
-    // selectAudioOutput(id) here, which is a different method wearing the
-    // contract's name for this one.
-    "selectAudioOutput",
-    // A runtime method-override table. The web needs one because a
-    // mixin-composed player cannot be subclassed; Kotlin's answer is that every
-    // member here is already open, so a consumer replacing one behaviour
-    // overrides one method. Reproducing this would mean reflection in a shipped
-    // artifact to offer a worse version of what the language does.
-    "experimental",
-)
+private val WEB_ONLY_METHODS =
+    setOf(
+        "addClasses",
+        "removeClasses",
+        "container",
+        "createButton",
+        "createElement",
+        "createSVG",
+        "audioContext",
+        // The browser's own output-device picker, Chrome only. No native platform
+        // has a picker to open — routing to a device you already know is
+        // audioOutput(id), which this player has. It used to be spelled
+        // selectAudioOutput(id) here, which is a different method wearing the
+        // contract's name for this one.
+        "selectAudioOutput",
+        // A runtime method-override table. The web needs one because a
+        // mixin-composed player cannot be subclassed; Kotlin's answer is that every
+        // member here is already open, so a consumer replacing one behaviour
+        // overrides one method. Reproducing this would mean reflection in a shipped
+        // artifact to offer a worse version of what the language does.
+        "experimental",
+    )
 
 // Subsystems this port has not reached.
 //
@@ -77,7 +73,6 @@ private val NOT_YET_PORTED_METHODS: Set<String> = emptySet()
 // if the extractor ever stops tagging them the intersection would quietly empty
 // and this gate would pass by comparing nothing.
 class MethodSurfaceConformanceTest {
-
     private fun contractMethods(player: String): Set<String> = ContractFixture.methods(player)
 
     private fun contractBaseMethods(): Set<String> = ContractFixture.baseMethods()
@@ -86,12 +81,16 @@ class MethodSurfaceConformanceTest {
     // the contract does not distinguish `player.plugins` from `player.plugins()`
     // and neither does a consumer reading a name in a doc.
     private fun playerSurface(): Set<String> {
-        val functions: List<String> = ComposedPlayer::class.memberFunctions
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .map { it.name }
-        val properties: List<String> = ComposedPlayer::class.memberProperties
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .map { it.name }
+        val functions: List<String> =
+            ComposedPlayer::class
+                .memberFunctions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .map { it.name }
+        val properties: List<String> =
+            ComposedPlayer::class
+                .memberProperties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .map { it.name }
 
         return (functions + properties).toSet() - OBJECT_METHODS
     }
@@ -113,11 +112,12 @@ class MethodSurfaceConformanceTest {
         // A method here and nowhere else is a divergence a consumer meets as a
         // difference between platforms. The exceptions are the ones native
         // needs and the web cannot have.
-        val invented: Set<String> = playerSurface() -
-            contractBaseMethods() -
-            contractMethods("video") -
-            contractMethods("music") -
-            NATIVE_ONLY
+        val invented: Set<String> =
+            playerSurface() -
+                contractBaseMethods() -
+                contractMethods("video") -
+                contractMethods("music") -
+                NATIVE_ONLY
 
         assertEquals(
             emptySet(),
@@ -171,31 +171,55 @@ class MethodSurfaceConformanceTest {
         // onAll are inherited and the generator, which reads the player class's
         // own declarations, never sees them. They are the same methods on both
         // sides; only the contract cannot say so.
-        val NATIVE_ONLY = setOf(
-            "context", "transport", "volume", "time", "state", "lifecycle", "bridge",
-            "activity", "cueParsers", "streamFactories",
-            "stateFlow", "rootLogger", "rootStorage", "emit", "on", "onAll", "once", "off",
-            "dispatchBefore", "fetch", "websocket", "report", "aspectRatio",
-            "pluginList", "contributions", "coreVersion", "formatTitle",
-            // The web reads the frame on screen from requestVideoFrameCallback on the element.
-            "presentedTime", "onFrameAnnounced",
-            // The reference reaches its preload machinery from
-            // AutoAdvancePlugin.preloadNext, which loads into the browser's
-            // "next" slot through player.load(item, { slot: 'next' }).
-            // LoadOptions here carries no slot — the engines expose a real
-            // secondary rather than a cache to warm — so the same capability
-            // has to be reachable some other way, and this is it. The plugin
-            // method it serves IS on the contract; only this seam is ours.
-            "preloadNow",
-            // The reference reaches AirPlay through transferTo(AIRPLAY) — one
-            // seam for both casting and system-level output routing, because a
-            // DOM element you can call requestAirplay-adjacent APIs on already
-            // holds the destination. AirPlayHandoff's own note explains why
-            // that seam is wrong here: an AirPlay route has no item or position
-            // to hand over and must not pause first, where a CastSender
-            // transfer must. Two behaviours that must not share a guard get
-            // two methods instead.
-            "transferToExternal",
-        )
+        val NATIVE_ONLY =
+            setOf(
+                "context",
+                "transport",
+                "volume",
+                "time",
+                "state",
+                "lifecycle",
+                "bridge",
+                "activity",
+                "cueParsers",
+                "streamFactories",
+                "stateFlow",
+                "rootLogger",
+                "rootStorage",
+                "emit",
+                "on",
+                "onAll",
+                "once",
+                "off",
+                "dispatchBefore",
+                "fetch",
+                "websocket",
+                "report",
+                "aspectRatio",
+                "pluginList",
+                "contributions",
+                "coreVersion",
+                "formatTitle",
+                // The web reads the frame on screen from requestVideoFrameCallback on the element.
+                "presentedTime",
+                "onFrameAnnounced",
+                // The reference reaches its preload machinery from
+                // AutoAdvancePlugin.preloadNext, which loads into the browser's
+                // "next" slot through player.load(item, { slot: 'next' }).
+                // LoadOptions here carries no slot — the engines expose a real
+                // secondary rather than a cache to warm — so the same capability
+                // has to be reachable some other way, and this is it. The plugin
+                // method it serves IS on the contract; only this seam is ours.
+                "preloadNow",
+                // The reference reaches AirPlay through transferTo(AIRPLAY) — one
+                // seam for both casting and system-level output routing, because a
+                // DOM element you can call requestAirplay-adjacent APIs on already
+                // holds the destination. AirPlayHandoff's own note explains why
+                // that seam is wrong here: an AirPlay route has no item or position
+                // to hand over and must not pause first, where a CastSender
+                // transfer must. Two behaviours that must not share a guard get
+                // two methods instead.
+                "transferToExternal",
+            )
     }
 }

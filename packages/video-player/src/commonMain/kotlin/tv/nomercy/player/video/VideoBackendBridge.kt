@@ -23,8 +23,9 @@ import tv.nomercy.player.core.ports.MediaBackend
 // quality level switching or a picture waiting for data.
 //
 // Each mapping is one line because the work is in having agreed the names.
-public class VideoBackendBridge(private val ctx: PlayerContext) {
-
+public class VideoBackendBridge(
+    private val ctx: PlayerContext,
+) {
     private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
     public fun attach(backend: MediaBackend) {
@@ -75,7 +76,11 @@ public class VideoBackendBridge(private val ctx: PlayerContext) {
         handlers.clear()
     }
 
-    private fun listen(backend: MediaBackend, event: String, handler: (Any?) -> Unit) {
+    private fun listen(
+        backend: MediaBackend,
+        event: String,
+        handler: (Any?) -> Unit,
+    ) {
         backend.on(event, handler)
         handlers.add(event to handler)
     }

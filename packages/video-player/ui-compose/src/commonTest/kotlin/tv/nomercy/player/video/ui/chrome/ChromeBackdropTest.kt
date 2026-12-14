@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 // obvious the moment somebody pauses and artwork covers the film. These pin the
 // two states that separate the right rule from that one.
 class ChromeBackdropTest {
-
     @Test
     fun itIsUpBeforeTheDurationIsKnown() {
         assertTrue(backdropIsVisible(durationSeconds = 0.0, currentSeconds = 0.0))

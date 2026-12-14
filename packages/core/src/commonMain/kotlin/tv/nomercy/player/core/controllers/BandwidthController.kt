@@ -22,7 +22,6 @@ public class BandwidthController(
     // supplied one. Null for a controller with no player around it.
     private val ctx: PlayerContext? = null,
 ) {
-
     private var estimator: (() -> Int)? = null
 
     // The last answer, or zero.

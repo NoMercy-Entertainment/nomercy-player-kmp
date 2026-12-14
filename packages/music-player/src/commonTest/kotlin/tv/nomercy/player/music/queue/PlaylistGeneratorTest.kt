@@ -14,7 +14,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlaylistGeneratorTest {
-
     @Test
     fun linearWalksForwardAndStopsAtTheEnd() {
         val generator = LinearPlaylistGenerator()

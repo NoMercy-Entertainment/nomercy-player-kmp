@@ -23,7 +23,12 @@ import kotlinx.serialization.SerializationStrategy
 // implementation, so two plugins that both store "enabled" do not collide.
 public interface Storage {
     public suspend fun get(key: String): String?
-    public suspend fun set(key: String, value: String)
+
+    public suspend fun set(
+        key: String,
+        value: String,
+    )
+
     public suspend fun remove(key: String)
 
     // Takes an explicit serializer because Kotlin has no structural
@@ -35,7 +40,10 @@ public interface Storage {
     // the one place old data from a previous version turns up, and a player
     // that refuses to start because a preference blob changed shape is worse
     // than one that falls back to its default.
-    public suspend fun <T> getJSON(key: String, deserializer: DeserializationStrategy<T>): T? {
+    public suspend fun <T> getJSON(
+        key: String,
+        deserializer: DeserializationStrategy<T>,
+    ): T? {
         val raw: String = get(key) ?: return null
         return try {
             PlayerJson.instance.decodeFromString(deserializer, raw)
@@ -45,7 +53,11 @@ public interface Storage {
         }
     }
 
-    public suspend fun <T> setJSON(key: String, value: T, serializer: SerializationStrategy<T>) {
+    public suspend fun <T> setJSON(
+        key: String,
+        value: T,
+        serializer: SerializationStrategy<T>,
+    ) {
         set(key, PlayerJson.instance.encodeToString(serializer, value))
     }
 

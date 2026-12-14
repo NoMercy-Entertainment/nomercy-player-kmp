@@ -20,16 +20,16 @@ import kotlin.test.assertTrue
  * and French under a header reading `Ondertiteling`.
  */
 class TrackRowTableTest {
-
     private val codes: List<String> =
         listOf("bra", "zho", "hrv", "cze", "dan", "nld", "eng", "fre")
 
     @Test
     fun everyRowIsNamedInBothLocales() {
-        val rows: List<Triple<String, String, String>> = codes.mapIndexed { index, code ->
-            val track = SubtitleTrack(id = "$index", language = code, label = "")
-            Triple(code, subtitleLabel(track, index, "nl"), subtitleLabel(track, index, "en"))
-        }
+        val rows: List<Triple<String, String, String>> =
+            codes.mapIndexed { index, code ->
+                val track = SubtitleTrack(id = "$index", language = code, label = "")
+                Triple(code, subtitleLabel(track, index, "nl"), subtitleLabel(track, index, "en"))
+            }
 
         println("code   nl                     en")
         for ((code, dutch, english) in rows) {

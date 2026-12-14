@@ -29,12 +29,11 @@ public open class CastSenderPlugin(
     session: CastSession?,
     opts: CastSenderOptions = CastSenderOptions(),
 ) : BaseCastSenderPlugin(
-    PlayerTransportCommands(player, scope),
-    PlayerVolumeCommands(player, scope),
-    session,
-    opts,
-) {
-
+        PlayerTransportCommands(player, scope),
+        PlayerVolumeCommands(player, scope),
+        session,
+        opts,
+    ) {
     private var castBackend: CastBackend? = null
     private var unwrapBackend: (() -> Unit)? = null
 

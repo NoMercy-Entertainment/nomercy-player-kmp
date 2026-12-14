@@ -19,7 +19,6 @@ package tv.nomercy.player.core.ports
 // cannot is one that cannot crossfade, and the narrow surface makes that
 // obvious rather than discovering it halfway through an implementation.
 public interface GainSink {
-
     public fun gain(): Float
 
     public fun gain(value: Float)

@@ -21,7 +21,9 @@ import tv.nomercy.player.core.ports.CrossfadeCurve
 
 // Which engine is playing. Music swaps engines mid-session in a way video does
 // not: a gapless local file and a streamed track can want different ones.
-public data class AudioBackendChange(val kind: String)
+public data class AudioBackendChange(
+    val kind: String,
+)
 
 // One track fading into the next, and how long the overlap is.
 //
@@ -33,7 +35,9 @@ public data class Crossfade(
     val duration: Double,
 )
 
-public data class CrossfadeComplete(val item: PlaylistItem)
+public data class CrossfadeComplete(
+    val item: PlaylistItem,
+)
 
 // [duration] in seconds (null: the configured one); [at] is the fade start in
 // seconds on [NMMusicPlayer.audioClock] (null or past: now).
@@ -46,7 +50,10 @@ public data class CrossfadeOptions(
 
 // Why a crossfade did not happen. Same shape as every other prevented event so
 // a consumer handles them the same way.
-public data class CrossfadePrevented(val reason: String?, val cause: Any? = null)
+public data class CrossfadePrevented(
+    val reason: String?,
+    val cause: Any? = null,
+)
 
 public object MusicEvents {
     public val BackendChanged: EventKey<AudioBackendChange> = EventKey("backend:changed")
@@ -63,11 +70,12 @@ public object MusicEvents {
 
     // Every key, for the conformance gate that checks this registry against the
     // contract's music map.
-    public val all: List<EventKey<*>> = listOf(
-        BackendChanged,
-        BeforeCrossfade,
-        CrossfadeStart,
-        CrossfadeComplete,
-        CrossfadePrevented,
-    )
+    public val all: List<EventKey<*>> =
+        listOf(
+            BackendChanged,
+            BeforeCrossfade,
+            CrossfadeStart,
+            CrossfadeComplete,
+            CrossfadePrevented,
+        )
 }

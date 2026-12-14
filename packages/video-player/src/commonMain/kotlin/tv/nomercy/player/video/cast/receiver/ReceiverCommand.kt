@@ -16,16 +16,24 @@ import tv.nomercy.player.video.cast.RemoteQualityLevel
 // carrying the same verbs a REST route does answers to the same seam without
 // this package changing.
 public sealed interface ReceiverCommand {
-
-    public data class Launch(val url: String, val autoplay: Boolean = true) : ReceiverCommand
+    public data class Launch(
+        val url: String,
+        val autoplay: Boolean = true,
+    ) : ReceiverCommand
 
     public data object Play : ReceiverCommand
+
     public data object Pause : ReceiverCommand
+
     public data object Stop : ReceiverCommand
+
     public data object Next : ReceiverCommand
+
     public data object Previous : ReceiverCommand
 
-    public data class Seek(val positionMs: Long) : ReceiverCommand
+    public data class Seek(
+        val positionMs: Long,
+    ) : ReceiverCommand
 
     public data class SetVolume(
         val level: Double? = null,
@@ -33,19 +41,26 @@ public sealed interface ReceiverCommand {
         val muted: Boolean? = null,
     ) : ReceiverCommand
 
-    public data class SetAudioTrack(val trackId: String) : ReceiverCommand
+    public data class SetAudioTrack(
+        val trackId: String,
+    ) : ReceiverCommand
 
-    public data class SetSubtitleTrack(val trackId: String?) : ReceiverCommand
+    public data class SetSubtitleTrack(
+        val trackId: String?,
+    ) : ReceiverCommand
 
-    public data class SetQuality(val level: RemoteQualityLevel) : ReceiverCommand
+    public data class SetQuality(
+        val level: RemoteQualityLevel,
+    ) : ReceiverCommand
 }
 
 // What the television answers, and why when it says no.
 public sealed interface ReceiverOutcome {
-
     public data object Accepted : ReceiverOutcome
 
-    public data class Refused(val reason: String) : ReceiverOutcome
+    public data class Refused(
+        val reason: String,
+    ) : ReceiverOutcome
 }
 
 // The reasons a command is refused, named rather than left as a free string —

@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 // learned. The television ceiling is the one that cost something: a bedroom TV
 // stopped responding, with the kernel thrashing at 45%, under a 500MB budget.
 class BufferBudgetTest {
-
     private val heap = 256
 
     // 30 Mbps, the worst case the budget's time windows are written for.

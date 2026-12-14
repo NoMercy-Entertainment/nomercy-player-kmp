@@ -23,20 +23,32 @@ private data class Track(
     override val title: String? = null,
 ) : PlaylistItem
 
-private class GainSpyBackend(private val capable: Boolean = true) : TransitionBackend {
+private class GainSpyBackend(
+    private val capable: Boolean = true,
+) : TransitionBackend {
     var gain: Float = 0.0f
 
     override fun supportsCrossfade(): Boolean = capable
+
     override suspend fun loadSecondary(url: String) = Unit
+
     override suspend fun primeSecondary(seekMs: Long) = Unit
-    override suspend fun crossfade(durationMs: Long, curve: CrossfadeCurve) = Unit
+
+    override suspend fun crossfade(
+        durationMs: Long,
+        curve: CrossfadeCurve,
+    ) = Unit
+
     override fun disposeSecondary() = Unit
+
     override fun secondaryGain(): Float = gain
-    override fun secondaryGain(value: Float) { gain = value }
+
+    override fun secondaryGain(value: Float) {
+        gain = value
+    }
 }
 
 class StrategiesTest {
-
     private val items = (1..20).map { Track("t$it") }
     private val outgoing = Track("outgoing")
     private val incoming = Track("incoming")
@@ -91,12 +103,13 @@ class StrategiesTest {
 
     @Test
     fun retryResolutionGoesExactThenCategoryThenRangeThenWildcard() {
-        val policy: RetryPolicy = mapOf(
-            "a:b/c" to RetryConfig(attempts = 3),
-            "a:b/" to RetryConfig(attempts = 2),
-            "5xx" to RetryConfig(attempts = 9),
-            "*" to RetryConfig(attempts = 1),
-        )
+        val policy: RetryPolicy =
+            mapOf(
+                "a:b/c" to RetryConfig(attempts = 3),
+                "a:b/" to RetryConfig(attempts = 2),
+                "5xx" to RetryConfig(attempts = 9),
+                "*" to RetryConfig(attempts = 1),
+            )
 
         assertEquals(3, policy.resolve("a:b/c").attempts)
         assertEquals(2, policy.resolve("a:b/x").attempts)
@@ -109,10 +122,11 @@ class StrategiesTest {
         // Real codes never hit both branches — an HTTP status has no category
         // and a player code does not start with a digit — so this pins the
         // documented order with a key that can reach both.
-        val policy: RetryPolicy = mapOf(
-            "500/" to RetryConfig(attempts = 7),
-            "5xx" to RetryConfig(attempts = 9),
-        )
+        val policy: RetryPolicy =
+            mapOf(
+                "500/" to RetryConfig(attempts = 7),
+                "5xx" to RetryConfig(attempts = 9),
+            )
 
         assertEquals(7, policy.resolve("500/timeout").attempts)
         assertEquals(9, policy.resolve("500").attempts)

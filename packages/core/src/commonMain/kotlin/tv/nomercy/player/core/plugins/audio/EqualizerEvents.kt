@@ -23,14 +23,17 @@ import tv.nomercy.player.core.dsp.EqBand
  * whole curve wants the second and would otherwise write ten times per drag.
  */
 public sealed interface EqualizerEvents {
-
     /** The filter chain is wired and any saved state is restored. */
     public data object Ready : EqualizerEvents
 
-    public data class BandChanged(val band: EqBand) : EqualizerEvents
+    public data class BandChanged(
+        val band: EqBand,
+    ) : EqualizerEvents
 
     /** Null after a reset. */
-    public data class PresetChanged(val name: String?) : EqualizerEvents
+    public data class PresetChanged(
+        val name: String?,
+    ) : EqualizerEvents
 
     public data class Changed(
         val bands: List<EqBand>,

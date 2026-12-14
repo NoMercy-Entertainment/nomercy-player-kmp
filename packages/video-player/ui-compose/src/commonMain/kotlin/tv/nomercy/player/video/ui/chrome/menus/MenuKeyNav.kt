@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.positionInRoot
 
 /** Which pane is up, and where its rows are — the arrow walk's whole world. */
 internal class MenuNav {
-
     /**
      * The pane's first button, which is where `dialog.show()` lands focus: the
      * back arrow on a sub-pane, the close cross on the main list. MenuHeader
@@ -57,7 +56,10 @@ internal class MenuNav {
         if (focused == entry) focused = null
     }
 
-    fun onFocus(entry: MenuNavEntry, isFocused: Boolean) {
+    fun onFocus(
+        entry: MenuNavEntry,
+        isFocused: Boolean,
+    ) {
         if (isFocused) {
             focused = entry
         } else if (focused == entry) {
@@ -106,8 +108,11 @@ internal class MenuNavEntry {
  * lands one short of the end, because that is what the modulo does with -2.
  * Cleverer answers exist; this is the one a viewer of both players gets.
  */
-internal fun menuNavTarget(index: Int, count: Int, down: Boolean): Int =
-    if (down) (index + 1) % count else (index - 1 + count) % count
+internal fun menuNavTarget(
+    index: Int,
+    count: Int,
+    down: Boolean,
+): Int = if (down) (index + 1) % count else (index - 1 + count) % count
 
 /**
  * What the open pane does with a key, tried BEFORE the player's own handler —
@@ -118,7 +123,10 @@ internal fun menuNavTarget(index: Int, count: Int, down: Boolean): Int =
  * `backToMain`. Left and Right deliberately fall through: the web's nav binds
  * only Up and Down, and an open menu there does not stop a seek.
  */
-internal fun MenuNav.onMenuKey(event: KeyEvent, onClose: () -> Unit): Boolean {
+internal fun MenuNav.onMenuKey(
+    event: KeyEvent,
+    onClose: () -> Unit,
+): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
 
     return when (event.key) {

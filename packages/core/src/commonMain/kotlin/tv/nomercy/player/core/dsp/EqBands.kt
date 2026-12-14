@@ -25,24 +25,24 @@ public data class EqBand(
 public const val DEFAULT_BANDWIDTH: Double = 1.0
 
 public object EqBands {
-
     // The ten frequencies the web player uses, in its order.
     //
     // Not a round decade series. They are spaced to put more resolution where
     // hearing is sharpest and music lives, which is why they cluster between
     // 600Hz and 6kHz and then jump.
-    public val DEFAULT: List<EqBand> = listOf(
-        EqBand(frequency = 70, gainDb = 0.0),
-        EqBand(frequency = 180, gainDb = 0.0),
-        EqBand(frequency = 320, gainDb = 0.0),
-        EqBand(frequency = 600, gainDb = 0.0),
-        EqBand(frequency = 1_000, gainDb = 0.0),
-        EqBand(frequency = 3_000, gainDb = 0.0),
-        EqBand(frequency = 6_000, gainDb = 0.0),
-        EqBand(frequency = 12_000, gainDb = 0.0),
-        EqBand(frequency = 14_000, gainDb = 0.0),
-        EqBand(frequency = 16_000, gainDb = 0.0),
-    )
+    public val DEFAULT: List<EqBand> =
+        listOf(
+            EqBand(frequency = 70, gainDb = 0.0),
+            EqBand(frequency = 180, gainDb = 0.0),
+            EqBand(frequency = 320, gainDb = 0.0),
+            EqBand(frequency = 600, gainDb = 0.0),
+            EqBand(frequency = 1_000, gainDb = 0.0),
+            EqBand(frequency = 3_000, gainDb = 0.0),
+            EqBand(frequency = 6_000, gainDb = 0.0),
+            EqBand(frequency = 12_000, gainDb = 0.0),
+            EqBand(frequency = 14_000, gainDb = 0.0),
+            EqBand(frequency = 16_000, gainDb = 0.0),
+        )
 
     // What a slider bound to any of this is allowed to be.
     //
@@ -51,22 +51,25 @@ public object EqBands {
     // and both move in hundredths. A hundredth is finer than anyone can hear on
     // one nudge, which is the point — it is fine enough that a drag feels
     // continuous rather than notched.
-    public val DEFAULT_SLIDER_VALUES: EqSliderValues = EqSliderValues(
-        pre = SliderRange(
-            min = -1.0,
-            max = 3.0,
-            step = 0.01,
-            default = 0.0,
-            totalSteps = 4.0,
-        ),
-        band = SliderRange(
-            min = -12.0,
-            max = 12.0,
-            step = 0.01,
-            default = 0.0,
-            totalSteps = 24.0,
-        ),
-    )
+    public val DEFAULT_SLIDER_VALUES: EqSliderValues =
+        EqSliderValues(
+            pre =
+                SliderRange(
+                    min = -1.0,
+                    max = 3.0,
+                    step = 0.01,
+                    default = 0.0,
+                    totalSteps = 4.0,
+                ),
+            band =
+                SliderRange(
+                    min = -12.0,
+                    max = 12.0,
+                    step = 0.01,
+                    default = 0.0,
+                    totalSteps = 24.0,
+                ),
+        )
 
     // The pre-gain slider, as a linear multiplier rather than decibels.
     //

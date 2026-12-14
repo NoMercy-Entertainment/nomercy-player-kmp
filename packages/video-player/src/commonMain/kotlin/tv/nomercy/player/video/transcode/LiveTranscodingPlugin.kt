@@ -45,7 +45,6 @@ import tv.nomercy.player.core.ports.RealtimeEvent
 public open class LiveTranscodingPlugin(
     opts: LiveTranscodingOptions = LiveTranscodingOptions(),
 ) : Plugin<LiveTranscodingOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "live-transcoding"
 
@@ -61,25 +60,26 @@ public open class LiveTranscodingPlugin(
 
     override val options: LiveTranscodingOptions get() = opts
 
-    override fun optionFields(): List<PluginOptionField> = listOf(
-        PluginOptionField.Number(
-            key = "seekTimeoutMs",
-            label = "Seek wait for the encoder (ms)",
-            value = opts.seekTimeoutMs.toDouble(),
-            min = MIN_SEEK_TIMEOUT_MS,
-            max = MAX_SEEK_TIMEOUT_MS,
-            step = SEEK_TIMEOUT_STEP_MS,
-            apply = { chosen -> opts = opts.copy(seekTimeoutMs = chosen.toLong()) },
-        ),
-        PluginOptionField.Number(
-            key = "resumeAheadSeconds",
-            label = "Stay ahead by (seconds)",
-            value = opts.resumeAheadSeconds,
-            min = MIN_RESUME_AHEAD,
-            max = MAX_RESUME_AHEAD,
-            apply = { chosen -> opts = opts.copy(resumeAheadSeconds = chosen) },
-        ),
-    )
+    override fun optionFields(): List<PluginOptionField> =
+        listOf(
+            PluginOptionField.Number(
+                key = "seekTimeoutMs",
+                label = "Seek wait for the encoder (ms)",
+                value = opts.seekTimeoutMs.toDouble(),
+                min = MIN_SEEK_TIMEOUT_MS,
+                max = MAX_SEEK_TIMEOUT_MS,
+                step = SEEK_TIMEOUT_STEP_MS,
+                apply = { chosen -> opts = opts.copy(seekTimeoutMs = chosen.toLong()) },
+            ),
+            PluginOptionField.Number(
+                key = "resumeAheadSeconds",
+                label = "Stay ahead by (seconds)",
+                value = opts.resumeAheadSeconds,
+                min = MIN_RESUME_AHEAD,
+                max = MAX_RESUME_AHEAD,
+                apply = { chosen -> opts = opts.copy(resumeAheadSeconds = chosen) },
+            ),
+        )
 
     private var channel: RealtimeChannel? = null
 
@@ -103,9 +103,10 @@ public open class LiveTranscodingPlugin(
     override fun use() {
         val url: String = opts.controlUrl ?: return
 
-        channel = websocket(url).also { open: RealtimeChannel ->
-            open.on(RealtimeEvent.MESSAGE) { payload: Any? -> onServerMessage(payload) }
-        }
+        channel =
+            websocket(url).also { open: RealtimeChannel ->
+                open.on(RealtimeEvent.MESSAGE) { payload: Any? -> onServerMessage(payload) }
+            }
 
         on(CoreEvents.BeforeLoad) { event ->
             head.value = 0.0
@@ -163,12 +164,13 @@ public open class LiveTranscodingPlugin(
     // This socket belongs to somebody else's server, and a transcoder that
     // starts sending a field this version has never seen must not take the
     // player down with it.
-    private fun decode(raw: String): JsonObject? = try {
-        lenient.parseToJsonElement(raw) as? JsonObject
-    } catch (malformed: SerializationException) {
-        logger.debug("dropped an unreadable transcoder message", malformed)
-        null
-    }
+    private fun decode(raw: String): JsonObject? =
+        try {
+            lenient.parseToJsonElement(raw) as? JsonObject
+        } catch (malformed: SerializationException) {
+            logger.debug("dropped an unreadable transcoder message", malformed)
+            null
+        }
 
     // Waits by watching the head this plugin already keeps, which is the same
     // value the progress event carries — so a consumer drawing a "preparing"
@@ -182,7 +184,11 @@ public open class LiveTranscodingPlugin(
     }
 }
 
-private val lenient: Json = Json { ignoreUnknownKeys = true; isLenient = true }
+private val lenient: Json =
+    Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
 private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 
@@ -209,7 +215,10 @@ public val JobReadyToPlay: EventKey<TranscodeJob> = EventKey("job:ready-to-play"
 public val JobComplete: EventKey<TranscodeJob> = EventKey("job:complete")
 
 /** A transcoding job, and where its source came from when the server said. */
-public data class TranscodeJob(val jobId: String, val sourceUrl: String = "")
+public data class TranscodeJob(
+    val jobId: String,
+    val sourceUrl: String = "",
+)
 
 /** How far the encoder has written, and which renditions exist so far. */
 public data class TranscodeProgress(

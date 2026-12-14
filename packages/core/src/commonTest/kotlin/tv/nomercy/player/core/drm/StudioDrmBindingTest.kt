@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // binding that silently returned ready and failed at the first key would look
 // complete here and fail on every device.
 class StudioDrmBindingTest {
-
     @Test
     fun aSchemeWithNoLicenceEndpointIsBlockedRatherThanReady() {
         val blocked: DrmBindingResult.Blocked? = licenseUrlOrBlocked(DrmConfig(DrmScheme.WIDEVINE))

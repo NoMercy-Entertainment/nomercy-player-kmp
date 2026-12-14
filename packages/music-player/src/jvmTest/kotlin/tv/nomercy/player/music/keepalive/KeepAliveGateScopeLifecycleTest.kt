@@ -22,9 +22,9 @@ import kotlin.test.assertFalse
 // undetected. Reflection is the only way to observe [scope] directly: it is
 // private, and nothing public exposes its lifecycle.
 class KeepAliveGateScopeLifecycleTest {
-
     private class FakeTone : KeepAliveTone {
         override var isRunning: Boolean = false
+
         override fun start() {
             isRunning = true
         }

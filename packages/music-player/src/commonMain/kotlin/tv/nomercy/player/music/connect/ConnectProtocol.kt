@@ -22,7 +22,10 @@ import tv.nomercy.player.core.player.ActionSource
 // Zero means a server old enough not to sequence its broadcasts at all. Those
 // are always applied and leave the bar alone, because dropping them would mean
 // refusing to work with an older server rather than degrading against one.
-internal fun nextAppliedSeqOrNull(seq: Long, lastAppliedSeq: Long): Long? {
+internal fun nextAppliedSeqOrNull(
+    seq: Long,
+    lastAppliedSeq: Long,
+): Long? {
     if (seq != UNSEQUENCED && seq <= lastAppliedSeq) return null
 
     return if (seq != UNSEQUENCED) seq else lastAppliedSeq
@@ -34,11 +37,15 @@ internal fun nextAppliedSeqOrNull(seq: Long, lastAppliedSeq: Long): Long? {
 // stored preference, a handshake, a server record — and one of them upper-casing
 // a hexadecimal id would make a device passive on its own session and silent
 // while it believed it was playing.
-internal fun resolveRole(frameDeviceId: String?, myDeviceId: String): DeviceRole = when {
-    frameDeviceId == null -> DeviceRole.NONE
-    frameDeviceId.equals(myDeviceId, ignoreCase = true) -> DeviceRole.ACTIVE
-    else -> DeviceRole.PASSIVE
-}
+internal fun resolveRole(
+    frameDeviceId: String?,
+    myDeviceId: String,
+): DeviceRole =
+    when {
+        frameDeviceId == null -> DeviceRole.NONE
+        frameDeviceId.equals(myDeviceId, ignoreCase = true) -> DeviceRole.ACTIVE
+        else -> DeviceRole.PASSIVE
+    }
 
 // Where the active device should actually be by now.
 //
@@ -51,13 +58,17 @@ internal fun resolveRole(frameDeviceId: String?, myDeviceId: String): DeviceRole
 // anchor there is and half of the round trip is the usual guess at one-way
 // latency. An unstamped frame is not corrected at all, because a made-up
 // correction is worse than a known-stale number.
-internal fun adjustedPositionMs(frame: MusicPlayerState, serverNowMs: Long): Long {
+internal fun adjustedPositionMs(
+    frame: MusicPlayerState,
+    serverNowMs: Long,
+): Long {
     val capturedAtMs: Long? = frame.positionCapturedAtMs
-    val elapsedMs: Long = when {
-        capturedAtMs != null -> (serverNowMs - capturedAtMs).coerceAtLeast(0)
-        frame.timestamp > 0 -> ((serverNowMs - frame.timestamp) / 2).coerceAtLeast(0)
-        else -> 0
-    }
+    val elapsedMs: Long =
+        when {
+            capturedAtMs != null -> (serverNowMs - capturedAtMs).coerceAtLeast(0)
+            frame.timestamp > 0 -> ((serverNowMs - frame.timestamp) / 2).coerceAtLeast(0)
+            else -> 0
+        }
 
     // Bounded by the reporting period. The compensation exists to cover the trip
     // from capture to arrival, and the device that is playing reports where it is
@@ -72,8 +83,10 @@ internal fun adjustedPositionMs(frame: MusicPlayerState, serverNowMs: Long): Lon
 }
 
 // The same number in the unit a seek is asked for.
-internal fun adjustedSeekSeconds(frame: MusicPlayerState, serverNowMs: Long): Double =
-    adjustedPositionMs(frame, serverNowMs) / MILLIS_PER_SECOND
+internal fun adjustedSeekSeconds(
+    frame: MusicPlayerState,
+    serverNowMs: Long,
+): Double = adjustedPositionMs(frame, serverNowMs) / MILLIS_PER_SECOND
 
 // An action the server itself caused. Sending it back would be this device
 // asking the server to do what the server just told it had happened, which on a
@@ -91,7 +104,10 @@ internal fun isEcho(source: String?): Boolean = source == ActionSource.REMOTE
 // Matched without case for the same reason the role is: the identifiers come
 // from a stored preference, a handshake and a server record, and one of them
 // upper-casing a hexadecimal id would silently leave the level unapplied.
-internal fun ownVolumeIn(frame: MusicPlayerState, deviceId: String): Int? =
+internal fun ownVolumeIn(
+    frame: MusicPlayerState,
+    deviceId: String,
+): Int? =
     frame.deviceVolumes.entries
         .firstOrNull { it.key.equals(deviceId, ignoreCase = true) }
         ?.value
@@ -127,8 +143,11 @@ private const val UNSEQUENCED = 0L
 // the reply arriving, and the midpoint is the only point equally wrong in both
 // directions. Anchoring on the send or the receive instead builds the whole
 // round trip into the offset, which on a slow connection is a bar seconds out.
-internal fun clockOffsetMs(serverMs: Long, sentAtMs: Long, receivedAtMs: Long): Long =
-    serverMs - (sentAtMs + receivedAtMs) / 2
+internal fun clockOffsetMs(
+    serverMs: Long,
+    sentAtMs: Long,
+    receivedAtMs: Long,
+): Long = serverMs - (sentAtMs + receivedAtMs) / 2
 
 // Enough rounds to have a good chance of one uncontended trip, few enough that a
 // device does not spend its first second on the network asking what time it is.

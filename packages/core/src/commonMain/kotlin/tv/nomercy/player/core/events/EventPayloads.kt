@@ -14,7 +14,9 @@ import tv.nomercy.player.core.player.PlayerPhase
 // Payload for play and pause. Mirror of the web ActionOptions.source: who asked
 // for the action, so a listener can tell a UI click from a Connect handoff from
 // an autoplay chain.
-public data class PlaySource(val source: String? = null)
+public data class PlaySource(
+    val source: String? = null,
+)
 
 // Payload for phase. Carries both ends of the move, because a listener that
 // only knows where the player arrived cannot tell a pause from a stall.

@@ -21,7 +21,6 @@ private data class FakeItem(
 ) : PlaylistItem
 
 class PlayerStateTest {
-
     @Test
     fun theDefaultSnapshotIsAPlayerThatHasNotStarted() {
         val state = PlayerState()
@@ -44,26 +43,27 @@ class PlayerStateTest {
     @Test
     fun theSnapshotCarriesEveryFieldItWasGiven() {
         val item = FakeItem("track-1")
-        val state = PlayerState(
-            phase = PlayerPhase.PLAYING,
-            playState = PlayState.PLAYING,
-            setupState = SetupState.READY,
-            time = 12.5,
-            duration = 200.0,
-            buffered = 30.0,
-            volume = 80,
-            muted = true,
-            volumeState = VolumeState.MUTED,
-            playbackRate = 1.5,
-            item = item,
-            index = 0,
-            queueLength = 3,
-            repeatState = RepeatState.ALL,
-            shuffleState = ShuffleState.ON,
-            bufferState = BufferState.LOADING,
-            networkState = NetworkState.SLOW,
-            castState = CastState.CONNECTED,
-        )
+        val state =
+            PlayerState(
+                phase = PlayerPhase.PLAYING,
+                playState = PlayState.PLAYING,
+                setupState = SetupState.READY,
+                time = 12.5,
+                duration = 200.0,
+                buffered = 30.0,
+                volume = 80,
+                muted = true,
+                volumeState = VolumeState.MUTED,
+                playbackRate = 1.5,
+                item = item,
+                index = 0,
+                queueLength = 3,
+                repeatState = RepeatState.ALL,
+                shuffleState = ShuffleState.ON,
+                bufferState = BufferState.LOADING,
+                networkState = NetworkState.SLOW,
+                castState = CastState.CONNECTED,
+            )
 
         assertEquals(12.5, state.time)
         assertEquals("track-1", state.item?.id)

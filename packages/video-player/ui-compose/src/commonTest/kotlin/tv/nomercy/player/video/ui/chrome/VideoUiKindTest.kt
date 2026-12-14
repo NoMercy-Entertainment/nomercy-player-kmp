@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 // second is not a smaller copy of the first: it is the same chrome answering
 // three questions differently, and the questions are the test.
 class VideoUiKindTest {
-
     private val trailer: ChromeButtons = ChromeButtons.forKind(VideoUiKind.Trailer)
 
     @Test
@@ -61,7 +60,6 @@ class VideoUiKindTest {
         assertTrue(trailer.fullscreen)
     }
 
-    @Test
     // This used to assert the full player was the bare constructor, which was a
     // guard on the wrong thing: it proved adding the trailer kind changed
     // nothing, and what it locked in was a bar of seven controls with no menu on
@@ -72,6 +70,7 @@ class VideoUiKindTest {
     // So the guard stays and its subject moves. The full player is his site's
     // set, and the menus are named one by one because those four are what a
     // viewer means by the player.
+    @Test
     fun theFullPlayerIsTheOneHisSiteDraws() {
         val full: ChromeButtons = ChromeButtons.forKind(VideoUiKind.Full)
 
@@ -100,9 +99,10 @@ class VideoUiKindTest {
     // which is why TrailerMobileUiPlugin.showPreScreen is a no-op.
     @Test
     fun aTrailerHasNoPreScreenEvenWhenAsked() {
-        val plugin = VideoUiPlugin(
-            VideoUiOptions(formFactor = FormFactor.Phone, kind = VideoUiKind.Trailer),
-        )
+        val plugin =
+            VideoUiPlugin(
+                VideoUiOptions(formFactor = FormFactor.Phone, kind = VideoUiKind.Trailer),
+            )
 
         plugin.showPreScreen()
 

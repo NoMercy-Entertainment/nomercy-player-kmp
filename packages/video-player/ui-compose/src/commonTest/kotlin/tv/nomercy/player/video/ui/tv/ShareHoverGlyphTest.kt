@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class ShareHoverGlyphTest {
-
     @Test
     fun theFilledShareGlyphIsAClosedShape() {
         val path: VectorPath = FluentIcons.ShareHover.root.first() as VectorPath

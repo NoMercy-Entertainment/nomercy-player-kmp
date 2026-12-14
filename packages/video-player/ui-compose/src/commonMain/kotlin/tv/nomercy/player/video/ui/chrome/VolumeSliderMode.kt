@@ -44,11 +44,12 @@ public data class VolumeSpec(
 ) {
     /** `state.isNoHover || width <= AUTO_VERTICAL_THRESHOLD`. */
     internal val vertical: Boolean
-        get() = when (mode) {
-            VolumeSliderMode.Vertical -> true
-            VolumeSliderMode.Horizontal -> false
-            VolumeSliderMode.Auto -> !hasHover || playerWidthDp <= AUTO_VERTICAL_THRESHOLD
-        }
+        get() =
+            when (mode) {
+                VolumeSliderMode.Vertical -> true
+                VolumeSliderMode.Horizontal -> false
+                VolumeSliderMode.Auto -> !hasHover || playerWidthDp <= AUTO_VERTICAL_THRESHOLD
+            }
 }
 
 /**
@@ -58,12 +59,13 @@ public data class VolumeSpec(
  * 480 and 360 — the same breakpoints the bar's spacing uses. A track that stayed
  * 80px wide on a narrow player pushes the clocks off the end of the row.
  */
-internal fun expandedWidthFor(widthDp: Int): Dp = when {
-    widthDp <= XS_MAX -> 32.dp
-    widthDp <= SM_MAX -> 48.dp
-    widthDp <= MD_MAX -> 60.dp
-    else -> 80.dp
-}
+internal fun expandedWidthFor(widthDp: Int): Dp =
+    when {
+        widthDp <= XS_MAX -> 32.dp
+        widthDp <= SM_MAX -> 48.dp
+        widthDp <= MD_MAX -> 60.dp
+        else -> 80.dp
+    }
 
 // `AUTO_VERTICAL_THRESHOLD` in responsive.ts.
 private const val AUTO_VERTICAL_THRESHOLD = 520

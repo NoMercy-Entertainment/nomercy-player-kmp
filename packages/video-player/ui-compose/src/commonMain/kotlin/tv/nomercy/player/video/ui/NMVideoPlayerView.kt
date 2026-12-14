@@ -18,26 +18,25 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.cues.SpriteCue
-import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
-import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.ui.chrome.ChromeLayout
-import tv.nomercy.player.video.ui.chrome.rememberChromeState
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
-import tv.nomercy.player.video.ui.chrome.DEFAULT_INACTIVITY_MS
-import tv.nomercy.player.video.ui.chrome.rememberChromeStrings
+import tv.nomercy.player.video.Stretching
+import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
-import tv.nomercy.player.video.ui.chrome.VideoUiKind
+import tv.nomercy.player.video.ui.chrome.ChromeLayout
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
 import tv.nomercy.player.video.ui.chrome.VideoChrome
+import tv.nomercy.player.video.ui.chrome.VideoUiKind
+import tv.nomercy.player.video.ui.chrome.rememberChromeState
+import tv.nomercy.player.video.ui.chrome.rememberChromeStrings
+import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.ui.tv.NMTvPlayerView
 import tv.nomercy.player.video.ui.tv.TvChrome
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
-import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.ui.tv.rememberTvChrome
 
 // The drop-in player: everything, routed by what the device is.
@@ -127,21 +126,22 @@ public fun NMVideoPlayerView(
         // A tablet is a phone with more room, not a third chrome. The controls
         // are the same size under a finger either way, and a layout that spread
         // them out would put the transport further from the thumb holding it.
-        FormFactor.Phone, FormFactor.Tablet, FormFactor.Desktop -> VideoChrome(
-            player = player,
-            formFactor = capabilities.formFactor,
-            modifier = modifier,
-            strings = strings,
-            buttons = buttons,
-            sprite = sprite,
-            previewSprite = previewSprite,
-            // Forwarded, because a parameter this took and did not pass on is a
-            // parameter that silently does nothing — which is what `layout` was.
-            layout = layout,
-            onClose = onClose,
-            slots = slots,
-            surface = picture,
-        )
+        FormFactor.Phone, FormFactor.Tablet, FormFactor.Desktop ->
+            VideoChrome(
+                player = player,
+                formFactor = capabilities.formFactor,
+                modifier = modifier,
+                strings = strings,
+                buttons = buttons,
+                sprite = sprite,
+                previewSprite = previewSprite,
+                // Forwarded, because a parameter this took and did not pass on is a
+                // parameter that silently does nothing — which is what `layout` was.
+                layout = layout,
+                onClose = onClose,
+                slots = slots,
+                surface = picture,
+            )
     }
 }
 
@@ -153,7 +153,10 @@ public fun NMVideoPlayerView(
 // a testing convenience — an app replacing the chrome and keeping the surface
 // takes exactly this seam.
 @Composable
-public fun PlayerControls(player: ComposedPlayer, modifier: Modifier = Modifier) {
+public fun PlayerControls(
+    player: ComposedPlayer,
+    modifier: Modifier = Modifier,
+) {
     val state: PlayerState by player.stateFlow.collectAsState()
     val scope: CoroutineScope = rememberCoroutineScope()
 
@@ -166,7 +169,10 @@ public fun PlayerControls(player: ComposedPlayer, modifier: Modifier = Modifier)
 
 // One decision in one place, so the button, the D-pad and the remote cannot
 // disagree about what "toggle" means.
-public suspend fun togglePlayback(player: ComposedPlayer, state: PlayerState) {
+public suspend fun togglePlayback(
+    player: ComposedPlayer,
+    state: PlayerState,
+) {
     if (state.playState == PlayState.PLAYING) player.pause() else player.play()
 }
 

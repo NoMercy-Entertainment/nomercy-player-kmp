@@ -10,9 +10,6 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -21,15 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 import tv.nomercy.player.video.tv.TvChapter
 
 /**
@@ -48,13 +47,13 @@ import tv.nomercy.player.video.tv.TvChapter
  * there is nothing after to skip to.
  */
 public object SkipPrompt {
-
     /** Which kind of segment a chapter title names, or none. */
-    public fun typeOf(title: String): SkipKind? = when {
-        INTRO.any { it.containsMatchIn(title) } -> SkipKind.Intro
-        OUTRO.any { it.containsMatchIn(title) } -> SkipKind.Outro
-        else -> null
-    }
+    public fun typeOf(title: String): SkipKind? =
+        when {
+            INTRO.any { it.containsMatchIn(title) } -> SkipKind.Intro
+            OUTRO.any { it.containsMatchIn(title) } -> SkipKind.Outro
+            else -> null
+        }
 
     /**
      * Whether this chapter should be offered at this point in this playlist.
@@ -62,7 +61,10 @@ public object SkipPrompt {
      * Both halves of the rule are the app's: no opening in the first half of the
      * first item, no ending in the second half of the last one.
      */
-    public fun shouldOffer(title: String, at: SkipPosition): Boolean {
+    public fun shouldOffer(
+        title: String,
+        at: SkipPosition,
+    ): Boolean {
         if (at.isEarlyInTheFirstItem()) return false
         if (at.isLateInTheLastItem()) return false
 
@@ -70,14 +72,20 @@ public object SkipPrompt {
     }
 
     /** The chapter the film is inside, if any. Inclusive at both ends, as there. */
-    public fun chapterAt(chapters: List<TvChapter>, seconds: Double): TvChapter? =
-        chapters.firstOrNull { seconds >= it.startSeconds && seconds <= endOf(chapters, it) }
+    public fun chapterAt(
+        chapters: List<TvChapter>,
+        seconds: Double,
+    ): TvChapter? = chapters.firstOrNull { seconds >= it.startSeconds && seconds <= endOf(chapters, it) }
 
     // TvChapter carries a start and no end, so a chapter runs until the next one
     // begins. The app's ChapterSegment carries both; this derives the same thing
     // rather than inventing a duration, and the last chapter runs to the end.
-    private fun endOf(chapters: List<TvChapter>, chapter: TvChapter): Double =
-        chapters.filter { it.startSeconds > chapter.startSeconds }
+    private fun endOf(
+        chapters: List<TvChapter>,
+        chapter: TvChapter,
+    ): Double =
+        chapters
+            .filter { it.startSeconds > chapter.startSeconds }
             .minOfOrNull { it.startSeconds }
             ?: Double.MAX_VALUE
 
@@ -99,32 +107,34 @@ public object SkipPrompt {
      */
     public const val SAME_CHAPTER_SECONDS: Double = 0.5
 
-    private val INTRO: List<Regex> = listOf(
-        "^OP$",
-        "^NCOP$",
-        "^Opening$",
-        "^Opening",
-        "^Opening Credits$",
-        "^Opening Theme$",
-        "^Opening Song$",
-    ).map { Regex(it, RegexOption.IGNORE_CASE) }
+    private val INTRO: List<Regex> =
+        listOf(
+            "^OP$",
+            "^NCOP$",
+            "^Opening$",
+            "^Opening",
+            "^Opening Credits$",
+            "^Opening Theme$",
+            "^Opening Song$",
+        ).map { Regex(it, RegexOption.IGNORE_CASE) }
 
-    private val OUTRO: List<Regex> = listOf(
-        "^ED$",
-        "^PV$",
-        "^NCED$",
-        "^CM$",
-        "^Preview$",
-        "^Next Episode Preview$",
-        "^Next Time Preview$",
-        "^Outro$",
-        "^Ending$",
-        "^OP\\+Cast$",
-        "^ED\\+Cast$",
-        "^Credits$",
-        "^End Credits$",
-        "^Closing$",
-    ).map { Regex(it, RegexOption.IGNORE_CASE) }
+    private val OUTRO: List<Regex> =
+        listOf(
+            "^ED$",
+            "^PV$",
+            "^NCED$",
+            "^CM$",
+            "^Preview$",
+            "^Next Episode Preview$",
+            "^Next Time Preview$",
+            "^Outro$",
+            "^Ending$",
+            "^OP\\+Cast$",
+            "^ED\\+Cast$",
+            "^Credits$",
+            "^End Credits$",
+            "^Closing$",
+        ).map { Regex(it, RegexOption.IGNORE_CASE) }
 }
 
 /**
@@ -140,7 +150,6 @@ public data class SkipPosition(
     val index: Int,
     val playlistSize: Int,
 ) {
-
     // Nothing is early or late in an item whose length is not known yet, which
     // is every item for the first moment after it loads.
     private val known: Boolean get() = durationSeconds > 0.0
@@ -149,13 +158,11 @@ public data class SkipPosition(
 
     // Skipping an opening in the first half of the FIRST item is skipping the
     // start of the only thing playing.
-    internal fun isEarlyInTheFirstItem(): Boolean =
-        known && currentSeconds < half && index == 0
+    internal fun isEarlyInTheFirstItem(): Boolean = known && currentSeconds < half && index == 0
 
     // And an ending in the second half of the LAST one has nothing after it to
     // skip to.
-    internal fun isLateInTheLastItem(): Boolean =
-        known && currentSeconds > half && index == playlistSize - 1
+    internal fun isLateInTheLastItem(): Boolean = known && currentSeconds > half && index == playlistSize - 1
 }
 
 /**
@@ -191,23 +198,23 @@ public fun SkipButton(
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .padding(SKIP_INSET)
-            // Clipped to the pill and no default indication, for the same reason
-            // the play control is: a bare `clickable` takes Compose's ripple,
-            // which is a rounded rectangle of its own radius drawn over whatever
-            // shape the button actually is.
-            .clip(CircleShape)
-            .background(
-                when {
-                    focused -> Color.White
-                    hovered -> SKIP_BACKGROUND_HOVER
-                    else -> SKIP_BACKGROUND
-                }
-            )
-            .clickable(interactionSource = interaction, indication = null, onClick = onSkip)
-            .padding(horizontal = SKIP_PADDING_H, vertical = SKIP_PADDING_V)
-            .testTag(if (kind == SkipKind.Intro) SKIP_INTRO_TAG else SKIP_OUTRO_TAG),
+        modifier =
+            modifier
+                .padding(SKIP_INSET)
+                // Clipped to the pill and no default indication, for the same reason
+                // the play control is: a bare `clickable` takes Compose's ripple,
+                // which is a rounded rectangle of its own radius drawn over whatever
+                // shape the button actually is.
+                .clip(CircleShape)
+                .background(
+                    when {
+                        focused -> Color.White
+                        hovered -> SKIP_BACKGROUND_HOVER
+                        else -> SKIP_BACKGROUND
+                    },
+                ).clickable(interactionSource = interaction, indication = null, onClick = onSkip)
+                .padding(horizontal = SKIP_PADDING_H, vertical = SKIP_PADDING_V)
+                .testTag(if (kind == SkipKind.Intro) SKIP_INTRO_TAG else SKIP_OUTRO_TAG),
     ) {
         BasicText(text = label, style = if (focused) SKIP_LABEL_ON_FILL else SKIP_LABEL)
     }

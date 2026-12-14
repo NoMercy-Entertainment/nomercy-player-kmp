@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 // the compositor is arithmetic over bytes, and it can be held to exact pixels
 // rather than to "something was drawn".
 class JvmFrameCompositorTest {
-
     private val compositor = JvmFrameCompositor()
 
     @Test
@@ -45,11 +44,12 @@ class JvmFrameCompositorTest {
 
     @Test
     fun aRunLandsWhereLibassPutIt() {
-        val frame: BufferedImage = compositor.composite(
-            listOf(solidRun(OPAQUE_RED, x = 90, y = 40)),
-            FRAME,
-            FRAME,
-        )
+        val frame: BufferedImage =
+            compositor.composite(
+                listOf(solidRun(OPAQUE_RED, x = 90, y = 40)),
+                FRAME,
+                FRAME,
+            )
 
         assertEquals(OPAQUE_ARGB_RED, frame.getRGB(90 + RUN / 2, 40 + RUN / 2))
         assertEquals(0, frame.getRGB(RUN / 2, RUN / 2))
@@ -88,11 +88,12 @@ class JvmFrameCompositorTest {
     fun aRunOffTheEdgeIsClippedRatherThanThrowing() {
         // Positions come from the subtitle, which was authored against another
         // resolution. Writing past the frame is an exception per rendered frame.
-        val frame: BufferedImage = compositor.composite(
-            listOf(solidRun(OPAQUE_RED, x = FRAME - 4, y = FRAME - 4)),
-            FRAME,
-            FRAME,
-        )
+        val frame: BufferedImage =
+            compositor.composite(
+                listOf(solidRun(OPAQUE_RED, x = FRAME - 4, y = FRAME - 4)),
+                FRAME,
+                FRAME,
+            )
 
         assertEquals(OPAQUE_ARGB_RED, frame.getRGB(FRAME - 1, FRAME - 1))
     }
@@ -101,15 +102,16 @@ class JvmFrameCompositorTest {
     fun aRunTruncatedInTransitIsSkipped() {
         // Fewer bytes than the declared rectangle. Indexing on regardless is an
         // out-of-bounds on every frame the track is on screen.
-        val short = AssImage(
-            x = 0,
-            y = 0,
-            width = RUN,
-            height = RUN,
-            stride = RUN,
-            colour = OPAQUE_RED,
-            pixels = ByteArray(RUN),
-        )
+        val short =
+            AssImage(
+                x = 0,
+                y = 0,
+                width = RUN,
+                height = RUN,
+                stride = RUN,
+                colour = OPAQUE_RED,
+                pixels = ByteArray(RUN),
+            )
 
         val frame: BufferedImage = compositor.composite(listOf(short), FRAME, FRAME)
 
@@ -120,18 +122,26 @@ class JvmFrameCompositorTest {
     fun strideIsRespectedRatherThanAssumedEqualToWidth() {
         // libass pads rows. Reading width bytes per row instead of stride walks
         // the run diagonally, which draws a glyph that slants.
-        val padded = AssImage(
-            x = 0,
-            y = 0,
-            width = 2,
-            height = 2,
-            stride = 4,
-            colour = OPAQUE_RED,
-            pixels = byteArrayOf(
-                0xFF.toByte(), 0xFF.toByte(), 0, 0,
-                0xFF.toByte(), 0xFF.toByte(), 0, 0,
-            ),
-        )
+        val padded =
+            AssImage(
+                x = 0,
+                y = 0,
+                width = 2,
+                height = 2,
+                stride = 4,
+                colour = OPAQUE_RED,
+                pixels =
+                    byteArrayOf(
+                        0xFF.toByte(),
+                        0xFF.toByte(),
+                        0,
+                        0,
+                        0xFF.toByte(),
+                        0xFF.toByte(),
+                        0,
+                        0,
+                    ),
+            )
 
         val frame: BufferedImage = compositor.composite(listOf(padded), FRAME, FRAME)
 
@@ -145,15 +155,16 @@ private fun solidRun(
     x: Int = 0,
     y: Int = 0,
     coverage: Byte = 0xFF.toByte(),
-): AssImage = AssImage(
-    x = x,
-    y = y,
-    width = RUN,
-    height = RUN,
-    stride = RUN,
-    colour = colour,
-    pixels = ByteArray(RUN * RUN) { coverage },
-)
+): AssImage =
+    AssImage(
+        x = x,
+        y = y,
+        width = RUN,
+        height = RUN,
+        stride = RUN,
+        colour = colour,
+        pixels = ByteArray(RUN * RUN) { coverage },
+    )
 
 private const val FRAME = 240
 private const val RUN = 32

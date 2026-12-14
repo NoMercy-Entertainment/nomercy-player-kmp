@@ -16,18 +16,18 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTrack
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // The pre-screen and the lists, on a television.
 //
@@ -35,19 +35,30 @@ import tv.nomercy.player.video.tv.TvTrack
 // focused is a list a remote cannot move through, and that cannot be seen from
 // reading the code.
 class TvDialogsTest {
-
     @get:Rule
     val compose = createComposeRule()
 
     private class Recording : TvChromeCallbacks {
         val calls: MutableList<String> = mutableListOf()
-        override fun play() { calls += "play" }
+
+        override fun play() {
+            calls += "play"
+        }
+
         override fun pause() = Unit
+
         override fun togglePlay() = Unit
+
         override fun seek(seconds: Float) = Unit
+
         override fun overrideTime(seconds: Float?) = Unit
-        override fun restart() { calls += "restart" }
+
+        override fun restart() {
+            calls += "restart"
+        }
+
         override fun next() = Unit
+
         override fun exitPlayer() = Unit
     }
 
@@ -56,22 +67,24 @@ class TvDialogsTest {
     private var opened: TvDialog? = null
     private var chosen: String? = null
 
-    private val episodes = listOf(
-        TvEpisode(id = "e1", title = "The First One"),
-        TvEpisode(id = "e2", title = WATCHING, isCurrent = true),
-        TvEpisode(id = "e3", title = "The Third One"),
-    )
+    private val episodes =
+        listOf(
+            TvEpisode(id = "e1", title = "The First One"),
+            TvEpisode(id = "e2", title = WATCHING, isCurrent = true),
+            TvEpisode(id = "e3", title = "The Third One"),
+        )
 
     private fun preScreen(content: TvChromeContent) {
         compose.setContent {
             TvPreScreen(
                 content = content,
                 strings = strings,
-                actions = TvPreScreenActions(
-                    resume = { callbacks.play() },
-                    restart = { callbacks.restart() },
-                    open = { opened = it },
-                ),
+                actions =
+                    TvPreScreenActions(
+                        resume = { callbacks.play() },
+                        restart = { callbacks.restart() },
+                        open = { opened = it },
+                    ),
             )
         }
     }
@@ -158,10 +171,11 @@ class TvDialogsTest {
     fun theCurrentTrackIsMarkedAsSuchRatherThanOnlyColoured() {
         // Colour alone is the one distinction a viewer with no colour vision
         // cannot make, and this is the row telling them what they are hearing.
-        val tracks = listOf(
-            TvTrack(id = "en", label = ENGLISH, isCurrent = true),
-            TvTrack(id = "nl", label = "Nederlands"),
-        )
+        val tracks =
+            listOf(
+                TvTrack(id = "en", label = ENGLISH, isCurrent = true),
+                TvTrack(id = "nl", label = "Nederlands"),
+            )
         compose.setContent {
             TvTrackDialog(tracks = tracks, onSelect = { chosen = it }, title = strings.language, tag = AUDIO_TAG)
         }

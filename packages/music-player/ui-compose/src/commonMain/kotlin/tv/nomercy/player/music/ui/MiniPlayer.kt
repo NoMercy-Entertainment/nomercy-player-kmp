@@ -64,10 +64,11 @@ public fun MiniPlayer(
             // it was looking for the progress line, which had vanished into the
             // same merge.
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onExpand)
-                    .semantics { contentDescription = strings.expand },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClick = onExpand)
+                        .semantics { contentDescription = strings.expand },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GAP),
             ) {
@@ -88,7 +89,11 @@ public fun MiniPlayer(
 }
 
 @Composable
-private fun TrackLines(state: MusicChromeState, strings: MusicStrings, modifier: Modifier) {
+private fun TrackLines(
+    state: MusicChromeState,
+    strings: MusicStrings,
+    modifier: Modifier,
+) {
     Column(modifier = modifier) {
         BasicText(
             text = state.track?.title?.takeIf { it.isNotBlank() } ?: strings.nothingPlaying,
@@ -114,7 +119,11 @@ private fun TrackLines(state: MusicChromeState, strings: MusicStrings, modifier:
 // Gated on there being somewhere to go, both ways. A control a listener presses
 // to find out it does nothing is worse than one that is absent.
 @Composable
-private fun Transport(state: MusicChromeState, commands: MusicCommands, strings: MusicStrings) {
+private fun Transport(
+    state: MusicChromeState,
+    commands: MusicCommands,
+    strings: MusicStrings,
+) {
     if (state.hasPrevious) {
         MusicIconButton(
             icon = FluentIcons.Previous,
@@ -128,11 +137,12 @@ private fun Transport(state: MusicChromeState, commands: MusicCommands, strings:
     // happen to read the same state. Written apart, an edit to one is an edit to
     // half of it — a pause glyph announcing itself as Play, which is invisible
     // to anyone looking at the screen and wrong for everyone who is not.
-    val control: TransportControl = if (state.playing) {
-        TransportControl(FluentIcons.Pause, strings.pause)
-    } else {
-        TransportControl(FluentIcons.Play, strings.play)
-    }
+    val control: TransportControl =
+        if (state.playing) {
+            TransportControl(FluentIcons.Pause, strings.pause)
+        } else {
+            TransportControl(FluentIcons.Play, strings.play)
+        }
 
     MusicIconButton(
         icon = control.icon,
@@ -155,17 +165,21 @@ private fun Transport(state: MusicChromeState, commands: MusicCommands, strings:
 private fun ProgressLine(progress: Float) {
     Box(modifier = Modifier.fillMaxWidth().height(LINE_HEIGHT).background(TRACK_COLOUR)) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth(progress)
-                .height(LINE_HEIGHT)
-                .background(Color.White)
-                .testTag(PROGRESS_TAG),
+            modifier =
+                Modifier
+                    .fillMaxWidth(progress)
+                    .height(LINE_HEIGHT)
+                    .background(Color.White)
+                    .testTag(PROGRESS_TAG),
         )
     }
 }
 
 // A glyph and what it announces itself as, which are the same choice.
-private data class TransportControl(val icon: ImageVector, val description: String)
+private data class TransportControl(
+    val icon: ImageVector,
+    val description: String,
+)
 
 // Supplied rather than spelled here, because these are the strings most likely
 // to differ per language and a library that hard-coded them would be one nobody

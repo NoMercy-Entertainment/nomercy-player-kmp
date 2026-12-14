@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 
 // What a device is allowed to rasterize subtitles at.
 class RenderScaleTest {
-
     @Test
     fun aTelevisionBoxDrawsA1080pSurfaceAt720p() {
         // The case the tier exists for. Two thirds on each axis is four ninths

@@ -29,9 +29,23 @@ public data class TransitionContext(
 // like. A consumer replaces either without touching the other.
 public interface TransitionStrategy {
     public fun shouldTransition(context: PreloadContext): Boolean
-    public fun tick(context: TransitionContext, backend: TransitionBackend?)
-    public fun start(outgoing: PlaylistItem, incoming: PlaylistItem, backend: TransitionBackend?)
-    public fun complete(from: PlaylistItem, to: PlaylistItem)
+
+    public fun tick(
+        context: TransitionContext,
+        backend: TransitionBackend?,
+    )
+
+    public fun start(
+        outgoing: PlaylistItem,
+        incoming: PlaylistItem,
+        backend: TransitionBackend?,
+    )
+
+    public fun complete(
+        from: PlaylistItem,
+        to: PlaylistItem,
+    )
+
     public fun cancel(reason: String)
 }
 
@@ -42,7 +56,6 @@ public class CrossfadeTransitionStrategy(
     private val tailSeconds: Double = 3.0,
     public val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
 ) : TransitionStrategy {
-
     // How long the engine should be told to fade for. Separate from
     // [leadSeconds]: when to start and how long to take are different
     // decisions, and a long lead with a short fade is a legitimate setup.
@@ -55,13 +68,25 @@ public class CrossfadeTransitionStrategy(
 
     // A backend that cannot play two things at once is left alone rather than
     // failing: the result is a hard cut, which is the honest degradation.
-    override fun tick(context: TransitionContext, backend: TransitionBackend?) {
+    override fun tick(
+        context: TransitionContext,
+        backend: TransitionBackend?,
+    ) {
         if (backend == null || !backend.supportsCrossfade()) return
         backend.secondaryGain(curve.gain(context.fraction).toFloat())
     }
 
-    override fun start(outgoing: PlaylistItem, incoming: PlaylistItem, backend: TransitionBackend?): Unit = Unit
-    override fun complete(from: PlaylistItem, to: PlaylistItem): Unit = Unit
+    override fun start(
+        outgoing: PlaylistItem,
+        incoming: PlaylistItem,
+        backend: TransitionBackend?,
+    ): Unit = Unit
+
+    override fun complete(
+        from: PlaylistItem,
+        to: PlaylistItem,
+    ): Unit = Unit
+
     override fun cancel(reason: String): Unit = Unit
 }
 
@@ -69,8 +94,22 @@ public class CrossfadeTransitionStrategy(
 // there: two video streams overlapping is a dissolve nobody asked for.
 public class GaplessTransitionStrategy : TransitionStrategy {
     override fun shouldTransition(context: PreloadContext): Boolean = false
-    override fun tick(context: TransitionContext, backend: TransitionBackend?): Unit = Unit
-    override fun start(outgoing: PlaylistItem, incoming: PlaylistItem, backend: TransitionBackend?): Unit = Unit
-    override fun complete(from: PlaylistItem, to: PlaylistItem): Unit = Unit
+
+    override fun tick(
+        context: TransitionContext,
+        backend: TransitionBackend?,
+    ): Unit = Unit
+
+    override fun start(
+        outgoing: PlaylistItem,
+        incoming: PlaylistItem,
+        backend: TransitionBackend?,
+    ): Unit = Unit
+
+    override fun complete(
+        from: PlaylistItem,
+        to: PlaylistItem,
+    ): Unit = Unit
+
     override fun cancel(reason: String): Unit = Unit
 }

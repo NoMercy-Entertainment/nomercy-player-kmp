@@ -28,11 +28,13 @@ import kotlin.test.assertFalse
 // becomes ready. Three audio-menu gates went red exactly that way on the
 // television while the phone, which never tunnels, stayed green.
 class TunnelingGateTest {
-
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun loaded(name: String, surfaceAttached: Boolean): Boolean {
+    private fun loaded(
+        name: String,
+        surfaceAttached: Boolean,
+    ): Boolean {
         val media: File = writeDualAudioClip(File(context.cacheDir, name))
         val backend = ExoPlayerVideoBackend(context)
         try {

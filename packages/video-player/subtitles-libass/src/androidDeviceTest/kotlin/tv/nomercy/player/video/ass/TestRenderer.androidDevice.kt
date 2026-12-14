@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
 import androidx.test.platform.app.InstrumentationRegistry
+import tv.nomercy.player.video.subtitles.AssRenderer
 
 // The instrumentation's own context, because libass on Android reaches the
 // system font directory through it.

@@ -8,11 +8,11 @@
 
 package tv.nomercy.player.video.ass.render
 
-import tv.nomercy.player.video.subtitles.AssImage
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import tv.nomercy.player.video.subtitles.AssImage
 import java.nio.ByteBuffer
 
 // Turns libass's coverage bitmaps into one frame a surface can draw.
@@ -24,7 +24,6 @@ import java.nio.ByteBuffer
 public class AndroidFrameCompositor(
     private val pool: BitmapPool = BitmapPool(),
 ) {
-
     private val paint = Paint().apply { isAntiAlias = false }
 
     // The result is always a software ARGB_8888 bitmap, and that is not a
@@ -32,7 +31,11 @@ public class AndroidFrameCompositor(
     // bitmap cannot be read back — a frame allocated as one renders black with
     // nothing reported, which is the single most expensive mistake available
     // here because it looks like a subtitle that failed to arrive.
-    public fun composite(images: List<AssImage>, frameWidth: Int, frameHeight: Int): Bitmap {
+    public fun composite(
+        images: List<AssImage>,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Bitmap {
         val frame: Bitmap = pool.obtain(frameWidth.coerceAtLeast(1), frameHeight.coerceAtLeast(1))
         val canvas = Canvas(frame)
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
@@ -44,7 +47,10 @@ public class AndroidFrameCompositor(
         return frame
     }
 
-    private fun drawGlyphRun(canvas: Canvas, image: AssImage) {
+    private fun drawGlyphRun(
+        canvas: Canvas,
+        image: AssImage,
+    ) {
         if (image.width <= 0 || image.height <= 0) return
 
         val coverage: Bitmap = coverageBitmap(image) ?: return

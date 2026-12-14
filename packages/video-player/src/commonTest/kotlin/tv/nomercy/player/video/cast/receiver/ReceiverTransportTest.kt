@@ -38,12 +38,15 @@ private class FakeReceiverTransport : ReceiverTransport {
     }
 
     val broadcasts: MutableList<ReceiverStateEvent> = mutableListOf()
+
     override fun broadcast(event: ReceiverStateEvent) {
         broadcasts += event
     }
 
-    fun deliver(senderId: String, command: ReceiverCommand): ReceiverOutcome =
-        handler?.invoke(senderId, command) ?: error("transport not started")
+    fun deliver(
+        senderId: String,
+        command: ReceiverCommand,
+    ): ReceiverOutcome = handler?.invoke(senderId, command) ?: error("transport not started")
 
     fun disconnect(senderId: String) {
         disconnectHandler?.invoke(senderId)
@@ -52,13 +55,13 @@ private class FakeReceiverTransport : ReceiverTransport {
 
 private class TransportRecordingPlayback : ReceiverPlayback {
     val applied: MutableList<ReceiverCommand> = mutableListOf()
+
     override fun apply(command: ReceiverCommand) {
         applied += command
     }
 }
 
 class ReceiverTransportTest {
-
     @Test
     fun aCommandDeliveredByTheTransportReachesTheSessionAndThePlayback() {
         val playback = TransportRecordingPlayback()
@@ -125,20 +128,21 @@ class ReceiverTransportTest {
         val session = ReceiverSession(playback)
         val transport = FakeReceiverTransport()
         transport.start { senderId, command -> session.handle(senderId, command) }
-        val snapshot = ReceiverStateEvent(
-            playbackState = "playing",
-            positionMs = 1_000,
-            durationMs = 60_000,
-            itemId = "a",
-            itemTitle = "A",
-            audioTrackId = null,
-            subtitleTrackId = null,
-            qualityLabel = "auto",
-            volumeLevel = 100,
-            muted = false,
-            playlistLength = 1,
-            playlistActiveIndex = 0,
-        )
+        val snapshot =
+            ReceiverStateEvent(
+                playbackState = "playing",
+                positionMs = 1_000,
+                durationMs = 60_000,
+                itemId = "a",
+                itemTitle = "A",
+                audioTrackId = null,
+                subtitleTrackId = null,
+                qualityLabel = "auto",
+                volumeLevel = 100,
+                muted = false,
+                playlistLength = 1,
+                playlistActiveIndex = 0,
+            )
 
         transport.broadcast(snapshot)
 

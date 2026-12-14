@@ -15,14 +15,15 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.defaultClock
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import tv.nomercy.player.testing.FakeMediaBackend
 
 class TimeControllerTest {
-
-    private class TimeRig(private val clock: Clock = defaultClock()) {
+    private class TimeRig(
+        private val clock: Clock = defaultClock(),
+    ) {
         val ctx: PlayerContext = newContext()
         val queue: QueueController = QueueController(ctx)
         val transport: TransportController = TransportController(ctx, queue)
@@ -192,7 +193,9 @@ class TimeControllerTest {
 
     private class TestClock : Clock {
         private var millis: Long = 0L
+
         override fun now(): Long = millis
+
         fun advance(by: Long) {
             millis += by
         }
@@ -246,33 +249,35 @@ class TimeControllerTest {
     }
 
     @Test
-    fun seekingClampsBelowZeroAndAnnouncesSeekThenSeeked() = runTest {
-        val rig = TimeRig().ready()
-        val seeks = EventLog().capture(rig.ctx, CoreEvents.Seek)
-        val seekeds = EventLog().capture(rig.ctx, CoreEvents.Seeked)
+    fun seekingClampsBelowZeroAndAnnouncesSeekThenSeeked() =
+        runTest {
+            val rig = TimeRig().ready()
+            val seeks = EventLog().capture(rig.ctx, CoreEvents.Seek)
+            val seekeds = EventLog().capture(rig.ctx, CoreEvents.Seeked)
 
-        rig.time.time(-4.0)
+            rig.time.time(-4.0)
 
-        assertEquals(0.0, rig.ctx.internalCurrentTime)
-        assertEquals(0.0, seeks.single().time)
-        assertEquals(0.0, seekeds.single().time)
-        assertEquals(listOf(0.0), rig.backend.seekedTo)
-    }
+            assertEquals(0.0, rig.ctx.internalCurrentTime)
+            assertEquals(0.0, seeks.single().time)
+            assertEquals(0.0, seekeds.single().time)
+            assertEquals(listOf(0.0), rig.backend.seekedTo)
+        }
 
     @Test
-    fun aRefusedSeekLeavesThePlayheadAndTheEngineAlone() = runTest {
-        val rig = TimeRig().ready()
-        rig.ctx.internalCurrentTime = 5.0
-        rig.ctx.on(CoreEvents.BeforeSeek) { it.preventDefault() }
-        var prevented = 0
-        rig.ctx.on(CoreEvents.SeekPrevented) { prevented += 1 }
+    fun aRefusedSeekLeavesThePlayheadAndTheEngineAlone() =
+        runTest {
+            val rig = TimeRig().ready()
+            rig.ctx.internalCurrentTime = 5.0
+            rig.ctx.on(CoreEvents.BeforeSeek) { it.preventDefault() }
+            var prevented = 0
+            rig.ctx.on(CoreEvents.SeekPrevented) { prevented += 1 }
 
-        rig.time.time(20.0)
+            rig.time.time(20.0)
 
-        assertEquals(1, prevented)
-        assertEquals(5.0, rig.ctx.internalCurrentTime)
-        assertTrue(rig.backend.seekedTo.isEmpty())
-    }
+            assertEquals(1, prevented)
+            assertEquals(5.0, rig.ctx.internalCurrentTime)
+            assertTrue(rig.backend.seekedTo.isEmpty())
+        }
 
     @Test
     fun durationComesFromTheContextAndBufferedFromTheEngine() {
@@ -297,55 +302,59 @@ class TimeControllerTest {
     }
 
     @Test
-    fun seekingByPercentageLandsOnTheRightSecond() = runTest {
-        val rig = TimeRig().ready()
-        rig.ctx.internalDuration = 200.0
+    fun seekingByPercentageLandsOnTheRightSecond() =
+        runTest {
+            val rig = TimeRig().ready()
+            rig.ctx.internalDuration = 200.0
 
-        rig.time.seekByPercentage(25.0)
+            rig.time.seekByPercentage(25.0)
 
-        assertEquals(50.0, rig.ctx.internalCurrentTime)
-    }
-
-    @Test
-    fun seekingByPercentageDoesNothingBeforeADurationIsKnown() = runTest {
-        val rig = TimeRig().ready()
-        rig.ctx.internalDuration = 0.0
-
-        rig.time.seekByPercentage(50.0)
-
-        // Would otherwise jump to zero, which is not where the viewer let go.
-        assertTrue(rig.backend.seekedTo.isEmpty())
-    }
+            assertEquals(50.0, rig.ctx.internalCurrentTime)
+        }
 
     @Test
-    fun theRateIsClampedForwardedAndAnnouncedTwice() = runTest {
-        val rig = TimeRig()
-        var announced = -1.0
-        var fromEngine = -1.0
-        rig.ctx.on(CoreEvents.PlaybackRate) { announced = it.rate }
-        rig.ctx.on(CoreEvents.BackendRateChange) { fromEngine = it.rate }
+    fun seekingByPercentageDoesNothingBeforeADurationIsKnown() =
+        runTest {
+            val rig = TimeRig().ready()
+            rig.ctx.internalDuration = 0.0
 
-        rig.time.playbackRate(3.0)
+            rig.time.seekByPercentage(50.0)
 
-        assertEquals(2.0, rig.ctx.playbackRate)
-        assertEquals(2.0, announced)
-        assertEquals(2.0, fromEngine)
-        assertEquals(listOf(2.0), rig.backend.ratesSet)
-    }
+            // Would otherwise jump to zero, which is not where the viewer let go.
+            assertTrue(rig.backend.seekedTo.isEmpty())
+        }
 
     @Test
-    fun aRefusedRateChangeLeavesTheRateAlone() = runTest {
-        val rig = TimeRig()
-        rig.ctx.on(CoreEvents.BeforePlaybackRate) { it.preventDefault() }
-        var prevented = 0
-        rig.ctx.on(CoreEvents.PlaybackRatePrevented) { prevented += 1 }
+    fun theRateIsClampedForwardedAndAnnouncedTwice() =
+        runTest {
+            val rig = TimeRig()
+            var announced = -1.0
+            var fromEngine = -1.0
+            rig.ctx.on(CoreEvents.PlaybackRate) { announced = it.rate }
+            rig.ctx.on(CoreEvents.BackendRateChange) { fromEngine = it.rate }
 
-        rig.time.playbackRate(1.5)
+            rig.time.playbackRate(3.0)
 
-        assertEquals(1, prevented)
-        assertEquals(1.0, rig.ctx.playbackRate)
-        assertTrue(rig.backend.ratesSet.isEmpty())
-    }
+            assertEquals(2.0, rig.ctx.playbackRate)
+            assertEquals(2.0, announced)
+            assertEquals(2.0, fromEngine)
+            assertEquals(listOf(2.0), rig.backend.ratesSet)
+        }
+
+    @Test
+    fun aRefusedRateChangeLeavesTheRateAlone() =
+        runTest {
+            val rig = TimeRig()
+            rig.ctx.on(CoreEvents.BeforePlaybackRate) { it.preventDefault() }
+            var prevented = 0
+            rig.ctx.on(CoreEvents.PlaybackRatePrevented) { prevented += 1 }
+
+            rig.time.playbackRate(1.5)
+
+            assertEquals(1, prevented)
+            assertEquals(1.0, rig.ctx.playbackRate)
+            assertTrue(rig.backend.ratesSet.isEmpty())
+        }
 
     @Test
     fun theOfferedRatesAreOrderedAndIncludeNormalSpeed() {
@@ -356,79 +365,87 @@ class TimeControllerTest {
     }
 
     @Test
-    fun endingSoonFiresOnceNotOnEveryTimeUpdateInsideTheWindow() = runTest {
-        val rig = TimeRig()
-        rig.queue.queue(items("a"))
-        rig.queue.item("a")
-        var fires = 0
-        var remaining = -1.0
-        rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1; remaining = it.remaining }
+    fun endingSoonFiresOnceNotOnEveryTimeUpdateInsideTheWindow() =
+        runTest {
+            val rig = TimeRig()
+            rig.queue.queue(items("a"))
+            rig.queue.item("a")
+            var fires = 0
+            var remaining = -1.0
+            rig.ctx.on(CoreEvents.ItemEndingSoon) {
+                fires += 1
+                remaining = it.remaining
+            }
 
-        rig.time.checkItemEndingSoon(currentTime = 95.0, duration = 100.0)
-        rig.time.checkItemEndingSoon(currentTime = 96.0, duration = 100.0)
-        rig.time.checkItemEndingSoon(currentTime = 97.0, duration = 100.0)
+            rig.time.checkItemEndingSoon(currentTime = 95.0, duration = 100.0)
+            rig.time.checkItemEndingSoon(currentTime = 96.0, duration = 100.0)
+            rig.time.checkItemEndingSoon(currentTime = 97.0, duration = 100.0)
 
-        // A preloader that restarted on every tick would fetch the next item
-        // once per frame.
-        assertEquals(1, fires)
-        assertEquals(5.0, remaining)
-    }
-
-    @Test
-    fun endingSoonDoesNotFireOutsideTheWindowOrWithoutADuration() = runTest {
-        val rig = TimeRig()
-        rig.queue.queue(items("a"))
-        var fires = 0
-        rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
-
-        rig.time.checkItemEndingSoon(currentTime = 10.0, duration = 100.0)
-        rig.time.checkItemEndingSoon(currentTime = 10.0, duration = 0.0)
-
-        assertEquals(0, fires)
-    }
+            // A preloader that restarted on every tick would fetch the next item
+            // once per frame.
+            assertEquals(1, fires)
+            assertEquals(5.0, remaining)
+        }
 
     @Test
-    fun theEndingSoonLatchCanBeClearedForARewind() = runTest {
-        val rig = TimeRig()
-        rig.queue.queue(items("a"))
-        var fires = 0
-        rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
+    fun endingSoonDoesNotFireOutsideTheWindowOrWithoutADuration() =
+        runTest {
+            val rig = TimeRig()
+            rig.queue.queue(items("a"))
+            var fires = 0
+            rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
 
-        rig.time.checkItemEndingSoon(95.0, 100.0)
-        rig.time.resetItemEndingSoonLatch()
-        rig.time.checkItemEndingSoon(95.0, 100.0)
+            rig.time.checkItemEndingSoon(currentTime = 10.0, duration = 100.0)
+            rig.time.checkItemEndingSoon(currentTime = 10.0, duration = 0.0)
 
-        assertEquals(2, fires)
-    }
-
-    @Test
-    fun theEnginesOwnTickIsWhatFiresEndingSoon() = runTest {
-        // The check existed, was tested, and nothing in the player called it, so
-        // itemEndingSoon never fired outside its own test — and the auto-advance
-        // window, the preload head start and an "up next" card all wait on it.
-        // Driven through the event the engine's tick actually produces rather
-        // than by calling the check, which is what the gap was.
-        val rig = TimeRig()
-        rig.queue.queue(items("a"))
-        var fires = 0
-        rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
-
-        rig.ctx.emit(CoreEvents.Time, TimeUpdate(time = 95.0, duration = 100.0, percentage = 95.0))
-
-        assertEquals(1, fires)
-    }
+            assertEquals(0, fires)
+        }
 
     @Test
-    fun theEndingSoonPayloadCarriesTheItemItIsAbout() = runTest {
-        val rig = TimeRig()
-        rig.queue.queue(items("a", "b"))
-        rig.queue.item("b")
-        var seenId: String? = null
-        rig.ctx.on(CoreEvents.ItemEndingSoon) { seenId = it.item?.id }
+    fun theEndingSoonLatchCanBeClearedForARewind() =
+        runTest {
+            val rig = TimeRig()
+            rig.queue.queue(items("a"))
+            var fires = 0
+            rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
 
-        rig.time.checkItemEndingSoon(95.0, 100.0)
+            rig.time.checkItemEndingSoon(95.0, 100.0)
+            rig.time.resetItemEndingSoonLatch()
+            rig.time.checkItemEndingSoon(95.0, 100.0)
 
-        // By the time a preloader finishes, the cursor may have moved on.
-        assertEquals("b", seenId)
-    }
+            assertEquals(2, fires)
+        }
+
+    @Test
+    fun theEnginesOwnTickIsWhatFiresEndingSoon() =
+        runTest {
+            // The check existed, was tested, and nothing in the player called it, so
+            // itemEndingSoon never fired outside its own test — and the auto-advance
+            // window, the preload head start and an "up next" card all wait on it.
+            // Driven through the event the engine's tick actually produces rather
+            // than by calling the check, which is what the gap was.
+            val rig = TimeRig()
+            rig.queue.queue(items("a"))
+            var fires = 0
+            rig.ctx.on(CoreEvents.ItemEndingSoon) { fires += 1 }
+
+            rig.ctx.emit(CoreEvents.Time, TimeUpdate(time = 95.0, duration = 100.0, percentage = 95.0))
+
+            assertEquals(1, fires)
+        }
+
+    @Test
+    fun theEndingSoonPayloadCarriesTheItemItIsAbout() =
+        runTest {
+            val rig = TimeRig()
+            rig.queue.queue(items("a", "b"))
+            rig.queue.item("b")
+            var seenId: String? = null
+            rig.ctx.on(CoreEvents.ItemEndingSoon) { seenId = it.item?.id }
+
+            rig.time.checkItemEndingSoon(95.0, 100.0)
+
+            // By the time a preloader finishes, the cursor may have moved on.
+            assertEquals("b", seenId)
+        }
 }

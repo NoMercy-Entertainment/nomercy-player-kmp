@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MusicKeyBindingsTest {
-
     @Test
     fun theWebsFourKeysAreBound() {
         assertEquals(setOf("n", "p", "r", "s"), MUSIC_KEY_COMBOS)

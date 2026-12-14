@@ -8,12 +8,11 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.runBlocking
 
 class MpvHeaderFieldsTest {
-
     @Test
     fun aHeaderValueWithACommaReachesMpvAsOneLengthQuotedEntry() {
         val fake = FakeLibMpv()

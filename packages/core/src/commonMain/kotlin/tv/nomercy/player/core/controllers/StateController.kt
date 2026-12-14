@@ -102,7 +102,10 @@ public class StateController(
 
     public fun repeatState(): RepeatState = ctx.repeatState
 
-    public suspend fun repeatState(state: RepeatState, opts: ActionOptions = ActionOptions()) {
+    public suspend fun repeatState(
+        state: RepeatState,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         if (ctx.repeatState == state) return
 
         val outcome = ctx.dispatchBefore(CoreEvents.BeforeRepeat, RepeatChange(state))
@@ -119,11 +122,17 @@ public class StateController(
 
     // The boolean form exists because a toggle switch has a boolean, and making
     // every caller map true to an enum constant is friction with no payoff.
-    public suspend fun shuffleState(enabled: Boolean, opts: ActionOptions = ActionOptions()) {
+    public suspend fun shuffleState(
+        enabled: Boolean,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         shuffleState(if (enabled) ShuffleState.ON else ShuffleState.OFF, opts)
     }
 
-    public suspend fun shuffleState(state: ShuffleState, opts: ActionOptions = ActionOptions()) {
+    public suspend fun shuffleState(
+        state: ShuffleState,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         if (ctx.shuffleState == state) return
 
         val outcome = ctx.dispatchBefore(CoreEvents.BeforeShuffle, ShuffleChange(state))

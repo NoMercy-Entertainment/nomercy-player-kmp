@@ -23,7 +23,5 @@ package tv.nomercy.player.core.drm
 // Saying so plainly is what lets a chrome offer the AES-128 version of a film
 // instead of failing at the first key.
 public class DesktopDrmCapability : DrmCapability {
-
-    override fun supports(scheme: DrmScheme): Boolean =
-        scheme == DrmScheme.AES_128 || scheme == DrmScheme.CLEAR
+    override fun supports(scheme: DrmScheme): Boolean = scheme == DrmScheme.AES_128 || scheme == DrmScheme.CLEAR
 }

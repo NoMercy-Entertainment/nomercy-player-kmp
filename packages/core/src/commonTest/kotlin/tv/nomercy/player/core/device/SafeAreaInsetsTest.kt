@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
 // same edge, and treating them as two margins pushes the controls a long way
 // into a picture nobody was hiding.
 class SafeAreaInsetsTest {
-
     @Test
     fun twoClaimsAboutAnEdgeTakeTheLargerRatherThanBoth() {
         val overscan = SafeAreaInsets(left = 48f, top = 27f, right = 48f, bottom = 27f)

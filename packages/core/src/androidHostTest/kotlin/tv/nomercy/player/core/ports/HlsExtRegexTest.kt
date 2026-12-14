@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 // answer here means real HLS-over-TS content getting tunneling wrongly
 // enabled, which TunnelingRule documents as a real breakage mode.
 class HlsExtRegexTest {
-
     @Test
     fun aPlainManifestUrlMatches() {
         assertTrue(HLS_EXT_RE.containsMatchIn("https://server.test/master.m3u8"))

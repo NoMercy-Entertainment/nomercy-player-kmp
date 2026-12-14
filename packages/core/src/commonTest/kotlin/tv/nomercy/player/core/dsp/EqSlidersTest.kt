@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // does, and a wrong percent mapping draws a handle that sits somewhere other
 // than where the gain is — both look like a design decision rather than a bug.
 class EqSlidersTest {
-
     private val values: EqSliderValues = EqBands.DEFAULT_SLIDER_VALUES
 
     @Test

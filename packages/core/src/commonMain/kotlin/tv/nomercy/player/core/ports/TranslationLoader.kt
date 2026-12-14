@@ -18,4 +18,3 @@ package tv.nomercy.player.core.ports
 public fun interface TranslationLoader {
     public suspend fun load(language: String): Map<String, String>?
 }
-

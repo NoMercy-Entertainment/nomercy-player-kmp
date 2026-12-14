@@ -51,7 +51,9 @@ public data class TransitionOptions(
     val positionIntervalMs: Long = 250L,
 )
 
-public enum class TransitionCancelReason(public val token: String) {
+public enum class TransitionCancelReason(
+    public val token: String,
+) {
     NOT_READY("not-ready"),
     LOAD_FAILED("load-failed"),
     SKIP("skip"),
@@ -64,14 +66,25 @@ public enum class TransitionCancelReason(public val token: String) {
 }
 
 /** The item the listener hears while the file sounds, and its position in milliseconds. */
-public data class TransitionPosition(val item: PlaylistItem, val position: Long)
+public data class TransitionPosition(
+    val item: PlaylistItem,
+    val position: Long,
+)
 
-public data class TransitionStarted(val duration: Long)
+public data class TransitionStarted(
+    val duration: Long,
+)
 
-public data class TransitionEnded(val item: PlaylistItem, val position: Long)
+public data class TransitionEnded(
+    val item: PlaylistItem,
+    val position: Long,
+)
 
 /** [position] is where the file stood (0 before it sounded). */
-public data class TransitionCanceled(val reason: TransitionCancelReason, val position: Long)
+public data class TransitionCanceled(
+    val reason: TransitionCancelReason,
+    val position: Long,
+)
 
 public object TransitionEvents {
     public val Started: EventKey<TransitionStarted> = pluginEventKey(TransitionPlugin.Manifest, "started")
@@ -90,7 +103,6 @@ public open class TransitionPlugin(
     private val player: NMMusicPlayer,
     private val opts: TransitionOptions = TransitionOptions(),
 ) : Plugin<TransitionOptions>() {
-
     public companion object Manifest : PluginManifest {
         override val id: String = "transition"
         override val version: String = "1.0.0"
@@ -141,11 +153,12 @@ public open class TransitionPlugin(
         if (phase == Phase.WAITING) cancel(TransitionCancelReason.REPLACED)
 
         val outgoing: PlaylistItem = player.item() ?: return
-        val refusal: TransitionCancelReason? = when {
-            player.repeatState() == RepeatState.ONE -> TransitionCancelReason.REPEAT_ONE
-            !nextStillFollows(request.nextItem, outgoing) -> TransitionCancelReason.QUEUE_CHANGED
-            else -> null
-        }
+        val refusal: TransitionCancelReason? =
+            when {
+                player.repeatState() == RepeatState.ONE -> TransitionCancelReason.REPEAT_ONE
+                !nextStillFollows(request.nextItem, outgoing) -> TransitionCancelReason.QUEUE_CHANGED
+                else -> null
+            }
         if (refusal != null) {
             emit(TransitionEvents.Canceled, TransitionCanceled(refusal, 0L))
             return
@@ -153,7 +166,11 @@ public open class TransitionPlugin(
 
         this.request = request
         this.outgoing = outgoing
-        outgoingEndMs = player.backend()?.duration()?.takeIf { it > 0.0 }?.times(MILLIS_PER_SECOND)
+        outgoingEndMs = player
+            .backend()
+            ?.duration()
+            ?.takeIf { it > 0.0 }
+            ?.times(MILLIS_PER_SECOND)
             ?: Double.POSITIVE_INFINITY
         plan((player.backend()?.currentTime() ?: 0.0) * MILLIS_PER_SECOND)
     }
@@ -187,14 +204,17 @@ public open class TransitionPlugin(
         fileStartClock = at
 
         launch {
-            val failure: Throwable? = try {
-                player.crossfadeToSource(request.url, CrossfadeOptions(duration = fadeSeconds(), at = at))
-                null
-            } catch (cause: CancellationException) {
-                throw cause
-            } catch (@Suppress("TooGenericExceptionCaught") cause: Throwable) {
-                cause
-            }
+            val failure: Throwable? =
+                try {
+                    player.crossfadeToSource(request.url, CrossfadeOptions(duration = fadeSeconds(), at = at))
+                    null
+                } catch (cause: CancellationException) {
+                    throw cause
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") cause: Throwable,
+                ) {
+                    cause
+                }
             if (failure == null) onFileStarted(planned) else onFileFailed(planned, failure)
         }
     }
@@ -208,19 +228,26 @@ public open class TransitionPlugin(
         positionLoop(planned)
 
         val at: Double = fileStartClock + (request.durationMs - opts.fadeMs) / MILLIS_PER_SECOND
-        pendingNext = launch {
-            val ran: Boolean = try {
-                crossfadeAs(request.nextItem, request.incomingResumeMs, at)
-            } catch (cause: CancellationException) {
-                throw cause
-            } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") cause: Throwable) {
-                false
+        pendingNext =
+            launch {
+                val ran: Boolean =
+                    try {
+                        crossfadeAs(request.nextItem, request.incomingResumeMs, at)
+                    } catch (cause: CancellationException) {
+                        throw cause
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught", "SwallowedException") cause: Throwable,
+                    ) {
+                        false
+                    }
+                if (ran) onNextStarted(planned) else onNextFailed(planned)
             }
-            if (ran) onNextStarted(planned) else onNextFailed(planned)
-        }
     }
 
-    private fun onFileFailed(planned: Int, cause: Throwable) {
+    private fun onFileFailed(
+        planned: Int,
+        cause: Throwable,
+    ) {
         if (planned != generation) return
         val late: Boolean = (cause as? PlayerError)?.code == NMMusicPlayer.SOURCE_LATE
 
@@ -275,7 +302,10 @@ public open class TransitionPlugin(
         }
     }
 
-    private fun seekDuringFile(event: BeforeEvent<SeekPosition>, targetMs: Double) {
+    private fun seekDuringFile(
+        event: BeforeEvent<SeekPosition>,
+        targetMs: Double,
+    ) {
         val heard: TransitionPosition = position() ?: return
         event.preventDefault()
         cutTo(heard.item, targetMs.roundToLong(), TransitionCancelReason.SEEK)
@@ -344,13 +374,18 @@ public open class TransitionPlugin(
         phase = Phase.IDLE
     }
 
-    private suspend fun crossfadeAs(item: PlaylistItem, startAtMs: Long, at: Double? = null): Boolean {
+    private suspend fun crossfadeAs(
+        item: PlaylistItem,
+        startAtMs: Long,
+        at: Double? = null,
+    ): Boolean {
         allowedCrossfadeId = item.id
         try {
-            val ran: Boolean = player.crossfadeTo(
-                item,
-                CrossfadeOptions(duration = fadeSeconds(), startAtMs = startAtMs, at = at),
-            )
+            val ran: Boolean =
+                player.crossfadeTo(
+                    item,
+                    CrossfadeOptions(duration = fadeSeconds(), startAtMs = startAtMs, at = at),
+                )
             if (ran) player.adoptCrossfaded(item)
             return ran
         } finally {
@@ -358,12 +393,16 @@ public open class TransitionPlugin(
         }
     }
 
-    private fun nextStillFollows(next: PlaylistItem, outgoing: PlaylistItem): Boolean =
-        next.id == outgoing.id || player.peekNext()?.id == next.id
+    private fun nextStillFollows(
+        next: PlaylistItem,
+        outgoing: PlaylistItem,
+    ): Boolean = next.id == outgoing.id || player.peekNext()?.id == next.id
 
     // The place in nextItem matching the file position, assuming the file's tail is time-aligned with it.
-    private fun matchingResumeMs(request: TransitionRequest, elapsedMs: Double): Long =
-        maxOf(0.0, request.incomingResumeMs - (request.durationMs - elapsedMs)).roundToLong()
+    private fun matchingResumeMs(
+        request: TransitionRequest,
+        elapsedMs: Double,
+    ): Long = maxOf(0.0, request.incomingResumeMs - (request.durationMs - elapsedMs)).roundToLong()
 
     private fun fileElapsedMs(): Double {
         val duration: Double = request?.durationMs?.toDouble() ?: 0.0

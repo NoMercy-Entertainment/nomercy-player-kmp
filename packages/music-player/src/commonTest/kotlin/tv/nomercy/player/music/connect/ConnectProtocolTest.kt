@@ -17,7 +17,6 @@ import kotlin.test.assertNull
 // Pure, and tested here rather than through the plugin, so the applier's own
 // tests can assert what it did rather than re-deriving whether it should have.
 class ConnectProtocolTest {
-
     @Test
     fun aNewerFrameIsAppliedAndMovesTheBar() {
         assertEquals(7L, nextAppliedSeqOrNull(seq = 7, lastAppliedSeq = 5))

@@ -16,13 +16,13 @@ import kotlin.test.assertTrue
 // Three of the four rules only appear on content most people never test with:
 // untitled episodes, specials, and items with no season at all.
 class TitleBarTextTest {
-
-    private fun text(item: TvChromeItem?) = titleBarText(
-        item = item,
-        seasonLabel = { "S$it" },
-        episodeLabel = { "E$it" },
-        extrasLabel = { "Extras" },
-    )
+    private fun text(item: TvChromeItem?) =
+        titleBarText(
+            item = item,
+            seasonLabel = { "S$it" },
+            episodeLabel = { "E$it" },
+            extrasLabel = { "Extras" },
+        )
 
     @Test
     fun aFilmPutsItsOwnTitleOnTop() {
@@ -35,9 +35,10 @@ class TitleBarTextTest {
 
     @Test
     fun aSeriesPutsTheShowOnTopAndTheEpisodeUnderneath() {
-        val result = text(
-            TvChromeItem(title = "The Pilot", show = "Doctor Who", season = 10, episode = 1),
-        )
+        val result =
+            text(
+                TvChromeItem(title = "The Pilot", show = "Doctor Who", season = 10, episode = 1),
+            )
 
         assertEquals("Doctor Who", result.primary)
         assertEquals("S10E1 • The Pilot", result.secondary)
@@ -48,9 +49,10 @@ class TitleBarTextTest {
     // the check the player prints it twice, one line under the other.
     @Test
     fun anEpisodeTitledAfterItsShowIsNotRepeated() {
-        val result = text(
-            TvChromeItem(title = "Doctor Who", show = "Doctor Who", season = 10, episode = 1),
-        )
+        val result =
+            text(
+                TvChromeItem(title = "Doctor Who", show = "Doctor Who", season = 10, episode = 1),
+            )
 
         assertEquals("Doctor Who", result.primary)
         assertEquals("S10E1", result.secondary)
@@ -60,18 +62,20 @@ class TitleBarTextTest {
     // implementation detail.
     @Test
     fun seasonZeroReadsAsExtras() {
-        val result = text(
-            TvChromeItem(title = "Behind the Scenes", show = "Doctor Who", season = 0, episode = 3),
-        )
+        val result =
+            text(
+                TvChromeItem(title = "Behind the Scenes", show = "Doctor Who", season = 0, episode = 3),
+            )
 
         assertEquals("Extras E3 • Behind the Scenes", result.secondary)
     }
 
     @Test
     fun anItemWithNoSeasonShowsOnlyTheEpisode() {
-        val result = text(
-            TvChromeItem(title = "Part One", show = "A Miniseries", episode = 1),
-        )
+        val result =
+            text(
+                TvChromeItem(title = "Part One", show = "A Miniseries", episode = 1),
+            )
 
         assertEquals("E1 • Part One", result.secondary)
     }

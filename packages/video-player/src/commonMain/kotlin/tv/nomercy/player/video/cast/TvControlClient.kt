@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.Flow
 // needs: a chrome drawing play, pause and a scrubber depends on this and cannot
 // reach a track list or end a session through it.
 public interface TvTransport {
-
     public suspend fun play()
 
     public suspend fun pause()
@@ -38,10 +37,13 @@ public interface TvTransport {
 // presentation, like a subtitle track, and a caller changing one usually offers
 // the others in the same menu.
 public interface TvPresentation {
-
     // Any of the three may be null, meaning unchanged. A mute button should not
     // have to know the current level in order to press itself.
-    public suspend fun setVolume(level: Double? = null, delta: Double? = null, muted: Boolean? = null)
+    public suspend fun setVolume(
+        level: Double? = null,
+        delta: Double? = null,
+        muted: Boolean? = null,
+    )
 
     public suspend fun setAudioTrack(trackId: String)
 
@@ -54,7 +56,6 @@ public interface TvPresentation {
 
 // Starting, inspecting and following a session on the television.
 public interface TvSession {
-
     // The unauthenticated handshake. Answers what the set is and what it can do
     // before any credential is offered, which is how a picker can list a
     // television it has never talked to.
@@ -70,7 +71,11 @@ public interface TvSession {
     // set can refuse — busy, or asked for something it cannot play — and a
     // caller that assumed success would leave a phone in a casting state with
     // nothing on screen.
-    public suspend fun launch(url: String, autoplay: Boolean = true, source: String = CAST_SOURCE): Boolean
+    public suspend fun launch(
+        url: String,
+        autoplay: Boolean = true,
+        source: String = CAST_SOURCE,
+    ): Boolean
 
     public suspend fun getPlaylist(): RemotePlaylist
 
@@ -96,7 +101,10 @@ public interface TvSession {
 // above it be proven without a socket or a television, and it is why the library
 // can own this transport at all — unlike the music side, where the wire is
 // SignalR and the application owns the connection.
-public interface TvControlClient : TvTransport, TvPresentation, TvSession
+public interface TvControlClient :
+    TvTransport,
+    TvPresentation,
+    TvSession
 
 // What the television is told this session came from. It shows the source in
 // its own interface, so "cast" is a word a viewer sees rather than a protocol

@@ -19,11 +19,11 @@ import kotlin.test.assertEquals
 // then its fonts, then rasterised, so the silence lasted until the first cue.
 // Reported on a real phone: "no indication of the subtitles loading".
 class ChromeTrackMessageTest {
-
-    private val tracks = listOf(
-        SubtitleTrack(id = "0", language = "eng", label = "English (Full)"),
-        SubtitleTrack(id = "1", language = "eng", label = "English (Signs)"),
-    )
+    private val tracks =
+        listOf(
+            SubtitleTrack(id = "0", language = "eng", label = "English (Full)"),
+            SubtitleTrack(id = "1", language = "eng", label = "English (Signs)"),
+        )
 
     @Test
     fun theChosenTrackIsNamed() {

@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // returns the last range's end if the walk is skipped, which is the shape of the
 // bug — a bar promising buffer over a hole.
 class BufferedFrontierTest {
-
     @Test
     fun insideARangeTheBufferStopsAtThatRangesEnd() {
         // Not 3600. The second range is on the far side of a hole and a bar
@@ -60,14 +59,16 @@ class BufferedFrontierTest {
 
     internal companion object {
         // Seek back an hour into a long film. The engine keeps what it had.
-        val SPLIT: List<TimeRange> = listOf(
-            TimeRange(0.0, 90.0),
-            TimeRange(3500.0, 3600.0),
-        )
+        val SPLIT: List<TimeRange> =
+            listOf(
+                TimeRange(0.0, 90.0),
+                TimeRange(3500.0, 3600.0),
+            )
 
         // A stream whose first data lands after the position the chrome asks about.
-        val LATE: List<TimeRange> = listOf(
-            TimeRange(100.0, 200.0),
-        )
+        val LATE: List<TimeRange> =
+            listOf(
+                TimeRange(100.0, 200.0),
+            )
     }
 }

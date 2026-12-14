@@ -36,8 +36,10 @@ import tv.nomercy.player.core.ports.QualityLevel
  * Only when it differs, which is the web's condition. "Speed (1×)" on every ordinary
  * playback is noise, and a screen reader would read it on every focus.
  */
-internal fun speedButtonLabel(base: String, rate: Float): String =
-    if (rate == NORMAL_RATE) base else "$base (${trimRate(rate)}$RATE_SUFFIX)"
+internal fun speedButtonLabel(
+    base: String,
+    rate: Float,
+): String = if (rate == NORMAL_RATE) base else "$base (${trimRate(rate)}$RATE_SUFFIX)"
 
 /**
  * `applyQualityIcon`: the base label, and what is actually PLAYING after it.
@@ -46,8 +48,10 @@ internal fun speedButtonLabel(base: String, rate: Float): String =
  * picked Auto still wants to know what they are getting, and announcing the selection
  * would say "Auto" forever.
  */
-internal fun qualityButtonLabel(base: String, playing: String?): String =
-    if (playing == null) base else "$base: $playing"
+internal fun qualityButtonLabel(
+    base: String,
+    playing: String?,
+): String = if (playing == null) base else "$base: $playing"
 
 /**
  * How the web writes a rate: `1.5×`, and `2×` rather than `2.0×`.

@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 // host test, and none of it is provable anywhere else.
 @UnstableApi
 class Media3SystemTransportTest {
-
     private fun context(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun onMainThread(block: () -> Unit) {
@@ -71,9 +70,11 @@ class Media3SystemTransportTest {
 
         onMainThread {
             val bridge = TransportSimpleBasePlayer(updateWindowMs = 0)
-            val built = androidx.media3.session.MediaSession.Builder(context(), bridge)
-                .setId("queue-names-the-track")
-                .build()
+            val built =
+                androidx.media3.session.MediaSession
+                    .Builder(context(), bridge)
+                    .setId("queue-names-the-track")
+                    .build()
             session = built
             controller = android.media.session.MediaController(context(), built.platformToken)
             bridge.setNowPlaying(
@@ -85,7 +86,12 @@ class Media3SystemTransportTest {
         val deadline = android.os.SystemClock.elapsedRealtime() + 5_000
         while (queueTitle == null && android.os.SystemClock.elapsedRealtime() < deadline) {
             Thread.sleep(100)
-            queueTitle = controller?.queue?.firstOrNull()?.description?.title
+            queueTitle =
+                controller
+                    ?.queue
+                    ?.firstOrNull()
+                    ?.description
+                    ?.title
         }
         val metadataTitle = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
 
@@ -260,13 +266,14 @@ class Media3SystemTransportTest {
         var transport: SystemTransport? = null
 
         onMainThread {
-            transport = Media3SystemTransport(
-                context(),
-                requestForegroundService = { _, _ ->
-                    attempts++
-                    if (attempts == 1) error("simulated ForegroundServiceStartNotAllowedException")
-                },
-            )
+            transport =
+                Media3SystemTransport(
+                    context(),
+                    requestForegroundService = { _, _ ->
+                        attempts++
+                        if (attempts == 1) error("simulated ForegroundServiceStartNotAllowedException")
+                    },
+                )
             transport?.setNowPlaying(NowPlaying(title = "x", durationMs = 1_000))
             transport?.setPlaybackState(TransportPlaybackState.PLAYING, 0, 1.0)
             transport?.setPlaybackState(TransportPlaybackState.PLAYING, 0, 1.0)
@@ -323,10 +330,11 @@ class Media3SystemTransportTest {
         var transport: SystemTransport? = null
 
         onMainThread {
-            transport = Media3SystemTransport(
-                context(),
-                requestForegroundService = { _, _ -> attempts++ },
-            )
+            transport =
+                Media3SystemTransport(
+                    context(),
+                    requestForegroundService = { _, _ -> attempts++ },
+                )
             transport?.setActionHandlers(
                 TransportActions(onVolumeStep = {}, isVolumeRemote = { true }),
             )
@@ -350,10 +358,11 @@ class Media3SystemTransportTest {
         var transport: SystemTransport? = null
 
         onMainThread {
-            transport = Media3SystemTransport(
-                context(),
-                requestForegroundService = { _, _ -> attempts++ },
-            )
+            transport =
+                Media3SystemTransport(
+                    context(),
+                    requestForegroundService = { _, _ -> attempts++ },
+                )
             transport?.setNotificationEligible(false)
             transport?.setNowPlaying(NowPlaying(title = "NoMercy on the TV"))
             transport?.setPlaybackState(TransportPlaybackState.PLAYING, 0, 1.0)

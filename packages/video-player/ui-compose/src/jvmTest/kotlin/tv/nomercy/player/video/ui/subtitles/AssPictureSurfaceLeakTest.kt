@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.video.ui.subtitles
 
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * How many subtitle pictures are still alive after a long playback.
@@ -33,7 +33,6 @@ import tv.nomercy.player.video.subtitles.AssSurfaceFrame
  * allowed to free nothing at all and still be correct.
  */
 class AssPictureSurfaceLeakTest {
-
     @Test
     fun aThousandFramesLeaveAtMostTheOneOnScreenAlive() {
         val compositor = AssFrameCompositor()

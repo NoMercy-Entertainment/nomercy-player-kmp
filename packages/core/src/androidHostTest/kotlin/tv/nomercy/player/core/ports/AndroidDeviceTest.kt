@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 // res/values and res/values-television, so these are the exact inputs a device
 // hands over — not a stand-in for them.
 class AndroidDeviceTest {
-
     @Test
     fun aTelevisionIsATelevision() {
         assertEquals(FormFactor.TV, formFactorFor(Configuration.UI_MODE_TYPE_TELEVISION))

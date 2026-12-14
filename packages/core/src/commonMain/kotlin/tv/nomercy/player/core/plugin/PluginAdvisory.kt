@@ -26,24 +26,19 @@ public data class PluginAdvisory(
     // The mutating method this watches, as the guard names it: "time",
     // "subtitleStyle", "quality".
     val method: String,
-
     // Empty matches any phase, which is the reference's optional field said in
     // a type that has no optional.
     val duringPhase: Set<PlayerPhase> = emptySet(),
-
     // Event names whose dispatch must be in flight. This is what makes an
     // advisory able to say "inside a beforePlay handler" rather than merely
     // "while playing", and it works for a plugin's own namespaced events too,
     // because the dispatch stack carries whatever name was dispatched.
     val duringEvent: Set<String> = emptySet(),
-
     val severity: Severity = Severity.WARNING,
-
     // The code suffix. The full code is plugin:<plugin-id>/<reason>, built by
     // the registry, so an advisory cannot claim to come from a plugin other
     // than the one that declared it.
     val reason: String,
-
     val message: String,
 )
 
@@ -67,7 +62,11 @@ public data class PluginAdvisoryNotice(
 // Getting that backwards would make the most common advisory — a method, no
 // phase, no event — match nothing at all, which is indistinguishable from the
 // system not being wired.
-public fun PluginAdvisory.matches(method: String, phase: PlayerPhase, dispatchStack: List<String>): Boolean {
+public fun PluginAdvisory.matches(
+    method: String,
+    phase: PlayerPhase,
+    dispatchStack: List<String>,
+): Boolean {
     if (this.method != method) return false
     if (duringPhase.isNotEmpty() && phase !in duringPhase) return false
 

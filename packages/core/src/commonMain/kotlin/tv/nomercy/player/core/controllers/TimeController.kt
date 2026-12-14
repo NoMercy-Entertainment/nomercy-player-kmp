@@ -9,17 +9,17 @@
 package tv.nomercy.player.core.controllers
 
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.TimeState
-import tv.nomercy.player.core.ports.Clock
-import tv.nomercy.player.core.ports.TimeRange
-import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.core.events.ItemEndingSoon
 import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.ProgressPayload
 import tv.nomercy.player.core.events.RateChange
+import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.Clock
+import tv.nomercy.player.core.ports.TimeRange
+import tv.nomercy.player.core.ports.defaultClock
 import kotlin.math.absoluteValue
 
 private const val MIN_RATE = 0.25
@@ -76,7 +76,6 @@ public class TimeController(
     private val transport: TransportController,
     private val clock: Clock = defaultClock(),
 ) {
-
     init {
         // Watched here rather than left to a caller, because nothing was calling
         // it. checkItemEndingSoon was written, tested and reachable from nowhere
@@ -93,6 +92,7 @@ public class TimeController(
 
     private var endingSoonThreshold: Double = DEFAULT_ENDING_SOON_SECONDS
     private var progressIntervalMs: Long = DEFAULT_PROGRESS_INTERVAL_MS
+
     // Null until the first report. The reference gets the same first-tick-always
     // behaviour from a zero stamp against a wall clock, which only holds because
     // its epoch is 1970 — an injected clock counting from zero would swallow the
@@ -198,7 +198,10 @@ public class TimeController(
     // clock converges on. Applying one directly is what made the playhead
     // bounce: it describes where the media was when the engine last looked, so
     // it lands behind what has already been shown every single time.
-    private fun anchor(reported: Double, now: Long) {
+    private fun anchor(
+        reported: Double,
+        now: Long,
+    ) {
         if (reported == anchoredAt) return
 
         if (anchoredAt >= 0.0) reportedEveryMs = (now - anchoredWhen).coerceIn(MIN_CADENCE_MS, MAX_CADENCE_MS)
@@ -272,7 +275,10 @@ public class TimeController(
     private var answered: Double = 0.0
     private var answeredWhen: Long = -1L
 
-    public suspend fun time(seconds: Double, opts: ActionOptions = ActionOptions()) {
+    public suspend fun time(
+        seconds: Double,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         transport.seek(seconds.coerceAtLeast(0.0), opts)
     }
 
@@ -318,7 +324,10 @@ public class TimeController(
     // A scrubber reports where the viewer let go as a fraction of the bar, and
     // it cannot know the duration before metadata arrives. Seeking to a
     // percentage of an unknown duration would jump to zero, so it does nothing.
-    public suspend fun seekByPercentage(percent: Double, opts: ActionOptions = ActionOptions()) {
+    public suspend fun seekByPercentage(
+        percent: Double,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         if (ctx.internalDuration <= 0.0) return
         time(ctx.internalDuration * percent.coerceIn(0.0, PERCENT) / PERCENT, opts)
     }
@@ -329,11 +338,17 @@ public class TimeController(
     // lands at a negative position makes an engine seek to the start on one
     // platform and refuse on another, and a forward skip past the end is a seek
     // into nothing that some engines answer by ending the item.
-    public suspend fun forward(seconds: Double = DEFAULT_SKIP, opts: ActionOptions = ActionOptions()) {
+    public suspend fun forward(
+        seconds: Double = DEFAULT_SKIP,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
     }
 
-    public suspend fun rewind(seconds: Double = DEFAULT_SKIP, opts: ActionOptions = ActionOptions()) {
+    public suspend fun rewind(
+        seconds: Double = DEFAULT_SKIP,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
     }
 
@@ -372,7 +387,10 @@ public class TimeController(
         )
     }
 
-    public suspend fun playbackRate(rate: Double, opts: ActionOptions = ActionOptions()) {
+    public suspend fun playbackRate(
+        rate: Double,
+        opts: ActionOptions = ActionOptions(),
+    ) {
         val target: Double = rate.coerceIn(MIN_RATE, MAX_RATE)
         val outcome = ctx.dispatchBefore(CoreEvents.BeforePlaybackRate, RateChange(target))
         if (outcome.prevented) {

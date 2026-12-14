@@ -55,13 +55,17 @@ public class KeepAliveGate(
     private var playbackJob: Job? = null
 
     init {
-        conditionJob = scope.launch {
-            combine(
-                userEnabledFlow, foregroundedFlow, videoPlayingFlow, musicPlayingFlow,
-            ) { userOn, foregrounded, videoPlaying, musicPlaying ->
-                userOn && foregrounded && !videoPlaying && !musicPlaying
-            }.collect { shouldIdle -> onIdleConditionChanged(shouldIdle) }
-        }
+        conditionJob =
+            scope.launch {
+                combine(
+                    userEnabledFlow,
+                    foregroundedFlow,
+                    videoPlayingFlow,
+                    musicPlayingFlow,
+                ) { userOn, foregrounded, videoPlaying, musicPlaying ->
+                    userOn && foregrounded && !videoPlaying && !musicPlaying
+                }.collect { shouldIdle -> onIdleConditionChanged(shouldIdle) }
+            }
     }
 
     // [isActiveDevice] mirrors the app's own reasoning above: a
@@ -69,12 +73,16 @@ public class KeepAliveGate(
     // `isActiveDevice` flows; a caller with no Connect concept at all can
     // pass `isActiveDevice = MutableStateFlow(true)` so `isPlaying` alone
     // decides it, the single-device case the gate degenerates to correctly.
-    public fun attachPlayback(isPlaying: StateFlow<Boolean>, isActiveDevice: StateFlow<Boolean>) {
+    public fun attachPlayback(
+        isPlaying: StateFlow<Boolean>,
+        isActiveDevice: StateFlow<Boolean>,
+    ) {
         playbackJob?.cancel()
-        playbackJob = scope.launch {
-            combine(isPlaying, isActiveDevice) { playing, active -> playing && active }
-                .collect { locallyAudible -> musicPlayingFlow.value = locallyAudible }
-        }
+        playbackJob =
+            scope.launch {
+                combine(isPlaying, isActiveDevice) { playing, active -> playing && active }
+                    .collect { locallyAudible -> musicPlayingFlow.value = locallyAudible }
+            }
     }
 
     public fun setVideoPlaying(playing: Boolean) {
@@ -97,10 +105,11 @@ public class KeepAliveGate(
             return
         }
         if (idleJob?.isActive != true) {
-            idleJob = scope.launch {
-                delay(IDLE_THRESHOLD_MS)
-                activate()
-            }
+            idleJob =
+                scope.launch {
+                    delay(IDLE_THRESHOLD_MS)
+                    activate()
+                }
         }
     }
 

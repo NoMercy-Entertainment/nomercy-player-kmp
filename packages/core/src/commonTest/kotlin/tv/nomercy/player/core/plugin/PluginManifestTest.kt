@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PluginManifestTest {
-
     private object MinimalManifest : PluginManifest {
         override val id: String = "minimal"
         override val version: String = "1.0.0"
