@@ -56,6 +56,8 @@ public class AssSubtitlesPlugin(
 
 	@kotlin.concurrent.Volatile
 	private var current: String? = null
+	@kotlin.concurrent.Volatile
+	private var exhausted: String? = null
 	private var available = emptyList<SubtitleTrack>()
 	private var currentFonts = FontSources()
 	public val loadedFonts: List<String> get() = engine.loadedFonts
@@ -96,6 +98,8 @@ public class AssSubtitlesPlugin(
 						.lowercase()
 				track.format.lowercase() in formats || extension in formats
 			}
+		if (url != null && url == exhausted) return
+		exhausted = null
 		val entry = if (url == null) null else item() as? VideoPlaylistItem
 		val sources = FontSources(entry?.fontManifestUrl, entry?.fontUrls.orEmpty())
 		if (current == url && currentFonts == sources) return
@@ -113,6 +117,7 @@ public class AssSubtitlesPlugin(
 	}
 
 	public suspend fun clear() {
+		exhausted = null
 		current = null
 		currentFonts = FontSources()
 		loading?.cancel()
@@ -123,7 +128,8 @@ public class AssSubtitlesPlugin(
 		subtitleUrl: String,
 		fontManifestUrl: String?,
 	): Boolean {
-		if (disposed) return false
+		if (disposed || subtitleUrl == exhausted) return false
+		exhausted = null
 		current = subtitleUrl
 		val sources = FontSources(fontManifestUrl)
 		currentFonts = sources
@@ -141,6 +147,7 @@ public class AssSubtitlesPlugin(
 			true
 		} catch (error: RendererError) {
 			if (current == url && currentFonts == sources && error.failure != Failure.TRACK_SUPERSEDED) {
+				if (error.failure == Failure.ENGINE_OUT_OF_MEMORY) exhausted = url
 				current = null
 			}
 			false

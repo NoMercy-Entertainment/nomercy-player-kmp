@@ -73,6 +73,30 @@ class SidecarSubtitleCuesTest {
 	}
 
 	@Test
+	fun styledTrackKeepsSelectionAndClearsTextWithoutASecondFetch() =
+		runTest {
+			val fetcher = FakeFetcher().respondWith(body = VTT)
+			val player = playerWith(fetcher)
+			player.setup()
+			val seen = cuesSeenBy(player)
+			val sidecar = SidecarSubtitleCues(player, backgroundScope) { true }
+
+			assertTrue(sidecar.select(DUTCH))
+			yield()
+			tick(player, 1.5)
+			assertEquals(FIRST_LINE, seen.last().cues.single().text)
+
+			for (track in listOf(DUTCH.copy(url = "film.ASS?token=test"), DUTCH.copy(format = "ssa"))) {
+				assertTrue(sidecar.select(track))
+				yield()
+				assertEquals(track, sidecar.active)
+				assertTrue(seen.last().cues.isEmpty())
+			}
+			assertEquals(listOf(DUTCH.url), fetcher.calls.map { it.url })
+			sidecar.dispose()
+		}
+
+	@Test
 	fun selectingASidecarPutsItsCuesOnTheChannel() =
 		runTest {
 			val fetcher = FakeFetcher().respondWith(body = VTT)

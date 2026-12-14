@@ -57,6 +57,7 @@ internal class SidecarSubtitleCues(
 	private val scope: CoroutineScope,
 	// `descriptionCue` for the descriptions channel; its cues never raise cue:enter or cue:exit.
 	private val channel: EventKey<SubtitleCueChange> = CoreEvents.SubtitleCue,
+	private val hasAssRenderer: () -> Boolean = { false },
 ) {
 	// The track whose file is playing, so a caller can answer "which subtitle is
 	// on" for a track the engine has never heard of. Core reads its answer off
@@ -96,9 +97,20 @@ internal class SidecarSubtitleCues(
 			}
 
 		language = active?.language
+		// Still announce the selection and turn off native captions. The ASS
+		// renderer owns the only download, including on playlist replacement.
+		if (hasAssRenderer() && isStyled(track?.format, url)) {
+			announce(emptyList())
+			return true
+		}
 		val epoch: Long = generation
 		loading = scope.launch { load(url, epoch) }
 		return true
+	}
+
+	private fun isStyled(format: String?, url: String): Boolean {
+		val extension = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "")
+		return listOf(format, extension).any { it.equals("ass", true) || it.equals("ssa", true) }
 	}
 
 	fun dispose() {

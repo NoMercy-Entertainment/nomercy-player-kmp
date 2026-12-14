@@ -227,7 +227,8 @@ public open class NMVideoPlayer(
 	// The web kit owns this seam for the same reason: the file is named on the
 	// ITEM, so nothing below the player knows it exists, and the renderer above
 	// must not have to care where a cue came from.
-	private val sidecarCues: SidecarSubtitleCues = SidecarSubtitleCues(this, playerScope)
+	private val sidecarCues: SidecarSubtitleCues =
+		SidecarSubtitleCues(this, playerScope) { getPlugin("ass-subtitles") != null }
 	private val descriptionCues: SidecarSubtitleCues =
 		SidecarSubtitleCues(this, playerScope, CoreEvents.DescriptionCue)
 

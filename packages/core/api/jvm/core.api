@@ -7373,6 +7373,7 @@ public final class tv/nomercy/player/core/ports/FetchResponse {
 	public static final field HASH_FACTOR I
 	public fun <init> (ILjava/util/Map;Ljava/lang/String;[B)V
 	public synthetic fun <init> (ILjava/util/Map;Ljava/lang/String;[BILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/util/Map;[B)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBody ()Ljava/lang/String;
 	public final fun getBytes ()[B

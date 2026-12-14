@@ -7167,6 +7167,7 @@ final class tv.nomercy.player.core.ports/FetchOptions { // tv.nomercy.player.cor
 }
 
 final class tv.nomercy.player.core.ports/FetchResponse { // tv.nomercy.player.core.ports/FetchResponse|null[0]
+    constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/ByteArray) // tv.nomercy.player.core.ports/FetchResponse.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.ByteArray){}[0]
     constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String = ..., kotlin/ByteArray? = ...) // tv.nomercy.player.core.ports/FetchResponse.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String;kotlin.ByteArray?){}[0]
 
     final val body // tv.nomercy.player.core.ports/FetchResponse.body|{}body[0]

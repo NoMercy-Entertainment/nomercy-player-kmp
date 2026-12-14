@@ -18,11 +18,16 @@ import tv.nomercy.player.video.subtitles.AssSize
 import java.lang.ref.WeakReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private const val OK = 200
 private const val NOT_FOUND = 404
+private const val TV_TRACK_SIZE = 118_352_131
+private const val TV_EVENTS = 28_833
+private const val TV_DRAWINGS = 22_878
 private const val TRACK_CHARS = 72_000_000
 private const val FIRST_URL = "https://media.example.test/show/1/subs/eng.full.ass"
 private const val SECOND_URL = "https://media.example.test/show/2/subs/eng.full.ass"
@@ -44,6 +49,27 @@ private fun largeScript(): String {
 	var index = 0
 	while (builder.length < TRACK_CHARS) builder.append(DIALOGUE.format(index++))
 	return builder.toString()
+}
+
+// No full-size String in the fixture itself. A non-Latin header forces a
+// full-file UTF-16 allocation if the player accidentally decodes everything.
+private fun televisionScript(): ByteArray {
+	val bytes = ByteArray(TV_TRACK_SIZE) { ' '.code.toByte() }
+	val header = "[Script Info]\nTitle: 日本語\n[V4+ Styles]\nStyle: Default,TestSans,48\n[Events]\n".encodeToByteArray()
+	val drawing = "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,{\\p1}m 0 0 l 1 1".encodeToByteArray()
+	val text = "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Text".encodeToByteArray()
+	header.copyInto(bytes)
+	var at = header.size
+	val textBytes = (TV_EVENTS - TV_DRAWINGS) * (text.size + 1)
+	repeat(TV_EVENTS) { index ->
+		val vector = index < TV_DRAWINGS
+		val size = if (vector) (bytes.size - at - textBytes) / (TV_DRAWINGS - index) else text.size + 1
+		(if (vector) drawing else text).copyInto(bytes, at)
+		at += size
+		bytes[at - 1] = '\n'.code.toByte()
+	}
+	check(at == bytes.size)
+	return bytes
 }
 
 // A reference still there after every attempt is a copy something is holding.
@@ -143,6 +169,48 @@ private class ByteSinkRenderer :
 class LargeTrackMemoryTest {
 	private val bodies: MutableMap<String, WeakReference<String>> = mutableMapOf()
 	private var firstBodyCollectedAtSecondFetch: Boolean? = null
+
+	@Test
+	fun televisionTrackReachesNativeWithoutAnyFullSizeCopies() =
+		runBlocking {
+			val bytes = televisionScript()
+			val renderer = ByteSinkRenderer()
+			val player = ComposedPlayer(backend = null, fetcher = { _, _ -> FetchResponse(OK, emptyMap(), bytes) })
+			val plugin = AssSubtitlesPlugin(renderer)
+			player.setup(PlayerConfig())
+			player.addPlugin(plugin)
+			assertTrue(plugin.load(FIRST_URL, null))
+			assertSame(bytes, renderer.held)
+			plugin.addFontLate("late.ttf", byteArrayOf(1))
+			assertTrue(renderer.handOvers.all { it === bytes })
+			assertEquals(0, renderer.stringLoads)
+			plugin.dispose()
+		}
+
+	@Test
+	fun memoryFailureIsTerminalUntilTheViewerChangesSelection() =
+		runBlocking {
+			var attempts = 0
+			val player =
+				ComposedPlayer(
+					backend = null,
+					fetcher = { _, _ ->
+						attempts++
+						if (attempts == 1) throw OutOfMemoryError("test")
+						FetchResponse(status = OK, body = "[Script Info]\n[Events]\n")
+					},
+				)
+			val plugin = AssSubtitlesPlugin(ByteSinkRenderer())
+			player.setup(PlayerConfig())
+			player.addPlugin(plugin)
+			assertFalse(plugin.load(FIRST_URL, null))
+			assertFalse(plugin.load(FIRST_URL, null))
+			assertEquals(1, attempts)
+			plugin.clear()
+			assertTrue(plugin.load(FIRST_URL, null))
+			assertEquals(2, attempts)
+			plugin.dispose()
+		}
 
 	private fun player(): ComposedPlayer =
 		ComposedPlayer(

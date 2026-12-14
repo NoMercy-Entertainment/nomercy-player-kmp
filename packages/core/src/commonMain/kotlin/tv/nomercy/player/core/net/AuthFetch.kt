@@ -228,9 +228,9 @@ public class AuthFetch(
 				// it. Kotlin reserves that path, so it goes back up untouched.
 				throw cause
 			} catch (
-				@Suppress("TooGenericExceptionCaught") cause: Throwable,
+				@Suppress("TooGenericExceptionCaught") cause: Exception,
 			) {
-				// A transport can throw anything; that it threw IS the network failure.
+				// Resource exhaustion and other Errors must never trigger another download.
 				return Outcome.Again(
 					reason = "network",
 					delayMs = retry.delayMs(attempt),

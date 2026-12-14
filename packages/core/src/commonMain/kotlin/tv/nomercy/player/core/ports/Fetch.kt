@@ -46,19 +46,30 @@ public data class FetchOptions(
 	val bodyBytes: ByteArray? = null,
 )
 
-// [body] is the response as text and [bytes] as it arrived. Both, because a
-// plugin fetching a subtitle wants the first and one fetching the font that
-// subtitle names wants the second, and a transport that only offered text would
-// send every font through a base64 detour.
-//
-// bytes is null when the host did not keep them, which is the common case for a
-// text response.
-public class FetchResponse(
+// A binary transport can hand over its array and defer UTF-8 decoding until
+// a text consumer actually reads body. The text constructor also supports
+// callers that supply a custom decoding or have only a String.
+public class FetchResponse private constructor(
 	public val status: Int,
-	public val headers: Map<String, String> = emptyMap(),
-	public val body: String = "",
-	public val bytes: ByteArray? = null,
+	public val headers: Map<String, String>,
+	private val text: Lazy<String>,
+	public val bytes: ByteArray?,
 ) {
+	public constructor(
+		status: Int,
+		headers: Map<String, String> = emptyMap(),
+		body: String = "",
+		bytes: ByteArray? = null,
+	) : this(status, headers, lazyOf(body), bytes)
+
+	public constructor(
+		status: Int,
+		headers: Map<String, String>,
+		content: ByteArray,
+	) : this(status, headers, lazy { content.decodeToString() }, content)
+
+	public val body: String get() = text.value
+
 	// Not a data class: the generated equals would compare bytes by identity,
 	// so two identical responses would be unequal and any test asserting on one
 	// would be asserting nothing.
@@ -80,7 +91,7 @@ public class FetchResponse(
 	}
 
 	override fun toString(): String =
-		"FetchResponse(status=$status, headers=$headers, body=$body, bytes=${bytes?.size ?: 0} bytes)"
+		"FetchResponse(status=$status, headers=$headers, body=$text, bytes=${bytes?.size ?: 0} bytes)"
 
 	private companion object {
 		const val HASH_FACTOR = 31
