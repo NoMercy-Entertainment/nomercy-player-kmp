@@ -1,3 +1,11 @@
+# The one whitespace source for every language. Copy it unchanged to the repo root.
+# Per language: indent and line length come from the repo that already wrote them down.
+#   TypeScript and data files: 2 spaces, 100 columns (strict-typescript .editorconfig:1-8)
+#   C#, C and C++: 4 spaces (nomercy-media-server .editorconfig:1-4)
+#   Kotlin: 4 spaces (nomercy-player-kmp packages/core/conformance-kit/ContractFixture.kt:34)
+#   Shell: 2 spaces (no repo wrote one down; matches the YAML and TypeScript choice)
+# C# style keys and diagnostics do not live here. They live in csharp/.globalconfig.
+# The one exception is the path-scoped exemption for generated migrations below.
 root = true
 
 [*]
@@ -6,10 +14,42 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,css,json,html,yml,yaml}]
+[*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,vue,css,scss,sass,less,styl,json,html,yml,yaml}]
 indent_style = space
 indent_size = 2
 max_line_length = 100
 
 [*.md]
 trim_trailing_whitespace = false
+
+[*.{cs,csx,razor,cshtml,xaml,axaml,xsd,resx,csproj,props,targets}]
+indent_style = space
+indent_size = 4
+tab_width = 4
+
+[*.{c,cc,cpp,cxx,h,hh,hpp,hxx}]
+indent_style = space
+indent_size = 4
+tab_width = 4
+max_line_length = 100
+
+# Generated EF Core migrations carry tool-written usings. A global config cannot hold a
+# path-scoped section, so this one exemption lives here.
+[**/Migrations/*.cs]
+dotnet_diagnostic.IDE0005.severity = none
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+ktlint_code_style = ktlint_official
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+shell_variant = bash
+binary_next_line = true
+switch_case_indent = true
