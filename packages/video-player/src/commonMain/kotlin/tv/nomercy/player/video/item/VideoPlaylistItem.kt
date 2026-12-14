@@ -97,8 +97,10 @@ public interface VideoPlaylistItem : PlaylistItem {
      * them off the item.
      */
 
-	/** The item's font manifest, for a styled subtitle that names faces the
-	 *  device does not have. Null leaves the renderer on its own fallback. */
+	/** Embedded font files take precedence over a separate manifest. */
+	public val fontUrls: List<String> get() = emptyList()
+
+	/** The item's font manifest when no individual files were supplied. */
 	public val fontManifestUrl: String? get() = null
 
 	/**

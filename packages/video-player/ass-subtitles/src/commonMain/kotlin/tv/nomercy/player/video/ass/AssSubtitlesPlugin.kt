@@ -57,7 +57,7 @@ public class AssSubtitlesPlugin(
 	@kotlin.concurrent.Volatile
 	private var current: String? = null
 	private var available = emptyList<SubtitleTrack>()
-	private var currentManifest: String? = null
+	private var currentFonts = FontSources()
 	public val loadedFonts: List<String> get() = engine.loadedFonts
 
 	public fun subtitle(): String? = current
@@ -96,14 +96,15 @@ public class AssSubtitlesPlugin(
 						.lowercase()
 				track.format.lowercase() in formats || extension in formats
 			}
-		val manifest = if (url == null) null else (item() as? VideoPlaylistItem)?.fontManifestUrl
-		if (current == url && currentManifest == manifest) return
+		val entry = if (url == null) null else item() as? VideoPlaylistItem
+		val sources = FontSources(entry?.fontManifestUrl, entry?.fontUrls.orEmpty())
+		if (current == url && currentFonts == sources) return
 		current = url
-		currentManifest = manifest
+		currentFonts = sources
 		loading?.cancel()
 		loading =
 			worker.launch {
-				if (url == null) engine.clearTrack() else install(url, manifest)
+				if (url == null) engine.clearTrack() else install(url, sources)
 			}
 	}
 
@@ -113,7 +114,7 @@ public class AssSubtitlesPlugin(
 
 	public suspend fun clear() {
 		current = null
-		currentManifest = null
+		currentFonts = FontSources()
 		loading?.cancel()
 		withContext(dispatcher) { engine.clearTrack() }
 	}
@@ -124,21 +125,22 @@ public class AssSubtitlesPlugin(
 	): Boolean {
 		if (disposed) return false
 		current = subtitleUrl
-		currentManifest = fontManifestUrl
+		val sources = FontSources(fontManifestUrl)
+		currentFonts = sources
 		loading?.cancel()
-		return withContext(dispatcher) { install(subtitleUrl, fontManifestUrl) }
+		return withContext(dispatcher) { install(subtitleUrl, sources) }
 	}
 
 	private suspend fun install(
 		url: String,
-		manifest: String?,
+		sources: FontSources,
 	): Boolean {
-		if (current != url || disposed) return false
+		if (current != url || currentFonts != sources || disposed) return false
 		return try {
-			engine.loadTrack(TrackInput(url, TrackSource.Url(url), FontSources(manifestUrl = manifest)))
+			engine.loadTrack(TrackInput(url, TrackSource.Url(url), sources))
 			true
 		} catch (error: RendererError) {
-			if (current == url && error.failure != Failure.TRACK_SUPERSEDED) {
+			if (current == url && currentFonts == sources && error.failure != Failure.TRACK_SUPERSEDED) {
 				current = null
 			}
 			false

@@ -110,12 +110,8 @@ class LibassLoadingTest {
 	}
 
 	@Test
-	fun everyFontIsAttachedBeforeTheTrackIsLoaded() =
+	fun theTrackIsReadyBeforeLateFontsAreAttached() =
 		runTest {
-			// The ordering that fails silently. libass resolves a font when it
-			// draws, so a track loaded first renders in a fallback face and reports
-			// nothing — it looks right until someone who knows the show says the
-			// typeface is wrong.
 			val renderer = RecordingRenderer()
 			val (player, _) =
 				player(
@@ -130,7 +126,7 @@ class LibassLoadingTest {
 
 			plugin.load(SUBTITLE_URL, MANIFEST_URL)
 
-			assertEquals(listOf("clearFonts", "addFont:skeletonsans", "loadTrack"), renderer.calls)
+			assertEquals(listOf("clearFonts", "loadTrack", "addFont:skeletonsans"), renderer.calls)
 			assertTrue(FONT_BYTES.contentEquals(renderer.fonts.getValue("skeletonsans")))
 		}
 

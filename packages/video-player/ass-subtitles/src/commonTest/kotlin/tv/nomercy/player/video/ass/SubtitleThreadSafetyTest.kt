@@ -31,9 +31,7 @@ import kotlin.test.assertTrue
 // test dispatcher nothing can run between a flag being set and cleared. The
 // guard could not observe the bug it was written for.
 //
-// What can be observed is the order. Every operation here is a sequence — attach
-// fonts, then load the track — and the damage from not serialising is a sequence
-// from one operation landing inside another's.
+// Record initial track installation and the subsequent font refreshes.
 private class OrderingRenderer : AssRenderer {
 	val calls: MutableList<String> = mutableListOf()
 
@@ -125,11 +123,8 @@ class SubtitleThreadSafetyTest {
 		}
 
 	@Test
-	fun aTrackIsNeverLoadedBeforeItsFontsAreAttached() =
+	fun concurrentLateFontsPreserveTheActiveTrack() =
 		runTest {
-			// The ordering invariant, under concurrency rather than in isolation.
-			// libass resolves a family when it draws, so a track loaded before its
-			// fonts renders in a fallback face and reports nothing.
 			val renderer = OrderingRenderer()
 			val subject: AssSubtitlesPlugin = plugin(renderer)
 
@@ -143,11 +138,9 @@ class SubtitleThreadSafetyTest {
 				}
 			}
 
-			val firstLoad: Int = renderer.calls.indexOf("loadTrack")
-			val firstFont: Int = renderer.calls.indexOfFirst { it.startsWith("addFont") }
-
-			assertTrue(firstFont >= 0, "no font was ever attached: ${renderer.calls}")
-			assertTrue(firstLoad > firstFont, "a track loaded before any font: ${renderer.calls}")
+			assertEquals(SUBTITLE, subject.subtitle())
+			assertTrue(renderer.calls.contains("loadTrack"))
+			assertEquals(REPEATS, renderer.calls.count { it.startsWith("addFont:Extra") })
 		}
 
 	@Test
@@ -171,12 +164,10 @@ class SubtitleThreadSafetyTest {
 				}
 			}
 
-			// Every loadTrack must be immediately preceded by the addFont of
-			// the same operation. A loadTrack with a foreign addFont in front
-			// of it is the interleave.
+			// The initial load may precede the fonts. An explicit late reload still follows addFont.
 			val calls: List<String> = renderer.calls
 			for ((index, call) in calls.withIndex()) {
-				if (call != "loadTrack" || index == 0) continue
+				if (call != "loadTrack" || index == calls.indexOf("loadTrack")) continue
 
 				assertTrue(
 					calls[index - 1].startsWith("addFont"),

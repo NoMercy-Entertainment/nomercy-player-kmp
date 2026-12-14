@@ -1340,6 +1340,7 @@ public abstract interface class tv/nomercy/player/video/item/VideoPlaylistItem :
 	public abstract fun getDurationSeconds ()Ljava/lang/Double;
 	public fun getEpisode ()Ljava/lang/Integer;
 	public fun getFontManifestUrl ()Ljava/lang/String;
+	public fun getFontUrls ()Ljava/util/List;
 	public fun getImage ()Ljava/lang/String;
 	public fun getPlaylistType ()Ljava/lang/String;
 	public fun getPoster ()Ljava/lang/String;
@@ -1359,6 +1360,7 @@ public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
 	public static fun getDescription (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getEpisode (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/Integer;
 	public static fun getFontManifestUrl (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
+	public static fun getFontUrls (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/util/List;
 	public static fun getImage (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getPlaylistType (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getPoster (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;

@@ -73,13 +73,7 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 	fun theOldTrackIsGoneBeforeTheNewOneHasArrived() =
 		runTest {
 			val signsGate = CompletableDeferred<Unit>()
-			val player =
-				play { url ->
-					if (url == SIGNS) signsGate.await()
-					FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
-				}
-			val renderer = HeldTrackRenderer()
-			val plugin = AssSubtitlesPlugin(renderer).also { player.addPlugin(it) }
+			val (renderer, plugin) = delayedTrack(SIGNS, signsGate)
 			plugin.load(FULL, null)
 
 			plugin.dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
@@ -100,13 +94,7 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 	fun aSlowEarlierRequestCannotReplaceALaterOne() =
 		runTest {
 			val fullGate = CompletableDeferred<Unit>()
-			val player =
-				play { url ->
-					if (url == FULL) fullGate.await()
-					FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
-				}
-			val renderer = HeldTrackRenderer()
-			val plugin = AssSubtitlesPlugin(renderer).also { player.addPlugin(it) }
+			val (renderer, plugin) = delayedTrack(FULL, fullGate)
 
 			val slow = launch { plugin.load(FULL, null) }
 			runCurrent()
@@ -122,6 +110,19 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 			)
 			assertEquals(SIGNS, plugin.subtitle())
 		}
+
+	private suspend fun delayedTrack(
+		pending: String,
+		gate: CompletableDeferred<Unit>,
+	): Pair<HeldTrackRenderer, AssSubtitlesPlugin> {
+		val player =
+			play { url ->
+				if (url == pending) gate.await()
+				FetchResponse(status = OK, body = if (url == FULL) FULL_BODY else SIGNS_BODY)
+			}
+		val renderer = HeldTrackRenderer()
+		return renderer to AssSubtitlesPlugin(renderer).also { player.addPlugin(it) }
+	}
 
 	private suspend fun play(answer: suspend (String) -> FetchResponse): ComposedPlayer =
 		ComposedPlayer(backend = null, fetcher = { url, _ -> answer(url) }).also { it.setup(PlayerConfig()) }
