@@ -39,7 +39,7 @@ Apple gets SwiftUI instead: `apple/NoMercyPlayer` is an SPM package with the
 same view for iOS and tvOS. A Compose surface on iOS would fight the app it was
 embedded in.
 
-`:libass` renders styled ASS subtitles through libass, on all three
+`:ass-subtitles` renders styled ASS subtitles through libass, on all three
 platforms and through three different bindings: the published JNI binding on
 Android, JNA to a system library on the desktop, and Kotlin/Native cinterop to a
 prebuilt static framework on Apple. One contract, three implementations

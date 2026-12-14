@@ -25,7 +25,7 @@ import kotlin.test.Test
 
 // What a plain-text caption track actually puts on the picture.
 //
-// `LibassPlugin` only draws ASS/SSA, so every WebVTT and SRT sidecar reached
+// `AssSubtitlesPlugin` only draws ASS/SSA, so every WebVTT and SRT sidecar reached
 // the shared cue channel with nothing listening and the viewer saw no subtitles
 // at all. These assert on the drawn text, not on the subscription: the bug was
 // a layer that existed and rendered nothing.
@@ -34,56 +34,65 @@ import kotlin.test.Test
 // Robolectric runner cannot be named from common code.
 @OptIn(ExperimentalTestApi::class)
 abstract class PlainSubtitleGate {
+	private fun player(): ComposedPlayer = ComposedPlayer(backend = RecordingBackend())
 
-    private fun player(): ComposedPlayer = ComposedPlayer(backend = RecordingBackend())
+	private fun cue(
+		text: String,
+		align: String = ALIGN_CENTER,
+	) = SubtitleCue(
+		text = text,
+		plainText = text,
+		align = align,
+	)
 
-    private fun cue(text: String, align: String = ALIGN_CENTER) = SubtitleCue(
-        text = text,
-        plainText = text,
-        align = align,
-    )
+	private fun ComposeUiTest.showing(
+		player: ComposedPlayer,
+		cues: List<SubtitleCue>,
+	) {
+		setContent { PlainSubtitleLayer(player = player, modifier = Modifier) }
+		player.emit(CoreEvents.SubtitleCue, SubtitleCueChange(cues))
+		waitForIdle()
+	}
 
-    private fun ComposeUiTest.showing(player: ComposedPlayer, cues: List<SubtitleCue>) {
-        setContent { PlainSubtitleLayer(player = player, modifier = Modifier) }
-        player.emit(CoreEvents.SubtitleCue, SubtitleCueChange(cues))
-        waitForIdle()
-    }
+	@Test
+	fun aPlainCueIsDrawn() =
+		runComposeUiTest {
+			val player = player()
+			showing(player, listOf(cue("You should have brought an army.")))
 
-    @Test
-    fun aPlainCueIsDrawn() = runComposeUiTest {
-        val player = player()
-        showing(player, listOf(cue("You should have brought an army.")))
+			onNodeWithText("You should have brought an army.").assertIsDisplayed()
+		}
 
-        onNodeWithText("You should have brought an army.").assertIsDisplayed()
-    }
+	@Test
+	fun everyLineOfTheActiveSetIsDrawn() =
+		runComposeUiTest {
+			val player = player()
+			showing(player, listOf(cue("First line."), cue("Second line.")))
 
-    @Test
-    fun everyLineOfTheActiveSetIsDrawn() = runComposeUiTest {
-        val player = player()
-        showing(player, listOf(cue("First line."), cue("Second line.")))
+			onNodeWithText("First line.").assertIsDisplayed()
+			onNodeWithText("Second line.").assertIsDisplayed()
+		}
 
-        onNodeWithText("First line.").assertIsDisplayed()
-        onNodeWithText("Second line.").assertIsDisplayed()
-    }
+	@Test
+	fun anAlignedCueIsStillDrawn() =
+		runComposeUiTest {
+			val player = player()
+			showing(player, listOf(cue("Off to the side.", align = ALIGN_START)))
 
-    @Test
-    fun anAlignedCueIsStillDrawn() = runComposeUiTest {
-        val player = player()
-        showing(player, listOf(cue("Off to the side.", align = ALIGN_START)))
+			onNodeWithText("Off to the side.").assertIsDisplayed()
+		}
 
-        onNodeWithText("Off to the side.").assertIsDisplayed()
-    }
+	// Leaving a cue has to take it off the picture; a renderer still showing the
+	// previous line is worse than a blank one.
+	@Test
+	fun anEmptySetClearsThePicture() =
+		runComposeUiTest {
+			val player = player()
+			showing(player, listOf(cue("Gone in a moment.")))
 
-    // Leaving a cue has to take it off the picture; a renderer still showing the
-    // previous line is worse than a blank one.
-    @Test
-    fun anEmptySetClearsThePicture() = runComposeUiTest {
-        val player = player()
-        showing(player, listOf(cue("Gone in a moment.")))
+			player.emit(CoreEvents.SubtitleCue, SubtitleCueChange(emptyList()))
+			waitForIdle()
 
-        player.emit(CoreEvents.SubtitleCue, SubtitleCueChange(emptyList()))
-        waitForIdle()
-
-        onNodeWithText("Gone in a moment.").assertDoesNotExist()
-    }
+			onNodeWithText("Gone in a moment.").assertDoesNotExist()
+		}
 }

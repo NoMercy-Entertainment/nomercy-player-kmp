@@ -5,7 +5,7 @@ The NoMercy native player libraries for Kotlin Multiplatform: core (engine and p
 ## Layout
 
 - `packages/core`, `packages/video-player`, `packages/music-player`: one package each, with `src/`, `api/` (binary API dumps), `contract/`, `scenarios/` and the two lock files.
-- Gradle projects are prefixed by package: `:core`, `:core:testing`, `:core:ui-compose`, `:core:detekt-player`, `:core:templates:plugin`, `:video-player`, `:video-player:ui-compose`, `:video-player:subtitles-libass`, `:music-player`, `:music-player:ui-compose`.
+- Gradle projects are prefixed by package: `:core`, `:core:testing`, `:core:ui-compose`, `:core:detekt-player`, `:core:templates:plugin`, `:video-player`, `:video-player:ui-compose`, `:video-player:ass-subtitles`, `:music-player`, `:music-player:ui-compose`.
 - `gradle/libs.versions.toml` (one catalog), `config/detekt/`, `karma.config.d/`, `tools/` (release and verify scripts, take a package argument where they need one), `.github/` (workflows and `scripts/affected.mjs`).
 - Root `Package.swift` carries the Swift products (core and video).
 

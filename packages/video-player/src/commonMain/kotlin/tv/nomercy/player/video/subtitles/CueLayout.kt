@@ -48,20 +48,21 @@ public enum class CueAnchor { Top, Bottom }
  * goes. A parser that produced a fourth spelling should not stop a line of
  * dialogue being drawn.
  */
-public fun cueAlignOf(align: String): CueAlign = when (align) {
-    ALIGN_START -> CueAlign.Start
-    ALIGN_END -> CueAlign.End
-    else -> CueAlign.Center
-}
+public fun cueAlignOf(align: String): CueAlign =
+	when (align) {
+		ALIGN_START -> CueAlign.Start
+		ALIGN_END -> CueAlign.End
+		else -> CueAlign.Center
+	}
 
 /** One laid-out box, in safe-area percentages. */
 public data class CueBox(
-    val text: String,
-    val leftPercent: Double,
-    val widthPercent: Double,
-    val linePercent: Double,
-    val anchor: CueAnchor,
-    val align: CueAlign,
+	val text: String,
+	val leftPercent: Double,
+	val widthPercent: Double,
+	val linePercent: Double,
+	val anchor: CueAnchor,
+	val align: CueAlign,
 )
 
 /**
@@ -77,21 +78,30 @@ public data class CueBox(
  * anchor is preserved and no trailing text is lost off the edge.
  */
 public fun layOutHorizontally(cue: SubtitleCue): Pair<Double, Double> {
-    val size: Double = cue.size.coerceIn(0.0, FULL_WIDTH)
+	val size: Double = cue.size.coerceIn(0.0, FULL_WIDTH)
 
-    val anchor: Double
-    val positionDefault: Double
-    when (cueAlignOf(cue.align)) {
-        CueAlign.Start -> { anchor = 0.0; positionDefault = 0.0 }
-        CueAlign.End -> { anchor = 1.0; positionDefault = FULL_WIDTH }
-        CueAlign.Center -> { anchor = CENTRE_ANCHOR; positionDefault = MIDPOINT }
-    }
+	val anchor: Double
+	val positionDefault: Double
+	when (cueAlignOf(cue.align)) {
+		CueAlign.Start -> {
+			anchor = 0.0
+			positionDefault = 0.0
+		}
+		CueAlign.End -> {
+			anchor = 1.0
+			positionDefault = FULL_WIDTH
+		}
+		CueAlign.Center -> {
+			anchor = CENTRE_ANCHOR
+			positionDefault = MIDPOINT
+		}
+	}
 
-    val position: Double = cue.position ?: positionDefault
-    val left: Double = (position - anchor * size).coerceIn(0.0, FULL_WIDTH)
-    val width: Double = size.coerceIn(0.0, FULL_WIDTH - left)
+	val position: Double = cue.position ?: positionDefault
+	val left: Double = (position - anchor * size).coerceIn(0.0, FULL_WIDTH)
+	val width: Double = size.coerceIn(0.0, FULL_WIDTH - left)
 
-    return left to width
+	return left to width
 }
 
 /**
@@ -106,8 +116,7 @@ public fun layOutHorizontally(cue: SubtitleCue): Pair<Double, Double> {
  * edge and `line:100` on the bottom, where anchoring everything by the top
  * would push a `line:100` cue entirely off the picture.
  */
-public fun anchorFor(linePercent: Double): CueAnchor =
-    if (linePercent > MIDPOINT) CueAnchor.Bottom else CueAnchor.Top
+public fun anchorFor(linePercent: Double): CueAnchor = if (linePercent > MIDPOINT) CueAnchor.Bottom else CueAnchor.Top
 
 /**
  * Every active cue, laid out and pushed apart so none covers another.
@@ -127,43 +136,46 @@ public fun anchorFor(linePercent: Double): CueAnchor =
  * is where subtitles usually sit.
  */
 public fun layOutCues(
-    cues: List<SubtitleCue>,
-    cueHeightPercent: Double,
-    defaultLinePercent: Double = DEFAULT_LINE_PERCENT,
+	cues: List<SubtitleCue>,
+	cueHeightPercent: Double,
+	defaultLinePercent: Double = DEFAULT_LINE_PERCENT,
 ): List<CueBox> {
-    val placed = mutableListOf<CueBox>()
-    // Top edge of each box already placed, so overlap is one comparison.
-    val takenTops = mutableListOf<Double>()
+	val placed = mutableListOf<CueBox>()
+	// Top edge of each box already placed, so overlap is one comparison.
+	val takenTops = mutableListOf<Double>()
 
-    cues.forEach { cue ->
-        val (left, width) = layOutHorizontally(cue)
-        val requested: Double = cue.line ?: defaultLinePercent
-        val anchor: CueAnchor = anchorFor(requested)
+	cues.forEach { cue ->
+		val (left, width) = layOutHorizontally(cue)
+		val requested: Double = cue.line ?: defaultLinePercent
+		val anchor: CueAnchor = anchorFor(requested)
 
-        // Everything is compared as a top edge, whichever edge it anchors to,
-        // because two boxes overlap by their extents and not by their anchors.
-        val requestedTop: Double = when (anchor) {
-            CueAnchor.Top -> requested
-            CueAnchor.Bottom -> FULL_WIDTH - requested - cueHeightPercent
-        }
+		// Everything is compared as a top edge, whichever edge it anchors to,
+		// because two boxes overlap by their extents and not by their anchors.
+		val requestedTop: Double =
+			when (anchor) {
+				CueAnchor.Top -> requested
+				CueAnchor.Bottom -> FULL_WIDTH - requested - cueHeightPercent
+			}
 
-        val top: Double = freeSlot(requestedTop, takenTops, cueHeightPercent)
-        takenTops += top
+		val top: Double = freeSlot(requestedTop, takenTops, cueHeightPercent)
+		takenTops += top
 
-        placed += CueBox(
-            text = cue.text,
-            leftPercent = left,
-            widthPercent = width,
-            linePercent = when (anchor) {
-                CueAnchor.Top -> top
-                CueAnchor.Bottom -> FULL_WIDTH - top - cueHeightPercent
-            },
-            anchor = anchor,
-            align = cueAlignOf(cue.align),
-        )
-    }
+		placed +=
+			CueBox(
+				text = cue.text,
+				leftPercent = left,
+				widthPercent = width,
+				linePercent =
+					when (anchor) {
+						CueAnchor.Top -> top
+						CueAnchor.Bottom -> FULL_WIDTH - top - cueHeightPercent
+					},
+				anchor = anchor,
+				align = cueAlignOf(cue.align),
+			)
+	}
 
-    return placed
+	return placed
 }
 
 // Down first, then up, then wherever it was asked for.
@@ -172,27 +184,30 @@ public fun layOutCues(
 // hold the cues without overlap should still show them, and refusing to place
 // one would drop a line of dialogue entirely.
 private fun freeSlot(
-    requestedTop: Double,
-    taken: List<Double>,
-    height: Double,
+	requestedTop: Double,
+	taken: List<Double>,
+	height: Double,
 ): Double {
-    val clashing: List<Double> = taken.filter { overlaps(requestedTop, it, height) }
-    if (clashing.isEmpty()) return requestedTop
+	val clashing: List<Double> = taken.filter { overlaps(requestedTop, it, height) }
+	if (clashing.isEmpty()) return requestedTop
 
-    val below: Double = clashing.max() + height
-    val above: Double = clashing.min() - height
+	val below: Double = clashing.max() + height
+	val above: Double = clashing.min() - height
 
-    return when {
-        below + height <= FULL_WIDTH -> below
-        above >= 0.0 -> above
-        // Neither fits. Placing it where it was asked for keeps the line on
-        // screen; refusing would drop a line of dialogue entirely.
-        else -> requestedTop
-    }
+	return when {
+		below + height <= FULL_WIDTH -> below
+		above >= 0.0 -> above
+		// Neither fits. Placing it where it was asked for keeps the line on
+		// screen; refusing would drop a line of dialogue entirely.
+		else -> requestedTop
+	}
 }
 
-private fun overlaps(topA: Double, topB: Double, height: Double): Boolean =
-    max(topA, topB) < min(topA, topB) + height
+private fun overlaps(
+	topA: Double,
+	topB: Double,
+	height: Double,
+): Boolean = max(topA, topB) < min(topA, topB) + height
 
 /** Percentages, so a full-width box is 100. */
 public const val FULL_WIDTH: Double = 100.0

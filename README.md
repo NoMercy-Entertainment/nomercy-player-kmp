@@ -7,7 +7,7 @@ This repository holds three packages that release together at one version. Maven
 | Package | What it is | Maven artifacts |
 | --- | --- | --- |
 | [`core`](packages/core) | The engine: queue, transport, plugin runtime, event bus, ports for platform engines. | `nomercy-player-core-kmp`, `-testing`, `-compose` |
-| [`video-player`](packages/video-player) | The video player: HLS, styled subtitles through libass, chapters, cast, TV control. | `nomercy-video-player-kmp`, `-compose`, `-libass` |
+| [`video-player`](packages/video-player) | The video player: HLS, styled subtitles through libass, chapters, cast, TV control. | `nomercy-video-player-kmp`, `-compose`, `-ass-subtitles` |
 | [`music-player`](packages/music-player) | The music player: queue, crossfade, lyrics. | `nomercy-music-player-kmp`, `-compose` |
 
 Video and music depend on core. The Compose modules are separate artifacts so a consumer with its own chrome can decline them.

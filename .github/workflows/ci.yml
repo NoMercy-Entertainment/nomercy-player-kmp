@@ -227,10 +227,10 @@ jobs:
         run: ./gradlew :core:testing:assembleNoMercyPlayerTestingXCFramework
 
       - name: Apple API check
-        run: ./gradlew :video-player:libass:klibApiCheck
+        run: ./gradlew :video-player:ass-subtitles:klibApiCheck
 
       - name: Apple subtitle gate
-        run: ./gradlew :video-player:libass:iosSimulatorArm64Test :video-player:libass:tvosSimulatorArm64Test
+        run: ./gradlew :video-player:ass-subtitles:iosSimulatorArm64Test :video-player:ass-subtitles:tvosSimulatorArm64Test
 
       # check.sh runs from its package root (it reads build/XCFrameworks there).
       - name: Apple views
@@ -273,4 +273,4 @@ jobs:
       - name: Desktop subtitle gate
         env:
           NOMERCY_REQUIRE_LIBASS: ${{ matrix.require }}
-        run: ./gradlew :video-player:libass:jvmTest --stacktrace
+        run: ./gradlew :video-player:ass-subtitles:jvmTest --stacktrace

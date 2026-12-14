@@ -26,20 +26,20 @@ import kotlin.test.assertNotNull
 // renderer: a payload that exists and is not listed is indistinguishable from
 // one that was never built.
 class NativeArchivesTest {
-    @Test
-    fun subtitlePayloadsBelongToTheEngine() {
-        for (platform in HostPlatform.entries) {
-            assertEquals(null, NativeArchives.of(NativeRuntimeKind.LIB_ASS, platform))
-        }
-    }
+	@Test
+	fun subtitlePayloadsBelongToTheEngine() {
+		for (platform in HostPlatform.entries) {
+			assertEquals(null, NativeArchives.of(NativeRuntimeKind.LIB_ASS, platform))
+		}
+	}
 
-    @Test
-    fun mediaBackendResolvesToItsPublisher() {
-        val libmpv = assertNotNull(NativeArchives.of(NativeRuntimeKind.LIB_MPV, HostPlatform.WINDOWS_X64))
-        assertEquals(
-            "https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp/releases/download/" +
-                "natives-libmpv-2026.12.10/libmpv-2026.12.10-windows-x64.tar.gz",
-            libmpv.url,
-        )
-    }
+	@Test
+	fun mediaBackendResolvesToItsPublisher() {
+		val libmpv = assertNotNull(NativeArchives.of(NativeRuntimeKind.LIB_MPV, HostPlatform.WINDOWS_X64))
+		assertEquals(
+			"https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp/releases/download/" +
+				"natives-libmpv-2026.12.10/libmpv-2026.12.10-windows-x64.tar.gz",
+			libmpv.url,
+		)
+	}
 }
