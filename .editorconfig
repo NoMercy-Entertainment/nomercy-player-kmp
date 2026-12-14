@@ -1,5 +1,5 @@
 # The one whitespace source for every language. Copy it unchanged to the repo root.
-# Indent is one tab, shown 4 columns wide, in every format that allows tabs.
+# Indent is one tab, shown 4 columns wide, in every format that allows tabs (decided 2026-12-14).
 # YAML allows no tabs and Markdown renders them as code blocks, so those two use 4 spaces.
 # Per language: line length comes from the repo that already wrote it down.
 #   TypeScript and data files: tabs, 100 columns (strict-typescript .editorconfig:1-8)
