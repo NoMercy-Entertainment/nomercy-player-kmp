@@ -49,6 +49,7 @@ public class AndroidKeepAliveTone(
         openTrackAndStart()
     }
 
+    @Suppress("LongMethod")
     private fun openTrackAndStart() {
         val audioAttributes =
             AudioAttributes

@@ -63,6 +63,7 @@ public class TvChrome(
 // The lists and the episodes come from different places on purpose. Tracks are
 // the engine's and are read off the player; episodes are the host's library and
 // a player has no business asking what is in it.
+@Suppress("LongMethod")
 @Composable
 public fun rememberTvChrome(
     player: NMVideoPlayer,

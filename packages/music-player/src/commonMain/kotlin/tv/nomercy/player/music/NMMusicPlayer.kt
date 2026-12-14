@@ -106,6 +106,7 @@ public open class NMMusicPlayer(
         seconds: Double? = null,
     ): Boolean = crossfadeTo(next, CrossfadeOptions(duration = seconds))
 
+    @Suppress("LongMethod")
     public open suspend fun crossfadeTo(
         next: PlaylistItem,
         opts: CrossfadeOptions,

@@ -1262,7 +1262,7 @@ public open class ComposedPlayer(
     // the transport could not ask, and it arrived unreadable. A consumer shows
     // a different message for each, so collapsing them loses the distinction
     // the error codes exist to carry.
-    @Suppress("ThrowsCount")
+    @Suppress("ThrowsCount", "LongMethod")
     public open suspend fun loadQueue(
         url: String,
         parser: (String) -> List<PlaylistItem>,

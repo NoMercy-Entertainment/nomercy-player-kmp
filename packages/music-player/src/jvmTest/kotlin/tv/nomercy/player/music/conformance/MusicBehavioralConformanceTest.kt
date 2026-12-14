@@ -70,6 +70,7 @@ class MusicBehavioralConformanceTest {
     // The scenario being driven, so a queue action can re-read its playlist.
     private lateinit var current: Scenario
 
+    @Suppress("LongMethod")
     private suspend fun drive(
         player: NMMusicPlayer,
         backend: TwoTrackBackend,

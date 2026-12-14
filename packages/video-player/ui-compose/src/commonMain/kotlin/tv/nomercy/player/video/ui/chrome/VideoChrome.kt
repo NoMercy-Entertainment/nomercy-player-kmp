@@ -69,6 +69,7 @@ import tv.nomercy.player.video.ui.tv.TvChromeStrings
 // draw the same bars in the same places and disagree about two things — a finger
 // has tap zones and no pointer, a pointer has a keyboard and no zones — so a
 // second composable for the second one would be the same layout written twice.
+@Suppress("LongMethod")
 @Composable
 public fun VideoChrome(
     player: NMVideoPlayer,
@@ -238,6 +239,7 @@ public data class ChromeLayout(
 // The zones and the pointer are mutually exclusive on purpose. A lifted finger
 // reports an exit exactly like a pointer leaving the window, so wiring both
 // would hide the controls every time somebody tapped to show them.
+@Suppress("LongMethod")
 @Composable
 private fun ChromeFrame(
     input: ChromeInput,

@@ -69,6 +69,7 @@ import kotlin.time.TimeSource
  * well. Nothing here can read the picture back into words, and a screen reader
  * meeting an undescribed image gets nothing at all.
  */
+@Suppress("LongMethod")
 @Composable
 public fun AssSubtitleLayer(
     renderer: AssRenderer,

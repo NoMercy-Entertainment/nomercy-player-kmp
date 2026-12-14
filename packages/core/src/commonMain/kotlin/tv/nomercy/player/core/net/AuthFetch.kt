@@ -187,7 +187,7 @@ public class AuthFetch(
         delay(outcome.delayMs)
     }
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "LongMethod")
     private suspend fun attemptOnce(
         url: String,
         opts: FetchOptions,

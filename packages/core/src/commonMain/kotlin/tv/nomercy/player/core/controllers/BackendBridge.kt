@@ -84,6 +84,7 @@ public class BackendBridge(
         recovery.networkRestored()
     }
 
+    @Suppress("LongMethod")
     public fun attach(backend: MediaBackend) {
         attachTrackSelections(backend)
         // An engine that learns its length late says so here.

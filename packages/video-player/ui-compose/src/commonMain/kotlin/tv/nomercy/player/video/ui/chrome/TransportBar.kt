@@ -288,6 +288,7 @@ private fun TransportControlButton(
 // a `when` by its length. The seam is the web's own — dom.ts builds the play
 // pair, then the seek pair, then the chapter pair — so it is where a group would
 // have been split anyway.
+@Suppress("LongMethod")
 @Composable
 private fun StepControlButton(
     control: ChromeControl,
@@ -486,6 +487,7 @@ private val RIGHT_ORDER: List<ChromeControl> =
 
 // The other half of the dispatcher, after the volume glyphs, so the sequence
 // check-chrome-parity.py reads out of this file is still the web's.
+@Suppress("LongMethod")
 @Composable
 private fun RightControlButton(
     control: ChromeControl,

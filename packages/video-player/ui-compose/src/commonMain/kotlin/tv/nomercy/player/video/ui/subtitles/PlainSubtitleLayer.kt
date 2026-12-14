@@ -62,6 +62,7 @@ import tv.nomercy.player.video.subtitles.AssSize
  * are not read here yet — the common case (dialogue, bottom of frame) is what
  * this covers.
  */
+@Suppress("LongMethod")
 @Composable
 public fun PlainSubtitleLayer(
     player: ComposedPlayer,

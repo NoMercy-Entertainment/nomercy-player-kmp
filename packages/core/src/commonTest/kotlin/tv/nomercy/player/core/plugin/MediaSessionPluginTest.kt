@@ -40,6 +40,7 @@ private class DemoItem(
 // which state, and which of them takes the item off the lock screen. A fake bus
 // would let this pass while the events it subscribes to were renamed underneath
 // it.
+@Suppress("LargeClass")
 class MediaSessionPluginTest {
     private class Wiring(
         val player: ComposedPlayer,

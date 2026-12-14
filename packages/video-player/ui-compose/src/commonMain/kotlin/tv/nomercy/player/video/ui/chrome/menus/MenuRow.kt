@@ -52,6 +52,7 @@ import tv.nomercy.player.video.ui.tv.FluentIcons
 // One widget for all of them, because a settings row is the same thing every
 // time. Clickable rather than key-handled so a finger, a pointer and a remote
 // all reach it: clickable already answers the centre of a pad and enter.
+@Suppress("LongMethod")
 @Composable
 public fun MenuRow(
     label: String,

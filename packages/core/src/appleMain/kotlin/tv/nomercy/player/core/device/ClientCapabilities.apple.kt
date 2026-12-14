@@ -18,6 +18,7 @@ import platform.AVFoundation.AVURLAsset
  * play. Saying otherwise would have the server send a stream nothing here can
  * open — the same mistake as declaring 10-bit on an Android phone.
  */
+@Suppress("LongMethod")
 public actual fun platformDecodeProfile(): DeviceDecodeProfile {
     fun plays(mimeType: String): Boolean = AVURLAsset.isPlayableExtendedMIMEType(mimeType)
 

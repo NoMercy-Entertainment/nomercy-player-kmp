@@ -44,6 +44,7 @@ import kotlin.test.assertNull
 // list deliberately reordered or filtered between the save and the restore:
 // each one goes green on an index-based port only by coincidence, and there is
 // no coincidence available when the saved language has MOVED.
+@Suppress("LargeClass")
 class VideoPreferencesPluginTest {
     private class Rig(
         val player: NMVideoPlayer,
