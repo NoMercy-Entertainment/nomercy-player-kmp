@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui.subtitles
 
 /** A video frame the decoder has announced: its own media time and when it reaches the screen. */
 public class AssFrameTick(
-    public val timeMs: Long,
-    public val releaseNs: Long,
+	public val timeMs: Long,
+	public val releaseNs: Long,
 )
 
 /**
@@ -21,9 +21,9 @@ public class AssFrameTick(
  * picture when that frame is released, so the sign is drawn for the frame it appears with.
  */
 public interface AssFrameSource {
-    /** Suspends until a frame is announced and answers the next one in order. */
-    public suspend fun next(): AssFrameTick
+	/** Suspends until a frame is announced and answers the next one in order. */
+	public suspend fun next(): AssFrameTick
 
-    /** Suspends until [tick] is on screen; returns at once when it already is. */
-    public suspend fun awaitRelease(tick: AssFrameTick)
+	/** Suspends until [tick] is on screen; returns at once when it already is. */
+	public suspend fun awaitRelease(tick: AssFrameTick)
 }

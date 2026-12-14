@@ -13,7 +13,7 @@ package tv.nomercy.player.core.input
 // those into key events at the UI layer (see CastReceiverRoot / CastNavHost),
 // so there is no native code here to translate, same as Apple's NoInputAdapter.
 internal object NoInputAdapter : InputAdapter {
-    override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? = null
+	override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? = null
 }
 
 public actual fun defaultInputAdapter(): InputAdapter = NoInputAdapter

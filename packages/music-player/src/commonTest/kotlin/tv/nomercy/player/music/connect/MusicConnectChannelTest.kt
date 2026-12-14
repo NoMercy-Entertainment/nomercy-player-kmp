@@ -21,103 +21,103 @@ import kotlin.test.assertNull
 // pinned here is the domain side of that line: the units commands carry, what a
 // null means, and the fact that frames arrive already decoded.
 class MusicConnectChannelTest {
-    @Test
-    fun aSeekCarriesSecondsBecauseThatIsThePlayersUnit() =
-        runTest {
-            // Everything else the player counts is in seconds. Converting here would
-            // put a millisecond somewhere the rest of the player does not use one.
-            val channel = FakeMusicConnectChannel()
+	@Test
+	fun aSeekCarriesSecondsBecauseThatIsThePlayersUnit() =
+		runTest {
+			// Everything else the player counts is in seconds. Converting here would
+			// put a millisecond somewhere the rest of the player does not use one.
+			val channel = FakeMusicConnectChannel()
 
-            channel.playbackCommand(ConnectCommand.SEEK, dataSeconds = 42.0)
+			channel.playbackCommand(ConnectCommand.SEEK, dataSeconds = 42.0)
 
-            assertEquals(listOf("seek:42.0"), channel.sent)
-        }
+			assertEquals(listOf("seek:42.0"), channel.sent)
+		}
 
-    @Test
-    fun aTransportCommandCarriesNothingElse() =
-        runTest {
-            val channel = FakeMusicConnectChannel()
+	@Test
+	fun aTransportCommandCarriesNothingElse() =
+		runTest {
+			val channel = FakeMusicConnectChannel()
 
-            channel.playbackCommand(ConnectCommand.PLAY)
-            channel.playbackCommand(ConnectCommand.PAUSE)
+			channel.playbackCommand(ConnectCommand.PLAY)
+			channel.playbackCommand(ConnectCommand.PAUSE)
 
-            assertEquals(listOf("play", "pause"), channel.sent)
-        }
+			assertEquals(listOf("play", "pause"), channel.sent)
+		}
 
-    @Test
-    fun aReportedPositionCarriesTheItemItIsAPositionIn() =
-        runTest {
-            // Seconds, the player's own unit, and tagged: a report that lands after
-            // a track change must be recognisable as belonging to the old one.
-            val channel = FakeMusicConnectChannel()
+	@Test
+	fun aReportedPositionCarriesTheItemItIsAPositionIn() =
+		runTest {
+			// Seconds, the player's own unit, and tagged: a report that lands after
+			// a track change must be recognisable as belonging to the old one.
+			val channel = FakeMusicConnectChannel()
 
-            channel.reportPosition(90.0, "track-a")
+			channel.reportPosition(90.0, "track-a")
 
-            assertEquals(listOf(90.0 to "track-a"), channel.reported)
-        }
+			assertEquals(listOf(90.0 to "track-a"), channel.reported)
+		}
 
-    @Test
-    fun aFrameArrivesAlreadyDecoded() =
-        runTest {
-            // No envelope, no method name, no snake_case. That decode is the
-            // application's, and keeping it there is what lets one plugin serve
-            // transports that have nothing in common.
-            val channel = FakeMusicConnectChannel()
+	@Test
+	fun aFrameArrivesAlreadyDecoded() =
+		runTest {
+			// No envelope, no method name, no snake_case. That decode is the
+			// application's, and keeping it there is what lets one plugin serve
+			// transports that have nothing in common.
+			val channel = FakeMusicConnectChannel()
 
-            val received = async { channel.frames.first() }
-            testScheduler.runCurrent()
-            channel.broadcast(MusicPlayerState(deviceId = "device-a", seq = 1, item = null))
+			val received = async { channel.frames.first() }
+			testScheduler.runCurrent()
+			channel.broadcast(MusicPlayerState(deviceId = "device-a", seq = 1, item = null))
 
-            assertEquals("device-a", received.await().deviceId)
-        }
+			assertEquals("device-a", received.await().deviceId)
+		}
 
-    @Test
-    fun aFrameWithNoItemIsTheSessionEnding() =
-        runTest {
-            // The server nulls the current track on stop, and every device reads
-            // that as "stop, wherever you are".
-            val frame = MusicPlayerState(deviceId = "device-a", seq = 2, item = null)
+	@Test
+	fun aFrameWithNoItemIsTheSessionEnding() =
+		runTest {
+			// The server nulls the current track on stop, and every device reads
+			// that as "stop, wherever you are".
+			val frame = MusicPlayerState(deviceId = "device-a", seq = 2, item = null)
 
-            assertNull(frame.item)
-        }
+			assertNull(frame.item)
+		}
 
-    @Test
-    fun aFrameWithNoActiveDeviceIsAdoptedRatherThanArguedWith() =
-        runTest {
-            // The server decides who is active. A client that reasoned about it
-            // would be a second authority, which is how two devices come to play at
-            // once.
-            val frame = MusicPlayerState(deviceId = null, seq = 3, item = null)
+	@Test
+	fun aFrameWithNoActiveDeviceIsAdoptedRatherThanArguedWith() =
+		runTest {
+			// The server decides who is active. A client that reasoned about it
+			// would be a second authority, which is how two devices come to play at
+			// once.
+			val frame = MusicPlayerState(deviceId = null, seq = 3, item = null)
 
-            assertNull(frame.deviceId)
-        }
+			assertNull(frame.deviceId)
+		}
 
-    @Test
-    fun aServerTooOldToAnswerItsClockSaysSo() =
-        runTest {
-            // Null is a reason to fall back to local time rather than to refuse to
-            // mirror. A device that would not follow because it could not measure an
-            // offset is a device that stops working against an older server.
-            val channel = FakeMusicConnectChannel(serverTime = null)
+	@Test
+	fun aServerTooOldToAnswerItsClockSaysSo() =
+		runTest {
+			// Null is a reason to fall back to local time rather than to refuse to
+			// mirror. A device that would not follow because it could not measure an
+			// offset is a device that stops working against an older server.
+			val channel = FakeMusicConnectChannel(serverTime = null)
 
-            assertNull(channel.serverTimeMs())
-        }
+			assertNull(channel.serverTimeMs())
+		}
 
-    @Test
-    fun everyDeviceKeepsItsOwnVolume() =
-        runTest {
-            // A phone at thirty percent and a television at eighty are both correct.
-            // Mirroring one onto the other makes one of them wrong every time
-            // playback moves.
-            val frame =
-                MusicPlayerState(
-                    deviceId = "tv",
-                    seq = 4,
-                    item = null,
-                    deviceVolumes = mapOf("phone" to 30, "tv" to 80),
-                )
+	@Test
+	fun everyDeviceKeepsItsOwnVolume() =
+		runTest {
+			// A phone at thirty percent and a television at eighty are both correct.
+			// Mirroring one onto the other makes one of them wrong every time
+			// playback moves.
+			val frame =
+				MusicPlayerState(
+					deviceId = "tv",
+					seq = 4,
+					item = null,
+					deviceVolumes = mapOf("phone" to 30, "tv" to 80),
+				)
 
-            assertEquals(30, frame.deviceVolumes["phone"])
-            assertEquals(80, frame.deviceVolumes["tv"])
-        }
+			assertEquals(30, frame.deviceVolumes["phone"])
+			assertEquals(80, frame.deviceVolumes["tv"])
+		}
 }

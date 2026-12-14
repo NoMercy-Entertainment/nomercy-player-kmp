@@ -29,36 +29,36 @@ import kotlin.test.assertNull
 // download held by hand so its arrival can be ordered against clear().
 @OptIn(ExperimentalForeignApi::class)
 class AppleSystemTransportTest {
-    private fun onePixelPng(): NSData {
-        UIGraphicsBeginImageContext(
-            cValue<CGSize> {
-                width = 1.0
-                height = 1.0
-            },
-        )
-        val image = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        return UIImagePNGRepresentation(image!!)!!
-    }
+	private fun onePixelPng(): NSData {
+		UIGraphicsBeginImageContext(
+			cValue<CGSize> {
+				width = 1.0
+				height = 1.0
+			},
+		)
+		val image = UIGraphicsGetImageFromCurrentImageContext()
+		UIGraphicsEndImageContext()
+		return UIImagePNGRepresentation(image!!)!!
+	}
 
-    private fun settle() {
-        NSRunLoop.mainRunLoop().runUntilDate(NSDate().dateByAddingTimeInterval(0.5))
-    }
+	private fun settle() {
+		NSRunLoop.mainRunLoop().runUntilDate(NSDate().dateByAddingTimeInterval(0.5))
+	}
 
-    @Test
-    fun aCoverArrivingAfterClearIsDropped() {
-        var deliver: ((NSData?) -> Unit)? = null
-        val transport =
-            AppleSystemTransport(
-                AppleArtworkLoader { _: NSURL, done -> deliver = done },
-            )
+	@Test
+	fun aCoverArrivingAfterClearIsDropped() {
+		var deliver: ((NSData?) -> Unit)? = null
+		val transport =
+			AppleSystemTransport(
+				AppleArtworkLoader { _: NSURL, done -> deliver = done },
+			)
 
-        transport.setNowPlaying(NowPlaying(title = "Made Up Song", artworkUrl = "https://example.invalid/c.png"))
-        transport.clear()
-        deliver?.invoke(onePixelPng())
-        settle()
+		transport.setNowPlaying(NowPlaying(title = "Made Up Song", artworkUrl = "https://example.invalid/c.png"))
+		transport.clear()
+		deliver?.invoke(onePixelPng())
+		settle()
 
-        assertNull(MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo)
-        transport.release()
-    }
+		assertNull(MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo)
+		transport.release()
+	}
 }

@@ -17,17 +17,17 @@ package tv.nomercy.player.core.ports
  * different message, and a different fix, from "the segment never arrived".
  */
 public sealed interface StreamErrorPayload {
-    /** The decoder's own code, as the media element reports it. */
-    public data class Media(
-        val code: Int,
-        val message: String? = null,
-    ) : StreamErrorPayload
+	/** The decoder's own code, as the media element reports it. */
+	public data class Media(
+		val code: Int,
+		val message: String? = null,
+	) : StreamErrorPayload
 
-    /** The stream layer's report: a fetch, a manifest, a key exchange. */
-    public data class Stream(
-        val kind: String,
-        val fatal: Boolean,
-        val message: String? = null,
-        val url: String? = null,
-    ) : StreamErrorPayload
+	/** The stream layer's report: a fetch, a manifest, a key exchange. */
+	public data class Stream(
+		val kind: String,
+		val fatal: Boolean,
+		val message: String? = null,
+		val url: String? = null,
+	) : StreamErrorPayload
 }

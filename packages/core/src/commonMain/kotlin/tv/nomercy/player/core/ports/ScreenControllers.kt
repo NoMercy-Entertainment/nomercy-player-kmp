@@ -15,27 +15,27 @@ import tv.nomercy.player.core.events.Subscription
 // every implementation write no-ops that lie.
 
 public interface FullscreenController {
-    public suspend fun enter()
+	public suspend fun enter()
 
-    public suspend fun exit()
+	public suspend fun exit()
 
-    public fun isActive(): Boolean
+	public fun isActive(): Boolean
 
-    public fun isSupported(): Boolean
+	public fun isSupported(): Boolean
 
-    // A viewer can leave fullscreen without going through the player — an OS
-    // gesture, the escape key — so the state is observed, never assumed.
-    public fun subscribe(fn: (Boolean) -> Unit): Subscription
+	// A viewer can leave fullscreen without going through the player — an OS
+	// gesture, the escape key — so the state is observed, never assumed.
+	public fun subscribe(fn: (Boolean) -> Unit): Subscription
 }
 
 public interface PipController {
-    public suspend fun enter()
+	public suspend fun enter()
 
-    public suspend fun exit()
+	public suspend fun exit()
 
-    public fun isActive(): Boolean
+	public fun isActive(): Boolean
 
-    public fun isSupported(): Boolean
+	public fun isSupported(): Boolean
 
-    public fun subscribe(fn: (Boolean) -> Unit): Subscription
+	public fun subscribe(fn: (Boolean) -> Unit): Subscription
 }

@@ -24,8 +24,8 @@ package tv.nomercy.player.core.devtools
 // it would keep whatever it references alive for as long as the buffer does,
 // which for a debug tool left running is a leak with a friendly name.
 public data class InspectorEvent(
-    val sequence: Long,
-    val atMs: Long,
-    val name: String,
-    val summary: String,
+	val sequence: Long,
+	val atMs: Long,
+	val name: String,
+	val summary: String,
 )

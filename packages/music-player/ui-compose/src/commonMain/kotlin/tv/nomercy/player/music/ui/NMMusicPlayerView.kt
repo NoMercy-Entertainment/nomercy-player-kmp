@@ -37,28 +37,28 @@ import tv.nomercy.player.music.NMMusicPlayer
 // last because it read a different source.
 @Composable
 public fun NMMusicPlayerView(
-    player: NMMusicPlayer,
-    modifier: Modifier = Modifier,
-    strings: MusicStrings = MusicStrings(),
-    trackOf: (PlaylistItem?) -> MusicTrack? = ::musicTrackOf,
-    artwork: @Composable (MusicChromeState) -> Unit = {},
+	player: NMMusicPlayer,
+	modifier: Modifier = Modifier,
+	strings: MusicStrings = MusicStrings(),
+	trackOf: (PlaylistItem?) -> MusicTrack? = ::musicTrackOf,
+	artwork: @Composable (MusicChromeState) -> Unit = {},
 ) {
-    val scope: CoroutineScope = rememberCoroutineScope()
-    val state: MusicChromeState = rememberMusicChromeState(player, trackOf)
-    val commands: MusicCommands = remember(player, scope) { musicCommandsOf(player, scope) }
+	val scope: CoroutineScope = rememberCoroutineScope()
+	val state: MusicChromeState = rememberMusicChromeState(player, trackOf)
+	val commands: MusicCommands = remember(player, scope) { musicCommandsOf(player, scope) }
 
-    var expanded: Boolean by remember { mutableStateOf(false) }
+	var expanded: Boolean by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        // One at a time rather than a crossfade between two live copies. Both
-        // mounted at once is two queue lists reading the same state and two sets
-        // of controls a test can find, and a press landing on the invisible one.
-        AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
-            MiniPlayer(state, commands, strings = strings, onExpand = { expanded = true }, artwork = artwork)
-        }
+	Box(modifier = modifier.fillMaxWidth()) {
+		// One at a time rather than a crossfade between two live copies. Both
+		// mounted at once is two queue lists reading the same state and two sets
+		// of controls a test can find, and a press landing on the invisible one.
+		AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
+			MiniPlayer(state, commands, strings = strings, onExpand = { expanded = true }, artwork = artwork)
+		}
 
-        AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
-            FullPlayer(state, commands, strings = strings, onCollapse = { expanded = false }, artwork = artwork)
-        }
-    }
+		AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
+			FullPlayer(state, commands, strings = strings, onCollapse = { expanded = false }, artwork = artwork)
+		}
+	}
 }

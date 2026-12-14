@@ -65,72 +65,72 @@ import tv.nomercy.player.video.subtitles.AssSize
 @Suppress("LongMethod")
 @Composable
 public fun PlainSubtitleLayer(
-    player: ComposedPlayer,
-    modifier: Modifier = Modifier,
-    /** The viewer's caption styling. Alignment is per-cue and always wins. */
-    subtitleStyle: SubtitleStyle = SubtitleStyle(),
-    /** The host's own faces, by the name the style's font stack asks for. */
-    fontResolver: (String) -> FontFamily? = { null },
-    /** How the picture is painted in the pane; the cues sit inside the painted picture. */
-    stretching: Stretching = Stretching.Uniform,
-    /** The picture's own size when known; without it the cues use the whole pane. */
-    picture: IntSize? = null,
+	player: ComposedPlayer,
+	modifier: Modifier = Modifier,
+	/** The viewer's caption styling. Alignment is per-cue and always wins. */
+	subtitleStyle: SubtitleStyle = SubtitleStyle(),
+	/** The host's own faces, by the name the style's font stack asks for. */
+	fontResolver: (String) -> FontFamily? = { null },
+	/** How the picture is painted in the pane; the cues sit inside the painted picture. */
+	stretching: Stretching = Stretching.Uniform,
+	/** The picture's own size when known; without it the cues use the whole pane. */
+	picture: IntSize? = null,
 ) {
-    var cues: List<SubtitleCue> by remember { mutableStateOf(emptyList()) }
+	var cues: List<SubtitleCue> by remember { mutableStateOf(emptyList()) }
 
-    DisposableEffect(player) {
-        val subscription = player.on(CoreEvents.SubtitleCue) { change -> cues = change.cues }
-        // The old item's last cue must not outlive it; the tracker announces nothing on dispose.
-        val itemChange = player.on(CoreEvents.Item) { cues = emptyList() }
-        onDispose {
-            subscription.dispose()
-            itemChange.dispose()
-        }
-    }
+	DisposableEffect(player) {
+		val subscription = player.on(CoreEvents.SubtitleCue) { change -> cues = change.cues }
+		// The old item's last cue must not outlive it; the tracker announces nothing on dispose.
+		val itemChange = player.on(CoreEvents.Item) { cues = emptyList() }
+		onDispose {
+			subscription.dispose()
+			itemChange.dispose()
+		}
+	}
 
-    if (cues.isEmpty()) return
+	if (cues.isEmpty()) return
 
-    BoxWithConstraints(modifier.fillMaxSize().testTag(PLAIN_SUBTITLE_TAG), contentAlignment = Alignment.Center) {
-        val box: DpSize = cueBox(picture, IntSize(constraints.maxWidth, constraints.maxHeight), stretching)
-        BoxWithConstraints(Modifier.size(box)) {
-            val fill: TextStyle = subtitleStyle.toTextStyle(maxWidth.value, fontResolver)
-            val outlineWidthPx: Float = with(LocalDensity.current) { fill.fontSize.toPx() } * SUBTITLE_OUTLINE_RATIO
-            val paint =
-                CuePaint(
-                    fill = fill,
-                    outline = subtitleStyle.toOutlineStyle(fill, outlineWidthPx),
-                    textBackground = subtitleStyle.toBackgroundColor(),
-                    areaBackground = subtitleStyle.toAreaColor(),
-                )
+	BoxWithConstraints(modifier.fillMaxSize().testTag(PLAIN_SUBTITLE_TAG), contentAlignment = Alignment.Center) {
+		val box: DpSize = cueBox(picture, IntSize(constraints.maxWidth, constraints.maxHeight), stretching)
+		BoxWithConstraints(Modifier.size(box)) {
+			val fill: TextStyle = subtitleStyle.toTextStyle(maxWidth.value, fontResolver)
+			val outlineWidthPx: Float = with(LocalDensity.current) { fill.fontSize.toPx() } * SUBTITLE_OUTLINE_RATIO
+			val paint =
+				CuePaint(
+					fill = fill,
+					outline = subtitleStyle.toOutlineStyle(fill, outlineWidthPx),
+					textBackground = subtitleStyle.toBackgroundColor(),
+					areaBackground = subtitleStyle.toAreaColor(),
+				)
 
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .padding(
-                            bottom = maxHeight * SAFE_BLOCK,
-                            top = maxHeight * SAFE_BLOCK,
-                            start = maxWidth * SAFE_INLINE,
-                            end = maxWidth * SAFE_INLINE,
-                        ),
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                cues.forEach { cue -> CueRow(cue, paint) }
-            }
-        }
-    }
+			Column(
+				modifier =
+					Modifier
+						.fillMaxWidth()
+						.align(Alignment.BottomCenter)
+						.padding(
+							bottom = maxHeight * SAFE_BLOCK,
+							top = maxHeight * SAFE_BLOCK,
+							start = maxWidth * SAFE_INLINE,
+							end = maxWidth * SAFE_INLINE,
+						),
+				verticalArrangement = Arrangement.Bottom,
+			) {
+				cues.forEach { cue -> CueRow(cue, paint) }
+			}
+		}
+	}
 }
 
 // The painted picture clipped to the pane, the same box the styled layer draws in.
 @Composable
 private fun cueBox(
-    picture: IntSize?,
-    pane: IntSize,
-    stretching: Stretching,
+	picture: IntSize?,
+	pane: IntSize,
+	stretching: Stretching,
 ): DpSize {
-    val box: IntSize = rasterSize(picture?.let { AssSize(it.width, it.height) }, pane, stretching)
-    return with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
+	val box: IntSize = rasterSize(picture?.let { AssSize(it.width, it.height) }, pane, stretching)
+	return with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
 }
 
 // One cue's row: the area band, the text background inside it, and the outline
@@ -141,57 +141,57 @@ private fun cueBox(
 // each line once instead of twice.
 @Composable
 private fun CueRow(
-    cue: SubtitleCue,
-    paint: CuePaint,
+	cue: SubtitleCue,
+	paint: CuePaint,
 ) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(paint.areaBackground)
-                .padding(vertical = AREA_PADDING_DP.dp),
-        contentAlignment = cue.align.toAlignment(),
-    ) {
-        Box(Modifier.background(paint.textBackground)) {
-            val align: TextAlign = cue.align.toTextAlign()
-            val pad = Modifier.padding(horizontal = TEXT_PADDING_DP.dp)
-            paint.outline?.let { stroke ->
-                BasicText(
-                    text = cue.plainText,
-                    style = stroke.copy(textAlign = align),
-                    modifier = pad.clearAndSetSemantics { },
-                )
-            }
-            BasicText(
-                text = cue.plainText,
-                style = paint.fill.copy(textAlign = align),
-                modifier = pad,
-            )
-        }
-    }
+	Box(
+		modifier =
+			Modifier
+				.fillMaxWidth()
+				.background(paint.areaBackground)
+				.padding(vertical = AREA_PADDING_DP.dp),
+		contentAlignment = cue.align.toAlignment(),
+	) {
+		Box(Modifier.background(paint.textBackground)) {
+			val align: TextAlign = cue.align.toTextAlign()
+			val pad = Modifier.padding(horizontal = TEXT_PADDING_DP.dp)
+			paint.outline?.let { stroke ->
+				BasicText(
+					text = cue.plainText,
+					style = stroke.copy(textAlign = align),
+					modifier = pad.clearAndSetSemantics { },
+				)
+			}
+			BasicText(
+				text = cue.plainText,
+				style = paint.fill.copy(textAlign = align),
+				modifier = pad,
+			)
+		}
+	}
 }
 
 private fun String.toTextAlign(): TextAlign =
-    when (this) {
-        ALIGN_START -> TextAlign.Start
-        ALIGN_END -> TextAlign.End
-        else -> TextAlign.Center
-    }
+	when (this) {
+		ALIGN_START -> TextAlign.Start
+		ALIGN_END -> TextAlign.End
+		else -> TextAlign.Center
+	}
 
 private fun String.toAlignment(): Alignment =
-    when (this) {
-        ALIGN_START -> Alignment.CenterStart
-        ALIGN_END -> Alignment.CenterEnd
-        else -> Alignment.Center
-    }
+	when (this) {
+		ALIGN_START -> Alignment.CenterStart
+		ALIGN_END -> Alignment.CenterEnd
+		else -> Alignment.Center
+	}
 
 /** Used when a host supplies no styling of its own. */
 public val DefaultPlainSubtitleStyle: TextStyle =
-    TextStyle(
-        color = Color.White,
-        fontSize = FONT_SIZE_SP.sp,
-        shadow = Shadow(color = Color.Black, blurRadius = SHADOW_BLUR_PX),
-    )
+	TextStyle(
+		color = Color.White,
+		fontSize = FONT_SIZE_SP.sp,
+		shadow = Shadow(color = Color.Black, blurRadius = SHADOW_BLUR_PX),
+	)
 
 internal const val PLAIN_SUBTITLE_TAG: String = "nm-plain-subtitles"
 

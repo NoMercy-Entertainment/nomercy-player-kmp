@@ -43,205 +43,205 @@ private val OTHER_EARBUDS = AudioOutput("18", "Earbuds", AudioOutputKind.BLUETOO
 // fake is not a VideoBackend, so a player built on it reports no tracks at all
 // and a selection test against it would pass for the wrong reason.
 private val TRACKS =
-    listOf(
-        AudioTrack(id = "1", language = "en", label = "English"),
-        AudioTrack(id = "2", language = "nl", label = "Nederlands"),
-    )
+	listOf(
+		AudioTrack(id = "1", language = "en", label = "English"),
+		AudioTrack(id = "2", language = "nl", label = "Nederlands"),
+	)
 private val CAPTIONS = listOf(SubtitleTrack(id = "sub-1", language = "nl", label = "Nederlands"))
 
 private class TrackedBackend(
-    private val delayedSelections: Boolean = false,
+	private val delayedSelections: Boolean = false,
 ) : FakeMediaBackend(),
-    VideoBackend {
-    private var chosen: AudioTrack? = null
-    private var pendingAudio: AudioTrack? = null
-    private var chosenSubtitle: SubtitleTrack? = null
-    private var pendingSubtitle: SubtitleTrack? = null
+	VideoBackend {
+	private var chosen: AudioTrack? = null
+	private var pendingAudio: AudioTrack? = null
+	private var chosenSubtitle: SubtitleTrack? = null
+	private var pendingSubtitle: SubtitleTrack? = null
 
-    fun applySelections() {
-        val previousAudio = chosen
-        val previousSubtitle = chosenSubtitle
-        chosen = pendingAudio
-        chosenSubtitle = pendingSubtitle
-        if (chosen != previousAudio) fire(CanonicalBackendEvent.AUDIO_SELECTION_APPLIED)
-        if (chosenSubtitle != previousSubtitle) fire(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED)
-    }
+	fun applySelections() {
+		val previousAudio = chosen
+		val previousSubtitle = chosenSubtitle
+		chosen = pendingAudio
+		chosenSubtitle = pendingSubtitle
+		if (chosen != previousAudio) fire(CanonicalBackendEvent.AUDIO_SELECTION_APPLIED)
+		if (chosenSubtitle != previousSubtitle) fire(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED)
+	}
 
-    override fun audioTracks(): List<AudioTrack> = TRACKS
+	override fun audioTracks(): List<AudioTrack> = TRACKS
 
-    override fun audioTrack(): AudioTrack? = chosen
+	override fun audioTrack(): AudioTrack? = chosen
 
-    override fun audioTrack(track: AudioTrack) {
-        if (delayedSelections) pendingAudio = track else chosen = track
-    }
+	override fun audioTrack(track: AudioTrack) {
+		if (delayedSelections) pendingAudio = track else chosen = track
+	}
 
-    override fun qualityLevels(): List<QualityLevel> = emptyList()
+	override fun qualityLevels(): List<QualityLevel> = emptyList()
 
-    override fun quality(): QualityLevel? = null
+	override fun quality(): QualityLevel? = null
 
-    override fun quality(level: QualityLevel?) = Unit
+	override fun quality(level: QualityLevel?) = Unit
 
-    override fun subtitleTracks(): List<SubtitleTrack> = CAPTIONS
+	override fun subtitleTracks(): List<SubtitleTrack> = CAPTIONS
 
-    override fun subtitleTrack(): SubtitleTrack? = chosenSubtitle
+	override fun subtitleTrack(): SubtitleTrack? = chosenSubtitle
 
-    override fun subtitleTrack(track: SubtitleTrack?) {
-        if (delayedSelections) pendingSubtitle = track else chosenSubtitle = track
-    }
+	override fun subtitleTrack(track: SubtitleTrack?) {
+		if (delayedSelections) pendingSubtitle = track else chosenSubtitle = track
+	}
 }
 
 // A platform that can route audio, and one that cannot.
 private class RoutingPlatform(
-    private val router: AudioOutputRouter?,
+	private val router: AudioOutputRouter?,
 ) : Platform {
-    override val wakeLock: WakeLock = NoopWakeLock
-    override val network: NetworkMonitor = StaticNetworkMonitor()
-    override val visibility: VisibilityMonitor = AlwaysVisible
-    override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
-    override val audioOutput: AudioOutputRouter? = router
+	override val wakeLock: WakeLock = NoopWakeLock
+	override val network: NetworkMonitor = StaticNetworkMonitor()
+	override val visibility: VisibilityMonitor = AlwaysVisible
+	override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
+	override val audioOutput: AudioOutputRouter? = router
 }
 
 private class StubRouter(
-    private val available: List<AudioOutput>,
-    private val acceptsChoice: Boolean = true,
+	private val available: List<AudioOutput>,
+	private val acceptsChoice: Boolean = true,
 ) : AudioOutputRouter {
-    var active: AudioOutput? = available.firstOrNull { it.isDefault }
-        private set
+	var active: AudioOutput? = available.firstOrNull { it.isDefault }
+		private set
 
-    override suspend fun outputs(): List<AudioOutput> = available
+	override suspend fun outputs(): List<AudioOutput> = available
 
-    override suspend fun current(): AudioOutput? = active
+	override suspend fun current(): AudioOutput? = active
 
-    override suspend fun select(id: String): Boolean {
-        val chosen: AudioOutput = available.firstOrNull { it.id == id } ?: return false
-        if (!acceptsChoice) return false
-        active = chosen
-        return true
-    }
+	override suspend fun select(id: String): Boolean {
+		val chosen: AudioOutput = available.firstOrNull { it.id == id } ?: return false
+		if (!acceptsChoice) return false
+		active = chosen
+		return true
+	}
 }
 
 class AudioRoutingTest {
-    private fun playerRouting(router: AudioOutputRouter?): ComposedPlayer =
-        ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router))
+	private fun playerRouting(router: AudioOutputRouter?): ComposedPlayer =
+		ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router))
 
-    @Test
-    fun theOutputsAreWhateverThePlatformFound() =
-        runTest {
-            val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER, EARBUDS)))
+	@Test
+	fun theOutputsAreWhateverThePlatformFound() =
+		runTest {
+			val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER, EARBUDS)))
 
-            assertEquals(listOf(SPEAKER, EARBUDS), player.audioOutputs())
-            assertEquals(SPEAKER, player.audioOutput())
-        }
+			assertEquals(listOf(SPEAKER, EARBUDS), player.audioOutputs())
+			assertEquals(SPEAKER, player.audioOutput())
+		}
 
-    @Test
-    fun choosingAnOutputMovesTheSound() =
-        runTest {
-            val router = StubRouter(listOf(SPEAKER, EARBUDS))
-            val player: ComposedPlayer = playerRouting(router)
+	@Test
+	fun choosingAnOutputMovesTheSound() =
+		runTest {
+			val router = StubRouter(listOf(SPEAKER, EARBUDS))
+			val player: ComposedPlayer = playerRouting(router)
 
-            assertTrue(player.audioOutput("17"))
+			assertTrue(player.audioOutput("17"))
 
-            assertEquals(EARBUDS, player.audioOutput())
-        }
+			assertEquals(EARBUDS, player.audioOutput())
+		}
 
-    @Test
-    fun twoDevicesWithOneNameAreStillTwoDevices() =
-        runTest {
-            // Identical earbuds are the everyday case, and a router keying on the
-            // name would send audio to whichever it found first.
-            val router = StubRouter(listOf(SPEAKER, EARBUDS, OTHER_EARBUDS))
-            val player: ComposedPlayer = playerRouting(router)
+	@Test
+	fun twoDevicesWithOneNameAreStillTwoDevices() =
+		runTest {
+			// Identical earbuds are the everyday case, and a router keying on the
+			// name would send audio to whichever it found first.
+			val router = StubRouter(listOf(SPEAKER, EARBUDS, OTHER_EARBUDS))
+			val player: ComposedPlayer = playerRouting(router)
 
-            player.audioOutput("18")
+			player.audioOutput("18")
 
-            assertEquals(OTHER_EARBUDS, player.audioOutput())
-            assertEquals("18", player.audioOutput()?.id)
-        }
+			assertEquals(OTHER_EARBUDS, player.audioOutput())
+			assertEquals("18", player.audioOutput()?.id)
+		}
 
-    @Test
-    fun aPlatformThatRefusesTheChoiceSaysSoRatherThanThrowing() =
-        runTest {
-            // iOS routes audio by policy and treats a preference as a suggestion, so
-            // 'your choice did not take' is an ordinary outcome rather than an
-            // exceptional one.
-            val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER, EARBUDS), acceptsChoice = false))
+	@Test
+	fun aPlatformThatRefusesTheChoiceSaysSoRatherThanThrowing() =
+		runTest {
+			// iOS routes audio by policy and treats a preference as a suggestion, so
+			// 'your choice did not take' is an ordinary outcome rather than an
+			// exceptional one.
+			val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER, EARBUDS), acceptsChoice = false))
 
-            assertFalse(player.audioOutput("17"))
+			assertFalse(player.audioOutput("17"))
 
-            assertEquals(SPEAKER, player.audioOutput())
-        }
+			assertEquals(SPEAKER, player.audioOutput())
+		}
 
-    @Test
-    fun choosingSomethingThatIsNotThereIsFalseNotACrash() =
-        runTest {
-            val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER)))
+	@Test
+	fun choosingSomethingThatIsNotThereIsFalseNotACrash() =
+		runTest {
+			val player: ComposedPlayer = playerRouting(StubRouter(listOf(SPEAKER)))
 
-            assertFalse(player.audioOutput("a device that went away"))
-        }
+			assertFalse(player.audioOutput("a device that went away"))
+		}
 
-    @Test
-    fun aPlatformThatCannotRouteAudioAnswersEmptyRatherThanFailing() =
-        runTest {
-            val player: ComposedPlayer = playerRouting(null)
+	@Test
+	fun aPlatformThatCannotRouteAudioAnswersEmptyRatherThanFailing() =
+		runTest {
+			val player: ComposedPlayer = playerRouting(null)
 
-            assertEquals(emptyList(), player.audioOutputs())
-            assertNull(player.audioOutput())
-            assertFalse(player.audioOutput("17"))
-        }
+			assertEquals(emptyList(), player.audioOutputs())
+			assertNull(player.audioOutput())
+			assertFalse(player.audioOutput("17"))
+		}
 
-    @Test
-    fun anAudioTrackStartsOutTheEnginesChoiceNotTheViewers() {
-        // The distinction a chrome needs to decide whether to show a tick beside
-        // a language: DEFAULT means the engine picked, which is usually the
-        // item's first track and not a decision anyone made.
-        assertEquals(AudioTrackState.DEFAULT, ComposedPlayer(backend = FakeMediaBackend()).audioTrackMode())
-    }
+	@Test
+	fun anAudioTrackStartsOutTheEnginesChoiceNotTheViewers() {
+		// The distinction a chrome needs to decide whether to show a tick beside
+		// a language: DEFAULT means the engine picked, which is usually the
+		// item's first track and not a decision anyone made.
+		assertEquals(AudioTrackState.DEFAULT, ComposedPlayer(backend = FakeMediaBackend()).audioTrackMode())
+	}
 
-    @Test
-    fun choosingATrackMakesTheModeManualAndSaysSo() =
-        runTest {
-            val player = ComposedPlayer(backend = FakeMediaBackend())
-            val announced: MutableList<Any?> = mutableListOf()
-            player.on(CoreEvents.AudioTrackState) { announced += it.state }
+	@Test
+	fun choosingATrackMakesTheModeManualAndSaysSo() =
+		runTest {
+			val player = ComposedPlayer(backend = FakeMediaBackend())
+			val announced: MutableList<Any?> = mutableListOf()
+			player.on(CoreEvents.AudioTrackState) { announced += it.state }
 
-            player.audioTrack(AudioTrack(id = "2", language = "nl", label = "Nederlands"))
+			player.audioTrack(AudioTrack(id = "2", language = "nl", label = "Nederlands"))
 
-            assertEquals(AudioTrackState.MANUAL, player.audioTrackMode())
-            val expected: List<Any?> = listOf("manual")
-            assertEquals(expected, announced)
-        }
+			assertEquals(AudioTrackState.MANUAL, player.audioTrackMode())
+			val expected: List<Any?> = listOf("manual")
+			assertEquals(expected, announced)
+		}
 
-    @Test
-    fun choosingATrackByIndexIsTheSameChoice() =
-        runTest {
-            // The contract's writer half of audioTrackMode. A language menu holds the
-            // list it drew and the row that was touched, not the track object.
-            val backend = TrackedBackend()
-            val player = ComposedPlayer(backend = backend, video = backend)
+	@Test
+	fun choosingATrackByIndexIsTheSameChoice() =
+		runTest {
+			// The contract's writer half of audioTrackMode. A language menu holds the
+			// list it drew and the row that was touched, not the track object.
+			val backend = TrackedBackend()
+			val player = ComposedPlayer(backend = backend, video = backend)
 
-            player.audioTrackMode(1)
+			player.audioTrackMode(1)
 
-            assertEquals(AudioTrackState.MANUAL, player.audioTrackMode())
-            assertEquals("nl", player.audioTrack()?.language)
-        }
+			assertEquals(AudioTrackState.MANUAL, player.audioTrackMode())
+			assertEquals("nl", player.audioTrack()?.language)
+		}
 
-    @Test
-    fun selectionEventsReportTracksAfterTheBackendAppliesThem() =
-        runTest {
-            val backend = TrackedBackend(delayedSelections = true)
-            val player = ComposedPlayer(backend = backend, video = backend)
-            val audioSeen = mutableListOf<AudioTrack?>()
-            val subtitleSeen = mutableListOf<SubtitleTrack?>()
-            player.on(CoreEvents.AudioTrack) { audioSeen += player.audioTrack() }
-            player.on(CoreEvents.Subtitle) { subtitleSeen += player.subtitle() }
+	@Test
+	fun selectionEventsReportTracksAfterTheBackendAppliesThem() =
+		runTest {
+			val backend = TrackedBackend(delayedSelections = true)
+			val player = ComposedPlayer(backend = backend, video = backend)
+			val audioSeen = mutableListOf<AudioTrack?>()
+			val subtitleSeen = mutableListOf<SubtitleTrack?>()
+			player.on(CoreEvents.AudioTrack) { audioSeen += player.audioTrack() }
+			player.on(CoreEvents.Subtitle) { subtitleSeen += player.subtitle() }
 
-            player.audioTrack(TRACKS[1])
-            player.subtitle(CAPTIONS[0])
-            assertEquals(emptyList(), audioSeen)
-            assertEquals(emptyList(), subtitleSeen)
-            backend.applySelections()
+			player.audioTrack(TRACKS[1])
+			player.subtitle(CAPTIONS[0])
+			assertEquals(emptyList(), audioSeen)
+			assertEquals(emptyList(), subtitleSeen)
+			backend.applySelections()
 
-            assertEquals(TRACKS[1], audioSeen.last())
-            assertEquals(CAPTIONS[0], subtitleSeen.last())
-        }
+			assertEquals(TRACKS[1], audioSeen.last())
+			assertEquals(CAPTIONS[0], subtitleSeen.last())
+		}
 }

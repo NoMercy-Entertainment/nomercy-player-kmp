@@ -23,9 +23,9 @@ package tv.nomercy.player.core.plugins.canvas
  * the other accumulates the drift the other one exists to avoid.
  */
 public fun interface CanvasRenderFn<C> {
-    public fun render(
-        context: C,
-        deltaMs: Double,
-        time: Double,
-    )
+	public fun render(
+		context: C,
+		deltaMs: Double,
+		time: Double,
+	)
 }

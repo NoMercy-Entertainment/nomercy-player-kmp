@@ -26,63 +26,63 @@ import kotlin.test.assertTrue
 // heard nothing ever, and PlayState.ERROR was unreachable because the only thing
 // that would write it was a fatal that never arrived.
 class FatalChannelTest {
-    private fun fatal(): PlayerError =
-        PlayerError(
-            code = "media.decode-failed",
-            scope = ErrorScope.backend("engine"),
-            severity = Severity.FATAL,
-            message = "the decoder gave up",
-            suggestion = "try another quality",
-        )
+	private fun fatal(): PlayerError =
+		PlayerError(
+			code = "media.decode-failed",
+			scope = ErrorScope.backend("engine"),
+			severity = Severity.FATAL,
+			message = "the decoder gave up",
+			suggestion = "try another quality",
+		)
 
-    private fun player(): ComposedPlayer {
-        val backend = FakeMediaBackend()
-        return ComposedPlayer(backend)
-    }
+	private fun player(): ComposedPlayer {
+		val backend = FakeMediaBackend()
+		return ComposedPlayer(backend)
+	}
 
-    @Test
-    fun aFatalErrorReachesTheFatalChannel() {
-        val subject = player()
-        val seen: MutableList<PlayerErrorEvent> = mutableListOf()
-        subject.on(CoreEvents.Fatal) { seen += it }
+	@Test
+	fun aFatalErrorReachesTheFatalChannel() {
+		val subject = player()
+		val seen: MutableList<PlayerErrorEvent> = mutableListOf()
+		subject.on(CoreEvents.Fatal) { seen += it }
 
-        subject.report(fatal())
+		subject.report(fatal())
 
-        assertEquals(1, seen.size)
-        assertEquals("media.decode-failed", seen.single().code)
-        assertEquals("try another quality", seen.single().suggestion, "the whole payload travels, not just the code")
-    }
+		assertEquals(1, seen.size)
+		assertEquals("media.decode-failed", seen.single().code)
+		assertEquals("try another quality", seen.single().suggestion, "the whole payload travels, not just the code")
+	}
 
-    @Test
-    fun theStateIsAlreadyErrorWhenTheFatalListenerRuns() {
-        // The reference settles the state BEFORE the listener chain, so a
-        // listener observes ERROR rather than the PLAYING it was a moment ago.
-        // A chrome bound to play state would otherwise draw a playing player
-        // over a dead one until something else happened to change it.
-        val subject = player()
-        var observed: PlayState? = null
-        subject.on(CoreEvents.Fatal) { observed = subject.playState() }
+	@Test
+	fun theStateIsAlreadyErrorWhenTheFatalListenerRuns() {
+		// The reference settles the state BEFORE the listener chain, so a
+		// listener observes ERROR rather than the PLAYING it was a moment ago.
+		// A chrome bound to play state would otherwise draw a playing player
+		// over a dead one until something else happened to change it.
+		val subject = player()
+		var observed: PlayState? = null
+		subject.on(CoreEvents.Fatal) { observed = subject.playState() }
 
-        subject.report(fatal())
+		subject.report(fatal())
 
-        assertEquals(PlayState.ERROR, observed)
-    }
+		assertEquals(PlayState.ERROR, observed)
+	}
 
-    @Test
-    fun anOrdinaryErrorIsNotFatalAndLeavesTheStateAlone() {
-        val subject = player()
-        var reached = false
-        subject.on(CoreEvents.Fatal) { reached = true }
+	@Test
+	fun anOrdinaryErrorIsNotFatalAndLeavesTheStateAlone() {
+		val subject = player()
+		var reached = false
+		subject.on(CoreEvents.Fatal) { reached = true }
 
-        subject.report(
-            PlayerError(
-                code = "media.slow",
-                scope = ErrorScope.backend("engine"),
-                severity = Severity.ERROR,
-            ),
-        )
+		subject.report(
+			PlayerError(
+				code = "media.slow",
+				scope = ErrorScope.backend("engine"),
+				severity = Severity.ERROR,
+			),
+		)
 
-        assertTrue(!reached)
-        assertEquals(PlayState.IDLE, subject.playState())
-    }
+		assertTrue(!reached)
+		assertEquals(PlayState.IDLE, subject.playState())
+	}
 }

@@ -15,7 +15,7 @@ package tv.nomercy.player.core.ports
 // locale parameter, unlike i18n.platformLanguageName. Same fallback shape as
 // jvmMain/androidMain: try the tag as given, then its ISO 639-2/B folding.
 @JsFun(
-    """(tag) => {
+	"""(tag) => {
         try {
             const name = new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag);
             return (name && name !== tag) ? name : null;
@@ -27,14 +27,14 @@ package tv.nomercy.player.core.ports
 private external fun jsDisplayLanguage(tag: JsString): JsString?
 
 public actual fun displayLanguage(tag: String): String {
-    if (tag.isBlank()) return tag
+	if (tag.isBlank()) return tag
 
-    return named(tag) ?: named(threeToTwo(tag.substringBefore('-'))) ?: tag
+	return named(tag) ?: named(threeToTwo(tag.substringBefore('-'))) ?: tag
 }
 
 private fun named(tag: String?): String? {
-    if (tag.isNullOrBlank()) return null
-    return jsDisplayLanguage(tag.toJsString())?.toString()
+	if (tag.isNullOrBlank()) return null
+	return jsDisplayLanguage(tag.toJsString())?.toString()
 }
 
 // Same bibliographic table as jvmMain/androidMain — the browser has no API to
@@ -42,27 +42,27 @@ private fun named(tag: String?): String? {
 // than derived, exactly as jvmMain's own doc comment already accepts for the
 // Android/JVM split.
 private val THREE_TO_TWO: Map<String, String> =
-    mapOf(
-        "alb" to "sq",
-        "arm" to "hy",
-        "baq" to "eu",
-        "bur" to "my",
-        "chi" to "zh",
-        "cze" to "cs",
-        "dut" to "nl",
-        "fre" to "fr",
-        "geo" to "ka",
-        "ger" to "de",
-        "gre" to "el",
-        "ice" to "is",
-        "mac" to "mk",
-        "mao" to "mi",
-        "may" to "ms",
-        "per" to "fa",
-        "rum" to "ro",
-        "slo" to "sk",
-        "tib" to "bo",
-        "wel" to "cy",
-    )
+	mapOf(
+		"alb" to "sq",
+		"arm" to "hy",
+		"baq" to "eu",
+		"bur" to "my",
+		"chi" to "zh",
+		"cze" to "cs",
+		"dut" to "nl",
+		"fre" to "fr",
+		"geo" to "ka",
+		"ger" to "de",
+		"gre" to "el",
+		"ice" to "is",
+		"mac" to "mk",
+		"mao" to "mi",
+		"may" to "ms",
+		"per" to "fa",
+		"rum" to "ro",
+		"slo" to "sk",
+		"tib" to "bo",
+		"wel" to "cy",
+	)
 
 private fun threeToTwo(code: String): String? = code.takeIf { it.length == 3 }?.lowercase()?.let { THREE_TO_TWO[it] }

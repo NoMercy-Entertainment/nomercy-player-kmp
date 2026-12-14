@@ -29,42 +29,42 @@ import java.io.File
 
 @Serializable
 public data class ScenarioAction(
-    val method: String? = null,
-    val args: List<JsonElement> = emptyList(),
-    val preventVia: String? = null,
-    val backend: String? = null,
+	val method: String? = null,
+	val args: List<JsonElement> = emptyList(),
+	val preventVia: String? = null,
+	val backend: String? = null,
 )
 
 @Serializable
 public data class Scenario(
-    val id: String,
-    val name: String,
-    val medium: String,
-    val playlist: List<Map<String, JsonElement>> = emptyList(),
-    val actions: List<ScenarioAction> = emptyList(),
-    val expect: List<String> = emptyList(),
+	val id: String,
+	val name: String,
+	val medium: String,
+	val playlist: List<Map<String, JsonElement>> = emptyList(),
+	val actions: List<ScenarioAction> = emptyList(),
+	val expect: List<String> = emptyList(),
 )
 
 @Serializable
 public data class ScenarioFile(
-    val contractVersion: String,
-    val scenarios: List<Scenario>,
+	val contractVersion: String,
+	val scenarios: List<Scenario>,
 )
 
 public data class ScenarioResult(
-    val id: String,
-    val ok: Boolean,
-    val expected: List<String>,
-    val observed: List<String>,
-    val reason: String? = null,
+	val id: String,
+	val ok: Boolean,
+	val expected: List<String>,
+	val observed: List<String>,
+	val reason: String? = null,
 )
 
 private val json = Json { ignoreUnknownKeys = true }
 
 public fun loadScenarios(path: String = "scenarios/scenarios.json"): ScenarioFile {
-    val file = File(path)
-    check(file.exists()) { "no vendored scenarios at ${file.absolutePath} — run tools/sync-conformance.sh" }
-    return json.decodeFromString(ScenarioFile.serializer(), file.readText())
+	val file = File(path)
+	check(file.exists()) { "no vendored scenarios at ${file.absolutePath} — run tools/sync-conformance.sh" }
+	return json.decodeFromString(ScenarioFile.serializer(), file.readText())
 }
 
 // What a scenario's playlist entry says, before anybody turns it into an item.
@@ -72,15 +72,15 @@ public fun loadScenarios(path: String = "scenarios/scenarios.json"): ScenarioFil
 // The kit stops here on purpose: each repo has its own item type, and building
 // one is the repo's job while reading the scenario is the kit's.
 public data class ScenarioItem(
-    val id: String,
-    val url: String,
-    val title: String?,
-    // Read here because the two ecosystems take them by different routes and
-    // the scenario should not have to know which. The web carries chapters on
-    // the playlist item; this port publishes them through chapters(list). Same
-    // fixture, one translation per repo, which is exactly the split this file
-    // draws everywhere else.
-    val chapters: List<ScenarioChapter> = emptyList(),
+	val id: String,
+	val url: String,
+	val title: String?,
+	// Read here because the two ecosystems take them by different routes and
+	// the scenario should not have to know which. The web carries chapters on
+	// the playlist item; this port publishes them through chapters(list). Same
+	// fixture, one translation per repo, which is exactly the split this file
+	// draws everywhere else.
+	val chapters: List<ScenarioChapter> = emptyList(),
 )
 
 // Only what a scenario can state. The web's entry also carries an index and an
@@ -88,30 +88,30 @@ public data class ScenarioItem(
 // an index from position — so reading them would invite a fixture to assert a
 // number no port stores.
 public data class ScenarioChapter(
-    val start: Double,
-    val title: String,
+	val start: Double,
+	val title: String,
 )
 
 public fun scenarioItems(scenario: Scenario): List<ScenarioItem> =
-    scenario.playlist.map { entry ->
-        ScenarioItem(
-            id = entry["id"]?.jsonPrimitive?.content ?: "item",
-            url = entry["url"]?.jsonPrimitive?.content ?: "https://example.test/item",
-            title = entry["title"]?.jsonPrimitive?.content,
-            chapters = scenarioChapters(entry["chapters"]),
-        )
-    }
+	scenario.playlist.map { entry ->
+		ScenarioItem(
+			id = entry["id"]?.jsonPrimitive?.content ?: "item",
+			url = entry["url"]?.jsonPrimitive?.content ?: "https://example.test/item",
+			title = entry["title"]?.jsonPrimitive?.content,
+			chapters = scenarioChapters(entry["chapters"]),
+		)
+	}
 
 private fun scenarioChapters(element: JsonElement?): List<ScenarioChapter> {
-    if (element == null) return emptyList()
+	if (element == null) return emptyList()
 
-    return element.jsonArray.map { entry ->
-        val fields = entry.jsonObject
-        ScenarioChapter(
-            start = fields["start"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0,
-            title = fields["title"]?.jsonPrimitive?.content ?: "",
-        )
-    }
+	return element.jsonArray.map { entry ->
+		val fields = entry.jsonObject
+		ScenarioChapter(
+			start = fields["start"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0,
+			title = fields["title"]?.jsonPrimitive?.content ?: "",
+		)
+	}
 }
 
 // Where an observed order first stops matching an expected one.
@@ -121,15 +121,15 @@ private fun scenarioChapters(element: JsonElement?): List<ScenarioChapter> {
 // out of order is. Returns the index of the first expectation that never
 // arrived, or -1 when they all did.
 public fun firstUnmatched(
-    expected: List<String>,
-    observed: List<String>,
+	expected: List<String>,
+	observed: List<String>,
 ): Int {
-    var cursor = 0
-    for (index in expected.indices) {
-        if (cursor > observed.size) return index
-        val found = observed.subList(cursor, observed.size).indexOf(expected[index])
-        if (found == -1) return index
-        cursor += found + 1
-    }
-    return -1
+	var cursor = 0
+	for (index in expected.indices) {
+		if (cursor > observed.size) return index
+		val found = observed.subList(cursor, observed.size).indexOf(expected[index])
+		if (found == -1) return index
+		cursor += found + 1
+	}
+	return -1
 }

@@ -25,26 +25,26 @@ import tv.nomercy.player.video.Stretching
  */
 @Composable
 public actual fun PlayerSurface(
-    surface: VideoSurface,
-    modifier: Modifier,
-    stretching: Stretching,
+	surface: VideoSurface,
+	modifier: Modifier,
+	stretching: Stretching,
 ) {
-    // The measured size goes to the engine on every layout pass. It is what caps
-    // the ladder: a 3840-wide rendition into a pane 372 device-pixels tall was
-    // holding delivery at a sixth of the clip's rate, and the engine cannot ask
-    // because it renders into a buffer rather than into this box. Device pixels
-    // already — Compose reports layout in pixels, so there is no density factor to
-    // apply here the way the web multiplies by devicePixelRatio.
-    FrameCanvas(
-        frame = surface.sink.frame.value,
-        version = surface.sink.version,
-        onPainted = surface.sink::drawn,
-        modifier =
-            modifier.onSizeChanged { size ->
-                surface.backend?.surfaceSize(size.width, size.height)
-            },
-        scale = contentScaleOf(stretching),
-    )
+	// The measured size goes to the engine on every layout pass. It is what caps
+	// the ladder: a 3840-wide rendition into a pane 372 device-pixels tall was
+	// holding delivery at a sixth of the clip's rate, and the engine cannot ask
+	// because it renders into a buffer rather than into this box. Device pixels
+	// already — Compose reports layout in pixels, so there is no density factor to
+	// apply here the way the web multiplies by devicePixelRatio.
+	FrameCanvas(
+		frame = surface.sink.frame.value,
+		version = surface.sink.version,
+		onPainted = surface.sink::drawn,
+		modifier =
+			modifier.onSizeChanged { size ->
+				surface.backend?.surfaceSize(size.width, size.height)
+			},
+		scale = contentScaleOf(stretching),
+	)
 }
 
 // The web's object-fit values, as Compose spells them.
@@ -54,9 +54,9 @@ public actual fun PlayerSurface(
 // letterboxed picture. `none` is Compose's None, which draws the frame at its own
 // size rather than scaling it at all.
 private fun contentScaleOf(stretching: Stretching): ContentScale =
-    when (stretching) {
-        Stretching.Uniform -> ContentScale.Fit
-        Stretching.Fill -> ContentScale.FillBounds
-        Stretching.ExactFit -> ContentScale.Crop
-        Stretching.None -> ContentScale.None
-    }
+	when (stretching) {
+		Stretching.Uniform -> ContentScale.Fit
+		Stretching.Fill -> ContentScale.FillBounds
+		Stretching.ExactFit -> ContentScale.Crop
+		Stretching.None -> ContentScale.None
+	}

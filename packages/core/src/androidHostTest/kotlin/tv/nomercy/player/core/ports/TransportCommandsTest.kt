@@ -16,26 +16,26 @@ import kotlin.test.assertTrue
 // A car row tap reaches the app only if the session's player says it takes a
 // media item: Media3 drops playFromMediaId before onAddMediaItems otherwise.
 class TransportCommandsTest {
-    @Test
-    fun aBareTransportTakesAMediaItemSoACarTapReachesTheApp() {
-        val ids = TransportSimpleBasePlayer.commandIdsFor(TransportActions())
+	@Test
+	fun aBareTransportTakesAMediaItemSoACarTapReachesTheApp() {
+		val ids = TransportSimpleBasePlayer.commandIdsFor(TransportActions())
 
-        assertTrue(Player.COMMAND_SET_MEDIA_ITEM in ids)
-    }
+		assertTrue(Player.COMMAND_SET_MEDIA_ITEM in ids)
+	}
 
-    @Test
-    fun aWiredTransportTakesAMediaItemToo() {
-        val wired = TransportActions(onPlay = {}, onPause = {}, onSkipBackward = {}, onSkipForward = {})
+	@Test
+	fun aWiredTransportTakesAMediaItemToo() {
+		val wired = TransportActions(onPlay = {}, onPause = {}, onSkipBackward = {}, onSkipForward = {})
 
-        assertTrue(Player.COMMAND_SET_MEDIA_ITEM in TransportSimpleBasePlayer.commandIdsFor(wired))
-    }
+		assertTrue(Player.COMMAND_SET_MEDIA_ITEM in TransportSimpleBasePlayer.commandIdsFor(wired))
+	}
 
-    // CHANGE_MEDIA_ITEMS would send the empty answer to setMediaItems, which
-    // this bridge has no queue to take.
-    @Test
-    fun theTransportDoesNotClaimAQueue() {
-        val ids = TransportSimpleBasePlayer.commandIdsFor(TransportActions())
+	// CHANGE_MEDIA_ITEMS would send the empty answer to setMediaItems, which
+	// this bridge has no queue to take.
+	@Test
+	fun theTransportDoesNotClaimAQueue() {
+		val ids = TransportSimpleBasePlayer.commandIdsFor(TransportActions())
 
-        assertFalse(Player.COMMAND_CHANGE_MEDIA_ITEMS in ids)
-    }
+		assertFalse(Player.COMMAND_CHANGE_MEDIA_ITEMS in ids)
+	}
 }

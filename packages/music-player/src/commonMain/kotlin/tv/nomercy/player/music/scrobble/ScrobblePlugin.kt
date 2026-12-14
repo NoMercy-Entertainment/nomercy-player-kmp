@@ -35,136 +35,136 @@ import tv.nomercy.player.core.ports.defaultClock
  * history to a service nobody configured.
  */
 public open class ScrobblePlugin(
-    private val scrobbler: Scrobbler = NoopScrobbler,
-    private val rules: ScrobbleRules = ScrobbleRules(),
-    // Stamps the moment a track started. Injected so a test decides what time it
-    // is, and so a fleet sharing one clock stamps the same instant.
-    private val clock: Clock = defaultClock(),
+	private val scrobbler: Scrobbler = NoopScrobbler,
+	private val rules: ScrobbleRules = ScrobbleRules(),
+	// Stamps the moment a track started. Injected so a test decides what time it
+	// is, and so a fleet sharing one clock stamps the same instant.
+	private val clock: Clock = defaultClock(),
 ) : Plugin<ScrobbleRules>() {
-    public companion object Manifest : PluginManifest {
-        override val id: String = "scrobble"
+	public companion object Manifest : PluginManifest {
+		override val id: String = "scrobble"
 
-        // Two, matching the web plugin this mirrors.
-        override val version: String = "2.0.0"
+		// Two, matching the web plugin this mirrors.
+		override val version: String = "2.0.0"
 
-        internal const val MILLIS_PER_SECOND: Long = 1_000L
-    }
+		internal const val MILLIS_PER_SECOND: Long = 1_000L
+	}
 
-    override val manifest: PluginManifest get() = Manifest
+	override val manifest: PluginManifest get() = Manifest
 
-    override val options: ScrobbleRules get() = rules
+	override val options: ScrobbleRules get() = rules
 
-    private val tracker = ScrobbleTracker(rules)
+	private val tracker = ScrobbleTracker(rules)
 
-    /** Seconds of the current track actually heard. */
-    public fun listened(): Double = tracker.listenedSeconds()
+	/** Seconds of the current track actually heard. */
+	public fun listened(): Double = tracker.listenedSeconds()
 
-    /** Whether the current track has already been reported. */
-    public fun isScrobbled(): Boolean = tracker.hasScrobbled()
+	/** Whether the current track has already been reported. */
+	public fun isScrobbled(): Boolean = tracker.hasScrobbled()
 
-    override fun use() {
-        on(CoreEvents.Item) { change: ItemChange ->
-            val id: String? = change.item?.id
-            if (id == null) tracker.reset() else beginTrack(id)
-        }
+	override fun use() {
+		on(CoreEvents.Item) { change: ItemChange ->
+			val id: String? = change.item?.id
+			if (id == null) tracker.reset() else beginTrack(id)
+		}
 
-        on(CoreEvents.Time) { update: TimeUpdate ->
-            tracker.advanceTo(update.time)
-            reportIfDue(update.duration)
-        }
+		on(CoreEvents.Time) { update: TimeUpdate ->
+			tracker.advanceTo(update.time)
+			reportIfDue(update.duration)
+		}
 
-        // Asked again on ended, because a track that finishes between two time
-        // updates would otherwise never cross the threshold on a tick. The
-        // tracker latches, so asking twice reports once.
-        on(CoreEvents.Ended) { lastDuration?.let(::reportIfDue) }
-    }
+		// Asked again on ended, because a track that finishes between two time
+		// updates would otherwise never cross the threshold on a tick. The
+		// tracker latches, so asking twice reports once.
+		on(CoreEvents.Ended) { lastDuration?.let(::reportIfDue) }
+	}
 
-    override fun dispose() {
-        tracker.reset()
-    }
+	override fun dispose() {
+		tracker.reset()
+	}
 
-    private var lastDuration: Double? = null
+	private var lastDuration: Double? = null
 
-    private var startedAt: Long = 0L
+	private var startedAt: Long = 0L
 
-    private fun beginTrack(id: String) {
-        tracker.startTrack(id)
-        // Seconds, not milliseconds: Last.fm's `timestamp` is a Unix time in
-        // seconds and a millisecond value is silently rejected as a date
-        // thousands of years out.
-        startedAt = clock.now() / MILLIS_PER_SECOND
-        launch {
-            // After the backend answered, matching the reference: the event
-            // means "the service has been told", and firing it before the call
-            // would make a listener's badge appear for a service that refused.
-            val told: Boolean =
-                delivered(
-                    code = ScrobbleErrorCodes.NOW_PLAYING_FAILED,
-                    message = "Scrobbler backend rejected the nowPlaying() call.",
-                    itemId = id,
-                ) { scrobbler.nowPlaying(id) }
+	private fun beginTrack(id: String) {
+		tracker.startTrack(id)
+		// Seconds, not milliseconds: Last.fm's `timestamp` is a Unix time in
+		// seconds and a millisecond value is silently rejected as a date
+		// thousands of years out.
+		startedAt = clock.now() / MILLIS_PER_SECOND
+		launch {
+			// After the backend answered, matching the reference: the event
+			// means "the service has been told", and firing it before the call
+			// would make a listener's badge appear for a service that refused.
+			val told: Boolean =
+				delivered(
+					code = ScrobbleErrorCodes.NOW_PLAYING_FAILED,
+					message = "Scrobbler backend rejected the nowPlaying() call.",
+					itemId = id,
+				) { scrobbler.nowPlaying(id) }
 
-            if (told) emit(NowPlaying, NowPlayingReport(id))
-        }
-    }
+			if (told) emit(NowPlaying, NowPlayingReport(id))
+		}
+	}
 
-    private fun reportIfDue(durationSeconds: Double) {
-        lastDuration = durationSeconds
-        if (!tracker.shouldScrobble(durationSeconds)) return
+	private fun reportIfDue(durationSeconds: Double) {
+		lastDuration = durationSeconds
+		if (!tracker.shouldScrobble(durationSeconds)) return
 
-        val id: String = tracker.currentTrack() ?: return
-        val heard: Double = tracker.listenedSeconds()
+		val id: String = tracker.currentTrack() ?: return
+		val heard: Double = tracker.listenedSeconds()
 
-        launch {
-            // Inside the launch and after the call, for the same reason
-            // nowPlaying is: this was emitted the moment the coroutine was
-            // started, so a listener saw "scrobbled" for a submission the
-            // service went on to refuse.
-            val submitted: Boolean =
-                delivered(
-                    code = ScrobbleErrorCodes.SCROBBLE_FAILED,
-                    message = "Scrobbler backend rejected the scrobble() call.",
-                    itemId = id,
-                ) {
-                    scrobbler.scrobble(
-                        id,
-                        ScrobbleContext(
-                            startedAt = startedAt,
-                            listenedSeconds = heard,
-                            durationSeconds = durationSeconds,
-                        ),
-                    )
-                }
-            if (submitted) emit(Scrobbled, ScrobbleReport(id, heard))
-        }
-    }
+		launch {
+			// Inside the launch and after the call, for the same reason
+			// nowPlaying is: this was emitted the moment the coroutine was
+			// started, so a listener saw "scrobbled" for a submission the
+			// service went on to refuse.
+			val submitted: Boolean =
+				delivered(
+					code = ScrobbleErrorCodes.SCROBBLE_FAILED,
+					message = "Scrobbler backend rejected the scrobble() call.",
+					itemId = id,
+				) {
+					scrobbler.scrobble(
+						id,
+						ScrobbleContext(
+							startedAt = startedAt,
+							listenedSeconds = heard,
+							durationSeconds = durationSeconds,
+						),
+					)
+				}
+			if (submitted) emit(Scrobbled, ScrobbleReport(id, heard))
+		}
+	}
 
-    /**
-     * One call to the service, and whether it landed.
-     *
-     * A scrobbler that throws used to take the coroutine with it and tell
-     * nobody; the service being down is not a reason for the music to stop
-     * reporting. Answering true or false rather than returning out of the
-     * coroutine keeps the "tell the listener" decision at the call site, beside
-     * the call it reports on.
-     */
-    private suspend fun delivered(
-        code: String,
-        message: String,
-        itemId: String,
-        call: suspend () -> Unit,
-    ): Boolean =
-        try {
-            call()
-            true
-        } catch (cause: CancellationException) {
-            throw cause
-        } catch (
-            @Suppress("TooGenericExceptionCaught") cause: Throwable,
-        ) {
-            report(code, message, cause = cause, context = mapOf("itemId" to itemId))
-            false
-        }
+	/**
+	 * One call to the service, and whether it landed.
+	 *
+	 * A scrobbler that throws used to take the coroutine with it and tell
+	 * nobody; the service being down is not a reason for the music to stop
+	 * reporting. Answering true or false rather than returning out of the
+	 * coroutine keeps the "tell the listener" decision at the call site, beside
+	 * the call it reports on.
+	 */
+	private suspend fun delivered(
+		code: String,
+		message: String,
+		itemId: String,
+		call: suspend () -> Unit,
+	): Boolean =
+		try {
+			call()
+			true
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			report(code, message, cause = cause, context = mapOf("itemId" to itemId))
+			false
+		}
 }
 
 // Where a listen started and how much of it was heard.
@@ -173,14 +173,14 @@ public open class ScrobblePlugin(
 // it and rejects a scrobble without one, so a report that carried only the
 // listened seconds was unsubmittable however complete it looked.
 public data class ScrobbleContext(
-    val startedAt: Long,
-    val listenedSeconds: Double,
-    val durationSeconds: Double,
-    // Whether the viewer chose this track or it arrived by auto-advance. Fixed
-    // at "user" until the queue carries the distinction; the field is here
-    // because the wire format has it and a backend reading a report should not
-    // have to guess which shape it got.
-    val source: String = "user",
+	val startedAt: Long,
+	val listenedSeconds: Double,
+	val durationSeconds: Double,
+	// Whether the viewer chose this track or it arrived by auto-advance. Fixed
+	// at "user" until the queue carries the distinction; the field is here
+	// because the wire format has it and a backend reading a report should not
+	// have to guess which shape it got.
+	val source: String = "user",
 )
 
 /**
@@ -191,14 +191,14 @@ public data class ScrobbleContext(
  * belongs with the music item type this library does not have yet.
  */
 public interface Scrobbler {
-    /** Fired once per track, as soon as it starts. */
-    public suspend fun nowPlaying(trackId: String)
+	/** Fired once per track, as soon as it starts. */
+	public suspend fun nowPlaying(trackId: String)
 
-    /** Fired once per track, when enough of it has been heard. */
-    public suspend fun scrobble(
-        trackId: String,
-        context: ScrobbleContext,
-    )
+	/** Fired once per track, when enough of it has been heard. */
+	public suspend fun scrobble(
+		trackId: String,
+		context: ScrobbleContext,
+	)
 }
 
 /**
@@ -214,21 +214,21 @@ public interface Scrobbler {
 // which is the same object renamed, so a consumer following the documented
 // API imported a name that did not exist.
 public object NoopScrobbler : Scrobbler {
-    override suspend fun nowPlaying(trackId: String) {}
+	override suspend fun nowPlaying(trackId: String) {}
 
-    override suspend fun scrobble(
-        trackId: String,
-        context: ScrobbleContext,
-    ) {}
+	override suspend fun scrobble(
+		trackId: String,
+		context: ScrobbleContext,
+	) {}
 }
 
 public data class ScrobbleReport(
-    val trackId: String,
-    val listenedSeconds: Double,
+	val trackId: String,
+	val listenedSeconds: Double,
 )
 
 public data class NowPlayingReport(
-    val trackId: String,
+	val trackId: String,
 )
 
 /** Emitted after a track crosses the threshold, matching the web's `scrobbled`. */

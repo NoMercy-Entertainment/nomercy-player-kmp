@@ -16,8 +16,8 @@ package tv.nomercy.player.music.lyrics
 // track, and a format nobody registered a parser for is a missing line of the
 // consumer's setup.
 public object LyricsErrorCodes {
-    public const val FETCH_FAILED: String = "plugin:lyrics/fetch-failed"
-    public const val NO_PARSER: String = "plugin:lyrics/no-parser"
+	public const val FETCH_FAILED: String = "plugin:lyrics/fetch-failed"
+	public const val NO_PARSER: String = "plugin:lyrics/no-parser"
 
-    public val all: Set<String> = setOf(FETCH_FAILED, NO_PARSER)
+	public val all: Set<String> = setOf(FETCH_FAILED, NO_PARSER)
 }

@@ -16,29 +16,29 @@ import tv.nomercy.player.core.ports.FocusRequestResult
 // schedule. [simulate] is the only way a change ever arrives, which is what
 // lets a test say "the OS just took focus away" as one line.
 class FakeAudioFocusPort(
-    private val grant: FocusRequestResult = FocusRequestResult.GRANTED,
+	private val grant: FocusRequestResult = FocusRequestResult.GRANTED,
 ) : AudioFocusPort {
-    var requested: Boolean = false
-        private set
+	var requested: Boolean = false
+		private set
 
-    var abandoned: Boolean = false
-        private set
+	var abandoned: Boolean = false
+		private set
 
-    private var listener: ((FocusChange) -> Unit)? = null
+	private var listener: ((FocusChange) -> Unit)? = null
 
-    override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
-        requested = true
-        abandoned = false
-        listener = onChange
-        return grant
-    }
+	override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
+		requested = true
+		abandoned = false
+		listener = onChange
+		return grant
+	}
 
-    override fun abandon() {
-        abandoned = true
-        listener = null
-    }
+	override fun abandon() {
+		abandoned = true
+		listener = null
+	}
 
-    fun simulate(change: FocusChange) {
-        listener?.invoke(change)
-    }
+	fun simulate(change: FocusChange) {
+		listener?.invoke(change)
+	}
 }

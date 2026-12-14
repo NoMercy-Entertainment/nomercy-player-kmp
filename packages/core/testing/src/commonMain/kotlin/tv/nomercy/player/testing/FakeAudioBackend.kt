@@ -24,51 +24,51 @@ import tv.nomercy.player.core.ports.CrossfadeCurve
  * nothing.
  */
 public open class FakeAudioBackend :
-    FakeMediaBackend(),
-    AudioBackend {
-    /** Every crossfade the player asked for, in order. */
-    public val crossfades: MutableList<Pair<Long, CrossfadeCurve>> = mutableListOf()
+	FakeMediaBackend(),
+	AudioBackend {
+	/** Every crossfade the player asked for, in order. */
+	public val crossfades: MutableList<Pair<Long, CrossfadeCurve>> = mutableListOf()
 
-    /** Urls handed to the secondary voice, in order. */
-    public val secondaryLoads: MutableList<String> = mutableListOf()
+	/** Urls handed to the secondary voice, in order. */
+	public val secondaryLoads: MutableList<String> = mutableListOf()
 
-    /** Seek positions the secondary was primed at, in order. */
-    public val secondaryPrimes: MutableList<Long> = mutableListOf()
+	/** Seek positions the secondary was primed at, in order. */
+	public val secondaryPrimes: MutableList<Long> = mutableListOf()
 
-    public var secondaryDisposals: Int = 0
-        private set
+	public var secondaryDisposals: Int = 0
+		private set
 
-    private var secondaryGain: Float = 1f
+	private var secondaryGain: Float = 1f
 
-    /** Flip to false to test the path a backend without crossfade takes. */
-    public var crossfadeSupported: Boolean = true
+	/** Flip to false to test the path a backend without crossfade takes. */
+	public var crossfadeSupported: Boolean = true
 
-    override fun supportsCrossfade(): Boolean = crossfadeSupported
+	override fun supportsCrossfade(): Boolean = crossfadeSupported
 
-    override suspend fun loadSecondary(url: String) {
-        secondaryLoads += url
-    }
+	override suspend fun loadSecondary(url: String) {
+		secondaryLoads += url
+	}
 
-    override suspend fun primeSecondary(seekMs: Long) {
-        secondaryPrimes += seekMs
-    }
+	override suspend fun primeSecondary(seekMs: Long) {
+		secondaryPrimes += seekMs
+	}
 
-    override suspend fun crossfade(
-        durationMs: Long,
-        curve: CrossfadeCurve,
-    ) {
-        crossfades += durationMs to curve
-    }
+	override suspend fun crossfade(
+		durationMs: Long,
+		curve: CrossfadeCurve,
+	) {
+		crossfades += durationMs to curve
+	}
 
-    override fun disposeSecondary() {
-        secondaryDisposals++
-    }
+	override fun disposeSecondary() {
+		secondaryDisposals++
+	}
 
-    override fun secondaryGain(): Float = secondaryGain
+	override fun secondaryGain(): Float = secondaryGain
 
-    override fun secondaryGain(value: Float) {
-        secondaryGain = value
-    }
+	override fun secondaryGain(value: Float) {
+		secondaryGain = value
+	}
 
-    override fun audioGraph(): AudioDspGraph? = null
+	override fun audioGraph(): AudioDspGraph? = null
 }

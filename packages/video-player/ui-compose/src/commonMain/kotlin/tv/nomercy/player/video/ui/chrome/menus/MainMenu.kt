@@ -42,56 +42,56 @@ import tv.nomercy.player.video.ui.tv.FluentIcons
 // and a row that opens onto nothing is worse than an absent row.
 @Composable
 internal fun MainMenu(
-    state: ChromeState,
-    strings: MenuStrings,
-    buttons: ChromeButtons,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	strings: MenuStrings,
+	buttons: ChromeButtons,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    MenuRows {
-        if (state.audioTracks.size > 1) {
-            MenuRow(strings.audio, tag = ROW_AUDIO, icon = FluentIcons.Language, opensSubMenu = true) {
-                onMenuChange(MenuState.Audio)
-            }
-        }
+	MenuRows {
+		if (state.audioTracks.size > 1) {
+			MenuRow(strings.audio, tag = ROW_AUDIO, icon = FluentIcons.Language, opensSubMenu = true) {
+				onMenuChange(MenuState.Audio)
+			}
+		}
 
-        // Offered whenever the feature is on, even with nothing loaded: turning
-        // subtitles off is a choice, and so is finding out there are none.
-        MenuRow(strings.subtitles, tag = ROW_SUBTITLE, icon = FluentIcons.Subtitles, opensSubMenu = true) {
-            onMenuChange(MenuState.Subtitle)
-        }
+		// Offered whenever the feature is on, even with nothing loaded: turning
+		// subtitles off is a choice, and so is finding out there are none.
+		MenuRow(strings.subtitles, tag = ROW_SUBTITLE, icon = FluentIcons.Subtitles, opensSubMenu = true) {
+			onMenuChange(MenuState.Subtitle)
+		}
 
-        MenuRow(
-            strings.subtitleSettings,
-            tag = ROW_SUBTITLE_SETTINGS,
-            icon = FluentIcons.SubtitleSettings,
-            opensSubMenu = true,
-        ) {
-            onMenuChange(MenuState.SubtitleSettings)
-        }
+		MenuRow(
+			strings.subtitleSettings,
+			tag = ROW_SUBTITLE_SETTINGS,
+			icon = FluentIcons.SubtitleSettings,
+			opensSubMenu = true,
+		) {
+			onMenuChange(MenuState.SubtitleSettings)
+		}
 
-        if (state.qualityLevels.size > 1) {
-            MenuRow(strings.quality, tag = ROW_QUALITY, icon = FluentIcons.Quality, opensSubMenu = true) {
-                onMenuChange(MenuState.Quality)
-            }
-        }
+		if (state.qualityLevels.size > 1) {
+			MenuRow(strings.quality, tag = ROW_QUALITY, icon = FluentIcons.Quality, opensSubMenu = true) {
+				onMenuChange(MenuState.Quality)
+			}
+		}
 
-        MainMenuPresentation(state, strings, onMenuChange)
+		MainMenuPresentation(state, strings, onMenuChange)
 
-        // His eighth row, and the web's nothing. Off unless a host asks for it,
-        // because the seven above are gated against the web's own list and a
-        // library that added one to everybody would fail that check for a good
-        // reason.
-        if (buttons.autoSkipChapters) {
-            MenuRow(
-                strings.autoSkipChapters,
-                tag = ROW_AUTO_SKIP,
-                icon = FluentIcons.ChapterForward,
-                opensSubMenu = true,
-            ) {
-                onMenuChange(MenuState.AutoSkip)
-            }
-        }
-    }
+		// His eighth row, and the web's nothing. Off unless a host asks for it,
+		// because the seven above are gated against the web's own list and a
+		// library that added one to everybody would fail that check for a good
+		// reason.
+		if (buttons.autoSkipChapters) {
+			MenuRow(
+				strings.autoSkipChapters,
+				tag = ROW_AUTO_SKIP,
+				icon = FluentIcons.ChapterForward,
+				opensSubMenu = true,
+			) {
+				onMenuChange(MenuState.AutoSkip)
+			}
+		}
+	}
 }
 
 // The half of the list that changes how the picture looks rather than what is
@@ -108,31 +108,31 @@ internal fun MainMenu(
 // never meant to be a second container.
 @Composable
 private fun MainMenuPresentation(
-    state: ChromeState,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    MenuRow(strings.speed, tag = ROW_SPEED, icon = FluentIcons.Speed, opensSubMenu = true) {
-        onMenuChange(MenuState.Speed)
-    }
+	MenuRow(strings.speed, tag = ROW_SPEED, icon = FluentIcons.Speed, opensSubMenu = true) {
+		onMenuChange(MenuState.Speed)
+	}
 
-    MenuRow(
-        strings.aspectRatio,
-        tag = ROW_ASPECT_RATIO,
-        icon = FluentIcons.AspectFit,
-        opensSubMenu = true,
-    ) {
-        onMenuChange(MenuState.AspectRatio)
-    }
+	MenuRow(
+		strings.aspectRatio,
+		tag = ROW_ASPECT_RATIO,
+		icon = FluentIcons.AspectFit,
+		opensSubMenu = true,
+	) {
+		onMenuChange(MenuState.AspectRatio)
+	}
 
-    // The web lists this here as well as opening it from its own button, and
-    // this had only the button. Somebody in the settings list looking for
-    // the next episode found nothing.
-    if (state.queue.size > 1) {
-        MenuRow(strings.playlist, tag = ROW_PLAYLIST, icon = FluentIcons.Playlist, opensSubMenu = true) {
-            onMenuChange(MenuState.Playlist)
-        }
-    }
+	// The web lists this here as well as opening it from its own button, and
+	// this had only the button. Somebody in the settings list looking for
+	// the next episode found nothing.
+	if (state.queue.size > 1) {
+		MenuRow(strings.playlist, tag = ROW_PLAYLIST, icon = FluentIcons.Playlist, opensSubMenu = true) {
+			onMenuChange(MenuState.Playlist)
+		}
+	}
 }
 
 /**
@@ -150,53 +150,53 @@ private fun MainMenuPresentation(
  */
 @Composable
 private fun MenuRows(rows: @Composable () -> Unit) {
-    // 60% of the PLAYER, which is what `60vh` means, and not 60% of whatever
-    // box happens to be around these rows.
-    //
-    // The local constraint was used instead, and inside a panel that sizes to
-    // its content that constraint IS the panel: the rows took 60% of the space
-    // the panel would have had, the panel then shrank to fit them, and the last
-    // two entries of a five-entry menu fell off the bottom with a scroller
-    // nobody could see. Measured on screen at 275px of panel and 165px of rows,
-    // which is 0.6 of itself.
-    val player: Rect = LocalPlayerBounds.current
-    val density: Density = LocalDensity.current
-    val ceiling: Dp = with(density) { (player.height * ROWS_MAX_HEIGHT_SHARE).toDp() }
+	// 60% of the PLAYER, which is what `60vh` means, and not 60% of whatever
+	// box happens to be around these rows.
+	//
+	// The local constraint was used instead, and inside a panel that sizes to
+	// its content that constraint IS the panel: the rows took 60% of the space
+	// the panel would have had, the panel then shrank to fit them, and the last
+	// two entries of a five-entry menu fell off the bottom with a scroller
+	// nobody could see. Measured on screen at 275px of panel and 165px of rows,
+	// which is 0.6 of itself.
+	val player: Rect = LocalPlayerBounds.current
+	val density: Density = LocalDensity.current
+	val ceiling: Dp = with(density) { (player.height * ROWS_MAX_HEIGHT_SHARE).toDp() }
 
-    BoxWithConstraints {
-        val scrollable: Boolean = player.height > 0f || maxHeight != Dp.Infinity
-        val cap: Dp = if (player.height > 0f) ceiling else maxHeight * ROWS_MAX_HEIGHT_SHARE
+	BoxWithConstraints {
+		val scrollable: Boolean = player.height > 0f || maxHeight != Dp.Infinity
+		val cap: Dp = if (player.height > 0f) ceiling else maxHeight * ROWS_MAX_HEIGHT_SHARE
 
-        Column(
-            // `.main-menu { max-height: 60vh }`, which is the SETTINGS LIST's own
-            // ceiling and not the frame's.
-            //
-            // The port applied it to the frame instead, so the whole card — the
-            // playlist pane included — was forty per cent shorter than the web's
-            // on every platform, while the settings list it was meant for had no
-            // ceiling of its own at all.
-            // `.scroll-container { padding: 8px 0 8px 8px; gap: 4px }`.
-            //
-            // Asymmetric on purpose: the right side carries no padding because
-            // `scrollbar-gutter: stable` reserves it for the scrollbar. None of
-            // it was here, so every row ran edge to edge into a card with an 8px
-            // radius and the rounded corners of the rows themselves had nothing
-            // to sit against.
-            verticalArrangement = Arrangement.spacedBy(MENU_LIST_GAP),
-            modifier =
-                Modifier
-                    .then(if (scrollable) Modifier.heightIn(max = cap) else Modifier)
-                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    // Both sides, like the submenus. The web leaves the trailing
-                    // strip to `scrollbar-gutter: stable`, which only reads as
-                    // padding where a scrollbar stands in it — on a phone the rows
-                    // ran flush into the card's rounded corner while the left sat
-                    // 8dp in.
-                    .padding(MENU_LIST_PADDING),
-        ) {
-            rows()
-        }
-    }
+		Column(
+			// `.main-menu { max-height: 60vh }`, which is the SETTINGS LIST's own
+			// ceiling and not the frame's.
+			//
+			// The port applied it to the frame instead, so the whole card — the
+			// playlist pane included — was forty per cent shorter than the web's
+			// on every platform, while the settings list it was meant for had no
+			// ceiling of its own at all.
+			// `.scroll-container { padding: 8px 0 8px 8px; gap: 4px }`.
+			//
+			// Asymmetric on purpose: the right side carries no padding because
+			// `scrollbar-gutter: stable` reserves it for the scrollbar. None of
+			// it was here, so every row ran edge to edge into a card with an 8px
+			// radius and the rounded corners of the rows themselves had nothing
+			// to sit against.
+			verticalArrangement = Arrangement.spacedBy(MENU_LIST_GAP),
+			modifier =
+				Modifier
+					.then(if (scrollable) Modifier.heightIn(max = cap) else Modifier)
+					.then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+					// Both sides, like the submenus. The web leaves the trailing
+					// strip to `scrollbar-gutter: stable`, which only reads as
+					// padding where a scrollbar stands in it — on a phone the rows
+					// ran flush into the card's rounded corner while the left sat
+					// 8dp in.
+					.padding(MENU_LIST_PADDING),
+		) {
+			rows()
+		}
+	}
 }
 
 // `.main-menu { max-height: 60vh }` is a desktop rule, and it starves a phone.

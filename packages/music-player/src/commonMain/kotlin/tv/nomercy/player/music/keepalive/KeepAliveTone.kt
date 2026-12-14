@@ -18,20 +18,20 @@ package tv.nomercy.player.music.keepalive
 // own split — so [KeepAliveGate]'s idle/gate logic is testable with a fake,
 // never a real audio device.
 public interface KeepAliveTone {
-    public fun start()
+	public fun start()
 
-    public fun stop()
+	public fun stop()
 
-    public val isRunning: Boolean
+	public val isRunning: Boolean
 }
 
 // The platform with nothing to keep awake through an HDMI-ARC/AVR link —
 // desktop speakers and phone speakers do not sleep the way a television's
 // audio return channel does.
 public object NoKeepAliveTone : KeepAliveTone {
-    override fun start(): Unit = Unit
+	override fun start(): Unit = Unit
 
-    override fun stop(): Unit = Unit
+	override fun stop(): Unit = Unit
 
-    override val isRunning: Boolean = false
+	override val isRunning: Boolean = false
 }

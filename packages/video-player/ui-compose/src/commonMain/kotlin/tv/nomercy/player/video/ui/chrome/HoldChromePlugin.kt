@@ -19,13 +19,13 @@ import tv.nomercy.player.video.NMVideoPlayer
 // than not having one.
 @Composable
 internal fun HoldChromePlugin(
-    player: NMVideoPlayer,
-    controller: ChromeController,
+	player: NMVideoPlayer,
+	controller: ChromeController,
 ) {
-    val plugin: VideoUiPlugin? =
-        remember(player) { player.getPlugin(VideoUiPlugin.id) as? VideoUiPlugin }
-    DisposableEffect(plugin, controller) {
-        plugin?.controller = controller
-        onDispose { if (plugin?.controller === controller) plugin?.controller = null }
-    }
+	val plugin: VideoUiPlugin? =
+		remember(player) { player.getPlugin(VideoUiPlugin.id) as? VideoUiPlugin }
+	DisposableEffect(plugin, controller) {
+		plugin?.controller = controller
+		onDispose { if (plugin?.controller === controller) plugin?.controller = null }
+	}
 }

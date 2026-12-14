@@ -32,38 +32,38 @@ import kotlin.test.assertEquals
  * was given, and ENDED was simply not in the set it restored.
  */
 class RestartAfterEndTest {
-    @Test
-    fun seekingOffTheEndLeavesTheEnd() =
-        runTest {
-            val backend = FakeMediaBackend()
-            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-            player.setup(PlayerConfig())
-            player.load(TestItem(id = "ep", title = "Episode", url = "https://s.test/ep.m3u8"))
+	@Test
+	fun seekingOffTheEndLeavesTheEnd() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup(PlayerConfig())
+			player.load(TestItem(id = "ep", title = "Episode", url = "https://s.test/ep.m3u8"))
 
-            backend.fire(CanonicalBackendEvent.ENDED)
-            assertEquals(PlayerPhase.ENDED, player.phase())
+			backend.fire(CanonicalBackendEvent.ENDED)
+			assertEquals(PlayerPhase.ENDED, player.phase())
 
-            player.time(0.0)
+			player.time(0.0)
 
-            assertEquals(PlayerPhase.PAUSED, player.phase(), "an episode scrubbed back to zero is not finished")
-            assertEquals(0.0, player.time())
-        }
+			assertEquals(PlayerPhase.PAUSED, player.phase(), "an episode scrubbed back to zero is not finished")
+			assertEquals(0.0, player.time())
+		}
 
-    // A seek that is not off the end keeps the phase it had, or this would make
-    // every scrub during playback announce a pause.
-    @Test
-    fun anOrdinarySeekKeepsThePhaseItHad() =
-        runTest {
-            val backend = FakeMediaBackend()
-            val player = ComposedPlayer(backend = backend, scope = backgroundScope)
-            player.setup(PlayerConfig())
-            player.load(TestItem(id = "ep", title = "Episode", url = "https://s.test/ep.m3u8"))
+	// A seek that is not off the end keeps the phase it had, or this would make
+	// every scrub during playback announce a pause.
+	@Test
+	fun anOrdinarySeekKeepsThePhaseItHad() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup(PlayerConfig())
+			player.load(TestItem(id = "ep", title = "Episode", url = "https://s.test/ep.m3u8"))
 
-            backend.fire(CanonicalBackendEvent.PLAYING)
-            val before: PlayerPhase = player.phase()
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			val before: PlayerPhase = player.phase()
 
-            player.time(42.0)
+			player.time(42.0)
 
-            assertEquals(before, player.phase())
-        }
+			assertEquals(before, player.phase())
+		}
 }

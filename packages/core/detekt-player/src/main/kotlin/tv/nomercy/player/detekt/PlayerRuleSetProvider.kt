@@ -20,19 +20,19 @@ import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 // carries on. A rule pack that could not be silenced would be the wall this
 // project decided not to build.
 class PlayerRuleSetProvider : RuleSetProvider {
-    override val ruleSetId: String = "player"
+	override val ruleSetId: String = "player"
 
-    override fun instance(config: Config): RuleSet =
-        RuleSet(
-            ruleSetId,
-            listOf(
-                NoRawPlayerBus(config),
-                NoRawTimersInPlugin(config),
-                NoRawFetchInPlugin(config),
-                PluginManifestRequired(config),
-                NoUncheckedCast(config),
-                NoSingleLetterIdent(config),
-                NoSequencedCollectionApi(config),
-            ),
-        )
+	override fun instance(config: Config): RuleSet =
+		RuleSet(
+			ruleSetId,
+			listOf(
+				NoRawPlayerBus(config),
+				NoRawTimersInPlugin(config),
+				NoRawFetchInPlugin(config),
+				PluginManifestRequired(config),
+				NoUncheckedCast(config),
+				NoSingleLetterIdent(config),
+				NoSequencedCollectionApi(config),
+			),
+		)
 }

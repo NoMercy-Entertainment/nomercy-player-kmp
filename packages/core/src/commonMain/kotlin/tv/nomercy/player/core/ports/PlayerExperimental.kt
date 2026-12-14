@@ -17,15 +17,15 @@ package tv.nomercy.player.core.ports
  * first.
  */
 public interface PlayerExperimental {
-    /** Replaces [method]; the returned function puts the original back. */
-    public fun override(
-        method: String,
-        fn: (List<Any?>) -> Any?,
-    ): () -> Unit
+	/** Replaces [method]; the returned function puts the original back. */
+	public fun override(
+		method: String,
+		fn: (List<Any?>) -> Any?,
+	): () -> Unit
 
-    public fun restore(method: String)
+	public fun restore(method: String)
 
-    public fun overrides(): List<MethodOverride>
+	public fun overrides(): List<MethodOverride>
 }
 
 /**
@@ -36,11 +36,11 @@ public interface PlayerExperimental {
  * and the plugin that overrode it is rarely the one being suspected.
  */
 public data class MethodOverride(
-    val method: String,
-    /** The plugin id that installed it, or [CONSUMER]. */
-    val by: String,
+	val method: String,
+	/** The plugin id that installed it, or [CONSUMER]. */
+	val by: String,
 ) {
-    public companion object {
-        public const val CONSUMER: String = "consumer"
-    }
+	public companion object {
+		public const val CONSUMER: String = "consumer"
+	}
 }

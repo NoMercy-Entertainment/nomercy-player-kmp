@@ -37,97 +37,97 @@ import kotlin.test.assertNull
  * off `subtitle`, both of which core already emits.
  */
 class SubtitleFollowsTheSelectionTest {
-    @Test
-    fun choosingTheStyledTrackAgainBringsItBack() =
-        runTest {
-            val player = play()
-            val plugin =
-                SubtitlePlugin(RecordingRenderer()).also {
-                    it.dispatcher =
-                        StandardTestDispatcher(testScheduler)
-                }
-            player.addPlugin(plugin)
-            announceTracks(player)
+	@Test
+	fun choosingTheStyledTrackAgainBringsItBack() =
+		runTest {
+			val player = play()
+			val plugin =
+				SubtitlePlugin(RecordingRenderer()).also {
+					it.dispatcher =
+						StandardTestDispatcher(testScheduler)
+				}
+			player.addPlugin(plugin)
+			announceTracks(player)
 
-            select(player, index = 1)
-            select(player, index = null)
-            select(player, index = 1)
+			select(player, index = 1)
+			select(player, index = null)
+			select(player, index = 1)
 
-            advanceUntilIdle()
+			advanceUntilIdle()
 
-            assertEquals(ASS_URL, plugin.subtitle())
-        }
+			assertEquals(ASS_URL, plugin.subtitle())
+		}
 
-    @Test
-    fun choosingTheWebvttTrackTakesTheStyledOneDown() =
-        runTest {
-            val player = play()
-            val plugin =
-                SubtitlePlugin(RecordingRenderer()).also {
-                    it.dispatcher =
-                        StandardTestDispatcher(testScheduler)
-                }
-            player.addPlugin(plugin)
-            announceTracks(player)
+	@Test
+	fun choosingTheWebvttTrackTakesTheStyledOneDown() =
+		runTest {
+			val player = play()
+			val plugin =
+				SubtitlePlugin(RecordingRenderer()).also {
+					it.dispatcher =
+						StandardTestDispatcher(testScheduler)
+				}
+			player.addPlugin(plugin)
+			announceTracks(player)
 
-            select(player, index = 1)
-            select(player, index = 0)
+			select(player, index = 1)
+			select(player, index = 0)
 
-            advanceUntilIdle()
+			advanceUntilIdle()
 
-            assertNull(plugin.subtitle(), "a WebVTT selection left the styled track drawn")
-        }
+			assertNull(plugin.subtitle(), "a WebVTT selection left the styled track drawn")
+		}
 
-    @Test
-    fun turningCaptionsOffTakesItDown() =
-        runTest {
-            val player = play()
-            val plugin =
-                SubtitlePlugin(RecordingRenderer()).also {
-                    it.dispatcher =
-                        StandardTestDispatcher(testScheduler)
-                }
-            player.addPlugin(plugin)
-            announceTracks(player)
+	@Test
+	fun turningCaptionsOffTakesItDown() =
+		runTest {
+			val player = play()
+			val plugin =
+				SubtitlePlugin(RecordingRenderer()).also {
+					it.dispatcher =
+						StandardTestDispatcher(testScheduler)
+				}
+			player.addPlugin(plugin)
+			announceTracks(player)
 
-            select(player, index = 1)
-            select(player, index = null)
+			select(player, index = 1)
+			select(player, index = null)
 
-            advanceUntilIdle()
+			advanceUntilIdle()
 
-            assertNull(plugin.subtitle())
-        }
+			assertNull(plugin.subtitle())
+		}
 
-    private suspend fun play(): ComposedPlayer =
-        // A file that exists: a load that cannot fetch ends with no url.
-        ComposedPlayer(backend = null, fetcher = { _, _ -> FetchResponse(status = 200, body = SCRIPT) })
-            .also { it.setup(PlayerConfig()) }
+	private suspend fun play(): ComposedPlayer =
+		// A file that exists: a load that cannot fetch ends with no url.
+		ComposedPlayer(backend = null, fetcher = { _, _ -> FetchResponse(status = 200, body = SCRIPT) })
+			.also { it.setup(PlayerConfig()) }
 
-    private fun announceTracks(player: ComposedPlayer) {
-        player.emit(CoreEvents.Subtitles, SubtitlesPayload(tracks = TRACKS))
-    }
+	private fun announceTracks(player: ComposedPlayer) {
+		player.emit(CoreEvents.Subtitles, SubtitlesPayload(tracks = TRACKS))
+	}
 
-    private fun select(
-        player: ComposedPlayer,
-        index: Int?,
-    ) {
-        player.emit(CoreEvents.Subtitle, SubtitlePayload(track = index?.toDouble()))
-    }
+	private fun select(
+		player: ComposedPlayer,
+		index: Int?,
+	) {
+		player.emit(CoreEvents.Subtitle, SubtitlePayload(track = index?.toDouble()))
+	}
 
-    private companion object {
-        const val SCRIPT = "[Script Info]\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,line"
-        const val ASS_URL = "https://media.example.test/show/1/signs.ass"
+	private companion object {
+		const val SCRIPT = "[Script Info]\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,line"
+		const val ASS_URL = "https://media.example.test/show/1/signs.ass"
 
-        val TRACKS: List<Any?> =
-            listOf(
-                SubtitleTrack(
-                    id = "en-vtt",
-                    language = "en",
-                    label = "English",
-                    format = "vtt",
-                    url = "https://media.example.test/show/1/en.vtt",
-                ),
-                SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
-            )
-    }
+		val TRACKS: List<Any?> =
+			listOf(
+				SubtitleTrack(
+					id = "en-vtt",
+					language = "en",
+					label = "English",
+					format = "vtt",
+					url = "https://media.example.test/show/1/en.vtt",
+				),
+				SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
+			)
+	}
 }

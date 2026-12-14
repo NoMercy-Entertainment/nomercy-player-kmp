@@ -20,8 +20,8 @@ import tv.nomercy.player.core.ports.PlatformContext
 // A box that does know better overrides this at the chrome, which is why the
 // contract is four numbers rather than a boolean.
 public actual fun platformOverscan(context: PlatformContext): SafeAreaInsets =
-    if (platformDeviceCapabilities(context).formFactor == FormFactor.Tv) {
-        DEFAULT_TV_OVERSCAN
-    } else {
-        SafeAreaInsets()
-    }
+	if (platformDeviceCapabilities(context).formFactor == FormFactor.Tv) {
+		DEFAULT_TV_OVERSCAN
+	} else {
+		SafeAreaInsets()
+	}

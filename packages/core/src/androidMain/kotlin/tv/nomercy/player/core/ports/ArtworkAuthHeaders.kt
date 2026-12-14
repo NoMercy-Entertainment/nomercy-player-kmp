@@ -36,41 +36,41 @@ private var installedArtworkAuthHeaders: (() -> Map<String, String>)? = null
 private var installedArtworkRequestHeaders: ((url: String) -> Map<String, String>)? = null
 
 public fun PlatformEnvironment.installArtworkRequestHeaders(provider: (url: String) -> Map<String, String>) {
-    installedArtworkRequestHeaders = provider
+	installedArtworkRequestHeaders = provider
 }
 
 @Deprecated(
-    "Sends the headers to every artwork host. Use installArtworkRequestHeaders, which gets the URL.",
-    ReplaceWith("installArtworkRequestHeaders { _ -> provider() }"),
+	"Sends the headers to every artwork host. Use installArtworkRequestHeaders, which gets the URL.",
+	ReplaceWith("installArtworkRequestHeaders { _ -> provider() }"),
 )
 public fun PlatformEnvironment.installArtworkAuthHeaders(provider: () -> Map<String, String>) {
-    installedArtworkAuthHeaders = provider
+	installedArtworkAuthHeaders = provider
 }
 
 public val PlatformEnvironment.artworkAuthHeaders: (() -> Map<String, String>)?
-    get() = installedArtworkAuthHeaders
+	get() = installedArtworkAuthHeaders
 
 internal fun clearArtworkHeaderProviders() {
-    installedArtworkAuthHeaders = null
-    installedArtworkRequestHeaders = null
+	installedArtworkAuthHeaders = null
+	installedArtworkRequestHeaders = null
 }
 
 internal fun artworkHeadersFor(url: String): Map<String, String> =
-    installedArtworkRequestHeaders?.invoke(url) ?: installedArtworkAuthHeaders?.invoke().orEmpty()
+	installedArtworkRequestHeaders?.invoke(url) ?: installedArtworkAuthHeaders?.invoke().orEmpty()
 
 // Adds the provider's headers for this request's URL; a header the request
 // already carries is never overwritten.
 internal val artworkHeaderInterceptor: okhttp3.Interceptor =
-    okhttp3.Interceptor { chain ->
-        val request = chain.request()
-        val extra = artworkHeadersFor(request.url.toString())
-        if (extra.isEmpty()) {
-            chain.proceed(request)
-        } else {
-            val builder = request.newBuilder()
-            for ((name, value) in extra) {
-                if (request.header(name) == null) builder.header(name, value)
-            }
-            chain.proceed(builder.build())
-        }
-    }
+	okhttp3.Interceptor { chain ->
+		val request = chain.request()
+		val extra = artworkHeadersFor(request.url.toString())
+		if (extra.isEmpty()) {
+			chain.proceed(request)
+		} else {
+			val builder = request.newBuilder()
+			for ((name, value) in extra) {
+				if (request.header(name) == null) builder.header(name, value)
+			}
+			chain.proceed(builder.build())
+		}
+	}

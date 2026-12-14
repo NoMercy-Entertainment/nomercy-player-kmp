@@ -114,591 +114,591 @@ private const val HTTP_HEADER_FIELDS_KEY = "AVURLAssetHTTPHeaderFieldsKey"
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("TooManyFunctions")
 public class AVPlayerVideoBackend : VideoBackend {
-    private val bus = StringEventBus()
-
-    // Public because video has to be drawn somewhere and only the caller knows
-    // where. AVPlayerLayer is handed the player itself, so a backend that kept
-    // this private could decode a film and show no one. Nothing above the UI
-    // layer touches it: every playback call goes through MediaBackend, and this
-    // is the render target alone.
-    public val avPlayer: AVPlayer = AVPlayer()
-
-    private val player: AVPlayer = avPlayer
-
-    // AVPlayer reports position through a periodic observer rather than a
-    // property change, at whatever rate is asked for. Four times a second is
-    // what a scrubber can show; asking for sixty would wake the CPU for nothing.
-    private var timeObserver: Any? = null
-
-    // Kept so release() can remove it; the notification is process-wide.
-    private var endObserver: Any? = null
-
-    // The observer runs on its own serial queue rather than the main one.
-    //
-    // Passing null means the main queue, and then nothing is reported while the
-    // main thread is busy — no canplay, no timeupdate, until whatever is running
-    // there yields. A media backend that goes silent because the UI thread is
-    // working is a backend that cannot tell you it is buffering during the one
-    // moment that matters. The gate found this: it recorded loadstart, play and
-    // pause and nothing in between.
-    private val observerQueue = dispatch_queue_create("tv.nomercy.player.avplayer.observer", null)
-
-    private var announcedCanPlay: Boolean = false
-    private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
-
-    // Mirrors of what the engine last reported. AVFoundation is main-thread
-    // affine like every other Apple UI object, and the contract above is
-    // synchronous and callable from anywhere.
-    private var cachedTime: Double = 0.0
-    private var cachedDuration: Double = 0.0
-    private var cachedVolume: Float = 1.0f
-    private var cachedRate: Double = 1.0
-    private var cachedState: BackendState = BackendState.IDLE
-
-    init {
-        endObserver =
-            NSNotificationCenter.defaultCenter.addObserverForName(
-                name = AVPlayerItemDidPlayToEndTimeNotification,
-                `object` = null,
-                queue = NSOperationQueue.mainQueue,
-            ) { notification ->
-                val ended = notification?.`object`
-                if (ended != null && ended == player.currentItem) {
-                    cachedState = BackendState.READY
-                    bus.emit(CanonicalBackendEvent.ENDED)
-                }
-            }
-
-        timeObserver =
-            player.addPeriodicTimeObserverForInterval(
-                interval = CMTimeMakeWithSeconds(1.0 / TIME_OBSERVER_HZ, NANOS_PER_SECOND),
-                queue = observerQueue,
-            ) { _ ->
-                refreshCache()
-                reportStatusChanges()
-                bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
-            }
-    }
-
-    override suspend fun load(
-        url: String,
-        opts: LoadOptions,
-    ) {
-        bus.emit(CanonicalBackendEvent.LOAD_START, url)
-        announcedCanPlay = false
-        lastSubtitleTracks = emptyList()
-        refusedAsUnplayable = false
-        // The previous item's last line, taken off the picture before the next
-        // one's first frame arrives. The web backend does this in unload().
-        announceCues(emptyList())
-
-        // The asset is loaded before the item is built, rather than after.
-        //
-        // An item made from an unloaded asset is not ready to play, and play() on
-        // a not-ready item silently does nothing — the gate saw canplay followed
-        // by a playhead that never moved. An item made from an already-loaded
-        // asset is ready as soon as the player has it.
-        //
-        // Two earlier attempts read readiness from the wrong place: the periodic
-        // time observer, which only fires once time is moving and so can never
-        // report that time may start; and the asset being playable, which is
-        // true before its item is ready.
-        // The headers the caller asked for, on every request the asset makes.
-        //
-        // `AVURLAssetHTTPHeaderFieldsKey` is how AVFoundation is told, and it
-        // covers the child playlists and segments as well as the manifest —
-        // which is the whole point, because an HLS engine resolves those
-        // relative to the manifest and relative resolution drops a query
-        // string. Passing null here is what left the Apple half unable to play
-        // a signed library at all, the same gap the Android backend had.
-        //
-        // Undocumented-but-public rather than private API: the key is declared
-        // in AVAsset.h and has been the supported answer since iOS 8.
-        val options: Map<Any?, *>? =
-            opts.headers
-                .takeIf { headers -> headers.isNotEmpty() }
-                ?.let { headers -> mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to headers) }
-
-        val asset: AVURLAsset? = NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
-        if (asset == null) {
-            bus.emit(CanonicalBackendEvent.ERROR)
-            return
-        }
-
-        // Held, not seeked to here. The asset is still loading, the player has
-        // no item yet, and a seek issued against that is dropped silently — so
-        // a resumed item began at zero, and a live transcode asked for media
-        // its encoder was never told to write. Applied in onAssetLoaded, the
-        // one moment the item is both present and ready.
-        pendingStartMs = opts.startPositionMs.coerceAtLeast(0L)
-        requestedAsset = asset
-        assetLoader(asset) { onAssetLoaded(asset) }
-        refreshCache()
-    }
-
-    override suspend fun play() {
-        bus.emit(CanonicalBackendEvent.PLAY)
-        player.play()
-        refreshCache()
-    }
-
-    override fun pause() {
-        player.pause()
-        refreshCache()
-        bus.emit(CanonicalBackendEvent.PAUSE)
-    }
-
-    override fun stop() {
-        player.pause()
-        player.replaceCurrentItemWithPlayerItem(null)
-        refreshCache()
-    }
-
-    override fun currentTime(): Double = cachedTime
-
-    override fun currentTime(seconds: Double) {
-        player.seekToTime(CMTimeMakeWithSeconds(seconds, NANOS_PER_SECOND))
-        refreshCache()
-    }
-
-    override fun duration(): Double = cachedDuration
-
-    override fun volume(): Float = cachedVolume
-
-    override fun volume(value: Float) {
-        player.volume = value
-        cachedVolume = value
-    }
-
-    override fun mute() {
-        player.muted = true
-    }
-
-    override fun unmute() {
-        player.muted = false
-    }
-
-    // buffered() is deliberately NOT overridden here. This engine reports
-    // ranges, so MediaBackend's default walks them from the playhead and gets
-    // the answer the web player gives.
-    //
-    // It was overridden, with the furthest end out of every range. That reads
-    // the same as the walk right up to the case the walk exists for: a seek back
-    // an hour leaves [0, 90] and [3500, 3600] with the playhead at 5, and the
-    // furthest end says the buffer reaches 3600 over a stretch holding none.
-
-    // AVFoundation is the one engine that reports both of these directly, so
-    // these are the real thing rather than a frontier restated as a range.
-    // Media3 and libVLC report a single number and the player fills in the rest.
-    override fun bufferedRanges(): List<TimeRange> = rangesOf(player.currentItem?.loadedTimeRanges)
-
-    override fun seekableRanges(): List<TimeRange> = rangesOf(player.currentItem?.seekableTimeRanges)
-
-    // NSValue-boxed CMTimeRanges, unwrapped.
-    // An indefinite CMTime reads back as NaN, and a scrubber comparing against
-    // NaN answers false to every question — so one bad entry would make the
-    // whole timeline look unbuffered. Dropped rather than clamped.
-    private fun isRealRange(
-        from: Double,
-        length: Double,
-    ): Boolean = from.isFinite() && length.isFinite() && length > 0.0
-
-    private fun rangesOf(values: List<*>?): List<TimeRange> =
-        values.orEmpty().mapNotNull { boxed ->
-            (boxed as? NSValue)?.CMTimeRangeValue?.useContents {
-                val from: Double = CMTimeGetSeconds(start.readValue())
-                val length: Double = CMTimeGetSeconds(duration.readValue())
-                if (isRealRange(from, length)) TimeRange(from, from + length) else null
-            }
-        }
-
-    override fun playbackRate(): Double = cachedRate
-
-    override fun playbackRate(rate: Double) {
-        player.rate = rate.toFloat()
-        cachedRate = rate
-    }
-
-    override fun state(): BackendState = cachedState
-
-    override fun on(
-        event: String,
-        fn: (Any?) -> Unit,
-    ): Unit = bus.on(event, fn)
-
-    override fun off(
-        event: String,
-        fn: (Any?) -> Unit,
-    ): Unit = bus.off(event, fn)
-
-    override fun release() {
-        timeObserver?.let { player.removeTimeObserver(it) }
-        timeObserver = null
-        endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
-        endObserver = null
-        legible.detach()
-        player.replaceCurrentItemWithPlayerItem(null)
-        externalPlayback.dispose()
-    }
-
-    // Built once, over the same AVPlayer this backend already owns — AirPlay is
-    // the OS routing that player's own output, not a second engine. Lazy so a
-    // backend that is released before anything ever asked for a route never
-    // pays for the observer the real implementation installs.
-    //
-    // Per-target rather than a straight construction: the real route sender is
-    // iOS-only (tvOS has no AVRoutePickerView — AirPlay there lives in Control
-    // Center, outside any app's reach), and this class is compiled once for
-    // every Apple target from the shared appleMain source set.
-    private val externalPlayback: ExternalPlayback by lazy { makeExternalPlayback(player) }
-
-    override fun externalPlayback(): ExternalPlayback = externalPlayback
-
-    // AVFoundation does not publish an HLS variant list. The public API gives
-    // the rendition currently being played and a ceiling to cap adaptation with,
-    // which is genuinely all it knows — so the ladder here is one rung, not an
-    // invented list, and pinning is a bitrate ceiling rather than a variant.
-    override fun qualityLevels(): List<QualityLevel> = listOfNotNull(currentRendition())
-
-    override fun quality(): QualityLevel? = currentRendition()
-
-    // A ceiling, not a selection, and the difference is worth stating: AVPlayer
-    // will still adapt below the number. Null lifts the ceiling, which is what
-    // automatic means everywhere else in this library.
-    override fun quality(level: QualityLevel?) {
-        val item: AVPlayerItem = player.currentItem ?: return
-        item.preferredPeakBitRate = level?.bitrate?.toDouble() ?: 0.0
-    }
-
-    // The rungs this engine may adapt into.
-    //
-    // Apple needs no manifest rewriting for this and no resource-loader
-    // delegate: AVFoundation expresses both limits directly, the same way
-    // libVLC's demuxer options do. A delegate is for things the framework cannot
-    // express — custom auth, offline packages — and reaching for one to cap a
-    // ladder would mean re-implementing HLS to say something the API already
-    // takes as two numbers.
-    public var playableLadder: Collection<QualityDescriptor> = emptyList()
-        set(value) {
-            field = value
-            applyLadder(value)
-        }
-
-    private fun applyLadder(ladder: Collection<QualityDescriptor>) {
-        val item: AVPlayerItem = player.currentItem ?: return
-        if (ladder.isEmpty()) {
-            // Zero is AVFoundation's "no limit" on both, and a resolution of
-            // zero by zero means the same. Leaving a stale cap behind would keep
-            // a device pinned to a ladder it is no longer playing.
-            item.preferredPeakBitRate = 0.0
-            item.setPreferredMaximumResolution(CGSizeMake(0.0, 0.0))
-            return
-        }
-
-        item.preferredPeakBitRate = ladder.maxOf { it.bitrate }.toDouble()
-
-        // A descriptor carries height and not width, so the width is derived —
-        // and deliberately over-estimated. AVFoundation compares against both
-        // dimensions, so a width guessed too narrow would cap a scope print out
-        // of the ladder entirely, while one guessed too wide only ever admits a
-        // rung the height already allowed.
-        val tallest: Int = ladder.maxOf { it.height }
-        item.setPreferredMaximumResolution(
-            CGSizeMake(
-                (tallest * WIDEST_RATIO_NUMERATOR / WIDEST_RATIO_DENOMINATOR).toDouble(),
-                tallest.toDouble(),
-            ),
-        )
-    }
-
-    private fun currentRendition(): QualityLevel? {
-        val item: AVPlayerItem = player.currentItem ?: return null
-        val size: CValue<CGSize> = item.presentationSize
-        val height: Int = size.useContents { height }.toInt()
-        if (height <= 0) return null
-
-        return QualityLevel(
-            height = height,
-            bitrate =
-                AVTrackMapper.bitrateOf(
-                    item
-                        .accessLog()
-                        ?.events
-                        ?.lastOrNull()
-                        ?.let { (it as? AVPlayerItemAccessLogEvent)?.indicatedBitrate?.toFloat() } ?: 0f,
-                ),
-            codec = "unknown",
-            dynamicRange = DynamicRange.SDR,
-            width = size.useContents { width }.toInt().takeIf { it > 0 },
-        )
-    }
-
-    override fun audioTracks(): List<AudioTrack> =
-        optionsIn(AUDIBLE).mapIndexed { index, option ->
-            AudioTrack(
-                id = "audio:$index",
-                language = AVTrackMapper.languageOf(option.extendedLanguageTag),
-                label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
-            )
-        }
-
-    override fun audioTrack(): AudioTrack? = selectedIndexIn(AUDIBLE)?.let { audioTracks().getOrNull(it) }
-
-    override fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
-
-    override fun subtitleTracks(): List<SubtitleTrack> =
-        optionsIn(LEGIBLE).mapIndexed { index, option ->
-            SubtitleTrack(
-                id = "text:$index",
-                language = AVTrackMapper.languageOf(option.extendedLanguageTag),
-                label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
-                // Asked of the option rather than read off a list, because
-                // AVFoundation exposes the characteristics as a predicate and
-                // the list form is not in the generated interop.
-                forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
-            )
-        }
-
-    override fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
-
-    // Null selects nothing in the group, which is AVFoundation's way of saying
-    // captions off — a selection rather than an error.
-    override fun subtitleTrack(track: SubtitleTrack?) {
-        val item: AVPlayerItem = player.currentItem ?: return
-        val group: AVMediaSelectionGroup = groupFor(LEGIBLE) ?: return
-        val option =
-            track
-                ?.id
-                ?.substringAfter(':')
-                ?.toIntOrNull()
-                ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
-        item.selectMediaOption(option, group)
-        // Deselecting produces no further callback — there is no track left to
-        // report an empty cue list — so the picture is cleared here or the last
-        // line stays on it.
-        if (option == null) announceCues(emptyList())
-    }
-
-    // The cue channel, written in one place so the language cannot be attached
-    // at one emit site and forgotten at another.
-    private fun announceCues(cues: List<SubtitleCue>) {
-        bus.emit(
-            CanonicalBackendEvent.SUBTITLE_CUE,
-            SubtitleCueChange(cues = cues, language = subtitleTrack()?.language),
-        )
-    }
-
-    private val legible = AVLegibleCues(::announceCues)
-
-    // Only once the key is loaded, and never waited for.
-    //
-    // The getter is synchronous over an asynchronous property, so asking early
-    // does not return null — it BLOCKS the calling thread inside AVFoundation
-    // until the value arrives. On the main thread that is a watchdog kill.
-    // Loading is requested with the rest of the asset's keys, so this answers
-    // empty for the moment between the item arriving and the key landing, and
-    // the state flow above re-reads when it does.
-    private fun groupFor(characteristic: String): AVMediaSelectionGroup? {
-        val asset: AVAsset = currentAsset() ?: return null
-        if (asset.statusOfValueForKey(SELECTION_KEY, null) != AVKeyValueStatusLoaded) return null
-
-        return asset.mediaSelectionGroupForMediaCharacteristic(characteristic)
-    }
-
-    // Kept from the load rather than read back off the item. The interop does
-    // not surface AVPlayerItem's asset, and the backend already had it —
-    // holding the one it loaded is both simpler and unambiguous about which
-    // asset the selection groups belong to.
-    private fun currentAsset(): AVAsset? = loadedAsset
-
-    private fun optionsIn(characteristic: String): List<AVMediaSelectionOption> =
-        groupFor(characteristic)?.options.orEmpty().mapNotNull { it as? AVMediaSelectionOption }
-
-    private fun selectedIndexIn(characteristic: String): Int? {
-        val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return null
-        val selected =
-            player.currentItem
-                ?.currentMediaSelection
-                ?.selectedMediaOptionInMediaSelectionGroup(group)
-        return selected?.let { chosen ->
-            optionsIn(characteristic).indexOfFirst { it == chosen }.takeIf { it >= 0 }
-        }
-    }
-
-    private fun select(
-        characteristic: String,
-        id: String,
-    ) {
-        val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return
-        val option: AVMediaSelectionOption? =
-            id
-                .substringAfter(':')
-                .toIntOrNull()
-                ?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
-        option?.let { player.currentItem?.selectMediaOption(it, group) }
-    }
-
-    @Volatile private var loadedAsset: AVAsset? = null
-
-    // The asset of the latest load(); a slower earlier one must not reach the player.
-    @Volatile private var requestedAsset: AVURLAsset? = null
-
-    // Test seam: lets a test finish one asset's key load after another's.
-    internal var assetLoader: (AVURLAsset, () -> Unit) -> Unit = { asset, done ->
-        asset.loadValuesAsynchronouslyForKeys(LOADED_KEYS) { done() }
-    }
-
-    /** Where the pending load should begin, applied once its item is in the player. */
-    @Volatile private var pendingStartMs: Long = 0L
-
-    // Set by the audio backend; a tap lives on one item's mix, so every new item needs its own.
-    internal var audioMixSource: ((AVAssetTrack) -> AVMutableAudioMix?)? = null
-
-    private fun attachAudioMix(
-        item: AVPlayerItem,
-        asset: AVURLAsset,
-    ) {
-        val source: (AVAssetTrack) -> AVMutableAudioMix? = audioMixSource ?: return
-        val track: AVAssetTrack = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return
-        item.audioMix = source(track)
-    }
-
-    private fun onAssetLoaded(asset: AVURLAsset) {
-        if (asset !== requestedAsset) return
-        val loaded: Boolean = asset.statusOfValueForKey(PLAYABLE_KEY, null) == AVKeyValueStatusLoaded
-        if (!loaded || !asset.playable) {
-            bus.emit(CanonicalBackendEvent.ERROR)
-            return
-        }
-        loadedAsset = asset
-        val item = AVPlayerItem(asset = asset)
-        attachAudioMix(item, asset)
-        // Before the player is given the item, so the first cue of a film that
-        // opens on dialogue is not missed while the output is being attached.
-        legible.attach(item)
-        player.replaceCurrentItemWithPlayerItem(item)
-        if (pendingStartMs > 0L) {
-            player.seekToTime(CMTimeMakeWithSeconds(pendingStartMs / MILLIS_PER_SECOND, NANOS_PER_SECOND))
-            pendingStartMs = 0L
-        }
-        refreshCache()
-        announceReadyOnce()
-    }
-
-    // AVFoundation has no "can play" callback: the item's status becomes
-    // ReadyToPlay and whoever is watching notices. The periodic observer is
-    // already running, so it is what notices.
-    private fun reportStatusChanges() {
-        val item: AVPlayerItem = player.currentItem ?: return
-        when (item.status) {
-            AVPlayerItemStatusReadyToPlay -> announceReadyOnce()
-            AVPlayerItemStatusFailed -> bus.emit(CanonicalBackendEvent.ERROR)
-            else -> Unit
-        }
-        reportSubtitleTrackChanges()
-        reportTimeControlChanges()
-    }
-
-    // The legible group answers empty until its key loads, so the list is
-    // compared on each tick and announced only when it differs.
-    private fun reportSubtitleTrackChanges() {
-        val tracks: List<SubtitleTrack> = subtitleTracks()
-        if (tracks == lastSubtitleTracks) return
-        lastSubtitleTracks = tracks
-        bus.emit(CanonicalBackendEvent.SUBTITLE_TRACKS)
-    }
-
-    private fun announceReadyOnce() {
-        if (announcedCanPlay) return
-        announcedCanPlay = true
-        if (cachedState == BackendState.IDLE) cachedState = BackendState.READY
-        bus.emit(CanonicalBackendEvent.LOADED_METADATA)
-        bus.emit(CanonicalBackendEvent.CAN_PLAY)
-        // Once the item is ready, which is the first moment presentationSize and
-        // the access log answer anything and there is a rendition to decide about.
-        applyHdrDecision()
-    }
-
-    // AVFoundation converts HDR for an SDR screen in the display pipeline rather
-    // than on request: EDR compositing maps highlights into the headroom the panel
-    // actually has, which is why appleDisplayIsHdr reads that headroom to answer
-    // the other half of this. There is no per-item switch to set and none needed —
-    // AVPlayerItem.videoComposition, the one API that could force BT.709 output,
-    // is not honoured for HLS at all, and HLS is what NoMercy serves.
-    //
-    // So ToneMap here means "proceed, the platform converts" rather than "convert",
-    // and reporting true is what stops the decision falling through to a refusal
-    // for a picture the system would have shown correctly.
-    override val canToneMapHdrToSdr: Boolean = true
-
-    private var hdrFallback: HdrOnSdrFallback = HdrOnSdrFallback.Play
-
-    override fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {
-        hdrFallback = fallback
-    }
-
-    private var refusedAsUnplayable: Boolean = false
-
-    private fun applyHdrDecision() {
-        when (
-            val decision: HdrDecision =
-                hdrDecision(
-                    levels = qualityLevels(),
-                    displayHdr = appleDisplayIsHdr(),
-                    backendCanToneMap = canToneMapHdrToSdr,
-                    fallback = hdrFallback,
-                )
-        ) {
-            HdrDecision.AsIs -> Unit
-            is HdrDecision.CapTo -> quality(decision.level)
-            HdrDecision.ToneMap -> Unit
-            // Unreachable while canToneMapHdrToSdr is true, and named rather than
-            // folded into an else so it stops compiling the day that changes.
-            HdrDecision.PlayUnconverted -> Unit
-            HdrDecision.Refuse -> refuseAsUnplayable()
-        }
-    }
-
-    // Stopped as well as reported: an error nothing acts on would leave the
-    // washed-out picture on screen next to a message saying it cannot be shown.
-    private fun refuseAsUnplayable() {
-        if (refusedAsUnplayable) return
-        refusedAsUnplayable = true
-        player.pause()
-        bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.HDR_UNPLAYABLE)
-    }
-
-    private fun reportTimeControlChanges() {
-        when (player.timeControlStatus) {
-            AVPlayerTimeControlStatusPlaying ->
-                if (cachedState != BackendState.PLAYING) {
-                    cachedState = BackendState.PLAYING
-                    bus.emit(CanonicalBackendEvent.PLAYING)
-                }
-            // Waiting is AVFoundation saying it wants to play and cannot yet,
-            // which is the same thing every other engine calls waiting.
-            AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ->
-                if (cachedState != BackendState.LOADING) {
-                    cachedState = BackendState.LOADING
-                    bus.emit(CanonicalBackendEvent.WAITING)
-                }
-            AVPlayerTimeControlStatusPaused -> cachedState = BackendState.PAUSED
-            else -> Unit
-        }
-    }
-
-    // CMTime is indefinite before the asset is read, and CMTimeGetSeconds gives
-    // NaN for it. NaN reaching a scrubber draws nothing and explains nothing.
-    private fun refreshCache() {
-        cachedTime = CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() && it > 0 } ?: 0.0
-        cachedDuration = player.currentItem
-            ?.duration
-            ?.let { CMTimeGetSeconds(it) }
-            ?.takeIf { it.isFinite() && it > 0 }
-            ?: 0.0
-        cachedVolume = player.volume
-        cachedRate = player.rate.toDouble()
-    }
+	private val bus = StringEventBus()
+
+	// Public because video has to be drawn somewhere and only the caller knows
+	// where. AVPlayerLayer is handed the player itself, so a backend that kept
+	// this private could decode a film and show no one. Nothing above the UI
+	// layer touches it: every playback call goes through MediaBackend, and this
+	// is the render target alone.
+	public val avPlayer: AVPlayer = AVPlayer()
+
+	private val player: AVPlayer = avPlayer
+
+	// AVPlayer reports position through a periodic observer rather than a
+	// property change, at whatever rate is asked for. Four times a second is
+	// what a scrubber can show; asking for sixty would wake the CPU for nothing.
+	private var timeObserver: Any? = null
+
+	// Kept so release() can remove it; the notification is process-wide.
+	private var endObserver: Any? = null
+
+	// The observer runs on its own serial queue rather than the main one.
+	//
+	// Passing null means the main queue, and then nothing is reported while the
+	// main thread is busy — no canplay, no timeupdate, until whatever is running
+	// there yields. A media backend that goes silent because the UI thread is
+	// working is a backend that cannot tell you it is buffering during the one
+	// moment that matters. The gate found this: it recorded loadstart, play and
+	// pause and nothing in between.
+	private val observerQueue = dispatch_queue_create("tv.nomercy.player.avplayer.observer", null)
+
+	private var announcedCanPlay: Boolean = false
+	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
+
+	// Mirrors of what the engine last reported. AVFoundation is main-thread
+	// affine like every other Apple UI object, and the contract above is
+	// synchronous and callable from anywhere.
+	private var cachedTime: Double = 0.0
+	private var cachedDuration: Double = 0.0
+	private var cachedVolume: Float = 1.0f
+	private var cachedRate: Double = 1.0
+	private var cachedState: BackendState = BackendState.IDLE
+
+	init {
+		endObserver =
+			NSNotificationCenter.defaultCenter.addObserverForName(
+				name = AVPlayerItemDidPlayToEndTimeNotification,
+				`object` = null,
+				queue = NSOperationQueue.mainQueue,
+			) { notification ->
+				val ended = notification?.`object`
+				if (ended != null && ended == player.currentItem) {
+					cachedState = BackendState.READY
+					bus.emit(CanonicalBackendEvent.ENDED)
+				}
+			}
+
+		timeObserver =
+			player.addPeriodicTimeObserverForInterval(
+				interval = CMTimeMakeWithSeconds(1.0 / TIME_OBSERVER_HZ, NANOS_PER_SECOND),
+				queue = observerQueue,
+			) { _ ->
+				refreshCache()
+				reportStatusChanges()
+				bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+			}
+	}
+
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	) {
+		bus.emit(CanonicalBackendEvent.LOAD_START, url)
+		announcedCanPlay = false
+		lastSubtitleTracks = emptyList()
+		refusedAsUnplayable = false
+		// The previous item's last line, taken off the picture before the next
+		// one's first frame arrives. The web backend does this in unload().
+		announceCues(emptyList())
+
+		// The asset is loaded before the item is built, rather than after.
+		//
+		// An item made from an unloaded asset is not ready to play, and play() on
+		// a not-ready item silently does nothing — the gate saw canplay followed
+		// by a playhead that never moved. An item made from an already-loaded
+		// asset is ready as soon as the player has it.
+		//
+		// Two earlier attempts read readiness from the wrong place: the periodic
+		// time observer, which only fires once time is moving and so can never
+		// report that time may start; and the asset being playable, which is
+		// true before its item is ready.
+		// The headers the caller asked for, on every request the asset makes.
+		//
+		// `AVURLAssetHTTPHeaderFieldsKey` is how AVFoundation is told, and it
+		// covers the child playlists and segments as well as the manifest —
+		// which is the whole point, because an HLS engine resolves those
+		// relative to the manifest and relative resolution drops a query
+		// string. Passing null here is what left the Apple half unable to play
+		// a signed library at all, the same gap the Android backend had.
+		//
+		// Undocumented-but-public rather than private API: the key is declared
+		// in AVAsset.h and has been the supported answer since iOS 8.
+		val options: Map<Any?, *>? =
+			opts.headers
+				.takeIf { headers -> headers.isNotEmpty() }
+				?.let { headers -> mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to headers) }
+
+		val asset: AVURLAsset? = NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
+		if (asset == null) {
+			bus.emit(CanonicalBackendEvent.ERROR)
+			return
+		}
+
+		// Held, not seeked to here. The asset is still loading, the player has
+		// no item yet, and a seek issued against that is dropped silently — so
+		// a resumed item began at zero, and a live transcode asked for media
+		// its encoder was never told to write. Applied in onAssetLoaded, the
+		// one moment the item is both present and ready.
+		pendingStartMs = opts.startPositionMs.coerceAtLeast(0L)
+		requestedAsset = asset
+		assetLoader(asset) { onAssetLoaded(asset) }
+		refreshCache()
+	}
+
+	override suspend fun play() {
+		bus.emit(CanonicalBackendEvent.PLAY)
+		player.play()
+		refreshCache()
+	}
+
+	override fun pause() {
+		player.pause()
+		refreshCache()
+		bus.emit(CanonicalBackendEvent.PAUSE)
+	}
+
+	override fun stop() {
+		player.pause()
+		player.replaceCurrentItemWithPlayerItem(null)
+		refreshCache()
+	}
+
+	override fun currentTime(): Double = cachedTime
+
+	override fun currentTime(seconds: Double) {
+		player.seekToTime(CMTimeMakeWithSeconds(seconds, NANOS_PER_SECOND))
+		refreshCache()
+	}
+
+	override fun duration(): Double = cachedDuration
+
+	override fun volume(): Float = cachedVolume
+
+	override fun volume(value: Float) {
+		player.volume = value
+		cachedVolume = value
+	}
+
+	override fun mute() {
+		player.muted = true
+	}
+
+	override fun unmute() {
+		player.muted = false
+	}
+
+	// buffered() is deliberately NOT overridden here. This engine reports
+	// ranges, so MediaBackend's default walks them from the playhead and gets
+	// the answer the web player gives.
+	//
+	// It was overridden, with the furthest end out of every range. That reads
+	// the same as the walk right up to the case the walk exists for: a seek back
+	// an hour leaves [0, 90] and [3500, 3600] with the playhead at 5, and the
+	// furthest end says the buffer reaches 3600 over a stretch holding none.
+
+	// AVFoundation is the one engine that reports both of these directly, so
+	// these are the real thing rather than a frontier restated as a range.
+	// Media3 and libVLC report a single number and the player fills in the rest.
+	override fun bufferedRanges(): List<TimeRange> = rangesOf(player.currentItem?.loadedTimeRanges)
+
+	override fun seekableRanges(): List<TimeRange> = rangesOf(player.currentItem?.seekableTimeRanges)
+
+	// NSValue-boxed CMTimeRanges, unwrapped.
+	// An indefinite CMTime reads back as NaN, and a scrubber comparing against
+	// NaN answers false to every question — so one bad entry would make the
+	// whole timeline look unbuffered. Dropped rather than clamped.
+	private fun isRealRange(
+		from: Double,
+		length: Double,
+	): Boolean = from.isFinite() && length.isFinite() && length > 0.0
+
+	private fun rangesOf(values: List<*>?): List<TimeRange> =
+		values.orEmpty().mapNotNull { boxed ->
+			(boxed as? NSValue)?.CMTimeRangeValue?.useContents {
+				val from: Double = CMTimeGetSeconds(start.readValue())
+				val length: Double = CMTimeGetSeconds(duration.readValue())
+				if (isRealRange(from, length)) TimeRange(from, from + length) else null
+			}
+		}
+
+	override fun playbackRate(): Double = cachedRate
+
+	override fun playbackRate(rate: Double) {
+		player.rate = rate.toFloat()
+		cachedRate = rate
+	}
+
+	override fun state(): BackendState = cachedState
+
+	override fun on(
+		event: String,
+		fn: (Any?) -> Unit,
+	): Unit = bus.on(event, fn)
+
+	override fun off(
+		event: String,
+		fn: (Any?) -> Unit,
+	): Unit = bus.off(event, fn)
+
+	override fun release() {
+		timeObserver?.let { player.removeTimeObserver(it) }
+		timeObserver = null
+		endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+		endObserver = null
+		legible.detach()
+		player.replaceCurrentItemWithPlayerItem(null)
+		externalPlayback.dispose()
+	}
+
+	// Built once, over the same AVPlayer this backend already owns — AirPlay is
+	// the OS routing that player's own output, not a second engine. Lazy so a
+	// backend that is released before anything ever asked for a route never
+	// pays for the observer the real implementation installs.
+	//
+	// Per-target rather than a straight construction: the real route sender is
+	// iOS-only (tvOS has no AVRoutePickerView — AirPlay there lives in Control
+	// Center, outside any app's reach), and this class is compiled once for
+	// every Apple target from the shared appleMain source set.
+	private val externalPlayback: ExternalPlayback by lazy { makeExternalPlayback(player) }
+
+	override fun externalPlayback(): ExternalPlayback = externalPlayback
+
+	// AVFoundation does not publish an HLS variant list. The public API gives
+	// the rendition currently being played and a ceiling to cap adaptation with,
+	// which is genuinely all it knows — so the ladder here is one rung, not an
+	// invented list, and pinning is a bitrate ceiling rather than a variant.
+	override fun qualityLevels(): List<QualityLevel> = listOfNotNull(currentRendition())
+
+	override fun quality(): QualityLevel? = currentRendition()
+
+	// A ceiling, not a selection, and the difference is worth stating: AVPlayer
+	// will still adapt below the number. Null lifts the ceiling, which is what
+	// automatic means everywhere else in this library.
+	override fun quality(level: QualityLevel?) {
+		val item: AVPlayerItem = player.currentItem ?: return
+		item.preferredPeakBitRate = level?.bitrate?.toDouble() ?: 0.0
+	}
+
+	// The rungs this engine may adapt into.
+	//
+	// Apple needs no manifest rewriting for this and no resource-loader
+	// delegate: AVFoundation expresses both limits directly, the same way
+	// libVLC's demuxer options do. A delegate is for things the framework cannot
+	// express — custom auth, offline packages — and reaching for one to cap a
+	// ladder would mean re-implementing HLS to say something the API already
+	// takes as two numbers.
+	public var playableLadder: Collection<QualityDescriptor> = emptyList()
+		set(value) {
+			field = value
+			applyLadder(value)
+		}
+
+	private fun applyLadder(ladder: Collection<QualityDescriptor>) {
+		val item: AVPlayerItem = player.currentItem ?: return
+		if (ladder.isEmpty()) {
+			// Zero is AVFoundation's "no limit" on both, and a resolution of
+			// zero by zero means the same. Leaving a stale cap behind would keep
+			// a device pinned to a ladder it is no longer playing.
+			item.preferredPeakBitRate = 0.0
+			item.setPreferredMaximumResolution(CGSizeMake(0.0, 0.0))
+			return
+		}
+
+		item.preferredPeakBitRate = ladder.maxOf { it.bitrate }.toDouble()
+
+		// A descriptor carries height and not width, so the width is derived —
+		// and deliberately over-estimated. AVFoundation compares against both
+		// dimensions, so a width guessed too narrow would cap a scope print out
+		// of the ladder entirely, while one guessed too wide only ever admits a
+		// rung the height already allowed.
+		val tallest: Int = ladder.maxOf { it.height }
+		item.setPreferredMaximumResolution(
+			CGSizeMake(
+				(tallest * WIDEST_RATIO_NUMERATOR / WIDEST_RATIO_DENOMINATOR).toDouble(),
+				tallest.toDouble(),
+			),
+		)
+	}
+
+	private fun currentRendition(): QualityLevel? {
+		val item: AVPlayerItem = player.currentItem ?: return null
+		val size: CValue<CGSize> = item.presentationSize
+		val height: Int = size.useContents { height }.toInt()
+		if (height <= 0) return null
+
+		return QualityLevel(
+			height = height,
+			bitrate =
+				AVTrackMapper.bitrateOf(
+					item
+						.accessLog()
+						?.events
+						?.lastOrNull()
+						?.let { (it as? AVPlayerItemAccessLogEvent)?.indicatedBitrate?.toFloat() } ?: 0f,
+				),
+			codec = "unknown",
+			dynamicRange = DynamicRange.SDR,
+			width = size.useContents { width }.toInt().takeIf { it > 0 },
+		)
+	}
+
+	override fun audioTracks(): List<AudioTrack> =
+		optionsIn(AUDIBLE).mapIndexed { index, option ->
+			AudioTrack(
+				id = "audio:$index",
+				language = AVTrackMapper.languageOf(option.extendedLanguageTag),
+				label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
+			)
+		}
+
+	override fun audioTrack(): AudioTrack? = selectedIndexIn(AUDIBLE)?.let { audioTracks().getOrNull(it) }
+
+	override fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
+
+	override fun subtitleTracks(): List<SubtitleTrack> =
+		optionsIn(LEGIBLE).mapIndexed { index, option ->
+			SubtitleTrack(
+				id = "text:$index",
+				language = AVTrackMapper.languageOf(option.extendedLanguageTag),
+				label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
+				// Asked of the option rather than read off a list, because
+				// AVFoundation exposes the characteristics as a predicate and
+				// the list form is not in the generated interop.
+				forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
+			)
+		}
+
+	override fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
+
+	// Null selects nothing in the group, which is AVFoundation's way of saying
+	// captions off — a selection rather than an error.
+	override fun subtitleTrack(track: SubtitleTrack?) {
+		val item: AVPlayerItem = player.currentItem ?: return
+		val group: AVMediaSelectionGroup = groupFor(LEGIBLE) ?: return
+		val option =
+			track
+				?.id
+				?.substringAfter(':')
+				?.toIntOrNull()
+				?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
+		item.selectMediaOption(option, group)
+		// Deselecting produces no further callback — there is no track left to
+		// report an empty cue list — so the picture is cleared here or the last
+		// line stays on it.
+		if (option == null) announceCues(emptyList())
+	}
+
+	// The cue channel, written in one place so the language cannot be attached
+	// at one emit site and forgotten at another.
+	private fun announceCues(cues: List<SubtitleCue>) {
+		bus.emit(
+			CanonicalBackendEvent.SUBTITLE_CUE,
+			SubtitleCueChange(cues = cues, language = subtitleTrack()?.language),
+		)
+	}
+
+	private val legible = AVLegibleCues(::announceCues)
+
+	// Only once the key is loaded, and never waited for.
+	//
+	// The getter is synchronous over an asynchronous property, so asking early
+	// does not return null — it BLOCKS the calling thread inside AVFoundation
+	// until the value arrives. On the main thread that is a watchdog kill.
+	// Loading is requested with the rest of the asset's keys, so this answers
+	// empty for the moment between the item arriving and the key landing, and
+	// the state flow above re-reads when it does.
+	private fun groupFor(characteristic: String): AVMediaSelectionGroup? {
+		val asset: AVAsset = currentAsset() ?: return null
+		if (asset.statusOfValueForKey(SELECTION_KEY, null) != AVKeyValueStatusLoaded) return null
+
+		return asset.mediaSelectionGroupForMediaCharacteristic(characteristic)
+	}
+
+	// Kept from the load rather than read back off the item. The interop does
+	// not surface AVPlayerItem's asset, and the backend already had it —
+	// holding the one it loaded is both simpler and unambiguous about which
+	// asset the selection groups belong to.
+	private fun currentAsset(): AVAsset? = loadedAsset
+
+	private fun optionsIn(characteristic: String): List<AVMediaSelectionOption> =
+		groupFor(characteristic)?.options.orEmpty().mapNotNull { it as? AVMediaSelectionOption }
+
+	private fun selectedIndexIn(characteristic: String): Int? {
+		val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return null
+		val selected =
+			player.currentItem
+				?.currentMediaSelection
+				?.selectedMediaOptionInMediaSelectionGroup(group)
+		return selected?.let { chosen ->
+			optionsIn(characteristic).indexOfFirst { it == chosen }.takeIf { it >= 0 }
+		}
+	}
+
+	private fun select(
+		characteristic: String,
+		id: String,
+	) {
+		val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return
+		val option: AVMediaSelectionOption? =
+			id
+				.substringAfter(':')
+				.toIntOrNull()
+				?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
+		option?.let { player.currentItem?.selectMediaOption(it, group) }
+	}
+
+	@Volatile private var loadedAsset: AVAsset? = null
+
+	// The asset of the latest load(); a slower earlier one must not reach the player.
+	@Volatile private var requestedAsset: AVURLAsset? = null
+
+	// Test seam: lets a test finish one asset's key load after another's.
+	internal var assetLoader: (AVURLAsset, () -> Unit) -> Unit = { asset, done ->
+		asset.loadValuesAsynchronouslyForKeys(LOADED_KEYS) { done() }
+	}
+
+	/** Where the pending load should begin, applied once its item is in the player. */
+	@Volatile private var pendingStartMs: Long = 0L
+
+	// Set by the audio backend; a tap lives on one item's mix, so every new item needs its own.
+	internal var audioMixSource: ((AVAssetTrack) -> AVMutableAudioMix?)? = null
+
+	private fun attachAudioMix(
+		item: AVPlayerItem,
+		asset: AVURLAsset,
+	) {
+		val source: (AVAssetTrack) -> AVMutableAudioMix? = audioMixSource ?: return
+		val track: AVAssetTrack = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return
+		item.audioMix = source(track)
+	}
+
+	private fun onAssetLoaded(asset: AVURLAsset) {
+		if (asset !== requestedAsset) return
+		val loaded: Boolean = asset.statusOfValueForKey(PLAYABLE_KEY, null) == AVKeyValueStatusLoaded
+		if (!loaded || !asset.playable) {
+			bus.emit(CanonicalBackendEvent.ERROR)
+			return
+		}
+		loadedAsset = asset
+		val item = AVPlayerItem(asset = asset)
+		attachAudioMix(item, asset)
+		// Before the player is given the item, so the first cue of a film that
+		// opens on dialogue is not missed while the output is being attached.
+		legible.attach(item)
+		player.replaceCurrentItemWithPlayerItem(item)
+		if (pendingStartMs > 0L) {
+			player.seekToTime(CMTimeMakeWithSeconds(pendingStartMs / MILLIS_PER_SECOND, NANOS_PER_SECOND))
+			pendingStartMs = 0L
+		}
+		refreshCache()
+		announceReadyOnce()
+	}
+
+	// AVFoundation has no "can play" callback: the item's status becomes
+	// ReadyToPlay and whoever is watching notices. The periodic observer is
+	// already running, so it is what notices.
+	private fun reportStatusChanges() {
+		val item: AVPlayerItem = player.currentItem ?: return
+		when (item.status) {
+			AVPlayerItemStatusReadyToPlay -> announceReadyOnce()
+			AVPlayerItemStatusFailed -> bus.emit(CanonicalBackendEvent.ERROR)
+			else -> Unit
+		}
+		reportSubtitleTrackChanges()
+		reportTimeControlChanges()
+	}
+
+	// The legible group answers empty until its key loads, so the list is
+	// compared on each tick and announced only when it differs.
+	private fun reportSubtitleTrackChanges() {
+		val tracks: List<SubtitleTrack> = subtitleTracks()
+		if (tracks == lastSubtitleTracks) return
+		lastSubtitleTracks = tracks
+		bus.emit(CanonicalBackendEvent.SUBTITLE_TRACKS)
+	}
+
+	private fun announceReadyOnce() {
+		if (announcedCanPlay) return
+		announcedCanPlay = true
+		if (cachedState == BackendState.IDLE) cachedState = BackendState.READY
+		bus.emit(CanonicalBackendEvent.LOADED_METADATA)
+		bus.emit(CanonicalBackendEvent.CAN_PLAY)
+		// Once the item is ready, which is the first moment presentationSize and
+		// the access log answer anything and there is a rendition to decide about.
+		applyHdrDecision()
+	}
+
+	// AVFoundation converts HDR for an SDR screen in the display pipeline rather
+	// than on request: EDR compositing maps highlights into the headroom the panel
+	// actually has, which is why appleDisplayIsHdr reads that headroom to answer
+	// the other half of this. There is no per-item switch to set and none needed —
+	// AVPlayerItem.videoComposition, the one API that could force BT.709 output,
+	// is not honoured for HLS at all, and HLS is what NoMercy serves.
+	//
+	// So ToneMap here means "proceed, the platform converts" rather than "convert",
+	// and reporting true is what stops the decision falling through to a refusal
+	// for a picture the system would have shown correctly.
+	override val canToneMapHdrToSdr: Boolean = true
+
+	private var hdrFallback: HdrOnSdrFallback = HdrOnSdrFallback.Play
+
+	override fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {
+		hdrFallback = fallback
+	}
+
+	private var refusedAsUnplayable: Boolean = false
+
+	private fun applyHdrDecision() {
+		when (
+			val decision: HdrDecision =
+				hdrDecision(
+					levels = qualityLevels(),
+					displayHdr = appleDisplayIsHdr(),
+					backendCanToneMap = canToneMapHdrToSdr,
+					fallback = hdrFallback,
+				)
+		) {
+			HdrDecision.AsIs -> Unit
+			is HdrDecision.CapTo -> quality(decision.level)
+			HdrDecision.ToneMap -> Unit
+			// Unreachable while canToneMapHdrToSdr is true, and named rather than
+			// folded into an else so it stops compiling the day that changes.
+			HdrDecision.PlayUnconverted -> Unit
+			HdrDecision.Refuse -> refuseAsUnplayable()
+		}
+	}
+
+	// Stopped as well as reported: an error nothing acts on would leave the
+	// washed-out picture on screen next to a message saying it cannot be shown.
+	private fun refuseAsUnplayable() {
+		if (refusedAsUnplayable) return
+		refusedAsUnplayable = true
+		player.pause()
+		bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.HDR_UNPLAYABLE)
+	}
+
+	private fun reportTimeControlChanges() {
+		when (player.timeControlStatus) {
+			AVPlayerTimeControlStatusPlaying ->
+				if (cachedState != BackendState.PLAYING) {
+					cachedState = BackendState.PLAYING
+					bus.emit(CanonicalBackendEvent.PLAYING)
+				}
+			// Waiting is AVFoundation saying it wants to play and cannot yet,
+			// which is the same thing every other engine calls waiting.
+			AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ->
+				if (cachedState != BackendState.LOADING) {
+					cachedState = BackendState.LOADING
+					bus.emit(CanonicalBackendEvent.WAITING)
+				}
+			AVPlayerTimeControlStatusPaused -> cachedState = BackendState.PAUSED
+			else -> Unit
+		}
+	}
+
+	// CMTime is indefinite before the asset is read, and CMTimeGetSeconds gives
+	// NaN for it. NaN reaching a scrubber draws nothing and explains nothing.
+	private fun refreshCache() {
+		cachedTime = CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() && it > 0 } ?: 0.0
+		cachedDuration = player.currentItem
+			?.duration
+			?.let { CMTimeGetSeconds(it) }
+			?.takeIf { it.isFinite() && it > 0 }
+			?: 0.0
+		cachedVolume = player.volume
+		cachedRate = player.rate.toDouble()
+	}
 }
 
 // Non-null copies of AVFoundation's characteristic constants.

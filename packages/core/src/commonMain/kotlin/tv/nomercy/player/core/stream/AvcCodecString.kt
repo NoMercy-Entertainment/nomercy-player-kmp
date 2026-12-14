@@ -18,38 +18,38 @@ package tv.nomercy.player.core.stream
  * file, so reading it is worth doing properly rather than by substring.
  */
 public object AvcCodecString {
-    /** Profile 110, the one a 10-bit AVC file needs. */
-    public const val HIGH_10: Int = 110
+	/** Profile 110, the one a 10-bit AVC file needs. */
+	public const val HIGH_10: Int = 110
 
-    /**
-     * The profile_idc a codec string asks for, or null when it is not an AVC
-     * codec string or does not carry one.
-     *
-     * Null rather than a default, because "not AVC" and "AVC, profile unknown"
-     * are both answers a caller must not read as "ordinary High profile".
-     */
-    public fun profileIdc(codec: String?): Int? =
-        codec
-            ?.trim()
-            ?.lowercase()
-            ?.takeIf { candidate -> AVC_PREFIXES.any(candidate::startsWith) }
-            ?.substringAfter('.')
-            ?.takeIf { hex -> hex.length >= PROFILE_HEX_DIGITS }
-            ?.take(PROFILE_HEX_DIGITS)
-            ?.toIntOrNull(radix = HEX)
+	/**
+	 * The profile_idc a codec string asks for, or null when it is not an AVC
+	 * codec string or does not carry one.
+	 *
+	 * Null rather than a default, because "not AVC" and "AVC, profile unknown"
+	 * are both answers a caller must not read as "ordinary High profile".
+	 */
+	public fun profileIdc(codec: String?): Int? =
+		codec
+			?.trim()
+			?.lowercase()
+			?.takeIf { candidate -> AVC_PREFIXES.any(candidate::startsWith) }
+			?.substringAfter('.')
+			?.takeIf { hex -> hex.length >= PROFILE_HEX_DIGITS }
+			?.take(PROFILE_HEX_DIGITS)
+			?.toIntOrNull(radix = HEX)
 
-    /**
-     * Whether this codec string names 10-bit AVC.
-     *
-     * The one question with a different answer on a phone than in a browser:
-     * Chrome carries its own decoder, and Android's MediaCodec stops at High.
-     */
-    public fun isHigh10(codec: String?): Boolean = profileIdc(codec) == HIGH_10
+	/**
+	 * Whether this codec string names 10-bit AVC.
+	 *
+	 * The one question with a different answer on a phone than in a browser:
+	 * Chrome carries its own decoder, and Android's MediaCodec stops at High.
+	 */
+	public fun isHigh10(codec: String?): Boolean = profileIdc(codec) == HIGH_10
 
-    // avc3 as well as avc1: the two differ in where the parameter sets live,
-    // not in what decodes them, and a fragmented stream uses the second.
-    private val AVC_PREFIXES: List<String> = listOf("avc1.", "avc3.")
+	// avc3 as well as avc1: the two differ in where the parameter sets live,
+	// not in what decodes them, and a fragmented stream uses the second.
+	private val AVC_PREFIXES: List<String> = listOf("avc1.", "avc3.")
 
-    private const val PROFILE_HEX_DIGITS = 2
-    private const val HEX = 16
+	private const val PROFILE_HEX_DIGITS = 2
+	private const val HEX = 16
 }

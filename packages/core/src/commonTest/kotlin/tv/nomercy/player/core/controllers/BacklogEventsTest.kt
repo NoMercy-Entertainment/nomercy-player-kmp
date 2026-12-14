@@ -22,74 +22,74 @@ import kotlin.test.assertEquals
 // key for both would look correct from inside - the list changed, an event
 // fired - and every backlog listener in every consumer would be silent.
 class BacklogEventsTest {
-    private fun player(): ComposedPlayer =
-        ComposedPlayer(backend = FakeMediaBackend()).also {
-            it.queue(listOf(TestItem("a"), TestItem("b")))
-        }
+	private fun player(): ComposedPlayer =
+		ComposedPlayer(backend = FakeMediaBackend()).also {
+			it.queue(listOf(TestItem("a"), TestItem("b")))
+		}
 
-    private fun ComposedPlayer.record(): MutableList<String> {
-        val seen: MutableList<String> = mutableListOf()
+	private fun ComposedPlayer.record(): MutableList<String> {
+		val seen: MutableList<String> = mutableListOf()
 
-        on(CoreEvents.Backlog) { seen += "backlog" }
-        on(CoreEvents.BacklogAppend) { seen += "append" }
-        on(CoreEvents.BacklogRemove) { seen += "remove" }
-        on(CoreEvents.BacklogClear) { seen += "clear" }
-        // The queue's own four, so a wiring that fired the wrong pair is caught
-        // rather than merely missed.
-        on(CoreEvents.Queue) { seen += "QUEUE" }
-        on(CoreEvents.QueueAppend) { seen += "QUEUE-append" }
-        on(CoreEvents.QueueRemove) { seen += "QUEUE-remove" }
-        on(CoreEvents.QueueClear) { seen += "QUEUE-clear" }
+		on(CoreEvents.Backlog) { seen += "backlog" }
+		on(CoreEvents.BacklogAppend) { seen += "append" }
+		on(CoreEvents.BacklogRemove) { seen += "remove" }
+		on(CoreEvents.BacklogClear) { seen += "clear" }
+		// The queue's own four, so a wiring that fired the wrong pair is caught
+		// rather than merely missed.
+		on(CoreEvents.Queue) { seen += "QUEUE" }
+		on(CoreEvents.QueueAppend) { seen += "QUEUE-append" }
+		on(CoreEvents.QueueRemove) { seen += "QUEUE-remove" }
+		on(CoreEvents.QueueClear) { seen += "QUEUE-clear" }
 
-        return seen
-    }
+		return seen
+	}
 
-    @Test
-    fun settingTheBacklogAnnouncesItAsTheBacklog() {
-        val subject: ComposedPlayer = player()
-        val seen: MutableList<String> = subject.record()
+	@Test
+	fun settingTheBacklogAnnouncesItAsTheBacklog() {
+		val subject: ComposedPlayer = player()
+		val seen: MutableList<String> = subject.record()
 
-        subject.backlog(listOf(TestItem("x")))
+		subject.backlog(listOf(TestItem("x")))
 
-        assertEquals(listOf("backlog"), seen)
-    }
+		assertEquals(listOf("backlog"), seen)
+	}
 
-    // The specific event first, then the change.
-    //
-    // MediaList emits the detail - what was appended, what was removed - and
-    // calls emitChange() last, so a listener that only wants "the list is now
-    // this" hears it after the one that wants to know what happened. Asserted
-    // rather than assumed: the order is the contract a consumer writes against,
-    // and my first expectation had it backwards.
-    @Test
-    fun appendingAnnouncesBothTheAppendAndTheChange() {
-        val subject: ComposedPlayer = player()
-        val seen: MutableList<String> = subject.record()
+	// The specific event first, then the change.
+	//
+	// MediaList emits the detail - what was appended, what was removed - and
+	// calls emitChange() last, so a listener that only wants "the list is now
+	// this" hears it after the one that wants to know what happened. Asserted
+	// rather than assumed: the order is the contract a consumer writes against,
+	// and my first expectation had it backwards.
+	@Test
+	fun appendingAnnouncesBothTheAppendAndTheChange() {
+		val subject: ComposedPlayer = player()
+		val seen: MutableList<String> = subject.record()
 
-        subject.backlogAppend(listOf(TestItem("x")))
+		subject.backlogAppend(listOf(TestItem("x")))
 
-        assertEquals(listOf("append", "backlog"), seen)
-    }
+		assertEquals(listOf("append", "backlog"), seen)
+	}
 
-    @Test
-    fun removingNamesTheBacklogRatherThanTheQueue() {
-        val subject: ComposedPlayer = player()
-        subject.backlog(listOf(TestItem("x")))
-        val seen: MutableList<String> = subject.record()
+	@Test
+	fun removingNamesTheBacklogRatherThanTheQueue() {
+		val subject: ComposedPlayer = player()
+		subject.backlog(listOf(TestItem("x")))
+		val seen: MutableList<String> = subject.record()
 
-        subject.backlogRemove("x")
+		subject.backlogRemove("x")
 
-        assertEquals(listOf("remove", "backlog"), seen)
-    }
+		assertEquals(listOf("remove", "backlog"), seen)
+	}
 
-    @Test
-    fun andClearingDoesToo() {
-        val subject: ComposedPlayer = player()
-        subject.backlog(listOf(TestItem("x")))
-        val seen: MutableList<String> = subject.record()
+	@Test
+	fun andClearingDoesToo() {
+		val subject: ComposedPlayer = player()
+		subject.backlog(listOf(TestItem("x")))
+		val seen: MutableList<String> = subject.record()
 
-        subject.backlogClear()
+		subject.backlogClear()
 
-        assertEquals(listOf("clear", "backlog"), seen)
-    }
+		assertEquals(listOf("clear", "backlog"), seen)
+	}
 }

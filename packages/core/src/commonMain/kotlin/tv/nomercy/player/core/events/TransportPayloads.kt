@@ -10,21 +10,21 @@ package tv.nomercy.player.core.events
 
 // Where the playhead went and who moved it.
 public data class SeekPosition(
-    val time: Double,
-    val source: String? = null,
+	val time: Double,
+	val source: String? = null,
 )
 
 public data class VolumeChange(
-    val level: Int,
+	val level: Int,
 )
 
 public data class MuteChange(
-    val muted: Boolean,
+	val muted: Boolean,
 )
 
 // Why an action did not happen. The reason is one of PreventReason, so a
 // listener can tell a plugin's veto from a timeout without parsing a message.
 public data class PreventedAction(
-    val reason: String?,
-    val source: String? = null,
+	val reason: String?,
+	val source: String? = null,
 )

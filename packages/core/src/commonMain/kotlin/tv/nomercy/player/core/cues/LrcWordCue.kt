@@ -17,6 +17,6 @@ package tv.nomercy.player.core.cues
  * away the whole reason the file has them.
  */
 public data class LrcWordCue(
-    val start: Double,
-    val text: String,
+	val start: Double,
+	val text: String,
 )

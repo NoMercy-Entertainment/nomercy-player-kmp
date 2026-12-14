@@ -25,32 +25,32 @@ import org.jetbrains.kotlin.psi.KtAnnotationEntry
 // and it is documented there. If a plugin needs a second, the typed EventKey it
 // is casting around is the thing to fix.
 class NoUncheckedCast(
-    config: Config,
+	config: Config,
 ) : Rule(config) {
-    override val issue: Issue =
-        Issue(
-            id = "NoUncheckedCast",
-            severity = Severity.Warning,
-            description = "A suppressed unchecked cast becomes a ClassCastException whose stack trace blames the bus.",
-            debt = Debt.TEN_MINS,
-        )
+	override val issue: Issue =
+		Issue(
+			id = "NoUncheckedCast",
+			severity = Severity.Warning,
+			description = "A suppressed unchecked cast becomes a ClassCastException whose stack trace blames the bus.",
+			debt = Debt.TEN_MINS,
+		)
 
-    override fun visitAnnotationEntry(annotationEntry: KtAnnotationEntry) {
-        super.visitAnnotationEntry(annotationEntry)
-        if (annotationEntry.shortName?.asString() != "Suppress") return
-        val mentionsUnchecked: Boolean =
-            annotationEntry.valueArguments.any {
-                it.getArgumentExpression()?.text?.contains("UNCHECKED_CAST") == true
-            }
-        if (!mentionsUnchecked) return
+	override fun visitAnnotationEntry(annotationEntry: KtAnnotationEntry) {
+		super.visitAnnotationEntry(annotationEntry)
+		if (annotationEntry.shortName?.asString() != "Suppress") return
+		val mentionsUnchecked: Boolean =
+			annotationEntry.valueArguments.any {
+				it.getArgumentExpression()?.text?.contains("UNCHECKED_CAST") == true
+			}
+		if (!mentionsUnchecked) return
 
-        report(
-            CodeSmell(
-                issue,
-                Entity.from(annotationEntry),
-                "An unchecked cast fails at the call site, not here. A typed EventKey carries the payload type " +
-                    "so the cast is not needed.",
-            ),
-        )
-    }
+		report(
+			CodeSmell(
+				issue,
+				Entity.from(annotationEntry),
+				"An unchecked cast fails at the call site, not here. A typed EventKey carries the payload type " +
+					"so the cast is not needed.",
+			),
+		)
+	}
 }

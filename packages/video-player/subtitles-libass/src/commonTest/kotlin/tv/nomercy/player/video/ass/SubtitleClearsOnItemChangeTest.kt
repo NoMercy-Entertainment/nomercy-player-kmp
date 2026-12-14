@@ -29,36 +29,36 @@ import kotlin.test.assertNull
  * other renderer, on its own path, with the same bug.
  */
 class SubtitleClearsOnItemChangeTest {
-    @Test
-    fun movingToAnotherItemDropsTheTrack() =
-        runTest {
-            val renderer = RecordingRenderer()
-            val player = ComposedPlayer(backend = null)
-            player.setup(PlayerConfig())
-            val plugin = SubtitlePlugin(renderer)
-            player.addPlugin(plugin)
-            player.queue(listOf(Item("a"), Item("b")))
+	@Test
+	fun movingToAnotherItemDropsTheTrack() =
+		runTest {
+			val renderer = RecordingRenderer()
+			val player = ComposedPlayer(backend = null)
+			player.setup(PlayerConfig())
+			val plugin = SubtitlePlugin(renderer)
+			player.addPlugin(plugin)
+			player.queue(listOf(Item("a"), Item("b")))
 
-            plugin.load(SUBTITLE, null)
-            // The load throws — this player has no backend — and that is fine and
-            // deliberate: `item` is emitted when the cursor moves, before anything
-            // opens a source, and the cursor moving is the whole trigger under test.
-            // Wiring an engine here would be testing the engine.
-            runCatching { player.item("b") }
+			plugin.load(SUBTITLE, null)
+			// The load throws — this player has no backend — and that is fine and
+			// deliberate: `item` is emitted when the cursor moves, before anything
+			// opens a source, and the cursor moving is the whole trigger under test.
+			// Wiring an engine here would be testing the engine.
+			runCatching { player.item("b") }
 
-            assertNull(plugin.subtitle(), "the previous item's track is still loaded")
-        }
+			assertNull(plugin.subtitle(), "the previous item's track is still loaded")
+		}
 
-    // A minimal item, because the testing module's TestItem is not on this
-    // module's test classpath and the only fields this case touches are the id
-    // and a url the null backend never opens.
-    private data class Item(
-        override val id: String,
-        override val url: String = "https://media.example.test/$id.mp4",
-        override val title: String? = null,
-    ) : PlaylistItem
+	// A minimal item, because the testing module's TestItem is not on this
+	// module's test classpath and the only fields this case touches are the id
+	// and a url the null backend never opens.
+	private data class Item(
+		override val id: String,
+		override val url: String = "https://media.example.test/$id.mp4",
+		override val title: String? = null,
+	) : PlaylistItem
 
-    private companion object {
-        const val SUBTITLE = "https://media.example.test/show/1/subs.ass"
-    }
+	private companion object {
+		const val SUBTITLE = "https://media.example.test/show/1/subs.ass"
+	}
 }

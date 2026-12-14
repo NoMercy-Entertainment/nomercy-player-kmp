@@ -20,43 +20,43 @@ import kotlin.test.assertNull
 // A chrome showing "up next" asks this on every frame it draws. If asking
 // changed the queue, the queue would advance whenever the panel was open.
 class PeekSurfaceTest {
-    private suspend fun player(): ComposedPlayer {
-        val subject = ComposedPlayer(backend = FakeMediaBackend())
-        subject.setup()
-        subject.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
-        return subject
-    }
+	private suspend fun player(): ComposedPlayer {
+		val subject = ComposedPlayer(backend = FakeMediaBackend())
+		subject.setup()
+		subject.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
+		return subject
+	}
 
-    @Test
-    fun peekingDoesNotAdvanceTheQueue() =
-        runTest {
-            val subject = player()
-            subject.item("a")
-            val before: Int = subject.index()
+	@Test
+	fun peekingDoesNotAdvanceTheQueue() =
+		runTest {
+			val subject = player()
+			subject.item("a")
+			val before: Int = subject.index()
 
-            assertEquals("b", subject.peekNext()?.id)
-            assertEquals("b", subject.peekNext()?.id)
-            assertEquals(before, subject.index(), "peeking moved the queue")
-        }
+			assertEquals("b", subject.peekNext()?.id)
+			assertEquals("b", subject.peekNext()?.id)
+			assertEquals(before, subject.index(), "peeking moved the queue")
+		}
 
-    @Test
-    fun thereIsNothingBeforeTheFirstItem() =
-        runTest {
-            val subject = player()
-            subject.item("a")
+	@Test
+	fun thereIsNothingBeforeTheFirstItem() =
+		runTest {
+			val subject = player()
+			subject.item("a")
 
-            assertNull(subject.peekPrevious())
-        }
+			assertNull(subject.peekPrevious())
+		}
 
-    @Test
-    fun seekToIndexIsOneBased() =
-        runTest {
-            // Zero would be an off-by-one that only shows up on the first item,
-            // which is the one every session starts on.
-            val subject = player()
+	@Test
+	fun seekToIndexIsOneBased() =
+		runTest {
+			// Zero would be an off-by-one that only shows up on the first item,
+			// which is the one every session starts on.
+			val subject = player()
 
-            subject.seekToIndex(2)
+			subject.seekToIndex(2)
 
-            assertEquals("b", subject.item()?.id)
-        }
+			assertEquals("b", subject.item()?.id)
+		}
 }

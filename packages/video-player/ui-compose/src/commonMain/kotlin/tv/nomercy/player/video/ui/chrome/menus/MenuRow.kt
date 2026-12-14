@@ -55,95 +55,95 @@ import tv.nomercy.player.video.ui.tv.FluentIcons
 @Suppress("LongMethod")
 @Composable
 public fun MenuRow(
-    label: String,
-    modifier: Modifier = Modifier,
-    isCurrent: Boolean = false,
-    tag: String? = null,
-    /**
-     * The glyph the web puts in `menu-button-icon-left`.
-     *
-     * Only the main list's rows carry one. A choice inside a list — a language,
-     * a bitrate — has no icon there either, and giving one to every row would
-     * turn a list of options into a list of buttons.
-     */
-    icon: ImageVector? = null,
-    /**
-     * The `menu-button-chevron` on a row that opens another list.
-     *
-     * Absent on a row that picks something, which is the difference a viewer
-     * reads before pressing: one of these goes somewhere and the other one ends.
-     */
-    opensSubMenu: Boolean = false,
-    /**
-     * `.menu-button-subtext` — a dimmer, smaller note at the row's trailing
-     * edge, which is where Auto names the rung the engine settled on.
-     *
-     * Its own span in the web rather than more characters in the label: it is
-     * 10px at 60% white against the label's 13 at full, so folding it into the
-     * label string draws it in the wrong size and the wrong colour.
-     */
-    subLabel: String? = null,
-    onSelect: () -> Unit,
+	label: String,
+	modifier: Modifier = Modifier,
+	isCurrent: Boolean = false,
+	tag: String? = null,
+	/**
+	 * The glyph the web puts in `menu-button-icon-left`.
+	 *
+	 * Only the main list's rows carry one. A choice inside a list — a language,
+	 * a bitrate — has no icon there either, and giving one to every row would
+	 * turn a list of options into a list of buttons.
+	 */
+	icon: ImageVector? = null,
+	/**
+	 * The `menu-button-chevron` on a row that opens another list.
+	 *
+	 * Absent on a row that picks something, which is the difference a viewer
+	 * reads before pressing: one of these goes somewhere and the other one ends.
+	 */
+	opensSubMenu: Boolean = false,
+	/**
+	 * `.menu-button-subtext` — a dimmer, smaller note at the row's trailing
+	 * edge, which is where Auto names the rung the engine settled on.
+	 *
+	 * Its own span in the web rather than more characters in the label: it is
+	 * 10px at 60% white against the label's 13 at full, so folding it into the
+	 * label string draws it in the wrong size and the wrong colour.
+	 */
+	subLabel: String? = null,
+	onSelect: () -> Unit,
 ) {
-    var focused: Boolean by remember { mutableStateOf(false) }
-    val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
+	var focused: Boolean by remember { mutableStateOf(false) }
+	val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    // `.language-button:hover`. The row built an interaction source, passed it to
-    // clickable with `indication = null`, and then read nothing off it — so a
-    // pointer resting on a menu row on the desktop changed nothing at all, while
-    // the same row in a browser fills.
-    val hovered: Boolean by interaction.collectIsHoveredAsState()
+	// `.language-button:hover`. The row built an interaction source, passed it to
+	// clickable with `indication = null`, and then read nothing off it — so a
+	// pointer resting on a menu row on the desktop changed nothing at all, while
+	// the same row in a browser fills.
+	val hovered: Boolean by interaction.collectIsHoveredAsState()
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                // `height: 32px` with `border-radius: 4px`. The row was 16dp of
-                // padding on every side around a 22dp glyph — about 54dp tall, so a
-                // list of five options filled a phone and the card scrolled where the
-                // browser shows the lot.
-                .height(ROW_HEIGHT)
-                .clip(RoundedCornerShape(ROW_RADIUS))
-                .background(rowFill(isCurrent, hovered))
-                .hoverable(interaction)
-                .focusOutline(focused)
-                .then(tag?.let { Modifier.testTag(it) } ?: Modifier)
-                // On the arrow walk wherever a menu is up — the web's nav finds every
-                // `button` in the open pane, and a settings row is one of them.
-                .menuNavEntry(LocalMenuNav.current)
-                .onFocusChanged { focused = it.isFocused }
-                .clickable(interactionSource = interaction, indication = null, onClick = onSelect)
-                .padding(horizontal = ROW_PADDING_H, vertical = ROW_PADDING_V)
-                // Both, because a reader announces which is chosen and a test finds
-                // the row by what it says.
-                .semantics {
-                    contentDescription = label
-                    selected = isCurrent
-                },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
-    ) {
-        // One colour, because the row is never filled light. It flipped to black
-        // on focus to stay legible against the white fill that is now an edge.
-        val tint: Color = Color.White
+	Row(
+		modifier =
+			modifier
+				.fillMaxWidth()
+				// `height: 32px` with `border-radius: 4px`. The row was 16dp of
+				// padding on every side around a 22dp glyph — about 54dp tall, so a
+				// list of five options filled a phone and the card scrolled where the
+				// browser shows the lot.
+				.height(ROW_HEIGHT)
+				.clip(RoundedCornerShape(ROW_RADIUS))
+				.background(rowFill(isCurrent, hovered))
+				.hoverable(interaction)
+				.focusOutline(focused)
+				.then(tag?.let { Modifier.testTag(it) } ?: Modifier)
+				// On the arrow walk wherever a menu is up — the web's nav finds every
+				// `button` in the open pane, and a settings row is one of them.
+				.menuNavEntry(LocalMenuNav.current)
+				.onFocusChanged { focused = it.isFocused }
+				.clickable(interactionSource = interaction, indication = null, onClick = onSelect)
+				.padding(horizontal = ROW_PADDING_H, vertical = ROW_PADDING_V)
+				// Both, because a reader announces which is chosen and a test finds
+				// the row by what it says.
+				.semantics {
+					contentDescription = label
+					selected = isCurrent
+				},
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
+	) {
+		// One colour, because the row is never filled light. It flipped to black
+		// on focus to stay legible against the white fill that is now an edge.
+		val tint: Color = Color.White
 
-        icon?.let { RowGlyph(it, tint) }
+		icon?.let { RowGlyph(it, tint) }
 
-        BasicText(
-            text = label,
-            style = TextStyle(color = tint, fontSize = LABEL_SIZE, fontWeight = FontWeight.SemiBold),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .then(tag?.let { Modifier.testTag("$it$LABEL_TAG_SUFFIX") } ?: Modifier),
-        )
+		BasicText(
+			text = label,
+			style = TextStyle(color = tint, fontSize = LABEL_SIZE, fontWeight = FontWeight.SemiBold),
+			modifier =
+				Modifier
+					.weight(1f)
+					.then(tag?.let { Modifier.testTag("$it$LABEL_TAG_SUFFIX") } ?: Modifier),
+		)
 
-        RowTail(subLabel, isCurrent, tint)
+		RowTail(subLabel, isCurrent, tint)
 
-        if (opensSubMenu) {
-            RowGlyph(FluentIcons.ChevronR, tint)
-        }
-    }
+		if (opensSubMenu) {
+			RowGlyph(FluentIcons.ChevronR, tint)
+		}
+	}
 }
 
 // What sits after the label: the dimmer note, then the mark.
@@ -157,17 +157,17 @@ public fun MenuRow(
 // with no colour vision cannot make.
 @Composable
 private fun RowTail(
-    subLabel: String?,
-    current: Boolean,
-    tint: Color,
+	subLabel: String?,
+	current: Boolean,
+	tint: Color,
 ) {
-    subLabel?.takeIf { it.isNotBlank() }?.let { note ->
-        BasicText(text = note, style = SUB_TEXT.copy(color = subTint()))
-    }
+	subLabel?.takeIf { it.isNotBlank() }?.let { note ->
+		BasicText(text = note, style = SUB_TEXT.copy(color = subTint()))
+	}
 
-    if (current) {
-        RowGlyph(FluentIcons.Checkmark, tint, CHECK_SIZE)
-    }
+	if (current) {
+		RowGlyph(FluentIcons.Checkmark, tint, CHECK_SIZE)
+	}
 }
 
 // `.language-button.is-active { background: rgba(255,255,255,0.2) }`, inside the
@@ -176,15 +176,15 @@ private fun RowTail(
 // Only the chosen row is filled. Focus is drawn as an edge, not as a fill —
 // see [focusOutline].
 private fun rowFill(
-    current: Boolean,
-    hovered: Boolean,
+	current: Boolean,
+	hovered: Boolean,
 ): Color =
-    when {
-        current -> Color.White.copy(alpha = CURRENT_FILL_ALPHA)
-        // `.language-button:hover { background: rgba(115, 115, 115, 0.5) }`.
-        hovered -> HOVER_FILL
-        else -> Color.Transparent
-    }
+	when {
+		current -> Color.White.copy(alpha = CURRENT_FILL_ALPHA)
+		// `.language-button:hover { background: rgba(115, 115, 115, 0.5) }`.
+		hovered -> HOVER_FILL
+		else -> Color.Transparent
+	}
 
 private const val CURRENT_FILL_ALPHA = 0.2f
 private val HOVER_FILL: Color = Color(red = 115, green = 115, blue = 115, alpha = 128)
@@ -204,7 +204,7 @@ private val HOVER_FILL: Color = Color(red = 115, green = 115, blue = 115, alpha 
  * touch chrome's.
  */
 private fun Modifier.focusOutline(focused: Boolean): Modifier =
-    if (focused) border(FOCUS_RING_WIDTH, Color.White) else this
+	if (focused) border(FOCUS_RING_WIDTH, Color.White) else this
 
 // 60% white, against a row that is never filled light enough to need anything
 // else.
@@ -217,16 +217,16 @@ private val FOCUS_RING_WIDTH: Dp = 2.dp
 // reading the decoration out loud.
 @Composable
 private fun RowGlyph(
-    icon: ImageVector,
-    tint: Color,
-    size: Dp = ICON_SIZE,
+	icon: ImageVector,
+	tint: Color,
+	size: Dp = ICON_SIZE,
 ) {
-    Image(
-        painter = rememberVectorPainter(icon),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(size),
-    )
+	Image(
+		painter = rememberVectorPainter(icon),
+		contentDescription = null,
+		colorFilter = ColorFilter.tint(tint),
+		modifier = Modifier.size(size),
+	)
 }
 
 // `.menu-button-check { width: 20px; height: 20px }`.

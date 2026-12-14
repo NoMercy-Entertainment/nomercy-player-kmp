@@ -16,11 +16,11 @@ package tv.nomercy.player.core.ports
  * the sink only receives the result.
  */
 public fun interface LogSink {
-    public fun write(
-        level: LogLevel,
-        prefix: String,
-        args: List<Any?>,
-    )
+	public fun write(
+		level: LogLevel,
+		prefix: String,
+		args: List<Any?>,
+	)
 }
 
 /**
@@ -31,8 +31,8 @@ public fun interface LogSink {
  * that was talking rather than the player.
  */
 public data class LoggerOptions(
-    /** Verbosity threshold. */
-    val level: LogLevel = LogLevel.INFO,
-    /** What every line from this logger is tagged with. */
-    val prefix: String = "",
+	/** Verbosity threshold. */
+	val level: LogLevel = LogLevel.INFO,
+	/** What every line from this logger is tagged with. */
+	val prefix: String = "",
 )

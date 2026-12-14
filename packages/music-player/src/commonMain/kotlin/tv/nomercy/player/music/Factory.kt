@@ -22,11 +22,11 @@ import tv.nomercy.player.core.ports.AudioBackend
 // deliberate and the library should not be the thing that stops them. Guidance,
 // not walls.
 public fun nmMusicPlayer(
-    id: String = "nmmusic",
-    backend: AudioBackend? = null,
+	id: String = "nmmusic",
+	backend: AudioBackend? = null,
 ): NMMusicPlayer =
-    NMMusicPlayer.byId(id) ?: NMMusicPlayer(
-        backend = backend,
-        transitions = backend,
-        id = id,
-    ).also(NMMusicPlayer::register)
+	NMMusicPlayer.byId(id) ?: NMMusicPlayer(
+		backend = backend,
+		transitions = backend,
+		id = id,
+	).also(NMMusicPlayer::register)

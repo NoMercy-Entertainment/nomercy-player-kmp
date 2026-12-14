@@ -27,7 +27,7 @@ import tv.nomercy.player.core.device.SafeAreaInsets
 // phone and a desktop crop nothing, and a default that assumed otherwise would
 // put a border around every picture in the product.
 public val LocalSafeAreaInsets: ProvidableCompositionLocal<SafeAreaInsets> =
-    staticCompositionLocalOf { SafeAreaInsets() }
+	staticCompositionLocalOf { SafeAreaInsets() }
 
 // Keeps whatever it wraps inside the part of the screen the viewer can see.
 //
@@ -46,9 +46,9 @@ public fun Modifier.tvSafeArea(): Modifier = padding(LocalSafeAreaInsets.current
 
 // The padding those insets describe, in the units Compose measures in.
 public fun SafeAreaInsets.asPadding(): PaddingValues =
-    PaddingValues(
-        start = left.dp,
-        top = top.dp,
-        end = right.dp,
-        bottom = bottom.dp,
-    )
+	PaddingValues(
+		start = left.dp,
+		top = top.dp,
+		end = right.dp,
+		bottom = bottom.dp,
+	)

@@ -24,70 +24,70 @@ import kotlin.test.assertTrue
  * before anything asked for it.
  */
 class Html5AudioBackendTest {
-    @Test
-    fun anEngineThatHasLoadedNothingIsIdleRatherThanLoading() {
-        // LOADING would put a spinner over a player nobody has asked to play
-        // anything yet, which is how a cast receiver looks broken on arrival.
-        assertEquals(BackendState.IDLE, Html5MediaBackend().state())
-        assertEquals(BackendState.IDLE, Html5AudioBackend().state())
-    }
+	@Test
+	fun anEngineThatHasLoadedNothingIsIdleRatherThanLoading() {
+		// LOADING would put a spinner over a player nobody has asked to play
+		// anything yet, which is how a cast receiver looks broken on arrival.
+		assertEquals(BackendState.IDLE, Html5MediaBackend().state())
+		assertEquals(BackendState.IDLE, Html5AudioBackend().state())
+	}
 
-    @Test
-    fun anEmptyElementReportsNoDurationRatherThanNotANumber() {
-        // A media element with no source reports NaN. A progress bar dividing by
-        // that draws nothing at all, so the contract's answer is zero.
-        assertEquals(0.0, Html5MediaBackend().duration())
-        assertEquals(0.0, Html5AudioBackend().duration())
-    }
+	@Test
+	fun anEmptyElementReportsNoDurationRatherThanNotANumber() {
+		// A media element with no source reports NaN. A progress bar dividing by
+		// that draws nothing at all, so the contract's answer is zero.
+		assertEquals(0.0, Html5MediaBackend().duration())
+		assertEquals(0.0, Html5AudioBackend().duration())
+	}
 
-    @Test
-    fun volumeIsRememberedAndClampedToWhatAnElementAccepts() {
-        val backend = Html5MediaBackend()
+	@Test
+	fun volumeIsRememberedAndClampedToWhatAnElementAccepts() {
+		val backend = Html5MediaBackend()
 
-        backend.volume(0.5f)
-        assertEquals(0.5f, backend.volume())
+		backend.volume(0.5f)
+		assertEquals(0.5f, backend.volume())
 
-        // An element throws on a value outside 0..1, so the backend clamps
-        // rather than passing a crossfade's overshoot straight through.
-        backend.volume(1.5f)
-        assertEquals(1f, backend.volume())
-        backend.volume(-1f)
-        assertEquals(0f, backend.volume())
-    }
+		// An element throws on a value outside 0..1, so the backend clamps
+		// rather than passing a crossfade's overshoot straight through.
+		backend.volume(1.5f)
+		assertEquals(1f, backend.volume())
+		backend.volume(-1f)
+		assertEquals(0f, backend.volume())
+	}
 
-    @Test
-    fun theSecondElementIsNotBuiltUntilACrossfadeAsksForOne() {
-        // Two elements per player, built eagerly, is two connections to the
-        // media server for every receiver that never crossfades anything.
-        val built: MutableList<Html5MediaBackend> = mutableListOf()
-        val backend = Html5AudioBackend { Html5MediaBackend().also { built += it } }
+	@Test
+	fun theSecondElementIsNotBuiltUntilACrossfadeAsksForOne() {
+		// Two elements per player, built eagerly, is two connections to the
+		// media server for every receiver that never crossfades anything.
+		val built: MutableList<Html5MediaBackend> = mutableListOf()
+		val backend = Html5AudioBackend { Html5MediaBackend().also { built += it } }
 
-        assertEquals(1, built.size)
-        assertEquals(0f, backend.secondaryGain())
+		assertEquals(1, built.size)
+		assertEquals(0f, backend.secondaryGain())
 
-        // And a gain written before there is a second element is a no-op, not a
-        // crash: the transition strategy sets it before deciding to fade.
-        backend.secondaryGain(0.3f)
-        assertEquals(0f, backend.secondaryGain())
-    }
+		// And a gain written before there is a second element is a no-op, not a
+		// crash: the transition strategy sets it before deciding to fade.
+		backend.secondaryGain(0.3f)
+		assertEquals(0f, backend.secondaryGain())
+	}
 
-    @Test
-    fun disposingASecondElementThatWasNeverBuiltDoesNothing() {
-        // The strategy calls this on every hard cut, including the first one.
-        val backend = Html5AudioBackend()
-        backend.disposeSecondary()
-        assertEquals(0f, backend.secondaryGain())
-    }
+	@Test
+	fun disposingASecondElementThatWasNeverBuiltDoesNothing() {
+		// The strategy calls this on every hard cut, including the first one.
+		val backend = Html5AudioBackend()
+		backend.disposeSecondary()
+		assertEquals(0f, backend.secondaryGain())
+	}
 
-    @Test
-    fun theEngineSaysItCanCrossfadeSoTheStrategyDoesNotHardCutEveryTrack() {
-        assertTrue(Html5AudioBackend().supportsCrossfade())
-    }
+	@Test
+	fun theEngineSaysItCanCrossfadeSoTheStrategyDoesNotHardCutEveryTrack() {
+		assertTrue(Html5AudioBackend().supportsCrossfade())
+	}
 
-    @Test
-    fun aReleasedEngineGoesBackToIdle() {
-        val backend = Html5AudioBackend()
-        backend.release()
-        assertEquals(BackendState.IDLE, backend.state())
-    }
+	@Test
+	fun aReleasedEngineGoesBackToIdle() {
+		val backend = Html5AudioBackend()
+		backend.release()
+		assertEquals(BackendState.IDLE, backend.state())
+	}
 }

@@ -25,97 +25,97 @@ import kotlin.test.assertTrue
 // A music stream is analyzed for hours, so the steady state may not allocate
 // arrays: on a weak TV the garbage collector stalled the audio track.
 class SpectrumSteadyStateAllocationTest {
-    private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+	private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
-    private fun allocatedBytes(): Long = threads.allThreadIds.sumOf { threads.getThreadAllocatedBytes(it) }
+	private fun allocatedBytes(): Long = threads.allThreadIds.sumOf { threads.getThreadAllocatedBytes(it) }
 
-    private fun window(): ByteBuffer {
-        val buffer: ByteBuffer = ByteBuffer.allocateDirect(WINDOW * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)
-        for (frame in 0 until WINDOW) {
-            val sample: Short = (sin(2.0 * PI * TONE * frame / RATE) * 8_000).toInt().toShort()
-            buffer.putShort(sample)
-            buffer.putShort(sample)
-        }
-        return buffer.also { it.flip() }
-    }
+	private fun window(): ByteBuffer {
+		val buffer: ByteBuffer = ByteBuffer.allocateDirect(WINDOW * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)
+		for (frame in 0 until WINDOW) {
+			val sample: Short = (sin(2.0 * PI * TONE * frame / RATE) * 8_000).toInt().toShort()
+			buffer.putShort(sample)
+			buffer.putShort(sample)
+		}
+		return buffer.also { it.flip() }
+	}
 
-    // Feeds one window and waits until its frame reaches the tap, so the
-    // count holds whether the analysis runs on the audio thread or beside it.
-    private fun feed(
-        processor: BiquadEqAudioProcessor,
-        seen: AtomicInteger,
-        input: ByteBuffer,
-    ) {
-        val before: Int = seen.get()
-        input.rewind()
-        processor.queueInput(input)
-        processor.output
-        val deadline: Long = System.nanoTime() + WAIT_NANOS
-        while (seen.get() == before && System.nanoTime() < deadline) Thread.sleep(0, SPIN_NANOS)
-        assertTrue(seen.get() > before, "no frame arrived for window")
-    }
+	// Feeds one window and waits until its frame reaches the tap, so the
+	// count holds whether the analysis runs on the audio thread or beside it.
+	private fun feed(
+		processor: BiquadEqAudioProcessor,
+		seen: AtomicInteger,
+		input: ByteBuffer,
+	) {
+		val before: Int = seen.get()
+		input.rewind()
+		processor.queueInput(input)
+		processor.output
+		val deadline: Long = System.nanoTime() + WAIT_NANOS
+		while (seen.get() == before && System.nanoTime() < deadline) Thread.sleep(0, SPIN_NANOS)
+		assertTrue(seen.get() > before, "no frame arrived for window")
+	}
 
-    @Test
-    fun analysingForAThousandWindowsAllocatesNoArrays() {
-        val processor = BiquadEqAudioProcessor()
-        processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
-        processor.flush()
-        val seen = AtomicInteger()
-        processor.graph().installFrameTap { seen.incrementAndGet() }
-        val input: ByteBuffer = window()
+	@Test
+	fun analysingForAThousandWindowsAllocatesNoArrays() {
+		val processor = BiquadEqAudioProcessor()
+		processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
+		processor.flush()
+		val seen = AtomicInteger()
+		processor.graph().installFrameTap { seen.incrementAndGet() }
+		val input: ByteBuffer = window()
 
-        repeat(WARM_UP) { feed(processor, seen, input) }
-        val before: Long = allocatedBytes()
-        repeat(ROUNDS) { feed(processor, seen, input) }
-        val perWindow: Long = (allocatedBytes() - before) / ROUNDS
+		repeat(WARM_UP) { feed(processor, seen, input) }
+		val before: Long = allocatedBytes()
+		repeat(ROUNDS) { feed(processor, seen, input) }
+		val perWindow: Long = (allocatedBytes() - before) / ROUNDS
 
-        assertTrue(perWindow < BUDGET_BYTES, "allocated $perWindow bytes per window, budget $BUDGET_BYTES")
-        processor.reset()
-    }
+		assertTrue(perWindow < BUDGET_BYTES, "allocated $perWindow bytes per window, budget $BUDGET_BYTES")
+		processor.reset()
+	}
 
-    @Test
-    fun framesShareTheirArraysSoNothingIsAllocatedPerFrame() {
-        val processor = BiquadEqAudioProcessor()
-        processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
-        processor.flush()
-        val seen = AtomicInteger()
-        val frames = CopyOnWriteArrayList<VisualizationFrame>()
-        processor.graph().installFrameTap {
-            frames += it
-            seen.incrementAndGet()
-        }
-        val input: ByteBuffer = window()
+	@Test
+	fun framesShareTheirArraysSoNothingIsAllocatedPerFrame() {
+		val processor = BiquadEqAudioProcessor()
+		processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
+		processor.flush()
+		val seen = AtomicInteger()
+		val frames = CopyOnWriteArrayList<VisualizationFrame>()
+		processor.graph().installFrameTap {
+			frames += it
+			seen.incrementAndGet()
+		}
+		val input: ByteBuffer = window()
 
-        repeat(WARM_UP) { feed(processor, seen, input) }
-        frames.clear()
-        repeat(DISTINCT_LIMIT * 4) { feed(processor, seen, input) }
+		repeat(WARM_UP) { feed(processor, seen, input) }
+		frames.clear()
+		repeat(DISTINCT_LIMIT * 4) { feed(processor, seen, input) }
 
-        val distinct: Int = frames.map { System.identityHashCode(it.frequency) }.toSet().size
-        assertTrue(distinct <= DISTINCT_LIMIT, "$distinct distinct frequency arrays in ${frames.size} frames")
-        assertEquals(frames.size, frames.map { it.sampleRate }.size)
-        processor.reset()
-    }
+		val distinct: Int = frames.map { System.identityHashCode(it.frequency) }.toSet().size
+		assertTrue(distinct <= DISTINCT_LIMIT, "$distinct distinct frequency arrays in ${frames.size} frames")
+		assertEquals(frames.size, frames.map { it.sampleRate }.size)
+		processor.reset()
+	}
 
-    // The listener is outside the slot: a window fed while it still runs is
-    // analyzed, not dropped (the CI flake behind core-kmp#77).
-    @Test
-    fun aWindowFedWhileTheListenerStillRunsIsAnalyzed() {
-        val processor = BiquadEqAudioProcessor()
-        processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
-        processor.flush()
-        val seen = AtomicInteger()
-        processor.graph().installFrameTap {
-            seen.incrementAndGet()
-            Thread.sleep(LISTENER_MILLIS)
-        }
-        val input: ByteBuffer = window()
+	// The listener is outside the slot: a window fed while it still runs is
+	// analyzed, not dropped (the CI flake behind core-kmp#77).
+	@Test
+	fun aWindowFedWhileTheListenerStillRunsIsAnalyzed() {
+		val processor = BiquadEqAudioProcessor()
+		processor.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
+		processor.flush()
+		val seen = AtomicInteger()
+		processor.graph().installFrameTap {
+			seen.incrementAndGet()
+			Thread.sleep(LISTENER_MILLIS)
+		}
+		val input: ByteBuffer = window()
 
-        feed(processor, seen, input)
-        feed(processor, seen, input)
+		feed(processor, seen, input)
+		feed(processor, seen, input)
 
-        assertEquals(2, seen.get())
-        processor.reset()
-    }
+		assertEquals(2, seen.get())
+		processor.reset()
+	}
 }
 
 private const val RATE = 48_000

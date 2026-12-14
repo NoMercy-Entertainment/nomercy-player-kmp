@@ -24,21 +24,21 @@ import tv.nomercy.player.core.plugin.BrowseTreeProvider
 // one without being that application. What the library owns is the answer to
 // what should be in the list.
 public class CarPlayContent(
-    private val tree: BrowseTreeProvider,
-    // Supplied by the caller because the system decides it, not us. CarPlay
-    // truncates a list according to the vehicle and whether it is moving, and
-    // there is no constant in the SDK to read. A library inventing a number
-    // would be wrong in one car and wrong differently in the next.
-    private val limit: Int? = null,
+	private val tree: BrowseTreeProvider,
+	// Supplied by the caller because the system decides it, not us. CarPlay
+	// truncates a list according to the vehicle and whether it is moving, and
+	// there is no constant in the SDK to read. A library inventing a number
+	// would be wrong in one car and wrong differently in the next.
+	private val limit: Int? = null,
 ) {
-    public suspend fun root(): BrowseNode = tree.root()
+	public suspend fun root(): BrowseNode = tree.root()
 
-    // Entries a car can do something with. A node that neither plays nor opens
-    // is a row that does nothing when tapped, and a driver tapping a dead row
-    // looks at the screen for longer than they should.
-    public suspend fun listing(parentId: String): List<BrowseNode> {
-        val usable: List<BrowseNode> = tree.children(parentId).filter { it.playable || it.browsable }
+	// Entries a car can do something with. A node that neither plays nor opens
+	// is a row that does nothing when tapped, and a driver tapping a dead row
+	// looks at the screen for longer than they should.
+	public suspend fun listing(parentId: String): List<BrowseNode> {
+		val usable: List<BrowseNode> = tree.children(parentId).filter { it.playable || it.browsable }
 
-        return if (limit == null) usable else usable.take(limit)
-    }
+		return if (limit == null) usable else usable.take(limit)
+	}
 }

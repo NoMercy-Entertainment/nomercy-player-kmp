@@ -22,24 +22,24 @@ package tv.nomercy.player.core.plugins.session
 // alternative is a port whose type a consumer cannot find by the name the
 // documentation gives it.
 public data class MediaSessionMetadata(
-    /** Track or episode title. */
-    val title: String? = null,
-    /** Artist, or the creator. */
-    val artist: String? = null,
-    /** Album, or the series. */
-    val album: String? = null,
-    /**
-     * Artwork, several sizes.
-     *
-     * A list rather than one image because the consumer of it picks: a lock
-     * screen, a notification and a car display want three different sizes, and
-     * sending one forces the OS to rescale for two of them.
-     */
-    val artwork: List<MediaImage> = emptyList(),
-    /** Backdrop image URL; the cast receiver shows it. The OS media session ignores it. */
-    val backdrop: String? = null,
-    /** CSS color the cast receiver uses as its accent. The OS media session ignores it. */
-    val themeColor: String? = null,
+	/** Track or episode title. */
+	val title: String? = null,
+	/** Artist, or the creator. */
+	val artist: String? = null,
+	/** Album, or the series. */
+	val album: String? = null,
+	/**
+	 * Artwork, several sizes.
+	 *
+	 * A list rather than one image because the consumer of it picks: a lock
+	 * screen, a notification and a car display want three different sizes, and
+	 * sending one forces the OS to rescale for two of them.
+	 */
+	val artwork: List<MediaImage> = emptyList(),
+	/** Backdrop image URL; the cast receiver shows it. The OS media session ignores it. */
+	val backdrop: String? = null,
+	/** CSS color the cast receiver uses as its accent. The OS media session ignores it. */
+	val themeColor: String? = null,
 )
 
 /**
@@ -50,9 +50,9 @@ public data class MediaSessionMetadata(
  * that reads the web shape.
  */
 public data class MediaImage(
-    val src: String,
-    val sizes: String? = null,
-    val type: String? = null,
+	val src: String,
+	val sizes: String? = null,
+	val type: String? = null,
 )
 
 /**

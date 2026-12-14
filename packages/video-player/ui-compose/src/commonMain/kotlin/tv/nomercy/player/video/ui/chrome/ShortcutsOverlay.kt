@@ -45,14 +45,14 @@ import androidx.compose.ui.unit.sp
  * part is a modifier.
  */
 public data class ShortcutEntry(
-    val keys: List<String>,
-    val label: String,
+	val keys: List<String>,
+	val label: String,
 )
 
 /** A titled column of shortcuts. The web has nine. */
 public data class ShortcutGroup(
-    val title: String,
-    val entries: List<ShortcutEntry>,
+	val title: String,
+	val entries: List<ShortcutEntry>,
 )
 
 /**
@@ -69,27 +69,27 @@ public data class ShortcutGroup(
  */
 @Composable
 public fun ShortcutsOverlay(
-    title: String,
-    groups: List<ShortcutGroup>,
-    hint: String,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+	title: String,
+	groups: List<ShortcutGroup>,
+	hint: String,
+	onDismiss: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
-        // `inset: 0` over everything at `z-index: 200`, and a press anywhere on the
-        // scrim closes it — the web's overlay listens on itself, not only on a
-        // button, because a viewer who opened this by accident should not have to
-        // hunt for the way out.
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(SCRIM)
-                .pointerInput(Unit) { detectTapGestures { onDismiss() } }
-                .testTag(SHORTCUTS_TAG),
-    ) {
-        ShortcutsCard(title, groups, hint)
-    }
+	Box(
+		contentAlignment = Alignment.Center,
+		// `inset: 0` over everything at `z-index: 200`, and a press anywhere on the
+		// scrim closes it — the web's overlay listens on itself, not only on a
+		// button, because a viewer who opened this by accident should not have to
+		// hunt for the way out.
+		modifier =
+			modifier
+				.fillMaxSize()
+				.background(SCRIM)
+				.pointerInput(Unit) { detectTapGestures { onDismiss() } }
+				.testTag(SHORTCUTS_TAG),
+	) {
+		ShortcutsCard(title, groups, hint)
+	}
 }
 
 // The card itself, split out so ShortcutsOverlay stays inside its length.
@@ -103,48 +103,48 @@ public fun ShortcutsOverlay(
 // lying across the player into one disappearing under the card's edge.
 @Composable
 private fun ShortcutsCard(
-    title: String,
-    groups: List<ShortcutGroup>,
-    hint: String,
+	title: String,
+	groups: List<ShortcutGroup>,
+	hint: String,
 ) {
-    Box(
-        modifier =
-            Modifier
-                .widthIn(max = CARD_MAX_WIDTH)
-                .clip(RoundedCornerShape(CARD_RADIUS))
-                .background(CARD_BACKGROUND),
-    ) {
-        KeyboardDecoration(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = DECORATION_RIGHT, y = -DECORATION_BOTTOM),
-        )
+	Box(
+		modifier =
+			Modifier
+				.widthIn(max = CARD_MAX_WIDTH)
+				.clip(RoundedCornerShape(CARD_RADIUS))
+				.background(CARD_BACKGROUND),
+	) {
+		KeyboardDecoration(
+			modifier =
+				Modifier
+					.align(Alignment.BottomEnd)
+					.offset(x = DECORATION_RIGHT, y = -DECORATION_BOTTOM),
+		)
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier =
-                Modifier
-                    .padding(horizontal = CARD_PADDING_HORIZONTAL, vertical = CARD_PADDING_VERTICAL)
-                    // `overflow-y: auto` on the dialog. Nine groups do not fit a short
-                    // window, and a card that overflows silently hides whole groups.
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            BasicText(
-                text = title,
-                style = TextStyle(color = Color.White, fontSize = HEADING_SIZE, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.padding(bottom = HEADING_GAP),
-            )
+		Column(
+			horizontalAlignment = Alignment.CenterHorizontally,
+			modifier =
+				Modifier
+					.padding(horizontal = CARD_PADDING_HORIZONTAL, vertical = CARD_PADDING_VERTICAL)
+					// `overflow-y: auto` on the dialog. Nine groups do not fit a short
+					// window, and a card that overflows silently hides whole groups.
+					.verticalScroll(rememberScrollState()),
+		) {
+			BasicText(
+				text = title,
+				style = TextStyle(color = Color.White, fontSize = HEADING_SIZE, fontWeight = FontWeight.SemiBold),
+				modifier = Modifier.padding(bottom = HEADING_GAP),
+			)
 
-            ShortcutColumns(groups)
+			ShortcutColumns(groups)
 
-            BasicText(
-                text = hint,
-                style = TextStyle(color = HINT_COLOR, fontSize = HINT_SIZE),
-                modifier = Modifier.padding(top = HINT_GAP),
-            )
-        }
-    }
+			BasicText(
+				text = hint,
+				style = TextStyle(color = HINT_COLOR, fontSize = HINT_SIZE),
+				modifier = Modifier.padding(top = HINT_GAP),
+			)
+		}
+	}
 }
 
 // `grid-template-columns: repeat(3, 1fr)` with `gap: 28px 60px`.
@@ -154,41 +154,41 @@ private fun ShortcutsCard(
 // exactly that without pulling a layout library in.
 @Composable
 private fun ShortcutColumns(groups: List<ShortcutGroup>) {
-    val columns: List<List<ShortcutGroup>> =
-        List(GRID_COLUMNS) { column ->
-            groups.filterIndexed { index, _ -> index % GRID_COLUMNS == column }
-        }
+	val columns: List<List<ShortcutGroup>> =
+		List(GRID_COLUMNS) { column ->
+			groups.filterIndexed { index, _ -> index % GRID_COLUMNS == column }
+		}
 
-    Row(horizontalArrangement = Arrangement.spacedBy(GRID_COLUMN_GAP)) {
-        for (column in columns) {
-            Column(verticalArrangement = Arrangement.spacedBy(GRID_ROW_GAP)) {
-                for (group in column) {
-                    ShortcutGroupColumn(group)
-                }
-            }
-        }
-    }
+	Row(horizontalArrangement = Arrangement.spacedBy(GRID_COLUMN_GAP)) {
+		for (column in columns) {
+			Column(verticalArrangement = Arrangement.spacedBy(GRID_ROW_GAP)) {
+				for (group in column) {
+					ShortcutGroupColumn(group)
+				}
+			}
+		}
+	}
 }
 
 @Composable
 private fun ShortcutGroupColumn(group: ShortcutGroup) {
-    Column(verticalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
-        BasicText(
-            text = group.title.uppercase(),
-            style =
-                TextStyle(
-                    color = GROUP_TITLE_COLOR,
-                    fontSize = GROUP_TITLE_SIZE,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = GROUP_TITLE_TRACKING,
-                ),
-            modifier = Modifier.padding(bottom = GROUP_TITLE_GAP),
-        )
+	Column(verticalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+		BasicText(
+			text = group.title.uppercase(),
+			style =
+				TextStyle(
+					color = GROUP_TITLE_COLOR,
+					fontSize = GROUP_TITLE_SIZE,
+					fontWeight = FontWeight.SemiBold,
+					letterSpacing = GROUP_TITLE_TRACKING,
+				),
+			modifier = Modifier.padding(bottom = GROUP_TITLE_GAP),
+		)
 
-        for (entry in group.entries) {
-            ShortcutRow(entry)
-        }
-    }
+		for (entry in group.entries) {
+			ShortcutRow(entry)
+		}
+	}
 }
 
 // `.keybinds-row` is `flex-direction: row-reverse` with `space-between`: the LABEL
@@ -197,54 +197,54 @@ private fun ShortcutGroupColumn(group: ShortcutGroup) {
 // reads backwards.
 @Composable
 private fun ShortcutRow(entry: ShortcutEntry) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
-        modifier = Modifier.padding(vertical = ROW_PADDING),
-    ) {
-        BasicText(
-            text = entry.label,
-            style = TextStyle(color = LABEL_COLOR, fontSize = LABEL_SIZE),
-        )
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
+		modifier = Modifier.padding(vertical = ROW_PADDING),
+	) {
+		BasicText(
+			text = entry.label,
+			style = TextStyle(color = LABEL_COLOR, fontSize = LABEL_SIZE),
+		)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(KEYS_GAP),
-        ) {
-            entry.keys.forEachIndexed { index, key ->
-                if (index > 0) {
-                    BasicText(
-                        text = "+",
-                        style = TextStyle(color = PLUS_COLOR, fontSize = PLUS_SIZE),
-                    )
-                }
+		Row(
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(KEYS_GAP),
+		) {
+			entry.keys.forEachIndexed { index, key ->
+				if (index > 0) {
+					BasicText(
+						text = "+",
+						style = TextStyle(color = PLUS_COLOR, fontSize = PLUS_SIZE),
+					)
+				}
 
-                KeyChip(key)
-            }
-        }
-    }
+				KeyChip(key)
+			}
+		}
+	}
 }
 
 // `kbd.keybinds-key`: a bordered monospace chip.
 @Composable
 private fun KeyChip(key: String) {
-    Box(
-        modifier =
-            Modifier
-                .background(KEY_BACKGROUND, RoundedCornerShape(KEY_RADIUS))
-                .border(KEY_BORDER_WIDTH, KEY_BORDER_COLOR, RoundedCornerShape(KEY_RADIUS))
-                .padding(horizontal = KEY_PADDING_HORIZONTAL, vertical = KEY_PADDING_VERTICAL),
-    ) {
-        BasicText(
-            text = key,
-            style =
-                TextStyle(
-                    color = Color.White,
-                    fontSize = KEY_SIZE,
-                    fontFamily = FontFamily.Monospace,
-                ),
-        )
-    }
+	Box(
+		modifier =
+			Modifier
+				.background(KEY_BACKGROUND, RoundedCornerShape(KEY_RADIUS))
+				.border(KEY_BORDER_WIDTH, KEY_BORDER_COLOR, RoundedCornerShape(KEY_RADIUS))
+				.padding(horizontal = KEY_PADDING_HORIZONTAL, vertical = KEY_PADDING_VERTICAL),
+	) {
+		BasicText(
+			text = key,
+			style =
+				TextStyle(
+					color = Color.White,
+					fontSize = KEY_SIZE,
+					fontFamily = FontFamily.Monospace,
+				),
+		)
+	}
 }
 
 // `.keybinds-dialog { background: rgba(0, 0, 0, 0.85) }`.

@@ -23,50 +23,50 @@ import kotlinx.serialization.Serializable
 // consumer adding a case would be inventing a state the television cannot send.
 @Serializable
 public enum class RemotePlaybackState {
-    @SerialName("idle")
-    IDLE,
+	@SerialName("idle")
+	IDLE,
 
-    @SerialName("buffering")
-    BUFFERING,
+	@SerialName("buffering")
+	BUFFERING,
 
-    @SerialName("playing")
-    PLAYING,
+	@SerialName("playing")
+	PLAYING,
 
-    @SerialName("paused")
-    PAUSED,
+	@SerialName("paused")
+	PAUSED,
 
-    @SerialName("ended")
-    ENDED,
+	@SerialName("ended")
+	ENDED,
 }
 
 @Serializable
 public enum class RemoteItemKind {
-    @SerialName("movie")
-    MOVIE,
+	@SerialName("movie")
+	MOVIE,
 
-    @SerialName("episode")
-    EPISODE,
+	@SerialName("episode")
+	EPISODE,
 
-    @SerialName("track")
-    TRACK,
+	@SerialName("track")
+	TRACK,
 
-    @SerialName("none")
-    NONE,
+	@SerialName("none")
+	NONE,
 }
 
 @Serializable
 public enum class RemoteQualityLevel {
-    @SerialName("auto")
-    AUTO,
+	@SerialName("auto")
+	AUTO,
 
-    @SerialName("low")
-    LOW,
+	@SerialName("low")
+	LOW,
 
-    @SerialName("medium")
-    MEDIUM,
+	@SerialName("medium")
+	MEDIUM,
 
-    @SerialName("high")
-    HIGH,
+	@SerialName("high")
+	HIGH,
 }
 
 // One television session, whole.
@@ -76,36 +76,36 @@ public enum class RemoteQualityLevel {
 // second shape for the second route is a second thing to keep in step.
 @Serializable
 public data class RemotePlayerState(
-    val sessionId: String = "",
-    val playbackState: RemotePlaybackState = RemotePlaybackState.IDLE,
-    // Milliseconds, which is the television's unit. The player's is seconds and
-    // the conversion happens once, at the controller.
-    val positionMs: Long = 0,
-    val durationMs: Long = 0,
-    val itemId: String = "",
-    val itemKind: RemoteItemKind = RemoteItemKind.NONE,
-    val itemTitle: String = "",
-    val audioTrackId: String = "",
-    val subtitleTrackId: String = "",
-    val subtitleEnabled: Boolean = false,
-    val qualityLevel: RemoteQualityLevel = RemoteQualityLevel.AUTO,
-    val volume: Double = 1.0,
-    val muted: Boolean = false,
-    val playlistActiveIndex: Int = 0,
-    val playlistLength: Int = 0,
+	val sessionId: String = "",
+	val playbackState: RemotePlaybackState = RemotePlaybackState.IDLE,
+	// Milliseconds, which is the television's unit. The player's is seconds and
+	// the conversion happens once, at the controller.
+	val positionMs: Long = 0,
+	val durationMs: Long = 0,
+	val itemId: String = "",
+	val itemKind: RemoteItemKind = RemoteItemKind.NONE,
+	val itemTitle: String = "",
+	val audioTrackId: String = "",
+	val subtitleTrackId: String = "",
+	val subtitleEnabled: Boolean = false,
+	val qualityLevel: RemoteQualityLevel = RemoteQualityLevel.AUTO,
+	val volume: Double = 1.0,
+	val muted: Boolean = false,
+	val playlistActiveIndex: Int = 0,
+	val playlistLength: Int = 0,
 )
 
 @Serializable
 public data class RemotePlaylist(
-    val items: List<RemotePlaylistItem> = emptyList(),
-    val activeIndex: Int = 0,
+	val items: List<RemotePlaylistItem> = emptyList(),
+	val activeIndex: Int = 0,
 )
 
 @Serializable
 public data class RemotePlaylistItem(
-    val id: String = "",
-    val kind: String = "",
-    val title: String = "",
-    val durationMs: Long = 0,
-    val posterUrl: String = "",
+	val id: String = "",
+	val kind: String = "",
+	val title: String = "",
+	val durationMs: Long = 0,
+	val posterUrl: String = "",
 )

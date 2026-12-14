@@ -31,29 +31,29 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 // Plugin<Options>, or qualified core.Plugin. The referenced name is "Plugin" in
 // all three, so one check covers them without type resolution.
 internal fun KtClassOrObject.extendsPlugin(): Boolean =
-    superTypeListEntries.any { entry ->
-        (entry.typeReference?.typeElement as? KtUserType)?.referencedName == "Plugin"
-    }
+	superTypeListEntries.any { entry ->
+		(entry.typeReference?.typeElement as? KtUserType)?.referencedName == "Plugin"
+	}
 
 // The NEAREST enclosing class decides, so a helper class declared inside a
 // plugin method is judged on its own supertypes rather than inheriting the
 // outer plugin's boundary.
 internal fun KtElement.inPluginSubclass(): Boolean {
-    val enclosing: KtClassOrObject = getStrictParentOfType<KtClassOrObject>() ?: return false
-    return enclosing.extendsPlugin()
+	val enclosing: KtClassOrObject = getStrictParentOfType<KtClassOrObject>() ?: return false
+	return enclosing.extendsPlugin()
 }
 
 internal fun KtExpression.isThisPlayer(): Boolean {
-    val qualified: KtDotQualifiedExpression = this as? KtDotQualifiedExpression ?: return false
-    return qualified.receiverExpression is KtThisExpression &&
-        qualified.selectorExpression?.text == "player"
+	val qualified: KtDotQualifiedExpression = this as? KtDotQualifiedExpression ?: return false
+	return qualified.receiverExpression is KtThisExpression &&
+		qualified.selectorExpression?.text == "player"
 }
 
 // The text before the dot, or null for a bare call. Rules use it to tell
 // a receiver call from a bare on(...).
 internal fun KtCallExpression.receiverText(): String? {
-    val parent: KtDotQualifiedExpression = this.parent as? KtDotQualifiedExpression ?: return null
-    return if (parent.selectorExpression === this) parent.receiverExpression.text else null
+	val parent: KtDotQualifiedExpression = this.parent as? KtDotQualifiedExpression ?: return null
+	return if (parent.selectorExpression === this) parent.receiverExpression.text else null
 }
 
 // Whether [name] is something this plugin holds that IS the player.
@@ -69,33 +69,33 @@ internal fun KtCallExpression.receiverText(): String? {
 // `nmPlayer` are all names somebody has used; a rule keyed on any of them is a
 // rule that misses the next one. The type is the stable thing.
 internal fun KtClassOrObject.holdsPlayerNamed(name: String): Boolean {
-    val declaredTypes: List<String> = playerLikeDeclarations()
-    return declaredTypes.contains(name)
+	val declaredTypes: List<String> = playerLikeDeclarations()
+	return declaredTypes.contains(name)
 }
 
 // Every property and constructor parameter of this class whose declared type
 // names the player, the plugin host or the event bus, by the identifier it is
 // reachable through.
 private fun KtClassOrObject.playerLikeDeclarations(): List<String> {
-    val fromParameters: List<String> =
-        (this as? KtClass)
-            ?.primaryConstructorParameters
-            .orEmpty()
-            .filter { it.typeReference.namesPlayerLike() }
-            .mapNotNull { it.name }
+	val fromParameters: List<String> =
+		(this as? KtClass)
+			?.primaryConstructorParameters
+			.orEmpty()
+			.filter { it.typeReference.namesPlayerLike() }
+			.mapNotNull { it.name }
 
-    val fromProperties: List<String> =
-        declarations
-            .filterIsInstance<KtProperty>()
-            .filter { it.typeReference.namesPlayerLike() }
-            .mapNotNull { it.name }
+	val fromProperties: List<String> =
+		declarations
+			.filterIsInstance<KtProperty>()
+			.filter { it.typeReference.namesPlayerLike() }
+			.mapNotNull { it.name }
 
-    return fromParameters + fromProperties
+	return fromParameters + fromProperties
 }
 
 private fun KtTypeReference?.namesPlayerLike(): Boolean {
-    val named: String = (this?.typeElement as? KtUserType)?.referencedName ?: return false
-    return named in PLAYER_LIKE_TYPES
+	val named: String = (this?.typeElement as? KtUserType)?.referencedName ?: return false
+	return named in PLAYER_LIKE_TYPES
 }
 
 // The types that are the bus, or own it. A plugin holding one of these and
@@ -105,12 +105,12 @@ private fun KtTypeReference?.namesPlayerLike(): Boolean {
 // plugin written against it in a test leaks in exactly the way the harness then
 // reports — and being told at the call site beats being told at teardown.
 private val PLAYER_LIKE_TYPES: Set<String> =
-    setOf(
-        "Player",
-        "ComposedPlayer",
-        "PluginHost",
-        "EventEmitter",
-        "FakePlayer",
-        "NMVideoPlayer",
-        "NMMusicPlayer",
-    )
+	setOf(
+		"Player",
+		"ComposedPlayer",
+		"PluginHost",
+		"EventEmitter",
+		"FakePlayer",
+		"NMVideoPlayer",
+		"NMMusicPlayer",
+	)

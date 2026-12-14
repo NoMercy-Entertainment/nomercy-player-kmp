@@ -37,63 +37,63 @@ import androidx.compose.ui.layout.positionInRoot
 
 /** Which pane is up, and where its rows are — the arrow walk's whole world. */
 internal class MenuNav {
-    /**
-     * The pane's first button, which is where `dialog.show()` lands focus: the
-     * back arrow on a sub-pane, the close cross on the main list. MenuHeader
-     * attaches it; SettingsPanel requests it when the pane comes up.
-     */
-    val header: FocusRequester = FocusRequester()
+	/**
+	 * The pane's first button, which is where `dialog.show()` lands focus: the
+	 * back arrow on a sub-pane, the close cross on the main list. MenuHeader
+	 * attaches it; SettingsPanel requests it when the pane comes up.
+	 */
+	val header: FocusRequester = FocusRequester()
 
-    private val entries: MutableList<MenuNavEntry> = mutableListOf()
-    private var focused: MenuNavEntry? = null
+	private val entries: MutableList<MenuNavEntry> = mutableListOf()
+	private var focused: MenuNavEntry? = null
 
-    fun register(entry: MenuNavEntry) {
-        entries += entry
-    }
+	fun register(entry: MenuNavEntry) {
+		entries += entry
+	}
 
-    fun unregister(entry: MenuNavEntry) {
-        entries -= entry
-        if (focused == entry) focused = null
-    }
+	fun unregister(entry: MenuNavEntry) {
+		entries -= entry
+		if (focused == entry) focused = null
+	}
 
-    fun onFocus(
-        entry: MenuNavEntry,
-        isFocused: Boolean,
-    ) {
-        if (isFocused) {
-            focused = entry
-        } else if (focused == entry) {
-            focused = null
-        }
-    }
+	fun onFocus(
+		entry: MenuNavEntry,
+		isFocused: Boolean,
+	) {
+		if (isFocused) {
+			focused = entry
+		} else if (focused == entry) {
+			focused = null
+		}
+	}
 
-    /**
-     * One arrow press. False when there is nothing to walk, which the web also
-     * answers by NOT calling preventDefault — the press falls through to the
-     * player's own bindings rather than dying on an empty list.
-     */
-    fun move(down: Boolean): Boolean {
-        // Screen order rather than registration order, because the rows of a
-        // pane register from several composables and the web's own list is
-        // `querySelectorAll` — document order, which on one column is top to
-        // bottom.
-        val rows: List<MenuNavEntry> = entries.sortedWith(compareBy({ it.position.y }, { it.position.x }))
-        if (rows.isEmpty()) return false
+	/**
+	 * One arrow press. False when there is nothing to walk, which the web also
+	 * answers by NOT calling preventDefault — the press falls through to the
+	 * player's own bindings rather than dying on an empty list.
+	 */
+	fun move(down: Boolean): Boolean {
+		// Screen order rather than registration order, because the rows of a
+		// pane register from several composables and the web's own list is
+		// `querySelectorAll` — document order, which on one column is top to
+		// bottom.
+		val rows: List<MenuNavEntry> = entries.sortedWith(compareBy({ it.position.y }, { it.position.x }))
+		if (rows.isEmpty()) return false
 
-        val target: MenuNavEntry = rows[menuNavTarget(rows.indexOf(focused), rows.size, down)]
-        runCatching { target.requester.requestFocus() }
-        return true
-    }
+		val target: MenuNavEntry = rows[menuNavTarget(rows.indexOf(focused), rows.size, down)]
+		runCatching { target.requester.requestFocus() }
+		return true
+	}
 
-    fun focusHeader() {
-        runCatching { header.requestFocus() }
-    }
+	fun focusHeader() {
+		runCatching { header.requestFocus() }
+	}
 }
 
 /** One button the arrows can land on: its requester and where it sits. */
 internal class MenuNavEntry {
-    val requester: FocusRequester = FocusRequester()
-    var position: Offset = Offset.Zero
+	val requester: FocusRequester = FocusRequester()
+	var position: Offset = Offset.Zero
 }
 
 /**
@@ -109,9 +109,9 @@ internal class MenuNavEntry {
  * Cleverer answers exist; this is the one a viewer of both players gets.
  */
 internal fun menuNavTarget(
-    index: Int,
-    count: Int,
-    down: Boolean,
+	index: Int,
+	count: Int,
+	down: Boolean,
 ): Int = if (down) (index + 1) % count else (index - 1 + count) % count
 
 /**
@@ -124,20 +124,20 @@ internal fun menuNavTarget(
  * only Up and Down, and an open menu there does not stop a seek.
  */
 internal fun MenuNav.onMenuKey(
-    event: KeyEvent,
-    onClose: () -> Unit,
+	event: KeyEvent,
+	onClose: () -> Unit,
 ): Boolean {
-    if (event.type != KeyEventType.KeyDown) return false
+	if (event.type != KeyEventType.KeyDown) return false
 
-    return when (event.key) {
-        Key.DirectionDown -> move(down = true)
-        Key.DirectionUp -> move(down = false)
-        Key.Escape -> {
-            onClose()
-            true
-        }
-        else -> false
-    }
+	return when (event.key) {
+		Key.DirectionDown -> move(down = true)
+		Key.DirectionUp -> move(down = false)
+		Key.Escape -> {
+			onClose()
+			true
+		}
+		else -> false
+	}
 }
 
 /**
@@ -148,18 +148,18 @@ internal fun MenuNav.onMenuKey(
  */
 @Composable
 internal fun Modifier.menuNavEntry(nav: MenuNav?): Modifier {
-    if (nav == null) return this
+	if (nav == null) return this
 
-    val entry: MenuNavEntry = remember(nav) { MenuNavEntry() }
-    DisposableEffect(nav, entry) {
-        nav.register(entry)
-        onDispose { nav.unregister(entry) }
-    }
+	val entry: MenuNavEntry = remember(nav) { MenuNavEntry() }
+	DisposableEffect(nav, entry) {
+		nav.register(entry)
+		onDispose { nav.unregister(entry) }
+	}
 
-    return this
-        .focusRequester(entry.requester)
-        .onGloballyPositioned { entry.position = it.positionInRoot() }
-        .onFocusChanged { nav.onFocus(entry, it.isFocused) }
+	return this
+		.focusRequester(entry.requester)
+		.onGloballyPositioned { entry.position = it.positionInRoot() }
+		.onFocusChanged { nav.onFocus(entry, it.isFocused) }
 }
 
 /**
@@ -169,15 +169,15 @@ internal fun Modifier.menuNavEntry(nav: MenuNav?): Modifier {
  * way it left: Escape, the close cross, or a row that picked something.
  */
 internal class MenuReturnFocus {
-    private var target: FocusRequester? = null
+	private var target: FocusRequester? = null
 
-    fun arm(requester: FocusRequester) {
-        target = requester
-    }
+	fun arm(requester: FocusRequester) {
+		target = requester
+	}
 
-    fun restore() {
-        runCatching { target?.requestFocus() }
-    }
+	fun restore() {
+		runCatching { target?.requestFocus() }
+	}
 }
 
 internal val LocalMenuNav = compositionLocalOf<MenuNav?> { null }

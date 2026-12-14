@@ -19,9 +19,9 @@ package tv.nomercy.player.core.ports
 // A consumer that supplies nothing gets Media3's own stock notification —
 // correct, generic, and exactly what shipped before this type existed.
 public data class MediaNotificationBranding(
-    val smallIconResId: Int,
-    val channelId: String,
-    val channelNameResId: Int,
+	val smallIconResId: Int,
+	val channelId: String,
+	val channelNameResId: Int,
 )
 
 // Installed the same way, and read the same way, as the Context
@@ -39,8 +39,8 @@ public data class MediaNotificationBranding(
 private var installedMediaNotificationBranding: MediaNotificationBranding? = null
 
 public fun PlatformEnvironment.installMediaNotificationBranding(branding: MediaNotificationBranding) {
-    installedMediaNotificationBranding = branding
+	installedMediaNotificationBranding = branding
 }
 
 public val PlatformEnvironment.mediaNotificationBranding: MediaNotificationBranding?
-    get() = installedMediaNotificationBranding
+	get() = installedMediaNotificationBranding

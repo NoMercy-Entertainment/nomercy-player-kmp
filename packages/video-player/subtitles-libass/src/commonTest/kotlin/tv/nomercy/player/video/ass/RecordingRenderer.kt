@@ -19,46 +19,46 @@ import tv.nomercy.player.video.subtitles.AssSize
 // hardware. What cannot be observed from a real renderer is the *order* — a
 // track loaded before its fonts renders perfectly well in the wrong typeface.
 class RecordingRenderer : AssRenderer {
-    val calls: MutableList<String> = mutableListOf()
-    val fonts: MutableMap<String, ByteArray> = mutableMapOf()
-    var released: Boolean = false
-        private set
+	val calls: MutableList<String> = mutableListOf()
+	val fonts: MutableMap<String, ByteArray> = mutableMapOf()
+	var released: Boolean = false
+		private set
 
-    override fun addFont(
-        name: String,
-        data: ByteArray,
-    ) {
-        calls += "addFont:$name"
-        fonts[name] = data
-    }
+	override fun addFont(
+		name: String,
+		data: ByteArray,
+	) {
+		calls += "addFont:$name"
+		fonts[name] = data
+	}
 
-    override fun clearFonts() {
-        calls += "clearFonts"
-        fonts.clear()
-    }
+	override fun clearFonts() {
+		calls += "clearFonts"
+		fonts.clear()
+	}
 
-    override fun loadTrack(assContent: String) {
-        calls += "loadTrack"
-    }
+	override fun loadTrack(assContent: String) {
+		calls += "loadTrack"
+	}
 
-    override fun storageSize(
-        width: Int,
-        height: Int,
-    ): Unit = Unit
+	override fun storageSize(
+		width: Int,
+		height: Int,
+	): Unit = Unit
 
-    override fun storageSize(): AssSize? = null
+	override fun storageSize(): AssSize? = null
 
-    override fun frameSize(
-        width: Int,
-        height: Int,
-    ) {
-        calls += "frameSize"
-    }
+	override fun frameSize(
+		width: Int,
+		height: Int,
+	) {
+		calls += "frameSize"
+	}
 
-    override fun render(timeMillis: Long): AssFrame? = null
+	override fun render(timeMillis: Long): AssFrame? = null
 
-    override fun release() {
-        calls += "release"
-        released = true
-    }
+	override fun release() {
+		calls += "release"
+		released = true
+	}
 }

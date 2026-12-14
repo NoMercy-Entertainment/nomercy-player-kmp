@@ -40,45 +40,45 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun BoxScope.ScrollRailIndicator(
-    state: LazyListState,
-    modifier: Modifier = Modifier,
+	state: LazyListState,
+	modifier: Modifier = Modifier,
 ) {
-    val info = state.layoutInfo
-    val total: Int = info.totalItemsCount
-    if (total == 0) return
+	val info = state.layoutInfo
+	val total: Int = info.totalItemsCount
+	if (total == 0) return
 
-    val onScreen: Int = info.visibleItemsInfo.size
-    if (onScreen == 0 || onScreen >= total) return
+	val onScreen: Int = info.visibleItemsInfo.size
+	if (onScreen == 0 || onScreen >= total) return
 
-    val visible: Float = onScreen.toFloat() / total
-    val travelled: Float = state.firstVisibleItemIndex.toFloat() / (total - onScreen).coerceAtLeast(1)
+	val visible: Float = onScreen.toFloat() / total
+	val travelled: Float = state.firstVisibleItemIndex.toFloat() / (total - onScreen).coerceAtLeast(1)
 
-    Box(
-        modifier =
-            modifier
-                .align(Alignment.TopEnd)
-                .padding(vertical = TRACK_INSET)
-                .width(THUMB_WIDTH)
-                .fillMaxHeight()
-                .thumb(visible, travelled)
-                .clip(RoundedCornerShape(THUMB_WIDTH / 2))
-                .background(THUMB_COLOUR),
-    )
+	Box(
+		modifier =
+			modifier
+				.align(Alignment.TopEnd)
+				.padding(vertical = TRACK_INSET)
+				.width(THUMB_WIDTH)
+				.fillMaxHeight()
+				.thumb(visible, travelled)
+				.clip(RoundedCornerShape(THUMB_WIDTH / 2))
+				.background(THUMB_COLOUR),
+	)
 }
 
 // The thumb's own height and where it sits, both derived at layout time so the
 // list's height does not have to be known in the composition.
 private fun Modifier.thumb(
-    visible: Float,
-    travelled: Float,
+	visible: Float,
+	travelled: Float,
 ): Modifier =
-    layout { measurable, constraints ->
-        val height: Int = (constraints.maxHeight * visible).toInt().coerceAtLeast(MIN_THUMB_PX)
-        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-        val top: Int = ((constraints.maxHeight - height) * travelled).toInt()
+	layout { measurable, constraints ->
+		val height: Int = (constraints.maxHeight * visible).toInt().coerceAtLeast(MIN_THUMB_PX)
+		val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+		val top: Int = ((constraints.maxHeight - height) * travelled).toInt()
 
-        layout(placeable.width, constraints.maxHeight) { placeable.placeRelative(0, top) }
-    }
+		layout(placeable.width, constraints.maxHeight) { placeable.placeRelative(0, top) }
+	}
 
 private val THUMB_WIDTH: Dp = 4.dp
 private val TRACK_INSET: Dp = 8.dp

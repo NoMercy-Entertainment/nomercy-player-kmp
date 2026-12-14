@@ -14,12 +14,12 @@ package tv.nomercy.player.core.ports
 // media element it grew from. A range that mixed units with time() would be an
 // off-by-a-thousand waiting for whoever compares them.
 public data class TimeRange(
-    val start: Double,
-    val end: Double,
+	val start: Double,
+	val end: Double,
 ) {
-    public val duration: Double get() = (end - start).coerceAtLeast(0.0)
+	public val duration: Double get() = (end - start).coerceAtLeast(0.0)
 
-    public operator fun contains(seconds: Double): Boolean = seconds >= start && seconds <= end
+	public operator fun contains(seconds: Double): Boolean = seconds >= start && seconds <= end
 }
 
 // Whether [seconds] falls inside any of these.

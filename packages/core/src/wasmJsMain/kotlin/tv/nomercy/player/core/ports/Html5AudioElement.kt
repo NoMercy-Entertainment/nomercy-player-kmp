@@ -16,58 +16,58 @@ package tv.nomercy.player.core.ports
 // rather than a whole lib.dom surface nothing here reads.
 
 internal external interface JsAudioTimeRanges : JsAny {
-    val length: Int
+	val length: Int
 }
 
 @JsFun("(ranges, i) => ranges.start(i)")
 internal external fun jsAudioRangeStart(
-    ranges: JsAudioTimeRanges,
-    index: Int,
+	ranges: JsAudioTimeRanges,
+	index: Int,
 ): Double
 
 @JsFun("(ranges, i) => ranges.end(i)")
 internal external fun jsAudioRangeEnd(
-    ranges: JsAudioTimeRanges,
-    index: Int,
+	ranges: JsAudioTimeRanges,
+	index: Int,
 ): Double
 
 internal external interface JsAudioMediaError : JsAny {
-    val code: Int
-    val message: JsString?
+	val code: Int
+	val message: JsString?
 }
 
 // The subset of HTMLAudioElement this engine touches.
 internal external interface JsAudioElement : JsAny {
-    var src: JsString
-    var currentTime: Double
-    val duration: Double
-    var volume: Double
-    var muted: Boolean
-    var playbackRate: Double
-    var preload: JsString
-    var crossOrigin: JsString?
-    val paused: Boolean
-    val ended: Boolean
-    val readyState: Int
-    val buffered: JsAudioTimeRanges
-    val seekable: JsAudioTimeRanges
-    val error: JsAudioMediaError?
+	var src: JsString
+	var currentTime: Double
+	val duration: Double
+	var volume: Double
+	var muted: Boolean
+	var playbackRate: Double
+	var preload: JsString
+	var crossOrigin: JsString?
+	val paused: Boolean
+	val ended: Boolean
+	val readyState: Int
+	val buffered: JsAudioTimeRanges
+	val seekable: JsAudioTimeRanges
+	val error: JsAudioMediaError?
 
-    fun play(): JsAny?
+	fun play(): JsAny?
 
-    fun pause()
+	fun pause()
 
-    fun load()
+	fun load()
 
-    fun addEventListener(
-        type: JsString,
-        listener: (JsAny) -> Unit,
-    )
+	fun addEventListener(
+		type: JsString,
+		listener: (JsAny) -> Unit,
+	)
 
-    fun removeEventListener(
-        type: JsString,
-        listener: (JsAny) -> Unit,
-    )
+	fun removeEventListener(
+		type: JsString,
+		listener: (JsAny) -> Unit,
+	)
 }
 
 @JsFun("() => new Audio()")

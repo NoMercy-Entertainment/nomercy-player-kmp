@@ -20,14 +20,14 @@ package tv.nomercy.player.core.plugins.cast
  * what lets a test drive it with fakes.
  */
 public interface ChromeCastMediaCtors {
-    public fun mediaInfo(
-        contentId: String,
-        contentType: String,
-    ): CastMediaInfo
+	public fun mediaInfo(
+		contentId: String,
+		contentType: String,
+	): CastMediaInfo
 
-    public fun loadRequest(mediaInfo: CastMediaInfo): Map<String, Any?>
+	public fun loadRequest(mediaInfo: CastMediaInfo): Map<String, Any?>
 
-    public fun genericMediaMetadata(): CastMediaMetadata
+	public fun genericMediaMetadata(): CastMediaMetadata
 
-    public fun streamType(type: CastStreamType): String
+	public fun streamType(type: CastStreamType): String
 }

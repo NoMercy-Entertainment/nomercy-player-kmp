@@ -25,88 +25,88 @@ import kotlin.test.assertEquals
 // every item it queued; one that did not got a chapter bar with no segments and
 // a next-chapter button that moved nothing.
 class ItemChaptersTest {
-    private data class Episode(
-        override val id: String = "ep-1",
-        override val url: String = "https://films.test/ep-1.m3u8",
-        override val title: String? = "Episode 1",
-        override val durationSeconds: Double? = 900.0,
-        override val progress: WatchProgress? = null,
-        override val subtitles: List<SubtitleTrack> = emptyList(),
-        override val chapters: List<Chapter> = emptyList(),
-        override val chapterFile: String? = null,
-    ) : VideoPlaylistItem
+	private data class Episode(
+		override val id: String = "ep-1",
+		override val url: String = "https://films.test/ep-1.m3u8",
+		override val title: String? = "Episode 1",
+		override val durationSeconds: Double? = 900.0,
+		override val progress: WatchProgress? = null,
+		override val subtitles: List<SubtitleTrack> = emptyList(),
+		override val chapters: List<Chapter> = emptyList(),
+		override val chapterFile: String? = null,
+	) : VideoPlaylistItem
 
-    private val chapterVtt =
-        """
-        WEBVTT
+	private val chapterVtt =
+		"""
+		WEBVTT
 
-        00:00:00.000 --> 00:01:30.000
-        Cold open
+		00:00:00.000 --> 00:01:30.000
+		Cold open
 
-        00:01:30.000 --> 00:05:00.000
-        Titles
-        """.trimIndent()
+		00:01:30.000 --> 00:05:00.000
+		Titles
+		""".trimIndent()
 
-    private fun TestScope.playerWith(fetcher: FakeFetcher = FakeFetcher()): NMVideoPlayer {
-        val backend = FakeVideoBackend()
-        return NMVideoPlayer(backend, backend, scope = backgroundScope, fetcher = fetcher)
-    }
+	private fun TestScope.playerWith(fetcher: FakeFetcher = FakeFetcher()): NMVideoPlayer {
+		val backend = FakeVideoBackend()
+		return NMVideoPlayer(backend, backend, scope = backgroundScope, fetcher = fetcher)
+	}
 
-    @Test
-    fun anItemsOwnChaptersBecomeThePlayersWithoutTheHostAskingTwice() =
-        runTest {
-            val player = playerWith()
-            player.setup()
+	@Test
+	fun anItemsOwnChaptersBecomeThePlayersWithoutTheHostAskingTwice() =
+		runTest {
+			val player = playerWith()
+			player.setup()
 
-            player.queue(
-                listOf(
-                    Episode(
-                        chapters =
-                            listOf(
-                                Chapter(startTime = 0.0, title = "Cold open"),
-                                Chapter(startTime = 90.0, title = "Titles"),
-                            ),
-                    ),
-                ),
-            )
-            yield()
+			player.queue(
+				listOf(
+					Episode(
+						chapters =
+							listOf(
+								Chapter(startTime = 0.0, title = "Cold open"),
+								Chapter(startTime = 90.0, title = "Titles"),
+							),
+					),
+				),
+			)
+			yield()
 
-            assertEquals(listOf("Cold open", "Titles"), player.chapters().map { it.title })
-        }
+			assertEquals(listOf("Cold open", "Titles"), player.chapters().map { it.title })
+		}
 
-    @Test
-    fun aSidecarChapterFileIsFetchedAndParsed() =
-        runTest {
-            // The web resolves a `kind: 'chapters'` track off the item and parses it.
-            // Nothing here read one, so an item whose markers arrive as a file beside
-            // the film had no chapters however many the server sent.
-            val player = playerWith(FakeFetcher().respondWith(body = chapterVtt))
-            player.setup()
+	@Test
+	fun aSidecarChapterFileIsFetchedAndParsed() =
+		runTest {
+			// The web resolves a `kind: 'chapters'` track off the item and parses it.
+			// Nothing here read one, so an item whose markers arrive as a file beside
+			// the film had no chapters however many the server sent.
+			val player = playerWith(FakeFetcher().respondWith(body = chapterVtt))
+			player.setup()
 
-            player.queue(listOf(Episode(chapterFile = "https://films.test/ep-1.chapters.vtt")))
-            yield()
+			player.queue(listOf(Episode(chapterFile = "https://films.test/ep-1.chapters.vtt")))
+			yield()
 
-            assertEquals(listOf("Cold open", "Titles"), player.chapters().map { it.title })
-        }
+			assertEquals(listOf("Cold open", "Titles"), player.chapters().map { it.title })
+		}
 
-    @Test
-    fun anItemThatStatesItsChaptersIsNotOverruledByAFile() =
-        runTest {
-            // Otherwise which one wins depends on which arrived first, which is not
-            // something a host can reason about.
-            val player = playerWith(FakeFetcher().respondWith(body = chapterVtt))
-            player.setup()
+	@Test
+	fun anItemThatStatesItsChaptersIsNotOverruledByAFile() =
+		runTest {
+			// Otherwise which one wins depends on which arrived first, which is not
+			// something a host can reason about.
+			val player = playerWith(FakeFetcher().respondWith(body = chapterVtt))
+			player.setup()
 
-            player.queue(
-                listOf(
-                    Episode(
-                        chapters = listOf(Chapter(startTime = 0.0, title = "Stated outright")),
-                        chapterFile = "https://films.test/ep-1.chapters.vtt",
-                    ),
-                ),
-            )
-            yield()
+			player.queue(
+				listOf(
+					Episode(
+						chapters = listOf(Chapter(startTime = 0.0, title = "Stated outright")),
+						chapterFile = "https://films.test/ep-1.chapters.vtt",
+					),
+				),
+			)
+			yield()
 
-            assertEquals(listOf("Stated outright"), player.chapters().map { it.title })
-        }
+			assertEquals(listOf("Stated outright"), player.chapters().map { it.title })
+		}
 }

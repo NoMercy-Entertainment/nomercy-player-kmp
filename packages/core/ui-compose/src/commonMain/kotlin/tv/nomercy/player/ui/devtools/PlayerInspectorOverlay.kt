@@ -47,34 +47,34 @@ import tv.nomercy.player.core.devtools.PlayerInspector
 // interesting happens is one you have to fight while reading it.
 @Composable
 public fun PlayerInspectorOverlay(
-    inspector: PlayerInspector,
-    modifier: Modifier = Modifier,
+	inspector: PlayerInspector,
+	modifier: Modifier = Modifier,
 ) {
-    val events: List<InspectorEvent> by inspector.events.collectAsState()
-    val muffled: Map<String, Int> by inspector.muffled.collectAsState()
-    val listState = rememberLazyListState()
+	val events: List<InspectorEvent> by inspector.events.collectAsState()
+	val muffled: Map<String, Int> by inspector.muffled.collectAsState()
+	val listState = rememberLazyListState()
 
-    LaunchedEffect(events.size) {
-        if (events.isNotEmpty()) listState.scrollToItem(events.lastIndex)
-    }
+	LaunchedEffect(events.size) {
+		if (events.isNotEmpty()) listState.scrollToItem(events.lastIndex)
+	}
 
-    Column(
-        modifier =
-            modifier
-                .background(PANEL)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-                .semantics { contentDescription = "Player event inspector" },
-    ) {
-        InspectorHeader(events.size, inspector.counts() + muffled)
+	Column(
+		modifier =
+			modifier
+				.background(PANEL)
+				.padding(horizontal = 8.dp, vertical = 6.dp)
+				.semantics { contentDescription = "Player event inspector" },
+	) {
+		InspectorHeader(events.size, inspector.counts() + muffled)
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
-            items(events, key = { it.sequence }) { event -> InspectorRow(event) }
-        }
-    }
+		LazyColumn(
+			state = listState,
+			modifier = Modifier.fillMaxWidth(),
+			verticalArrangement = Arrangement.spacedBy(1.dp),
+		) {
+			items(events, key = { it.sequence }) { event -> InspectorRow(event) }
+		}
+	}
 }
 
 // The counts before the lines.
@@ -84,50 +84,50 @@ public fun PlayerInspectorOverlay(
 // second stream to read.
 @Composable
 private fun InspectorHeader(
-    total: Int,
-    counts: Map<String, Int>,
+	total: Int,
+	counts: Map<String, Int>,
 ) {
-    val loudest: String =
-        counts.entries
-            .sortedByDescending { it.value }
-            .take(HEADER_NAMES)
-            .joinToString("  ") { "${it.key}×${it.value}" }
+	val loudest: String =
+		counts.entries
+			.sortedByDescending { it.value }
+			.take(HEADER_NAMES)
+			.joinToString("  ") { "${it.key}×${it.value}" }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(text = "$total event(s)", style = MONO.copy(color = LABEL))
-        BasicText(
-            text = loudest,
-            style = MONO.copy(color = LABEL),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+	Row(
+		modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+		horizontalArrangement = Arrangement.SpaceBetween,
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		BasicText(text = "$total event(s)", style = MONO.copy(color = LABEL))
+		BasicText(
+			text = loudest,
+			style = MONO.copy(color = LABEL),
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
+	}
 }
 
 @Composable
 private fun InspectorRow(event: InspectorEvent) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(
-            text = event.atMs.toString().padStart(TIME_COLUMN),
-            style = MONO.copy(color = TIME),
-        )
-        BasicText(text = event.name, style = MONO.copy(color = NAME))
-        // Wrapped rather than cut at one line. A payload is the whole reason
-        // to read a log line, and the widest ones are the interesting ones —
-        // PlaybackMetrics carries eight fields and every screenshot of this
-        // pane ended "bufferingEvents=0.0, bufferin…", which hides the numbers
-        // the row exists to show.
-        BasicText(
-            text = event.summary,
-            style = MONO.copy(color = SUMMARY),
-            maxLines = SUMMARY_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+		BasicText(
+			text = event.atMs.toString().padStart(TIME_COLUMN),
+			style = MONO.copy(color = TIME),
+		)
+		BasicText(text = event.name, style = MONO.copy(color = NAME))
+		// Wrapped rather than cut at one line. A payload is the whole reason
+		// to read a log line, and the widest ones are the interesting ones —
+		// PlaybackMetrics carries eight fields and every screenshot of this
+		// pane ended "bufferingEvents=0.0, bufferin…", which hides the numbers
+		// the row exists to show.
+		BasicText(
+			text = event.summary,
+			style = MONO.copy(color = SUMMARY),
+			maxLines = SUMMARY_MAX_LINES,
+			overflow = TextOverflow.Ellipsis,
+		)
+	}
 }
 
 // Monospace and small. Every line is a name and a number in a column, and a

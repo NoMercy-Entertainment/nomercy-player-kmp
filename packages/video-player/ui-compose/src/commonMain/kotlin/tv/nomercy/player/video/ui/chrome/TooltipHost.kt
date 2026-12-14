@@ -64,64 +64,64 @@ import kotlinx.coroutines.delay
  */
 @Composable
 public fun ControlTooltip(
-    text: String,
-    visible: Boolean,
-    modifier: Modifier = Modifier,
+	text: String,
+	visible: Boolean,
+	modifier: Modifier = Modifier,
 ) {
-    // Nothing measured, nothing to clamp — and a Box with no content still takes
-    // part in layout, which would push the control it belongs to.
-    if (text.isEmpty()) return
+	// Nothing measured, nothing to clamp — and a Box with no content still takes
+	// part in layout, which would push the control it belongs to.
+	if (text.isEmpty()) return
 
-    val opacity: Float by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = FADE_MS),
-        label = "tooltip",
-    )
+	val opacity: Float by animateFloatAsState(
+		targetValue = if (visible) 1f else 0f,
+		animationSpec = tween(durationMillis = FADE_MS),
+		label = "tooltip",
+	)
 
-    if (opacity <= 0f) return
+	if (opacity <= 0f) return
 
-    // Quiet while a pane is open, which is what the web does. A label painted
-    // over the card the same button opened is the menu drawing over itself.
-    if (LocalMenuOpen.current) return
+	// Quiet while a pane is open, which is what the web does. A label painted
+	// over the card the same button opened is the menu drawing over itself.
+	if (LocalMenuOpen.current) return
 
-    // A Popup, not a Box inside the control.
-    //
-    // Drawn as a child it was measured against the button's own 40dp, so
-    // `white-space: nowrap` plus a 40dp ceiling clipped every label to one glyph —
-    // "Dempen" rendered as "D". `.tooltip` is `position: absolute`: it escapes its
-    // control, and a popup is what escapes a parent's constraints here.
-    //
-    // It also hands the position provider the anchor's bounds AND the window's
-    // size, which is what ChromeTooltip.leftFor needs and never had. Clamping
-    // against the button meant clamping into 40dp.
-    Popup(popupPositionProvider = AboveAnchorPosition(GAP, LocalPlayerBounds.current)) {
-        Box(
-            modifier =
-                modifier
-                    .alpha(opacity)
-                    .background(BACKGROUND, RoundedCornerShape(RADIUS))
-                    .padding(horizontal = PADDING_HORIZONTAL, vertical = PADDING_VERTICAL),
-        ) {
-            BasicText(
-                text = text,
-                style = TextStyle(color = Color.White, fontSize = TEXT_SIZE, lineHeight = TEXT_LINE_HEIGHT),
-                // `white-space: nowrap`. A label that wraps changes the box's
-                // width, and the clamp that keeps it on screen is computed from
-                // that width.
-                //
-                // Not wrapping is not the same as being cut. `nowrap` keeps the
-                // text whole and lets it overflow; Clip throws away whatever
-                // does not fit, which is how "Kwaliteit: 1080p" was read off a
-                // screen as "Kwaliteit: 108p" and taken for a ladder reporting a
-                // 108-line rung. A tooltip that silently shortens a number is
-                // worse than one that overflows, because the short number looks
-                // like an answer.
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Visible,
-            )
-        }
-    }
+	// A Popup, not a Box inside the control.
+	//
+	// Drawn as a child it was measured against the button's own 40dp, so
+	// `white-space: nowrap` plus a 40dp ceiling clipped every label to one glyph —
+	// "Dempen" rendered as "D". `.tooltip` is `position: absolute`: it escapes its
+	// control, and a popup is what escapes a parent's constraints here.
+	//
+	// It also hands the position provider the anchor's bounds AND the window's
+	// size, which is what ChromeTooltip.leftFor needs and never had. Clamping
+	// against the button meant clamping into 40dp.
+	Popup(popupPositionProvider = AboveAnchorPosition(GAP, LocalPlayerBounds.current)) {
+		Box(
+			modifier =
+				modifier
+					.alpha(opacity)
+					.background(BACKGROUND, RoundedCornerShape(RADIUS))
+					.padding(horizontal = PADDING_HORIZONTAL, vertical = PADDING_VERTICAL),
+		) {
+			BasicText(
+				text = text,
+				style = TextStyle(color = Color.White, fontSize = TEXT_SIZE, lineHeight = TEXT_LINE_HEIGHT),
+				// `white-space: nowrap`. A label that wraps changes the box's
+				// width, and the clamp that keeps it on screen is computed from
+				// that width.
+				//
+				// Not wrapping is not the same as being cut. `nowrap` keeps the
+				// text whole and lets it overflow; Clip throws away whatever
+				// does not fit, which is how "Kwaliteit: 1080p" was read off a
+				// screen as "Kwaliteit: 108p" and taken for a ladder reporting a
+				// 108-line rung. A tooltip that silently shortens a number is
+				// worse than one that overflows, because the short number looks
+				// like an answer.
+				maxLines = 1,
+				softWrap = false,
+				overflow = TextOverflow.Visible,
+			)
+		}
+	}
 }
 
 /**
@@ -137,34 +137,34 @@ public fun ControlTooltip(
  */
 @Composable
 public fun rememberTooltipVisible(interactions: InteractionSource): Boolean {
-    var hovered: Boolean by remember { mutableStateOf(false) }
-    var shown: Boolean by remember { mutableStateOf(false) }
+	var hovered: Boolean by remember { mutableStateOf(false) }
+	var shown: Boolean by remember { mutableStateOf(false) }
 
-    LaunchedEffect(interactions) {
-        interactions.interactions.collect { interaction ->
-            when (interaction) {
-                is HoverInteraction.Enter -> hovered = true
-                is HoverInteraction.Exit -> {
-                    hovered = false
-                    shown = false
-                }
-                // Both halves. Collecting only Press leaves the label hidden for
-                // good after the first click, because nothing sets it back.
-                is PressInteraction.Press -> shown = false
-                is PressInteraction.Release -> shown = false
-                else -> Unit
-            }
-        }
-    }
+	LaunchedEffect(interactions) {
+		interactions.interactions.collect { interaction ->
+			when (interaction) {
+				is HoverInteraction.Enter -> hovered = true
+				is HoverInteraction.Exit -> {
+					hovered = false
+					shown = false
+				}
+				// Both halves. Collecting only Press leaves the label hidden for
+				// good after the first click, because nothing sets it back.
+				is PressInteraction.Press -> shown = false
+				is PressInteraction.Release -> shown = false
+				else -> Unit
+			}
+		}
+	}
 
-    LaunchedEffect(hovered) {
-        if (hovered) {
-            delay(ChromeTooltip.DELAY_MS)
-            shown = hovered
-        }
-    }
+	LaunchedEffect(hovered) {
+		if (hovered) {
+			delay(ChromeTooltip.DELAY_MS)
+			shown = hovered
+		}
+	}
 
-    return shown
+	return shown
 }
 
 private val GAP: Dp = 8.dp
@@ -193,40 +193,40 @@ internal val ARROW_SIZE: Dp = 5.dp
  * button only ever knew about the button.
  */
 internal class AboveAnchorPosition(
-    private val gap: Dp,
-    /**
-     * The player, when the chrome has measured it.
-     *
-     * A Popup is its own window, so without this the clamp is the WINDOW's edges
-     * and a label on a control near the player's left edge slides out across
-     * whatever sits beside the player. The browser cannot do that: the popup is
-     * a child of the player element. [Rect.Zero] falls back to the window, which
-     * is what a chrome mounted without bounds had before.
-     */
-    private val player: Rect = Rect.Zero,
+	private val gap: Dp,
+	/**
+	 * The player, when the chrome has measured it.
+	 *
+	 * A Popup is its own window, so without this the clamp is the WINDOW's edges
+	 * and a label on a control near the player's left edge slides out across
+	 * whatever sits beside the player. The browser cannot do that: the popup is
+	 * a child of the player element. [Rect.Zero] falls back to the window, which
+	 * is what a chrome mounted without bounds had before.
+	 */
+	private val player: Rect = Rect.Zero,
 ) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val measured: Boolean = player.width > 0f
-        val left: Float =
-            ChromeTooltip.leftFor(
-                buttonCenter = anchorBounds.center.x.toFloat(),
-                tooltipWidth = popupContentSize.width.toFloat(),
-                boundsLeft = if (measured) player.left else 0f,
-                boundsRight = if (measured) player.right else windowSize.width.toFloat(),
-            )
+	override fun calculatePosition(
+		anchorBounds: IntRect,
+		windowSize: IntSize,
+		layoutDirection: LayoutDirection,
+		popupContentSize: IntSize,
+	): IntOffset {
+		val measured: Boolean = player.width > 0f
+		val left: Float =
+			ChromeTooltip.leftFor(
+				buttonCenter = anchorBounds.center.x.toFloat(),
+				tooltipWidth = popupContentSize.width.toFloat(),
+				boundsLeft = if (measured) player.left else 0f,
+				boundsRight = if (measured) player.right else windowSize.width.toFloat(),
+			)
 
-        // Above, and clamped to the top edge: a control near the top of a small
-        // window would otherwise place its label off-screen.
-        val top: Int = anchorBounds.top - popupContentSize.height - gapPx
-        return IntOffset(left.toInt(), top.coerceAtLeast(0))
-    }
+		// Above, and clamped to the top edge: a control near the top of a small
+		// window would otherwise place its label off-screen.
+		val top: Int = anchorBounds.top - popupContentSize.height - gapPx
+		return IntOffset(left.toInt(), top.coerceAtLeast(0))
+	}
 
-    // The gap in pixels. A position provider has no Density, so this is resolved
-    // from the value it was constructed with rather than converted here.
-    private val gapPx: Int = gap.value.toInt()
+	// The gap in pixels. A position provider has no Density, so this is resolved
+	// from the value it was constructed with rather than converted here.
+	private val gapPx: Int = gap.value.toInt()
 }

@@ -17,7 +17,7 @@ import tv.nomercy.player.core.input.defaultInputAdapter
 // Key-down only. A remote sends both down and up, and acting on each would seek
 // twice for every press.
 internal actual fun playerKeyOf(event: KeyEvent): PlayerKey? {
-    if (event.type != KeyEventType.KeyDown) return null
+	if (event.type != KeyEventType.KeyDown) return null
 
-    return defaultInputAdapter().toPlayerKey(event.nativeKeyEvent.keyCode)
+	return defaultInputAdapter().toPlayerKey(event.nativeKeyEvent.keyCode)
 }

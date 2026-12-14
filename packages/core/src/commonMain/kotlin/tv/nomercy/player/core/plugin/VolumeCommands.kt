@@ -21,13 +21,13 @@ import tv.nomercy.player.core.player.ActionSource
 // not set the volume — the system mixer does. Widening it would hand every
 // existing implementation a verb it has no business having.
 public interface VolumeCommands {
-    // 0..100, matching the player's own scale rather than introducing a second
-    // one for a caller to convert into.
-    public fun volume(level: Int)
+	// 0..100, matching the player's own scale rather than introducing a second
+	// one for a caller to convert into.
+	public fun volume(level: Int)
 
-    public fun mute()
+	public fun mute()
 
-    public fun unmute()
+	public fun unmute()
 }
 
 // [VolumeCommands] wired to the player, so a consumer registering a plugin that
@@ -44,20 +44,20 @@ public interface VolumeCommands {
 // gate exists yet), but REMOTE here would hit exactly the bug that tag caused
 // on the transport side the moment one is added.
 public open class PlayerVolumeCommands(
-    private val player: ComposedPlayer,
-    private val scope: CoroutineScope,
+	private val player: ComposedPlayer,
+	private val scope: CoroutineScope,
 ) : VolumeCommands {
-    private val options = ActionOptions(source = ActionSource.PLUGIN)
+	private val options = ActionOptions(source = ActionSource.PLUGIN)
 
-    override fun volume(level: Int) {
-        scope.launch { player.volume(level, options) }
-    }
+	override fun volume(level: Int) {
+		scope.launch { player.volume(level, options) }
+	}
 
-    override fun mute() {
-        scope.launch { player.mute(options) }
-    }
+	override fun mute() {
+		scope.launch { player.mute(options) }
+	}
 
-    override fun unmute() {
-        scope.launch { player.unmute(options) }
-    }
+	override fun unmute() {
+		scope.launch { player.unmute(options) }
+	}
 }

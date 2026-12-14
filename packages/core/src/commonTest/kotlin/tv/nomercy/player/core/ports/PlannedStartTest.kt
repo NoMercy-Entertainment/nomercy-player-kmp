@@ -16,31 +16,31 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlannedStartTest {
-    @Test
-    fun aStartInThePastBeginsAtOnce() =
-        runTest {
-            val start = PlannedStart()
+	@Test
+	fun aStartInThePastBeginsAtOnce() =
+		runTest {
+			val start = PlannedStart()
 
-            assertTrue(start.awaitStart(start.now() - 1.0))
-        }
+			assertTrue(start.awaitStart(start.now() - 1.0))
+		}
 
-    @Test
-    fun aPlannedStartWaitsUntilItsTime() =
-        runTest {
-            val start = PlannedStart()
+	@Test
+	fun aPlannedStartWaitsUntilItsTime() =
+		runTest {
+			val start = PlannedStart()
 
-            assertTrue(start.awaitStart(start.now() + 5.0))
-        }
+			assertTrue(start.awaitStart(start.now() + 5.0))
+		}
 
-    @Test
-    fun aDisposeWakesAWaitingStartWithoutAFade() =
-        runTest {
-            val start = PlannedStart()
-            val reached = async { start.awaitStart(start.now() + 60.0) }
-            runCurrent()
+	@Test
+	fun aDisposeWakesAWaitingStartWithoutAFade() =
+		runTest {
+			val start = PlannedStart()
+			val reached = async { start.awaitStart(start.now() + 60.0) }
+			runCurrent()
 
-            start.cancel()
+			start.cancel()
 
-            assertFalse(reached.await())
-        }
+			assertFalse(reached.await())
+		}
 }

@@ -14,13 +14,13 @@ import kotlin.test.Test
 
 // F15 on real hardware: wake() against real GMS Cast APIs, no mock.
 class ChromecastCastWakerDeviceTest {
-    @Test
-    fun wakingWithNoRealCastTargetDoesNotCrashTheProcess() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val waker = ChromecastCastWaker(context)
+	@Test
+	fun wakingWithNoRealCastTargetDoesNotCrashTheProcess() {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val waker = ChromecastCastWaker(context)
 
-        val outcome: WakeOutcome = runBlocking { waker.wake("no-such-device") }
+		val outcome: WakeOutcome = runBlocking { waker.wake("no-such-device") }
 
-        println("F15 device trace: ranWithoutCrashing=true outcome=$outcome")
-    }
+		println("F15 device trace: ranWithoutCrashing=true outcome=$outcome")
+	}
 }

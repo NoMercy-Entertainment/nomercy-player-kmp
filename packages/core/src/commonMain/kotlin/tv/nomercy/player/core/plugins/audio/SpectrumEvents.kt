@@ -16,21 +16,21 @@ package tv.nomercy.player.core.plugins.audio
  * second, once per listener.
  */
 public sealed interface SpectrumEvents {
-    /** A fresh analysis frame, once per tick. */
-    public data class Frame(
-        val frame: VisualizationFrame,
-        val energy: BandEnergy,
-    ) : SpectrumEvents
+	/** A fresh analysis frame, once per tick. */
+	public data class Frame(
+		val frame: VisualizationFrame,
+		val energy: BandEnergy,
+	) : SpectrumEvents
 
-    /** The full merged options, after any partial change. */
-    public data class OptionsChanged(
-        val options: SpectrumOptions,
-    ) : SpectrumEvents
+	/** The full merged options, after any partial change. */
+	public data class OptionsChanged(
+		val options: SpectrumOptions,
+	) : SpectrumEvents
 }
 
 /** Bass, mid and treble, each 0..1. */
 public data class BandEnergy(
-    val bass: Double,
-    val mid: Double,
-    val treble: Double,
+	val bass: Double,
+	val mid: Double,
+	val treble: Double,
 )

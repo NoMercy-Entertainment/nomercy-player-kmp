@@ -15,7 +15,7 @@ package tv.nomercy.player.video.chapters
 // area, and a web one in a flex row — and the only thing they agree on is where
 // a chapter sits proportionally.
 public data class ChapterMarker(
-    val index: Int,
-    val leftPercent: Double,
-    val rightPercent: Double,
+	val index: Int,
+	val leftPercent: Double,
+	val rightPercent: Double,
 )

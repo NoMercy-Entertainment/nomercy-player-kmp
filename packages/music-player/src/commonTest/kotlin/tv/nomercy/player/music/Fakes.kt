@@ -24,114 +24,114 @@ import tv.nomercy.player.core.ports.TransitionBackend
 // a spinner forever while audio comes out of the speakers — so a fake that never
 // confirmed anything was leaving the most important seam untested.
 internal open class SilentBackend : MediaBackend {
-    var playCount: Int = 0
+	var playCount: Int = 0
 
-    // Counted for the same reason plays are: "did this device stay silent" is
-    // the question Connect asks of a passive device, and only a count answers
-    // it. A command reaching the hub proves the device spoke, not that it also
-    // kept quiet.
-    var pauseCount: Int = 0
+	// Counted for the same reason plays are: "did this device stay silent" is
+	// the question Connect asks of a passive device, and only a count answers
+	// it. A command reaching the hub proves the device spoke, not that it also
+	// kept quiet.
+	var pauseCount: Int = 0
 
-    // Recorded rather than discarded. A fake that drops seeks cannot tell a
-    // refused one from an accepted one, which is the whole question a
-    // before-hook test asks.
-    val seekedTo: MutableList<Double> = mutableListOf()
+	// Recorded rather than discarded. A fake that drops seeks cannot tell a
+	// refused one from an accepted one, which is the whole question a
+	// before-hook test asks.
+	val seekedTo: MutableList<Double> = mutableListOf()
 
-    // Every source this engine was told to open. "Did it reload the track" is a
-    // question several Connect rules turn on, and only a record answers it — a
-    // cursor that ends up on the right song looks the same whether the audio was
-    // re-fetched or left alone.
-    val loadedUrls: MutableList<String> = mutableListOf()
+	// Every source this engine was told to open. "Did it reload the track" is a
+	// question several Connect rules turn on, and only a record answers it — a
+	// cursor that ends up on the right song looks the same whether the audio was
+	// re-fetched or left alone.
+	val loadedUrls: MutableList<String> = mutableListOf()
 
-    private val listeners: MutableMap<String, MutableList<(Any?) -> Unit>> = mutableMapOf()
+	private val listeners: MutableMap<String, MutableList<(Any?) -> Unit>> = mutableMapOf()
 
-    fun fire(
-        event: String,
-        data: Any? = null,
-    ) {
-        listeners[event]?.toList()?.forEach { it(data) }
-    }
+	fun fire(
+		event: String,
+		data: Any? = null,
+	) {
+		listeners[event]?.toList()?.forEach { it(data) }
+	}
 
-    override suspend fun load(
-        url: String,
-        opts: LoadOptions,
-    ) {
-        loadedUrls += url
-        // What a real engine reports once it has read the container.
-        fire(CanonicalBackendEvent.LOAD_START)
-        fire(CanonicalBackendEvent.LOADED_METADATA)
-        fire(CanonicalBackendEvent.CAN_PLAY)
-    }
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	) {
+		loadedUrls += url
+		// What a real engine reports once it has read the container.
+		fire(CanonicalBackendEvent.LOAD_START)
+		fire(CanonicalBackendEvent.LOADED_METADATA)
+		fire(CanonicalBackendEvent.CAN_PLAY)
+	}
 
-    override suspend fun play() {
-        playCount += 1
-        fire(CanonicalBackendEvent.PLAY)
-        fire(CanonicalBackendEvent.PLAYING)
-    }
+	override suspend fun play() {
+		playCount += 1
+		fire(CanonicalBackendEvent.PLAY)
+		fire(CanonicalBackendEvent.PLAYING)
+	}
 
-    override fun pause() {
-        pauseCount += 1
-        fire(CanonicalBackendEvent.PAUSE)
-    }
+	override fun pause() {
+		pauseCount += 1
+		fire(CanonicalBackendEvent.PAUSE)
+	}
 
-    // Counted because "paused, not stopped" is a real distinction on a handoff:
-    // a stop tears the bar down, and a viewer watching the room they just handed
-    // playback to wants to keep seeing where it has got to.
-    var stopCount: Int = 0
+	// Counted because "paused, not stopped" is a real distinction on a handoff:
+	// a stop tears the bar down, and a viewer watching the room they just handed
+	// playback to wants to keep seeing where it has got to.
+	var stopCount: Int = 0
 
-    override fun stop() {
-        stopCount += 1
-    }
+	override fun stop() {
+		stopCount += 1
+	}
 
-    override fun release(): Unit = stop()
+	override fun release(): Unit = stop()
 
-    // Honours its own seeks.
-    //
-    // It used to record a seek and keep reporting 0.0, which is an engine that
-    // says it is somewhere it has never been. The clock in core converges on
-    // what the engine reports, so a test that seeked to 12 and then asked where
-    // the player was got an answer being steered back to zero — and the drift
-    // rule under test compared a real position against a fictional one.
-    private var positionSeconds: Double = 0.0
+	// Honours its own seeks.
+	//
+	// It used to record a seek and keep reporting 0.0, which is an engine that
+	// says it is somewhere it has never been. The clock in core converges on
+	// what the engine reports, so a test that seeked to 12 and then asked where
+	// the player was got an answer being steered back to zero — and the drift
+	// rule under test compared a real position against a fictional one.
+	private var positionSeconds: Double = 0.0
 
-    override fun currentTime(): Double = positionSeconds
+	override fun currentTime(): Double = positionSeconds
 
-    override fun currentTime(seconds: Double) {
-        seekedTo += seconds
-        positionSeconds = seconds
-    }
+	override fun currentTime(seconds: Double) {
+		seekedTo += seconds
+		positionSeconds = seconds
+	}
 
-    override fun duration(): Double = 0.0
+	override fun duration(): Double = 0.0
 
-    override fun volume(): Float = 1.0f
+	override fun volume(): Float = 1.0f
 
-    override fun volume(value: Float) = Unit
+	override fun volume(value: Float) = Unit
 
-    override fun mute() = Unit
+	override fun mute() = Unit
 
-    override fun unmute() = Unit
+	override fun unmute() = Unit
 
-    override fun buffered(): Double = 0.0
+	override fun buffered(): Double = 0.0
 
-    override fun playbackRate(): Double = 1.0
+	override fun playbackRate(): Double = 1.0
 
-    override fun playbackRate(rate: Double) = Unit
+	override fun playbackRate(rate: Double) = Unit
 
-    override fun state(): BackendState = BackendState.IDLE
+	override fun state(): BackendState = BackendState.IDLE
 
-    override fun on(
-        event: String,
-        fn: (Any?) -> Unit,
-    ) {
-        listeners.getOrPut(event) { mutableListOf() }.add(fn)
-    }
+	override fun on(
+		event: String,
+		fn: (Any?) -> Unit,
+	) {
+		listeners.getOrPut(event) { mutableListOf() }.add(fn)
+	}
 
-    override fun off(
-        event: String,
-        fn: (Any?) -> Unit,
-    ) {
-        listeners[event]?.remove(fn)
-    }
+	override fun off(
+		event: String,
+		fn: (Any?) -> Unit,
+	) {
+		listeners[event]?.remove(fn)
+	}
 }
 
 // An engine that can hold two tracks, recording what the fade asked it to do.
@@ -141,38 +141,38 @@ internal open class SilentBackend : MediaBackend {
 // prime it, then fade — because loading after the fade starts is a transition
 // that begins with silence and nothing reports it.
 internal class TwoTrackBackend :
-    SilentBackend(),
-    TransitionBackend {
-    val calls: MutableList<String> = mutableListOf()
-    var fadedForMs: Long = 0
-        private set
-    var canCrossfade: Boolean = true
+	SilentBackend(),
+	TransitionBackend {
+	val calls: MutableList<String> = mutableListOf()
+	var fadedForMs: Long = 0
+		private set
+	var canCrossfade: Boolean = true
 
-    override fun supportsCrossfade(): Boolean = canCrossfade
+	override fun supportsCrossfade(): Boolean = canCrossfade
 
-    override suspend fun loadSecondary(url: String) {
-        calls += "loadSecondary:$url"
-    }
+	override suspend fun loadSecondary(url: String) {
+		calls += "loadSecondary:$url"
+	}
 
-    override suspend fun primeSecondary(seekMs: Long) {
-        calls += "primeSecondary"
-    }
+	override suspend fun primeSecondary(seekMs: Long) {
+		calls += "primeSecondary"
+	}
 
-    override suspend fun crossfade(
-        durationMs: Long,
-        curve: CrossfadeCurve,
-    ) {
-        calls += "crossfade:$curve"
-        fadedForMs = durationMs
-    }
+	override suspend fun crossfade(
+		durationMs: Long,
+		curve: CrossfadeCurve,
+	) {
+		calls += "crossfade:$curve"
+		fadedForMs = durationMs
+	}
 
-    override fun disposeSecondary() {
-        calls += "disposeSecondary"
-    }
+	override fun disposeSecondary() {
+		calls += "disposeSecondary"
+	}
 
-    override fun secondaryGain(): Float = 0f
+	override fun secondaryGain(): Float = 0f
 
-    override fun secondaryGain(value: Float) = Unit
+	override fun secondaryGain(value: Float) = Unit
 }
 
 // A backend that stays inside its crossfade until released, so a second call
@@ -181,52 +181,52 @@ internal class TwoTrackBackend :
 // An engine that fails partway through, which real ones do: a device
 // disappearing mid-fade takes the secondary buffer with it.
 internal class ThrowingFadeBackend :
-    SilentBackend(),
-    TransitionBackend {
-    override fun supportsCrossfade(): Boolean = true
+	SilentBackend(),
+	TransitionBackend {
+	override fun supportsCrossfade(): Boolean = true
 
-    override suspend fun loadSecondary(url: String) = Unit
+	override suspend fun loadSecondary(url: String) = Unit
 
-    override suspend fun primeSecondary(seekMs: Long) = Unit
+	override suspend fun primeSecondary(seekMs: Long) = Unit
 
-    override suspend fun crossfade(
-        durationMs: Long,
-        curve: CrossfadeCurve,
-    ): Unit = error("the output device went away")
+	override suspend fun crossfade(
+		durationMs: Long,
+		curve: CrossfadeCurve,
+	): Unit = error("the output device went away")
 
-    override fun disposeSecondary() = Unit
+	override fun disposeSecondary() = Unit
 
-    override fun secondaryGain(): Float = 0f
+	override fun secondaryGain(): Float = 0f
 
-    override fun secondaryGain(value: Float) = Unit
+	override fun secondaryGain(value: Float) = Unit
 }
 
 internal class SlowFadeBackend :
-    SilentBackend(),
-    TransitionBackend {
-    val gate: CompletableDeferred<Unit> = CompletableDeferred()
-    var fades: Int = 0
-        private set
+	SilentBackend(),
+	TransitionBackend {
+	val gate: CompletableDeferred<Unit> = CompletableDeferred()
+	var fades: Int = 0
+		private set
 
-    override fun supportsCrossfade(): Boolean = true
+	override fun supportsCrossfade(): Boolean = true
 
-    override suspend fun loadSecondary(url: String) = Unit
+	override suspend fun loadSecondary(url: String) = Unit
 
-    override suspend fun primeSecondary(seekMs: Long) = Unit
+	override suspend fun primeSecondary(seekMs: Long) = Unit
 
-    override suspend fun crossfade(
-        durationMs: Long,
-        curve: CrossfadeCurve,
-    ) {
-        fades += 1
-        gate.await()
-    }
+	override suspend fun crossfade(
+		durationMs: Long,
+		curve: CrossfadeCurve,
+	) {
+		fades += 1
+		gate.await()
+	}
 
-    override fun disposeSecondary() = Unit
+	override fun disposeSecondary() = Unit
 
-    override fun secondaryGain(): Float = 0f
+	override fun secondaryGain(): Float = 0f
 
-    override fun secondaryGain(value: Float) = Unit
+	override fun secondaryGain(value: Float) = Unit
 }
 
 // An engine that can be caught mid-load.
@@ -237,22 +237,22 @@ internal class SlowFadeBackend :
 // continuation that waited from one that ran too early — both look identical
 // from the outside, and only one of them works against a real engine.
 internal class ConnectBackend : SilentBackend() {
-    private var opening: CompletableDeferred<Unit>? = null
+	private var opening: CompletableDeferred<Unit>? = null
 
-    fun holdTheNextLoad() {
-        opening = CompletableDeferred()
-    }
+	fun holdTheNextLoad() {
+		opening = CompletableDeferred()
+	}
 
-    fun finishLoading() {
-        opening?.complete(Unit)
-        opening = null
-    }
+	fun finishLoading() {
+		opening?.complete(Unit)
+		opening = null
+	}
 
-    override suspend fun load(
-        url: String,
-        opts: LoadOptions,
-    ) {
-        opening?.await()
-        super.load(url, opts)
-    }
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	) {
+		opening?.await()
+		super.load(url, opts)
+	}
 }

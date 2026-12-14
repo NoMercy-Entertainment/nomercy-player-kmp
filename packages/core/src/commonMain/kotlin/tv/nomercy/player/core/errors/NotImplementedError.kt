@@ -22,11 +22,11 @@ package tv.nomercy.player.core.errors
 // core:not-implemented; a code that sometimes parses and sometimes does not is
 // worse than a slightly longer one.
 public open class NotImplementedError(
-    message: String,
-    feature: String = "unknown",
+	message: String,
+	feature: String = "unknown",
 ) : PlayerError(
-        code = "core:not-implemented/$feature",
-        scope = ErrorScope.core(),
-        severity = Severity.ERROR,
-        message = message,
-    )
+		code = "core:not-implemented/$feature",
+		scope = ErrorScope.core(),
+		severity = Severity.ERROR,
+		message = message,
+	)

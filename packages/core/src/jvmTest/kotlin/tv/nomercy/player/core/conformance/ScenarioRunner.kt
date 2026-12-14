@@ -40,37 +40,37 @@ import tv.nomercy.player.testing.TestItem
 // hard-coded so a before-event added to the contract is captured without anyone
 // remembering to add it here.
 fun beforeEventNames(): List<String> =
-    CoreEvents.all
-        .map { it.name }
-        .filter { it.startsWith("before") }
-        .sorted()
+	CoreEvents.all
+		.map { it.name }
+		.filter { it.startsWith("before") }
+		.sorted()
 
 class NativeCapture(
-    player: ComposedPlayer,
+	player: ComposedPlayer,
 ) {
-    private val order: MutableList<String> = mutableListOf()
-    private val payloads: MutableList<Any?> = mutableListOf()
+	private val order: MutableList<String> = mutableListOf()
+	private val payloads: MutableList<Any?> = mutableListOf()
 
-    init {
-        player.context.emitter.onAll { name, payload -> record(name, payload) }
-        // The firehose is fed by emit() alone, and the before-dispatch does not
-        // go through it. Without these the entire cancellable seam is invisible.
-        for (name in beforeEventNames()) {
-            player.context.emitter.on(EventKey<Any?>(name)) { order.add(name) }
-        }
-    }
+	init {
+		player.context.emitter.onAll { name, payload -> record(name, payload) }
+		// The firehose is fed by emit() alone, and the before-dispatch does not
+		// go through it. Without these the entire cancellable seam is invisible.
+		for (name in beforeEventNames()) {
+			player.context.emitter.on(EventKey<Any?>(name)) { order.add(name) }
+		}
+	}
 
-    // The payload is not compared — scenarios assert on order, not contents —
-    // but taking it keeps the door open for a scenario that needs to.
-    private fun record(
-        name: String,
-        payload: Any?,
-    ) {
-        order.add(name)
-        payloads.add(payload)
-    }
+	// The payload is not compared — scenarios assert on order, not contents —
+	// but taking it keeps the door open for a scenario that needs to.
+	private fun record(
+		name: String,
+		payload: Any?,
+	) {
+		order.add(name)
+		payloads.add(payload)
+	}
 
-    fun seen(): List<String> = order.toList()
+	fun seen(): List<String> = order.toList()
 }
 
 // Does `expected` appear inside `observed`, in order?
@@ -79,7 +79,7 @@ class NativeCapture(
 // what order; it does not say nothing else may happen, because what else
 // happens legitimately differs between engines and mediums.
 private fun playlistOf(scenario: Scenario): List<PlaylistItem> =
-    scenarioItems(scenario).map { TestItem(id = it.id, url = it.url, title = it.title) }
+	scenarioItems(scenario).map { TestItem(id = it.id, url = it.url, title = it.title) }
 
 private fun JsonElement.asDouble(): Double = (this as JsonPrimitive).content.toDouble()
 
@@ -89,87 +89,87 @@ private fun JsonElement.asBoolean(): Boolean = (this as JsonPrimitive).content.t
 
 @Suppress("CyclomaticComplexMethod")
 private suspend fun applyMethod(
-    player: ComposedPlayer,
-    action: ScenarioAction,
+	player: ComposedPlayer,
+	action: ScenarioAction,
 ) {
-    val args = action.args
-    when (action.method) {
-        "play" -> player.play()
-        "pause" -> player.pause()
-        "stop" -> player.stop()
-        "next" -> player.next()
-        "previous" -> player.previous()
-        "time" -> player.time(args[0].asDouble())
-        "volume" -> player.volume(args[0].asInt())
-        "mute" -> if (args.isEmpty() || args[0].asBoolean()) player.mute() else player.unmute()
-        "playbackRate" -> player.playbackRate(args[0].asDouble())
-        "shuffle" -> player.shuffleState(ShuffleState.ON)
-        else -> throw IllegalArgumentException("scenario calls ${action.method}(), which this player does not have")
-    }
+	val args = action.args
+	when (action.method) {
+		"play" -> player.play()
+		"pause" -> player.pause()
+		"stop" -> player.stop()
+		"next" -> player.next()
+		"previous" -> player.previous()
+		"time" -> player.time(args[0].asDouble())
+		"volume" -> player.volume(args[0].asInt())
+		"mute" -> if (args.isEmpty() || args[0].asBoolean()) player.mute() else player.unmute()
+		"playbackRate" -> player.playbackRate(args[0].asDouble())
+		"shuffle" -> player.shuffleState(ShuffleState.ON)
+		else -> throw IllegalArgumentException("scenario calls ${action.method}(), which this player does not have")
+	}
 }
 
 // Drives the fake engine, standing in for the web harness's ScenarioBackend
 // script() seam.
 private fun applyBackend(
-    backend: FakeMediaBackend,
-    action: ScenarioAction,
+	backend: FakeMediaBackend,
+	action: ScenarioAction,
 ) {
-    backend.fire(action.backend ?: return)
+	backend.fire(action.backend ?: return)
 }
 
 // A prevention is its own step because the listener has to be wired before the
 // action it cancels.
 private suspend fun applyAction(
-    player: ComposedPlayer,
-    backend: FakeMediaBackend,
-    scenario: Scenario,
-    action: ScenarioAction,
+	player: ComposedPlayer,
+	backend: FakeMediaBackend,
+	scenario: Scenario,
+	action: ScenarioAction,
 ) {
-    when {
-        action.method == "queue" -> player.queue(playlistOf(scenario))
-        action.preventVia != null ->
-            player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
-                (event as? BeforeEvent<*>)?.preventDefault()
-            }
-        action.backend != null -> applyBackend(backend, action)
-        else -> applyMethod(player, action)
-    }
+	when {
+		action.method == "queue" -> player.queue(playlistOf(scenario))
+		action.preventVia != null ->
+			player.context.emitter.on(EventKey<Any?>(action.preventVia)) { event ->
+				(event as? BeforeEvent<*>)?.preventDefault()
+			}
+		action.backend != null -> applyBackend(backend, action)
+		else -> applyMethod(player, action)
+	}
 }
 
 suspend fun runScenario(scenario: Scenario): ScenarioResult {
-    val backend = FakeMediaBackend()
-    val player = ComposedPlayer(backend)
-    player.setup()
-    player.ready().await()
-    if (scenario.playlist.isNotEmpty()) player.queue(playlistOf(scenario))
+	val backend = FakeMediaBackend()
+	val player = ComposedPlayer(backend)
+	player.setup()
+	player.ready().await()
+	if (scenario.playlist.isNotEmpty()) player.queue(playlistOf(scenario))
 
-    val capture = NativeCapture(player)
+	val capture = NativeCapture(player)
 
-    try {
-        for (action in scenario.actions) applyAction(player, backend, scenario, action)
-    } catch (failure: IllegalArgumentException) {
-        return ScenarioResult(scenario.id, ok = false, scenario.expect, emptyList(), failure.message)
-    }
+	try {
+		for (action in scenario.actions) applyAction(player, backend, scenario, action)
+	} catch (failure: IllegalArgumentException) {
+		return ScenarioResult(scenario.id, ok = false, scenario.expect, emptyList(), failure.message)
+	}
 
-    val observed = capture.seen()
-    val failedAt = firstUnmatched(scenario.expect, observed)
-    return ScenarioResult(
-        id = scenario.id,
-        ok = failedAt == -1,
-        expected = scenario.expect,
-        observed = observed,
-        reason =
-            if (failedAt == -1) {
-                null
-            } else {
-                "expected \"${scenario.expect[failedAt]}\" after " +
-                    (
-                        scenario.expect
-                            .take(failedAt)
-                            .joinToString(" -> ")
-                            .ifEmpty { "the start" }
-                    ) +
-                    ", and it never arrived in that order"
-            },
-    )
+	val observed = capture.seen()
+	val failedAt = firstUnmatched(scenario.expect, observed)
+	return ScenarioResult(
+		id = scenario.id,
+		ok = failedAt == -1,
+		expected = scenario.expect,
+		observed = observed,
+		reason =
+			if (failedAt == -1) {
+				null
+			} else {
+				"expected \"${scenario.expect[failedAt]}\" after " +
+					(
+						scenario.expect
+							.take(failedAt)
+							.joinToString(" -> ")
+							.ifEmpty { "the start" }
+					) +
+					", and it never arrived in that order"
+			},
+	)
 }

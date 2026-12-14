@@ -16,7 +16,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 // by nothing, so a fake that accidentally reached the network fails loudly
 // instead of quietly downloading somebody's homepage in a unit test.
 public data class TestItem(
-    override val id: String,
-    override val url: String = "https://example.test/$id",
-    override val title: String? = null,
+	override val id: String,
+	override val url: String = "https://example.test/$id",
+	override val title: String? = null,
 ) : PlaylistItem

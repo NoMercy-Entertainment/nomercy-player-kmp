@@ -14,8 +14,8 @@ package tv.nomercy.player.core.ports
 // difference is "now playing: episode two", which can wait, and "playback
 // failed", which cannot.
 public enum class AnnouncementLevel {
-    POLITE,
-    ASSERTIVE,
+	POLITE,
+	ASSERTIVE,
 }
 
 // Says something to a screen reader.
@@ -30,8 +30,8 @@ public enum class AnnouncementLevel {
 // without one says nothing, which is what the web player does when it has no
 // container.
 public fun interface Announcer {
-    public fun announce(
-        text: String,
-        level: AnnouncementLevel,
-    )
+	public fun announce(
+		text: String,
+		level: AnnouncementLevel,
+	)
 }

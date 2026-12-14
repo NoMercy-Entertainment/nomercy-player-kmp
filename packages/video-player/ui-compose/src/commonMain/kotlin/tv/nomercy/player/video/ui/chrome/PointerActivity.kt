@@ -25,30 +25,30 @@ import androidx.compose.ui.input.pointer.pointerInput
 // would hide the controls when a finger lifts, because a lifted finger reports
 // an exit exactly like a pointer leaving the window.
 internal fun Modifier.pointerActivity(
-    onMove: () -> Unit,
-    onExit: () -> Unit,
-    // Every press, before a child gets it. Clicking a control that is not
-    // itself focusable clears focus on Compose Desktop, and a chrome whose key
-    // handler hangs off a focused node then hears nothing — every shortcut
-    // stops working the moment the viewer touches a button, which is exactly
-    // how it was reported.
-    onPress: () -> Unit = {},
+	onMove: () -> Unit,
+	onExit: () -> Unit,
+	// Every press, before a child gets it. Clicking a control that is not
+	// itself focusable clears focus on Compose Desktop, and a chrome whose key
+	// handler hangs off a focused node then hears nothing — every shortcut
+	// stops working the moment the viewer touches a button, which is exactly
+	// how it was reported.
+	onPress: () -> Unit = {},
 ): Modifier =
-    pointerInput(onMove, onExit, onPress) {
-        awaitPointerEventScope {
-            while (true) {
-                // The INITIAL pass, so the press is seen on the way down rather
-                // than after a button has consumed it. A consumed press never
-                // reaches the Main pass, which is why re-focusing there would
-                // fire for every click except the ones that matter.
-                val event: PointerEvent = awaitPointerEvent(PointerEventPass.Initial)
+	pointerInput(onMove, onExit, onPress) {
+		awaitPointerEventScope {
+			while (true) {
+				// The INITIAL pass, so the press is seen on the way down rather
+				// than after a button has consumed it. A consumed press never
+				// reaches the Main pass, which is why re-focusing there would
+				// fire for every click except the ones that matter.
+				val event: PointerEvent = awaitPointerEvent(PointerEventPass.Initial)
 
-                when (event.type) {
-                    PointerEventType.Press -> onPress()
-                    PointerEventType.Move, PointerEventType.Enter -> onMove()
-                    PointerEventType.Exit -> onExit()
-                    else -> Unit
-                }
-            }
-        }
-    }
+				when (event.type) {
+					PointerEventType.Press -> onPress()
+					PointerEventType.Move, PointerEventType.Enter -> onMove()
+					PointerEventType.Exit -> onExit()
+					else -> Unit
+				}
+			}
+		}
+	}

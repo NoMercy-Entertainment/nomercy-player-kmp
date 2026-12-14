@@ -51,146 +51,146 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class MenuKeyboardDesktopTest {
-    private val commands = RecordingMenuCommands()
-    private var menu: MenuState by mutableStateOf(MenuState.Hidden)
+	private val commands = RecordingMenuCommands()
+	private var menu: MenuState by mutableStateOf(MenuState.Hidden)
 
-    private fun ComposeUiTest.open(
-        start: MenuState,
-        state: ChromeState = ChromeState(),
-    ) {
-        menu = start
-        setContent {
-            CompositionLocalProvider(LocalMenuKeyboard provides true) {
-                Box(Modifier.width(PLAYER_WIDTH.dp).height(PLAYER_HEIGHT.dp)) {
-                    SettingsMenu(state, commands, menu, onMenuChange = { menu = it })
-                }
-            }
-        }
-        waitForIdle()
-    }
+	private fun ComposeUiTest.open(
+		start: MenuState,
+		state: ChromeState = ChromeState(),
+	) {
+		menu = start
+		setContent {
+			CompositionLocalProvider(LocalMenuKeyboard provides true) {
+				Box(Modifier.width(PLAYER_WIDTH.dp).height(PLAYER_HEIGHT.dp)) {
+					SettingsMenu(state, commands, menu, onMenuChange = { menu = it })
+				}
+			}
+		}
+		waitForIdle()
+	}
 
-    @Test
-    fun openingTheMainListFocusesItsCloseButton() =
-        runComposeUiTest {
-            // `dialog.show()` lands on the first focusable in the dialog, and the
-            // main header has no back arrow — the close cross is first.
-            open(MenuState.Main)
+	@Test
+	fun openingTheMainListFocusesItsCloseButton() =
+		runComposeUiTest {
+			// `dialog.show()` lands on the first focusable in the dialog, and the
+			// main header has no back arrow — the close cross is first.
+			open(MenuState.Main)
 
-            onNodeWithTag(MENU_CLOSE_TAG).assertIsFocused()
-        }
+			onNodeWithTag(MENU_CLOSE_TAG).assertIsFocused()
+		}
 
-    @Test
-    fun openingASubPaneFocusesItsBackArrow() =
-        runComposeUiTest {
-            open(MenuState.Subtitle)
+	@Test
+	fun openingASubPaneFocusesItsBackArrow() =
+		runComposeUiTest {
+			open(MenuState.Subtitle)
 
-            onNodeWithTag(MENU_BACK_TAG).assertIsFocused()
-        }
+			onNodeWithTag(MENU_BACK_TAG).assertIsFocused()
+		}
 
-    @Test
-    fun arrowDownWalksFromTheHeaderIntoTheRows() =
-        runComposeUiTest {
-            open(MenuState.Main)
+	@Test
+	fun arrowDownWalksFromTheHeaderIntoTheRows() =
+		runComposeUiTest {
+			open(MenuState.Main)
 
-            onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+			onRoot().performKeyInput { pressKey(Key.DirectionDown) }
 
-            // The first row under the header. Audio and quality are absent on an
-            // empty state — one track is not a menu — so subtitles leads the list.
-            onNodeWithTag(ROW_SUBTITLE).assertIsFocused()
-        }
+			// The first row under the header. Audio and quality are absent on an
+			// empty state — one track is not a menu — so subtitles leads the list.
+			onNodeWithTag(ROW_SUBTITLE).assertIsFocused()
+		}
 
-    @Test
-    fun arrowDownWrapsPastTheEndBackToTheTop() =
-        runComposeUiTest {
-            // The subtitle pane with no tracks is three buttons: back, close, Off.
-            open(MenuState.Subtitle)
+	@Test
+	fun arrowDownWrapsPastTheEndBackToTheTop() =
+		runComposeUiTest {
+			// The subtitle pane with no tracks is three buttons: back, close, Off.
+			open(MenuState.Subtitle)
 
-            onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-            onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-            onNodeWithTag(ROW_SUBTITLE_OFF).assertIsFocused()
+			onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+			onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+			onNodeWithTag(ROW_SUBTITLE_OFF).assertIsFocused()
 
-            onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-            onNodeWithTag(MENU_BACK_TAG).assertIsFocused()
-        }
+			onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+			onNodeWithTag(MENU_BACK_TAG).assertIsFocused()
+		}
 
-    @Test
-    fun arrowUpFromTheTopWrapsToTheEnd() =
-        runComposeUiTest {
-            open(MenuState.Subtitle)
+	@Test
+	fun arrowUpFromTheTopWrapsToTheEnd() =
+		runComposeUiTest {
+			open(MenuState.Subtitle)
 
-            onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+			onRoot().performKeyInput { pressKey(Key.DirectionUp) }
 
-            // (0 - 1 + 3) % 3 — the web's modulo, not a clamp that stays put.
-            onNodeWithTag(ROW_SUBTITLE_OFF).assertIsFocused()
-        }
+			// (0 - 1 + 3) % 3 — the web's modulo, not a clamp that stays put.
+			onNodeWithTag(ROW_SUBTITLE_OFF).assertIsFocused()
+		}
 
-    @Test
-    fun enterActivatesTheFocusedRow() =
-        runComposeUiTest {
-            open(MenuState.Main)
+	@Test
+	fun enterActivatesTheFocusedRow() =
+		runComposeUiTest {
+			open(MenuState.Main)
 
-            onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-            onRoot().performKeyInput { pressKey(Key.Enter) }
+			onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+			onRoot().performKeyInput { pressKey(Key.Enter) }
 
-            // The subtitles row opens its pane — native button activation, which a
-            // keyboard cannot reach at all if the arrows never move focus.
-            assertEquals(MenuState.Subtitle, menu)
-        }
+			// The subtitles row opens its pane — native button activation, which a
+			// keyboard cannot reach at all if the arrows never move focus.
+			assertEquals(MenuState.Subtitle, menu)
+		}
 
-    @Test
-    fun escapeClosesTheWholeMenuNotOneLevel() =
-        runComposeUiTest {
-            // From a sub-pane, because that is where "one level" would be the easy
-            // wrong answer: the web's Escape is `closeAllMenus`, not `backToMain`.
-            open(MenuState.Subtitle)
+	@Test
+	fun escapeClosesTheWholeMenuNotOneLevel() =
+		runComposeUiTest {
+			// From a sub-pane, because that is where "one level" would be the easy
+			// wrong answer: the web's Escape is `closeAllMenus`, not `backToMain`.
+			open(MenuState.Subtitle)
 
-            onRoot().performKeyInput { pressKey(Key.Escape) }
+			onRoot().performKeyInput { pressKey(Key.Escape) }
 
-            assertEquals(MenuState.Hidden, menu)
-            onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
-        }
+			assertEquals(MenuState.Hidden, menu)
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+		}
 
-    @Test
-    fun closingReturnsFocusToTheTriggerThatOpened() =
-        runComposeUiTest {
-            // `dialog.close()`: "if the dialog's previously focused element is not
-            // null … focus it". The trigger armed itself on open; Escape must land
-            // focus back on it, or a keyboard user's next press goes nowhere.
-            val returnFocus = MenuReturnFocus()
-            menu = MenuState.Hidden
+	@Test
+	fun closingReturnsFocusToTheTriggerThatOpened() =
+		runComposeUiTest {
+			// `dialog.close()`: "if the dialog's previously focused element is not
+			// null … focus it". The trigger armed itself on open; Escape must land
+			// focus back on it, or a keyboard user's next press goes nowhere.
+			val returnFocus = MenuReturnFocus()
+			menu = MenuState.Hidden
 
-            setContent {
-                CompositionLocalProvider(
-                    LocalMenuKeyboard provides true,
-                    LocalMenuReturnFocus provides returnFocus,
-                ) {
-                    Column {
-                        val trigger = rememberMenuTrigger { menu = MenuState.Main }
-                        Box(
-                            Modifier
-                                .size(TRIGGER_SIZE.dp)
-                                .testTag(TRIGGER_TAG)
-                                .focusRequester(trigger.requester)
-                                .clickable(onClick = trigger.open),
-                        )
-                        Box(Modifier.width(PLAYER_WIDTH.dp).height(PLAYER_HEIGHT.dp)) {
-                            SettingsMenu(ChromeState(), commands, menu, onMenuChange = { menu = it })
-                        }
-                    }
-                }
-            }
-            waitForIdle()
+			setContent {
+				CompositionLocalProvider(
+					LocalMenuKeyboard provides true,
+					LocalMenuReturnFocus provides returnFocus,
+				) {
+					Column {
+						val trigger = rememberMenuTrigger { menu = MenuState.Main }
+						Box(
+							Modifier
+								.size(TRIGGER_SIZE.dp)
+								.testTag(TRIGGER_TAG)
+								.focusRequester(trigger.requester)
+								.clickable(onClick = trigger.open),
+						)
+						Box(Modifier.width(PLAYER_WIDTH.dp).height(PLAYER_HEIGHT.dp)) {
+							SettingsMenu(ChromeState(), commands, menu, onMenuChange = { menu = it })
+						}
+					}
+				}
+			}
+			waitForIdle()
 
-            onNodeWithTag(TRIGGER_TAG).performClick()
-            waitForIdle()
-            onNodeWithTag(MENU_CLOSE_TAG).assertIsFocused()
+			onNodeWithTag(TRIGGER_TAG).performClick()
+			waitForIdle()
+			onNodeWithTag(MENU_CLOSE_TAG).assertIsFocused()
 
-            onRoot().performKeyInput { pressKey(Key.Escape) }
-            waitForIdle()
+			onRoot().performKeyInput { pressKey(Key.Escape) }
+			waitForIdle()
 
-            assertEquals(MenuState.Hidden, menu)
-            onNodeWithTag(TRIGGER_TAG).assertIsFocused()
-        }
+			assertEquals(MenuState.Hidden, menu)
+			onNodeWithTag(TRIGGER_TAG).assertIsFocused()
+		}
 }
 
 private const val PLAYER_WIDTH = 1280

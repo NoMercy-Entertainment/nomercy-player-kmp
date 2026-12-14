@@ -22,92 +22,92 @@ import kotlin.test.assertEquals
 // change it. The tests are on the player for that reason: the controller's own
 // behaviour is already covered, and what was missing was the reach.
 class PlayerQueueSurfaceTest {
-    private suspend fun player(): ComposedPlayer {
-        val subject = ComposedPlayer(backend = FakeMediaBackend())
-        subject.setup()
-        subject.queue(listOf(TestItem("a"), TestItem("b")))
-        return subject
-    }
+	private suspend fun player(): ComposedPlayer {
+		val subject = ComposedPlayer(backend = FakeMediaBackend())
+		subject.setup()
+		subject.queue(listOf(TestItem("a"), TestItem("b")))
+		return subject
+	}
 
-    @Test
-    fun itemsCanBeAddedAtEitherEnd() =
-        runTest {
-            val subject = player()
+	@Test
+	fun itemsCanBeAddedAtEitherEnd() =
+		runTest {
+			val subject = player()
 
-            subject.queueAppend(listOf(TestItem("c")))
-            subject.queuePrepend(listOf(TestItem("z")))
+			subject.queueAppend(listOf(TestItem("c")))
+			subject.queuePrepend(listOf(TestItem("z")))
 
-            assertEquals(listOf("z", "a", "b", "c"), subject.queue().map { it.id })
-            assertEquals(4, subject.queueLength())
-        }
+			assertEquals(listOf("z", "a", "b", "c"), subject.queue().map { it.id })
+			assertEquals(4, subject.queueLength())
+		}
 
-    @Test
-    fun anItemCanBeFoundAndRemovedByIdRatherThanByPosition() =
-        runTest {
-            // Position is what a reorder invalidates. Removing "the second one"
-            // after a shuffle removes something else.
-            val subject = player()
+	@Test
+	fun anItemCanBeFoundAndRemovedByIdRatherThanByPosition() =
+		runTest {
+			// Position is what a reorder invalidates. Removing "the second one"
+			// after a shuffle removes something else.
+			val subject = player()
 
-            assertEquals(1, subject.queueIndexOf("b"))
-            subject.queueRemove("a")
+			assertEquals(1, subject.queueIndexOf("b"))
+			subject.queueRemove("a")
 
-            assertEquals(listOf("b"), subject.queue().map { it.id })
-        }
+			assertEquals(listOf("b"), subject.queue().map { it.id })
+		}
 
-    @Test
-    fun anItemCanBeMovedWithoutLosingTheRest() =
-        runTest {
-            val subject = player()
-            subject.queueAppend(listOf(TestItem("c")))
+	@Test
+	fun anItemCanBeMovedWithoutLosingTheRest() =
+		runTest {
+			val subject = player()
+			subject.queueAppend(listOf(TestItem("c")))
 
-            subject.queueMove(0, 2)
+			subject.queueMove(0, 2)
 
-            assertEquals(listOf("b", "c", "a"), subject.queue().map { it.id })
-        }
+			assertEquals(listOf("b", "c", "a"), subject.queue().map { it.id })
+		}
 
-    @Test
-    fun insertingPutsItemsWhereTheyWereAsked() =
-        runTest {
-            val subject = player()
+	@Test
+	fun insertingPutsItemsWhereTheyWereAsked() =
+		runTest {
+			val subject = player()
 
-            subject.queueInsert(listOf(TestItem("x")), 1)
+			subject.queueInsert(listOf(TestItem("x")), 1)
 
-            assertEquals(listOf("a", "x", "b"), subject.queue().map { it.id })
-        }
+			assertEquals(listOf("a", "x", "b"), subject.queue().map { it.id })
+		}
 
-    @Test
-    fun sortingUsesTheComparatorItWasGiven() =
-        runTest {
-            val subject = player()
-            subject.queueAppend(listOf(TestItem("c")))
+	@Test
+	fun sortingUsesTheComparatorItWasGiven() =
+		runTest {
+			val subject = player()
+			subject.queueAppend(listOf(TestItem("c")))
 
-            subject.queueSort(compareByDescending { it.id })
+			subject.queueSort(compareByDescending { it.id })
 
-            assertEquals(listOf("c", "b", "a"), subject.queue().map { it.id })
-        }
+			assertEquals(listOf("c", "b", "a"), subject.queue().map { it.id })
+		}
 
-    @Test
-    fun clearingLeavesNothingAndSaysSo() =
-        runTest {
-            val subject = player()
+	@Test
+	fun clearingLeavesNothingAndSaysSo() =
+		runTest {
+			val subject = player()
 
-            subject.queueClear()
+			subject.queueClear()
 
-            assertEquals(0, subject.queueLength())
-            assertEquals(emptyList(), subject.queue())
-        }
+			assertEquals(0, subject.queueLength())
+			assertEquals(emptyList(), subject.queue())
+		}
 
-    @Test
-    fun shufflingKeepsEveryItem() =
-        runTest {
-            // A shuffle that drops or duplicates an item is the kind of bug a
-            // listener notices only three tracks later.
-            val subject = player()
-            subject.queueAppend(listOf(TestItem("c"), TestItem("d")))
+	@Test
+	fun shufflingKeepsEveryItem() =
+		runTest {
+			// A shuffle that drops or duplicates an item is the kind of bug a
+			// listener notices only three tracks later.
+			val subject = player()
+			subject.queueAppend(listOf(TestItem("c"), TestItem("d")))
 
-            subject.queueShuffle()
+			subject.queueShuffle()
 
-            assertEquals(setOf("a", "b", "c", "d"), subject.queue().map { it.id }.toSet())
-            assertEquals(4, subject.queueLength())
-        }
+			assertEquals(setOf("a", "b", "c", "d"), subject.queue().map { it.id }.toSet())
+			assertEquals(4, subject.queueLength())
+		}
 }

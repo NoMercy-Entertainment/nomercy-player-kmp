@@ -26,17 +26,17 @@ import kotlin.test.assertEquals
 // that had already been fixed. A stale pin does not break a build; it makes the
 // build measure the wrong thing.
 class CoreVersionPinTest {
-    @Test
-    fun theResolvedCoreIsTheVersionThisLibraryShipsAs() {
-        val mine: String =
-            System.getProperty("nomercy.library.version")
-                ?: error("the build did not pass nomercy.library.version")
+	@Test
+	fun theResolvedCoreIsTheVersionThisLibraryShipsAs() {
+		val mine: String =
+			System.getProperty("nomercy.library.version")
+				?: error("the build did not pass nomercy.library.version")
 
-        assertEquals(
-            mine,
-            KIT_VERSION,
-            "this library is $mine but resolved core $KIT_VERSION — " +
-                "regenerate core's KitVersion from VERSION_NAME",
-        )
-    }
+		assertEquals(
+			mine,
+			KIT_VERSION,
+			"this library is $mine but resolved core $KIT_VERSION — " +
+				"regenerate core's KitVersion from VERSION_NAME",
+		)
+	}
 }

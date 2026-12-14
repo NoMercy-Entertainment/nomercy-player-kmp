@@ -62,67 +62,67 @@ import tv.nomercy.player.video.thumbnails.frameAt
 // did nothing at all, where a click on the web seeks.
 @Composable
 public fun ChapterScrubber(
-    state: ChromeState,
-    commands: ChromeCommands,
-    modifier: Modifier = Modifier,
-    sprite: List<SpriteCue> = emptyList(),
-    onScrubbing: (Boolean) -> Unit = {},
-    onPreview: (SpriteCue?) -> Unit = {},
-    /**
-     * Where the drag is, in seconds, and null when it ends.
-     *
-     * Separate from [onPreview] because the two answer different questions and
-     * one of them has an answer when the other does not: an item with no sprite
-     * sheet still has a position, and the bubble still has a clock and a chapter
-     * name to show. Reporting only the frame is why the chrome could not draw
-     * one at all for items without thumbnails.
-     *
-     * Reported for a hover as well as a drag, which is what makes the bubble
-     * appear under a resting pointer. Null means "nothing is being hunted" rather
-     * than "the drag ended" — a pointer leaving the strip says it too.
-     */
-    onScrub: (Double?) -> Unit = {},
+	state: ChromeState,
+	commands: ChromeCommands,
+	modifier: Modifier = Modifier,
+	sprite: List<SpriteCue> = emptyList(),
+	onScrubbing: (Boolean) -> Unit = {},
+	onPreview: (SpriteCue?) -> Unit = {},
+	/**
+	 * Where the drag is, in seconds, and null when it ends.
+	 *
+	 * Separate from [onPreview] because the two answer different questions and
+	 * one of them has an answer when the other does not: an item with no sprite
+	 * sheet still has a position, and the bubble still has a clock and a chapter
+	 * name to show. Reporting only the frame is why the chrome could not draw
+	 * one at all for items without thumbnails.
+	 *
+	 * Reported for a hover as well as a drag, which is what makes the bubble
+	 * appear under a resting pointer. Null means "nothing is being hunted" rather
+	 * than "the drag ended" — a pointer leaving the strip says it too.
+	 */
+	onScrub: (Double?) -> Unit = {},
 ) {
-    val duration: Double = state.durationSeconds
-    val track: ScrubTrack = remember(duration) { ScrubTrack(duration) }
+	val duration: Double = state.durationSeconds
+	val track: ScrubTrack = remember(duration) { ScrubTrack(duration) }
 
-    val report: (Double?) -> Unit = { at ->
-        onPreview(at?.let { frameAt(sprite, it) })
-        onScrub(at)
-    }
+	val report: (Double?) -> Unit = { at ->
+		onPreview(at?.let { frameAt(sprite, it) })
+		onScrub(at)
+	}
 
-    // `.top-row:hover .slider-bar` and `.slider-bar.slider-scrubbing` are one
-    // declaration with one answer, so the two reasons the bar is grown are one
-    // flag here rather than two states that can disagree.
-    val barHeight: Dp by animateDpAsState(
-        targetValue = if (track.hunted == null) BAR_HEIGHT else BAR_HEIGHT_GROWN,
-        animationSpec = tween(durationMillis = BAR_GROW_MS, easing = BAR_GROW_EASING),
-    )
+	// `.top-row:hover .slider-bar` and `.slider-bar.slider-scrubbing` are one
+	// declaration with one answer, so the two reasons the bar is grown are one
+	// flag here rather than two states that can disagree.
+	val barHeight: Dp by animateDpAsState(
+		targetValue = if (track.hunted == null) BAR_HEIGHT else BAR_HEIGHT_GROWN,
+		animationSpec = tween(durationMillis = BAR_GROW_MS, easing = BAR_GROW_EASING),
+	)
 
-    Box(
-        // Centred, so the target is symmetrical about the thing it is a target
-        // FOR. Left to the default it was top-aligned: twenty-four units of
-        // reach below the bar and none above it, which puts the bar 12 above
-        // where the row it sits in expects it and opened a gap between the strip
-        // and the controls the browser does not have. Nothing measured it,
-        // because every control in the row was still the right size in the right
-        // place — the ROW was in the wrong place.
-        contentAlignment = Alignment.Center,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(SCRUBBER_TOUCH_HEIGHT)
-                .testTag(SCRUBBER_TAG)
-                // The whole strip is the target, not the few pixels the bar is
-                // drawn in. A three-pixel drag target is one nobody hits with a
-                // finger, and the drawn height is a design decision rather than a
-                // reachability one.
-                .onSizeChanged { track.width = it.width.toFloat().coerceAtLeast(1f) }
-                .scrubPointers(duration, sprite, scrubGestures(track, commands, report, onScrubbing))
-                .semantics { contentDescription = formatSeconds(track.drag ?: state.timeSeconds) },
-    ) {
-        ScrubberBar(state, track, barHeight)
-    }
+	Box(
+		// Centred, so the target is symmetrical about the thing it is a target
+		// FOR. Left to the default it was top-aligned: twenty-four units of
+		// reach below the bar and none above it, which puts the bar 12 above
+		// where the row it sits in expects it and opened a gap between the strip
+		// and the controls the browser does not have. Nothing measured it,
+		// because every control in the row was still the right size in the right
+		// place — the ROW was in the wrong place.
+		contentAlignment = Alignment.Center,
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.height(SCRUBBER_TOUCH_HEIGHT)
+				.testTag(SCRUBBER_TAG)
+				// The whole strip is the target, not the few pixels the bar is
+				// drawn in. A three-pixel drag target is one nobody hits with a
+				// finger, and the drawn height is a design decision rather than a
+				// reachability one.
+				.onSizeChanged { track.width = it.width.toFloat().coerceAtLeast(1f) }
+				.scrubPointers(duration, sprite, scrubGestures(track, commands, report, onScrubbing))
+				.semantics { contentDescription = formatSeconds(track.drag ?: state.timeSeconds) },
+	) {
+		ScrubberBar(state, track, barHeight)
+	}
 }
 
 // Where the pointer is, and which way it got there.
@@ -135,15 +135,15 @@ public fun ChapterScrubber(
 // The length lives here too, so the strip's scale is stated once rather than
 // carried alongside the track through every handler that converts a position.
 private class ScrubTrack(
-    private val duration: Double,
+	private val duration: Double,
 ) {
-    var drag: Double? by mutableStateOf(null)
-    var hover: Double? by mutableStateOf(null)
-    var width: Float by mutableStateOf(1f)
+	var drag: Double? by mutableStateOf(null)
+	var hover: Double? by mutableStateOf(null)
+	var width: Float by mutableStateOf(1f)
 
-    val hunted: Double? get() = drag ?: hover
+	val hunted: Double? get() = drag ?: hover
 
-    fun at(x: Float): Double = secondsAt(x, width, duration)
+	fun at(x: Float): Double = secondsAt(x, width, duration)
 }
 
 // The five things a pointer on the strip can say.
@@ -153,12 +153,12 @@ private class ScrubTrack(
 // different things, and a pair of `(Float) -> Unit` parameters is two ways to pass
 // the wrong one.
 private class ScrubGestures(
-    val begin: () -> Unit,
-    val drag: (Float) -> Unit,
-    val finish: (Boolean) -> Unit,
-    /** A position while nothing is pressed, or null when the pointer leaves. */
-    val hover: (Float?) -> Unit,
-    val tap: (Float) -> Unit,
+	val begin: () -> Unit,
+	val drag: (Float) -> Unit,
+	val finish: (Boolean) -> Unit,
+	/** A position while nothing is pressed, or null when the pointer leaves. */
+	val hover: (Float?) -> Unit,
+	val tap: (Float) -> Unit,
 )
 
 // What each of those does, wired to one place.
@@ -166,39 +166,39 @@ private class ScrubGestures(
 // Its own function because the composable above is at its length limit and this
 // is the part that is a table rather than a layout.
 private fun scrubGestures(
-    track: ScrubTrack,
-    commands: ChromeCommands,
-    report: (Double?) -> Unit,
-    onScrubbing: (Boolean) -> Unit,
+	track: ScrubTrack,
+	commands: ChromeCommands,
+	report: (Double?) -> Unit,
+	onScrubbing: (Boolean) -> Unit,
 ): ScrubGestures =
-    ScrubGestures(
-        begin = { onScrubbing(true) },
-        drag = { x ->
-            track.drag = track.at(x)
-            report(track.hunted)
-        },
-        finish = { commit ->
-            // Only on a completed drag does the film move. A cancel leaves it alone.
-            if (commit) track.drag?.let { commands.seekTo(it) }
-            track.drag = null
-            onScrubbing(false)
-            // The pointer may still be resting on the strip, in which case the web's
-            // `:hover` is still true and the bubble stays under it. Otherwise this is
-            // the same clearing `mouseleave` does, and everything goes.
-            report(track.hover)
-        },
-        hover = { x ->
-            track.hover = x?.let { track.at(it) }
-            // A drag outranks a hover. Both arrive together on a mouse, and a bubble
-            // following the pointer rather than the drag would jump between them.
-            if (track.drag == null) report(track.hover)
-        },
-        // `mousedown` and then a `mouseup` the document catches, with no travel in
-        // between: `finalizeScrub` runs and seeks to where the pointer was let go.
-        // detectDragGestures never fires for that, because a tap does not move far
-        // enough to be a drag — so pressing the bar here did nothing whatsoever.
-        tap = { x -> commands.seekTo(track.at(x)) },
-    )
+	ScrubGestures(
+		begin = { onScrubbing(true) },
+		drag = { x ->
+			track.drag = track.at(x)
+			report(track.hunted)
+		},
+		finish = { commit ->
+			// Only on a completed drag does the film move. A cancel leaves it alone.
+			if (commit) track.drag?.let { commands.seekTo(it) }
+			track.drag = null
+			onScrubbing(false)
+			// The pointer may still be resting on the strip, in which case the web's
+			// `:hover` is still true and the bubble stays under it. Otherwise this is
+			// the same clearing `mouseleave` does, and everything goes.
+			report(track.hover)
+		},
+		hover = { x ->
+			track.hover = x?.let { track.at(it) }
+			// A drag outranks a hover. Both arrive together on a mouse, and a bubble
+			// following the pointer rather than the drag would jump between them.
+			if (track.drag == null) report(track.hover)
+		},
+		// `mousedown` and then a `mouseup` the document catches, with no travel in
+		// between: `finalizeScrub` runs and seeks to where the pointer was let go.
+		// detectDragGestures never fires for that, because a tap does not move far
+		// enough to be a drag — so pressing the bar here did nothing whatsoever.
+		tap = { x -> commands.seekTo(track.at(x)) },
+	)
 
 // Three detectors on one strip, keyed on everything the handlers close over.
 //
@@ -207,28 +207,28 @@ private fun scrubGestures(
 // launched before it does holds the empty list it was built with for the rest of
 // the item.
 private fun Modifier.scrubPointers(
-    duration: Double,
-    sprite: List<SpriteCue>,
-    gestures: ScrubGestures,
+	duration: Double,
+	sprite: List<SpriteCue>,
+	gestures: ScrubGestures,
 ): Modifier =
-    this
-        .pointerInput(duration, sprite) { trackHover(gestures) }
-        .pointerInput(duration, sprite) { detectTapGestures { at -> gestures.tap(at.x) } }
-        .pointerInput(duration, sprite) {
-            detectDragGestures(
-                onDragStart = { at ->
-                    gestures.begin()
-                    gestures.drag(at.x)
-                },
-                onDrag = { change, _ -> gestures.drag(change.position.x) },
-                // On RELEASE, wherever the pointer has got to by then. `finalizeScrub`
-                // is bound on `document` rather than on the bar, so a drag let go
-                // outside the strip still commits — and Compose keeps a pointer's hit
-                // path until it comes up, which makes onDragEnd the same statement.
-                onDragEnd = { gestures.finish(true) },
-                onDragCancel = { gestures.finish(false) },
-            )
-        }
+	this
+		.pointerInput(duration, sprite) { trackHover(gestures) }
+		.pointerInput(duration, sprite) { detectTapGestures { at -> gestures.tap(at.x) } }
+		.pointerInput(duration, sprite) {
+			detectDragGestures(
+				onDragStart = { at ->
+					gestures.begin()
+					gestures.drag(at.x)
+				},
+				onDrag = { change, _ -> gestures.drag(change.position.x) },
+				// On RELEASE, wherever the pointer has got to by then. `finalizeScrub`
+				// is bound on `document` rather than on the bar, so a drag let go
+				// outside the strip still commits — and Compose keeps a pointer's hit
+				// path until it comes up, which makes onDragEnd the same statement.
+				onDragEnd = { gestures.finish(true) },
+				onDragCancel = { gestures.finish(false) },
+			)
+		}
 
 // A pointer resting on the strip, which has no gesture detector of its own.
 //
@@ -237,18 +237,18 @@ private fun Modifier.scrubPointers(
 // at all — which is exactly what `@media (hover: hover)` says about the growth
 // this drives, without having to ask the platform what kind of device it is.
 private suspend fun PointerInputScope.trackHover(gestures: ScrubGestures) {
-    awaitPointerEventScope {
-        while (true) {
-            val event: PointerEvent = awaitPointerEvent(PointerEventPass.Initial)
-            val change: PointerInputChange = event.changes.firstOrNull() ?: continue
+	awaitPointerEventScope {
+		while (true) {
+			val event: PointerEvent = awaitPointerEvent(PointerEventPass.Initial)
+			val change: PointerInputChange = event.changes.firstOrNull() ?: continue
 
-            when (hoverMoveOf(event, change)) {
-                HoverMove.IGNORE -> Unit
-                HoverMove.LEFT -> gestures.hover(null)
-                HoverMove.AT -> gestures.hover(change.position.x)
-            }
-        }
-    }
+			when (hoverMoveOf(event, change)) {
+				HoverMove.IGNORE -> Unit
+				HoverMove.LEFT -> gestures.hover(null)
+				HoverMove.AT -> gestures.hover(change.position.x)
+			}
+		}
+	}
 }
 
 // What one pointer event says about hovering, if anything.
@@ -259,32 +259,32 @@ private suspend fun PointerInputScope.trackHover(gestures: ScrubGestures) {
 private enum class HoverMove { IGNORE, AT, LEFT }
 
 private fun hoverMoveOf(
-    event: PointerEvent,
-    change: PointerInputChange,
+	event: PointerEvent,
+	change: PointerInputChange,
 ): HoverMove =
-    when {
-        // A pressed pointer is the drag's, and a touch has no hover at all — which is
-        // exactly what `@media (hover: hover)` says about the growth this drives,
-        // without having to ask the platform what kind of device it is.
-        change.pressed || change.type == PointerType.Touch -> HoverMove.IGNORE
-        event.type == PointerEventType.Exit -> HoverMove.LEFT
-        event.type == PointerEventType.Enter || event.type == PointerEventType.Move -> HoverMove.AT
-        else -> HoverMove.IGNORE
-    }
+	when {
+		// A pressed pointer is the drag's, and a touch has no hover at all — which is
+		// exactly what `@media (hover: hover)` says about the growth this drives,
+		// without having to ask the platform what kind of device it is.
+		change.pressed || change.type == PointerType.Touch -> HoverMove.IGNORE
+		event.type == PointerEventType.Exit -> HoverMove.LEFT
+		event.type == PointerEventType.Enter || event.type == PointerEventType.Move -> HoverMove.AT
+		else -> HoverMove.IGNORE
+	}
 
 // Where along the film a horizontal position falls.
 //
 // Clamped at both ends, because a drag that leaves the strip reports a position
 // outside it and an unclamped answer is a seek past the end or before the start.
 internal fun secondsAt(
-    x: Float,
-    width: Float,
-    durationSeconds: Double,
+	x: Float,
+	width: Float,
+	durationSeconds: Double,
 ): Double {
-    if (durationSeconds <= 0.0 || width <= 0f) return 0.0
+	if (durationSeconds <= 0.0 || width <= 0f) return 0.0
 
-    val fraction: Double = (x / width).toDouble().coerceIn(0.0, 1.0)
-    return fraction * durationSeconds
+	val fraction: Double = (x / width).toDouble().coerceIn(0.0, 1.0)
+	return fraction * durationSeconds
 }
 
 internal const val SCRUBBER_TAG = "nm-scrubber"
@@ -309,26 +309,26 @@ private val BAR_GROW_EASING: Easing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 // shows the other one.
 @Composable
 private fun ScrubberBar(
-    state: ChromeState,
-    track: ScrubTrack,
-    height: Dp,
+	state: ChromeState,
+	track: ScrubTrack,
+	height: Dp,
 ) {
-    ChapterProgressBar(
-        state =
-            ChapterBarState(
-                currentSeconds = track.drag ?: state.timeSeconds,
-                duration = state.durationSeconds,
-                bufferedFraction = state.bufferedFraction.toDouble(),
-                chapters = state.chapters.map { Chapter(startTime = it.startSeconds, title = it.title.orEmpty()) },
-                // Null the moment the pointer leaves or the drag ends, which is
-                // `mouseleave` resetting every `.chapter-marker-hover` to scaleX(0).
-                // Left set, the last place a viewer looked stayed lit on the bar and
-                // went on advertising a position nobody was pointing at.
-                hoverSeconds = track.hunted,
-            ),
-        // Null: this composable owns the gesture and seeks once on release.
-        onSeek = null,
-        modifier = Modifier.fillMaxWidth(),
-        height = height,
-    )
+	ChapterProgressBar(
+		state =
+			ChapterBarState(
+				currentSeconds = track.drag ?: state.timeSeconds,
+				duration = state.durationSeconds,
+				bufferedFraction = state.bufferedFraction.toDouble(),
+				chapters = state.chapters.map { Chapter(startTime = it.startSeconds, title = it.title.orEmpty()) },
+				// Null the moment the pointer leaves or the drag ends, which is
+				// `mouseleave` resetting every `.chapter-marker-hover` to scaleX(0).
+				// Left set, the last place a viewer looked stayed lit on the bar and
+				// went on advertising a position nobody was pointing at.
+				hoverSeconds = track.hunted,
+			),
+		// Null: this composable owns the gesture and seeks once on release.
+		onSeek = null,
+		modifier = Modifier.fillMaxWidth(),
+		height = height,
+	)
 }

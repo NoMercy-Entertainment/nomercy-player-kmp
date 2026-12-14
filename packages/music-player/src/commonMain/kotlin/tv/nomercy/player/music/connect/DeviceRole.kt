@@ -10,7 +10,7 @@ package tv.nomercy.player.music.connect
 
 // What this device is, according to the last thing the server said.
 public enum class DeviceRole {
-    ACTIVE,
-    PASSIVE,
-    NONE,
+	ACTIVE,
+	PASSIVE,
+	NONE,
 }

@@ -30,179 +30,179 @@ import kotlin.test.assertTrue
 
 /** Port of the web's cast-sender-remote.test.ts: while casting the TV is the only output, and the player follows it. */
 class CastSenderRemoteTest {
-    private class FakeSession : CastSession {
-        var loaded: CastMediaInfo? = null
-        var loadedAt: Double = -1.0
-        val commands: MutableList<String> = mutableListOf()
-        private var listener: ((CastSenderEvents) -> Unit)? = null
+	private class FakeSession : CastSession {
+		var loaded: CastMediaInfo? = null
+		var loadedAt: Double = -1.0
+		val commands: MutableList<String> = mutableListOf()
+		private var listener: ((CastSenderEvents) -> Unit)? = null
 
-        override fun isConnected(): Boolean = false
+		override fun isConnected(): Boolean = false
 
-        override fun deviceName(): String? = null
+		override fun deviceName(): String? = null
 
-        override suspend fun connect() = Unit
+		override suspend fun connect() = Unit
 
-        override suspend fun disconnect() = Unit
+		override suspend fun disconnect() = Unit
 
-        override suspend fun load(
-            media: CastMediaInfo,
-            positionSeconds: Double,
-        ) {
-            loaded = media
-            loadedAt = positionSeconds
-        }
+		override suspend fun load(
+			media: CastMediaInfo,
+			positionSeconds: Double,
+		) {
+			loaded = media
+			loadedAt = positionSeconds
+		}
 
-        override suspend fun play() {
-            commands += "play"
-        }
+		override suspend fun play() {
+			commands += "play"
+		}
 
-        override suspend fun pause() {
-            commands += "pause"
-        }
+		override suspend fun pause() {
+			commands += "pause"
+		}
 
-        override suspend fun stop() {
-            commands += "stop"
-        }
+		override suspend fun stop() {
+			commands += "stop"
+		}
 
-        override suspend fun seekTo(positionSeconds: Double) {
-            commands += "seek:$positionSeconds"
-        }
+		override suspend fun seekTo(positionSeconds: Double) {
+			commands += "seek:$positionSeconds"
+		}
 
-        override suspend fun setVolume(level: Double) {
-            commands += "volume:$level"
-        }
+		override suspend fun setVolume(level: Double) {
+			commands += "volume:$level"
+		}
 
-        override suspend fun setMuted(muted: Boolean) {
-            commands += "muted:$muted"
-        }
+		override suspend fun setMuted(muted: Boolean) {
+			commands += "muted:$muted"
+		}
 
-        override fun observe(listener: (CastSenderEvents) -> Unit): () -> Unit {
-            this.listener = listener
-            return { this.listener = null }
-        }
+		override fun observe(listener: (CastSenderEvents) -> Unit): () -> Unit {
+			this.listener = listener
+			return { this.listener = null }
+		}
 
-        fun report(event: CastSenderEvents) {
-            listener?.invoke(event)
-        }
-    }
+		fun report(event: CastSenderEvents) {
+			listener?.invoke(event)
+		}
+	}
 
-    private class LocalBackend : SilentBackend() {
-        var playing: Boolean = false
+	private class LocalBackend : SilentBackend() {
+		var playing: Boolean = false
 
-        override suspend fun play() {
-            playing = true
-            super.play()
-        }
+		override suspend fun play() {
+			playing = true
+			super.play()
+		}
 
-        override fun pause() {
-            playing = false
-            super.pause()
-        }
+		override fun pause() {
+			playing = false
+			super.pause()
+		}
 
-        override fun state(): BackendState = if (playing) BackendState.PLAYING else BackendState.PAUSED
-    }
+		override fun state(): BackendState = if (playing) BackendState.PLAYING else BackendState.PAUSED
+	}
 
-    private class Rig(
-        val player: NMMusicPlayer,
-        val local: LocalBackend,
-        val session: FakeSession,
-    )
+	private class Rig(
+		val player: NMMusicPlayer,
+		val local: LocalBackend,
+		val session: FakeSession,
+	)
 
-    private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+	private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
 
-    private suspend fun TestScope.castingAt(seconds: Double): Rig {
-        val local = LocalBackend()
-        // backgroundScope: the player's own timers must not keep runTest from ending.
-        val player = NMMusicPlayer(local, scope = backgroundScope)
-        player.setup()
-        player.queue(listOf(Track("a"), Track("b")))
-        player.play()
-        player.time(seconds)
-        testScheduler.runCurrent()
+	private suspend fun TestScope.castingAt(seconds: Double): Rig {
+		val local = LocalBackend()
+		// backgroundScope: the player's own timers must not keep runTest from ending.
+		val player = NMMusicPlayer(local, scope = backgroundScope)
+		player.setup()
+		player.queue(listOf(Track("a"), Track("b")))
+		player.play()
+		player.time(seconds)
+		testScheduler.runCurrent()
 
-        val session = FakeSession()
-        player.addPlugin(CastSenderPlugin(player, eager(), session, CastSenderOptions(resumeLocalOnDisconnect = true)))
-        testScheduler.runCurrent()
-        session.report(CastSenderEvents.Connected("Living room"))
-        testScheduler.runCurrent()
-        return Rig(player, local, session)
-    }
+		val session = FakeSession()
+		player.addPlugin(CastSenderPlugin(player, eager(), session, CastSenderOptions(resumeLocalOnDisconnect = true)))
+		testScheduler.runCurrent()
+		session.report(CastSenderEvents.Connected("Living room"))
+		testScheduler.runCurrent()
+		return Rig(player, local, session)
+	}
 
-    @Test
-    fun connectingSilencesTheLocalMediaAndStartsTheReceiverWhereThePlayerWas() =
-        runTest {
-            val rig = castingAt(30.0)
+	@Test
+	fun connectingSilencesTheLocalMediaAndStartsTheReceiverWhereThePlayerWas() =
+		runTest {
+			val rig = castingAt(30.0)
 
-            assertEquals(false, rig.local.playing, "the phone kept playing next to the TV")
-            assertEquals("https://example.test/a", rig.session.loaded?.contentId)
-            assertEquals("audio/mpeg", rig.session.loaded?.contentType)
-            assertEquals(30.0, rig.session.loadedAt)
-        }
+			assertEquals(false, rig.local.playing, "the phone kept playing next to the TV")
+			assertEquals("https://example.test/a", rig.session.loaded?.contentId)
+			assertEquals("audio/mpeg", rig.session.loaded?.contentType)
+			assertEquals(30.0, rig.session.loadedAt)
+		}
 
-    @Test
-    fun thePlayersOwnTransportReachesTheReceiver() =
-        runTest {
-            val rig = castingAt(30.0)
-            val localPlays = rig.local.playCount
-            rig.player.chapters(
-                listOf(Chapter(startTime = 0.0, title = "Intro"), Chapter(startTime = 60.0, title = "Verse")),
-            )
+	@Test
+	fun thePlayersOwnTransportReachesTheReceiver() =
+		runTest {
+			val rig = castingAt(30.0)
+			val localPlays = rig.local.playCount
+			rig.player.chapters(
+				listOf(Chapter(startTime = 0.0, title = "Intro"), Chapter(startTime = 60.0, title = "Verse")),
+			)
 
-            rig.player.pause()
-            rig.player.play()
-            rig.player.time(90.0)
-            rig.player.chapter(1)
-            testScheduler.runCurrent()
+			rig.player.pause()
+			rig.player.play()
+			rig.player.time(90.0)
+			rig.player.chapter(1)
+			testScheduler.runCurrent()
 
-            assertEquals(listOf("pause", "play", "seek:90.0", "seek:60.0"), rig.session.commands)
-            assertEquals(localPlays, rig.local.playCount, "the local media was played during the cast")
-        }
+			assertEquals(listOf("pause", "play", "seek:90.0", "seek:60.0"), rig.session.commands)
+			assertEquals(localPlays, rig.local.playCount, "the local media was played during the cast")
+		}
 
-    @Test
-    fun thePlayersTimeAndStateFollowTheReceiver() =
-        runTest {
-            val rig = castingAt(30.0)
+	@Test
+	fun thePlayersTimeAndStateFollowTheReceiver() =
+		runTest {
+			val rig = castingAt(30.0)
 
-            rig.session.report(CastSenderEvents.RemoteState(120.0, CastPlaybackState.PLAYING))
-            val playingAt = rig.player.time()
-            rig.session.report(CastSenderEvents.RemoteState(125.0, CastPlaybackState.PAUSED))
+			rig.session.report(CastSenderEvents.RemoteState(120.0, CastPlaybackState.PLAYING))
+			val playingAt = rig.player.time()
+			rig.session.report(CastSenderEvents.RemoteState(125.0, CastPlaybackState.PAUSED))
 
-            assertEquals(120.0, playingAt, CLOCK_SLACK_SECONDS)
-            assertEquals(125.0, rig.player.time(), CLOCK_SLACK_SECONDS)
-            assertEquals(PlayState.PAUSED, rig.player.playState())
-        }
+			assertEquals(120.0, playingAt, CLOCK_SLACK_SECONDS)
+			assertEquals(125.0, rig.player.time(), CLOCK_SLACK_SECONDS)
+			assertEquals(PlayState.PAUSED, rig.player.playState())
+		}
 
-    @Test
-    fun stopCastingResumesLocallyAtTheReceiverPositionAndKeepsItPaused() =
-        runTest {
-            val rig = castingAt(30.0)
-            rig.session.report(CastSenderEvents.RemoteState(200.0, CastPlaybackState.PAUSED))
-            val localPlays = rig.local.playCount
+	@Test
+	fun stopCastingResumesLocallyAtTheReceiverPositionAndKeepsItPaused() =
+		runTest {
+			val rig = castingAt(30.0)
+			rig.session.report(CastSenderEvents.RemoteState(200.0, CastPlaybackState.PAUSED))
+			val localPlays = rig.local.playCount
 
-            rig.session.report(CastSenderEvents.Disconnected)
-            testScheduler.runCurrent()
+			rig.session.report(CastSenderEvents.Disconnected)
+			testScheduler.runCurrent()
 
-            assertSame(rig.local, rig.player.backend(), "the cast backend was left in front of the local one")
-            assertEquals(200.0, rig.local.seekedTo.last())
-            assertEquals(localPlays, rig.local.playCount, "a paused receiver came back playing")
-            assertEquals(PlayState.PAUSED, rig.player.playState())
-        }
+			assertSame(rig.local, rig.player.backend(), "the cast backend was left in front of the local one")
+			assertEquals(200.0, rig.local.seekedTo.last())
+			assertEquals(localPlays, rig.local.playCount, "a paused receiver came back playing")
+			assertEquals(PlayState.PAUSED, rig.player.playState())
+		}
 
-    @Test
-    fun stopCastingFromAPlayingReceiverPlaysLocally() =
-        runTest {
-            val rig = castingAt(30.0)
-            rig.session.report(CastSenderEvents.RemoteState(210.0, CastPlaybackState.PLAYING))
+	@Test
+	fun stopCastingFromAPlayingReceiverPlaysLocally() =
+		runTest {
+			val rig = castingAt(30.0)
+			rig.session.report(CastSenderEvents.RemoteState(210.0, CastPlaybackState.PLAYING))
 
-            rig.session.report(CastSenderEvents.Disconnected)
-            testScheduler.runCurrent()
+			rig.session.report(CastSenderEvents.Disconnected)
+			testScheduler.runCurrent()
 
-            assertEquals(210.0, rig.local.seekedTo.last())
-            assertTrue(rig.local.playing, "a playing receiver came back paused")
-        }
+			assertEquals(210.0, rig.local.seekedTo.last())
+			assertTrue(rig.local.playing, "a playing receiver came back paused")
+		}
 
-    private companion object {
-        // The player's clock carries a playing position forward between reports.
-        const val CLOCK_SLACK_SECONDS: Double = 0.5
-    }
+	private companion object {
+		// The player's clock carries a playing position forward between reports.
+		const val CLOCK_SLACK_SECONDS: Double = 0.5
+	}
 }

@@ -19,69 +19,69 @@ import kotlin.test.assertTrue
 // keys and there was no way to find out they existed — a player with thirty-four
 // shortcuts and no list of them has thirty-four secrets.
 class ShortcutTableTest {
-    private val groups: List<ShortcutGroup> = shortcutGroups("en")
+	private val groups: List<ShortcutGroup> = shortcutGroups("en")
 
-    @Test
-    fun everyGroupTheWebListsIsHere() {
-        assertEquals(WEB_GROUPS, groups.size)
-    }
+	@Test
+	fun everyGroupTheWebListsIsHere() {
+		assertEquals(WEB_GROUPS, groups.size)
+	}
 
-    @Test
-    fun everyShortcutTheWebListsIsHere() {
-        assertEquals(WEB_ENTRIES, groups.sumOf { it.entries.size })
-    }
+	@Test
+	fun everyShortcutTheWebListsIsHere() {
+		assertEquals(WEB_ENTRIES, groups.sumOf { it.entries.size })
+	}
 
-    @Test
-    fun aChordKeepsItsModifierSeparate() {
-        // `{ keys: ['Shift', '← / →'] }`. Flattened to one string the overlay cannot
-        // put a `+` between them, and which part is the modifier stops being stated.
-        val chords: List<ShortcutEntry> = groups.flatMap { it.entries }.filter { it.keys.size > 1 }
+	@Test
+	fun aChordKeepsItsModifierSeparate() {
+		// `{ keys: ['Shift', '← / →'] }`. Flattened to one string the overlay cannot
+		// put a `+` between them, and which part is the modifier stops being stated.
+		val chords: List<ShortcutEntry> = groups.flatMap { it.entries }.filter { it.keys.size > 1 }
 
-        assertTrue(chords.isNotEmpty(), "no chord survived — the modifiers were flattened")
-        assertTrue(chords.any { it.keys.first() == "Shift" })
-        assertTrue(chords.any { it.keys.first() == "Ctrl" })
-        assertTrue(chords.any { it.keys.first() == "Alt" })
-    }
+		assertTrue(chords.isNotEmpty(), "no chord survived — the modifiers were flattened")
+		assertTrue(chords.any { it.keys.first() == "Shift" })
+		assertTrue(chords.any { it.keys.first() == "Ctrl" })
+		assertTrue(chords.any { it.keys.first() == "Alt" })
+	}
 
-    @Test
-    fun theLabelsComeFromTheLocaleTableAndTheKeysDoNot() {
-        val dutch: List<ShortcutGroup> = shortcutGroups("nl")
+	@Test
+	fun theLabelsComeFromTheLocaleTableAndTheKeysDoNot() {
+		val dutch: List<ShortcutGroup> = shortcutGroups("nl")
 
-        // Every label translated…
-        assertNotEquals(groups.first().title, dutch.first().title, "group titles are not translated")
-        assertNotEquals(
-            groups
-                .first()
-                .entries
-                .first()
-                .label,
-            dutch
-                .first()
-                .entries
-                .first()
-                .label,
-            "shortcut labels are not translated",
-        )
+		// Every label translated…
+		assertNotEquals(groups.first().title, dutch.first().title, "group titles are not translated")
+		assertNotEquals(
+			groups
+				.first()
+				.entries
+				.first()
+				.label,
+			dutch
+				.first()
+				.entries
+				.first()
+				.label,
+			"shortcut labels are not translated",
+		)
 
-        // …and no key touched. A Dutch keyboard still has Space on it.
-        assertEquals(
-            groups.flatMap { group -> group.entries.map { it.keys } },
-            dutch.flatMap { group -> group.entries.map { it.keys } },
-        )
-    }
+		// …and no key touched. A Dutch keyboard still has Space on it.
+		assertEquals(
+			groups.flatMap { group -> group.entries.map { it.keys } },
+			dutch.flatMap { group -> group.entries.map { it.keys } },
+		)
+	}
 
-    @Test
-    fun nothingIsLeftUntranslated() {
-        // A missing key comes back as the key itself, which reads as a bug on screen
-        // rather than as an absence. Nine groups times an average of four is a lot of
-        // places for one typo to hide.
-        val untranslated: List<String> =
-            groups
-                .flatMap { group -> listOf(group.title) + group.entries.map { it.label } }
-                .filter { it.startsWith("plugin.desktop-ui.") }
+	@Test
+	fun nothingIsLeftUntranslated() {
+		// A missing key comes back as the key itself, which reads as a bug on screen
+		// rather than as an absence. Nine groups times an average of four is a lot of
+		// places for one typo to hide.
+		val untranslated: List<String> =
+			groups
+				.flatMap { group -> listOf(group.title) + group.entries.map { it.label } }
+				.filter { it.startsWith("plugin.desktop-ui.") }
 
-        assertEquals(emptyList(), untranslated)
-    }
+		assertEquals(emptyList(), untranslated)
+	}
 }
 
 // Counted off desktop-ui/helpers/dom.ts by grepping it, not by adding up the groups

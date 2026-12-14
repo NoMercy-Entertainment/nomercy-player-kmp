@@ -22,16 +22,16 @@ import tv.nomercy.player.core.plugin.PluginErrorCodes
 // Derived from the registries rather than restated. A second list would be a
 // second place to forget, and the whole point is that these cannot disagree.
 public object ContractSurfaceExport {
-    public val eventNames: List<String> = CoreEvents.all.map { it.name }.sorted()
+	public val eventNames: List<String> = CoreEvents.all.map { it.name }.sorted()
 
-    // Both catalogues. The plugin codes are raised by the runtime rather than
-    // by the player, and a Swift consumer catching an error does not care which
-    // half of the library threw it — the JVM gate compares the union for the
-    // same reason.
-    public val errorCodes: List<String> = (CoreErrorCodes.all + PluginErrorCodes.all).sorted()
+	// Both catalogues. The plugin codes are raised by the runtime rather than
+	// by the player, and a Swift consumer catching an error does not care which
+	// half of the library threw it — the JVM gate compares the union for the
+	// same reason.
+	public val errorCodes: List<String> = (CoreErrorCodes.all + PluginErrorCodes.all).sorted()
 
-    // The version this build was compiled against, so a Swift test can say the
-    // framework and the fixture describe the same ecosystem rather than assuming
-    // the copy beside it is current.
-    public val contractVersion: String = CONTRACT_VERSION
+	// The version this build was compiled against, so a Swift test can say the
+	// framework and the fixture describe the same ecosystem rather than assuming
+	// the copy beside it is current.
+	public val contractVersion: String = CONTRACT_VERSION
 }

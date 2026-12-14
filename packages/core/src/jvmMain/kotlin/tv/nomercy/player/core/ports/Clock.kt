@@ -9,6 +9,6 @@
 package tv.nomercy.player.core.ports
 
 public actual fun defaultClock(): Clock =
-    object : Clock {
-        override fun now(): Long = System.currentTimeMillis()
-    }
+	object : Clock {
+		override fun now(): Long = System.currentTimeMillis()
+	}

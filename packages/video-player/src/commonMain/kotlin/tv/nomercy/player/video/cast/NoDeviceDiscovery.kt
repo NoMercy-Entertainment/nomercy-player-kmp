@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.asStateFlow
 // some other way; what they cannot do is browse, and that is the accurate
 // statement of where this stands.
 public open class NoDeviceDiscovery : DeviceDiscovery {
-    private val nothing = MutableStateFlow<List<RemoteDevice>>(emptyList())
+	private val nothing = MutableStateFlow<List<RemoteDevice>>(emptyList())
 
-    override val devices: StateFlow<List<RemoteDevice>> = nothing.asStateFlow()
+	override val devices: StateFlow<List<RemoteDevice>> = nothing.asStateFlow()
 
-    override fun start(): Unit = Unit
+	override fun start(): Unit = Unit
 
-    override fun stop(): Unit = Unit
+	override fun stop(): Unit = Unit
 }

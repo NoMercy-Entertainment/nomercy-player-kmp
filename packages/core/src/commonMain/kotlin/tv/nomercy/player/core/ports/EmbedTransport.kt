@@ -18,8 +18,8 @@ import tv.nomercy.player.core.events.Subscription
 // reports an empty origin, which the allowlist then refuses — a transport that
 // invented one would turn the check off while leaving it looking on.
 public data class EmbedMessage(
-    val origin: String,
-    val payload: String,
+	val origin: String,
+	val payload: String,
 )
 
 // How an embedded player talks to its host.
@@ -33,7 +33,7 @@ public data class EmbedMessage(
 // JSON strings rather than a structured type, because both ends of this are
 // usually not both Kotlin. The web host page already parses this exact envelope.
 public interface EmbedTransport {
-    public fun send(payload: String)
+	public fun send(payload: String)
 
-    public fun receive(fn: (EmbedMessage) -> Unit): Subscription
+	public fun receive(fn: (EmbedMessage) -> Unit): Subscription
 }

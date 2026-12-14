@@ -21,74 +21,74 @@ import kotlin.test.assertTrue
 // the way down, so by the time the tap resolves they are always visible, and a
 // toggle that read the live state would hide them again inside the same gesture.
 class ChromeControllerTapRaceTest {
-    private val scheduler = Scheduler { _, _ -> Cancellable { } }
+	private val scheduler = Scheduler { _, _ -> Cancellable { } }
 
-    private fun controller(): ChromeController = ChromeController({ true }, scheduler, INACTIVITY)
+	private fun controller(): ChromeController = ChromeController({ true }, scheduler, INACTIVITY)
 
-    @Test
-    fun aTapOnAHiddenChromeShowsItAndLeavesItShowing() {
-        // The flicker, in the order it actually happens.
-        val chrome: ChromeController = controller()
+	@Test
+	fun aTapOnAHiddenChromeShowsItAndLeavesItShowing() {
+		// The flicker, in the order it actually happens.
+		val chrome: ChromeController = controller()
 
-        chrome.onTapDown()
-        chrome.bumpActivity()
+		chrome.onTapDown()
+		chrome.bumpActivity()
 
-        assertTrue(chrome.ui.value.active)
-        assertFalse(chrome.onSingleTap(), "the tap that revealed them also claimed to hide them")
-        assertTrue(chrome.ui.value.active, "shown then hidden in one gesture")
-    }
+		assertTrue(chrome.ui.value.active)
+		assertFalse(chrome.onSingleTap(), "the tap that revealed them also claimed to hide them")
+		assertTrue(chrome.ui.value.active, "shown then hidden in one gesture")
+	}
 
-    @Test
-    fun aTapOnVisibleChromeHidesIt() {
-        val chrome: ChromeController = controller()
-        chrome.bumpActivity()
+	@Test
+	fun aTapOnVisibleChromeHidesIt() {
+		val chrome: ChromeController = controller()
+		chrome.bumpActivity()
 
-        chrome.onTapDown()
+		chrome.onTapDown()
 
-        assertTrue(chrome.onSingleTap())
-        assertFalse(chrome.ui.value.active)
-    }
+		assertTrue(chrome.onSingleTap())
+		assertFalse(chrome.ui.value.active)
+	}
 
-    @Test
-    fun theSnapshotIsUsedOnceAndThenForgotten() {
-        // A stale snapshot is worse than none: it decides a later gesture from
-        // what the screen looked like during an earlier one.
-        // Starting hidden so the snapshot and the live state disagree. With
-        // them equal nothing can tell a cleared snapshot from a kept one, which
-        // is how this test passed with the clearing removed.
-        val chrome: ChromeController = controller()
-        chrome.onTapDown()
-        chrome.bumpActivity()
-        chrome.onSingleTap()
+	@Test
+	fun theSnapshotIsUsedOnceAndThenForgotten() {
+		// A stale snapshot is worse than none: it decides a later gesture from
+		// what the screen looked like during an earlier one.
+		// Starting hidden so the snapshot and the live state disagree. With
+		// them equal nothing can tell a cleared snapshot from a kept one, which
+		// is how this test passed with the clearing removed.
+		val chrome: ChromeController = controller()
+		chrome.onTapDown()
+		chrome.bumpActivity()
+		chrome.onSingleTap()
 
-        assertTrue(chrome.ui.value.active)
-        assertTrue(chrome.onSingleTap(), "a stale snapshot decided a later gesture")
-        assertFalse(chrome.ui.value.active)
-    }
+		assertTrue(chrome.ui.value.active)
+		assertTrue(chrome.onSingleTap(), "a stale snapshot decided a later gesture")
+		assertFalse(chrome.ui.value.active)
+	}
 
-    @Test
-    fun aTapWithNoPressBeforeItFallsBackToWhatIsOnScreen() {
-        // Some surfaces deliver a tap without a separate down. Reading null as
-        // "was hidden" would make every one of those a no-op.
-        val chrome: ChromeController = controller()
-        chrome.bumpActivity()
+	@Test
+	fun aTapWithNoPressBeforeItFallsBackToWhatIsOnScreen() {
+		// Some surfaces deliver a tap without a separate down. Reading null as
+		// "was hidden" would make every one of those a no-op.
+		val chrome: ChromeController = controller()
+		chrome.bumpActivity()
 
-        assertTrue(chrome.onSingleTap())
-    }
+		assertTrue(chrome.onSingleTap())
+	}
 
-    @Test
-    fun aTapCannotHideChromeThatSomethingIsHoldingOpen() {
-        // A menu is open. Hiding out from under it is the same failure the
-        // pointer rules avoid, arriving through a finger instead.
-        val chrome: ChromeController = controller()
-        chrome.bumpActivity()
-        chrome.setMenuOpen(true)
+	@Test
+	fun aTapCannotHideChromeThatSomethingIsHoldingOpen() {
+		// A menu is open. Hiding out from under it is the same failure the
+		// pointer rules avoid, arriving through a finger instead.
+		val chrome: ChromeController = controller()
+		chrome.bumpActivity()
+		chrome.setMenuOpen(true)
 
-        chrome.onTapDown()
+		chrome.onTapDown()
 
-        assertFalse(chrome.onSingleTap())
-        assertTrue(chrome.ui.value.active)
-    }
+		assertFalse(chrome.onSingleTap())
+		assertTrue(chrome.ui.value.active)
+	}
 }
 
 private const val INACTIVITY = 4_000L

@@ -25,9 +25,9 @@ import tv.nomercy.player.video.ui.tv.tvChromeStrings
  */
 @Composable
 public fun rememberChromeLocale(): String {
-    val locale: Locale = Locale.current
+	val locale: Locale = Locale.current
 
-    return remember(locale) { locale.toLanguageTag() }
+	return remember(locale) { locale.toLanguageTag() }
 }
 
 /**
@@ -46,9 +46,9 @@ public fun rememberChromeLocale(): String {
  */
 @Composable
 public fun rememberChromeStrings(locale: String = rememberChromeLocale()): TvChromeStrings =
-    remember(locale) { tvChromeStrings(locale) }
+	remember(locale) { tvChromeStrings(locale) }
 
 /** The settings list's labels, for the same locale and the same reason. */
 @Composable
 public fun rememberMenuStrings(locale: String = rememberChromeLocale()): MenuStrings =
-    remember(locale) { menuStrings(locale) }
+	remember(locale) { menuStrings(locale) }

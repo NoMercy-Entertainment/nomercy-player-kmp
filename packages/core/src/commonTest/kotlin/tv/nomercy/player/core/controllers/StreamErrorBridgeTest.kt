@@ -25,35 +25,35 @@ import kotlin.test.assertTrue
 // fires, which is the same as not having it — except a consumer can subscribe
 // and wait forever.
 class StreamErrorBridgeTest {
-    @Test
-    fun anEngineStreamFailureReachesTheStreamEvent() =
-        runTest {
-            val backend = FakeMediaBackend()
-            val player = ComposedPlayer(backend = backend)
-            player.setup()
-            var seen: StreamError? = null
-            player.on(CoreEvents.StreamError) { seen = it }
+	@Test
+	fun anEngineStreamFailureReachesTheStreamEvent() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend)
+			player.setup()
+			var seen: StreamError? = null
+			player.on(CoreEvents.StreamError) { seen = it }
 
-            backend.fire(BackendEvents.STREAM_ERROR, "connection reset")
+			backend.fire(BackendEvents.STREAM_ERROR, "connection reset")
 
-            assertEquals("connection reset", seen?.details)
-            assertTrue(seen?.fatal == true, "a reported stream error was treated as recoverable")
-        }
+			assertEquals("connection reset", seen?.details)
+			assertTrue(seen?.fatal == true, "a reported stream error was treated as recoverable")
+		}
 
-    @Test
-    fun aStreamErrorWithNoDetailIsStillReported() =
-        runTest {
-            // An engine that reports the failure without saying what it was is
-            // common. Dropping the event because the string is empty would lose the
-            // only signal there was.
-            val backend = FakeMediaBackend()
-            val player = ComposedPlayer(backend = backend)
-            player.setup()
-            var fired = false
-            player.on(CoreEvents.StreamError) { fired = true }
+	@Test
+	fun aStreamErrorWithNoDetailIsStillReported() =
+		runTest {
+			// An engine that reports the failure without saying what it was is
+			// common. Dropping the event because the string is empty would lose the
+			// only signal there was.
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend)
+			player.setup()
+			var fired = false
+			player.on(CoreEvents.StreamError) { fired = true }
 
-            backend.fire(BackendEvents.STREAM_ERROR, null)
+			backend.fire(BackendEvents.STREAM_ERROR, null)
 
-            assertTrue(fired, "a stream error with no detail was swallowed")
-        }
+			assertTrue(fired, "a stream error with no detail was swallowed")
+		}
 }

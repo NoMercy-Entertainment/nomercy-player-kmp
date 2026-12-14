@@ -21,14 +21,14 @@ package tv.nomercy.player.core.ports
 // discovered. The dispatcher exists ahead of them because the choice is the part
 // that has to be right on three operating systems while any test runs on one.
 public actual fun defaultSystemTransport(): SystemTransport =
-    desktopTransportFor(DesktopFamily.of(System.getProperty("os.name").orEmpty())) { family ->
-        when (family) {
-            // Each becomes a constructor call as it lands. Named rather than
-            // collapsed into one branch, so what is missing is visible from the
-            // place that will use it.
-            DesktopFamily.WINDOWS -> null
-            DesktopFamily.LINUX -> null
-            DesktopFamily.MAC -> null
-            DesktopFamily.UNKNOWN -> null
-        }
-    }
+	desktopTransportFor(DesktopFamily.of(System.getProperty("os.name").orEmpty())) { family ->
+		when (family) {
+			// Each becomes a constructor call as it lands. Named rather than
+			// collapsed into one branch, so what is missing is visible from the
+			// place that will use it.
+			DesktopFamily.WINDOWS -> null
+			DesktopFamily.LINUX -> null
+			DesktopFamily.MAC -> null
+			DesktopFamily.UNKNOWN -> null
+		}
+	}

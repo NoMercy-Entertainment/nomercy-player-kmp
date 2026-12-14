@@ -17,7 +17,7 @@ package tv.nomercy.player.core.ports
  * error, so an untranslated language falls back instead of failing.
  */
 public fun interface NetworkTranslationLoader {
-    public suspend fun load(language: String): Map<String, String>?
+	public suspend fun load(language: String): Map<String, String>?
 }
 
 /**
@@ -28,7 +28,7 @@ public fun interface NetworkTranslationLoader {
  * have.
  */
 public data class NetworkTranslationLoaderOptions(
-    val url: String,
-    val auth: AuthConfig? = null,
-    val parser: ((String) -> Map<String, String>)? = null,
+	val url: String,
+	val auth: AuthConfig? = null,
+	val parser: ((String) -> Map<String, String>)? = null,
 )

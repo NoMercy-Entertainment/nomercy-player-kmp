@@ -25,69 +25,69 @@ import kotlin.test.assertEquals
 // to call the lambda it was given last, not the one it was first composed with.
 @OptIn(ExperimentalTestApi::class)
 class HostCallbackFreshnessTest {
-    @Test
-    fun theTvChromeCallsTheLatestEpisodeAndExitCallbacks() =
-        runComposeUiTest {
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            val calls = mutableListOf<String>()
-            var onSelect: (String) -> Unit by mutableStateOf({ calls += "first-select:$it" })
-            var onExit: () -> Unit by mutableStateOf({ calls += "first-exit" })
-            var chrome: TvChrome? = null
+	@Test
+	fun theTvChromeCallsTheLatestEpisodeAndExitCallbacks() =
+		runComposeUiTest {
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			val calls = mutableListOf<String>()
+			var onSelect: (String) -> Unit by mutableStateOf({ calls += "first-select:$it" })
+			var onExit: () -> Unit by mutableStateOf({ calls += "first-exit" })
+			var chrome: TvChrome? = null
 
-            setContent { chrome = rememberTvChrome(player, onExit = onExit, onSelectEpisode = onSelect) }
-            waitForIdle()
+			setContent { chrome = rememberTvChrome(player, onExit = onExit, onSelectEpisode = onSelect) }
+			waitForIdle()
 
-            runOnIdle {
-                onSelect = { calls += "second-select:$it" }
-                onExit = { calls += "second-exit" }
-            }
-            waitForIdle()
+			runOnIdle {
+				onSelect = { calls += "second-select:$it" }
+				onExit = { calls += "second-exit" }
+			}
+			waitForIdle()
 
-            runOnIdle {
-                chrome!!.controller.chooseEpisode("e1")
-                chrome!!.controller.onKey(PlayerKey.Stop)
-            }
+			runOnIdle {
+				chrome!!.controller.chooseEpisode("e1")
+				chrome!!.controller.onKey(PlayerKey.Stop)
+			}
 
-            assertEquals(listOf("second-select:e1", "second-exit"), calls)
-        }
+			assertEquals(listOf("second-select:e1", "second-exit"), calls)
+		}
 
-    @Test
-    fun theVideoCommandsCallTheLatestPreferenceAndMenuCallbacks() =
-        runComposeUiTest {
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            val calls = mutableListOf<String>()
-            var onAutoSkip: (Boolean) -> Unit by mutableStateOf({ calls += "first-auto:$it" })
-            var onClock: (Boolean) -> Unit by mutableStateOf({ calls += "first-clock:$it" })
-            var onMenu: (MenuState) -> Unit by mutableStateOf({ calls += "first-menu:$it" })
-            var commands: ChromeCommands? = null
+	@Test
+	fun theVideoCommandsCallTheLatestPreferenceAndMenuCallbacks() =
+		runComposeUiTest {
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			val calls = mutableListOf<String>()
+			var onAutoSkip: (Boolean) -> Unit by mutableStateOf({ calls += "first-auto:$it" })
+			var onClock: (Boolean) -> Unit by mutableStateOf({ calls += "first-clock:$it" })
+			var onMenu: (MenuState) -> Unit by mutableStateOf({ calls += "first-menu:$it" })
+			var commands: ChromeCommands? = null
 
-            setContent {
-                commands =
-                    rememberVideoCommands(
-                        player,
-                        AutoSkipPreference(enabled = false, onChange = onAutoSkip),
-                        ClockPreference(showRemaining = true, onChange = onClock),
-                        onMenu,
-                    )
-            }
-            waitForIdle()
+			setContent {
+				commands =
+					rememberVideoCommands(
+						player,
+						AutoSkipPreference(enabled = false, onChange = onAutoSkip),
+						ClockPreference(showRemaining = true, onChange = onClock),
+						onMenu,
+					)
+			}
+			waitForIdle()
 
-            runOnIdle {
-                onAutoSkip = { calls += "second-auto:$it" }
-                onClock = { calls += "second-clock:$it" }
-                onMenu = { calls += "second-menu:$it" }
-            }
-            waitForIdle()
+			runOnIdle {
+				onAutoSkip = { calls += "second-auto:$it" }
+				onClock = { calls += "second-clock:$it" }
+				onMenu = { calls += "second-menu:$it" }
+			}
+			waitForIdle()
 
-            runOnIdle {
-                commands!!.setAutoSkipChapters(true)
-                commands!!.setShowRemaining(false)
-                commands!!.openAudioMenu()
-            }
+			runOnIdle {
+				commands!!.setAutoSkipChapters(true)
+				commands!!.setShowRemaining(false)
+				commands!!.openAudioMenu()
+			}
 
-            assertEquals(
-                listOf("second-auto:true", "second-clock:false", "second-menu:${MenuState.Audio}"),
-                calls,
-            )
-        }
+			assertEquals(
+				listOf("second-auto:true", "second-clock:false", "second-menu:${MenuState.Audio}"),
+				calls,
+			)
+		}
 }

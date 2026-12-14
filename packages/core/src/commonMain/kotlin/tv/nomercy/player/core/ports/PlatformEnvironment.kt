@@ -21,26 +21,26 @@ import kotlin.concurrent.Volatile
 // many times afterwards, so the only guarantee needed is that the write is
 // visible to every thread that reads it.
 public object PlatformEnvironment {
-    @Volatile
-    private var context: PlatformContext? = null
+	@Volatile
+	private var context: PlatformContext? = null
 
-    public fun install(context: PlatformContext) {
-        this.context = context
-    }
+	public fun install(context: PlatformContext) {
+		this.context = context
+	}
 
-    // Fails with the fix rather than with a null: the only way to reach this is
-    // to have turned off the automatic capture, so the message says what to
-    // call instead.
-    public fun requireContext(): PlatformContext =
-        context ?: error(
-            "The player's platform context was never installed. On Android it is captured " +
-                "automatically by androidx.startup; if that was disabled, call " +
-                "PlatformEnvironment.install(...) before building a player.",
-        )
+	// Fails with the fix rather than with a null: the only way to reach this is
+	// to have turned off the automatic capture, so the message says what to
+	// call instead.
+	public fun requireContext(): PlatformContext =
+		context ?: error(
+			"The player's platform context was never installed. On Android it is captured " +
+				"automatically by androidx.startup; if that was disabled, call " +
+				"PlatformEnvironment.install(...) before building a player.",
+		)
 
-    public fun isInstalled(): Boolean = context != null
+	public fun isInstalled(): Boolean = context != null
 
-    internal fun reset() {
-        context = null
-    }
+	internal fun reset() {
+		context = null
+	}
 }

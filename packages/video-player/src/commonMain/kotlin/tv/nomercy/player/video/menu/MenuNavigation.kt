@@ -39,17 +39,17 @@ package tv.nomercy.player.video.menu
  * "fixing" it here would be a divergence wearing the clothes of a correction.
  */
 public fun nextMenuRow(
-    current: Int,
-    rowCount: Int,
-    down: Boolean,
+	current: Int,
+	rowCount: Int,
+	down: Boolean,
 ): Int? {
-    if (rowCount <= 0) return null
+	if (rowCount <= 0) return null
 
-    return if (down) {
-        (current + 1) % rowCount
-    } else {
-        (current - 1 + rowCount) % rowCount
-    }
+	return if (down) {
+		(current + 1) % rowCount
+	} else {
+		(current - 1 + rowCount) % rowCount
+	}
 }
 
 /**
@@ -60,8 +60,8 @@ public fun nextMenuRow(
  * screen to show where it went.
  */
 public fun <T> navigableRows(
-    rows: List<T>,
-    reachable: (T) -> Boolean,
+	rows: List<T>,
+	reachable: (T) -> Boolean,
 ): List<T> = rows.filter(reachable)
 
 /**
@@ -81,19 +81,19 @@ public fun menuSwallowsKeys(menuOpen: Boolean): Boolean = menuOpen
  * a trigger reading as expanded over a menu that is gone.
  */
 public data class MenuOpenState(
-    val open: Boolean = false,
-    val subMenu: String? = null,
-    val expandedTrigger: String? = null,
+	val open: Boolean = false,
+	val subMenu: String? = null,
+	val expandedTrigger: String? = null,
 ) {
-    /** Every field cleared at once, which is what `closeAllMenus` does. */
-    public fun closed(): MenuOpenState = MenuOpenState()
+	/** Every field cleared at once, which is what `closeAllMenus` does. */
+	public fun closed(): MenuOpenState = MenuOpenState()
 
-    /** Opening the main menu closes any sub-menu that was showing. */
-    public fun openedMain(trigger: String? = null): MenuOpenState =
-        MenuOpenState(open = true, subMenu = null, expandedTrigger = trigger)
+	/** Opening the main menu closes any sub-menu that was showing. */
+	public fun openedMain(trigger: String? = null): MenuOpenState =
+		MenuOpenState(open = true, subMenu = null, expandedTrigger = trigger)
 
-    public fun openedSub(
-        name: String,
-        trigger: String? = null,
-    ): MenuOpenState = MenuOpenState(open = true, subMenu = name, expandedTrigger = trigger)
+	public fun openedSub(
+		name: String,
+		trigger: String? = null,
+	): MenuOpenState = MenuOpenState(open = true, subMenu = name, expandedTrigger = trigger)
 }

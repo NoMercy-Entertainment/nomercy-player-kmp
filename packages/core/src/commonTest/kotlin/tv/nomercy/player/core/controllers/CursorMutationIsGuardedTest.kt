@@ -31,43 +31,43 @@ import kotlin.test.assertEquals
  * methods the reference does not guard, and the one it does guard had none.
  */
 class CursorMutationIsGuardedTest {
-    @Test
-    fun choosingAnItemAnnouncesTheMutation() =
-        runTest {
-            val player = newPlayer()
-            val seen: MutableList<String> = mutableListOf()
-            player.on(CoreEvents.BeforeMutation) { seen += (it.data as BeforeMutationPayload).method }
+	@Test
+	fun choosingAnItemAnnouncesTheMutation() =
+		runTest {
+			val player = newPlayer()
+			val seen: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.BeforeMutation) { seen += (it.data as BeforeMutationPayload).method }
 
-            player.item("b")
+			player.item("b")
 
-            assertEquals(listOf("current"), seen)
-        }
+			assertEquals(listOf("current"), seen)
+		}
 
-    @Test
-    fun jumpingToAnIndexAnnouncesTheMutation() =
-        runTest {
-            val player = newPlayer()
-            val seen: MutableList<String> = mutableListOf()
-            player.on(CoreEvents.BeforeMutation) { seen += (it.data as BeforeMutationPayload).method }
+	@Test
+	fun jumpingToAnIndexAnnouncesTheMutation() =
+		runTest {
+			val player = newPlayer()
+			val seen: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.BeforeMutation) { seen += (it.data as BeforeMutationPayload).method }
 
-            player.seekToIndex(2)
+			player.seekToIndex(2)
 
-            assertEquals(listOf("current"), seen)
-        }
+			assertEquals(listOf("current"), seen)
+		}
 
-    @Test
-    fun aRefusedCursorMoveLeavesTheQueueWhereItWas() =
-        runTest {
-            val player = newPlayer()
-            player.on(CoreEvents.BeforeMutation) { it.preventDefault() }
+	@Test
+	fun aRefusedCursorMoveLeavesTheQueueWhereItWas() =
+		runTest {
+			val player = newPlayer()
+			player.on(CoreEvents.BeforeMutation) { it.preventDefault() }
 
-            player.seekToIndex(2)
+			player.seekToIndex(2)
 
-            assertEquals(0, player.index())
-        }
+			assertEquals(0, player.index())
+		}
 
-    private fun newPlayer(): ComposedPlayer =
-        ComposedPlayer(backend = FakeMediaBackend()).also {
-            it.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
-        }
+	private fun newPlayer(): ComposedPlayer =
+		ComposedPlayer(backend = FakeMediaBackend()).also {
+			it.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
+		}
 }

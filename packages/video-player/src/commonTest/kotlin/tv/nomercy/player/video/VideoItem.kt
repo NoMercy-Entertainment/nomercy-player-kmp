@@ -17,9 +17,9 @@ import tv.nomercy.player.core.media.PlaylistItem
 // named after two, which detekt says out loud and only on a full run — the
 // commit that deleted the class ran the suite and not the lint.
 internal data class VideoItem(
-    override val id: String,
-    override val url: String = "https://example.test/$id.m3u8",
-    override val title: String? = null,
+	override val id: String,
+	override val url: String = "https://example.test/$id.m3u8",
+	override val title: String? = null,
 ) : PlaylistItem
 
 // An engine that reports tracks and answers on its own event stream.

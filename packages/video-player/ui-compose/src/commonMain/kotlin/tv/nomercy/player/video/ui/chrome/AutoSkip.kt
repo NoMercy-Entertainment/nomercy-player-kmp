@@ -29,8 +29,8 @@ import tv.nomercy.player.video.tv.TvChapter
  * writes the rest.
  */
 public data class AutoSkipPreference(
-    val enabled: Boolean = false,
-    val onChange: (Boolean) -> Unit = {},
+	val enabled: Boolean = false,
+	val onChange: (Boolean) -> Unit = {},
 )
 
 /**
@@ -45,8 +45,8 @@ public data class AutoSkipPreference(
  * web's remaining-time element is a button, and clicking it switches.
  */
 public data class ClockPreference(
-    val showRemaining: Boolean = true,
-    val onChange: (Boolean) -> Unit = {},
+	val showRemaining: Boolean = true,
+	val onChange: (Boolean) -> Unit = {},
 )
 
 /**
@@ -60,50 +60,50 @@ public data class ClockPreference(
  * purpose. It clears on the item, which is [forget].
  */
 public class AutoSkipTracker {
-    private val skipped: MutableSet<Double> = mutableSetOf()
+	private val skipped: MutableSet<Double> = mutableSetOf()
 
-    /** A new item, so nothing has been skipped yet. */
-    public fun forget() {
-        skipped.clear()
-    }
+	/** A new item, so nothing has been skipped yet. */
+	public fun forget() {
+		skipped.clear()
+	}
 
-    /**
-     * Where to seek to leave the chapter under [position], or null to stay put.
-     *
-     * Null covers every reason not to move, and they are all ordinary: no
-     * chapter here, a chapter that is not an opening or an ending, one already
-     * skipped once, and the last chapter of the last item — which has nothing
-     * after it to seek to and would strand playback at the duration.
-     */
-    public fun targetFor(
-        chapters: List<TvChapter>,
-        position: SkipPosition,
-    ): Double? {
-        val chapter: TvChapter = skippableAt(chapters, position) ?: return null
+	/**
+	 * Where to seek to leave the chapter under [position], or null to stay put.
+	 *
+	 * Null covers every reason not to move, and they are all ordinary: no
+	 * chapter here, a chapter that is not an opening or an ending, one already
+	 * skipped once, and the last chapter of the last item — which has nothing
+	 * after it to seek to and would strand playback at the duration.
+	 */
+	public fun targetFor(
+		chapters: List<TvChapter>,
+		position: SkipPosition,
+	): Double? {
+		val chapter: TvChapter = skippableAt(chapters, position) ?: return null
 
-        val target: Double? =
-            chapters
-                .map { it.startSeconds }
-                .filter { it > position.currentSeconds }
-                .minOrNull()
+		val target: Double? =
+			chapters
+				.map { it.startSeconds }
+				.filter { it > position.currentSeconds }
+				.minOrNull()
 
-        // Put it back when there is nowhere to go, so the chapter is still
-        // skippable if the item gains a chapter after it.
-        if (target == null) skipped.remove(chapter.startSeconds)
+		// Put it back when there is nowhere to go, so the chapter is still
+		// skippable if the item gains a chapter after it.
+		if (target == null) skipped.remove(chapter.startSeconds)
 
-        return target
-    }
+		return target
+	}
 
-    // The chapter under the playhead, if it is one to skip and has not been
-    // skipped already. Marks it on the way out, so a caller that finds somewhere
-    // to seek has nothing left to remember.
-    private fun skippableAt(
-        chapters: List<TvChapter>,
-        position: SkipPosition,
-    ): TvChapter? =
-        SkipPrompt
-            .chapterAt(chapters, position.currentSeconds)
-            ?.takeIf { it.title != null }
-            ?.takeIf { SkipPrompt.shouldOffer(it.title.orEmpty(), position) }
-            ?.takeIf { skipped.add(it.startSeconds) }
+	// The chapter under the playhead, if it is one to skip and has not been
+	// skipped already. Marks it on the way out, so a caller that finds somewhere
+	// to seek has nothing left to remember.
+	private fun skippableAt(
+		chapters: List<TvChapter>,
+		position: SkipPosition,
+	): TvChapter? =
+		SkipPrompt
+			.chapterAt(chapters, position.currentSeconds)
+			?.takeIf { it.title != null }
+			?.takeIf { SkipPrompt.shouldOffer(it.title.orEmpty(), position) }
+			?.takeIf { skipped.add(it.startSeconds) }
 }

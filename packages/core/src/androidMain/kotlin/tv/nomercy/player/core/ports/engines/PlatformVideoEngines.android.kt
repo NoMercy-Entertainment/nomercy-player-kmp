@@ -30,44 +30,43 @@ internal actual val platformVideoEngines: List<VideoEngineProvider> = listOf(Exo
  * behind it for the files this cannot open at all.
  */
 public object ExoVideoEngineProvider : VideoEngineProvider {
-    public override val id: String = "exoplayer"
+	public override val id: String = "exoplayer"
 
-    // Always. Media3 is a dependency of this library rather than something a
-    // device may or may not have, so there is no probe to run — and a probe
-    // that can only answer yes is a probe that hides the day it should have
-    // answered no.
-    public override fun isAvailable(): Boolean = true
+	// Always. Media3 is a dependency of this library rather than something a
+	// device may or may not have, so there is no probe to run — and a probe
+	// that can only answer yes is a probe that hides the day it should have
+	// answered no.
+	public override fun isAvailable(): Boolean = true
 
-    public override fun whyUnavailable(): String? = null
+	public override fun whyUnavailable(): String? = null
 
-    /**
-     * Asked of the device, not assumed.
-     *
-     * A phone's decoders are a fixed list and every phone's list is different,
-     * so the question "can this play here" has a real answer and MediaCodecList
-     * holds it. Hardcoding "Android cannot do High 10" would be true of every
-     * device measured so far and would still be the wrong shape — the day one
-     * ships that can, this would route it to a software decoder forever.
-     *
-     * Only AVC is checked, because AVC is where the gap is: HEVC Main 10 and
-     * VP9 Profile 2 are widely supported and both carry 10-bit fine.
-     */
-    public override fun canDecode(codec: String?): Boolean {
-        val profile: Int = AvcCodecString.profileIdc(codec) ?: return true
-        if (profile != AvcCodecString.HIGH_10) return true
+	/**
+	 * Asked of the device, not assumed.
+	 *
+	 * A phone's decoders are a fixed list and every phone's list is different,
+	 * so the question "can this play here" has a real answer and MediaCodecList
+	 * holds it. Hardcoding "Android cannot do High 10" would be true of every
+	 * device measured so far and would still be the wrong shape — the day one
+	 * ships that can, this would route it to a software decoder forever.
+	 *
+	 * Only AVC is checked, because AVC is where the gap is: HEVC Main 10 and
+	 * VP9 Profile 2 are widely supported and both carry 10-bit fine.
+	 */
+	public override fun canDecode(codec: String?): Boolean {
+		val profile: Int = AvcCodecString.profileIdc(codec) ?: return true
+		if (profile != AvcCodecString.HIGH_10) return true
 
-        return decoderProfiles().any { level -> level.profile == AVCProfileHigh10 }
-    }
+		return decoderProfiles().any { level -> level.profile == AVCProfileHigh10 }
+	}
 
-    private fun decoderProfiles(): List<CodecProfileLevel> =
-        MediaCodecList(MediaCodecList.REGULAR_CODECS)
-            .codecInfos
-            .filterNot(MediaCodecInfo::isEncoder)
-            .filter { info -> info.supportedTypes.any { type -> type.equals(AVC, ignoreCase = true) } }
-            .flatMap { info -> info.getCapabilitiesForType(AVC).profileLevels.asList() }
+	private fun decoderProfiles(): List<CodecProfileLevel> =
+		MediaCodecList(MediaCodecList.REGULAR_CODECS)
+			.codecInfos
+			.filterNot(MediaCodecInfo::isEncoder)
+			.filter { info -> info.supportedTypes.any { type -> type.equals(AVC, ignoreCase = true) } }
+			.flatMap { info -> info.getCapabilitiesForType(AVC).profileLevels.asList() }
 
-    private const val AVC: String = "video/avc"
+	private const val AVC: String = "video/avc"
 
-    public override fun create(): VideoBackend =
-        ExoPlayerVideoBackend(PlatformEnvironment.requireContext().androidContext)
+	public override fun create(): VideoBackend = ExoPlayerVideoBackend(PlatformEnvironment.requireContext().androidContext)
 }

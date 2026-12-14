@@ -25,56 +25,56 @@ import kotlin.test.assertTrue
 // of the two, and registering only the winner drew No Game No Life's dialogue
 // in a fallback face wide enough to run off the frame.
 class FontNameRegistrationTest {
-    private fun systemFont(name: String): ByteArray? =
-        listOf(
-            "C:/Windows/Fonts/$name",
-            "/usr/share/fonts/truetype/$name",
-            "/System/Library/Fonts/Supplemental/$name",
-        ).map(::File).firstOrNull { it.isFile }?.readBytes()
+	private fun systemFont(name: String): ByteArray? =
+		listOf(
+			"C:/Windows/Fonts/$name",
+			"/usr/share/fonts/truetype/$name",
+			"/System/Library/Fonts/Supplemental/$name",
+		).map(::File).firstOrNull { it.isFile }?.readBytes()
 
-    @Test
-    fun aStyleNamingTheFamilyFindsAFontWhoseFullNameDiffers() =
-        runTest {
-            // Segoe UI Bold reports full name "Segoe UI Bold" and family "Segoe
-            // UI", the same shape as Fontin Sans reporting "FontinSans-Bold" and
-            // "Fontin Sans Rg". Not Arial: AssFontNames skips that name on purpose,
-            // so a style asking for it fetches nothing and this would pass on an
-            // empty pipeline.
-            val bytes: ByteArray =
-                systemFont(BOLD_FONT_FILE) ?: run {
-                    println("segoeuib.ttf not installed — skipping the real-font registration gate")
-                    return@runTest
-                }
+	@Test
+	fun aStyleNamingTheFamilyFindsAFontWhoseFullNameDiffers() =
+		runTest {
+			// Segoe UI Bold reports full name "Segoe UI Bold" and family "Segoe
+			// UI", the same shape as Fontin Sans reporting "FontinSans-Bold" and
+			// "Fontin Sans Rg". Not Arial: AssFontNames skips that name on purpose,
+			// so a style asking for it fetches nothing and this would pass on an
+			// empty pipeline.
+			val bytes: ByteArray =
+				systemFont(BOLD_FONT_FILE) ?: run {
+					println("segoeuib.ttf not installed — skipping the real-font registration gate")
+					return@runTest
+				}
 
-            val renderer = RecordingRenderer()
-            val player =
-                ComposedPlayer(
-                    backend = null,
-                    fetcher = { url, _ ->
-                        when (url) {
-                            SUBTITLE_URL -> FetchResponse(status = OK, body = skeletonAss(FAMILY))
-                            MANIFEST_URL -> FetchResponse(status = OK, body = """["segoeuib.ttf"]""")
-                            FONT_URL -> FetchResponse(status = OK, bytes = bytes)
-                            else -> FetchResponse(status = NOT_FOUND)
-                        }
-                    },
-                )
-            val plugin = SubtitlePlugin(renderer)
-            player.setup(PlayerConfig())
-            player.addPlugin(plugin)
+			val renderer = RecordingRenderer()
+			val player =
+				ComposedPlayer(
+					backend = null,
+					fetcher = { url, _ ->
+						when (url) {
+							SUBTITLE_URL -> FetchResponse(status = OK, body = skeletonAss(FAMILY))
+							MANIFEST_URL -> FetchResponse(status = OK, body = """["segoeuib.ttf"]""")
+							FONT_URL -> FetchResponse(status = OK, bytes = bytes)
+							else -> FetchResponse(status = NOT_FOUND)
+						}
+					},
+				)
+			val plugin = SubtitlePlugin(renderer)
+			player.setup(PlayerConfig())
+			player.addPlugin(plugin)
 
-            plugin.load(SUBTITLE_URL, MANIFEST_URL)
+			plugin.load(SUBTITLE_URL, MANIFEST_URL)
 
-            // Read from the call log rather than the map: the map is what libass
-            // holds NOW, and a reconcile arriving after the load would empty it
-            // without saying that the registration never happened.
-            // One call: libass indexes the face's own names ($FAMILY, $FULL_NAME)
-            // from the bytes, so the label is not what a style matches.
-            assertTrue(
-                renderer.calls.count { it.startsWith("addFont:") } == 1,
-                "the face went to libass once per file, calls were ${renderer.calls}",
-            )
-        }
+			// Read from the call log rather than the map: the map is what libass
+			// holds NOW, and a reconcile arriving after the load would empty it
+			// without saying that the registration never happened.
+			// One call: libass indexes the face's own names ($FAMILY, $FULL_NAME)
+			// from the bytes, so the label is not what a style matches.
+			assertTrue(
+				renderer.calls.count { it.startsWith("addFont:") } == 1,
+				"the face went to libass once per file, calls were ${renderer.calls}",
+			)
+		}
 }
 
 private const val OK = 200

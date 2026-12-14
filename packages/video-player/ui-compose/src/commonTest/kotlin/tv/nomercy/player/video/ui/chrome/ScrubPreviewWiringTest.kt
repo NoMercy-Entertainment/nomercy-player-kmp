@@ -30,65 +30,65 @@ import kotlin.test.assertNull
 // sprite asks its source for. Asserting `previewSprite != null` would have passed
 // on all three of those bugs.
 class ScrubPreviewWiringTest {
-    @Test
-    fun theSpriteAsksForTheTileCoveringTheScrubTime() {
-        val tiles = RecordingTiles()
-        val sprite = PreviewSprite(listOf(cue(0.0, 10.0), cue(10.0, 20.0)), tiles)
+	@Test
+	fun theSpriteAsksForTheTileCoveringTheScrubTime() {
+		val tiles = RecordingTiles()
+		val sprite = PreviewSprite(listOf(cue(0.0, 10.0), cue(10.0, 20.0)), tiles)
 
-        sprite.frameAt(4.0)
-        sprite.frameAt(14.0)
+		sprite.frameAt(4.0)
+		sprite.frameAt(14.0)
 
-        assertEquals(listOf(0, 1), tiles.asked)
-    }
+		assertEquals(listOf(0, 1), tiles.asked)
+	}
 
-    @Test
-    fun theBoxIsSizedFromWhatTheSheetDeclares() {
-        // Before any pixels land, which is why the chrome reads these rather than
-        // the bitmap: a box that grows when the image arrives is a box that jumps
-        // under the thumb dragging it.
-        val sprite = PreviewSprite(listOf(cue(0.0, 10.0)), RecordingTiles())
+	@Test
+	fun theBoxIsSizedFromWhatTheSheetDeclares() {
+		// Before any pixels land, which is why the chrome reads these rather than
+		// the bitmap: a box that grows when the image arrives is a box that jumps
+		// under the thumb dragging it.
+		val sprite = PreviewSprite(listOf(cue(0.0, 10.0)), RecordingTiles())
 
-        assertEquals(FRAME_WIDTH, sprite.frameWidthPx)
-        assertEquals(FRAME_HEIGHT, sprite.frameHeightPx)
-    }
+		assertEquals(FRAME_WIDTH, sprite.frameWidthPx)
+		assertEquals(FRAME_HEIGHT, sprite.frameHeightPx)
+	}
 
-    @Test
-    fun aTimeInsideTheLastCueResolvesToACue() {
-        val sprite = PreviewSprite(listOf(cue(0.0, 10.0)), RecordingTiles())
+	@Test
+	fun aTimeInsideTheLastCueResolvesToACue() {
+		val sprite = PreviewSprite(listOf(cue(0.0, 10.0)), RecordingTiles())
 
-        assertNotNull(sprite.cueAt(9.999), "the last cue does not cover its own range")
-    }
+		assertNotNull(sprite.cueAt(9.999), "the last cue does not cover its own range")
+	}
 
-    @Test
-    fun aSpriteWithNoCuesAsksForNothingRatherThanFrameZero() {
-        // A sheet for an item too short to have frames, or a VTT that arrived
-        // truncated. Falling back to index zero would draw the opening shot under
-        // every position on the bar.
-        val tiles = RecordingTiles()
+	@Test
+	fun aSpriteWithNoCuesAsksForNothingRatherThanFrameZero() {
+		// A sheet for an item too short to have frames, or a VTT that arrived
+		// truncated. Falling back to index zero would draw the opening shot under
+		// every position on the bar.
+		val tiles = RecordingTiles()
 
-        PreviewSprite(emptyList(), tiles).frameAt(1.0)
+		PreviewSprite(emptyList(), tiles).frameAt(1.0)
 
-        assertEquals(emptyList(), tiles.asked)
-        assertNull(PreviewSprite(emptyList(), RecordingTiles()).cueAt(1.0))
-    }
+		assertEquals(emptyList(), tiles.asked)
+		assertNull(PreviewSprite(emptyList(), RecordingTiles()).cueAt(1.0))
+	}
 }
 
 private const val FRAME_WIDTH = 320
 private const val FRAME_HEIGHT = 178
 
 private fun cue(
-    start: Double,
-    end: Double,
+	start: Double,
+	end: Double,
 ): SpriteCue =
-    SpriteCue(
-        start = start,
-        end = end,
-        url = "thumbs.webp",
-        x = 0,
-        y = 0,
-        width = FRAME_WIDTH,
-        height = FRAME_HEIGHT,
-    )
+	SpriteCue(
+		start = start,
+		end = end,
+		url = "thumbs.webp",
+		x = 0,
+		y = 0,
+		width = FRAME_WIDTH,
+		height = FRAME_HEIGHT,
+	)
 
 // Records which tile was wanted and hands back nothing.
 //
@@ -96,12 +96,12 @@ private fun cue(
 // test does not have, and the question here is which index the lookup chose, not
 // whether pixels can be allocated.
 private class RecordingTiles : SpriteTileSource {
-    val asked: MutableList<Int> = mutableListOf()
+	val asked: MutableList<Int> = mutableListOf()
 
-    override fun frame(index: Int): ImageBitmap? {
-        asked += index
-        return null
-    }
+	override fun frame(index: Int): ImageBitmap? {
+		asked += index
+		return null
+	}
 
-    override fun release() = Unit
+	override fun release() = Unit
 }

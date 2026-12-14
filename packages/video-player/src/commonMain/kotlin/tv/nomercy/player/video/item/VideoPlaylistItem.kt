@@ -33,58 +33,58 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 // member past the first two has a default.
 @Suppress("ComplexInterface")
 public interface VideoPlaylistItem : PlaylistItem {
-    /**
-     * The item's length in seconds, when the host knows it before playback.
-     *
-     * Also the divisor the older progress shape needs: it carries a position and
-     * no percentage, so without this the continue-watching bar has nothing to
-     * compute against. See [normalizeWatchProgress].
-     */
-    public val durationSeconds: Double?
+	/**
+	 * The item's length in seconds, when the host knows it before playback.
+	 *
+	 * Also the divisor the older progress shape needs: it carries a position and
+	 * no percentage, so without this the continue-watching bar has nothing to
+	 * compute against. See [normalizeWatchProgress].
+	 */
+	public val durationSeconds: Double?
 
-    /** Continue-watching state, in either wire shape. See [WatchProgress]. */
-    public val progress: WatchProgress?
+	/** Continue-watching state, in either wire shape. See [WatchProgress]. */
+	public val progress: WatchProgress?
 
-    /**
-     * Cover art for the item, read first of the three image fields.
-     *
-     * Three names for one picture because the web item accepts all three and
-     * reads them in this order — a host whose backend calls it a poster and a
-     * host whose backend calls it a thumbnail both work without a mapping step.
-     * This is what a lock screen and a notification draw.
-     */
-    public val image: String? get() = null
+	/**
+	 * Cover art for the item, read first of the three image fields.
+	 *
+	 * Three names for one picture because the web item accepts all three and
+	 * reads them in this order — a host whose backend calls it a poster and a
+	 * host whose backend calls it a thumbnail both work without a mapping step.
+	 * This is what a lock screen and a notification draw.
+	 */
+	public val image: String? get() = null
 
-    /**
-     * What the item is about, drawn under its title on a playlist card.
-     *
-     * `.playlist-menu-button-overview` on the web, and TvChromeItem has carried
-     * the field the whole time with nothing on either side of it: no item
-     * declared one and the projection did not read one, so every card in the
-     * pane drew a title over empty space.
-     */
-    public val description: String? get() = null
+	/**
+	 * What the item is about, drawn under its title on a playlist card.
+	 *
+	 * `.playlist-menu-button-overview` on the web, and TvChromeItem has carried
+	 * the field the whole time with nothing on either side of it: no item
+	 * declared one and the projection did not read one, so every card in the
+	 * pane drew a title over empty space.
+	 */
+	public val description: String? get() = null
 
-    /** Cover art, read when [image] is absent. */
-    public val poster: String? get() = null
+	/** Cover art, read when [image] is absent. */
+	public val poster: String? get() = null
 
-    /** Cover art, read when [image] and [poster] are both absent. */
-    public val thumbnail: String? get() = null
+	/** Cover art, read when [image] and [poster] are both absent. */
+	public val thumbnail: String? get() = null
 
-    /**
-     * Subtitle files that sit beside the item rather than inside it.
-     *
-     * The normal case in a NoMercy library: the film is one file and its
-     * captions are a directory of `.vtt` next to it. An engine will never find
-     * these — it only knows what is in the container it was handed — so an item
-     * that does not declare them has no subtitles at all no matter how many are
-     * on disk. Declared here for the same reason `chapters` is: it is what the
-     * server sends, and the player is what has to act on it.
-     *
-     * Each entry needs a [tv.nomercy.player.core.ports.SubtitleTrack.url]; one
-     * without is a menu row that cannot be played and is skipped.
-     */
-    public val subtitles: List<SubtitleTrack> get() = emptyList()
+	/**
+	 * Subtitle files that sit beside the item rather than inside it.
+	 *
+	 * The normal case in a NoMercy library: the film is one file and its
+	 * captions are a directory of `.vtt` next to it. An engine will never find
+	 * these — it only knows what is in the container it was handed — so an item
+	 * that does not declare them has no subtitles at all no matter how many are
+	 * on disk. Declared here for the same reason `chapters` is: it is what the
+	 * server sends, and the player is what has to act on it.
+	 *
+	 * Each entry needs a [tv.nomercy.player.core.ports.SubtitleTrack.url]; one
+	 * without is a menu row that cannot be played and is skipped.
+	 */
+	public val subtitles: List<SubtitleTrack> get() = emptyList()
 
     /*
      * The item's own chapter markers.
@@ -97,58 +97,58 @@ public interface VideoPlaylistItem : PlaylistItem {
      * them off the item.
      */
 
-    /** The item's font manifest, for a styled subtitle that names faces the
-     *  device does not have. Null leaves the renderer on its own fallback. */
-    public val fontManifestUrl: String? get() = null
+	/** The item's font manifest, for a styled subtitle that names faces the
+	 *  device does not have. Null leaves the renderer on its own fallback. */
+	public val fontManifestUrl: String? get() = null
 
-    /**
-     * The server's id for the FILE behind this item, which is not [id].
-     *
-     * `LiveSourcePlugin` asks the server what this device should be sent, and
-     * the endpoint keys on the video file rather than the playlist entry.
-     */
-    public val videoFileId: String? get() = null
+	/**
+	 * The server's id for the FILE behind this item, which is not [id].
+	 *
+	 * `LiveSourcePlugin` asks the server what this device should be sent, and
+	 * the endpoint keys on the video file rather than the playlist entry.
+	 */
+	public val videoFileId: String? get() = null
 
-    public val chapters: List<Chapter> get() = emptyList()
+	public val chapters: List<Chapter> get() = emptyList()
 
-    /**
-     * A WebVTT file of chapter markers sitting beside the item, for a library
-     * that stores them next to the captions instead of inlining them.
-     *
-     * Read only when [chapters] is empty: an item that states its markers
-     * outright has already answered, and fetching a file to disagree with it
-     * would make which one wins depend on which arrived first.
-     */
-    public val chapterFile: String? get() = null
+	/**
+	 * A WebVTT file of chapter markers sitting beside the item, for a library
+	 * that stores them next to the captions instead of inlining them.
+	 *
+	 * Read only when [chapters] is empty: an item that states its markers
+	 * outright has already answered, and fetching a file to disagree with it
+	 * would make which one wins depend on which arrived first.
+	 */
+	public val chapterFile: String? get() = null
 
-    /** Series title, when the item is an episode. The lock screen's artist line. */
-    public val show: String? get() = null
+	/** Series title, when the item is an episode. The lock screen's artist line. */
+	public val show: String? get() = null
 
-    /** Season number, 1-based. Rendered as the lock screen's album line. */
-    public val season: Int? get() = null
+	/** Season number, 1-based. Rendered as the lock screen's album line. */
+	public val season: Int? get() = null
 
-    /**
-     * Episode number within the season, 1-based.
-     *
-     * Without it the chrome's second title line cannot render at all:
-     * `episodeLabel` returns empty the moment this is null, so a series with a
-     * show name and a season still drew as though it were a film. The line has
-     * three breakpoints written for it and a test tag of its own, and no item
-     * could reach it.
-     */
-    public val episode: Int? get() = null
+	/**
+	 * Episode number within the season, 1-based.
+	 *
+	 * Without it the chrome's second title line cannot render at all:
+	 * `episodeLabel` returns empty the moment this is null, so a series with a
+	 * show name and a season still drew as though it were a film. The line has
+	 * three breakpoints written for it and a test tag of its own, and no item
+	 * could reach it.
+	 */
+	public val episode: Int? get() = null
 
-    /**
-     * What kind of list this came from, and what kind of thing this is.
-     *
-     * Both, because the two sources disagree: a playlist says what kind of list
-     * it is and an item says what kind of thing it is, and a special can arrive
-     * labelled either way. They decide whether a position is numbered as a
-     * season and episode or on its own — a collection has no seasons, and
-     * numbering one like a series produces a season that does not exist.
-     */
-    public val playlistType: String? get() = null
+	/**
+	 * What kind of list this came from, and what kind of thing this is.
+	 *
+	 * Both, because the two sources disagree: a playlist says what kind of list
+	 * it is and an item says what kind of thing it is, and a special can arrive
+	 * labelled either way. They decide whether a position is numbered as a
+	 * season and episode or on its own — a collection has no seasons, and
+	 * numbering one like a series produces a season that does not exist.
+	 */
+	public val playlistType: String? get() = null
 
-    /** @see playlistType */
-    public val videoType: String? get() = null
+	/** @see playlistType */
+	public val videoType: String? get() = null
 }

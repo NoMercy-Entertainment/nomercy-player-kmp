@@ -51,27 +51,27 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun PortraitPlaylist(
-    picks: PlaylistPicks,
-    seasons: List<Int>,
-    state: ChromeState,
+	picks: PlaylistPicks,
+	seasons: List<Int>,
+	state: ChromeState,
 ) {
-    if (seasons.isEmpty()) {
-        EpisodeRail(picks, picks.queue.indices.toList(), Modifier.fillMaxSize())
-        return
-    }
+	if (seasons.isEmpty()) {
+		EpisodeRail(picks, picks.queue.indices.toList(), Modifier.fillMaxSize())
+		return
+	}
 
-    // Seeded from what is playing, exactly as the landscape rail seeds itself.
-    var chosen: Int by remember(seasons, state.queueIndex) {
-        mutableStateOf(openingSeason(state, seasons))
-    }
+	// Seeded from what is playing, exactly as the landscape rail seeds itself.
+	var chosen: Int by remember(seasons, state.queueIndex) {
+		mutableStateOf(openingSeason(state, seasons))
+	}
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        PortraitSeasons(picks, seasons, chosen) { chosen = it }
+	Column(modifier = Modifier.fillMaxSize()) {
+		PortraitSeasons(picks, seasons, chosen) { chosen = it }
 
-        Box(Modifier.fillMaxWidth().height(RAIL_BORDER).background(RAIL_BORDER_COLOR))
+		Box(Modifier.fillMaxWidth().height(RAIL_BORDER).background(RAIL_BORDER_COLOR))
 
-        EpisodeRail(picks, episodeRows(picks.queue, chosen), Modifier.weight(1f).fillMaxWidth())
-    }
+		EpisodeRail(picks, episodeRows(picks.queue, chosen), Modifier.weight(1f).fillMaxWidth())
+	}
 }
 
 // The seasons list, full width and only as tall as its rows — `height: auto;
@@ -79,18 +79,18 @@ internal fun PortraitPlaylist(
 // Same tag as the landscape rail: it is the same rail, laid the other way.
 @Composable
 private fun PortraitSeasons(
-    picks: PlaylistPicks,
-    seasons: List<Int>,
-    chosen: Int,
-    onChoose: (Int) -> Unit,
+	picks: PlaylistPicks,
+	seasons: List<Int>,
+	chosen: Int,
+	onChoose: (Int) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(RAIL_PADDING).testTag(SEASONS_RAIL_TAG)) {
-        seasons.forEach { season ->
-            MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
-                onChoose(season)
-            }
-        }
-    }
+	Column(modifier = Modifier.fillMaxWidth().padding(RAIL_PADDING).testTag(SEASONS_RAIL_TAG)) {
+		seasons.forEach { season ->
+			MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
+				onChoose(season)
+			}
+		}
+	}
 }
 
 /** Which card rule applies: the base one, or the portrait override. */
@@ -103,19 +103,19 @@ internal fun playlistCards(portrait: Boolean): CardLayout = if (portrait) PORTRA
  * the width is resolved here in one place.
  */
 internal fun Modifier.rowShare(
-    share: Float,
-    cap: Dp?,
+	share: Float,
+	cap: Dp?,
 ): Modifier =
-    layout { measurable, constraints ->
-        val room: Int = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
-        val width: Int =
-            (room * share)
-                .roundToInt()
-                .let { wanted -> cap?.let { minOf(wanted, it.roundToPx()) } ?: wanted }
+	layout { measurable, constraints ->
+		val room: Int = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+		val width: Int =
+			(room * share)
+				.roundToInt()
+				.let { wanted -> cap?.let { minOf(wanted, it.roundToPx()) } ?: wanted }
 
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-    }
+		val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+		layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+	}
 
 /**
  * Everything the portrait block rewrites about a card, and the base values it
@@ -123,44 +123,44 @@ internal fun Modifier.rowShare(
  * so the two rules can be read side by side the way the stylesheet holds them.
  */
 internal data class CardLayout(
-    /** `.episode-menu-button-left { width: … }` — the thumbnail's share of the row. */
-    val thumbShare: Float,
-    /** `max-width: 180px` in portrait; the base rule has no cap. */
-    val thumbMaxWidth: Dp?,
-    /** `align-self: center` in the base rule, `flex-start` in portrait. */
-    val thumbAlignTop: Boolean,
-    /** `.playlist-menu-button { gap: … }`. */
-    val gap: Dp,
-    /** `-webkit-line-clamp` on `.playlist-menu-button-overview`. */
-    val overviewLines: Int,
-    /** `.playlist-menu-button-title { font-size: … }`, at `line-height: 1.25`. */
-    val titleSize: TextUnit,
-    val titleLineHeight: TextUnit,
-    /** Portrait's `margin-bottom: 4px` under the title; the base rule has none. */
-    val titleBottomPad: Dp,
-    /** The episode rail's `.scroll-container` padding and gap. */
-    val rail: RailStyle,
+	/** `.episode-menu-button-left { width: … }` — the thumbnail's share of the row. */
+	val thumbShare: Float,
+	/** `max-width: 180px` in portrait; the base rule has no cap. */
+	val thumbMaxWidth: Dp?,
+	/** `align-self: center` in the base rule, `flex-start` in portrait. */
+	val thumbAlignTop: Boolean,
+	/** `.playlist-menu-button { gap: … }`. */
+	val gap: Dp,
+	/** `-webkit-line-clamp` on `.playlist-menu-button-overview`. */
+	val overviewLines: Int,
+	/** `.playlist-menu-button-title { font-size: … }`, at `line-height: 1.25`. */
+	val titleSize: TextUnit,
+	val titleLineHeight: TextUnit,
+	/** Portrait's `margin-bottom: 4px` under the title; the base rule has none. */
+	val titleBottomPad: Dp,
+	/** The episode rail's `.scroll-container` padding and gap. */
+	val rail: RailStyle,
 )
 
 internal data class RailStyle(
-    val padding: PaddingValues,
-    val gap: Dp,
+	val padding: PaddingValues,
+	val gap: Dp,
 )
 
 // The base card, every number from the un-overridden rules PlaylistPane.kt
 // quotes beside its own constants.
 internal val LANDSCAPE_CARDS: CardLayout =
-    CardLayout(
-        thumbShare = 0.375f,
-        thumbMaxWidth = null,
-        thumbAlignTop = false,
-        gap = 8.dp,
-        overviewLines = 4,
-        titleSize = 13.sp,
-        titleLineHeight = 16.25.sp,
-        titleBottomPad = 0.dp,
-        rail = RailStyle(padding = RAIL_PADDING, gap = 0.dp),
-    )
+	CardLayout(
+		thumbShare = 0.375f,
+		thumbMaxWidth = null,
+		thumbAlignTop = false,
+		gap = 8.dp,
+		overviewLines = 4,
+		titleSize = 13.sp,
+		titleLineHeight = 16.25.sp,
+		titleBottomPad = 0.dp,
+		rail = RailStyle(padding = RAIL_PADDING, gap = 0.dp),
+	)
 
 // The portrait overrides, number for number:
 //
@@ -174,14 +174,14 @@ internal val LANDSCAPE_CARDS: CardLayout =
 // 0.95rem is 15.2 at the stylesheet's 16px rem, and its inherited line-height
 // of 1.25 makes 19.
 internal val PORTRAIT_CARDS: CardLayout =
-    CardLayout(
-        thumbShare = 0.38f,
-        thumbMaxWidth = 180.dp,
-        thumbAlignTop = true,
-        gap = 10.dp,
-        overviewLines = 3,
-        titleSize = 15.2.sp,
-        titleLineHeight = 19.sp,
-        titleBottomPad = 4.dp,
-        rail = RailStyle(padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), gap = 6.dp),
-    )
+	CardLayout(
+		thumbShare = 0.38f,
+		thumbMaxWidth = 180.dp,
+		thumbAlignTop = true,
+		gap = 10.dp,
+		overviewLines = 3,
+		titleSize = 15.2.sp,
+		titleLineHeight = 19.sp,
+		titleBottomPad = 4.dp,
+		rail = RailStyle(padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), gap = 6.dp),
+	)

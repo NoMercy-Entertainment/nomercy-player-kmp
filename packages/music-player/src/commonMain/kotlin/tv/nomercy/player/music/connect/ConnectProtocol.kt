@@ -23,12 +23,12 @@ import tv.nomercy.player.core.player.ActionSource
 // are always applied and leave the bar alone, because dropping them would mean
 // refusing to work with an older server rather than degrading against one.
 internal fun nextAppliedSeqOrNull(
-    seq: Long,
-    lastAppliedSeq: Long,
+	seq: Long,
+	lastAppliedSeq: Long,
 ): Long? {
-    if (seq != UNSEQUENCED && seq <= lastAppliedSeq) return null
+	if (seq != UNSEQUENCED && seq <= lastAppliedSeq) return null
 
-    return if (seq != UNSEQUENCED) seq else lastAppliedSeq
+	return if (seq != UNSEQUENCED) seq else lastAppliedSeq
 }
 
 // Whether this device is the one making sound.
@@ -38,14 +38,14 @@ internal fun nextAppliedSeqOrNull(
 // a hexadecimal id would make a device passive on its own session and silent
 // while it believed it was playing.
 internal fun resolveRole(
-    frameDeviceId: String?,
-    myDeviceId: String,
+	frameDeviceId: String?,
+	myDeviceId: String,
 ): DeviceRole =
-    when {
-        frameDeviceId == null -> DeviceRole.NONE
-        frameDeviceId.equals(myDeviceId, ignoreCase = true) -> DeviceRole.ACTIVE
-        else -> DeviceRole.PASSIVE
-    }
+	when {
+		frameDeviceId == null -> DeviceRole.NONE
+		frameDeviceId.equals(myDeviceId, ignoreCase = true) -> DeviceRole.ACTIVE
+		else -> DeviceRole.PASSIVE
+	}
 
 // Where the active device should actually be by now.
 //
@@ -59,33 +59,33 @@ internal fun resolveRole(
 // latency. An unstamped frame is not corrected at all, because a made-up
 // correction is worse than a known-stale number.
 internal fun adjustedPositionMs(
-    frame: MusicPlayerState,
-    serverNowMs: Long,
+	frame: MusicPlayerState,
+	serverNowMs: Long,
 ): Long {
-    val capturedAtMs: Long? = frame.positionCapturedAtMs
-    val elapsedMs: Long =
-        when {
-            capturedAtMs != null -> (serverNowMs - capturedAtMs).coerceAtLeast(0)
-            frame.timestamp > 0 -> ((serverNowMs - frame.timestamp) / 2).coerceAtLeast(0)
-            else -> 0
-        }
+	val capturedAtMs: Long? = frame.positionCapturedAtMs
+	val elapsedMs: Long =
+		when {
+			capturedAtMs != null -> (serverNowMs - capturedAtMs).coerceAtLeast(0)
+			frame.timestamp > 0 -> ((serverNowMs - frame.timestamp) / 2).coerceAtLeast(0)
+			else -> 0
+		}
 
-    // Bounded by the reporting period. The compensation exists to cover the trip
-    // from capture to arrival, and the device that is playing reports where it is
-    // every POSITION_REPORT_PERIOD_MS — so nothing honest can be older than that.
-    // An unbounded add pairs a fresh progress with a stale capture stamp and
-    // double-counts: measured on a freshly launched phone mirroring a television,
-    // the first frame landed 7.8 SECONDS ahead of the device actually decoding,
-    // then converged. That is a bar that jumps on load and again when playback
-    // takes over.
-    val moved: Long = frame.progressMs + elapsedMs.coerceAtMost(POSITION_REPORT_PERIOD_MS)
-    return if (frame.durationMs > 0) moved.coerceAtMost(frame.durationMs) else moved
+	// Bounded by the reporting period. The compensation exists to cover the trip
+	// from capture to arrival, and the device that is playing reports where it is
+	// every POSITION_REPORT_PERIOD_MS — so nothing honest can be older than that.
+	// An unbounded add pairs a fresh progress with a stale capture stamp and
+	// double-counts: measured on a freshly launched phone mirroring a television,
+	// the first frame landed 7.8 SECONDS ahead of the device actually decoding,
+	// then converged. That is a bar that jumps on load and again when playback
+	// takes over.
+	val moved: Long = frame.progressMs + elapsedMs.coerceAtMost(POSITION_REPORT_PERIOD_MS)
+	return if (frame.durationMs > 0) moved.coerceAtMost(frame.durationMs) else moved
 }
 
 // The same number in the unit a seek is asked for.
 internal fun adjustedSeekSeconds(
-    frame: MusicPlayerState,
-    serverNowMs: Long,
+	frame: MusicPlayerState,
+	serverNowMs: Long,
 ): Double = adjustedPositionMs(frame, serverNowMs) / MILLIS_PER_SECOND
 
 // An action the server itself caused. Sending it back would be this device
@@ -105,13 +105,13 @@ internal fun isEcho(source: String?): Boolean = source == ActionSource.REMOTE
 // from a stored preference, a handshake and a server record, and one of them
 // upper-casing a hexadecimal id would silently leave the level unapplied.
 internal fun ownVolumeIn(
-    frame: MusicPlayerState,
-    deviceId: String,
+	frame: MusicPlayerState,
+	deviceId: String,
 ): Int? =
-    frame.deviceVolumes.entries
-        .firstOrNull { it.key.equals(deviceId, ignoreCase = true) }
-        ?.value
-        ?.coerceIn(0, MAX_VOLUME_PERCENT)
+	frame.deviceVolumes.entries
+		.firstOrNull { it.key.equals(deviceId, ignoreCase = true) }
+		?.value
+		?.coerceIn(0, MAX_VOLUME_PERCENT)
 
 // How long a device that has just been promoted ignores a pause.
 //
@@ -144,9 +144,9 @@ private const val UNSEQUENCED = 0L
 // directions. Anchoring on the send or the receive instead builds the whole
 // round trip into the offset, which on a slow connection is a bar seconds out.
 internal fun clockOffsetMs(
-    serverMs: Long,
-    sentAtMs: Long,
-    receivedAtMs: Long,
+	serverMs: Long,
+	sentAtMs: Long,
+	receivedAtMs: Long,
 ): Long = serverMs - (sentAtMs + receivedAtMs) / 2
 
 // Enough rounds to have a good chance of one uncontended trip, few enough that a

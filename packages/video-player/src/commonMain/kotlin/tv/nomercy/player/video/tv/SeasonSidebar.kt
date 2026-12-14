@@ -30,22 +30,22 @@ package tv.nomercy.player.video.tv
  * Both look like a layout bug to whoever finds them and neither is.
  */
 public fun shouldShowSeasonSidebar(queue: List<TvChromeItem>): Boolean =
-    queue
-        .filter { it.videoType != MOVIE && it.playlistType != MOVIE }
-        .mapNotNull { it.season }
-        .filter { it >= FIRST_REAL_SEASON }
-        .distinct()
-        .size >= MINIMUM_SEASONS
+	queue
+		.filter { it.videoType != MOVIE && it.playlistType != MOVIE }
+		.mapNotNull { it.season }
+		.filter { it >= FIRST_REAL_SEASON }
+		.distinct()
+		.size >= MINIMUM_SEASONS
 
 /**
  * The seasons a rail would offer, in order. Empty when the rail is not shown,
  * so a caller cannot draw one from a list this says is flat.
  */
 public fun sidebarSeasons(queue: List<TvChromeItem>): List<Int> {
-    if (!shouldShowSeasonSidebar(queue)) return emptyList()
+	if (!shouldShowSeasonSidebar(queue)) return emptyList()
 
-    // Every season gets a button; specials come after the last season, as in the playlist.
-    return queue.mapNotNull { it.season }.distinct().sortedWith(compareBy({ it < FIRST_REAL_SEASON }, { it }))
+	// Every season gets a button; specials come after the last season, as in the playlist.
+	return queue.mapNotNull { it.season }.distinct().sortedWith(compareBy({ it < FIRST_REAL_SEASON }, { it }))
 }
 
 // The two fields disagree by design: a playlist says what kind of list it is

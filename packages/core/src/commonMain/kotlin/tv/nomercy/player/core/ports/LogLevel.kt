@@ -22,19 +22,19 @@ package tv.nomercy.player.core.ports
  * typo cannot compile.
  */
 public enum class LogLevel {
-    SILENT,
-    ERROR,
-    WARN,
-    INFO,
-    DEBUG,
-    TRACE,
-    ;
+	SILENT,
+	ERROR,
+	WARN,
+	INFO,
+	DEBUG,
+	TRACE,
+	;
 
-    /**
-     * Whether a line at [level] should be written when this is the threshold.
-     *
-     * [SILENT] writes nothing at all, including errors — it is a threshold below
-     * every level rather than a level anything is logged at.
-     */
-    public fun allows(level: LogLevel): Boolean = this != SILENT && level != SILENT && level <= this
+	/**
+	 * Whether a line at [level] should be written when this is the threshold.
+	 *
+	 * [SILENT] writes nothing at all, including errors — it is a threshold below
+	 * every level rather than a level anything is logged at.
+	 */
+	public fun allows(level: LogLevel): Boolean = this != SILENT && level != SILENT && level <= this
 }

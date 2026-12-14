@@ -21,27 +21,27 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class ChromeMessageTimerTest {
-    private val notice = "Saved"
+	private val notice = "Saved"
 
-    @Test
-    fun theSameHostNoticeGetsItsFullWindowAgain() =
-        runComposeUiTest {
-            mainClock.autoAdvance = false
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            setContent {
-                BasicText(rememberChromeMessage(player, tvChromeStrings("en"))?.text ?: "No notice")
-            }
-            waitForIdle()
+	@Test
+	fun theSameHostNoticeGetsItsFullWindowAgain() =
+		runComposeUiTest {
+			mainClock.autoAdvance = false
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			setContent {
+				BasicText(rememberChromeMessage(player, tvChromeStrings("en"))?.text ?: "No notice")
+			}
+			waitForIdle()
 
-            runOnIdle { player.emit(VideoEvents.DisplayMessage, DisplayMessage(notice, 1_000.0)) }
-            mainClock.advanceTimeByFrame()
-            onNodeWithText(notice).assertIsDisplayed()
-            mainClock.advanceTimeBy(600)
+			runOnIdle { player.emit(VideoEvents.DisplayMessage, DisplayMessage(notice, 1_000.0)) }
+			mainClock.advanceTimeByFrame()
+			onNodeWithText(notice).assertIsDisplayed()
+			mainClock.advanceTimeBy(600)
 
-            runOnIdle { player.emit(VideoEvents.DisplayMessage, DisplayMessage(notice, 1_000.0)) }
-            mainClock.advanceTimeByFrame()
-            mainClock.advanceTimeBy(500)
+			runOnIdle { player.emit(VideoEvents.DisplayMessage, DisplayMessage(notice, 1_000.0)) }
+			mainClock.advanceTimeByFrame()
+			mainClock.advanceTimeBy(500)
 
-            onNodeWithText(notice).assertIsDisplayed()
-        }
+			onNodeWithText(notice).assertIsDisplayed()
+		}
 }

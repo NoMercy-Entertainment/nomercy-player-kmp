@@ -28,6 +28,6 @@ import tv.nomercy.player.core.controllers.ComposedPlayer
 // playback state collects the player's own stateFlow like any other Compose
 // reader would.
 public fun interface ComposeChromeContribution {
-    @Composable
-    public fun Render(player: ComposedPlayer)
+	@Composable
+	public fun Render(player: ComposedPlayer)
 }

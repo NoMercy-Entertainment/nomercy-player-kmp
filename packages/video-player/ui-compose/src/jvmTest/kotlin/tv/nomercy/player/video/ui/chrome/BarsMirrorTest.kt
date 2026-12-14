@@ -33,33 +33,33 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class BarsMirrorTest {
-    @Test
-    fun theTopButtonsAreAsFarFromTheTopAsTheBottomButtonsFromTheBottom() =
-        runComposeUiTest {
-            val player = NMVideoPlayer(RecordingVideoBackend())
-            setContent {
-                LaunchedEffect(player) {
-                    player.setup(PlayerConfig())
-                    player.queue(listOf(ChromeTestEpisode(), ChromeTestEpisode(id = "two")))
-                    player.load(ChromeTestEpisode())
-                }
-                Box(modifier = Modifier.width(1280.dp).height(720.dp).background(Color.Black)) {
-                    VideoChrome(player, FormFactor.Desktop, onClose = {})
-                }
-            }
-            waitForIdle()
-            onNodeWithTag(DESKTOP_CHROME_TAG).performMouseInput { moveTo(center) }
-            waitForIdle()
+	@Test
+	fun theTopButtonsAreAsFarFromTheTopAsTheBottomButtonsFromTheBottom() =
+		runComposeUiTest {
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			setContent {
+				LaunchedEffect(player) {
+					player.setup(PlayerConfig())
+					player.queue(listOf(ChromeTestEpisode(), ChromeTestEpisode(id = "two")))
+					player.load(ChromeTestEpisode())
+				}
+				Box(modifier = Modifier.width(1280.dp).height(720.dp).background(Color.Black)) {
+					VideoChrome(player, FormFactor.Desktop, onClose = {})
+				}
+			}
+			waitForIdle()
+			onNodeWithTag(DESKTOP_CHROME_TAG).performMouseInput { moveTo(center) }
+			waitForIdle()
 
-            val frame = onRoot().fetchSemanticsNode().boundsInRoot
-            val close = onNodeWithTag(CLOSE_TAG).fetchSemanticsNode().boundsInRoot
-            val play = onNodeWithTag(PLAY_PAUSE_TAG).fetchSemanticsNode().boundsInRoot
-            val topGap = close.top - frame.top
-            val bottomGap = frame.bottom - play.bottom
+			val frame = onRoot().fetchSemanticsNode().boundsInRoot
+			val close = onNodeWithTag(CLOSE_TAG).fetchSemanticsNode().boundsInRoot
+			val play = onNodeWithTag(PLAY_PAUSE_TAG).fetchSemanticsNode().boundsInRoot
+			val topGap = close.top - frame.top
+			val bottomGap = frame.bottom - play.bottom
 
-            assertTrue(
-                abs(topGap - bottomGap) <= 1f,
-                "top buttons ${topGap}px from the top, play ${bottomGap}px from the bottom",
-            )
-        }
+			assertTrue(
+				abs(topGap - bottomGap) <= 1f,
+				"top buttons ${topGap}px from the top, play ${bottomGap}px from the bottom",
+			)
+		}
 }

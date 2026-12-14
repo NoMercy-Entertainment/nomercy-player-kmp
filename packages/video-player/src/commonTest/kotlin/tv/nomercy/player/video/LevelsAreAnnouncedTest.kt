@@ -30,33 +30,33 @@ import kotlin.test.assertTrue
  * comment beside it says asking any earlier reads two empty lists.
  */
 class LevelsAreAnnouncedTest {
-    @Test
-    fun theLadderIsAnnouncedWhenTheEngineHasRead() =
-        runTest {
-            // A ladder, because the fake ships with an empty one and announceLevels
-            // is deliberately silent on empty — a progressive file has no rungs and
-            // an empty `levels` would tell a menu to rebuild around nothing. The
-            // first version of this test forgot, and read as the fix not working.
-            val engine = FakeVideoBackend()
-            engine.levels =
-                listOf(
-                    QualityLevel(height = 1080, bitrate = 6_000_000, codec = "avc1"),
-                    QualityLevel(height = 720, bitrate = 3_000_000, codec = "avc1"),
-                )
-            val player = NMVideoPlayer(engine, engine)
-            val announced: MutableList<Int> = mutableListOf()
-            player.on(VideoEvents.Levels) { change -> announced += change.levels.size }
+	@Test
+	fun theLadderIsAnnouncedWhenTheEngineHasRead() =
+		runTest {
+			// A ladder, because the fake ships with an empty one and announceLevels
+			// is deliberately silent on empty — a progressive file has no rungs and
+			// an empty `levels` would tell a menu to rebuild around nothing. The
+			// first version of this test forgot, and read as the fix not working.
+			val engine = FakeVideoBackend()
+			engine.levels =
+				listOf(
+					QualityLevel(height = 1080, bitrate = 6_000_000, codec = "avc1"),
+					QualityLevel(height = 720, bitrate = 3_000_000, codec = "avc1"),
+				)
+			val player = NMVideoPlayer(engine, engine)
+			val announced: MutableList<Int> = mutableListOf()
+			player.on(VideoEvents.Levels) { change -> announced += change.levels.size }
 
-            player.setup(PlayerConfig())
-            player.queue(
-                listOf(
-                    tv.nomercy.player.testing
-                        .TestItem("a"),
-                ),
-            )
-            player.item("a")
+			player.setup(PlayerConfig())
+			player.queue(
+				listOf(
+					tv.nomercy.player.testing
+						.TestItem("a"),
+				),
+			)
+			player.item("a")
 
-            assertTrue(announced.isNotEmpty(), "levels was never announced")
-            assertEquals(engine.qualityLevels().size, announced.last())
-        }
+			assertTrue(announced.isNotEmpty(), "levels was never announced")
+			assertEquals(engine.qualityLevels().size, announced.last())
+		}
 }

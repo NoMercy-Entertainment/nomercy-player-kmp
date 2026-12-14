@@ -24,73 +24,73 @@ import kotlin.test.assertNull
  * reported is never restored, and a pick saved since then still is.
  */
 class StaleQualityPickIsDroppedTest {
-    private class Rig(
-        val player: NMVideoPlayer,
-        val backend: FakeVideoBackend,
-        val plugin: VideoPreferencesPlugin,
-    )
+	private class Rig(
+		val player: NMVideoPlayer,
+		val backend: FakeVideoBackend,
+		val plugin: VideoPreferencesPlugin,
+	)
 
-    private suspend fun rig(storage: InMemoryStorage): Rig {
-        val backend = FakeVideoBackend()
-        val player = NMVideoPlayer(backend = backend, video = backend, storage = storage)
-        player.setup(PlayerConfig())
-        player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
-        backend.levels = listOf(fullHd, hd)
+	private suspend fun rig(storage: InMemoryStorage): Rig {
+		val backend = FakeVideoBackend()
+		val player = NMVideoPlayer(backend = backend, video = backend, storage = storage)
+		player.setup(PlayerConfig())
+		player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
+		backend.levels = listOf(fullHd, hd)
 
-        val plugin = VideoPreferencesPlugin(player, VideoPreferencesOptions())
-        player.addPlugin(plugin)
-        return Rig(player, backend, plugin)
-    }
+		val plugin = VideoPreferencesPlugin(player, VideoPreferencesOptions())
+		player.addPlugin(plugin)
+		return Rig(player, backend, plugin)
+	}
 
-    @Test
-    fun aPickSavedUnderTheOldKeyIsNotRestored() =
-        runTest {
-            val storage = InMemoryStorage()
-            val rig: Rig = rig(storage)
-            storage.set(OLD_QUALITY_KEY, OLD_ROW)
+	@Test
+	fun aPickSavedUnderTheOldKeyIsNotRestored() =
+		runTest {
+			val storage = InMemoryStorage()
+			val rig: Rig = rig(storage)
+			storage.set(OLD_QUALITY_KEY, OLD_ROW)
 
-            rig.plugin.restore()
+			rig.plugin.restore()
 
-            assertNull(rig.player.quality(), "a pick the old build saved wrong pinned the item")
-        }
+			assertNull(rig.player.quality(), "a pick the old build saved wrong pinned the item")
+		}
 
-    @Test
-    fun theOldKeyIsRemovedOnTheFirstRead() =
-        runTest {
-            val storage = InMemoryStorage()
-            val rig: Rig = rig(storage)
-            storage.set(OLD_QUALITY_KEY, OLD_ROW)
+	@Test
+	fun theOldKeyIsRemovedOnTheFirstRead() =
+		runTest {
+			val storage = InMemoryStorage()
+			val rig: Rig = rig(storage)
+			storage.set(OLD_QUALITY_KEY, OLD_ROW)
 
-            rig.plugin.restore()
+			rig.plugin.restore()
 
-            assertNull(storage.get(OLD_QUALITY_KEY), "the old row stayed in the store")
-        }
+			assertNull(storage.get(OLD_QUALITY_KEY), "the old row stayed in the store")
+		}
 
-    @Test
-    fun aPickSavedUnderTheNewKeyComesBackOnTheNextLoad() =
-        runTest {
-            val storage = InMemoryStorage()
-            val first: Rig = rig(storage)
-            first.player.quality(fullHd)
-            first.plugin.awaitWrites()
+	@Test
+	fun aPickSavedUnderTheNewKeyComesBackOnTheNextLoad() =
+		runTest {
+			val storage = InMemoryStorage()
+			val first: Rig = rig(storage)
+			first.player.quality(fullHd)
+			first.plugin.awaitWrites()
 
-            val saved: String? = storage.get(QUALITY_KEY)
-            assertEquals(
-                """{"auto":false,"height":$FULL_HD_HEIGHT}""",
-                saved,
-                "the pick was not saved under the new key",
-            )
-            assertNull(storage.get(OLD_QUALITY_KEY), "the pick was saved under the old key")
+			val saved: String? = storage.get(QUALITY_KEY)
+			assertEquals(
+				"""{"auto":false,"height":$FULL_HD_HEIGHT}""",
+				saved,
+				"the pick was not saved under the new key",
+			)
+			assertNull(storage.get(OLD_QUALITY_KEY), "the pick was saved under the old key")
 
-            val next: Rig = rig(storage)
-            next.plugin.restore()
+			val next: Rig = rig(storage)
+			next.plugin.restore()
 
-            assertEquals(
-                FULL_HD_HEIGHT,
-                next.player.quality()?.height,
-                "the saved pick did not come back on the next load",
-            )
-        }
+			assertEquals(
+				FULL_HD_HEIGHT,
+				next.player.quality()?.height,
+				"the saved pick did not come back on the next load",
+			)
+		}
 }
 
 private const val FULL_HD_HEIGHT = 1080

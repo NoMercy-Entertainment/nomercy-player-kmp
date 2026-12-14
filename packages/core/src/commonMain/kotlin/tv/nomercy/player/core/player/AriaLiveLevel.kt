@@ -16,8 +16,8 @@ package tv.nomercy.player.core.player
  * whatever the person was listening to, several times a second.
  */
 public enum class AriaLiveLevel(
-    public val id: String,
+	public val id: String,
 ) {
-    POLITE("polite"),
-    ASSERTIVE("assertive"),
+	POLITE("polite"),
+	ASSERTIVE("assertive"),
 }

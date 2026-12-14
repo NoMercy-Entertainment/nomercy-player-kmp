@@ -19,14 +19,14 @@ package tv.nomercy.player.core.ports
 // cannot is one that cannot crossfade, and the narrow surface makes that
 // obvious rather than discovering it halfway through an implementation.
 public interface GainSink {
-    public fun gain(): Float
+	public fun gain(): Float
 
-    public fun gain(value: Float)
+	public fun gain(value: Float)
 
-    public suspend fun play()
+	public suspend fun play()
 
-    // Called once, when the fade is over and this handle is the one that faded
-    // out. Separate from gain(0) because a silent player still holds a decoder,
-    // and two of those per transition is how a queue runs a device out of them.
-    public fun releaseAfterFade()
+	// Called once, when the fade is over and this handle is the one that faded
+	// out. Separate from gain(0) because a silent player still holds a decoder,
+	// and two of those per transition is how a queue runs a device out of them.
+	public fun releaseAfterFade()
 }

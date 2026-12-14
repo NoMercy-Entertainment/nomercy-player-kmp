@@ -20,25 +20,25 @@ package tv.nomercy.player.core.errors
 // refusal is the one failure the viewer can fix themselves, so it carries the
 // sentence to show them.
 public open class BrowserPolicyError(
-    code: String,
-    scope: ErrorScope = ErrorScope.core(),
-    severity: Severity = Severity.ERROR,
-    message: String? = null,
-    cause: Throwable? = null,
-    context: Map<String, Any?> = emptyMap(),
-    suggestion: String? = null,
+	code: String,
+	scope: ErrorScope = ErrorScope.core(),
+	severity: Severity = Severity.ERROR,
+	message: String? = null,
+	cause: Throwable? = null,
+	context: Map<String, Any?> = emptyMap(),
+	suggestion: String? = null,
 ) : PlayerError(code, scope, severity, message, cause, context, suggestion)
 
 public fun browserPolicyError(
-    code: String,
-    message: String,
-    suggestion: String? = null,
-    context: Map<String, Any?> = emptyMap(),
+	code: String,
+	message: String,
+	suggestion: String? = null,
+	context: Map<String, Any?> = emptyMap(),
 ): BrowserPolicyError =
-    BrowserPolicyError(
-        code = code,
-        scope = ErrorScope.core(),
-        message = "$code: $message",
-        context = context,
-        suggestion = suggestion,
-    )
+	BrowserPolicyError(
+		code = code,
+		scope = ErrorScope.core(),
+		message = "$code: $message",
+		context = context,
+		suggestion = suggestion,
+	)

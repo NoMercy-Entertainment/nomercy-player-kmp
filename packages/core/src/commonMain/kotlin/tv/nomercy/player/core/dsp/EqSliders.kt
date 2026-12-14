@@ -17,8 +17,8 @@ import kotlin.math.floor
 // here needs that: the pre-gain is its own control on the plugin, so the
 // distinction is a type rather than a sentinel frequency nobody can look up.
 public enum class EqSliderTarget {
-    PRE_GAIN,
-    BAND,
+	PRE_GAIN,
+	BAND,
 }
 
 // The ends of a slider, the size of one nudge, and where it rests.
@@ -28,47 +28,46 @@ public enum class EqSliderTarget {
 // them in a UI is how two screens in the same app end up disagreeing about how
 // far a boost goes.
 public data class SliderRange(
-    val min: Double,
-    val max: Double,
-    val step: Double,
-    val default: Double,
-    // The full travel, which is not always max - min: the pre-gain slider runs
-    // -1..3 and counts four. It is the divisor the percent mapping uses, so it
-    // is carried rather than derived.
-    val totalSteps: Double,
+	val min: Double,
+	val max: Double,
+	val step: Double,
+	val default: Double,
+	// The full travel, which is not always max - min: the pre-gain slider runs
+	// -1..3 and counts four. It is the divisor the percent mapping uses, so it
+	// is carried rather than derived.
+	val totalSteps: Double,
 )
 
 // Both ranges, and the arithmetic every consumer would otherwise write again.
 public data class EqSliderValues(
-    val pre: SliderRange,
-    val band: SliderRange,
+	val pre: SliderRange,
+	val band: SliderRange,
 ) {
-    public fun sliderRangeFor(target: EqSliderTarget): SliderRange =
-        if (target == EqSliderTarget.PRE_GAIN) pre else band
+	public fun sliderRangeFor(target: EqSliderTarget): SliderRange = if (target == EqSliderTarget.PRE_GAIN) pre else band
 
-    public fun bandSliderMin(target: EqSliderTarget): Double = sliderRangeFor(target).min
+	public fun bandSliderMin(target: EqSliderTarget): Double = sliderRangeFor(target).min
 
-    public fun bandSliderMax(target: EqSliderTarget): Double = sliderRangeFor(target).max
+	public fun bandSliderMax(target: EqSliderTarget): Double = sliderRangeFor(target).max
 
-    public fun bandSliderStep(target: EqSliderTarget): Double = sliderRangeFor(target).step
+	public fun bandSliderStep(target: EqSliderTarget): Double = sliderRangeFor(target).step
 
-    // A gain as the 0-100 a progress track binds to.
-    //
-    // The offset is the web's, including the floor: a band slider is centred, so
-    // it shifts by the whole of max and zero lands at fifty; the pre-gain slider
-    // is not, so it shifts by half of max rounded down and zero lands at
-    // twenty-five. Two different mappings on purpose, because the two sliders
-    // do not have the same shape.
-    public fun bandSliderValue(
-        target: EqSliderTarget,
-        gain: Double,
-    ): Double {
-        val range: SliderRange = sliderRangeFor(target)
-        val offset: Double =
-            if (target == EqSliderTarget.PRE_GAIN) floor(range.max / HALF) else range.max
+	// A gain as the 0-100 a progress track binds to.
+	//
+	// The offset is the web's, including the floor: a band slider is centred, so
+	// it shifts by the whole of max and zero lands at fifty; the pre-gain slider
+	// is not, so it shifts by half of max rounded down and zero lands at
+	// twenty-five. Two different mappings on purpose, because the two sliders
+	// do not have the same shape.
+	public fun bandSliderValue(
+		target: EqSliderTarget,
+		gain: Double,
+	): Double {
+		val range: SliderRange = sliderRangeFor(target)
+		val offset: Double =
+			if (target == EqSliderTarget.PRE_GAIN) floor(range.max / HALF) else range.max
 
-        return ((gain + offset) / range.totalSteps) * PERCENT
-    }
+		return ((gain + offset) / range.totalSteps) * PERCENT
+	}
 }
 
 private const val HALF = 2.0

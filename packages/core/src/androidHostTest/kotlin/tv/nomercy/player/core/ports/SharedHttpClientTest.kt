@@ -20,29 +20,29 @@ import java.util.concurrent.TimeUnit
  * start. The library builds every client from one shared base instead.
  */
 class SharedHttpClientTest {
-    @Test
-    fun derivedClientsShareTheSslSetupAndConnectionPool() {
-        val first = SharedHttpClient.derive { readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS) }
-        val second = SharedHttpClient.derive { }
+	@Test
+	fun derivedClientsShareTheSslSetupAndConnectionPool() {
+		val first = SharedHttpClient.derive { readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS) }
+		val second = SharedHttpClient.derive { }
 
-        assertSame(first.sslSocketFactory, second.sslSocketFactory)
-        assertSame(first.connectionPool, second.connectionPool)
-        assertEquals(TimeUnit.SECONDS.toMillis(READ_TIMEOUT_S).toInt(), first.readTimeoutMillis)
-    }
+		assertSame(first.sslSocketFactory, second.sslSocketFactory)
+		assertSame(first.connectionPool, second.connectionPool)
+		assertEquals(TimeUnit.SECONDS.toMillis(READ_TIMEOUT_S).toInt(), first.readTimeoutMillis)
+	}
 
-    @Test
-    fun noLibraryCodeBuildsAClientFromScratch() {
-        val offenders =
-            File("src/androidMain/kotlin")
-                .walkTopDown()
-                .filter { it.extension == "kt" && it.name != "SharedHttpClient.kt" }
-                .filter { file -> file.readText().contains("OkHttpClient.Builder()") }
-                .map { it.name }
-                .toList()
-        assertEquals(emptyList<String>(), offenders)
-    }
+	@Test
+	fun noLibraryCodeBuildsAClientFromScratch() {
+		val offenders =
+			File("src/androidMain/kotlin")
+				.walkTopDown()
+				.filter { it.extension == "kt" && it.name != "SharedHttpClient.kt" }
+				.filter { file -> file.readText().contains("OkHttpClient.Builder()") }
+				.map { it.name }
+				.toList()
+		assertEquals(emptyList<String>(), offenders)
+	}
 
-    private companion object {
-        const val READ_TIMEOUT_S = 5L
-    }
+	private companion object {
+		const val READ_TIMEOUT_S = 5L
+	}
 }

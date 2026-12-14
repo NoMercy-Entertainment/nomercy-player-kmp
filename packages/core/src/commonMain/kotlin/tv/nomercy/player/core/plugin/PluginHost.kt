@@ -44,88 +44,88 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 // design, documented above; ComplexInterface flags width, not a mistake.
 @Suppress("ComplexInterface")
 public interface PluginHost {
-    // Root, unscoped. The Plugin base narrows both to the plugin before a
-    // plugin author ever sees them.
-    public val rootLogger: Logger
-    public val rootStorage: Storage
+	// Root, unscoped. The Plugin base narrows both to the plugin before a
+	// plugin author ever sees them.
+	public val rootLogger: Logger
+	public val rootStorage: Storage
 
-    public fun <T> on(
-        key: EventKey<T>,
-        fn: (T) -> Unit,
-    ): Subscription
+	public fun <T> on(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	): Subscription
 
-    public fun <T> emit(
-        key: EventKey<T>,
-        data: T,
-    )
+	public fun <T> emit(
+		key: EventKey<T>,
+		data: T,
+	)
 
-    public suspend fun <T> dispatchBefore(
-        key: EventKey<BeforeEvent<T>>,
-        data: T,
-    ): BeforeDispatchResult<T>
+	public suspend fun <T> dispatchBefore(
+		key: EventKey<BeforeEvent<T>>,
+		data: T,
+	): BeforeDispatchResult<T>
 
-    // The token, the refresh-and-retry and the base URL live behind this, so a
-    // plugin cannot get authentication wrong by not knowing about it.
-    public suspend fun fetch(
-        url: String,
-        opts: FetchOptions,
-    ): FetchResponse
+	// The token, the refresh-and-retry and the base URL live behind this, so a
+	// plugin cannot get authentication wrong by not knowing about it.
+	public suspend fun fetch(
+		url: String,
+		opts: FetchOptions,
+	): FetchResponse
 
-    public fun websocket(
-        url: String,
-        opts: RealtimeFactoryOptions,
-    ): RealtimeChannel
+	public fun websocket(
+		url: String,
+		opts: RealtimeFactoryOptions,
+	): RealtimeChannel
 
-    // Takes an already-namespaced key: the Plugin base builds plugin.<id>.<key>.
-    public fun t(
-        namespacedKey: String,
-        vars: Map<String, String> = emptyMap(),
-    ): String
+	// Takes an already-namespaced key: the Plugin base builds plugin.<id>.<key>.
+	public fun t(
+		namespacedKey: String,
+		vars: Map<String, String> = emptyMap(),
+	): String
 
-    public fun report(error: PlayerError)
+	public fun report(error: PlayerError)
 
-    // The parser for a subtitle, lyric or sprite url — the host's own registry,
-    // not a second one the plugin keeps to itself.
-    //
-    // A default rather than an addition to every existing implementer's
-    // required surface: FakePluginHost and any other minimal test double keeps
-    // compiling. LyricsPlugin used to default to a private CueParserRegistry
-    // seeded with the built-ins, which read the two formats everybody ships but
-    // could never see a format the HOST had registered — a consumer's own
-    // parser was invisible to a plugin that never asked the host for one. The
-    // web plugin asks `this.player.resolveCueParser(url)`; this is that seam.
-    // Null here, not the built-ins: only a real host (ComposedPlayer) knows
-    // what is actually registered, and a default that guessed would disagree
-    // with it the moment a consumer registered their own.
-    public fun resolveCueParser(
-        url: String,
-        contentType: String? = null,
-    ): CueParser<*>? = null
+	// The parser for a subtitle, lyric or sprite url — the host's own registry,
+	// not a second one the plugin keeps to itself.
+	//
+	// A default rather than an addition to every existing implementer's
+	// required surface: FakePluginHost and any other minimal test double keeps
+	// compiling. LyricsPlugin used to default to a private CueParserRegistry
+	// seeded with the built-ins, which read the two formats everybody ships but
+	// could never see a format the HOST had registered — a consumer's own
+	// parser was invisible to a plugin that never asked the host for one. The
+	// web plugin asks `this.player.resolveCueParser(url)`; this is that seam.
+	// Null here, not the built-ins: only a real host (ComposedPlayer) knows
+	// what is actually registered, and a default that guessed would disagree
+	// with it the moment a consumer registered their own.
+	public fun resolveCueParser(
+		url: String,
+		contentType: String? = null,
+	): CueParser<*>? = null
 
-    // What is playing right now, for a plugin that arrived after it started.
-    //
-    // A plugin only ever hears the item event, and a consumer that queues and
-    // plays before installing a plugin never fires one within its hearing: the
-    // item is already current. The web plugin reads `this.player.item()` for
-    // exactly this and calls it seeding.
-    //
-    // A default rather than an addition to every implementer's required
-    // surface, like resolveCueParser above: a minimal test double keeps
-    // compiling, and null means "this host has no queue" rather than "nothing
-    // is playing" — the two are indistinguishable to a plugin and it should
-    // treat both the same way.
-    public fun item(): PlaylistItem? = null
+	// What is playing right now, for a plugin that arrived after it started.
+	//
+	// A plugin only ever hears the item event, and a consumer that queues and
+	// plays before installing a plugin never fires one within its hearing: the
+	// item is already current. The web plugin reads `this.player.item()` for
+	// exactly this and calls it seeding.
+	//
+	// A default rather than an addition to every implementer's required
+	// surface, like resolveCueParser above: a minimal test double keeps
+	// compiling, and null means "this host has no queue" rather than "nothing
+	// is playing" — the two are indistinguishable to a plugin and it should
+	// treat both the same way.
+	public fun item(): PlaylistItem? = null
 
-    // What plays after and what played before the current item, without
-    // moving to either. Same default-null pattern as item(): only a real host
-    // has a queue, and null also means "nothing on that side".
-    public fun peekNext(): PlaylistItem? = null
+	// What plays after and what played before the current item, without
+	// moving to either. Same default-null pattern as item(): only a real host
+	// has a queue, and null also means "nothing on that side".
+	public fun peekNext(): PlaylistItem? = null
 
-    public fun peekPrevious(): PlaylistItem? = null
+	public fun peekPrevious(): PlaylistItem? = null
 
-    // The currently-selected audio/subtitle track. Same default-null pattern
-    // as item() — only a real host (ComposedPlayer) knows the actual selection.
-    public fun audioTrack(): AudioTrack? = null
+	// The currently-selected audio/subtitle track. Same default-null pattern
+	// as item() — only a real host (ComposedPlayer) knows the actual selection.
+	public fun audioTrack(): AudioTrack? = null
 
-    public fun subtitle(): SubtitleTrack? = null
+	public fun subtitle(): SubtitleTrack? = null
 }

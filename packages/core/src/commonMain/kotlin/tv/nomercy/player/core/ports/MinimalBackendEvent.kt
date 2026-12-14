@@ -17,25 +17,25 @@ package tv.nomercy.player.core.ports
  * sound comes out of the speakers.
  */
 public enum class MinimalBackendEvent(
-    public val id: String,
+	public val id: String,
 ) {
-    LOAD_START("loadstart"),
-    LOADED_METADATA("loadedmetadata"),
-    CAN_PLAY("canplay"),
-    PLAY("play"),
-    PLAYING("playing"),
-    PAUSE("pause"),
-    ENDED("ended"),
-    TIME_UPDATE("timeupdate"),
-    WAITING("waiting"),
-    STALLED("stalled"),
-    RATE_CHANGE("ratechange"),
-    ENCRYPTED("encrypted"),
-    ERROR("error"),
+	LOAD_START("loadstart"),
+	LOADED_METADATA("loadedmetadata"),
+	CAN_PLAY("canplay"),
+	PLAY("play"),
+	PLAYING("playing"),
+	PAUSE("pause"),
+	ENDED("ended"),
+	TIME_UPDATE("timeupdate"),
+	WAITING("waiting"),
+	STALLED("stalled"),
+	RATE_CHANGE("ratechange"),
+	ENCRYPTED("encrypted"),
+	ERROR("error"),
 }
 
 /** One of those notifications, with whatever the engine attached to it. */
 public data class MinimalBackendEventPayload(
-    val event: MinimalBackendEvent,
-    val data: Any? = null,
+	val event: MinimalBackendEvent,
+	val data: Any? = null,
 )

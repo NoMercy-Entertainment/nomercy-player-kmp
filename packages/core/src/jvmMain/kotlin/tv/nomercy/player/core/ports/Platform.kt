@@ -9,9 +9,9 @@
 package tv.nomercy.player.core.ports
 
 public actual fun defaultPlatform(): Platform =
-    object : Platform {
-        override val wakeLock: WakeLock = NoopWakeLock
-        override val network: NetworkMonitor = StaticNetworkMonitor()
-        override val visibility: VisibilityMonitor = AlwaysVisible
-        override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
-    }
+	object : Platform {
+		override val wakeLock: WakeLock = NoopWakeLock
+		override val network: NetworkMonitor = StaticNetworkMonitor()
+		override val visibility: VisibilityMonitor = AlwaysVisible
+		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
+	}

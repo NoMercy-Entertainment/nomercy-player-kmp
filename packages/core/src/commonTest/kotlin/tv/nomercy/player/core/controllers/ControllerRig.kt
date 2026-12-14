@@ -18,17 +18,17 @@ fun items(vararg ids: String): List<PlaylistItem> = ids.map { TestItem(it) }
 // The three controllers as the player composes them, so a test drives the same
 // wiring the real thing has rather than a controller in isolation.
 class Rig {
-    val ctx: PlayerContext = newContext()
-    val queue: QueueController = QueueController(ctx)
-    val transport: TransportController = TransportController(ctx, queue)
-    val volume: VolumeController = VolumeController(ctx)
+	val ctx: PlayerContext = newContext()
+	val queue: QueueController = QueueController(ctx)
+	val transport: TransportController = TransportController(ctx, queue)
+	val volume: VolumeController = VolumeController(ctx)
 
-    val backend: FakeMediaBackend get() = ctx.fakeBackend()
+	val backend: FakeMediaBackend get() = ctx.fakeBackend()
 
-    init {
-        queue.transport = transport
-        queue.wireQueue()
-    }
+	init {
+		queue.transport = transport
+		queue.wireQueue()
+	}
 
-    fun ready(): Rig = apply { ctx.transitionPhase(PlayerPhase.READY) }
+	fun ready(): Rig = apply { ctx.transitionPhase(PlayerPhase.READY) }
 }

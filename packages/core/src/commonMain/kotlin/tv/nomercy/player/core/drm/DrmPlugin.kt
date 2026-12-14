@@ -27,65 +27,65 @@ import tv.nomercy.player.core.ports.FetchResponse
 // no licence endpoint. Building a request against a URL nobody serves would look
 // finished and work never.
 public open class DrmPlugin(
-    private val config: DrmConfig,
-    private val capability: DrmCapability = ClearOnly,
+	private val config: DrmConfig,
+	private val capability: DrmCapability = ClearOnly,
 ) : Plugin<DrmConfig>() {
-    public companion object Manifest : PluginManifest {
-        override val id: String = "drm"
+	public companion object Manifest : PluginManifest {
+		override val id: String = "drm"
 
-        // Two, matching the web plugin this mirrors.
-        override val version: String = "2.0.0"
-    }
+		// Two, matching the web plugin this mirrors.
+		override val version: String = "2.0.0"
+	}
 
-    override val manifest: PluginManifest get() = Manifest
+	override val manifest: PluginManifest get() = Manifest
 
-    override val options: DrmConfig get() = config
+	override val options: DrmConfig get() = config
 
-    // Answered from the engine at install time rather than at the first key,
-    // so a chrome can choose a different version before anything has played
-    // rather than after a viewer has watched a spinner.
-    public open val isPlayable: Boolean get() = capability.supports(config.scheme)
+	// Answered from the engine at install time rather than at the first key,
+	// so a chrome can choose a different version before anything has played
+	// rather than after a viewer has watched a spinner.
+	public open val isPlayable: Boolean get() = capability.supports(config.scheme)
 
-    /**
-     * Fetch a licence blob from the configured licence server.
-     *
-     * The transforms run around the exchange, as they do on the reference, so a
-     * caller can apply HMAC or a proprietary signing scheme without
-     * subclassing — which is the whole reason they are configuration rather
-     * than overridable methods. DrmConfig has carried both since it was
-     * written and nothing ever called them, because this method did not exist:
-     * a host doing its own licence exchange had to bypass the plugin entirely.
-     *
-     * POST with the challenge as the body, because that is what a licence
-     * server expects.
-     */
-    public open suspend fun fetchLicense(challenge: ByteArray): ByteArray {
-        val url: String =
-            config.licenseUrl ?: throw stateError(
-                DrmErrorCodes.LICENSE_URL_MISSING,
-                "DrmPlugin: licenseUrl is required.",
-            )
+	/**
+	 * Fetch a licence blob from the configured licence server.
+	 *
+	 * The transforms run around the exchange, as they do on the reference, so a
+	 * caller can apply HMAC or a proprietary signing scheme without
+	 * subclassing — which is the whole reason they are configuration rather
+	 * than overridable methods. DrmConfig has carried both since it was
+	 * written and nothing ever called them, because this method did not exist:
+	 * a host doing its own licence exchange had to bypass the plugin entirely.
+	 *
+	 * POST with the challenge as the body, because that is what a licence
+	 * server expects.
+	 */
+	public open suspend fun fetchLicense(challenge: ByteArray): ByteArray {
+		val url: String =
+			config.licenseUrl ?: throw stateError(
+				DrmErrorCodes.LICENSE_URL_MISSING,
+				"DrmPlugin: licenseUrl is required.",
+			)
 
-        val request: ByteArray = config.transformLicenseRequest?.invoke(challenge) ?: challenge
+		val request: ByteArray = config.transformLicenseRequest?.invoke(challenge) ?: challenge
 
-        val fetched: FetchResponse = fetch(url, FetchOptions(method = "POST", bodyBytes = request))
-        val response: ByteArray =
-            fetched.bytes ?: throw stateError(
-                DrmErrorCodes.LICENSE_REQUEST_FAILED,
-                "DrmPlugin: the licence response carried no bytes (status ${fetched.status}).",
-                mapOf("status" to fetched.status),
-            )
+		val fetched: FetchResponse = fetch(url, FetchOptions(method = "POST", bodyBytes = request))
+		val response: ByteArray =
+			fetched.bytes ?: throw stateError(
+				DrmErrorCodes.LICENSE_REQUEST_FAILED,
+				"DrmPlugin: the licence response carried no bytes (status ${fetched.status}).",
+				mapOf("status" to fetched.status),
+			)
 
-        return config.transformLicenseResponse?.invoke(response) ?: response
-    }
+		return config.transformLicenseResponse?.invoke(response) ?: response
+	}
 
-    override fun use() {
-        if (!isPlayable) {
-            report(
-                DrmErrorCodes.UNSUPPORTED_SCHEME,
-                "this device cannot play ${config.scheme} content",
-            )
-            emit(DrmEvents.Unsupported, DrmUnsupported(config.scheme, DrmErrorCodes.UNSUPPORTED_SCHEME))
-        }
-    }
+	override fun use() {
+		if (!isPlayable) {
+			report(
+				DrmErrorCodes.UNSUPPORTED_SCHEME,
+				"this device cannot play ${config.scheme} content",
+			)
+			emit(DrmEvents.Unsupported, DrmUnsupported(config.scheme, DrmErrorCodes.UNSUPPORTED_SCHEME))
+		}
+	}
 }

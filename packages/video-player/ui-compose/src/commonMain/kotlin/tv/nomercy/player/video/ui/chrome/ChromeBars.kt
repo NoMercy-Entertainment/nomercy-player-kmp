@@ -37,73 +37,73 @@ import tv.nomercy.player.video.NMVideoPlayer
 // whole chrome to reach it.
 @Composable
 internal fun ChromeTop(
-    scene: ChromeScene,
-    host: ChromeHost,
+	scene: ChromeScene,
+	host: ChromeHost,
 ) {
-    ChromeSlotResolution(
-        player = scene.player,
-        slot = tv.nomercy.player.core.plugin.ChromeSlot.TopBar,
-        hostOverride = host.slots.topBar,
-        context = scene.slotContext,
-        default = {
-            ChromeTopBar(
-                item = scene.state.item,
-                strings = scene.strings,
-                buttons = scene.buttons,
-                exits = ChromeExits(host.onBack, host.onCast, host.onClose),
-                hideTitle = scene.layout.hideTitle,
-                pip = scene.state.pip,
-            )
-        },
-    )
+	ChromeSlotResolution(
+		player = scene.player,
+		slot = tv.nomercy.player.core.plugin.ChromeSlot.TopBar,
+		hostOverride = host.slots.topBar,
+		context = scene.slotContext,
+		default = {
+			ChromeTopBar(
+				item = scene.state.item,
+				strings = scene.strings,
+				buttons = scene.buttons,
+				exits = ChromeExits(host.onBack, host.onCast, host.onClose),
+				hideTitle = scene.layout.hideTitle,
+				pip = scene.state.pip,
+			)
+		},
+	)
 }
 
 @Composable
 internal fun ChromeBottom(
-    scene: ChromeScene,
-    host: ChromeHost,
-    modifier: Modifier,
+	scene: ChromeScene,
+	host: ChromeHost,
+	modifier: Modifier,
 ) {
-    var scrub: Double? by remember { mutableStateOf(null) }
+	var scrub: Double? by remember { mutableStateOf(null) }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val rowWidth: Dp = maxWidth
+	BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+		val rowWidth: Dp = maxWidth
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag(BOTTOM_STACK_TAG)
-                    .bottomScrim()
-                    // The gesture bar, for the same reason the top bar clears the
-                    // cutout: the picture uses the whole screen and the controls
-                    // must stay reachable. Nothing on a desktop.
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                    .padding(bottom = BOTTOM_STACK_PADDING),
-            verticalArrangement = Arrangement.spacedBy(BOTTOM_STACK_GAP),
-        ) {
-            ChromeStrip(scene, host, rowWidth) { scrub = it }
+		Column(
+			modifier =
+				Modifier
+					.fillMaxWidth()
+					.testTag(BOTTOM_STACK_TAG)
+					.bottomScrim()
+					// The gesture bar, for the same reason the top bar clears the
+					// cutout: the picture uses the whole screen and the controls
+					// must stay reachable. Nothing on a desktop.
+					.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+					.padding(bottom = BOTTOM_STACK_PADDING),
+			verticalArrangement = Arrangement.spacedBy(BOTTOM_STACK_GAP),
+		) {
+			ChromeStrip(scene, host, rowWidth) { scrub = it }
 
-            ChromeSlotResolution(
-                player = scene.player,
-                slot = tv.nomercy.player.core.plugin.ChromeSlot.Transport,
-                hostOverride = host.slots.transport,
-                context = scene.slotContext,
-                default = {
-                    TransportBar(
-                        state = scene.state,
-                        commands = scene.commands,
-                        strings = scene.strings,
-                        buttons = scene.buttons,
-                        priority = scene.layout.priority,
-                        portraitHidden = scene.layout.portraitHidden,
-                        volumeSlider = scene.layout.volumeSlider,
-                        buttonOrder = scene.layout.buttonOrder,
-                    )
-                },
-            )
-        }
-    }
+			ChromeSlotResolution(
+				player = scene.player,
+				slot = tv.nomercy.player.core.plugin.ChromeSlot.Transport,
+				hostOverride = host.slots.transport,
+				context = scene.slotContext,
+				default = {
+					TransportBar(
+						state = scene.state,
+						commands = scene.commands,
+						strings = scene.strings,
+						buttons = scene.buttons,
+						priority = scene.layout.priority,
+						portraitHidden = scene.layout.portraitHidden,
+						volumeSlider = scene.layout.volumeSlider,
+						buttonOrder = scene.layout.buttonOrder,
+					)
+				},
+			)
+		}
+	}
 }
 
 // The picture and the words on it, as one layer.
@@ -114,14 +114,14 @@ internal fun ChromeBottom(
 // a surface and no cues, which is the state this was in.
 @Composable
 internal fun BoxScope.ChromePicture(
-    player: NMVideoPlayer,
-    context: ChromeSlotContext,
-    slots: ChromeSlots,
-    surface: @Composable () -> Unit,
+	player: NMVideoPlayer,
+	context: ChromeSlotContext,
+	slots: ChromeSlots,
+	surface: @Composable () -> Unit,
 ) {
-    surface()
-    // No cue over the black spinner: the words wait for the first frame.
-    val boxes = rememberCueBoxes(player)
-    SubtitleCueLayer(if (rememberFirstFrameShown(player)) boxes else emptyList(), rememberSubtitleStyle(player))
-    if (rememberFirstFrameShown(player)) slots.styledSubtitles?.invoke(context.state, context.commands)
+	surface()
+	// No cue over the black spinner: the words wait for the first frame.
+	val boxes = rememberCueBoxes(player)
+	SubtitleCueLayer(if (rememberFirstFrameShown(player)) boxes else emptyList(), rememberSubtitleStyle(player))
+	if (rememberFirstFrameShown(player)) slots.styledSubtitles?.invoke(context.state, context.commands)
 }

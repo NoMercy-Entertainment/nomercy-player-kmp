@@ -19,29 +19,29 @@ package tv.nomercy.player.core.media
 // neither. An empty registry leaves every token verbatim, so core's default is
 // a guaranteed no-op rather than a wrong guess.
 public object TitleTokens {
-    // One pattern for every token, and the digits are part of it: %S2 is season
-    // two, not the letter S followed by a stray 2. Matching the letter alone
-    // would leave the number behind as loose text.
-    private val TOKEN = Regex("""%([A-Za-z])(\d+)""")
+	// One pattern for every token, and the digits are part of it: %S2 is season
+	// two, not the letter S followed by a stray 2. Matching the letter alone
+	// would leave the number behind as loose text.
+	private val TOKEN = Regex("""%([A-Za-z])(\d+)""")
 
-    // Tokens whose letter is not registered are left exactly as they were.
-    //
-    // That is what makes this safe to run twice: resolved text has no tokens
-    // left to match, and an unknown letter that came from a newer server is
-    // shown as-is rather than swallowed. A viewer seeing "%X3" has something to
-    // report; a viewer seeing a gap has nothing.
-    public fun interpolate(
-        text: String,
-        registry: Map<String, String>,
-        translate: (key: String, vars: Map<String, String>) -> String,
-    ): String {
-        if (text.isEmpty() || registry.isEmpty()) return text
+	// Tokens whose letter is not registered are left exactly as they were.
+	//
+	// That is what makes this safe to run twice: resolved text has no tokens
+	// left to match, and an unknown letter that came from a newer server is
+	// shown as-is rather than swallowed. A viewer seeing "%X3" has something to
+	// report; a viewer seeing a gap has nothing.
+	public fun interpolate(
+		text: String,
+		registry: Map<String, String>,
+		translate: (key: String, vars: Map<String, String>) -> String,
+	): String {
+		if (text.isEmpty() || registry.isEmpty()) return text
 
-        return TOKEN.replace(text) { match ->
-            val letter: String = match.groupValues[1]
-            val number: String = match.groupValues[2]
-            val key: String? = registry[letter]
-            if (key == null) match.value else translate(key, mapOf("number" to number))
-        }
-    }
+		return TOKEN.replace(text) { match ->
+			val letter: String = match.groupValues[1]
+			val number: String = match.groupValues[2]
+			val key: String? = registry[letter]
+			if (key == null) match.value else translate(key, mapOf("number" to number))
+		}
+	}
 }

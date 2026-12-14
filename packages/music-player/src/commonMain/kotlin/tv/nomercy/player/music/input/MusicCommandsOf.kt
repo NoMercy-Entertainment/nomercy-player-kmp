@@ -21,34 +21,34 @@ import tv.nomercy.player.music.NMMusicPlayer
 // something has to hold the coroutines, and a binding that made its own scope
 // would keep running after the screen it belongs to has gone.
 public fun musicCommandsOf(
-    player: NMMusicPlayer,
-    scope: CoroutineScope,
+	player: NMMusicPlayer,
+	scope: CoroutineScope,
 ): MusicCommands = PlayerMusicCommands(player, scope)
 
 private class PlayerMusicCommands(
-    private val player: NMMusicPlayer,
-    private val scope: CoroutineScope,
+	private val player: NMMusicPlayer,
+	private val scope: CoroutineScope,
 ) : MusicCommands {
-    override fun next() {
-        scope.launch { player.next() }
-    }
+	override fun next() {
+		scope.launch { player.next() }
+	}
 
-    override fun previous() {
-        scope.launch { player.previous() }
-    }
+	override fun previous() {
+		scope.launch { player.previous() }
+	}
 
-    // The reads are direct because they are not suspending, and because a key
-    // handler asking what the state is and then writing the next one has to see
-    // the current answer rather than one a coroutine will deliver later.
-    override fun repeatState(): RepeatState = player.repeatState()
+	// The reads are direct because they are not suspending, and because a key
+	// handler asking what the state is and then writing the next one has to see
+	// the current answer rather than one a coroutine will deliver later.
+	override fun repeatState(): RepeatState = player.repeatState()
 
-    override fun repeatState(value: RepeatState) {
-        scope.launch { player.repeatState(value) }
-    }
+	override fun repeatState(value: RepeatState) {
+		scope.launch { player.repeatState(value) }
+	}
 
-    override fun shuffleState(): ShuffleState = player.shuffleState()
+	override fun shuffleState(): ShuffleState = player.shuffleState()
 
-    override fun shuffleState(value: ShuffleState) {
-        scope.launch { player.shuffleState(value) }
-    }
+	override fun shuffleState(value: ShuffleState) {
+		scope.launch { player.shuffleState(value) }
+	}
 }

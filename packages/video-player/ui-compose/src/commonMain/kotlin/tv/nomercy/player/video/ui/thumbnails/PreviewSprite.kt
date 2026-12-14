@@ -28,27 +28,27 @@ import tv.nomercy.player.video.thumbnails.spriteFrameWidth
 // chrome that wants to log every frame request, or serve one from its own cache
 // while the band lands, should not have to fork the class to do it.
 public open class PreviewSprite(
-    public val frames: List<SpriteCue>,
-    private val tiles: SpriteTileSource,
+	public val frames: List<SpriteCue>,
+	private val tiles: SpriteTileSource,
 ) {
-    // What the sheet SAYS a frame measures.
-    //
-    // Kept because a chrome has to size and shape the preview box before any
-    // pixels exist — the first frame is still being read while the box is being
-    // laid out, and a box that resizes when the image lands is a box that jumps
-    // under the viewer's thumb.
-    public val frameWidthPx: Int = spriteFrameWidth(frames)
+	// What the sheet SAYS a frame measures.
+	//
+	// Kept because a chrome has to size and shape the preview box before any
+	// pixels exist — the first frame is still being read while the box is being
+	// laid out, and a box that resizes when the image lands is a box that jumps
+	// under the viewer's thumb.
+	public val frameWidthPx: Int = spriteFrameWidth(frames)
 
-    public val frameHeightPx: Int = spriteFrameHeight(frames)
+	public val frameHeightPx: Int = spriteFrameHeight(frames)
 
-    public open fun cueAt(seconds: Double): SpriteCue? = frameIndexAt(frames, seconds)?.let(frames::get)
+	public open fun cueAt(seconds: Double): SpriteCue? = frameIndexAt(frames, seconds)?.let(frames::get)
 
-    // Null means "not yet", not "never". The band behind this frame is being
-    // read; drawing nothing this pass and being recomposed when it lands is the
-    // whole reason the sheet is not decoded up front.
-    public open fun frameAt(seconds: Double): ImageBitmap? = frameIndexAt(frames, seconds)?.let(tiles::frame)
+	// Null means "not yet", not "never". The band behind this frame is being
+	// read; drawing nothing this pass and being recomposed when it lands is the
+	// whole reason the sheet is not decoded up front.
+	public open fun frameAt(seconds: Double): ImageBitmap? = frameIndexAt(frames, seconds)?.let(tiles::frame)
 
-    public open fun release() {
-        tiles.release()
-    }
+	public open fun release() {
+		tiles.release()
+	}
 }

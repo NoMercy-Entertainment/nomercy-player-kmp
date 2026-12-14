@@ -26,8 +26,8 @@ import kotlinx.serialization.Serializable
 // the phone's.
 @Serializable
 public data class RemoteServer(
-    @SerialName("server_name")
-    val serverName: String = "",
-    val version: String = "",
-    val capabilities: List<String> = emptyList(),
+	@SerialName("server_name")
+	val serverName: String = "",
+	val version: String = "",
+	val capabilities: List<String> = emptyList(),
 )

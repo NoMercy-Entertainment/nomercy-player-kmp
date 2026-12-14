@@ -23,34 +23,34 @@ package tv.nomercy.player.testing
 // did not come back. Returns them when it did, so a caller that wants to assert
 // something sharper than "no leak" can.
 public fun assertNoListenerLeak(
-    subjectId: String,
-    player: FakePlayer,
-    setup: () -> Unit,
-    exercise: () -> Unit = {},
-    teardown: () -> Unit,
+	subjectId: String,
+	player: FakePlayer,
+	setup: () -> Unit,
+	exercise: () -> Unit = {},
+	teardown: () -> Unit,
 ): LeakAssertionResult {
-    val before: Int = player.listenerCount()
+	val before: Int = player.listenerCount()
 
-    setup()
-    val afterSetup: Int = player.listenerCount()
+	setup()
+	val afterSetup: Int = player.listenerCount()
 
-    exercise()
+	exercise()
 
-    teardown()
-    val afterTeardown: Int = player.listenerCount()
+	teardown()
+	val afterTeardown: Int = player.listenerCount()
 
-    val result =
-        LeakAssertionResult(
-            subjectId = subjectId,
-            listenersBefore = before,
-            listenersAfterSetup = afterSetup,
-            listenersAfterTeardown = afterTeardown,
-            leaked = afterTeardown - before,
-        )
+	val result =
+		LeakAssertionResult(
+			subjectId = subjectId,
+			listenersBefore = before,
+			listenersAfterSetup = afterSetup,
+			listenersAfterTeardown = afterTeardown,
+			leaked = afterTeardown - before,
+		)
 
-    if (result.leaked > 0) throw AssertionError(leakMessage(result))
+	if (result.leaked > 0) throw AssertionError(leakMessage(result))
 
-    return result
+	return result
 }
 
 // The same check, several times over.
@@ -61,22 +61,22 @@ public fun assertNoListenerLeak(
 // because it is enough to catch an every-other-time bug and cheap enough that
 // nobody turns it off.
 public fun assertNoListenerLeakOverCycles(
-    subjectId: String,
-    player: FakePlayer,
-    setup: () -> Unit,
-    exercise: () -> Unit = {},
-    teardown: () -> Unit,
-    cycles: Int = DEFAULT_LEAK_CYCLES,
+	subjectId: String,
+	player: FakePlayer,
+	setup: () -> Unit,
+	exercise: () -> Unit = {},
+	teardown: () -> Unit,
+	cycles: Int = DEFAULT_LEAK_CYCLES,
 ): List<LeakAssertionResult> =
-    (1..cycles).map { cycle ->
-        assertNoListenerLeak(
-            subjectId = "$subjectId#$cycle",
-            player = player,
-            setup = setup,
-            exercise = exercise,
-            teardown = teardown,
-        )
-    }
+	(1..cycles).map { cycle ->
+		assertNoListenerLeak(
+			subjectId = "$subjectId#$cycle",
+			player = player,
+			setup = setup,
+			exercise = exercise,
+			teardown = teardown,
+		)
+	}
 
 public const val DEFAULT_LEAK_CYCLES: Int = 5
 
@@ -84,9 +84,9 @@ public const val DEFAULT_LEAK_CYCLES: Int = 5
 // something is wrong; naming the two calls that fix it tells them what to do,
 // and that difference is what decides whether the harness gets used or muted.
 private fun leakMessage(result: LeakAssertionResult): String =
-    "[leak-harness] \"${result.subjectId}\" leaked ${result.leaked} listener(s). " +
-        "before=${result.listenersBefore} " +
-        "afterSetup=${result.listenersAfterSetup} " +
-        "afterTeardown=${result.listenersAfterTeardown}. " +
-        "Register listeners with this.on() or this.listen() inside the plugin, " +
-        "or pair every raw player.on() with an off() in dispose()."
+	"[leak-harness] \"${result.subjectId}\" leaked ${result.leaked} listener(s). " +
+		"before=${result.listenersBefore} " +
+		"afterSetup=${result.listenersAfterSetup} " +
+		"afterTeardown=${result.listenersAfterTeardown}. " +
+		"Register listeners with this.on() or this.listen() inside the plugin, " +
+		"or pair every raw player.on() with an off() in dispose()."

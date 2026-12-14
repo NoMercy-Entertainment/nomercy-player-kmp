@@ -15,19 +15,19 @@ package tv.nomercy.player.core.ports
 // so a chrome asking for them gets an honest absent instead of a control that
 // silently does nothing.
 public interface Platform {
-    public val wakeLock: WakeLock
-    public val network: NetworkMonitor
-    public val visibility: VisibilityMonitor
-    public val capabilities: CapabilitiesProbe
+	public val wakeLock: WakeLock
+	public val network: NetworkMonitor
+	public val visibility: VisibilityMonitor
+	public val capabilities: CapabilitiesProbe
 
-    public val fullscreen: FullscreenController? get() = null
-    public val pip: PipController? get() = null
+	public val fullscreen: FullscreenController? get() = null
+	public val pip: PipController? get() = null
 
-    // Null where sound cannot be routed from here. A chrome asking for a picker
-    // has to be able to tell "no other outputs" from "this platform does not let
-    // me ask", and a no-op returning an empty list would say the first when it
-    // meant the second.
-    public val audioOutput: AudioOutputRouter? get() = null
+	// Null where sound cannot be routed from here. A chrome asking for a picker
+	// has to be able to tell "no other outputs" from "this platform does not let
+	// me ask", and a no-op returning an empty list would say the first when it
+	// meant the second.
+	public val audioOutput: AudioOutputRouter? get() = null
 }
 
 public expect fun defaultPlatform(): Platform

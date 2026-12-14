@@ -26,13 +26,13 @@ import tv.nomercy.player.core.cues.SpriteCue
 // null: the pixels are not in memory yet. Callers draw nothing that pass and are
 // recomposed when the frame arrives.
 public interface SpriteTileSource {
-    // The frame at [index] at its stored resolution, or null while it is still
-    // being read. Safe to call from a draw pass: it never blocks and never
-    // decodes inline.
-    public fun frame(index: Int): ImageBitmap?
+	// The frame at [index] at its stored resolution, or null while it is still
+	// being read. Safe to call from a draw pass: it never blocks and never
+	// decodes inline.
+	public fun frame(index: Int): ImageBitmap?
 
-    // Drops decoded frames and closes the underlying reader.
-    public fun release()
+	// Drops decoded frames and closes the underlying reader.
+	public fun release()
 }
 
 // Opens a sheet for region reads, or returns null if the bytes are not an image
@@ -42,7 +42,7 @@ public interface SpriteTileSource {
 // knows when the player goes away, and a decode still running against a released
 // sheet is the one way this can outlive its own memory.
 public expect fun spriteTileSource(
-    encodedSheet: ByteArray,
-    frames: List<SpriteCue>,
-    scope: CoroutineScope,
+	encodedSheet: ByteArray,
+	frames: List<SpriteCue>,
+	scope: CoroutineScope,
 ): SpriteTileSource?

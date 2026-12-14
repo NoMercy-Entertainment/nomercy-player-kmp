@@ -19,20 +19,20 @@ package tv.nomercy.player.core.net
  * set of these on the kit's public surface is a second thing to keep in step.
  */
 internal object HttpStatus {
-    const val BAD_REQUEST: Int = 400
-    const val UNAUTHORIZED: Int = 401
-    const val FORBIDDEN: Int = 403
-    const val NOT_FOUND: Int = 404
-    const val REQUEST_TIMEOUT: Int = 408
-    const val GONE: Int = 410
-    const val TOO_MANY_REQUESTS: Int = 429
-    const val LAST_CLIENT_ERROR: Int = 499
+	const val BAD_REQUEST: Int = 400
+	const val UNAUTHORIZED: Int = 401
+	const val FORBIDDEN: Int = 403
+	const val NOT_FOUND: Int = 404
+	const val REQUEST_TIMEOUT: Int = 408
+	const val GONE: Int = 410
+	const val TOO_MANY_REQUESTS: Int = 429
+	const val LAST_CLIENT_ERROR: Int = 499
 
-    const val INTERNAL_SERVER_ERROR: Int = 500
-    const val BAD_GATEWAY: Int = 502
-    const val SERVICE_UNAVAILABLE: Int = 503
-    const val GATEWAY_TIMEOUT: Int = 504
+	const val INTERNAL_SERVER_ERROR: Int = 500
+	const val BAD_GATEWAY: Int = 502
+	const val SERVICE_UNAVAILABLE: Int = 503
+	const val GATEWAY_TIMEOUT: Int = 504
 
-    /** 400..499 — the request was wrong, and repeating it unchanged stays wrong. */
-    val CLIENT_ERRORS: IntRange = BAD_REQUEST..LAST_CLIENT_ERROR
+	/** 400..499 — the request was wrong, and repeating it unchanged stays wrong. */
+	val CLIENT_ERRORS: IntRange = BAD_REQUEST..LAST_CLIENT_ERROR
 }

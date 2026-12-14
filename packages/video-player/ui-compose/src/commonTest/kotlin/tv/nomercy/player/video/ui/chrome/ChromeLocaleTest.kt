@@ -25,47 +25,47 @@ import kotlin.test.assertTrue
 // enough to fail — the player was simply English everywhere, in a build
 // carrying 79 locales.
 class ChromeLocaleTest {
-    @Test
-    fun aDutchViewerReadsDutch() {
-        val dutch: TvChromeStrings = tvChromeStrings("nl")
+	@Test
+	fun aDutchViewerReadsDutch() {
+		val dutch: TvChromeStrings = tvChromeStrings("nl")
 
-        assertNotEquals(TvChromeStrings().next, dutch.next)
-        assertEquals(ChromeTranslations.get("nl", "plugin.desktop-ui.tooltip.next"), dutch.next)
-    }
+		assertNotEquals(TvChromeStrings().next, dutch.next)
+		assertEquals(ChromeTranslations.get("nl", "plugin.desktop-ui.tooltip.next"), dutch.next)
+	}
 
-    @Test
-    fun andTheSettingsListIsDutchToo() {
-        val dutch: MenuStrings = menuStrings("nl")
+	@Test
+	fun andTheSettingsListIsDutchToo() {
+		val dutch: MenuStrings = menuStrings("nl")
 
-        assertNotEquals(MenuStrings().quality, dutch.quality)
-        assertEquals(ChromeTranslations.get("nl", "plugin.desktop-ui.menu.quality"), dutch.quality)
-    }
+		assertNotEquals(MenuStrings().quality, dutch.quality)
+		assertEquals(ChromeTranslations.get("nl", "plugin.desktop-ui.menu.quality"), dutch.quality)
+	}
 
-    // A region the table has no entry for falls back to the language, which is
-    // what `of` strips for. Flemish is Dutch here.
-    @Test
-    fun aRegionalTagFindsItsLanguage() {
-        assertEquals(menuStrings("nl").quality, menuStrings("nl-BE").quality)
-    }
+	// A region the table has no entry for falls back to the language, which is
+	// what `of` strips for. Flemish is Dutch here.
+	@Test
+	fun aRegionalTagFindsItsLanguage() {
+		assertEquals(menuStrings("nl").quality, menuStrings("nl-BE").quality)
+	}
 
-    @Test
-    fun anUnknownLanguageReadsEnglish() {
-        assertEquals(menuStrings("en").quality, menuStrings("zz").quality)
-    }
+	@Test
+	fun anUnknownLanguageReadsEnglish() {
+		assertEquals(menuStrings("en").quality, menuStrings("zz").quality)
+	}
 
-    // The trap the auto-skip row walked into: `get` returns the KEY when it
-    // finds nothing, so a label built from a key the web never had renders as
-    // "plugin.desktop-ui.menu.autoSkipChapters" in every locale. Those three
-    // words stay on the data class, and this fails if somebody routes them
-    // through the table later.
-    @Test
-    fun theAutoSkipWordsNeverRenderAsAKey() {
-        ChromeTranslations.available.forEach { locale ->
-            val strings: MenuStrings = menuStrings(locale)
+	// The trap the auto-skip row walked into: `get` returns the KEY when it
+	// finds nothing, so a label built from a key the web never had renders as
+	// "plugin.desktop-ui.menu.autoSkipChapters" in every locale. Those three
+	// words stay on the data class, and this fails if somebody routes them
+	// through the table later.
+	@Test
+	fun theAutoSkipWordsNeverRenderAsAKey() {
+		ChromeTranslations.available.forEach { locale ->
+			val strings: MenuStrings = menuStrings(locale)
 
-            listOf(strings.autoSkipChapters, strings.on, strings.off).forEach { word ->
-                assertTrue(!word.startsWith("plugin."), "$locale rendered a raw key: $word")
-            }
-        }
-    }
+			listOf(strings.autoSkipChapters, strings.on, strings.off).forEach { word ->
+				assertTrue(!word.startsWith("plugin."), "$locale rendered a raw key: $word")
+			}
+		}
+	}
 }

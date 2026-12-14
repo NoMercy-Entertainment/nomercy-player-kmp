@@ -29,47 +29,47 @@ import tv.nomercy.player.video.tv.TvChapter
 // nothing to aim at.
 @Composable
 public fun TvChapterProgressBar(
-    timeSeconds: Double,
-    durationSeconds: Double,
-    chapters: List<TvChapter>,
-    modifier: Modifier = Modifier,
+	timeSeconds: Double,
+	durationSeconds: Double,
+	chapters: List<TvChapter>,
+	modifier: Modifier = Modifier,
 ) {
-    val progress: Float = progressOf(timeSeconds, durationSeconds)
+	val progress: Float = progressOf(timeSeconds, durationSeconds)
 
-    Canvas(
-        modifier =
-            modifier
-                .height(BAR_HEIGHT)
-                .testTag(TV_PROGRESS_TAG)
-                // Reported rather than only drawn, so a test can ask where the bar
-                // is and a screen reader can say it.
-                .semantics {
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                },
-    ) {
-        drawRect(color = TRACK, size = size)
-        drawRect(color = FILL, size = Size(size.width * progress, size.height))
+	Canvas(
+		modifier =
+			modifier
+				.height(BAR_HEIGHT)
+				.testTag(TV_PROGRESS_TAG)
+				// Reported rather than only drawn, so a test can ask where the bar
+				// is and a screen reader can say it.
+				.semantics {
+					progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+				},
+	) {
+		drawRect(color = TRACK, size = size)
+		drawRect(color = FILL, size = Size(size.width * progress, size.height))
 
-        // Drawn last so a marker sitting under the playhead is still visible;
-        // a break the fill has covered is a break a viewer cannot aim at.
-        for (chapter in chapters) {
-            val at: Float = progressOf(chapter.startSeconds, durationSeconds)
-            if (at <= 0f || at >= 1f) continue
+		// Drawn last so a marker sitting under the playhead is still visible;
+		// a break the fill has covered is a break a viewer cannot aim at.
+		for (chapter in chapters) {
+			val at: Float = progressOf(chapter.startSeconds, durationSeconds)
+			if (at <= 0f || at >= 1f) continue
 
-            drawRect(
-                color = MARKER,
-                topLeft = Offset(size.width * at, 0f),
-                size = Size(MARKER_WIDTH_PX, size.height),
-            )
-        }
-    }
+			drawRect(
+				color = MARKER,
+				topLeft = Offset(size.width * at, 0f),
+				size = Size(MARKER_WIDTH_PX, size.height),
+			)
+		}
+	}
 }
 
 // Zero rather than a division by zero, which is what a live stream is: the
 // duration is unknown and a bar has nothing to fill against.
 private fun progressOf(
-    seconds: Double,
-    duration: Double,
+	seconds: Double,
+	duration: Double,
 ): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
 
 internal const val TV_PROGRESS_TAG = "tv-progress-bar"

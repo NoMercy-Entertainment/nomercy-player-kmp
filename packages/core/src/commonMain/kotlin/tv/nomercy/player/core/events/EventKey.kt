@@ -10,5 +10,5 @@ package tv.nomercy.player.core.events
 
 // T is phantom: it types the call site only and is never read at runtime.
 public class EventKey<T> public constructor(
-    public val name: String,
+	public val name: String,
 )

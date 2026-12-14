@@ -41,102 +41,102 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class AssFontScaleRepaintTest {
-    @Test
-    fun aSizePickedWhileACueIsHeldRepaintsItAtTheNewSize() =
-        runComposeUiTest {
-            val renderer = ScaledRunRenderer()
-            var percent: Int by mutableIntStateOf(100)
+	@Test
+	fun aSizePickedWhileACueIsHeldRepaintsItAtTheNewSize() =
+		runComposeUiTest {
+			val renderer = ScaledRunRenderer()
+			var percent: Int by mutableIntStateOf(100)
 
-            setContent {
-                Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                    AssSubtitleLayer(
-                        renderer = renderer,
-                        positionMs = { 0L },
-                        subtitleStyle = SubtitleStyle(fontSize = percent),
-                    )
-                }
-            }
+			setContent {
+				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+					AssSubtitleLayer(
+						renderer = renderer,
+						positionMs = { 0L },
+						subtitleStyle = SubtitleStyle(fontSize = percent),
+					)
+				}
+			}
 
-            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 0 }
-            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 && !paintedAtWideEdge() }
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 0 }
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 && !paintedAtWideEdge() }
 
-            percent = 200
+			percent = 200
 
-            val repainted: Boolean =
-                runCatching {
-                    waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
-                }.isSuccess
+			val repainted: Boolean =
+				runCatching {
+					waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
+				}.isSuccess
 
-            // Read before anything else moves the size: the layer's loop keeps running
-            // on real threads, so a later "100%" would race this read.
-            val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
+			// Read before anything else moves the size: the layer's loop keeps running
+			// on real threads, so a later "100%" would race this read.
+			val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
 
-            assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
-            assertTrue(repainted, "the held cue was not repainted after the size changed")
-        }
+			assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
+			assertTrue(repainted, "the held cue was not repainted after the size changed")
+		}
 
-    private fun ComposeUiTest.paintedAtWideEdge(): Boolean =
-        onNodeWithTag(ASS_SUBTITLE_TAG).captureToImage().toPixelMap()[WIDE_EDGE_X, RUN_Y + 1].alpha > 0f
+	private fun ComposeUiTest.paintedAtWideEdge(): Boolean =
+		onNodeWithTag(ASS_SUBTITLE_TAG).captureToImage().toPixelMap()[WIDE_EDGE_X, RUN_Y + 1].alpha > 0f
 }
 
 // One white run whose width follows the font scale, and "changed" only on the
 // first render: what libass answers for a cue it has already drawn.
 private class ScaledRunRenderer : AssRenderer {
-    val scales: MutableList<Double> = mutableListOf()
+	val scales: MutableList<Double> = mutableListOf()
 
-    @Volatile
-    var renders: Int = 0
-        private set
+	@Volatile
+	var renders: Int = 0
+		private set
 
-    @Volatile
-    private var scale: Double = 1.0
+	@Volatile
+	private var scale: Double = 1.0
 
-    override fun addFont(
-        name: String,
-        data: ByteArray,
-    ): Unit = Unit
+	override fun addFont(
+		name: String,
+		data: ByteArray,
+	): Unit = Unit
 
-    override fun clearFonts(): Unit = Unit
+	override fun clearFonts(): Unit = Unit
 
-    override fun loadTrack(assContent: String): Unit = Unit
+	override fun loadTrack(assContent: String): Unit = Unit
 
-    override fun storageSize(): AssSize? = null
+	override fun storageSize(): AssSize? = null
 
-    override fun storageSize(
-        width: Int,
-        height: Int,
-    ): Unit = Unit
+	override fun storageSize(
+		width: Int,
+		height: Int,
+	): Unit = Unit
 
-    override fun frameSize(
-        width: Int,
-        height: Int,
-    ): Unit = Unit
+	override fun frameSize(
+		width: Int,
+		height: Int,
+	): Unit = Unit
 
-    override fun fontScale(scale: Double) {
-        synchronized(scales) { scales += scale }
-        this.scale = scale
-    }
+	override fun fontScale(scale: Double) {
+		synchronized(scales) { scales += scale }
+		this.scale = scale
+	}
 
-    override fun render(timeMillis: Long): AssFrame {
-        val first: Boolean = renders == 0
-        renders += 1
-        return AssFrame(images = listOf(run()), changed = first)
-    }
+	override fun render(timeMillis: Long): AssFrame {
+		val first: Boolean = renders == 0
+		renders += 1
+		return AssFrame(images = listOf(run()), changed = first)
+	}
 
-    override fun release(): Unit = Unit
+	override fun release(): Unit = Unit
 
-    private fun run(): AssImage {
-        val width: Int = (RUN_WIDTH * scale).toInt()
-        return AssImage(
-            RUN_X,
-            RUN_Y,
-            width,
-            RUN_HEIGHT,
-            width,
-            OPAQUE_WHITE,
-            ByteArray(width * RUN_HEIGHT) { FULL_COVERAGE },
-        )
-    }
+	private fun run(): AssImage {
+		val width: Int = (RUN_WIDTH * scale).toInt()
+		return AssImage(
+			RUN_X,
+			RUN_Y,
+			width,
+			RUN_HEIGHT,
+			width,
+			OPAQUE_WHITE,
+			ByteArray(width * RUN_HEIGHT) { FULL_COVERAGE },
+		)
+	}
 }
 
 private const val WIDTH = 640

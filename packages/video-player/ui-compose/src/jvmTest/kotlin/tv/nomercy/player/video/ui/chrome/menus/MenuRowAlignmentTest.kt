@@ -42,50 +42,50 @@ private const val TOLERANCE_PX = 2
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class MenuRowAlignmentTest {
-    @Test
-    fun everyRowPutsItsGlyphInTheSameColumn() {
-        val columns: Map<String, Int> =
-            mapOf(
-                "quality" to FluentIcons.Quality,
-                "speed" to FluentIcons.Speed,
-                "playlist" to FluentIcons.Playlist,
-                "settings" to FluentIcons.Settings,
-            ).mapValues { (_, icon) -> firstPaintedColumn(render(icon)) }
+	@Test
+	fun everyRowPutsItsGlyphInTheSameColumn() {
+		val columns: Map<String, Int> =
+			mapOf(
+				"quality" to FluentIcons.Quality,
+				"speed" to FluentIcons.Speed,
+				"playlist" to FluentIcons.Playlist,
+				"settings" to FluentIcons.Settings,
+			).mapValues { (_, icon) -> firstPaintedColumn(render(icon)) }
 
-        // Within a pixel, not identical. Measured on 2026-08-04 the four came out
-        // at 9, 9, 9 and 10: the slot is the same for every row and the last
-        // pixel is the gear's own ink inside it, which is true of the same four
-        // SVGs in a browser. A tolerance of two guards the slot without pinning
-        // the artwork.
-        val lowest: Int = columns.values.min()
-        val highest: Int = columns.values.max()
+		// Within a pixel, not identical. Measured on 2026-08-04 the four came out
+		// at 9, 9, 9 and 10: the slot is the same for every row and the last
+		// pixel is the gear's own ink inside it, which is true of the same four
+		// SVGs in a browser. A tolerance of two guards the slot without pinning
+		// the artwork.
+		val lowest: Int = columns.values.min()
+		val highest: Int = columns.values.max()
 
-        assertTrue(
-            highest - lowest <= TOLERANCE_PX,
-            "the glyph column drifts by ${highest - lowest}px across rows: $columns",
-        )
-    }
+		assertTrue(
+			highest - lowest <= TOLERANCE_PX,
+			"the glyph column drifts by ${highest - lowest}px across rows: $columns",
+		)
+	}
 
-    // The leftmost column holding anything other than the backdrop.
-    private fun firstPaintedColumn(frame: ImageBitmap): Int {
-        val pixels = frame.toPixelMap()
+	// The leftmost column holding anything other than the backdrop.
+	private fun firstPaintedColumn(frame: ImageBitmap): Int {
+		val pixels = frame.toPixelMap()
 
-        return (0 until frame.width).firstOrNull { x ->
-            (0 until frame.height).any { y -> pixels[x, y] != Color.Black }
-        } ?: -1
-    }
+		return (0 until frame.width).firstOrNull { x ->
+			(0 until frame.height).any { y -> pixels[x, y] != Color.Black }
+		} ?: -1
+	}
 
-    private fun render(icon: ImageVector): ImageBitmap {
-        val scene =
-            ImageComposeScene(width = WIDTH, height = HEIGHT) {
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    MenuRow(label = "Row", icon = icon, onSelect = {})
-                }
-            }
-        try {
-            return scene.render().toComposeImageBitmap()
-        } finally {
-            scene.close()
-        }
-    }
+	private fun render(icon: ImageVector): ImageBitmap {
+		val scene =
+			ImageComposeScene(width = WIDTH, height = HEIGHT) {
+				Box(Modifier.fillMaxSize().background(Color.Black)) {
+					MenuRow(label = "Row", icon = icon, onSelect = {})
+				}
+			}
+		try {
+			return scene.render().toComposeImageBitmap()
+		} finally {
+			scene.close()
+		}
+	}
 }

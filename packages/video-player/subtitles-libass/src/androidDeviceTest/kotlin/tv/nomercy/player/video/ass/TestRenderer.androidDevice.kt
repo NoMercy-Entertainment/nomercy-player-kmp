@@ -14,6 +14,6 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 // The instrumentation's own context, because libass on Android reaches the
 // system font directory through it.
 internal actual fun newTestRenderer(): AssRenderer? =
-    AssRenderers.create(
-        AssPlatformContext(InstrumentationRegistry.getInstrumentation().targetContext),
-    )
+	AssRenderers.create(
+		AssPlatformContext(InstrumentationRegistry.getInstrumentation().targetContext),
+	)

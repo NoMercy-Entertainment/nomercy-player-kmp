@@ -17,9 +17,9 @@ package tv.nomercy.player.core.ports
  * than an engine inventing a stub that behaves like neither.
  */
 public interface PlayerBackend {
-    /** The platform's own media object, when the engine has one to expose. */
-    public fun mediaElement(): Any? = null
+	/** The platform's own media object, when the engine has one to expose. */
+	public fun mediaElement(): Any? = null
 
-    /** A node to tap for analysis, when the engine has an audio graph. */
-    public fun outputNode(): Any? = null
+	/** A node to tap for analysis, when the engine has an audio graph. */
+	public fun outputNode(): Any? = null
 }

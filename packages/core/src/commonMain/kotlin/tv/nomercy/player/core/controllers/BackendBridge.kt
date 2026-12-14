@@ -62,447 +62,447 @@ private const val UNKNOWN_ENGINE = "unknown"
 // files and leave a reader hunting which one owns `pause`.
 @Suppress("TooManyFunctions")
 public class BackendBridge(
-    private val ctx: PlayerContext,
-    // Both nullable-by-default so a fixture can build a bridge without either.
-    // Without a scope there is nothing to schedule a retry on, and the bridge
-    // then behaves exactly as it did before recovery existed: every failure is
-    // the last word.
-    private val scope: CoroutineScope? = null,
-    private val clock: Clock = defaultClock(),
+	private val ctx: PlayerContext,
+	// Both nullable-by-default so a fixture can build a bridge without either.
+	// Without a scope there is nothing to schedule a retry on, and the bridge
+	// then behaves exactly as it did before recovery existed: every failure is
+	// the last word.
+	private val scope: CoroutineScope? = null,
+	private val clock: Clock = defaultClock(),
 ) {
-    private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
+	private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
 
-    // The player's own subtitles(), so a subclass that adds sidecars sends its full list.
-    internal var subtitleList: (() -> List<SubtitleTrack>)? = null
+	// The player's own subtitles(), so a subclass that adds sidecars sends its full list.
+	internal var subtitleList: (() -> List<SubtitleTrack>)? = null
 
-    private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
+	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-    private var announcedFirstFrame: Boolean = false
+	private var announcedFirstFrame: Boolean = false
 
-    /** The connection returned. Handed on to recovery, which owns the reload. */
-    public fun onNetworkRestored() {
-        recovery.networkRestored()
-    }
+	/** The connection returned. Handed on to recovery, which owns the reload. */
+	public fun onNetworkRestored() {
+		recovery.networkRestored()
+	}
 
-    @Suppress("LongMethod")
-    public fun attach(backend: MediaBackend) {
-        attachTrackSelections(backend)
-        // An engine that learns its length late says so here.
-        listen(backend, CanonicalBackendEvent.DURATION_CHANGE) {
-            val duration: Double = backend.duration()
-            if (duration.isALength() && duration != ctx.internalDuration) {
-                ctx.internalDuration = duration
-                ctx.emit(CoreEvents.Duration, duration)
-            }
-        }
+	@Suppress("LongMethod")
+	public fun attach(backend: MediaBackend) {
+		attachTrackSelections(backend)
+		// An engine that learns its length late says so here.
+		listen(backend, CanonicalBackendEvent.DURATION_CHANGE) {
+			val duration: Double = backend.duration()
+			if (duration.isALength() && duration != ctx.internalDuration) {
+				ctx.internalDuration = duration
+				ctx.emit(CoreEvents.Duration, duration)
+			}
+		}
 
-        listen(backend, CanonicalBackendEvent.LOADED_METADATA) {
-            announceLoaded(backend)
-            val duration: Double = backend.duration()
-            if (duration.isALength()) {
-                ctx.internalDuration = duration
-                ctx.emit(CoreEvents.Duration, duration)
-            }
-        }
+		listen(backend, CanonicalBackendEvent.LOADED_METADATA) {
+			announceLoaded(backend)
+			val duration: Double = backend.duration()
+			if (duration.isALength()) {
+				ctx.internalDuration = duration
+				ctx.emit(CoreEvents.Duration, duration)
+			}
+		}
 
-        attachTransport(backend)
-        attachStreamFailures(backend)
+		attachTransport(backend)
+		attachStreamFailures(backend)
 
-        listen(backend, CanonicalBackendEvent.LOAD_START) {
-            ctx.bufferState = BufferState.LOADING
-            // A new item has its own first frame.
-            announcedFirstFrame = false
-            announcedCanPlay = false
-            // Nothing comes out while a source loads, so a state still saying
-            // playing is a state that is lying. A toggle bound to it spent the
-            // viewer's first press pausing a silent player.
-            announcePause()
-            ctx.emit(
-                CoreEvents.BackendLoading,
-                BackendLoadingPayload(
-                    url =
-                        ctx.queue
-                            .current()
-                            ?.url
-                            .orEmpty(),
-                    kind = BACKEND_KIND,
-                ),
-            )
-        }
+		listen(backend, CanonicalBackendEvent.LOAD_START) {
+			ctx.bufferState = BufferState.LOADING
+			// A new item has its own first frame.
+			announcedFirstFrame = false
+			announcedCanPlay = false
+			// Nothing comes out while a source loads, so a state still saying
+			// playing is a state that is lying. A toggle bound to it spent the
+			// viewer's first press pausing a silent player.
+			announcePause()
+			ctx.emit(
+				CoreEvents.BackendLoading,
+				BackendLoadingPayload(
+					url =
+						ctx.queue
+							.current()
+							?.url
+							.orEmpty(),
+					kind = BACKEND_KIND,
+				),
+			)
+		}
 
-        listen(backend, CanonicalBackendEvent.ENDED) {
-            ctx.transitionPhase(PlayerPhase.ENDED)
-            ctx.emit(CoreEvents.Ended, Unit)
-        }
+		listen(backend, CanonicalBackendEvent.ENDED) {
+			ctx.transitionPhase(PlayerPhase.ENDED)
+			ctx.emit(CoreEvents.Ended, Unit)
+		}
 
-        attachPositionUpdates(backend)
-        attachAdaptationTelemetry(backend)
-    }
+		attachPositionUpdates(backend)
+		attachAdaptationTelemetry(backend)
+	}
 
-    private fun attachTrackSelections(backend: MediaBackend) {
-        val video = backend as? VideoBackend ?: return
-        listen(backend, CanonicalBackendEvent.AUDIO_SELECTION_APPLIED) {
-            val selected = video.audioTrack()
-            val index =
-                selected?.let {
-                    video
-                        .audioTracks()
-                        .indexOf(it)
-                        .takeIf { at -> at >= 0 }
-                        ?.toDouble()
-                }
-            ctx.emit(CoreEvents.AudioTrack, AudioTrackPayload(index))
-        }
-        listen(backend, CanonicalBackendEvent.SUBTITLE_TRACKS) {
-            ctx.emit(CoreEvents.Subtitles, SubtitlesPayload((subtitleList?.invoke() ?: video.subtitleTracks())))
-        }
-        listen(backend, CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED) {
-            val selected = video.subtitleTrack()
-            val index =
-                selected?.let {
-                    video
-                        .subtitleTracks()
-                        .indexOf(it)
-                        .takeIf { at -> at >= 0 }
-                        ?.toDouble()
-                }
-            ctx.emit(CoreEvents.Subtitle, SubtitlePayload(index))
-        }
-    }
+	private fun attachTrackSelections(backend: MediaBackend) {
+		val video = backend as? VideoBackend ?: return
+		listen(backend, CanonicalBackendEvent.AUDIO_SELECTION_APPLIED) {
+			val selected = video.audioTrack()
+			val index =
+				selected?.let {
+					video
+						.audioTracks()
+						.indexOf(it)
+						.takeIf { at -> at >= 0 }
+						?.toDouble()
+				}
+			ctx.emit(CoreEvents.AudioTrack, AudioTrackPayload(index))
+		}
+		listen(backend, CanonicalBackendEvent.SUBTITLE_TRACKS) {
+			ctx.emit(CoreEvents.Subtitles, SubtitlesPayload((subtitleList?.invoke() ?: video.subtitleTracks())))
+		}
+		listen(backend, CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED) {
+			val selected = video.subtitleTrack()
+			val index =
+				selected?.let {
+					video
+						.subtitleTracks()
+						.indexOf(it)
+						.takeIf { at -> at >= 0 }
+						?.toDouble()
+				}
+			ctx.emit(CoreEvents.Subtitle, SubtitlePayload(index))
+		}
+	}
 
-    // What the adaptive pipeline did, forwarded rather than interpreted.
-    //
-    // The payloads cross unchanged: an engine that knows a fragment's url and
-    // duration knows them better than anything here could reconstruct, and a
-    // bridge that rebuilt them would be a second, worse source of the same fact.
-    // A malformed payload is dropped rather than guessed at — a fragment event
-    // with no fragment tells a consumer nothing, and inventing an empty url
-    // would put a lie in a support log.
-    private fun attachAdaptationTelemetry(backend: MediaBackend) {
-        forward(backend, CanonicalBackendEvent.MANIFEST_LOADED, CoreEvents.StreamManifestLoaded)
-        forward(backend, CanonicalBackendEvent.FRAGMENT_LOADED, CoreEvents.StreamFragmentLoaded)
-        forward(backend, CanonicalBackendEvent.LEVEL_CONSIDERED, CoreEvents.StreamLevelConsidered)
-        forward(backend, CanonicalBackendEvent.LEVEL_SWITCHED, CoreEvents.StreamLevelSwitched)
-        forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
-    }
+	// What the adaptive pipeline did, forwarded rather than interpreted.
+	//
+	// The payloads cross unchanged: an engine that knows a fragment's url and
+	// duration knows them better than anything here could reconstruct, and a
+	// bridge that rebuilt them would be a second, worse source of the same fact.
+	// A malformed payload is dropped rather than guessed at — a fragment event
+	// with no fragment tells a consumer nothing, and inventing an empty url
+	// would put a lie in a support log.
+	private fun attachAdaptationTelemetry(backend: MediaBackend) {
+		forward(backend, CanonicalBackendEvent.MANIFEST_LOADED, CoreEvents.StreamManifestLoaded)
+		forward(backend, CanonicalBackendEvent.FRAGMENT_LOADED, CoreEvents.StreamFragmentLoaded)
+		forward(backend, CanonicalBackendEvent.LEVEL_CONSIDERED, CoreEvents.StreamLevelConsidered)
+		forward(backend, CanonicalBackendEvent.LEVEL_SWITCHED, CoreEvents.StreamLevelSwitched)
+		forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
+	}
 
-    private inline fun <reified T : Any> forward(
-        backend: MediaBackend,
-        event: String,
-        key: EventKey<T>,
-    ) {
-        listen(backend, event) { payload ->
-            (payload as? T)?.let { ctx.emit(key, it) }
-        }
-    }
+	private inline fun <reified T : Any> forward(
+		backend: MediaBackend,
+		event: String,
+		key: EventKey<T>,
+	) {
+		listen(backend, event) { payload ->
+			(payload as? T)?.let { ctx.emit(key, it) }
+		}
+	}
 
-    private fun attachPositionUpdates(backend: MediaBackend) {
-        listen(backend, CanonicalBackendEvent.TIME_UPDATE) {
-            // Between an advance and the incoming item's mount this engine is
-            // still holding the outgoing one. Publishing its position here
-            // hands every listener the previous item's position stamped with
-            // the new item's identity.
-            if (!ctx.mediaIsStale()) publishPosition(backend)
-        }
-    }
+	private fun attachPositionUpdates(backend: MediaBackend) {
+		listen(backend, CanonicalBackendEvent.TIME_UPDATE) {
+			// Between an advance and the incoming item's mount this engine is
+			// still holding the outgoing one. Publishing its position here
+			// hands every listener the previous item's position stamped with
+			// the new item's identity.
+			if (!ctx.mediaIsStale()) publishPosition(backend)
+		}
+	}
 
-    private fun publishPosition(backend: MediaBackend) {
-        val time: Double = backend.currentTime()
-        val duration: Double = backend.duration()
-        ctx.internalCurrentTime = time
-        if (duration.isALength()) ctx.internalDuration = duration
+	private fun publishPosition(backend: MediaBackend) {
+		val time: Double = backend.currentTime()
+		val duration: Double = backend.duration()
+		ctx.internalCurrentTime = time
+		if (duration.isALength()) ctx.internalDuration = duration
 
-        // A position that advances is the engine saying it is being fed, so
-        // it is also the end of a stall.
-        //
-        // Clearing one on `canplay` alone is a rule borrowed from a media
-        // element, which re-fires canplay after every stall. VlcjVideoBackend
-        // announces it once per item on purpose — twice would make anything
-        // counting loads count two — and libVLC re-announces `playing` only
-        // on a state change, so on the desktop neither event that could clear
-        // a stall ever arrives again. Measured against the real engine: a
-        // stall at the first HLS rendition switch left bufferState STALLED for
-        // the remaining eighty seconds of a film playing at full rate.
-        if (ctx.bufferState == BufferState.STALLED) ctx.bufferState = BufferState.IDLE
+		// A position that advances is the engine saying it is being fed, so
+		// it is also the end of a stall.
+		//
+		// Clearing one on `canplay` alone is a rule borrowed from a media
+		// element, which re-fires canplay after every stall. VlcjVideoBackend
+		// announces it once per item on purpose — twice would make anything
+		// counting loads count two — and libVLC re-announces `playing` only
+		// on a state change, so on the desktop neither event that could clear
+		// a stall ever arrives again. Measured against the real engine: a
+		// stall at the first HLS rendition switch left bufferState STALLED for
+		// the remaining eighty seconds of a film playing at full rate.
+		if (ctx.bufferState == BufferState.STALLED) ctx.bufferState = BufferState.IDLE
 
-        val percentage: Double = if (duration <= 0.0) 0.0 else time / duration * PERCENT
+		val percentage: Double = if (duration <= 0.0) 0.0 else time / duration * PERCENT
 
-        // Only time. progress is derived from it and throttled to
-        // progressIntervalMs by TimeController, the same as the reference —
-        // emitting it here put a save-the-watch-position handler on the
-        // engine's own tick rate, several writes a second per viewer.
-        ctx.emit(CoreEvents.Time, TimeUpdate(time = time, duration = duration, percentage = percentage))
-    }
+		// Only time. progress is derived from it and throttled to
+		// progressIntervalMs by TimeController, the same as the reference —
+		// emitting it here put a save-the-watch-position handler on the
+		// engine's own tick rate, several writes a second per viewer.
+		ctx.emit(CoreEvents.Time, TimeUpdate(time = time, duration = duration, percentage = percentage))
+	}
 
-    // Every subscription is remembered so detaching a backend really detaches
-    // it. Swapping engines mid-session otherwise leaves the old one's listeners
-    // emitting into a player that has moved on.
-    public fun detach(backend: MediaBackend) {
-        // Over a copy. off() is the backend's code and not ours, and an engine
-        // that unregisters a sibling handler while being asked to drop one would
-        // otherwise take the whole detach down with a concurrent modification.
-        for ((event, handler) in handlers.toList()) backend.off(event, handler)
-        handlers.clear()
-    }
+	// Every subscription is remembered so detaching a backend really detaches
+	// it. Swapping engines mid-session otherwise leaves the old one's listeners
+	// emitting into a player that has moved on.
+	public fun detach(backend: MediaBackend) {
+		// Over a copy. off() is the backend's code and not ours, and an engine
+		// that unregisters a sibling handler while being asked to drop one would
+		// otherwise take the whole detach down with a concurrent modification.
+		for ((event, handler) in handlers.toList()) backend.off(event, handler)
+		handlers.clear()
+	}
 
-    // Hungry, and why.
-    //
-    // The same engine event means two different things to a viewer depending on
-    // when it arrives. Before the first frame the source is still loading and a
-    // spinner is expected; after playback started the buffer ran dry, and that
-    // is worth saying out loud rather than showing the same spinner and hoping.
-    // PLAYING is set the moment play() is called, not when the first frame
-    // lands, so the spinner still covers the wait after a viewer presses play.
-    private fun playbackWanted(): Boolean = ctx.playState == PlayState.PLAYING && ctx.phase != PlayerPhase.PAUSED
+	// Hungry, and why.
+	//
+	// The same engine event means two different things to a viewer depending on
+	// when it arrives. Before the first frame the source is still loading and a
+	// spinner is expected; after playback started the buffer ran dry, and that
+	// is worth saying out loud rather than showing the same spinner and hoping.
+	// PLAYING is set the moment play() is called, not when the first frame
+	// lands, so the spinner still covers the wait after a viewer presses play.
+	private fun playbackWanted(): Boolean = ctx.playState == PlayState.PLAYING && ctx.phase != PlayerPhase.PAUSED
 
-    // Whether this source has ever said it holds enough to play. Until it has,
-    // a wait IS the source loading and the spinner belongs on screen whoever
-    // asked; after it has, a wait on a player nobody is running is the engine
-    // topping up behind a still picture, and saying so is a lie that never
-    // clears — nothing advances to take it back.
-    private var announcedCanPlay: Boolean = false
+	// Whether this source has ever said it holds enough to play. Until it has,
+	// a wait IS the source loading and the spinner belongs on screen whoever
+	// asked; after it has, a wait on a player nobody is running is the engine
+	// topping up behind a still picture, and saying so is a lie that never
+	// clears — nothing advances to take it back.
+	private var announcedCanPlay: Boolean = false
 
-    private fun attachBufferState(backend: MediaBackend) {
-        // Both gated on the player actually running.
-        //
-        // A player sitting still is not waiting for data, it is waiting for the
-        // viewer. Media3 announces WAITING for a seek it services while stopped
-        // and then never reaches CAN_PLAY, because it is never going to start —
-        // so the stall announced on the way in had nothing to clear it, and the
-        // chrome went on saying "buffering" over a still frame for as long as
-        // the viewer left it there.
-        //
-        // Whether playback was ASKED for, not which phase it is in: a player
-        // parked at the top has never been PAUSED, so a phase test let the
-        // engine's own start-up buffering through as a stall on a picture that
-        // was never moving — reported from the living room as a paused player at
-        // the start showing the buffering state.
-        listen(backend, CanonicalBackendEvent.WAITING) {
-            val worthSaying: Boolean = playbackWanted() || !announcedCanPlay
-            if (worthSaying) {
-                ctx.bufferState =
-                    if (announcedFirstFrame) BufferState.STALLED else BufferState.LOADING
-                ctx.emit(CoreEvents.BackendWaiting, Unit)
-            }
-        }
+	private fun attachBufferState(backend: MediaBackend) {
+		// Both gated on the player actually running.
+		//
+		// A player sitting still is not waiting for data, it is waiting for the
+		// viewer. Media3 announces WAITING for a seek it services while stopped
+		// and then never reaches CAN_PLAY, because it is never going to start —
+		// so the stall announced on the way in had nothing to clear it, and the
+		// chrome went on saying "buffering" over a still frame for as long as
+		// the viewer left it there.
+		//
+		// Whether playback was ASKED for, not which phase it is in: a player
+		// parked at the top has never been PAUSED, so a phase test let the
+		// engine's own start-up buffering through as a stall on a picture that
+		// was never moving — reported from the living room as a paused player at
+		// the start showing the buffering state.
+		listen(backend, CanonicalBackendEvent.WAITING) {
+			val worthSaying: Boolean = playbackWanted() || !announcedCanPlay
+			if (worthSaying) {
+				ctx.bufferState =
+					if (announcedFirstFrame) BufferState.STALLED else BufferState.LOADING
+				ctx.emit(CoreEvents.BackendWaiting, Unit)
+			}
+		}
 
-        listen(backend, CanonicalBackendEvent.STALLED) {
-            if (ctx.phase != PlayerPhase.PAUSED) {
-                ctx.bufferState = BufferState.STALLED
-                ctx.emit(
-                    CoreEvents.BackendStalled,
-                    BackendStalledPayload(ctx.backend?.currentTime() ?: 0.0),
-                )
-            }
-        }
+		listen(backend, CanonicalBackendEvent.STALLED) {
+			if (ctx.phase != PlayerPhase.PAUSED) {
+				ctx.bufferState = BufferState.STALLED
+				ctx.emit(
+					CoreEvents.BackendStalled,
+					BackendStalledPayload(ctx.backend?.currentTime() ?: 0.0),
+				)
+			}
+		}
 
-        // Announced, like every other handler here. Setting the field alone
-        // left the clear invisible: nothing recomputes the snapshot for a value
-        // nobody emits, so a player that finished buffering while paused went on
-        // reporting LOADING until some unrelated event moved the state.
-        // A paused player is not waiting for data, it is waiting for the viewer.
-        //
-        // Media3 announces WAITING for a seek it services while paused and then
-        // never reaches CAN_PLAY, because it is never going to start — so the
-        // stall announced on the way in had nothing to clear it, and the chrome
-        // went on saying "buffering" over a still frame for as long as the
-        // viewer left it there. Pausing settles it.
-        listen(backend, CanonicalBackendEvent.PAUSE) {
-            ctx.bufferState = BufferState.IDLE
-        }
+		// Announced, like every other handler here. Setting the field alone
+		// left the clear invisible: nothing recomputes the snapshot for a value
+		// nobody emits, so a player that finished buffering while paused went on
+		// reporting LOADING until some unrelated event moved the state.
+		// A paused player is not waiting for data, it is waiting for the viewer.
+		//
+		// Media3 announces WAITING for a seek it services while paused and then
+		// never reaches CAN_PLAY, because it is never going to start — so the
+		// stall announced on the way in had nothing to clear it, and the chrome
+		// went on saying "buffering" over a still frame for as long as the
+		// viewer left it there. Pausing settles it.
+		listen(backend, CanonicalBackendEvent.PAUSE) {
+			ctx.bufferState = BufferState.IDLE
+		}
 
-        listen(backend, CanonicalBackendEvent.CAN_PLAY) {
-            announcedCanPlay = true
-            ctx.loadFailureHandler = null
-            ctx.bufferState = BufferState.IDLE
-            // The stream is healthy, so the retries it took to get here are spent
-            // budget rather than a running total. A film watched through three bad
-            // patches would otherwise die at the third having survived the first
-            // two, which is the failure mode that looks least like a bug.
-            recovery.progressed()
-            // Announced, like every other handler here: nothing recomputed the
-            // chrome's own feedback overlay for a bufferState flip nobody emitted,
-            // so a pre-screen preview that finished loading while paused (never
-            // Playing, never a Time tick) kept "Buffering" up over a ready picture.
-            ctx.emit(CoreEvents.Ready, Unit)
-        }
-    }
+		listen(backend, CanonicalBackendEvent.CAN_PLAY) {
+			announcedCanPlay = true
+			ctx.loadFailureHandler = null
+			ctx.bufferState = BufferState.IDLE
+			// The stream is healthy, so the retries it took to get here are spent
+			// budget rather than a running total. A film watched through three bad
+			// patches would otherwise die at the third having survived the first
+			// two, which is the failure mode that looks least like a bug.
+			recovery.progressed()
+			// Announced, like every other handler here: nothing recomputed the
+			// chrome's own feedback overlay for a bufferState flip nobody emitted,
+			// so a pre-screen preview that finished loading while paused (never
+			// Playing, never a Time tick) kept "Buffering" up over a ready picture.
+			ctx.emit(CoreEvents.Ready, Unit)
+		}
+	}
 
-    // The engine's stream failures, in the stream vocabulary rather than as a
-    // generic error. A chrome that wants to say "the connection dropped" rather
-    // than "playback failed" needs the distinction, and it is the engine that
-    // knows which one happened.
-    //
-    // Fatal by default: an engine that reports a stream error and keeps playing
-    // is reporting a recovered one, and it does not report at all when nothing
-    // went wrong. Treating them as recoverable would have a chrome swallow the
-    // case where playback actually stopped.
-    private fun attachStreamFailures(backend: MediaBackend) {
-        attachBufferState(backend)
+	// The engine's stream failures, in the stream vocabulary rather than as a
+	// generic error. A chrome that wants to say "the connection dropped" rather
+	// than "playback failed" needs the distinction, and it is the engine that
+	// knows which one happened.
+	//
+	// Fatal by default: an engine that reports a stream error and keeps playing
+	// is reporting a recovered one, and it does not report at all when nothing
+	// went wrong. Treating them as recoverable would have a chrome swallow the
+	// case where playback actually stopped.
+	private fun attachStreamFailures(backend: MediaBackend) {
+		attachBufferState(backend)
 
-        listen(backend, CanonicalBackendEvent.STREAM_ERROR) {
-            ctx.emit(CoreEvents.StreamError, StreamError(details = it?.toString() ?: "", fatal = true))
-        }
+		listen(backend, CanonicalBackendEvent.STREAM_ERROR) {
+			ctx.emit(CoreEvents.StreamError, StreamError(details = it?.toString() ?: "", fatal = true))
+		}
 
-        listen(backend, CanonicalBackendEvent.ERROR) { announceFailure(backend, it) }
-    }
+		listen(backend, CanonicalBackendEvent.ERROR) { announceFailure(backend, it) }
+	}
 
-    // The engine's own failure, which was the one name in the vocabulary nothing
-    // listened for.
-    //
-    // Nine emit sites across the three engines announced into nothing: a decode
-    // that failed, a source AVFoundation refused, libVLC giving up — and the
-    // HDR-unplayable refusal, which exists to stop playback and tell the viewer
-    // why, and was doing neither.
-    //
-    // Both events, because they answer different questions. backend:error carries
-    // what the engine said and which engine said it, for a support log; error is
-    // the one surface a consumer subscribes to in order to know something went
-    // wrong, and it should not have to enumerate every specific failure first.
-    private fun announceFailure(
-        backend: MediaBackend,
-        reported: Any?,
-    ) {
-        // A failure of the item next() is loading is next()'s to answer; what it
-        // does not claim is announced as before.
-        if (reported is EngineFailure && handOver(backend, reported)) return
-        announceUnclaimed(backend, reported)
-    }
+	// The engine's own failure, which was the one name in the vocabulary nothing
+	// listened for.
+	//
+	// Nine emit sites across the three engines announced into nothing: a decode
+	// that failed, a source AVFoundation refused, libVLC giving up — and the
+	// HDR-unplayable refusal, which exists to stop playback and tell the viewer
+	// why, and was doing neither.
+	//
+	// Both events, because they answer different questions. backend:error carries
+	// what the engine said and which engine said it, for a support log; error is
+	// the one surface a consumer subscribes to in order to know something went
+	// wrong, and it should not have to enumerate every specific failure first.
+	private fun announceFailure(
+		backend: MediaBackend,
+		reported: Any?,
+	) {
+		// A failure of the item next() is loading is next()'s to answer; what it
+		// does not claim is announced as before.
+		if (reported is EngineFailure && handOver(backend, reported)) return
+		announceUnclaimed(backend, reported)
+	}
 
-    private fun handOver(
-        backend: MediaBackend,
-        failure: EngineFailure,
-    ): Boolean {
-        val handler = ctx.loadFailureHandler ?: return false
-        val launcher = scope ?: return false
-        ctx.bufferState = BufferState.IDLE
-        launcher.launch { if (!handler(failure)) announceUnclaimed(backend, failure) }
-        return true
-    }
+	private fun handOver(
+		backend: MediaBackend,
+		failure: EngineFailure,
+	): Boolean {
+		val handler = ctx.loadFailureHandler ?: return false
+		val launcher = scope ?: return false
+		ctx.bufferState = BufferState.IDLE
+		launcher.launch { if (!handler(failure)) announceUnclaimed(backend, failure) }
+		return true
+	}
 
-    private fun announceUnclaimed(
-        backend: MediaBackend,
-        reported: Any?,
-    ) {
-        val engineWord: String? = reported?.toString()?.takeIf { it.isNotBlank() }
+	private fun announceUnclaimed(
+		backend: MediaBackend,
+		reported: Any?,
+	) {
+		val engineWord: String? = reported?.toString()?.takeIf { it.isNotBlank() }
 
-        // Only a code that is one. Media3 reports its own name for a failure and
-        // the other two report nothing at all; passing either through as a code
-        // would put an identifier in a dashboard that no dashboard groups.
-        val code: String =
-            engineWord
-                ?.takeIf { ErrorCode.parseOrNull(it) != null }
-                ?: UNCLASSIFIED_ENGINE_FAILURE
+		// Only a code that is one. Media3 reports its own name for a failure and
+		// the other two report nothing at all; passing either through as a code
+		// would put an identifier in a dashboard that no dashboard groups.
+		val code: String =
+			engineWord
+				?.takeIf { ErrorCode.parseOrNull(it) != null }
+				?: UNCLASSIFIED_ENGINE_FAILURE
 
-        // The reference derives this from the engine's state, where an engine in
-        // error is not an engine that is buffering. It is stored here, so without
-        // this a spinner keeps turning on top of an item that already failed.
-        ctx.bufferState = BufferState.IDLE
+		// The reference derives this from the engine's state, where an engine in
+		// error is not an engine that is buffering. It is stored here, so without
+		// this a spinner keeps turning on top of an item that already failed.
+		ctx.bufferState = BufferState.IDLE
 
-        // Tried before it is announced, because a failure being recovered from is
-        // not a failure a viewer needs to read about. The web swallows the same
-        // ones — a fragment that did not arrive is retried three times before
-        // anything reaches the page — and this port announced every one of them
-        // as fatal, so a phone that walked past a wall ended the film.
-        if (recovery.tryRecover(engineWord)) return
+		// Tried before it is announced, because a failure being recovered from is
+		// not a failure a viewer needs to read about. The web swallows the same
+		// ones — a fragment that did not arrive is retried three times before
+		// anything reaches the page — and this port announced every one of them
+		// as fatal, so a phone that walked past a wall ended the film.
+		if (recovery.tryRecover(engineWord)) return
 
-        val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
-        ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = engineWord, kind = kind))
-        ctx.emit(
-            CoreEvents.Error,
-            PlayerErrorEvent(
-                code = code,
-                message = engineWord ?: "the engine reported a failure and did not say which",
-                severity = Severity.ERROR,
-                scope = ErrorScope.backend(kind),
-                context = mapOf("engine" to kind, "reported" to engineWord),
-            ),
-        )
-    }
+		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
+		ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = engineWord, kind = kind))
+		ctx.emit(
+			CoreEvents.Error,
+			PlayerErrorEvent(
+				code = code,
+				message = engineWord ?: "the engine reported a failure and did not say which",
+				severity = Severity.ERROR,
+				scope = ErrorScope.backend(kind),
+				context = mapOf("engine" to kind, "reported" to engineWord),
+			),
+		)
+	}
 
-    // Only when it was not already going. An engine repeats itself and a chrome
-    // that redraws on every repeat flickers for nothing.
-    private fun announcePlay() {
-        if (ctx.playState == PlayState.PLAYING) return
+	// Only when it was not already going. An engine repeats itself and a chrome
+	// that redraws on every repeat flickers for nothing.
+	private fun announcePlay() {
+		if (ctx.playState == PlayState.PLAYING) return
 
-        ctx.playState = PlayState.PLAYING
-        ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
-    }
+		ctx.playState = PlayState.PLAYING
+		ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+	}
 
-    // Only when it was going, and only when it is not just the item finishing.
-    //
-    // Every engine stops its clock at the end, so a pause always rides along with
-    // the ending; announcing that one would have a chrome show a paused player for
-    // the instant before it shows a finished one. The web player suppresses it the
-    // same way, reading the element's own ended flag.
-    private fun announcePause() {
-        if (ctx.playState != PlayState.PLAYING) return
-        if (ctx.phase == PlayerPhase.ENDED) return
+	// Only when it was going, and only when it is not just the item finishing.
+	//
+	// Every engine stops its clock at the end, so a pause always rides along with
+	// the ending; announcing that one would have a chrome show a paused player for
+	// the instant before it shows a finished one. The web player suppresses it the
+	// same way, reading the element's own ended flag.
+	private fun announcePause() {
+		if (ctx.playState != PlayState.PLAYING) return
+		if (ctx.phase == PlayerPhase.ENDED) return
 
-        ctx.playState = PlayState.PAUSED
-        ctx.emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
-    }
+		ctx.playState = PlayState.PAUSED
+		ctx.emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
+	}
 
-    // The engine's own channel, spoken rather than merely declared. A consumer
-    // subscribing to backend:loaded heard nothing, ever, while the registry said
-    // the event existed - which reads as a working feature.
-    private fun announceLoaded(backend: MediaBackend) {
-        ctx.emit(
-            CoreEvents.BackendLoaded,
-            BackendLoadedPayload(
-                url =
-                    ctx.queue
-                        .current()
-                        ?.url
-                        .orEmpty(),
-                kind = BACKEND_KIND,
-                duration = backend.duration(),
-            ),
-        )
-    }
+	// The engine's own channel, spoken rather than merely declared. A consumer
+	// subscribing to backend:loaded heard nothing, ever, while the registry said
+	// the event existed - which reads as a working feature.
+	private fun announceLoaded(backend: MediaBackend) {
+		ctx.emit(
+			CoreEvents.BackendLoaded,
+			BackendLoadedPayload(
+				url =
+					ctx.queue
+						.current()
+						?.url
+						.orEmpty(),
+				kind = BACKEND_KIND,
+				duration = backend.duration(),
+			),
+		)
+	}
 
-    // Playing, and the two stops the player did not ask for.
-    //
-    // Audio focus going to a call, headphones coming out, a media key the engine
-    // handled itself. The field was written and nothing was told, so every
-    // consumer went on showing playing: the chrome's button, the notification
-    // mirroring it, and the other devices on the account.
-    private fun attachTransport(backend: MediaBackend) {
-        listen(backend, CanonicalBackendEvent.PLAYING) {
-            ctx.playState = PlayState.PLAYING
-            ctx.bufferState = BufferState.IDLE
-            if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
-            ctx.emit(CoreEvents.Playing, Unit)
+	// Playing, and the two stops the player did not ask for.
+	//
+	// Audio focus going to a call, headphones coming out, a media key the engine
+	// handled itself. The field was written and nothing was told, so every
+	// consumer went on showing playing: the chrome's button, the notification
+	// mirroring it, and the other devices on the account.
+	private fun attachTransport(backend: MediaBackend) {
+		listen(backend, CanonicalBackendEvent.PLAYING) {
+			ctx.playState = PlayState.PLAYING
+			ctx.bufferState = BufferState.IDLE
+			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
+			ctx.emit(CoreEvents.Playing, Unit)
 
-            // Fallback for an engine with no frame signal (audio, fakes).
-            if (!backend.reportsRenderedFirstFrame) announceFirstFrame()
-        }
+			// Fallback for an engine with no frame signal (audio, fakes).
+			if (!backend.reportsRenderedFirstFrame) announceFirstFrame()
+		}
 
-        // Once per item, when a frame is really drawn: a chrome taking its
-        // poster down earlier swaps a still image for a black one.
-        listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { announceFirstFrame() }
+		// Once per item, when a frame is really drawn: a chrome taking its
+		// poster down earlier swaps a still image for a black one.
+		listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { announceFirstFrame() }
 
-        listen(backend, CanonicalBackendEvent.PAUSE) { announcePause() }
+		listen(backend, CanonicalBackendEvent.PAUSE) { announcePause() }
 
-        // The other half of the same bridge, for a start the player did not ask
-        // for — focus coming back, or that same media key.
-        listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
-    }
+		// The other half of the same bridge, for a start the player did not ask
+		// for — focus coming back, or that same media key.
+		listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
+	}
 
-    private fun announceFirstFrame() {
-        if (announcedFirstFrame) return
-        announcedFirstFrame = true
-        ctx.emit(CoreEvents.FirstFrame, Unit)
-    }
+	private fun announceFirstFrame() {
+		if (announcedFirstFrame) return
+		announcedFirstFrame = true
+		ctx.emit(CoreEvents.FirstFrame, Unit)
+	}
 
-    private fun listen(
-        backend: MediaBackend,
-        event: String,
-        handler: (Any?) -> Unit,
-    ) {
-        backend.on(event, handler)
-        handlers.add(event to handler)
-    }
+	private fun listen(
+		backend: MediaBackend,
+		event: String,
+		handler: (Any?) -> Unit,
+	) {
+		backend.on(event, handler)
+		handlers.add(event to handler)
+	}
 }
 
 /**

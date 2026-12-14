@@ -31,58 +31,58 @@ import androidx.compose.ui.layout.ContentScale
  */
 @Composable
 internal fun FrameCanvas(
-    // The FRAME and its counter, not a particular sink type.
-    //
-    // There are two sinks now and they cannot be one: the desktop's is Skia and
-    // Android's is android.graphics, and the byte order each wants is opposite.
-    // What they have in common is exactly this — a bitmap and a number that
-    // changes when it does — so that is what the canvas takes, and neither
-    // platform's sink leaks into the other's artifact.
-    frame: ImageBitmap?,
-    version: IntState,
-    modifier: Modifier,
-    // Called from the DRAW phase with the frame number it just painted.
-    //
-    // The sink cannot know when a picture stops being needed — Compose keeps no
-    // hook for it — and guessing was a crash: the ImageBitmap wraps the Skia
-    // bitmap rather than copying it, so freeing one the renderer still holds
-    // reads freed memory. This is the report that makes freeing exact.
-    onPainted: (Int) -> Unit = {},
-    scale: ContentScale = ContentScale.Fit,
+	// The FRAME and its counter, not a particular sink type.
+	//
+	// There are two sinks now and they cannot be one: the desktop's is Skia and
+	// Android's is android.graphics, and the byte order each wants is opposite.
+	// What they have in common is exactly this — a bitmap and a number that
+	// changes when it does — so that is what the canvas takes, and neither
+	// platform's sink leaks into the other's artifact.
+	frame: ImageBitmap?,
+	version: IntState,
+	modifier: Modifier,
+	// Called from the DRAW phase with the frame number it just painted.
+	//
+	// The sink cannot know when a picture stops being needed — Compose keeps no
+	// hook for it — and guessing was a crash: the ImageBitmap wraps the Skia
+	// bitmap rather than copying it, so freeing one the renderer still holds
+	// reads freed memory. This is the report that makes freeing exact.
+	onPainted: (Int) -> Unit = {},
+	scale: ContentScale = ContentScale.Fit,
 ) {
-    // Black, because the alternative is the window's background showing through
-    // between the moment the view mounts and the first decoded frame.
-    // Clipped, which Crop and FillBounds make load-bearing rather than tidy.
-    //
-    // A scale that draws wider than its box paints straight over whatever is
-    // beside it: cycling the aspect ratio pushed the picture out of the player
-    // and across the rest of the page. The browser never had this because a
-    // video element's object-fit is clipped by the element itself.
-    Box(modifier = modifier.clipToBounds().background(Color.Black)) {
-        // Read in the composition, so a frame arriving publishes a NEW wrapper
-        // and Compose derives a new Skia image from it.
-        //
-        // The wrapper is what changes, not the pixels. Compose caches the skia
-        // Image it derives from an ImageBitmap against that instance, and
-        // installPixels hands the bitmap a different native pixel store every
-        // frame — so a wrapper held across frames draws the store it was
-        // derived from, forever, while delivered/drawn both read 23.9/s and the
-        // picture on screen never moves. That is what a black player after a
-        // seek is: the old store, still being drawn.
-        //
-        // asComposeImageBitmap WRAPS rather than copies, so this costs one small
-        // object per frame. toComposeImageBitmap is the one that allocates and
-        // blits, and using it here is what once made the desktop a slideshow.
-        val current: ImageBitmap? = frame
-        if (current != null) {
-            Image(
-                bitmap = current,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().repaintOnEachFrame(version, onPainted),
-                contentScale = scale,
-            )
-        }
-    }
+	// Black, because the alternative is the window's background showing through
+	// between the moment the view mounts and the first decoded frame.
+	// Clipped, which Crop and FillBounds make load-bearing rather than tidy.
+	//
+	// A scale that draws wider than its box paints straight over whatever is
+	// beside it: cycling the aspect ratio pushed the picture out of the player
+	// and across the rest of the page. The browser never had this because a
+	// video element's object-fit is clipped by the element itself.
+	Box(modifier = modifier.clipToBounds().background(Color.Black)) {
+		// Read in the composition, so a frame arriving publishes a NEW wrapper
+		// and Compose derives a new Skia image from it.
+		//
+		// The wrapper is what changes, not the pixels. Compose caches the skia
+		// Image it derives from an ImageBitmap against that instance, and
+		// installPixels hands the bitmap a different native pixel store every
+		// frame — so a wrapper held across frames draws the store it was
+		// derived from, forever, while delivered/drawn both read 23.9/s and the
+		// picture on screen never moves. That is what a black player after a
+		// seek is: the old store, still being drawn.
+		//
+		// asComposeImageBitmap WRAPS rather than copies, so this costs one small
+		// object per frame. toComposeImageBitmap is the one that allocates and
+		// blits, and using it here is what once made the desktop a slideshow.
+		val current: ImageBitmap? = frame
+		if (current != null) {
+			Image(
+				bitmap = current,
+				contentDescription = null,
+				modifier = Modifier.fillMaxSize().repaintOnEachFrame(version, onPainted),
+				contentScale = scale,
+			)
+		}
+	}
 }
 
 /**
@@ -100,14 +100,14 @@ internal fun FrameCanvas(
  * the same size it already was.
  */
 private fun Modifier.repaintOnEachFrame(
-    version: IntState,
-    onPainted: (Int) -> Unit,
+	version: IntState,
+	onPainted: (Int) -> Unit,
 ): Modifier =
-    drawWithContent {
-        val painted: Int = version.intValue
-        FrameStats.painted(painted)
-        drawContent()
-        // AFTER the content, so the picture has been handed to the renderer
-        // before anything older than it is released.
-        onPainted(painted)
-    }
+	drawWithContent {
+		val painted: Int = version.intValue
+		FrameStats.painted(painted)
+		drawContent()
+		// AFTER the content, so the picture has been handed to the renderer
+		// before anything older than it is released.
+		onPainted(painted)
+	}

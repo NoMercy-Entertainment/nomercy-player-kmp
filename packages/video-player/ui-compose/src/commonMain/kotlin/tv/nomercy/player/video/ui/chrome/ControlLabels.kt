@@ -37,8 +37,8 @@ import tv.nomercy.player.core.ports.QualityLevel
  * playback is noise, and a screen reader would read it on every focus.
  */
 internal fun speedButtonLabel(
-    base: String,
-    rate: Float,
+	base: String,
+	rate: Float,
 ): String = if (rate == NORMAL_RATE) base else "$base (${trimRate(rate)}$RATE_SUFFIX)"
 
 /**
@@ -49,8 +49,8 @@ internal fun speedButtonLabel(
  * would say "Auto" forever.
  */
 internal fun qualityButtonLabel(
-    base: String,
-    playing: String?,
+	base: String,
+	playing: String?,
 ): String = if (playing == null) base else "$base: $playing"
 
 /**
@@ -61,9 +61,9 @@ internal fun qualityButtonLabel(
  * check on the string would catch and a human would call a typo.
  */
 internal fun trimRate(rate: Float): String {
-    val whole: Int = rate.toInt()
+	val whole: Int = rate.toInt()
 
-    return if (rate == whole.toFloat()) whole.toString() else rate.toString()
+	return if (rate == whole.toFloat()) whole.toString() else rate.toString()
 }
 
 private const val NORMAL_RATE = 1f

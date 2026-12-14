@@ -14,13 +14,13 @@ package tv.nomercy.player.core.plugin
 // has to handle names it has never heard of, and a plugin targeting a slot no
 // surface renders would just silently not appear.
 public enum class ChromeSlot {
-    TopBar,
-    Transport,
-    Scrubber,
-    SettingsMenu,
-    Overlay,
-    SidePanel,
-    Background,
+	TopBar,
+	Transport,
+	Scrubber,
+	SettingsMenu,
+	Overlay,
+	SidePanel,
+	Background,
 }
 
 // One piece of UI a plugin offers to a slot.
@@ -34,15 +34,15 @@ public enum class ChromeSlot {
 // describes where that content goes and who wins when two plugins want the same
 // place.
 public interface ChromeContribution {
-    public val slot: ChromeSlot
+	public val slot: ChromeSlot
 
-    // Lower sorts earlier within a slot. Ties fall back to the manifest's
-    // priority, so a plugin that never sets either still lands somewhere
-    // deterministic.
-    public val order: Int get() = 0
+	// Lower sorts earlier within a slot. Ties fall back to the manifest's
+	// priority, so a plugin that never sets either still lands somewhere
+	// deterministic.
+	public val order: Int get() = 0
 
-    // True to take the slot over instead of adding to it — a plugin providing
-    // its own scrubber rather than sitting next to the built-in one. Two
-    // plugins both claiming a slot is a conflict the registry reports.
-    public val replaces: Boolean get() = false
+	// True to take the slot over instead of adding to it — a plugin providing
+	// its own scrubber rather than sitting next to the built-in one. Two
+	// plugins both claiming a slot is a conflict the registry reports.
+	public val replaces: Boolean get() = false
 }

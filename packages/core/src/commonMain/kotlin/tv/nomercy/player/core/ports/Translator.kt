@@ -22,34 +22,34 @@ public typealias Translations = Map<String, Map<String, String>>
 // A missing key returns the key rather than an empty string or a throw: a
 // visible "player.play" in the UI is a bug report, and a blank button is not.
 public interface Translator {
-    public fun t(
-        key: String,
-        vars: Map<String, String> = emptyMap(),
-    ): String
+	public fun t(
+		key: String,
+		vars: Map<String, String> = emptyMap(),
+	): String
 
-    public fun language(): String
+	public fun language(): String
 
-    // Suspend because switching language may load a catalogue.
-    public suspend fun language(lang: String)
+	// Suspend because switching language may load a catalogue.
+	public suspend fun language(lang: String)
 
-    public fun addTranslations(bundle: Translations)
+	public fun addTranslations(bundle: Translations)
 
-    public fun translation(
-        lang: String,
-        key: String,
-    ): String?
+	public fun translation(
+		lang: String,
+		key: String,
+	): String?
 
-    public fun translation(
-        lang: String,
-        key: String,
-        value: String,
-    )
+	public fun translation(
+		lang: String,
+		key: String,
+		value: String,
+	)
 
-    // Removes by key prefix, which is how a plugin's strings leave with it.
-    public fun removeTranslations(
-        prefix: String,
-        lang: String? = null,
-    )
+	// Removes by key prefix, which is how a plugin's strings leave with it.
+	public fun removeTranslations(
+		prefix: String,
+		lang: String? = null,
+	)
 
-    public fun dispose()
+	public fun dispose()
 }

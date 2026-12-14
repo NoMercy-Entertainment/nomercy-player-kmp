@@ -45,44 +45,44 @@ private const val FIRST_FRAME_TIMEOUT_S = 20L
 // developer machine against real hardware and the CI matrix does not pretend to
 // cover it.
 class AndroidRenderGateTest {
-    @get:Rule
-    val compose = createComposeRule()
+	@get:Rule
+	val compose = createComposeRule()
 
-    private fun mediaOnDevice(context: Context): File = writeTestClip(File(context.cacheDir, MEDIA_FILE))
+	private fun mediaOnDevice(context: Context): File = writeTestClip(File(context.cacheDir, MEDIA_FILE))
 
-    @Test
-    fun theEngineRendersItsFirstFrameIntoTheMountedSurface() {
-        val appContext: Context = InstrumentationRegistry.getInstrumentation().targetContext
-        val media: File = mediaOnDevice(appContext)
-        val backend = ExoPlayerVideoBackend(appContext)
-        val painted = CountDownLatch(1)
+	@Test
+	fun theEngineRendersItsFirstFrameIntoTheMountedSurface() {
+		val appContext: Context = InstrumentationRegistry.getInstrumentation().targetContext
+		val media: File = mediaOnDevice(appContext)
+		val backend = ExoPlayerVideoBackend(appContext)
+		val painted = CountDownLatch(1)
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            backend.exoPlayer.addListener(
-                object : Player.Listener {
-                    override fun onRenderedFirstFrame() = painted.countDown()
-                },
-            )
-        }
+		InstrumentationRegistry.getInstrumentation().runOnMainSync {
+			backend.exoPlayer.addListener(
+				object : Player.Listener {
+					override fun onRenderedFirstFrame() = painted.countDown()
+				},
+			)
+		}
 
-        try {
-            compose.setContent {
-                PlayerSurface(VideoSurface(backend), Modifier.fillMaxSize())
-            }
-            compose.waitForIdle()
+		try {
+			compose.setContent {
+				PlayerSurface(VideoSurface(backend), Modifier.fillMaxSize())
+			}
+			compose.waitForIdle()
 
-            runBlocking {
-                backend.load(media.absolutePath, LoadOptions())
-                backend.play()
-            }
+			runBlocking {
+				backend.load(media.absolutePath, LoadOptions())
+				backend.play()
+			}
 
-            assertTrue(
-                painted.await(FIRST_FRAME_TIMEOUT_S, TimeUnit.SECONDS),
-                "the engine never reported a rendered frame: the view mounted no usable surface",
-            )
-        } finally {
-            backend.release()
-            media.delete()
-        }
-    }
+			assertTrue(
+				painted.await(FIRST_FRAME_TIMEOUT_S, TimeUnit.SECONDS),
+				"the engine never reported a rendered frame: the view mounted no usable surface",
+			)
+		} finally {
+			backend.release()
+			media.delete()
+		}
+	}
 }

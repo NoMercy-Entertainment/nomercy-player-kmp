@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.dp
 internal val MENU_LIST_INSET = 8.dp
 
 internal val MENU_LIST_PADDING =
-    PaddingValues(
-        start = MENU_LIST_INSET,
-        top = MENU_LIST_INSET,
-        end = MENU_LIST_INSET,
-        bottom = MENU_LIST_INSET,
-    )
+	PaddingValues(
+		start = MENU_LIST_INSET,
+		top = MENU_LIST_INSET,
+		end = MENU_LIST_INSET,
+		bottom = MENU_LIST_INSET,
+	)
 
 // `.scroll-container { gap: 4px }`.
 internal val MENU_LIST_GAP = 4.dp

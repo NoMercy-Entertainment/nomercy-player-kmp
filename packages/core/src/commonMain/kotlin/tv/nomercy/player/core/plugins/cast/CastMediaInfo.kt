@@ -22,24 +22,24 @@ package tv.nomercy.player.core.plugins.cast
 // alternative is a type a consumer cannot find by the name the documentation
 // gives it, on the one surface that also has to line up with a receiver's SDK.
 public data class CastMediaInfo(
-    val contentId: String,
-    val contentType: String,
-    val metadata: CastMediaMetadata? = null,
-    val streamType: CastStreamType? = null,
-    val extras: Map<String, Any?> = emptyMap(),
+	val contentId: String,
+	val contentType: String,
+	val metadata: CastMediaMetadata? = null,
+	val streamType: CastStreamType? = null,
+	val extras: Map<String, Any?> = emptyMap(),
 )
 
 /** What the receiver shows about it. */
 @Suppress("ForbiddenClassName")
 public data class CastMediaMetadata(
-    val title: String? = null,
-    val extras: Map<String, Any?> = emptyMap(),
+	val title: String? = null,
+	val extras: Map<String, Any?> = emptyMap(),
 )
 
 /** Whether the receiver treats the stream as a file or a broadcast. */
 public enum class CastStreamType(
-    public val id: String,
+	public val id: String,
 ) {
-    BUFFERED("BUFFERED"),
-    LIVE("LIVE"),
+	BUFFERED("BUFFERED"),
+	LIVE("LIVE"),
 }

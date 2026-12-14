@@ -18,15 +18,15 @@ import kotlin.jvm.JvmInline
  * setup. The web has the same pair for the same reason.
  */
 public sealed interface PluginSpec {
-    public val plugin: PluginCtorWithId
+	public val plugin: PluginCtorWithId
 
-    @JvmInline
-    public value class Bare(
-        public override val plugin: PluginCtorWithId,
-    ) : PluginSpec
+	@JvmInline
+	public value class Bare(
+		public override val plugin: PluginCtorWithId,
+	) : PluginSpec
 
-    public data class WithOptions(
-        public override val plugin: PluginCtorWithId,
-        public val opts: Any?,
-    ) : PluginSpec
+	public data class WithOptions(
+		public override val plugin: PluginCtorWithId,
+		public val opts: Any?,
+	) : PluginSpec
 }

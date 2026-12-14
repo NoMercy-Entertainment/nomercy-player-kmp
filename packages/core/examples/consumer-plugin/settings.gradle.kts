@@ -18,24 +18,24 @@
 // instead of Maven Central. A real consumer outside this monorepo drops that
 // block and gets the published coordinates from `mavenCentral()` unchanged.
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
+	repositories {
+		gradlePluginPortal()
+		mavenCentral()
+	}
 }
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        mavenCentral()
-    }
+	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+	repositories {
+		mavenCentral()
+	}
 }
 
 rootProject.name = "consumer-plugin"
 
 includeBuild("../../../..") {
-    dependencySubstitution {
-        substitute(module("tv.nomercy:nomercy-player-core-kmp")).using(project(":core"))
-        substitute(module("tv.nomercy:nomercy-player-core-kmp-testing")).using(project(":core:testing"))
-    }
+	dependencySubstitution {
+		substitute(module("tv.nomercy:nomercy-player-core-kmp")).using(project(":core"))
+		substitute(module("tv.nomercy:nomercy-player-core-kmp-testing")).using(project(":core:testing"))
+	}
 }

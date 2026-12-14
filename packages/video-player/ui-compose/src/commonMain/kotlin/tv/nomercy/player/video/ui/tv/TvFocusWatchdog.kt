@@ -40,31 +40,31 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 internal fun TvFocusWatchdog(
-    root: FocusRequester,
-    hasFocus: () -> Boolean,
+	root: FocusRequester,
+	hasFocus: () -> Boolean,
 ) {
-    LaunchedEffect(root) {
-        // Focus has to start somewhere or the first press goes nowhere.
-        runCatching { root.requestFocus() }
+	LaunchedEffect(root) {
+		// Focus has to start somewhere or the first press goes nowhere.
+		runCatching { root.requestFocus() }
 
-        while (true) {
-            if (hasFocus()) {
-                snapshotFlow(hasFocus).first { !it }
-            }
+		while (true) {
+			if (hasFocus()) {
+				snapshotFlow(hasFocus).first { !it }
+			}
 
-            var attempts = 0
-            while (!hasFocus() && attempts < MAX_FRAMES) {
-                // A frame at a time, because the node this is asking for may not
-                // exist yet — requesting twice inside one frame asks the same
-                // absent node twice.
-                withFrameNanos {}
-                runCatching { root.requestFocus() }
-                attempts++
-            }
+			var attempts = 0
+			while (!hasFocus() && attempts < MAX_FRAMES) {
+				// A frame at a time, because the node this is asking for may not
+				// exist yet — requesting twice inside one frame asks the same
+				// absent node twice.
+				withFrameNanos {}
+				runCatching { root.requestFocus() }
+				attempts++
+			}
 
-            if (!hasFocus()) delay(BACKOFF_MS)
-        }
-    }
+			if (!hasFocus()) delay(BACKOFF_MS)
+		}
+	}
 }
 
 internal const val MAX_FRAMES = 30

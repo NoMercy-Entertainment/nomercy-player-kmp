@@ -15,23 +15,23 @@ package tv.nomercy.player.core.player
 // matters here: "the consumer said nothing" and "the consumer said none" are
 // different instructions and a nullable boolean cannot hold both.
 public sealed interface MutationGuards {
-    // Never fire. The fast path, for a consumer that has no guards and does not
-    // want the dispatch.
-    public data object None : MutationGuards
+	// Never fire. The fast path, for a consumer that has no guards and does not
+	// want the dispatch.
+	public data object None : MutationGuards
 
-    // Always fire, hot mutations included. What a devtools overlay turns on.
-    public data object All : MutationGuards
+	// Always fire, hot mutations included. What a devtools overlay turns on.
+	public data object All : MutationGuards
 
-    // The default: everything except the hot ones.
-    public data object Default : MutationGuards
+	// The default: everything except the hot ones.
+	public data object Default : MutationGuards
 
-    // Everything except the hot ones, plus the hot ones named here. The
-    // reference's string array, and it ADDS rather than replaces: a consumer
-    // naming "time" wants the position guard on top of the ordinary ones, not
-    // instead of them.
-    public data class Including(
-        val hot: Set<String>,
-    ) : MutationGuards
+	// Everything except the hot ones, plus the hot ones named here. The
+	// reference's string array, and it ADDS rather than replaces: a consumer
+	// naming "time" wants the position guard on top of the ordinary ones, not
+	// instead of them.
+	public data class Including(
+		val hot: Set<String>,
+	) : MutationGuards
 }
 
 // The mutations that fire too often to guard unless somebody asks.
@@ -46,9 +46,9 @@ public val HOT_MUTATIONS: Set<String> = setOf("time", "bandwidth", "recordMetric
 
 // Whether [method] should announce itself under this setting.
 public fun MutationGuards.guards(method: String): Boolean =
-    when (this) {
-        MutationGuards.None -> false
-        MutationGuards.All -> true
-        MutationGuards.Default -> method !in HOT_MUTATIONS
-        is MutationGuards.Including -> method !in HOT_MUTATIONS || method in hot
-    }
+	when (this) {
+		MutationGuards.None -> false
+		MutationGuards.All -> true
+		MutationGuards.Default -> method !in HOT_MUTATIONS
+		is MutationGuards.Including -> method !in HOT_MUTATIONS || method in hot
+	}

@@ -42,46 +42,46 @@ import androidx.compose.ui.unit.sp
 // with a focus treatment nobody can see.
 @Composable
 public fun TvMenuItem(
-    label: String,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-    isCurrent: Boolean = false,
-    focusRequester: FocusRequester? = null,
+	label: String,
+	onSelect: () -> Unit,
+	modifier: Modifier = Modifier,
+	detail: String? = null,
+	isCurrent: Boolean = false,
+	focusRequester: FocusRequester? = null,
 ) {
-    var focused: Boolean by remember { mutableStateOf(false) }
-    val labelColour: Color = if (focused) Color.Black else Color.White
-    val detailColour: Color = if (focused) Color.DarkGray else Color.LightGray
-    val rowColour: Color = if (focused) Color.White else Color.Transparent
-    val text: String = if (isCurrent) "$CURRENT_MARK $label" else label
+	var focused: Boolean by remember { mutableStateOf(false) }
+	val labelColour: Color = if (focused) Color.Black else Color.White
+	val detailColour: Color = if (focused) Color.DarkGray else Color.LightGray
+	val rowColour: Color = if (focused) Color.White else Color.Transparent
+	val text: String = if (isCurrent) "$CURRENT_MARK $label" else label
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(rowColour)
-                .padding(ITEM_PADDING)
-                .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .onFocusChanged { focused = it.isFocused }
-                .focusable()
-                .onKeyEvent { event ->
-                    val activated: Boolean = isActivation(event.key, event.type)
-                    if (activated) onSelect()
-                    activated
-                }
-                // Both, because a reader has to announce which one is already
-                // chosen and a test has to find the row by what it says.
-                .semantics {
-                    contentDescription = label
-                    selected = isCurrent
-                },
-    ) {
-        BasicText(text = text, style = TextStyle(color = labelColour, fontSize = LABEL_SIZE))
+	Column(
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.background(rowColour)
+				.padding(ITEM_PADDING)
+				.then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+				.onFocusChanged { focused = it.isFocused }
+				.focusable()
+				.onKeyEvent { event ->
+					val activated: Boolean = isActivation(event.key, event.type)
+					if (activated) onSelect()
+					activated
+				}
+				// Both, because a reader has to announce which one is already
+				// chosen and a test has to find the row by what it says.
+				.semantics {
+					contentDescription = label
+					selected = isCurrent
+				},
+	) {
+		BasicText(text = text, style = TextStyle(color = labelColour, fontSize = LABEL_SIZE))
 
-        if (detail != null) {
-            BasicText(text = detail, style = TextStyle(color = detailColour, fontSize = DETAIL_SIZE))
-        }
-    }
+		if (detail != null) {
+			BasicText(text = detail, style = TextStyle(color = detailColour, fontSize = DETAIL_SIZE))
+		}
+	}
 }
 
 // A mark rather than a colour. Colour alone is the one distinction a viewer with

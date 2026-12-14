@@ -12,32 +12,32 @@ import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
 // What to do about the screen blanking during playback.
 public enum class WakeLockPolicy(
-    override val token: String,
+	override val token: String,
 ) : TokenEnum {
-    AUTO("auto"),
-    ALWAYS("always"),
-    NEVER("never"),
-    ;
+	AUTO("auto"),
+	ALWAYS("always"),
+	NEVER("never"),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): WakeLockPolicy = entries.byToken(token, "WakeLockPolicy")
-    }
+	public companion object {
+		public fun fromToken(token: String): WakeLockPolicy = entries.byToken(token, "WakeLockPolicy")
+	}
 }
 
 // What to do when the network drops mid-playback. The default keeps playing
 // what is already buffered: pausing on a two-second dropout is worse than the
 // dropout.
 public enum class OfflinePolicy(
-    override val token: String,
+	override val token: String,
 ) : TokenEnum {
-    PAUSE("pause"),
-    CONTINUE_BUFFERED("continue-buffered"),
-    IGNORE("ignore"),
-    ;
+	PAUSE("pause"),
+	CONTINUE_BUFFERED("continue-buffered"),
+	IGNORE("ignore"),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): OfflinePolicy = entries.byToken(token, "OfflinePolicy")
-    }
+	public companion object {
+		public fun fromToken(token: String): OfflinePolicy = entries.byToken(token, "OfflinePolicy")
+	}
 }
 
 // The tunable half of the player's configuration — values a host sets and the
@@ -49,46 +49,46 @@ public enum class OfflinePolicy(
 // Keeping them out until then means every field here is a plain value, so a
 // config can be built, compared and serialised without constructing anything.
 public data class PlayerConfig(
-    val baseUrl: String? = null,
-    val baseImageUrl: String? = null,
-    val language: String? = null,
-    // Which subtitle and audio track to select when the engine's lists arrive.
-    //
-    // BCP-47 tags, matched exactly first and by prefix second, so "en" finds
-    // "en-US" and "en-GB" finds "en". Null leaves the engine's own pick alone,
-    // which is what a host that has no opinion wants — and is why these are not
-    // defaulted to the UI language: a viewer watching a foreign-language film
-    // with a Dutch interface has not thereby asked for Dutch audio.
-    val defaultSubtitleLanguage: String? = null,
-    val defaultAudioLanguage: String? = null,
-    val defaultVolume: Int = 100,
-    val metricsIntervalMs: Long = 10_000,
-    val progressIntervalMs: Long = 5_000,
-    val inactivityMs: Long = 4_000,
-    val beforeEventTimeoutMs: Long = 10_000,
-    val pluginInitTimeoutMs: Long = 30_000,
-    val itemEndingSoonThreshold: Double = 10.0,
-    val preloadLeadSeconds: Double = 10.0,
-    val crossfadeLeadSeconds: Double = 3.0,
-    val crossfadeTailSeconds: Double = 3.0,
-    val crossfadeEnabled: Boolean = false,
-    val pauseWhenHidden: Boolean = false,
-    val controls: Boolean = false,
-    val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
-    val onOffline: OfflinePolicy = OfflinePolicy.CONTINUE_BUFFERED,
-    // What to do when HDR content meets an SDR screen and the engine cannot
-    // convert it. Play by default: a washed-out picture is a picture, and a
-    // library that refused by default would turn a colour problem into a black
-    // screen for consumers who never thought about dynamic range at all.
-    val hdrOnSdr: HdrOnSdrFallback = HdrOnSdrFallback.Play,
-    /**
-     * Which mutations announce themselves before they happen.
-     *
-     * Default is everything except [HOT_MUTATIONS], which is the reference's
-     * default and the reason the hot list exists: a position write fires per
-     * tick and guarding it would put a dispatch on the engine's own clock rate.
-     * A consumer that wants those too names them, or asks for
-     * [MutationGuards.All].
-     */
-    val mutationGuards: MutationGuards = MutationGuards.Default,
+	val baseUrl: String? = null,
+	val baseImageUrl: String? = null,
+	val language: String? = null,
+	// Which subtitle and audio track to select when the engine's lists arrive.
+	//
+	// BCP-47 tags, matched exactly first and by prefix second, so "en" finds
+	// "en-US" and "en-GB" finds "en". Null leaves the engine's own pick alone,
+	// which is what a host that has no opinion wants — and is why these are not
+	// defaulted to the UI language: a viewer watching a foreign-language film
+	// with a Dutch interface has not thereby asked for Dutch audio.
+	val defaultSubtitleLanguage: String? = null,
+	val defaultAudioLanguage: String? = null,
+	val defaultVolume: Int = 100,
+	val metricsIntervalMs: Long = 10_000,
+	val progressIntervalMs: Long = 5_000,
+	val inactivityMs: Long = 4_000,
+	val beforeEventTimeoutMs: Long = 10_000,
+	val pluginInitTimeoutMs: Long = 30_000,
+	val itemEndingSoonThreshold: Double = 10.0,
+	val preloadLeadSeconds: Double = 10.0,
+	val crossfadeLeadSeconds: Double = 3.0,
+	val crossfadeTailSeconds: Double = 3.0,
+	val crossfadeEnabled: Boolean = false,
+	val pauseWhenHidden: Boolean = false,
+	val controls: Boolean = false,
+	val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
+	val onOffline: OfflinePolicy = OfflinePolicy.CONTINUE_BUFFERED,
+	// What to do when HDR content meets an SDR screen and the engine cannot
+	// convert it. Play by default: a washed-out picture is a picture, and a
+	// library that refused by default would turn a colour problem into a black
+	// screen for consumers who never thought about dynamic range at all.
+	val hdrOnSdr: HdrOnSdrFallback = HdrOnSdrFallback.Play,
+	/**
+	 * Which mutations announce themselves before they happen.
+	 *
+	 * Default is everything except [HOT_MUTATIONS], which is the reference's
+	 * default and the reason the hot list exists: a position write fires per
+	 * tick and guarding it would put a dispatch on the engine's own clock rate.
+	 * A consumer that wants those too names them, or asks for
+	 * [MutationGuards.All].
+	 */
+	val mutationGuards: MutationGuards = MutationGuards.Default,
 )

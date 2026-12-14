@@ -22,29 +22,29 @@ import kotlin.test.assertFalse
 // undetected. Reflection is the only way to observe [scope] directly: it is
 // private, and nothing public exposes its lifecycle.
 class KeepAliveGateScopeLifecycleTest {
-    private class FakeTone : KeepAliveTone {
-        override var isRunning: Boolean = false
+	private class FakeTone : KeepAliveTone {
+		override var isRunning: Boolean = false
 
-        override fun start() {
-            isRunning = true
-        }
+		override fun start() {
+			isRunning = true
+		}
 
-        override fun stop() {
-            isRunning = false
-        }
-    }
+		override fun stop() {
+			isRunning = false
+		}
+	}
 
-    @Test
-    fun disposeCancelsTheScopeItOwns() {
-        val gate = KeepAliveGate(FakeTone())
+	@Test
+	fun disposeCancelsTheScopeItOwns() {
+		val gate = KeepAliveGate(FakeTone())
 
-        gate.dispose()
+		gate.dispose()
 
-        val scopeProperty = KeepAliveGate::class.declaredMemberProperties.first { it.name == "scope" }
-        scopeProperty.isAccessible = true
-        val scope = scopeProperty.call(gate) as CoroutineScope
-        val job = requireNotNull(scope.coroutineContext[Job]) { "the gate's scope carries no Job" }
+		val scopeProperty = KeepAliveGate::class.declaredMemberProperties.first { it.name == "scope" }
+		scopeProperty.isAccessible = true
+		val scope = scopeProperty.call(gate) as CoroutineScope
+		val job = requireNotNull(scope.coroutineContext[Job]) { "the gate's scope carries no Job" }
 
-        assertFalse(job.isActive, "dispose() must cancel the scope it built, not only the jobs launched on it")
-    }
+		assertFalse(job.isActive, "dispose() must cancel the scope it built, not only the jobs launched on it")
+	}
 }

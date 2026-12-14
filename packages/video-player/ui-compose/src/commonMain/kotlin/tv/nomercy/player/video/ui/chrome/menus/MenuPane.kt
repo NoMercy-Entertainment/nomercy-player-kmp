@@ -31,13 +31,13 @@ import androidx.compose.ui.Modifier
  */
 @Composable
 internal fun MenuPane(
-    modifier: Modifier = Modifier,
-    content: LazyListScope.() -> Unit,
+	modifier: Modifier = Modifier,
+	content: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = MENU_LIST_PADDING,
-        verticalArrangement = Arrangement.spacedBy(MENU_LIST_GAP),
-        content = content,
-    )
+	LazyColumn(
+		modifier = modifier,
+		contentPadding = MENU_LIST_PADDING,
+		verticalArrangement = Arrangement.spacedBy(MENU_LIST_GAP),
+		content = content,
+	)
 }

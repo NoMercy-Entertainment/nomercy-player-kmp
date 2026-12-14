@@ -76,35 +76,35 @@ import tv.nomercy.player.video.subtitles.subtitleEdgeOf
  */
 @Composable
 internal fun BoxScope.SubtitleCueLayer(
-    boxes: List<CueBox>,
-    style: SubtitleStyle,
-    modifier: Modifier = Modifier,
+	boxes: List<CueBox>,
+	style: SubtitleStyle,
+	modifier: Modifier = Modifier,
 ) {
-    if (boxes.isEmpty()) return
+	if (boxes.isEmpty()) return
 
-    BoxWithConstraints(modifier = modifier.matchParentSize().testTag(SUBTITLE_LAYER_TAG)) {
-        val insetX: Dp = maxWidth * (SAFE_AREA_INSET_INLINE_PERCENT / PERCENT).toFloat()
-        val insetY: Dp = maxHeight * (SAFE_AREA_INSET_BLOCK_PERCENT / PERCENT).toFloat()
-        val safe =
-            SafeArea(
-                insetX = insetX,
-                insetY = insetY,
-                width = maxWidth - insetX - insetX,
-                height = maxHeight - insetY - insetY,
-            )
-        val paint = CuePaint(style, cueFontSize(maxWidth, style.fontSize))
+	BoxWithConstraints(modifier = modifier.matchParentSize().testTag(SUBTITLE_LAYER_TAG)) {
+		val insetX: Dp = maxWidth * (SAFE_AREA_INSET_INLINE_PERCENT / PERCENT).toFloat()
+		val insetY: Dp = maxHeight * (SAFE_AREA_INSET_BLOCK_PERCENT / PERCENT).toFloat()
+		val safe =
+			SafeArea(
+				insetX = insetX,
+				insetY = insetY,
+				width = maxWidth - insetX - insetX,
+				height = maxHeight - insetY - insetY,
+			)
+		val paint = CuePaint(style, cueFontSize(maxWidth, style.fontSize))
 
-        boxes.forEach { box -> CueArea(box, safe, paint) }
-    }
+		boxes.forEach { box -> CueArea(box, safe, paint) }
+	}
 }
 
 // Where the cues may go, in Dp, so placing a box is one multiplication. The
 // percentages are the plugin's; the insets are the stylesheet's.
 private class SafeArea(
-    val insetX: Dp,
-    val insetY: Dp,
-    val width: Dp,
-    val height: Dp,
+	val insetX: Dp,
+	val insetY: Dp,
+	val width: Dp,
+	val height: Dp,
 )
 
 // Everything about how a cue looks that does not depend on which cue it is.
@@ -113,54 +113,54 @@ private class SafeArea(
 // colours and a shadow, and doing that inside the loop repeats the work for
 // every simultaneous cue.
 private class CuePaint(
-    style: SubtitleStyle,
-    val fontSize: TextUnit,
+	style: SubtitleStyle,
+	val fontSize: TextUnit,
 ) {
-    val text: Color = subtitleColor(style.textColor, style.textOpacity)
-    val textBackground: Color = subtitleColor(style.backgroundColor, style.backgroundOpacity)
-    val area: Color = subtitleColor(style.areaColor, style.windowOpacity)
-    val edge: SubtitleEdge = subtitleEdgeOf(style.edgeStyle)
+	val text: Color = subtitleColor(style.textColor, style.textOpacity)
+	val textBackground: Color = subtitleColor(style.backgroundColor, style.backgroundOpacity)
+	val area: Color = subtitleColor(style.areaColor, style.windowOpacity)
+	val edge: SubtitleEdge = subtitleEdgeOf(style.edgeStyle)
 
-    // The web's `getEdgeStyle` is handed the TEXT's opacity, not the
-    // background's — an outline that stayed opaque behind a faded glyph would
-    // read as a second font rather than as a shadow.
-    val edgeColor: Color = subtitleColor(BLACK, style.textOpacity)
+	// The web's `getEdgeStyle` is handed the TEXT's opacity, not the
+	// background's — an outline that stayed opaque behind a faded glyph would
+	// read as a second font rather than as a shadow.
+	val edgeColor: Color = subtitleColor(BLACK, style.textOpacity)
 }
 
 // One `.subtitle-area`, anchored by whichever edge the layout chose.
 @Composable
 private fun BoxScope.CueArea(
-    box: CueBox,
-    safe: SafeArea,
-    paint: CuePaint,
+	box: CueBox,
+	safe: SafeArea,
+	paint: CuePaint,
 ) {
-    val fromTop: Boolean = box.anchor == CueAnchor.Top
+	val fromTop: Boolean = box.anchor == CueAnchor.Top
 
-    // Top anchoring counts down from the safe area's top edge and bottom
-    // anchoring counts up from its bottom. The plugin resolved which; the
-    // percentage it hands back means the matching thing in each case.
-    val offsetY: Dp =
-        if (fromTop) {
-            safe.insetY + safe.height * (box.linePercent / PERCENT).toFloat()
-        } else {
-            -(safe.insetY + safe.height * ((PERCENT - box.linePercent) / PERCENT).toFloat())
-        }
+	// Top anchoring counts down from the safe area's top edge and bottom
+	// anchoring counts up from its bottom. The plugin resolved which; the
+	// percentage it hands back means the matching thing in each case.
+	val offsetY: Dp =
+		if (fromTop) {
+			safe.insetY + safe.height * (box.linePercent / PERCENT).toFloat()
+		} else {
+			-(safe.insetY + safe.height * ((PERCENT - box.linePercent) / PERCENT).toFloat())
+		}
 
-    Box(
-        modifier =
-            Modifier
-                .align(if (fromTop) Alignment.TopStart else Alignment.BottomStart)
-                .offset(
-                    x = safe.insetX + safe.width * (box.leftPercent / PERCENT).toFloat(),
-                    y = offsetY,
-                ).width(safe.width * (box.widthPercent / PERCENT).toFloat())
-                .background(paint.area)
-                .padding(vertical = AREA_PADDING),
-        // `text-align` on the area, which places the inline-block inside it.
-        contentAlignment = alignmentOf(box.align),
-    ) {
-        CueText(box, paint)
-    }
+	Box(
+		modifier =
+			Modifier
+				.align(if (fromTop) Alignment.TopStart else Alignment.BottomStart)
+				.offset(
+					x = safe.insetX + safe.width * (box.leftPercent / PERCENT).toFloat(),
+					y = offsetY,
+				).width(safe.width * (box.widthPercent / PERCENT).toFloat())
+				.background(paint.area)
+				.padding(vertical = AREA_PADDING),
+		// `text-align` on the area, which places the inline-block inside it.
+		contentAlignment = alignmentOf(box.align),
+	) {
+		CueText(box, paint)
+	}
 }
 
 // The `.subtitle-text` span, drawn as many times as the edge style stacks.
@@ -171,73 +171,73 @@ private fun BoxScope.CueArea(
 // enough to look like a defect in the font rather than a setting.
 @Composable
 private fun CueText(
-    box: CueBox,
-    paint: CuePaint,
+	box: CueBox,
+	paint: CuePaint,
 ) {
-    val density: Density = LocalDensity.current
-    val style: TextStyle = cueTextStyle(box.align, paint, density)
-    val span: Modifier = Modifier.background(paint.textBackground).padding(horizontal = TEXT_PADDING)
+	val density: Density = LocalDensity.current
+	val style: TextStyle = cueTextStyle(box.align, paint, density)
+	val span: Modifier = Modifier.background(paint.textBackground).padding(horizontal = TEXT_PADDING)
 
-    Box {
-        // The copies under the top one are the shadow and nothing else. Their
-        // semantics are cleared or a screen reader announces the same line of
-        // dialogue seven times, which is the default style — the port would have
-        // made every caption in the player unusable to read aloud.
-        repeat((paint.edge.layers - ONE_LAYER).coerceAtLeast(NO_LAYERS)) {
-            BasicText(text = box.text, style = style, modifier = span.clearAndSetSemantics { })
-        }
+	Box {
+		// The copies under the top one are the shadow and nothing else. Their
+		// semantics are cleared or a screen reader announces the same line of
+		// dialogue seven times, which is the default style — the port would have
+		// made every caption in the player unusable to read aloud.
+		repeat((paint.edge.layers - ONE_LAYER).coerceAtLeast(NO_LAYERS)) {
+			BasicText(text = box.text, style = style, modifier = span.clearAndSetSemantics { })
+		}
 
-        BasicText(text = box.text, style = style, modifier = span)
-    }
+		BasicText(text = box.text, style = style, modifier = span)
+	}
 }
 
 private fun alignmentOf(align: CueAlign): Alignment =
-    when (align) {
-        CueAlign.Start -> Alignment.CenterStart
-        CueAlign.End -> Alignment.CenterEnd
-        CueAlign.Center -> Alignment.Center
-    }
+	when (align) {
+		CueAlign.Start -> Alignment.CenterStart
+		CueAlign.End -> Alignment.CenterEnd
+		CueAlign.Center -> Alignment.Center
+	}
 
 private fun cueTextStyle(
-    align: CueAlign,
-    paint: CuePaint,
-    density: Density,
+	align: CueAlign,
+	paint: CuePaint,
+	density: Density,
 ): TextStyle =
-    TextStyle(
-        color = paint.text,
-        fontSize = paint.fontSize,
-        fontWeight = FontWeight.Medium,
-        lineHeight = paint.fontSize * LINE_HEIGHT,
-        textAlign =
-            when (align) {
-                CueAlign.Start -> TextAlign.Start
-                CueAlign.End -> TextAlign.End
-                CueAlign.Center -> TextAlign.Center
-            },
-        shadow = shadowOf(paint, density),
-    )
+	TextStyle(
+		color = paint.text,
+		fontSize = paint.fontSize,
+		fontWeight = FontWeight.Medium,
+		lineHeight = paint.fontSize * LINE_HEIGHT,
+		textAlign =
+			when (align) {
+				CueAlign.Start -> TextAlign.Start
+				CueAlign.End -> TextAlign.End
+				CueAlign.Center -> TextAlign.Center
+			},
+		shadow = shadowOf(paint, density),
+	)
 
 private fun shadowOf(
-    paint: CuePaint,
-    density: Density,
+	paint: CuePaint,
+	density: Density,
 ): Shadow? {
-    if (paint.edge.layers == NO_LAYERS) return null
+	if (paint.edge.layers == NO_LAYERS) return null
 
-    return with(density) {
-        Shadow(
-            color = paint.edgeColor,
-            offset =
-                Offset(
-                    paint.edge.offsetXPx.dp
-                        .toPx(),
-                    paint.edge.offsetYPx.dp
-                        .toPx(),
-                ),
-            blurRadius =
-                paint.edge.blurPx.dp
-                    .toPx(),
-        )
-    }
+	return with(density) {
+		Shadow(
+			color = paint.edgeColor,
+			offset =
+				Offset(
+					paint.edge.offsetXPx.dp
+						.toPx(),
+					paint.edge.offsetYPx.dp
+						.toPx(),
+				),
+			blurRadius =
+				paint.edge.blurPx.dp
+					.toPx(),
+		)
+	}
 }
 
 /**
@@ -250,15 +250,15 @@ private fun shadowOf(
  * the large one.
  */
 internal fun cueFontSize(
-    containerWidth: Dp,
-    fontSizePercent: Int,
+	containerWidth: Dp,
+	fontSizePercent: Int,
 ): TextUnit {
-    val scaled: Float = containerWidth.value * BASE_SHARE * (fontSizePercent / PERCENT).toFloat()
+	val scaled: Float = containerWidth.value * BASE_SHARE * (fontSizePercent / PERCENT).toFloat()
 
-    // Sp rather than Dp, and not scaled by the reader's text preference: the
-    // browser has no such preference to honour, and a caption that grew with a
-    // system setting would stop matching the frame it belongs to.
-    return scaled.coerceIn(MIN_FONT_PX, MAX_FONT_PX).sp
+	// Sp rather than Dp, and not scaled by the reader's text preference: the
+	// browser has no such preference to honour, and a caption that grew with a
+	// system setting would stop matching the frame it belongs to.
+	return scaled.coerceIn(MIN_FONT_PX, MAX_FONT_PX).sp
 }
 
 /**
@@ -268,24 +268,24 @@ internal fun cueFontSize(
  * eight names the menu offers resolve to the values a browser draws.
  */
 internal fun subtitleColor(
-    value: String,
-    opacityPercent: Int,
+	value: String,
+	opacityPercent: Int,
 ): Color = colorOfHex(parseColorToHex(value, opacityPercent / PERCENT))
 
 // `#RRGGBBAA` to an ARGB int. The alpha byte is last in CSS and first here,
 // which is the whole of the conversion and the whole of what can be wrong.
 private fun colorOfHex(hex: String): Color {
-    val digits: String = hex.removePrefix("#")
-    if (digits.length != RGBA_DIGITS) return Color.Transparent
+	val digits: String = hex.removePrefix("#")
+	if (digits.length != RGBA_DIGITS) return Color.Transparent
 
-    val rgb: Long? = digits.take(RGB_DIGITS).toLongOrNull(HEX_RADIX)
-    val alpha: Long? = digits.drop(RGB_DIGITS).toLongOrNull(HEX_RADIX)
+	val rgb: Long? = digits.take(RGB_DIGITS).toLongOrNull(HEX_RADIX)
+	val alpha: Long? = digits.drop(RGB_DIGITS).toLongOrNull(HEX_RADIX)
 
-    return if (rgb == null || alpha == null) {
-        Color.Transparent
-    } else {
-        Color(((alpha shl ALPHA_SHIFT) or rgb).toInt())
-    }
+	return if (rgb == null || alpha == null) {
+		Color.Transparent
+	} else {
+		Color(((alpha shl ALPHA_SHIFT) or rgb).toInt())
+	}
 }
 
 // The cues the subtitle overlay has laid out, if the player carries one.
@@ -300,21 +300,21 @@ private fun colorOfHex(hex: String): Color {
 // drawn elsewhere — the libass module paints its own — and not a fault.
 @Composable
 internal fun rememberCueBoxes(player: NMVideoPlayer): List<CueBox> {
-    // By type rather than by the id string. `getPlugin` answers with the base
-    // Plugin and would need a cast back; a registered subclass is still a
-    // SubtitleOverlayPlugin and is still the one holding the boxes.
-    //
-    // Looked up each pass rather than remembered against the player. Adding a
-    // plugin suspends, so an app does it from an effect — which runs AFTER the
-    // first composition. A remembered lookup would cache the null it found
-    // before the plugin existed and never draw a cue for the life of the screen.
-    val overlay: SubtitleOverlayPlugin? =
-        player.plugins
-            .plugins()
-            .filterIsInstance<SubtitleOverlayPlugin>()
-            .firstOrNull()
+	// By type rather than by the id string. `getPlugin` answers with the base
+	// Plugin and would need a cast back; a registered subclass is still a
+	// SubtitleOverlayPlugin and is still the one holding the boxes.
+	//
+	// Looked up each pass rather than remembered against the player. Adding a
+	// plugin suspends, so an app does it from an effect — which runs AFTER the
+	// first composition. A remembered lookup would cache the null it found
+	// before the plugin existed and never draw a cue for the life of the screen.
+	val overlay: SubtitleOverlayPlugin? =
+		player.plugins
+			.plugins()
+			.filterIsInstance<SubtitleOverlayPlugin>()
+			.firstOrNull()
 
-    return if (overlay == null) emptyList() else overlay.boxes.collectAsState().value
+	return if (overlay == null) emptyList() else overlay.boxes.collectAsState().value
 }
 
 // Whether a picture has been shown for the current item.
@@ -329,24 +329,24 @@ internal fun rememberCueBoxes(player: NMVideoPlayer): List<CueBox> {
 // no Playing to wait for.
 @Composable
 internal fun rememberFirstFrameShown(player: NMVideoPlayer): Boolean {
-    var shown: Boolean by remember(player) { mutableStateOf(player.phase() in PICTURE_PHASES) }
+	var shown: Boolean by remember(player) { mutableStateOf(player.phase() in PICTURE_PHASES) }
 
-    DisposableEffect(player) {
-        val subscriptions: List<Subscription> =
-            listOf(
-                player.on(CoreEvents.Item) { shown = false },
-                // Not Playing or Time: both arrive before the picture on a resume.
-                player.on(CoreEvents.FirstFrame) { shown = true },
-            )
+	DisposableEffect(player) {
+		val subscriptions: List<Subscription> =
+			listOf(
+				player.on(CoreEvents.Item) { shown = false },
+				// Not Playing or Time: both arrive before the picture on a resume.
+				player.on(CoreEvents.FirstFrame) { shown = true },
+			)
 
-        onDispose { subscriptions.forEach { it.dispose() } }
-    }
+		onDispose { subscriptions.forEach { it.dispose() } }
+	}
 
-    return shown
+	return shown
 }
 
 private val PICTURE_PHASES: Set<PlayerPhase> =
-    setOf(PlayerPhase.PLAYING, PlayerPhase.PAUSED, PlayerPhase.SEEKING)
+	setOf(PlayerPhase.PLAYING, PlayerPhase.PAUSED, PlayerPhase.SEEKING)
 
 // What the viewer chose, and every change to it while they are choosing.
 //
@@ -356,15 +356,15 @@ private val PICTURE_PHASES: Set<PlayerPhase> =
 // full of colours show its effect as it is being used rather than next time.
 @Composable
 internal fun rememberSubtitleStyle(player: NMVideoPlayer): SubtitleStyle {
-    var style: SubtitleStyle by remember(player) { mutableStateOf(player.subtitleStyle()) }
+	var style: SubtitleStyle by remember(player) { mutableStateOf(player.subtitleStyle()) }
 
-    DisposableEffect(player) {
-        val chosen: Subscription = player.on(CoreEvents.SubtitleStyle) { style = it }
+	DisposableEffect(player) {
+		val chosen: Subscription = player.on(CoreEvents.SubtitleStyle) { style = it }
 
-        onDispose { chosen.dispose() }
-    }
+		onDispose { chosen.dispose() }
+	}
 
-    return style
+	return style
 }
 
 internal const val SUBTITLE_LAYER_TAG = "nm-subtitle-cues"

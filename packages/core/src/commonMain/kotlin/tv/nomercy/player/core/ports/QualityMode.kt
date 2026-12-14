@@ -15,8 +15,8 @@ package tv.nomercy.player.core.ports
 // on the engines where pinning is a ceiling rather than a selection it would be
 // claiming more than the engine can deliver.
 public enum class QualityMode(
-    public val wire: String,
+	public val wire: String,
 ) {
-    AUTO("auto"),
-    MANUAL("manual"),
+	AUTO("auto"),
+	MANUAL("manual"),
 }

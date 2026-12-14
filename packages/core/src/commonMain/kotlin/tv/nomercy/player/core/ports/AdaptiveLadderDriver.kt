@@ -22,68 +22,68 @@ package tv.nomercy.player.core.ports
  * the defect this class would otherwise introduce.
  */
 public class AdaptiveLadderDriver(
-    private val backend: VideoBackend,
-    private val displayHdr: () -> Boolean = { true },
+	private val backend: VideoBackend,
+	private val displayHdr: () -> Boolean = { true },
 ) {
-    private var paneWidthPx: Int = 0
-    private var paneHeightPx: Int = 0
+	private var paneWidthPx: Int = 0
+	private var paneHeightPx: Int = 0
 
-    /** AUTO until a viewer chooses, which is the reference's default. */
-    public var mode: QualityMode = QualityMode.AUTO
-        private set
+	/** AUTO until a viewer chooses, which is the reference's default. */
+	public var mode: QualityMode = QualityMode.AUTO
+		private set
 
-    /** What the driver last asked the engine to play. */
-    public var applied: QualityLevel? = null
-        private set
+	/** What the driver last asked the engine to play. */
+	public var applied: QualityLevel? = null
+		private set
 
-    /**
-     * The space the picture is drawn in.
-     *
-     * Recorded rather than acted on, because a resize arrives while the pane is
-     * still settling and switching a rendition per animation frame is a
-     * re-buffer per animation frame. The next tick applies it.
-     */
-    public fun surfaceSize(
-        widthPx: Int,
-        heightPx: Int,
-    ) {
-        paneWidthPx = widthPx
-        paneHeightPx = heightPx
-    }
+	/**
+	 * The space the picture is drawn in.
+	 *
+	 * Recorded rather than acted on, because a resize arrives while the pane is
+	 * still settling and switching a rendition per animation frame is a
+	 * re-buffer per animation frame. The next tick applies it.
+	 */
+	public fun surfaceSize(
+		widthPx: Int,
+		heightPx: Int,
+	) {
+		paneWidthPx = widthPx
+		paneHeightPx = heightPx
+	}
 
-    /** A viewer's choice. Null hands adaptation back. */
-    public fun choose(level: QualityLevel?) {
-        mode = if (level == null) QualityMode.AUTO else QualityMode.MANUAL
-        applied = level
-        backend.quality(level)
-    }
+	/** A viewer's choice. Null hands adaptation back. */
+	public fun choose(level: QualityLevel?) {
+		mode = if (level == null) QualityMode.AUTO else QualityMode.MANUAL
+		applied = level
+		backend.quality(level)
+	}
 
-    /**
-     * One adaptation step. Returns the rung now playing, or null when there was
-     * nothing to choose from.
-     *
-     * The engine is only touched when the answer CHANGED. Re-selecting the rung
-     * that is already playing is not free on any engine here — libVLC reopens
-     * the stream, mpv restarts the demuxer — so an idempotent-looking call
-     * would stutter the picture once per tick.
-     */
-    public fun tick(): QualityLevel? {
-        if (mode == QualityMode.MANUAL) return applied
+	/**
+	 * One adaptation step. Returns the rung now playing, or null when there was
+	 * nothing to choose from.
+	 *
+	 * The engine is only touched when the answer CHANGED. Re-selecting the rung
+	 * that is already playing is not free on any engine here — libVLC reopens
+	 * the stream, mpv restarts the demuxer — so an idempotent-looking call
+	 * would stutter the picture once per tick.
+	 */
+	public fun tick(): QualityLevel? {
+		if (mode == QualityMode.MANUAL) return applied
 
-        val wanted: QualityLevel? =
-            AdaptiveLadder.pick(
-                levels = backend.qualityLevels(),
-                bandwidthBps = backend.bandwidthEstimate(),
-                paneWidthPx = paneWidthPx,
-                paneHeightPx = paneHeightPx,
-                displayHdr = displayHdr(),
-                current = applied ?: backend.quality(),
-            )
+		val wanted: QualityLevel? =
+			AdaptiveLadder.pick(
+				levels = backend.qualityLevels(),
+				bandwidthBps = backend.bandwidthEstimate(),
+				paneWidthPx = paneWidthPx,
+				paneHeightPx = paneHeightPx,
+				displayHdr = displayHdr(),
+				current = applied ?: backend.quality(),
+			)
 
-        if (wanted != null && wanted != applied) {
-            applied = wanted
-            backend.quality(wanted)
-        }
-        return applied
-    }
+		if (wanted != null && wanted != applied) {
+			applied = wanted
+			backend.quality(wanted)
+		}
+		return applied
+	}
 }

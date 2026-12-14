@@ -25,37 +25,37 @@ import kotlin.test.assertEquals
  * different player from the one in the browser.
  */
 class MenuKeyNavTest {
-    @Test
-    fun downFromNothingLandsOnTheFirstRow() {
-        assertEquals(0, menuNavTarget(index = -1, count = 5, down = true))
-    }
+	@Test
+	fun downFromNothingLandsOnTheFirstRow() {
+		assertEquals(0, menuNavTarget(index = -1, count = 5, down = true))
+	}
 
-    @Test
-    fun upFromNothingLandsOneShortOfTheEnd() {
-        // (-1 - 1 + 5) % 5 — the web's own answer, not the last row.
-        assertEquals(3, menuNavTarget(index = -1, count = 5, down = false))
-    }
+	@Test
+	fun upFromNothingLandsOneShortOfTheEnd() {
+		// (-1 - 1 + 5) % 5 — the web's own answer, not the last row.
+		assertEquals(3, menuNavTarget(index = -1, count = 5, down = false))
+	}
 
-    @Test
-    fun downFromTheLastRowWrapsToTheFirst() {
-        assertEquals(0, menuNavTarget(index = 4, count = 5, down = true))
-    }
+	@Test
+	fun downFromTheLastRowWrapsToTheFirst() {
+		assertEquals(0, menuNavTarget(index = 4, count = 5, down = true))
+	}
 
-    @Test
-    fun upFromTheFirstRowWrapsToTheLast() {
-        assertEquals(4, menuNavTarget(index = 0, count = 5, down = false))
-    }
+	@Test
+	fun upFromTheFirstRowWrapsToTheLast() {
+		assertEquals(4, menuNavTarget(index = 0, count = 5, down = false))
+	}
 
-    @Test
-    fun aSingleRowAlwaysAnswersItself() {
-        assertEquals(0, menuNavTarget(index = 0, count = 1, down = true))
-        assertEquals(0, menuNavTarget(index = 0, count = 1, down = false))
-        assertEquals(0, menuNavTarget(index = -1, count = 1, down = false))
-    }
+	@Test
+	fun aSingleRowAlwaysAnswersItself() {
+		assertEquals(0, menuNavTarget(index = 0, count = 1, down = true))
+		assertEquals(0, menuNavTarget(index = 0, count = 1, down = false))
+		assertEquals(0, menuNavTarget(index = -1, count = 1, down = false))
+	}
 
-    @Test
-    fun ordinaryStepsMoveOneRow() {
-        assertEquals(2, menuNavTarget(index = 1, count = 5, down = true))
-        assertEquals(1, menuNavTarget(index = 2, count = 5, down = false))
-    }
+	@Test
+	fun ordinaryStepsMoveOneRow() {
+		assertEquals(2, menuNavTarget(index = 1, count = 5, down = true))
+		assertEquals(1, menuNavTarget(index = 2, count = 5, down = false))
+	}
 }

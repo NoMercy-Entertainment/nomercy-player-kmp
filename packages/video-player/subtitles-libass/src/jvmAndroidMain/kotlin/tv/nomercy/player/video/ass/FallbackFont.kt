@@ -33,34 +33,34 @@ import java.io.File
  * em size; the script is `subtitles-libass/tools/build-fallback-font.py`.
  */
 internal object FallbackFont {
-    private const val RESOURCE = "/tv/nomercy/player/video/ass/NoMercyFallback.ttf"
+	private const val RESOURCE = "/tv/nomercy/player/video/ass/NoMercyFallback.ttf"
 
-    /**
-     * The path to the unpacked face, or null when it could not be written.
-     *
-     * Null is a real answer rather than a failure: a machine whose temp
-     * directory refuses the write still has whatever system fonts it has, and
-     * taking the renderer down over a fallback would be worse than the gap the
-     * fallback exists to close.
-     */
-    val path: String? by lazy { unpack()?.absolutePath }
+	/**
+	 * The path to the unpacked face, or null when it could not be written.
+	 *
+	 * Null is a real answer rather than a failure: a machine whose temp
+	 * directory refuses the write still has whatever system fonts it has, and
+	 * taking the renderer down over a fallback would be worse than the gap the
+	 * fallback exists to close.
+	 */
+	val path: String? by lazy { unpack()?.absolutePath }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private fun unpack(): File? =
-        try {
-            val bytes: ByteArray =
-                FallbackFont::class.java.getResourceAsStream(RESOURCE)?.use { it.readBytes() }
-                    ?: return null
+	@Suppress("TooGenericExceptionCaught", "SwallowedException")
+	private fun unpack(): File? =
+		try {
+			val bytes: ByteArray =
+				FallbackFont::class.java.getResourceAsStream(RESOURCE)?.use { it.readBytes() }
+					?: return null
 
-            // Named for its content length as well as its name, so a library
-            // upgrade that changes the face does not keep serving the old one out
-            // of a directory that outlives the process.
-            val file = File(System.getProperty("java.io.tmpdir"), "nomercy-ass-fallback-${bytes.size}.ttf")
-            if (!file.isFile || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
-            file
-        } catch (unavailable: RuntimeException) {
-            null
-        } catch (refused: java.io.IOException) {
-            null
-        }
+			// Named for its content length as well as its name, so a library
+			// upgrade that changes the face does not keep serving the old one out
+			// of a directory that outlives the process.
+			val file = File(System.getProperty("java.io.tmpdir"), "nomercy-ass-fallback-${bytes.size}.ttf")
+			if (!file.isFile || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
+			file
+		} catch (unavailable: RuntimeException) {
+			null
+		} catch (refused: java.io.IOException) {
+			null
+		}
 }

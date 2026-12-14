@@ -25,49 +25,49 @@ import tv.nomercy.player.core.plugins.cast.CastSenderPlugin as BaseCastSenderPlu
  * media session reach it. The port of the web music player's `CastSenderPlugin`.
  */
 public open class CastSenderPlugin(
-    private val player: NMMusicPlayer,
-    private val scope: CoroutineScope,
-    session: CastSession?,
-    opts: CastSenderOptions = CastSenderOptions(),
+	private val player: NMMusicPlayer,
+	private val scope: CoroutineScope,
+	session: CastSession?,
+	opts: CastSenderOptions = CastSenderOptions(),
 ) : BaseCastSenderPlugin(
-        PlayerTransportCommands(player, scope),
-        PlayerVolumeCommands(player, scope),
-        session,
-        opts,
-    ) {
-    private var castBackend: CastBackend? = null
-    private var unwrapBackend: (() -> Unit)? = null
+		PlayerTransportCommands(player, scope),
+		PlayerVolumeCommands(player, scope),
+		session,
+		opts,
+	) {
+	private var castBackend: CastBackend? = null
+	private var unwrapBackend: (() -> Unit)? = null
 
-    override fun routesPlayback(): Boolean = true
+	override fun routesPlayback(): Boolean = true
 
-    override suspend fun attachRemote(remote: CastRemoteSession) {
-        unwrapBackend = player.wrapBackend { inner -> CastBackend(inner, scope).also { castBackend = it } }
-        castBackend?.attach(remote)
-    }
+	override suspend fun attachRemote(remote: CastRemoteSession) {
+		unwrapBackend = player.wrapBackend { inner -> CastBackend(inner, scope).also { castBackend = it } }
+		castBackend?.attach(remote)
+	}
 
-    override fun detachRemote(resume: Boolean) {
-        castBackend?.detach(resume)
-        unwrapBackend?.invoke()
-        castBackend = null
-        unwrapBackend = null
-    }
+	override fun detachRemote(resume: Boolean) {
+		castBackend?.detach(resume)
+		unwrapBackend?.invoke()
+		castBackend = null
+		unwrapBackend = null
+	}
 
-    override fun defaultContentType(): String = MUSIC_CONTENT_TYPE
+	override fun defaultContentType(): String = MUSIC_CONTENT_TYPE
 
-    override fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = musicNowPlayingMetadata(meta)
+	override fun nowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata = musicNowPlayingMetadata(meta)
 }
 
 /** The web's `MusicTrackMediaMetadata` fields: title, artist, albumName, images. */
 internal fun musicNowPlayingMetadata(meta: MediaSessionMetadata): CastMediaMetadata =
-    CastMediaMetadata(
-        title = meta.title.orEmpty(),
-        extras =
-            buildMap {
-                meta.artist?.takeIf { it.isNotEmpty() }?.let { put("artist", it) }
-                meta.album?.takeIf { it.isNotEmpty() }?.let { put("albumName", it) }
-                if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
-            },
-    )
+	CastMediaMetadata(
+		title = meta.title.orEmpty(),
+		extras =
+			buildMap {
+				meta.artist?.takeIf { it.isNotEmpty() }?.let { put("artist", it) }
+				meta.album?.takeIf { it.isNotEmpty() }?.let { put("albumName", it) }
+				if (meta.artwork.isNotEmpty()) put("images", meta.artwork.map { mapOf("url" to it.src) })
+			},
+	)
 
 // Top level and private, so it stays out of the public JVM surface (a companion const becomes a static field).
 private const val MUSIC_CONTENT_TYPE: String = "audio/mpeg"

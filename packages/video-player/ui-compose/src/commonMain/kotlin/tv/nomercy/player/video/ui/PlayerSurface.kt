@@ -25,7 +25,7 @@ import tv.nomercy.player.video.Stretching
 // uniform is contain, fill is fill, exactfit is cover, none is none.
 @Composable
 public expect fun PlayerSurface(
-    surface: VideoSurface,
-    modifier: Modifier,
-    stretching: Stretching = Stretching.Uniform,
+	surface: VideoSurface,
+	modifier: Modifier,
+	stretching: Stretching = Stretching.Uniform,
 )

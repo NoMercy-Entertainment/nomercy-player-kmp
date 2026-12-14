@@ -37,8 +37,8 @@ package tv.nomercy.player.video.tv
  * no chapters at all has both directions disabled from the first frame.
  */
 public fun previousChapterStart(
-    starts: List<Double>,
-    timeSeconds: Double,
+	starts: List<Double>,
+	timeSeconds: Double,
 ): Double? = starts.sorted().lastOrNull { it < timeSeconds - CHAPTER_GRACE_SECONDS }
 
 /**
@@ -46,8 +46,8 @@ public fun previousChapterStart(
  * boundary — which is a no-op rather than a seek to the end.
  */
 public fun nextChapterStart(
-    starts: List<Double>,
-    timeSeconds: Double,
+	starts: List<Double>,
+	timeSeconds: Double,
 ): Double? = starts.sorted().firstOrNull { it > timeSeconds + CHAPTER_GRACE_SECONDS }
 
 /**

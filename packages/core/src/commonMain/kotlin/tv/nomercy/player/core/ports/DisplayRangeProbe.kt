@@ -16,5 +16,5 @@ package tv.nomercy.player.core.ports
  * come to depend on a dozen more things, none of which a test can reproduce.
  */
 public fun interface DisplayRangeProbe {
-    public fun matches(query: String): Boolean
+	public fun matches(query: String): Boolean
 }

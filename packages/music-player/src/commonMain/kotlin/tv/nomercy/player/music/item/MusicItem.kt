@@ -22,15 +22,15 @@ package tv.nomercy.player.music.item
  * line rather than a file.
  */
 public data class MusicItem(
-    override val id: String,
-    override val url: String,
-    override val name: String,
-    override val artist: String? = null,
-    override val album: String? = null,
-    override val image: String? = null,
-    override val cover: String? = null,
+	override val id: String,
+	override val url: String,
+	override val name: String,
+	override val artist: String? = null,
+	override val album: String? = null,
+	override val image: String? = null,
+	override val cover: String? = null,
 ) : MusicPlaylistItem {
-    // The generic label, filled from the specific one. A chrome reading either
-    // gets the track's name rather than one of them getting null.
-    override val title: String get() = name
+	// The generic label, filled from the specific one. A chrome reading either
+	// gets the track's name rather than one of them getting null.
+	override val title: String get() = name
 }

@@ -14,21 +14,21 @@ import tv.nomercy.player.testing.FakeMediaBackend
 
 // lands off the main thread.
 class ThrowsOnStopBackend : MediaBackend by FakeMediaBackend() {
-    var stopWasAttempted: Boolean = false
-        private set
+	var stopWasAttempted: Boolean = false
+		private set
 
-    override fun stop() {
-        stopWasAttempted = true
-        error("the engine was already gone")
-    }
+	override fun stop() {
+		stopWasAttempted = true
+		error("the engine was already gone")
+	}
 }
 
 // An engine that reports what its own segments are costing, which is the half of
 // bandwidth() the port had no way to express.
 class MeasuringBackend(
-    private val bps: Int,
+	private val bps: Int,
 ) : MediaBackend by FakeMediaBackend() {
-    override fun bandwidthEstimate(): Int = bps
+	override fun bandwidthEstimate(): Int = bps
 }
 
 fun newContext(): PlayerContext = PlayerContext(backend = FakeMediaBackend())
@@ -38,22 +38,22 @@ fun PlayerContext.fakeBackend(): FakeMediaBackend = backend as FakeMediaBackend
 // Records events in emission order with full payload typing, so a test asserts
 // the exact sequence rather than that something fired.
 class EventLog {
-    val names: MutableList<String> = mutableListOf()
+	val names: MutableList<String> = mutableListOf()
 
-    fun <T> record(
-        ctx: PlayerContext,
-        key: EventKey<T>,
-        label: (T) -> String,
-    ) {
-        ctx.on(key) { names += label(it) }
-    }
+	fun <T> record(
+		ctx: PlayerContext,
+		key: EventKey<T>,
+		label: (T) -> String,
+	) {
+		ctx.on(key) { names += label(it) }
+	}
 
-    fun <T> capture(
-        ctx: PlayerContext,
-        key: EventKey<T>,
-    ): MutableList<T> {
-        val received: MutableList<T> = mutableListOf()
-        ctx.on(key) { received += it }
-        return received
-    }
+	fun <T> capture(
+		ctx: PlayerContext,
+		key: EventKey<T>,
+	): MutableList<T> {
+		val received: MutableList<T> = mutableListOf()
+		ctx.on(key) { received += it }
+		return received
+	}
 }

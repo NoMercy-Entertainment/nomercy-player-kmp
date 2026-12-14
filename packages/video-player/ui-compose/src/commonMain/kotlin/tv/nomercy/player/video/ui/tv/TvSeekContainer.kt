@@ -80,54 +80,54 @@ import tv.nomercy.player.video.ui.thumbnails.SpriteFramePreview
 // with it — a host that supplied no thumbnails could not scrub on a television.
 @Composable
 public fun TvSeekContainer(
-    state: TvTransportState,
-    callbacks: TvChromeCallbacks,
-    onCommit: (Float) -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier,
-    sprite: PreviewSprite? = null,
-    strings: TvChromeStrings = rememberChromeStrings(),
-    focusRequester: FocusRequester = remember { FocusRequester() },
+	state: TvTransportState,
+	callbacks: TvChromeCallbacks,
+	onCommit: (Float) -> Unit,
+	onCancel: () -> Unit,
+	modifier: Modifier = Modifier,
+	sprite: PreviewSprite? = null,
+	strings: TvChromeStrings = rememberChromeStrings(),
+	focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    val strip: SeekStrip =
-        remember(sprite, state.durationSeconds) {
-            SeekStrip(sprite?.frames.orEmpty(), state.durationSeconds)
-        }
-    var cursor: SeekCursor by remember(strip, state.timeSeconds) {
-        mutableStateOf(strip.cursorAt(state.timeSeconds))
-    }
+	val strip: SeekStrip =
+		remember(sprite, state.durationSeconds) {
+			SeekStrip(sprite?.frames.orEmpty(), state.durationSeconds)
+		}
+	var cursor: SeekCursor by remember(strip, state.timeSeconds) {
+		mutableStateOf(strip.cursorAt(state.timeSeconds))
+	}
 
-    // Focus has to land here the moment it appears, or the arrows keep going to
-    // whatever had it before and the strip somebody is looking at does not move.
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+	// Focus has to land here the moment it appears, or the arrows keep going to
+	// whatever had it before and the strip somebody is looking at does not move.
+	LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    BoxWithConstraints(
-        contentAlignment = Alignment.BottomCenter,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .testTag(SEEK_TAG)
-                .focusRequester(focusRequester)
-                .focusable()
-                .onKeyEvent { event ->
-                    val pressed: SeekPress = pressFor(event.key, event.type, cursor, strip)
-                    cursor = pressed.cursor
-                    dispatch(pressed, callbacks, onCommit, onCancel)
-                    pressed.outcome != SeekOutcome.IGNORED
-                }.semantics { contentDescription = formatSeconds(cursor.seconds) },
-    ) {
-        // Centred by padding the row by half the leftover width, as he does, so
-        // the selected tile sits under the ring wherever it is in the sheet —
-        // including the first and the last, which an offset could not reach.
-        sprite?.let { sheet ->
-            SeekFilmstrip(
-                sprite = sheet,
-                selected = cursor.index,
-                label = strings.seekPreview,
-                centrePadding = (maxWidth - FRAME_WIDTH) / 2,
-            )
-        }
-    }
+	BoxWithConstraints(
+		contentAlignment = Alignment.BottomCenter,
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.testTag(SEEK_TAG)
+				.focusRequester(focusRequester)
+				.focusable()
+				.onKeyEvent { event ->
+					val pressed: SeekPress = pressFor(event.key, event.type, cursor, strip)
+					cursor = pressed.cursor
+					dispatch(pressed, callbacks, onCommit, onCancel)
+					pressed.outcome != SeekOutcome.IGNORED
+				}.semantics { contentDescription = formatSeconds(cursor.seconds) },
+	) {
+		// Centred by padding the row by half the leftover width, as he does, so
+		// the selected tile sits under the ring wherever it is in the sheet —
+		// including the first and the last, which an offset could not reach.
+		sprite?.let { sheet ->
+			SeekFilmstrip(
+				sprite = sheet,
+				selected = cursor.index,
+				label = strings.seekPreview,
+				centrePadding = (maxWidth - FRAME_WIDTH) / 2,
+			)
+		}
+	}
 }
 
 // What the press did, applied.
@@ -135,17 +135,17 @@ public fun TvSeekContainer(
 // Split out so the widget above stays a layout: the transition table decides,
 // this carries the decision out, and neither is reading the other's job.
 private fun dispatch(
-    pressed: SeekPress,
-    callbacks: TvChromeCallbacks,
-    onCommit: (Float) -> Unit,
-    onCancel: () -> Unit,
+	pressed: SeekPress,
+	callbacks: TvChromeCallbacks,
+	onCommit: (Float) -> Unit,
+	onCancel: () -> Unit,
 ) {
-    when (pressed.outcome) {
-        SeekOutcome.MOVED -> callbacks.overrideTime(pressed.cursor.seconds.toFloat())
-        SeekOutcome.COMMITTED -> onCommit(pressed.cursor.seconds.toFloat())
-        SeekOutcome.CANCELLED -> onCancel()
-        SeekOutcome.IGNORED -> Unit
-    }
+	when (pressed.outcome) {
+		SeekOutcome.MOVED -> callbacks.overrideTime(pressed.cursor.seconds.toFloat())
+		SeekOutcome.COMMITTED -> onCommit(pressed.cursor.seconds.toFloat())
+		SeekOutcome.CANCELLED -> onCancel()
+		SeekOutcome.IGNORED -> Unit
+	}
 }
 
 // The sheet as a row of thumbnails, with the selected one under a ring.
@@ -155,35 +155,35 @@ private fun dispatch(
 // and the presses one thing.
 @Composable
 private fun SeekFilmstrip(
-    sprite: PreviewSprite,
-    selected: Int,
-    label: String,
-    centrePadding: Dp,
+	sprite: PreviewSprite,
+	selected: Int,
+	label: String,
+	centrePadding: Dp,
 ) {
-    val listState: LazyListState = rememberLazyListState(initialFirstVisibleItemIndex = selected)
-    val aspect: Float = spriteFrameAspect(sprite.frames)
+	val listState: LazyListState = rememberLazyListState(initialFirstVisibleItemIndex = selected)
+	val aspect: Float = spriteFrameAspect(sprite.frames)
 
-    LaunchedEffect(selected) { listState.animateScrollToItem(selected.coerceAtLeast(0)) }
+	LaunchedEffect(selected) { listState.animateScrollToItem(selected.coerceAtLeast(0)) }
 
-    Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth()) {
-        LazyRow(
-            state = listState,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(FRAME_WIDTH / aspect)
-                    .zIndex(STRIP_Z),
-            contentPadding = PaddingValues(horizontal = centrePadding),
-            horizontalArrangement = Arrangement.spacedBy(FRAME_GAP),
-            userScrollEnabled = false,
-        ) {
-            itemsIndexed(sprite.frames) { index, frame ->
-                SeekFrame(sprite = sprite, frame = frame, selected = index == selected, label = label)
-            }
-        }
+	Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.fillMaxWidth()) {
+		LazyRow(
+			state = listState,
+			modifier =
+				Modifier
+					.fillMaxWidth()
+					.height(FRAME_WIDTH / aspect)
+					.zIndex(STRIP_Z),
+			contentPadding = PaddingValues(horizontal = centrePadding),
+			horizontalArrangement = Arrangement.spacedBy(FRAME_GAP),
+			userScrollEnabled = false,
+		) {
+			itemsIndexed(sprite.frames) { index, frame ->
+				SeekFrame(sprite = sprite, frame = frame, selected = index == selected, label = label)
+			}
+		}
 
-        SeekRing(aspect)
-    }
+		SeekRing(aspect)
+	}
 }
 
 // One thumbnail of the strip.
@@ -194,23 +194,23 @@ private fun SeekFilmstrip(
 // how one of the two ends up corrected.
 @Composable
 private fun SeekFrame(
-    sprite: PreviewSprite,
-    frame: SpriteCue,
-    selected: Boolean,
-    label: String,
+	sprite: PreviewSprite,
+	frame: SpriteCue,
+	selected: Boolean,
+	label: String,
 ) {
-    Box(
-        modifier =
-            Modifier
-                .width(FRAME_WIDTH)
-                .scale(if (selected) SELECTED_SCALE else UNSELECTED_SCALE)
-                .clip(RoundedCornerShape(FRAME_RADIUS))
-                // Every tile says which moment it is, so a screen reader walking the
-                // strip reads times rather than "image, image, image".
-                .semantics { contentDescription = "$label ${formatSeconds(frame.start)}" },
-    ) {
-        SpriteFramePreview(sprite = sprite, seconds = frame.start, width = FRAME_WIDTH)
-    }
+	Box(
+		modifier =
+			Modifier
+				.width(FRAME_WIDTH)
+				.scale(if (selected) SELECTED_SCALE else UNSELECTED_SCALE)
+				.clip(RoundedCornerShape(FRAME_RADIUS))
+				// Every tile says which moment it is, so a screen reader walking the
+				// strip reads times rather than "image, image, image".
+				.semantics { contentDescription = "$label ${formatSeconds(frame.start)}" },
+	) {
+		SpriteFramePreview(sprite = sprite, seconds = frame.start, width = FRAME_WIDTH)
+	}
 }
 
 // The white outline over the middle of the strip, which is what "selected" means
@@ -222,50 +222,50 @@ private fun SeekFrame(
 // hand every consumer of the library a design system they did not ask for.
 @Composable
 private fun SeekRing(aspect: Float) {
-    Canvas(
-        modifier =
-            Modifier
-                .width(FRAME_WIDTH)
-                .height(FRAME_WIDTH / aspect)
-                .scale(SELECTED_SCALE)
-                .zIndex(RING_Z),
-    ) {
-        val stroke: Float = RING_STROKE.toPx()
+	Canvas(
+		modifier =
+			Modifier
+				.width(FRAME_WIDTH)
+				.height(FRAME_WIDTH / aspect)
+				.scale(SELECTED_SCALE)
+				.zIndex(RING_Z),
+	) {
+		val stroke: Float = RING_STROKE.toPx()
 
-        drawRoundRect(
-            color = RING_COLOUR,
-            topLeft = Offset(stroke / 2, stroke / 2),
-            size = Size(size.width - stroke, size.height - stroke),
-            cornerRadius = CornerRadius(RING_CORNER_PX, RING_CORNER_PX),
-            style = Stroke(width = stroke),
-        )
-    }
+		drawRoundRect(
+			color = RING_COLOUR,
+			topLeft = Offset(stroke / 2, stroke / 2),
+			size = Size(size.width - stroke, size.height - stroke),
+			cornerRadius = CornerRadius(RING_CORNER_PX, RING_CORNER_PX),
+			style = Stroke(width = stroke),
+		)
+	}
 }
 
 // The transition table on its own, so the widget stays a layout and this stays
 // readable. It is also the part worth reasoning about: where the cursor lands,
 // and whether the film moves at all.
 internal fun pressFor(
-    key: Key,
-    type: KeyEventType,
-    cursor: SeekCursor,
-    strip: SeekStrip,
+	key: Key,
+	type: KeyEventType,
+	cursor: SeekCursor,
+	strip: SeekStrip,
 ): SeekPress {
-    if (type != KeyEventType.KeyDown) return SeekPress(cursor, SeekOutcome.IGNORED)
+	if (type != KeyEventType.KeyDown) return SeekPress(cursor, SeekOutcome.IGNORED)
 
-    return when (key) {
-        Key.DirectionLeft -> SeekPress(strip.stepped(cursor, -1), SeekOutcome.MOVED)
+	return when (key) {
+		Key.DirectionLeft -> SeekPress(strip.stepped(cursor, -1), SeekOutcome.MOVED)
 
-        Key.DirectionRight -> SeekPress(strip.stepped(cursor, 1), SeekOutcome.MOVED)
+		Key.DirectionRight -> SeekPress(strip.stepped(cursor, 1), SeekOutcome.MOVED)
 
-        Key.DirectionCenter, Key.Enter -> SeekPress(cursor, SeekOutcome.COMMITTED)
+		Key.DirectionCenter, Key.Enter -> SeekPress(cursor, SeekOutcome.COMMITTED)
 
-        // Leaving without moving the film. The preview is abandoned and the
-        // display goes back to where playback actually is.
-        Key.Back -> SeekPress(cursor, SeekOutcome.CANCELLED)
+		// Leaving without moving the film. The preview is abandoned and the
+		// display goes back to where playback actually is.
+		Key.Back -> SeekPress(cursor, SeekOutcome.CANCELLED)
 
-        else -> SeekPress(cursor, SeekOutcome.IGNORED)
-    }
+		else -> SeekPress(cursor, SeekOutcome.IGNORED)
+	}
 }
 
 // The strip the arrows walk, and the only thing that knows whether there is one.
@@ -274,37 +274,37 @@ internal fun pressFor(
 // property of the sheet, not of the key. Deciding that here rather than in the
 // transition table is what keeps the table readable as the six presses it is.
 internal class SeekStrip(
-    internal val frames: List<SpriteCue>,
-    internal val durationSeconds: Double,
+	internal val frames: List<SpriteCue>,
+	internal val durationSeconds: Double,
 ) {
-    internal fun stepped(
-        cursor: SeekCursor,
-        by: Int,
-    ): SeekCursor =
-        if (frames.isEmpty()) {
-            steppedTime(cursor.seconds, by, durationSeconds)
-        } else {
-            steppedFrame(frames, cursor.index, by)
-        }
+	internal fun stepped(
+		cursor: SeekCursor,
+		by: Int,
+	): SeekCursor =
+		if (frames.isEmpty()) {
+			steppedTime(cursor.seconds, by, durationSeconds)
+		} else {
+			steppedFrame(frames, cursor.index, by)
+		}
 
-    // Where the film actually is, as a place in the strip. frameIndexAt is the
-    // shared lookup the browser and both chromes agree on, including its
-    // hold-the-last-frame tail — which is the same answer his `indexOfLast { … }
-    // .coerceIn(0, lastIndex)` gives on a contiguous sheet.
-    internal fun cursorAt(seconds: Double): SeekCursor = SeekCursor(frameIndexAt(frames, seconds) ?: NO_FRAME, seconds)
+	// Where the film actually is, as a place in the strip. frameIndexAt is the
+	// shared lookup the browser and both chromes agree on, including its
+	// hold-the-last-frame tail — which is the same answer his `indexOfLast { … }
+	// .coerceIn(0, lastIndex)` gives on a contiguous sheet.
+	internal fun cursorAt(seconds: Double): SeekCursor = SeekCursor(frameIndexAt(frames, seconds) ?: NO_FRAME, seconds)
 }
 
 // Where the viewer is looking while they hunt: which frame, and the second it
 // stands for. Both, because the strip is drawn from the index and the commit is
 // made from the seconds, and deriving either from the other is where they drift.
 internal data class SeekCursor(
-    val index: Int,
-    val seconds: Double,
+	val index: Int,
+	val seconds: Double,
 )
 
 internal data class SeekPress(
-    val cursor: SeekCursor,
-    val outcome: SeekOutcome,
+	val cursor: SeekCursor,
+	val outcome: SeekOutcome,
 )
 
 internal enum class SeekOutcome { MOVED, COMMITTED, CANCELLED, IGNORED }
@@ -314,22 +314,22 @@ internal enum class SeekOutcome { MOVED, COMMITTED, CANCELLED, IGNORED }
 // computed from the step — a sheet's interval is whatever generated it, and a
 // step multiplied by an assumed interval walks away from the picture on screen.
 internal fun steppedFrame(
-    frames: List<SpriteCue>,
-    index: Int,
-    by: Int,
+	frames: List<SpriteCue>,
+	index: Int,
+	by: Int,
 ): SeekCursor {
-    val landed: Int = (index + by).coerceIn(0, frames.lastIndex)
+	val landed: Int = (index + by).coerceIn(0, frames.lastIndex)
 
-    return SeekCursor(landed, frames[landed].start)
+	return SeekCursor(landed, frames[landed].start)
 }
 
 // No sheet, no strip. A remote still has to be able to scrub, so what is left is
 // a fixed step in seconds — and the index goes nowhere, because there is nothing
 // to index.
 internal fun steppedTime(
-    seconds: Double,
-    by: Int,
-    duration: Double,
+	seconds: Double,
+	by: Int,
+	duration: Double,
 ): SeekCursor = SeekCursor(NO_FRAME, (seconds + by * STEP_SECONDS).coerceIn(0.0, duration))
 
 internal const val SEEK_TAG = "tv-seek-container"

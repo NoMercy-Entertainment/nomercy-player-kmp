@@ -33,106 +33,105 @@ import kotlin.test.assertTrue
 // as after: held while the encoder is behind, through once it has caught up,
 // and through anyway when the wait has gone on too long.
 class LiveTranscodingPluginTest {
-    private class Rig(
-        val player: FakePlayer,
-        val channel: FakeRealtimeChannel,
-        val plugin: LiveTranscodingPlugin,
-    )
+	private class Rig(
+		val player: FakePlayer,
+		val channel: FakeRealtimeChannel,
+		val plugin: LiveTranscodingPlugin,
+	)
 
-    private fun rig(scope: CoroutineScope): Rig {
-        val channel = FakeRealtimeChannel()
-        val player = FakePlayer(scope = scope, realtime = { _, _ -> channel })
-        val plugin = LiveTranscodingPlugin(LiveTranscodingOptions(controlUrl = CONTROL_URL))
-        player.plugins.register(plugin)
-        return Rig(player, channel, plugin)
-    }
+	private fun rig(scope: CoroutineScope): Rig {
+		val channel = FakeRealtimeChannel()
+		val player = FakePlayer(scope = scope, realtime = { _, _ -> channel })
+		val plugin = LiveTranscodingPlugin(LiveTranscodingOptions(controlUrl = CONTROL_URL))
+		player.plugins.register(plugin)
+		return Rig(player, channel, plugin)
+	}
 
-    @Test
-    fun aNewLoadWaitsForTheInitialEncodedBuffer() =
-        runTest {
-            val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
-            val item =
-                object : PlaylistItem {
-                    override val id: String = "episode-a"
-                    override val url: String = "https://media.example.test/episode-a.m3u8"
-                    override val title: String? = null
-                }
+	@Test
+	fun aNewLoadWaitsForTheInitialEncodedBuffer() =
+		runTest {
+			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+			val item =
+				object : PlaylistItem {
+					override val id: String = "episode-a"
+					override val url: String = "https://media.example.test/episode-a.m3u8"
+					override val title: String? = null
+				}
 
-            val load = async { rig.player.dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item)) }
-            runCurrent()
-            assertFalse(load.isCompleted, "load passed before the encoder reported a playable buffer")
+			val load = async { rig.player.dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item)) }
+			runCurrent()
+			assertFalse(load.isCompleted, "load passed before the encoder reported a playable buffer")
 
-            rig.channel.deliver(RealtimeEvent.MESSAGE, progress(4.0))
-            runCurrent()
-            assertFalse(load.isCompleted, "load passed before the requested five seconds were encoded")
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(4.0))
+			runCurrent()
+			assertFalse(load.isCompleted, "load passed before the requested five seconds were encoded")
 
-            rig.channel.deliver(RealtimeEvent.MESSAGE, progress(5.0))
-            runCurrent()
-            assertTrue(load.isCompleted, "load stayed held after the initial buffer was encoded")
-        }
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(5.0))
+			runCurrent()
+			assertTrue(load.isCompleted, "load stayed held after the initial buffer was encoded")
+		}
 
-    @Test
-    fun aSeekPastTheEncoderIsHeldUntilTheServerSaysThatFarIsWritten() =
-        runTest {
-            val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+	@Test
+	fun aSeekPastTheEncoderIsHeldUntilTheServerSaysThatFarIsWritten() =
+		runTest {
+			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
 
-            val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = FAR_AHEAD)) }
-            runCurrent()
-            assertFalse(seek.isCompleted, "the seek was let through before the encoder had written that far")
+			val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = FAR_AHEAD)) }
+			runCurrent()
+			assertFalse(seek.isCompleted, "the seek was let through before the encoder had written that far")
 
-            rig.channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD + 1))
-            runCurrent()
-            assertTrue(seek.isCompleted, "the seek stayed held after the encoder reported it had passed the target")
-        }
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD + 1))
+			runCurrent()
+			assertTrue(seek.isCompleted, "the seek stayed held after the encoder reported it had passed the target")
+		}
 
-    // Holding forever is the worse failure.
-    //
-    // An encoder that dies mid-job leaves the player with a scrubber that does
-    // nothing and no way for the viewer to find out why, which is worse than a
-    // seek into a gap that stalls and recovers.
-    @Test
-    fun aSeekTheEncoderNeverReachesGoesThroughWhenTheWaitRunsOut() =
-        runTest {
-            val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+	// Holding forever is the worse failure.
+	//
+	// An encoder that dies mid-job leaves the player with a scrubber that does
+	// nothing and no way for the viewer to find out why, which is worse than a
+	// seek into a gap that stalls and recovers.
+	@Test
+	fun aSeekTheEncoderNeverReachesGoesThroughWhenTheWaitRunsOut() =
+		runTest {
+			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
 
-            val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = FAR_AHEAD)) }
-            runCurrent()
-            assertFalse(seek.isCompleted, "the seek was never held, so the timeout proves nothing")
+			val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = FAR_AHEAD)) }
+			runCurrent()
+			assertFalse(seek.isCompleted, "the seek was never held, so the timeout proves nothing")
 
-            testScheduler.advanceTimeBy(LiveTranscodingOptions().seekTimeoutMs + 1)
-            runCurrent()
-            assertTrue(seek.isCompleted, "the seek was held past the timeout it was given")
-        }
+			testScheduler.advanceTimeBy(LiveTranscodingOptions().seekTimeoutMs + 1)
+			runCurrent()
+			assertTrue(seek.isCompleted, "the seek was held past the timeout it was given")
+		}
 
-    @Test
-    fun aSeekInsideWhatIsAlreadyWrittenIsNotHeldAtAll() =
-        runTest {
-            val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
-            rig.channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD))
+	@Test
+	fun aSeekInsideWhatIsAlreadyWrittenIsNotHeldAtAll() =
+		runTest {
+			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD))
 
-            val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = NEARBY)) }
-            runCurrent()
-            assertTrue(seek.isCompleted, "a seek into encoded video waited on the encoder anyway")
-        }
+			val seek = async { rig.player.dispatchBefore(CoreEvents.BeforeSeek, SeekPosition(time = NEARBY)) }
+			runCurrent()
+			assertTrue(seek.isCompleted, "a seek into encoded video waited on the encoder anyway")
+		}
 
-    // The socket belongs to somebody else's server, and this player has to
-    // survive whatever it sends.
-    @Test
-    fun trafficThePluginCannotReadLeavesTheHeadWhereItWas() =
-        runTest {
-            val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
-            rig.channel.deliver(RealtimeEvent.MESSAGE, progress(NEARBY))
+	// The socket belongs to somebody else's server, and this player has to
+	// survive whatever it sends.
+	@Test
+	fun trafficThePluginCannotReadLeavesTheHeadWhereItWas() =
+		runTest {
+			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(NEARBY))
 
-            rig.channel.deliver(RealtimeEvent.MESSAGE, "}{ not json at all")
-            rig.channel.deliver(RealtimeEvent.MESSAGE, """{"type":"progress"}""")
-            rig.channel.deliver(RealtimeEvent.MESSAGE, 42)
-            runCurrent()
+			rig.channel.deliver(RealtimeEvent.MESSAGE, "}{ not json at all")
+			rig.channel.deliver(RealtimeEvent.MESSAGE, """{"type":"progress"}""")
+			rig.channel.deliver(RealtimeEvent.MESSAGE, 42)
+			runCurrent()
 
-            assertEquals(NEARBY, rig.plugin.transcodedTo.value, "unreadable traffic moved the encoder's write head")
-        }
+			assertEquals(NEARBY, rig.plugin.transcodedTo.value, "unreadable traffic moved the encoder's write head")
+		}
 
-    private fun progress(seconds: Double): String =
-        """{"type":"progress","jobId":"job-a","transcodedSeconds":$seconds}"""
+	private fun progress(seconds: Double): String = """{"type":"progress","jobId":"job-a","transcodedSeconds":$seconds}"""
 }
 
 private const val CONTROL_URL = "wss://encoder.test/jobs"

@@ -23,23 +23,23 @@ import kotlin.time.Instant
 // The player never writes this. Continue-watching state is the host's to persist
 // and this is what it hands over.
 public data class WatchProgress(
-    /**
-     * Unix epoch milliseconds of the last watch session. The canonical field, and
-     * what tells the two shapes apart. Null on the older shape, where [date]
-     * carries the same fact as a string.
-     */
-    val timestamp: Long? = null,
-    /** 0 to 100. Zero is unwatched and a hundred is finished. */
-    val percentage: Double = 0.0,
-    /** Where to resume, in seconds. */
-    val time: Double? = null,
-    /**
-     * The older shape's date, as the server wrote it. Read by
-     * [normalizeWatchProgress] and dropped from what it returns, exactly as the
-     * web does — the normalised value carries an epoch and nothing else, which is
-     * also what makes running it twice a no-op.
-     */
-    val date: String? = null,
+	/**
+	 * Unix epoch milliseconds of the last watch session. The canonical field, and
+	 * what tells the two shapes apart. Null on the older shape, where [date]
+	 * carries the same fact as a string.
+	 */
+	val timestamp: Long? = null,
+	/** 0 to 100. Zero is unwatched and a hundred is finished. */
+	val percentage: Double = 0.0,
+	/** Where to resume, in seconds. */
+	val time: Double? = null,
+	/**
+	 * The older shape's date, as the server wrote it. Read by
+	 * [normalizeWatchProgress] and dropped from what it returns, exactly as the
+	 * web does — the normalised value carries an epoch and nothing else, which is
+	 * also what makes running it twice a no-op.
+	 */
+	val date: String? = null,
 )
 
 // Which of the two shapes this is.
@@ -60,32 +60,32 @@ public fun WatchProgress.isLegacy(): Boolean = timestamp == null && date != null
 // needs the item's length to derive it. An unknown length gives nought rather
 // than a division by zero, which is the same rule the bar itself follows.
 public fun normalizeWatchProgress(
-    progress: WatchProgress?,
-    durationSeconds: Double?,
+	progress: WatchProgress?,
+	durationSeconds: Double?,
 ): WatchProgress? {
-    if (progress == null) return null
-    if (!progress.isLegacy()) return progress
+	if (progress == null) return null
+	if (!progress.isLegacy()) return progress
 
-    val position: Double = progress.time ?: 0.0
+	val position: Double = progress.time ?: 0.0
 
-    return WatchProgress(
-        timestamp = epochMillisOf(progress.date),
-        // Clamped at a hundred, because a stored position past a duration that
-        // was later corrected downwards is ordinary and a bar wider than its own
-        // track is not.
-        percentage = watchedPercentOf(position, durationSeconds),
-        time = position,
-    )
+	return WatchProgress(
+		timestamp = epochMillisOf(progress.date),
+		// Clamped at a hundred, because a stored position past a duration that
+		// was later corrected downwards is ordinary and a bar wider than its own
+		// track is not.
+		percentage = watchedPercentOf(position, durationSeconds),
+		time = position,
+	)
 }
 
 private fun watchedPercentOf(
-    position: Double,
-    durationSeconds: Double?,
+	position: Double,
+	durationSeconds: Double?,
 ): Double {
-    val known: Boolean = durationSeconds != null && durationSeconds > 0.0
-    if (!known) return 0.0
+	val known: Boolean = durationSeconds != null && durationSeconds > 0.0
+	if (!known) return 0.0
 
-    return min(FULLY_WATCHED, position / durationSeconds!! * FULLY_WATCHED)
+	return min(FULLY_WATCHED, position / durationSeconds!! * FULLY_WATCHED)
 }
 
 // Null rather than a thrown parse error on a date nobody can read.
@@ -100,6 +100,6 @@ private fun watchedPercentOf(
 // escapes: what comes back is a Long.
 @OptIn(kotlin.time.ExperimentalTime::class)
 private fun epochMillisOf(date: String?): Long? =
-    date?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() }
+	date?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() }
 
 private const val FULLY_WATCHED: Double = 100.0

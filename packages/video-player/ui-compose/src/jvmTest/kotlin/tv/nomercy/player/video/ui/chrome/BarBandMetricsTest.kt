@@ -39,33 +39,33 @@ import kotlin.test.assertEquals
  * every width, with padding on top of both rather than out of them.
  */
 class BarBandMetricsTest {
-    @Test
-    fun theNarrowestBandMatchesTheBrowser() {
-        assertEquals(2.dp, barMetricsFor(158).paddingHorizontal, "player 158 resolves 2px")
-        assertEquals(2.dp, barMetricsFor(158).paddingVertical)
-        assertEquals(2.dp, barMetricsFor(278).paddingHorizontal, "player 278 resolves 2px")
-        assertEquals(2.dp, barMetricsFor(278).paddingVertical)
-    }
+	@Test
+	fun theNarrowestBandMatchesTheBrowser() {
+		assertEquals(2.dp, barMetricsFor(158).paddingHorizontal, "player 158 resolves 2px")
+		assertEquals(2.dp, barMetricsFor(158).paddingVertical)
+		assertEquals(2.dp, barMetricsFor(278).paddingHorizontal, "player 278 resolves 2px")
+		assertEquals(2.dp, barMetricsFor(278).paddingVertical)
+	}
 
-    @Test
-    fun theMediumBandMatchesTheBrowser() {
-        assertEquals(8.dp, barMetricsFor(518).paddingHorizontal, "player 518 resolves 8px")
-        assertEquals(4.dp, barMetricsFor(518).paddingVertical)
-        assertEquals(8.dp, barMetricsFor(662).paddingHorizontal, "player 662 resolves 8px")
-        assertEquals(4.dp, barMetricsFor(662).paddingVertical)
-    }
+	@Test
+	fun theMediumBandMatchesTheBrowser() {
+		assertEquals(8.dp, barMetricsFor(518).paddingHorizontal, "player 518 resolves 8px")
+		assertEquals(4.dp, barMetricsFor(518).paddingVertical)
+		assertEquals(8.dp, barMetricsFor(662).paddingHorizontal, "player 662 resolves 8px")
+		assertEquals(4.dp, barMetricsFor(662).paddingVertical)
+	}
 
-    /**
-     * The row is forty tall and so is the button inside it.
-     *
-     * The browser reports both as forty at all four samples while also
-     * resolving two to four points of vertical padding, so that padding does
-     * not come out of the button. The native bar stated the row's height and
-     * padded inside it, which laid the buttons out at 32 while every width
-     * assertion in the suite passed — one axis had never been measured.
-     */
-    @Test
-    fun theRowIsAsTallAsTheButtonsInIt() {
-        assertEquals(40.dp, TRANSPORT_ROW_HEIGHT)
-    }
+	/**
+	 * The row is forty tall and so is the button inside it.
+	 *
+	 * The browser reports both as forty at all four samples while also
+	 * resolving two to four points of vertical padding, so that padding does
+	 * not come out of the button. The native bar stated the row's height and
+	 * padded inside it, which laid the buttons out at 32 while every width
+	 * assertion in the suite passed — one axis had never been measured.
+	 */
+	@Test
+	fun theRowIsAsTallAsTheButtonsInIt() {
+		assertEquals(40.dp, TRANSPORT_ROW_HEIGHT)
+	}
 }

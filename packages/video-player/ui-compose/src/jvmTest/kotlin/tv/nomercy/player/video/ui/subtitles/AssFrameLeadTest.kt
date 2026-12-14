@@ -25,80 +25,80 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AssFrameLeadTest {
-    // The host hands over the time of the frame on screen. A lead on top of it
-    // draws the sign for a later frame than the one the viewer sees.
-    @Test
-    fun aMovingVideoIsRenderedForTheTimeOfTheFrameItWasGiven() =
-        runComposeUiTest {
-            val renderer = SlowRenderer()
-            val given: MutableSet<Long> = Collections.synchronizedSet(mutableSetOf())
-            var presentedMs = START_MS
+	// The host hands over the time of the frame on screen. A lead on top of it
+	// draws the sign for a later frame than the one the viewer sees.
+	@Test
+	fun aMovingVideoIsRenderedForTheTimeOfTheFrameItWasGiven() =
+		runComposeUiTest {
+			val renderer = SlowRenderer()
+			val given: MutableSet<Long> = Collections.synchronizedSet(mutableSetOf())
+			var presentedMs = START_MS
 
-            setContent {
-                Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                    AssSubtitleLayer(
-                        renderer = renderer,
-                        positionMs = {
-                            presentedMs += FRAME_MS
-                            given += presentedMs
-                            presentedMs
-                        },
-                    )
-                }
-            }
-            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.asked.size >= SAMPLES }
+			setContent {
+				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+					AssSubtitleLayer(
+						renderer = renderer,
+						positionMs = {
+							presentedMs += FRAME_MS
+							given += presentedMs
+							presentedMs
+						},
+					)
+				}
+			}
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.asked.size >= SAMPLES }
 
-            val off: List<Long> = renderer.asked.toList().filter { it !in given }
-            assertTrue(off.isEmpty(), "asked for times that no frame had: $off")
-        }
+			val off: List<Long> = renderer.asked.toList().filter { it !in given }
+			assertTrue(off.isEmpty(), "asked for times that no frame had: $off")
+		}
 
-    @Test
-    fun aPausedVideoIsRenderedForTheFrameOnScreen() =
-        runComposeUiTest {
-            val renderer = SlowRenderer()
+	@Test
+	fun aPausedVideoIsRenderedForTheFrameOnScreen() =
+		runComposeUiTest {
+			val renderer = SlowRenderer()
 
-            setContent {
-                Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
-                    AssSubtitleLayer(renderer = renderer, positionMs = { PAUSED_AT_MS })
-                }
-            }
-            waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.asked.size >= SAMPLES }
+			setContent {
+				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+					AssSubtitleLayer(renderer = renderer, positionMs = { PAUSED_AT_MS })
+				}
+			}
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.asked.size >= SAMPLES }
 
-            assertEquals(setOf(PAUSED_AT_MS), renderer.asked.toSet())
-        }
+			assertEquals(setOf(PAUSED_AT_MS), renderer.asked.toSet())
+		}
 }
 
 private class SlowRenderer : AssRenderer {
-    val asked: MutableList<Long> = Collections.synchronizedList(mutableListOf())
+	val asked: MutableList<Long> = Collections.synchronizedList(mutableListOf())
 
-    override fun addFont(
-        name: String,
-        data: ByteArray,
-    ): Unit = Unit
+	override fun addFont(
+		name: String,
+		data: ByteArray,
+	): Unit = Unit
 
-    override fun clearFonts(): Unit = Unit
+	override fun clearFonts(): Unit = Unit
 
-    override fun loadTrack(assContent: String): Unit = Unit
+	override fun loadTrack(assContent: String): Unit = Unit
 
-    override fun storageSize(): AssSize? = null
+	override fun storageSize(): AssSize? = null
 
-    override fun storageSize(
-        width: Int,
-        height: Int,
-    ): Unit = Unit
+	override fun storageSize(
+		width: Int,
+		height: Int,
+	): Unit = Unit
 
-    override fun frameSize(
-        width: Int,
-        height: Int,
-    ): Unit = Unit
+	override fun frameSize(
+		width: Int,
+		height: Int,
+	): Unit = Unit
 
-    override fun render(timeMillis: Long): AssFrame {
-        asked += timeMillis
-        Thread.sleep(RENDER_MS)
-        return AssFrame(images = emptyList(), changed = false)
-    }
+	override fun render(timeMillis: Long): AssFrame {
+		asked += timeMillis
+		Thread.sleep(RENDER_MS)
+		return AssFrame(images = emptyList(), changed = false)
+	}
 
-    override fun release(): Unit = Unit
+	override fun release(): Unit = Unit
 }
 
 private const val WIDTH = 640

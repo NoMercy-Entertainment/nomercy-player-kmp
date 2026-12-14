@@ -20,9 +20,9 @@ import kotlin.jvm.JvmInline
  */
 @JvmInline
 public value class PlayerConstructorId(
-    public val value: String,
+	public val value: String,
 ) {
-    public companion object {
-        public fun of(id: Int): PlayerConstructorId = PlayerConstructorId(id.toString())
-    }
+	public companion object {
+		public fun of(id: Int): PlayerConstructorId = PlayerConstructorId(id.toString())
+	}
 }

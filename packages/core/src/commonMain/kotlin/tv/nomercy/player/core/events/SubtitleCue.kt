@@ -24,20 +24,20 @@ package tv.nomercy.player.core.events
 // at the bottom of the picture, centred, over the dialogue it was placed to
 // avoid.
 public data class SubtitleCue(
-    // Renderer-safe inline markup — `<i>`, `<b>`, `<u>` — when the source
-    // carried any.
-    val text: String,
-    // The same content with every tag stripped. What a screen reader is given,
-    // and what a renderer with no markup support draws.
-    val plainText: String,
-    /** WebVTT `line:` (0-100 percent). Null is `line:auto`, which stacks from the bottom. */
-    val line: Double? = null,
-    /** WebVTT `align:`, normalised to `start`, `center` or `end`. */
-    val align: String = ALIGN_CENTER,
-    /** WebVTT `size:` — the box's width as a percentage of the safe area. */
-    val size: Double = FULL_SIZE,
-    /** WebVTT `position:` (0-100 percent). Null is the default implied by [align]. */
-    val position: Double? = null,
+	// Renderer-safe inline markup — `<i>`, `<b>`, `<u>` — when the source
+	// carried any.
+	val text: String,
+	// The same content with every tag stripped. What a screen reader is given,
+	// and what a renderer with no markup support draws.
+	val plainText: String,
+	/** WebVTT `line:` (0-100 percent). Null is `line:auto`, which stacks from the bottom. */
+	val line: Double? = null,
+	/** WebVTT `align:`, normalised to `start`, `center` or `end`. */
+	val align: String = ALIGN_CENTER,
+	/** WebVTT `size:` — the box's width as a percentage of the safe area. */
+	val size: Double = FULL_SIZE,
+	/** WebVTT `position:` (0-100 percent). Null is the default implied by [align]. */
+	val position: Double? = null,
 )
 
 // The three the format allows, after `left`/`right`/`middle` have been folded

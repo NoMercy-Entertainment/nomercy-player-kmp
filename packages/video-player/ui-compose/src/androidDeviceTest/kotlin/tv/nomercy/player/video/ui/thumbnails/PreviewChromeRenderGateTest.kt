@@ -41,115 +41,115 @@ import android.graphics.Color as AndroidColor
 // Run on a phone (SM-A137F, API 34) and on an Android TV box (Nokia Streaming
 // Box 8010, API 34). CI has no device attached.
 class PreviewChromeRenderGateTest {
-    @get:Rule
-    val compose = createComposeRule()
+	@get:Rule
+	val compose = createComposeRule()
 
-    @Test
-    fun theBarPaintsAFilledChapterDifferentlyFromAnUnplayedOne() {
-        // Half way through a real chapter list. The left of the bar is behind
-        // the playhead and the right is ahead of it, and they are drawn at
-        // different opacities — so if the segments painted at all, the two ends
-        // of the same bar do not match.
-        val controller = ChapterController { "Chapter" }
-        controller.durationChanged(DURATION)
-        controller.ingest(ChapterCues.parse(REAL_CHAPTERS_VTT))
+	@Test
+	fun theBarPaintsAFilledChapterDifferentlyFromAnUnplayedOne() {
+		// Half way through a real chapter list. The left of the bar is behind
+		// the playhead and the right is ahead of it, and they are drawn at
+		// different opacities — so if the segments painted at all, the two ends
+		// of the same bar do not match.
+		val controller = ChapterController { "Chapter" }
+		controller.durationChanged(DURATION)
+		controller.ingest(ChapterCues.parse(REAL_CHAPTERS_VTT))
 
-        compose.setContent {
-            ChapterProgressBar(
-                state =
-                    ChapterBarState(
-                        currentSeconds = DURATION / 2.0,
-                        duration = DURATION,
-                        bufferedFraction = 0.75,
-                        chapters = controller.chapters(),
-                    ),
-                onSeek = {},
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        compose.waitForIdle()
+		compose.setContent {
+			ChapterProgressBar(
+				state =
+					ChapterBarState(
+						currentSeconds = DURATION / 2.0,
+						duration = DURATION,
+						bufferedFraction = 0.75,
+						chapters = controller.chapters(),
+					),
+				onSeek = {},
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
+		compose.waitForIdle()
 
-        // The bar's own pixels, found by its tag rather than by capturing the whole
-        // surface. The root is mostly background, and reading a quarter of the way
-        // across it is reading the test host as often as the bar.
-        val painted: Bitmap = compose.onNodeWithTag(CHAPTER_BAR_TAG).captureToImage().asAndroidBitmap()
-        val middleRow: Int = painted.height / 2
+		// The bar's own pixels, found by its tag rather than by capturing the whole
+		// surface. The root is mostly background, and reading a quarter of the way
+		// across it is reading the test host as often as the bar.
+		val painted: Bitmap = compose.onNodeWithTag(CHAPTER_BAR_TAG).captureToImage().asAndroidBitmap()
+		val middleRow: Int = painted.height / 2
 
-        // A quarter in and three quarters in: one side of the playhead each,
-        // far enough from it that a rounded end or an anti-aliased edge is not
-        // what is being read.
-        val behind: Int = painted.getPixel(painted.width / QUARTER, middleRow)
-        val ahead: Int = painted.getPixel(painted.width * THREE / QUARTER, middleRow)
+		// A quarter in and three quarters in: one side of the playhead each,
+		// far enough from it that a rounded end or an anti-aliased edge is not
+		// what is being read.
+		val behind: Int = painted.getPixel(painted.width / QUARTER, middleRow)
+		val ahead: Int = painted.getPixel(painted.width * THREE / QUARTER, middleRow)
 
-        assertTrue(
-            AndroidColor.alpha(behind) > 0,
-            "the bar drew nothing at all behind the playhead",
-        )
-        assertTrue(
-            behind != ahead,
-            "played and unplayed parts of the bar are the same colour, so no fill was drawn",
-        )
-    }
+		assertTrue(
+			AndroidColor.alpha(behind) > 0,
+			"the bar drew nothing at all behind the playhead",
+		)
+		assertTrue(
+			behind != ahead,
+			"played and unplayed parts of the bar are the same colour, so no fill was drawn",
+		)
+	}
 
-    @Test
-    fun theScrubPreviewPutsTheFramesPixelsOnScreen() {
-        // A tile source handing back a solid red frame. If the preview paints
-        // what it was given, red reaches the screen; if it paints the box and
-        // never the image, it does not.
-        val red: ImageBitmap = solidBitmap(AndroidColor.RED)
-        val sprite = PreviewSprite(FRAMES, FixedTiles(red))
+	@Test
+	fun theScrubPreviewPutsTheFramesPixelsOnScreen() {
+		// A tile source handing back a solid red frame. If the preview paints
+		// what it was given, red reaches the screen; if it paints the box and
+		// never the image, it does not.
+		val red: ImageBitmap = solidBitmap(AndroidColor.RED)
+		val sprite = PreviewSprite(FRAMES, FixedTiles(red))
 
-        compose.setContent {
-            SpriteFramePreview(sprite = sprite, seconds = 15.0, modifier = Modifier.testTag(PREVIEW))
-        }
-        compose.waitForIdle()
+		compose.setContent {
+			SpriteFramePreview(sprite = sprite, seconds = 15.0, modifier = Modifier.testTag(PREVIEW))
+		}
+		compose.waitForIdle()
 
-        // The preview itself, not the root. The root is the whole test surface
-        // and its centre is background, which reads as "the frame is missing"
-        // whether it is or not.
-        val painted: Bitmap = compose.onNodeWithTag(PREVIEW).captureToImage().asAndroidBitmap()
-        val centre: Int = painted.getPixel(painted.width / 2, painted.height / 2)
+		// The preview itself, not the root. The root is the whole test surface
+		// and its centre is background, which reads as "the frame is missing"
+		// whether it is or not.
+		val painted: Bitmap = compose.onNodeWithTag(PREVIEW).captureToImage().asAndroidBitmap()
+		val centre: Int = painted.getPixel(painted.width / 2, painted.height / 2)
 
-        assertTrue(
-            AndroidColor.red(centre) > CHANNEL_MAJORITY,
-            "the frame's pixels never reached the screen: centre was ${Integer.toHexString(centre)}",
-        )
-        assertTrue(
-            AndroidColor.green(centre) < CHANNEL_MAJORITY,
-            "something other than the frame was drawn over it",
-        )
-    }
+		assertTrue(
+			AndroidColor.red(centre) > CHANNEL_MAJORITY,
+			"the frame's pixels never reached the screen: centre was ${Integer.toHexString(centre)}",
+		)
+		assertTrue(
+			AndroidColor.green(centre) < CHANNEL_MAJORITY,
+			"something other than the frame was drawn over it",
+		)
+	}
 
-    @Test
-    fun aFrameStillBeingReadDrawsNothingRatherThanCrashing() {
-        // The band has not landed. This is the common case on the first scrub of
-        // a title, and a preview that threw here would take the scrubber down
-        // mid-drag on every playback.
-        val sprite = PreviewSprite(FRAMES, FixedTiles(null))
+	@Test
+	fun aFrameStillBeingReadDrawsNothingRatherThanCrashing() {
+		// The band has not landed. This is the common case on the first scrub of
+		// a title, and a preview that threw here would take the scrubber down
+		// mid-drag on every playback.
+		val sprite = PreviewSprite(FRAMES, FixedTiles(null))
 
-        compose.setContent {
-            SpriteFramePreview(sprite = sprite, seconds = 15.0, modifier = Modifier.testTag(PREVIEW))
-        }
-        compose.waitForIdle()
+		compose.setContent {
+			SpriteFramePreview(sprite = sprite, seconds = 15.0, modifier = Modifier.testTag(PREVIEW))
+		}
+		compose.waitForIdle()
 
-        val painted: Bitmap = compose.onNodeWithTag(PREVIEW).captureToImage().asAndroidBitmap()
+		val painted: Bitmap = compose.onNodeWithTag(PREVIEW).captureToImage().asAndroidBitmap()
 
-        assertTrue(painted.width > 0, "the preview did not lay out without an image")
-    }
+		assertTrue(painted.width > 0, "the preview did not lay out without an image")
+	}
 }
 
 private fun solidBitmap(color: Int): ImageBitmap =
-    Bitmap
-        .createBitmap(TILE_EDGE, TILE_EDGE, Bitmap.Config.ARGB_8888)
-        .apply { eraseColor(color) }
-        .asImageBitmap()
+	Bitmap
+		.createBitmap(TILE_EDGE, TILE_EDGE, Bitmap.Config.ARGB_8888)
+		.apply { eraseColor(color) }
+		.asImageBitmap()
 
 private class FixedTiles(
-    private val pixels: ImageBitmap?,
+	private val pixels: ImageBitmap?,
 ) : SpriteTileSource {
-    override fun frame(index: Int): ImageBitmap? = pixels
+	override fun frame(index: Int): ImageBitmap? = pixels
 
-    override fun release() = Unit
+	override fun release() = Unit
 }
 
 private const val PREVIEW = "sprite-preview"
@@ -161,13 +161,13 @@ private const val TILE_EDGE = 16
 private const val CHANNEL_MAJORITY = 128
 
 private val FRAMES =
-    listOf(
-        SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 0, y = 0, width = 320, height = 178),
-        SpriteCue(start = 10.0, end = 20.0, url = SHEET_URL, x = 320, y = 0, width = 320, height = 178),
-    )
+	listOf(
+		SpriteCue(start = 0.0, end = 10.0, url = SHEET_URL, x = 0, y = 0, width = 320, height = 178),
+		SpriteCue(start = 10.0, end = 20.0, url = SHEET_URL, x = 320, y = 0, width = 320, height = 178),
+	)
 
 private val REAL_CHAPTERS_VTT =
-    """
+	"""
 WEBVTT
 
 Chapter 1
@@ -191,4 +191,4 @@ Ending
 Chapter 7
 00:23:21 --> 00:23:55
 Epilogue
-    """.trimIndent()
+	""".trimIndent()

@@ -14,9 +14,9 @@ package tv.nomercy.player.testing
 // "it registered nothing at all and leaked one listener" are different bugs, and
 // only the numbers tell them apart.
 public data class LeakAssertionResult(
-    val subjectId: String,
-    val listenersBefore: Int,
-    val listenersAfterSetup: Int,
-    val listenersAfterTeardown: Int,
-    val leaked: Int,
+	val subjectId: String,
+	val listenersBefore: Int,
+	val listenersAfterSetup: Int,
+	val listenersAfterTeardown: Int,
+	val leaked: Int,
 )

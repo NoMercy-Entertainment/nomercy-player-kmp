@@ -29,50 +29,50 @@ import kotlin.test.assertEquals
 // once cannot see this, and a single-threaded version would pass on the broken
 // code — which is the whole reason it survived.
 class PlayerInspectorConcurrencyTest {
-    @Test
-    fun everyRecordedEventGetsItsOwnSequence() {
-        // The firehose the player would be, held so the test can raise events
-        // from several threads the way libVLC's delivery thread and the chrome
-        // do.
-        var deliver: ((String, Any?) -> Unit)? = null
-        val firehose =
-            EventFirehose { fn ->
-                deliver = fn
-                Subscription { deliver = null }
-            }
+	@Test
+	fun everyRecordedEventGetsItsOwnSequence() {
+		// The firehose the player would be, held so the test can raise events
+		// from several threads the way libVLC's delivery thread and the chrome
+		// do.
+		var deliver: ((String, Any?) -> Unit)? = null
+		val firehose =
+			EventFirehose { fn ->
+				deliver = fn
+				Subscription { deliver = null }
+			}
 
-        val inspector = PlayerInspector(firehose, capacity = TOTAL * 2)
-        val raise: (String, Any?) -> Unit = requireNotNull(deliver) { "the inspector did not subscribe" }
+		val inspector = PlayerInspector(firehose, capacity = TOTAL * 2)
+		val raise: (String, Any?) -> Unit = requireNotNull(deliver) { "the inspector did not subscribe" }
 
-        val pool = Executors.newFixedThreadPool(THREADS)
-        val start = CountDownLatch(1)
-        val done = CountDownLatch(THREADS)
+		val pool = Executors.newFixedThreadPool(THREADS)
+		val start = CountDownLatch(1)
+		val done = CountDownLatch(THREADS)
 
-        repeat(THREADS) { thread ->
-            pool.execute {
-                start.await()
-                repeat(PER_THREAD) { index -> raise("e-$thread-$index", null) }
-                done.countDown()
-            }
-        }
+		repeat(THREADS) { thread ->
+			pool.execute {
+				start.await()
+				repeat(PER_THREAD) { index -> raise("e-$thread-$index", null) }
+				done.countDown()
+			}
+		}
 
-        start.countDown()
-        check(done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "recording threads did not finish" }
-        pool.shutdown()
+		start.countDown()
+		check(done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "recording threads did not finish" }
+		pool.shutdown()
 
-        val sequences: List<Long> = inspector.events.value.map { it.sequence }
+		val sequences: List<Long> = inspector.events.value.map { it.sequence }
 
-        // Both halves matter. Distinct catches the duplicate the overlay chokes
-        // on; the count catches an event lost to the unguarded ArrayDeque, which
-        // is the same race arriving as silence instead of a crash.
-        assertEquals(TOTAL, sequences.size, "an event went missing")
-        assertEquals(TOTAL, sequences.distinct().size, "a sequence was handed out twice")
-    }
+		// Both halves matter. Distinct catches the duplicate the overlay chokes
+		// on; the count catches an event lost to the unguarded ArrayDeque, which
+		// is the same race arriving as silence instead of a crash.
+		assertEquals(TOTAL, sequences.size, "an event went missing")
+		assertEquals(TOTAL, sequences.distinct().size, "a sequence was handed out twice")
+	}
 
-    private companion object {
-        const val THREADS = 8
-        const val PER_THREAD = 500
-        const val TOTAL = THREADS * PER_THREAD
-        const val TIMEOUT_SECONDS = 30L
-    }
+	private companion object {
+		const val THREADS = 8
+		const val PER_THREAD = 500
+		const val TOTAL = THREADS * PER_THREAD
+		const val TIMEOUT_SECONDS = 30L
+	}
 }

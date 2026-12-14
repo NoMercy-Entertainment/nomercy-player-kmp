@@ -47,60 +47,60 @@ import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 // responding to its own remote.
 @Composable
 public fun NMTvPlayerView(
-    controller: TvChromeController,
-    transport: TvTransportState,
-    content: TvChromeContent,
-    strings: TvChromeStrings,
-    modifier: Modifier = Modifier,
-    /**
-     * The decoded sheet the seek strip is drawn from.
-     *
-     * Nothing could supply one before, which made the television the one surface
-     * with no seek preview at all: the arrows moved a clock over the picture while
-     * the same scrub on a phone showed the scene being hunted for.
-     */
-    sprite: PreviewSprite? = null,
-    /**
-     * Reaches a plugin's [ComposeChromeContribution], the same as the phone
-     * and desktop chrome. Null draws nothing here — the state machine and its
-     * widgets take state and callbacks rather than a player everywhere else in
-     * this file, and a caller that has not wired a player through yet gets the
-     * television it had before this parameter existed rather than a crash.
-     */
-    player: ComposedPlayer? = null,
-    onUnhandledKey: (PlayerKey) -> Boolean = { false },
-    surface: @Composable () -> Unit = {},
+	controller: TvChromeController,
+	transport: TvTransportState,
+	content: TvChromeContent,
+	strings: TvChromeStrings,
+	modifier: Modifier = Modifier,
+	/**
+	 * The decoded sheet the seek strip is drawn from.
+	 *
+	 * Nothing could supply one before, which made the television the one surface
+	 * with no seek preview at all: the arrows moved a clock over the picture while
+	 * the same scrub on a phone showed the scene being hunted for.
+	 */
+	sprite: PreviewSprite? = null,
+	/**
+	 * Reaches a plugin's [ComposeChromeContribution], the same as the phone
+	 * and desktop chrome. Null draws nothing here — the state machine and its
+	 * widgets take state and callbacks rather than a player everywhere else in
+	 * this file, and a caller that has not wired a player through yet gets the
+	 * television it had before this parameter existed rather than a crash.
+	 */
+	player: ComposedPlayer? = null,
+	onUnhandledKey: (PlayerKey) -> Boolean = { false },
+	surface: @Composable () -> Unit = {},
 ) {
-    val ui: TvChromeUi by controller.ui.collectAsState()
-    val root: FocusRequester = remember { FocusRequester() }
+	val ui: TvChromeUi by controller.ui.collectAsState()
+	val root: FocusRequester = remember { FocusRequester() }
 
-    // Not a one-shot request. Something else taking focus and not giving it back
-    // is a remote that has stopped working, and on a television there is no
-    // pointer to recover with. See TvFocusWatchdog.
-    var rootHasFocus: Boolean by remember { mutableStateOf(false) }
+	// Not a one-shot request. Something else taking focus and not giving it back
+	// is a remote that has stopped working, and on a television there is no
+	// pointer to recover with. See TvFocusWatchdog.
+	var rootHasFocus: Boolean by remember { mutableStateOf(false) }
 
-    TvFocusWatchdog(root) { rootHasFocus }
+	TvFocusWatchdog(root) { rootHasFocus }
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .testTag(ROOT_TAG)
-                .focusRequester(root)
-                .onFocusChanged { rootHasFocus = it.hasFocus }
-                .focusable()
-                // The chrome first, then the bindings. A press the chrome wants is
-                // about what is on screen; anything else is about the film, and one
-                // it wants neither of stays with the platform.
-                .onKeyEvent { event ->
-                    val key: PlayerKey? = playerKeyOf(event)
-                    key != null && (controller.onKey(key) || onUnhandledKey(key))
-                },
-    ) {
-        surface()
+	Box(
+		modifier =
+			modifier
+				.fillMaxSize()
+				.testTag(ROOT_TAG)
+				.focusRequester(root)
+				.onFocusChanged { rootHasFocus = it.hasFocus }
+				.focusable()
+				// The chrome first, then the bindings. A press the chrome wants is
+				// about what is on screen; anything else is about the film, and one
+				// it wants neither of stays with the platform.
+				.onKeyEvent { event ->
+					val key: PlayerKey? = playerKeyOf(event)
+					key != null && (controller.onKey(key) || onUnhandledKey(key))
+				},
+	) {
+		surface()
 
-        TvChromeLayers(ui, TvScene(controller, transport, content, strings, sprite, player))
-    }
+		TvChromeLayers(ui, TvScene(controller, transport, content, strings, sprite, player))
+	}
 }
 
 // The layers over the picture, and which of them is up.
@@ -117,86 +117,86 @@ public fun NMTvPlayerView(
 // through thumbnails had no idea what time any of them was.
 @Composable
 private fun TvChromeLayers(
-    ui: TvChromeUi,
-    scene: TvScene,
+	ui: TvChromeUi,
+	scene: TvScene,
 ) {
-    val undisturbed: Boolean = ui.dialog == TvDialog.None
+	val undisturbed: Boolean = ui.dialog == TvDialog.None
 
-    AnimatedVisibility(visible = undisturbed && ui.controlsVisible && !ui.seekMode) {
-        TvTopBarLayer(scene)
-    }
+	AnimatedVisibility(visible = undisturbed && ui.controlsVisible && !ui.seekMode) {
+		TvTopBarLayer(scene)
+	}
 
-    AnimatedVisibility(visible = undisturbed && (ui.controlsVisible || ui.seekMode)) {
-        TvBottomBarLayer(scene)
-    }
+	AnimatedVisibility(visible = undisturbed && (ui.controlsVisible || ui.seekMode)) {
+		TvBottomBarLayer(scene)
+	}
 
-    AnimatedVisibility(visible = ui.seekMode) {
-        TvSeekLayer(scene)
-    }
+	AnimatedVisibility(visible = ui.seekMode) {
+		TvSeekLayer(scene)
+	}
 
-    // Additive rather than replacing, and drawn regardless of the three
-    // visibility conditions above — a cast banner or a skip-intro button is
-    // not part of the transport chrome those gate.
-    PluginOverlayContributions(scene.player)
+	// Additive rather than replacing, and drawn regardless of the three
+	// visibility conditions above — a cast banner or a skip-intro button is
+	// not part of the transport chrome those gate.
+	PluginOverlayContributions(scene.player)
 
-    AnimatedVisibility(visible = ui.preScreenVisible) {
-        TvPreScreen(
-            content = scene.content,
-            strings = scene.strings,
-            actions =
-                TvPreScreenActions(
-                    resume = scene.controller::resume,
-                    restart = scene.controller::restart,
-                    open = scene.controller::openDialog,
-                ),
-            modifier = Modifier.tvSafeArea(),
-        )
-    }
+	AnimatedVisibility(visible = ui.preScreenVisible) {
+		TvPreScreen(
+			content = scene.content,
+			strings = scene.strings,
+			actions =
+				TvPreScreenActions(
+					resume = scene.controller::resume,
+					restart = scene.controller::restart,
+					open = scene.controller::openDialog,
+				),
+			modifier = Modifier.tvSafeArea(),
+		)
+	}
 
-    TvChromeDialogs(ui.dialog, scene)
+	TvChromeDialogs(ui.dialog, scene)
 }
 
 @Composable
 private fun TvTopBarLayer(scene: TvScene) {
-    Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
-        TvTopBar(
-            item = scene.content.item,
-            strings = scene.strings,
-            onOpen = scene.controller::openDialog,
-            onFocusChanged = scene.controller::setTopBarFocus,
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
-    }
+	Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
+		TvTopBar(
+			item = scene.content.item,
+			strings = scene.strings,
+			onOpen = scene.controller::openDialog,
+			onFocusChanged = scene.controller::setTopBarFocus,
+			modifier = Modifier.align(Alignment.TopCenter),
+		)
+	}
 }
 
 @Composable
 private fun TvBottomBarLayer(scene: TvScene) {
-    Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
-        TvBottomBar(
-            state = scene.transport,
-            callbacks = scene.controller.callbacks,
-            strings = scene.strings,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
-    }
+	Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
+		TvBottomBar(
+			state = scene.transport,
+			callbacks = scene.controller.callbacks,
+			strings = scene.strings,
+			modifier = Modifier.align(Alignment.BottomCenter),
+		)
+	}
 }
 
 // The strip, held clear of the transport row underneath it.
 @Composable
 private fun TvSeekLayer(scene: TvScene) {
-    Box(
-        modifier = Modifier.fillMaxSize().tvSafeArea().padding(bottom = SEEK_BOTTOM_INSET),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        TvSeekContainer(
-            state = scene.transport,
-            callbacks = scene.controller.callbacks,
-            onCommit = scene.controller::commitSeek,
-            onCancel = { scene.controller.cancelSeek() },
-            sprite = scene.sprite,
-            strings = scene.strings,
-        )
-    }
+	Box(
+		modifier = Modifier.fillMaxSize().tvSafeArea().padding(bottom = SEEK_BOTTOM_INSET),
+		contentAlignment = Alignment.BottomCenter,
+	) {
+		TvSeekContainer(
+			state = scene.transport,
+			callbacks = scene.controller.callbacks,
+			onCommit = scene.controller::commitSeek,
+			onCancel = { scene.controller.cancelSeek() },
+			sprite = scene.sprite,
+			strings = scene.strings,
+		)
+	}
 }
 
 // The five things every layer needs, carried together.
@@ -205,53 +205,53 @@ private fun TvSeekLayer(scene: TvScene) {
 // arguments through three functions is where one of them ends up stale in a
 // layer nobody looked at.
 private data class TvScene(
-    val controller: TvChromeController,
-    val transport: TvTransportState,
-    val content: TvChromeContent,
-    val strings: TvChromeStrings,
-    val sprite: PreviewSprite?,
-    val player: ComposedPlayer?,
+	val controller: TvChromeController,
+	val transport: TvTransportState,
+	val content: TvChromeContent,
+	val strings: TvChromeStrings,
+	val sprite: PreviewSprite?,
+	val player: ComposedPlayer?,
 )
 
 @Composable
 private fun TvChromeDialogs(
-    dialog: TvDialog,
-    scene: TvScene,
+	dialog: TvDialog,
+	scene: TvScene,
 ) {
-    val safeArea: Modifier = Modifier.tvSafeArea()
-    val content: TvChromeContent = scene.content
-    val strings: TvChromeStrings = scene.strings
-    val controller: TvChromeController = scene.controller
+	val safeArea: Modifier = Modifier.tvSafeArea()
+	val content: TvChromeContent = scene.content
+	val strings: TvChromeStrings = scene.strings
+	val controller: TvChromeController = scene.controller
 
-    when (dialog) {
-        TvDialog.Episodes ->
-            TvEpisodesDialog(
-                episodes = content.episodes,
-                onSelect = { controller.chooseEpisode(it) },
-                title = strings.episodes,
-                modifier = safeArea,
-            )
+	when (dialog) {
+		TvDialog.Episodes ->
+			TvEpisodesDialog(
+				episodes = content.episodes,
+				onSelect = { controller.chooseEpisode(it) },
+				title = strings.episodes,
+				modifier = safeArea,
+			)
 
-        TvDialog.Language ->
-            TvTrackDialog(
-                tracks = content.audioTracks,
-                onSelect = { controller.chooseAudioTrack(it) },
-                title = strings.language,
-                tag = AUDIO_TAG,
-                modifier = safeArea,
-            )
+		TvDialog.Language ->
+			TvTrackDialog(
+				tracks = content.audioTracks,
+				onSelect = { controller.chooseAudioTrack(it) },
+				title = strings.language,
+				tag = AUDIO_TAG,
+				modifier = safeArea,
+			)
 
-        TvDialog.Subtitle ->
-            TvSubtitleDialog(
-                tracks = content.subtitleTracks,
-                strings = strings,
-                onSelect = { controller.chooseSubtitleTrack(it) },
-                onSearchOnline = { controller.searchSubtitlesOnline() },
-                modifier = safeArea,
-            )
+		TvDialog.Subtitle ->
+			TvSubtitleDialog(
+				tracks = content.subtitleTracks,
+				strings = strings,
+				onSelect = { controller.chooseSubtitleTrack(it) },
+				onSearchOnline = { controller.searchSubtitlesOnline() },
+				modifier = safeArea,
+			)
 
-        TvDialog.None, TvDialog.PreScreen, TvDialog.SubtitleSearch -> Unit
-    }
+		TvDialog.None, TvDialog.PreScreen, TvDialog.SubtitleSearch -> Unit
+	}
 }
 
 internal const val ROOT_TAG = "nm-tv-root"

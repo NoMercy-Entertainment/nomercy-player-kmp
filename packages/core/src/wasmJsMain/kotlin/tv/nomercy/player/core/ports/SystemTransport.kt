@@ -15,18 +15,18 @@ package tv.nomercy.player.core.ports
 // here yet, and cast-web's window is never in the foreground for a viewer to
 // see it from). No-op until a real receiver-side integration is needed.
 public actual fun defaultSystemTransport(): SystemTransport =
-    object : SystemTransport {
-        override fun setNowPlaying(nowPlaying: NowPlaying) {}
+	object : SystemTransport {
+		override fun setNowPlaying(nowPlaying: NowPlaying) {}
 
-        override fun setPlaybackState(
-            state: TransportPlaybackState,
-            positionMs: Long,
-            playbackRate: Double,
-        ) {}
+		override fun setPlaybackState(
+			state: TransportPlaybackState,
+			positionMs: Long,
+			playbackRate: Double,
+		) {}
 
-        override fun setActionHandlers(actions: TransportActions) {}
+		override fun setActionHandlers(actions: TransportActions) {}
 
-        override fun clear() {}
+		override fun clear() {}
 
-        override fun release() {}
-    }
+		override fun release() {}
+	}

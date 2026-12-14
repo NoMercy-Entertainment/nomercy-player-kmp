@@ -18,8 +18,8 @@ package tv.nomercy.player.core.player
  * suit a library.
  */
 public interface BasePlaylistItem {
-    public val id: String
-    public val title: String? get() = null
-    public val image: String? get() = null
-    public val url: String? get() = null
+	public val id: String
+	public val title: String? get() = null
+	public val image: String? get() = null
+	public val url: String? get() = null
 }

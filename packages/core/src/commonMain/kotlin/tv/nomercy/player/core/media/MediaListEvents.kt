@@ -16,43 +16,43 @@ package tv.nomercy.player.core.media
 // an insertion and where.
 
 public data class MediaListChange<T>(
-    val items: List<T>,
+	val items: List<T>,
 )
 
 public data class MediaListAppend<T>(
-    val items: List<T>,
-    val from: Int,
+	val items: List<T>,
+	val from: Int,
 )
 
 public data class MediaListPrepend<T>(
-    val items: List<T>,
+	val items: List<T>,
 )
 
 public data class MediaListInsert<T>(
-    val items: List<T>,
-    val index: Int,
+	val items: List<T>,
+	val index: Int,
 )
 
 // Carries the item and the index it used to be at, because by the time a
 // listener runs it is gone from the list and neither can be looked up.
 public data class MediaListRemove<T>(
-    val id: String,
-    val index: Int,
-    val item: T,
+	val id: String,
+	val index: Int,
+	val item: T,
 )
 
 public data class MediaListMove(
-    val from: Int,
-    val to: Int,
+	val from: Int,
+	val to: Int,
 )
 
 public data class MediaListClear(
-    val previousLength: Int,
+	val previousLength: Int,
 )
 
 // Fired when the cursor moves, whether a caller moved it or a reorder carried
 // it. The index is -1 when there is nothing current.
 public data class MediaListCurrent<T>(
-    val item: T?,
-    val index: Int,
+	val item: T?,
+	val index: Int,
 )

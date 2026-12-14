@@ -18,19 +18,19 @@ package tv.nomercy.player.core.cues
 // positional and copy() call site still compiles, and a cue with no cue-
 // settings line reads the same as one this parser has never seen.
 public data class VttCue(
-    val start: Double,
-    val end: Double,
-    val body: String,
-    val settings: VttCueSettings = VttCueSettings(),
+	val start: Double,
+	val end: Double,
+	val body: String,
+	val settings: VttCueSettings = VttCueSettings(),
 )
 
 // `align`, `line`, `size` off the timing line. `position:` and `vertical:` are
 // intentionally not read — out of scope for the cue-list use cases, matching
 // the web parser's own documented cut.
 public data class VttCueSettings(
-    val alignment: String? = null,
-    val linePosition: Int? = null,
-    val size: Int? = null,
+	val alignment: String? = null,
+	val linePosition: Int? = null,
+	val size: Int? = null,
 )
 
 // A thumbnail, and where to find it inside the sheet.
@@ -39,13 +39,13 @@ public data class VttCueSettings(
 // film, and each cue names a rectangle in it. Fetching a file per thumbnail
 // would be thousands of requests for one drag of a progress bar.
 public data class SpriteCue(
-    val start: Double,
-    val end: Double,
-    val url: String,
-    val x: Int,
-    val y: Int,
-    val width: Int,
-    val height: Int,
+	val start: Double,
+	val end: Double,
+	val url: String,
+	val x: Int,
+	val y: Int,
+	val width: Int,
+	val height: Int,
 )
 
 // What a subtitle consumer gets from
@@ -54,21 +54,21 @@ public data class SpriteCue(
 // positioning a renderer needs to reproduce the cue without re-parsing the
 // source.
 public data class VttSubtitlePayload(
-    override val text: String,
-    val alignment: String? = null,
-    val linePosition: Int? = null,
-    val size: Int? = null,
+	override val text: String,
+	val alignment: String? = null,
+	val linePosition: Int? = null,
+	val size: Int? = null,
 ) : TextPayload
 
 // A sprite consumer's payload, mirroring the web's `VTTSpritePayload` field
 // names — `w`/`h`, not `width`/`height` — so a rectangle crossing the wire
 // reads the same regardless of which client wrote it.
 public data class VttSpritePayload(
-    val url: String,
-    val x: Int,
-    val y: Int,
-    val w: Int,
-    val h: Int,
+	val url: String,
+	val x: Int,
+	val y: Int,
+	val w: Int,
+	val h: Int,
 )
 
 // HH:MM:SS.mmm or MM:SS.mmm, in seconds. Null on anything else.
@@ -81,21 +81,21 @@ public data class VttSpritePayload(
 // each guard is that it names which part was wrong.
 @Suppress("ReturnCount")
 public fun parseVttTimestamp(raw: String): Double? {
-    val parts: List<String> = raw.trim().split(':')
-    if (parts.size !in 2..MAX_TIME_PARTS) return null
+	val parts: List<String> = raw.trim().split(':')
+	if (parts.size !in 2..MAX_TIME_PARTS) return null
 
-    // A comma decimal because SRT writes one, and tools converting between the
-    // two formats leave it behind more often than they should.
-    val seconds: Double = parts.last().replace(',', '.').toDoubleOrNull() ?: return null
+	// A comma decimal because SRT writes one, and tools converting between the
+	// two formats leave it behind more often than they should.
+	val seconds: Double = parts.last().replace(',', '.').toDoubleOrNull() ?: return null
 
-    // Whole fields, hours first. An absent hour is zero rather than a failure —
-    // the field is optional in the format — but an unreadable one is a failure,
-    // because a file that writes something there means it.
-    val whole: List<Long> = parts.dropLast(1).map { it.toLongOrNull() ?: return null }
-    val minutes: Long = whole.last()
-    val hours: Long = if (whole.size == MAX_TIME_PARTS - 1) whole.first() else 0L
+	// Whole fields, hours first. An absent hour is zero rather than a failure —
+	// the field is optional in the format — but an unreadable one is a failure,
+	// because a file that writes something there means it.
+	val whole: List<Long> = parts.dropLast(1).map { it.toLongOrNull() ?: return null }
+	val minutes: Long = whole.last()
+	val hours: Long = if (whole.size == MAX_TIME_PARTS - 1) whole.first() else 0L
 
-    return hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + seconds
+	return hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + seconds
 }
 
 // Every cue in a WebVTT file.
@@ -104,10 +104,10 @@ public fun parseVttTimestamp(raw: String): Double? {
 // different subset. Chapters, thumbnails and subtitles are the same format, and
 // three readers of one format is three chances to disagree about it.
 public fun parseVtt(text: String): List<VttCue> =
-    // Blocks separated by blank lines, which is the file's own structure. A
-    // line-by-line state machine has to guess whether a line is a cue id, a
-    // timing or body text; the blank line says so.
-    normalise(text).split(BLOCK_SEPARATOR).mapNotNull(::parseBlock)
+	// Blocks separated by blank lines, which is the file's own structure. A
+	// line-by-line state machine has to guess whether a line is a cue id, a
+	// timing or body text; the blank line says so.
+	normalise(text).split(BLOCK_SEPARATOR).mapNotNull(::parseBlock)
 
 // The same cues, with the inline markup taken out.
 //
@@ -121,7 +121,7 @@ public fun parseVtt(text: String): List<VttCue> =
 // tv.nomercy.player.video.subtitles.SubtitleCue; this is the shape
 // [tv.nomercy.player.core.ports.CueParser]'s built-in hands to a plugin.
 public fun parseVttSubtitles(text: String): List<VttCue> =
-    parseVtt(text).map { it.copy(body = it.body.replace(INLINE_TAG, "").trim()) }
+	parseVtt(text).map { it.copy(body = it.body.replace(INLINE_TAG, "").trim()) }
 
 // CRLF, which the format allows and this did not survive.
 //
@@ -142,8 +142,8 @@ public fun parseVttSubtitles(text: String): List<VttCue> =
 // `WEBVTT` header, and this reads the header as "a block with no arrow" rather
 // than by name, so it was already skipped either way.
 private fun normalise(text: String): String {
-    val unified: String = text.removePrefix(BOM).replace("\r\n", "\n").replace('\r', '\n')
-    return BLANK_LINE.replace(unified, "")
+	val unified: String = text.removePrefix(BOM).replace("\r\n", "\n").replace('\r', '\n')
+	return BLANK_LINE.replace(unified, "")
 }
 
 // One block, or null when it is not a cue.
@@ -152,84 +152,84 @@ private fun normalise(text: String): String {
 // arrive here and none is a cue. Returning null for each rather than naming
 // them keeps this to one rule — a cue is a block with a timing line.
 private fun parseBlock(block: String): VttCue? {
-    val lines: List<String> = block.lines().map { it.trim() }.filter { it.isNotEmpty() }
+	val lines: List<String> = block.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
-    // A cue may carry an identifier line before its timing, and a chapter file
-    // usually does. Finding the arrow rather than assuming a position handles
-    // both, and skips the header and any NOTE without needing to name them.
-    val timingAt: Int = lines.indexOfFirst { it.contains(ARROW) }
-    if (timingAt < 0) return null
+	// A cue may carry an identifier line before its timing, and a chapter file
+	// usually does. Finding the arrow rather than assuming a position handles
+	// both, and skips the header and any NOTE without needing to name them.
+	val timingAt: Int = lines.indexOfFirst { it.contains(ARROW) }
+	if (timingAt < 0) return null
 
-    val timing: VttTiming = parseTiming(lines[timingAt]) ?: return null
+	val timing: VttTiming = parseTiming(lines[timingAt]) ?: return null
 
-    val body: String = lines.drop(timingAt + 1).joinToString("\n")
-    // A timing with nothing under it renders as a blank subtitle: a black box
-    // with no text, which looks like a bug rather than silence.
-    return if (body.isEmpty()) null else VttCue(timing.range.start, timing.range.endInclusive, body, timing.settings)
+	val body: String = lines.drop(timingAt + 1).joinToString("\n")
+	// A timing with nothing under it renders as a blank subtitle: a black box
+	// with no text, which looks like a bug rather than silence.
+	return if (body.isEmpty()) null else VttCue(timing.range.start, timing.range.endInclusive, body, timing.settings)
 }
 
 // The timing line's two halves: the range every cue needs, and the settings
 // only a styled one carries.
 private class VttTiming(
-    val range: ClosedRange<Double>,
-    val settings: VttCueSettings,
+	val range: ClosedRange<Double>,
+	val settings: VttCueSettings,
 )
 
 private fun parseTiming(line: String): VttTiming? {
-    val halves: List<String> = line.split(ARROW)
-    if (halves.size != 2) return null
+	val halves: List<String> = line.split(ARROW)
+	if (halves.size != 2) return null
 
-    val start: Double? = parseVttTimestamp(halves[0])
-    val tail: String = halves[1].trim()
-    // Cue settings ride on the end timestamp, space-separated: align, line,
-    // size (position and vertical are out of scope — see [VttCueSettings]).
-    // Taking the whole field for the timestamp fails to parse every styled cue.
-    val end: Double? = parseVttTimestamp(tail.substringBefore(' '))
+	val start: Double? = parseVttTimestamp(halves[0])
+	val tail: String = halves[1].trim()
+	// Cue settings ride on the end timestamp, space-separated: align, line,
+	// size (position and vertical are out of scope — see [VttCueSettings]).
+	// Taking the whole field for the timestamp fails to parse every styled cue.
+	val end: Double? = parseVttTimestamp(tail.substringBefore(' '))
 
-    if (start == null || end == null) return null
-    return VttTiming(start..end, parseCueSettings(tail.substringAfter(' ', missingDelimiterValue = "")))
+	if (start == null || end == null) return null
+	return VttTiming(start..end, parseCueSettings(tail.substringAfter(' ', missingDelimiterValue = "")))
 }
 
 // `align:start line:50% size:80%`, tolerant of a missing trailing `%` and
 // silent on anything it does not recognise — a malformed cue still renders
 // centred at the safe-area baseline rather than failing to parse at all.
 private fun parseCueSettings(raw: String): VttCueSettings {
-    if (raw.isBlank()) return VttCueSettings()
+	if (raw.isBlank()) return VttCueSettings()
 
-    var alignment: String? = null
-    var linePosition: Int? = null
-    var size: Int? = null
+	var alignment: String? = null
+	var linePosition: Int? = null
+	var size: Int? = null
 
-    for (token in raw.trim().split(WHITESPACE)) {
-        val sep: Int = token.indexOf(':')
-        if (sep < 0) continue
-        val key: String = token.take(sep).lowercase()
-        val value: String = token.substring(sep + 1)
+	for (token in raw.trim().split(WHITESPACE)) {
+		val sep: Int = token.indexOf(':')
+		if (sep < 0) continue
+		val key: String = token.take(sep).lowercase()
+		val value: String = token.substring(sep + 1)
 
-        when (key) {
-            "align" -> alignment = normaliseAlignment(value)
-            "line" -> linePosition = parsePercent(value) ?: linePosition
-            "size" -> size = parsePercent(value) ?: size
-        }
-    }
+		when (key) {
+			"align" -> alignment = normaliseAlignment(value)
+			"line" -> linePosition = parsePercent(value) ?: linePosition
+			"size" -> size = parsePercent(value) ?: size
+		}
+	}
 
-    return VttCueSettings(alignment = alignment, linePosition = linePosition, size = size)
+	return VttCueSettings(alignment = alignment, linePosition = linePosition, size = size)
 }
 
 private fun normaliseAlignment(raw: String): String? =
-    when (raw.lowercase()) {
-        "start", "left" -> "start"
-        "end", "right" -> "end"
-        "center", "middle", "centre" -> "center"
-        else -> null
-    }
+	when (raw.lowercase()) {
+		"start", "left" -> "start"
+		"end", "right" -> "end"
+		"center", "middle", "centre" -> "center"
+		else -> null
+	}
 
 // `line:auto` and negative line numbers are not meaningful here — only a
 // percentage 0-100 is, matching the web parser.
 private fun parsePercent(raw: String): Int? {
-    val match: MatchResult = PERCENT.matchEntire(raw) ?: return null
-    val value: Int = match.groupValues[1].toIntOrNull() ?: return null
-    return value.takeIf { it in MIN_PERCENT..MAX_PERCENT }
+	val match: MatchResult = PERCENT.matchEntire(raw) ?: return null
+	val value: Int = match.groupValues[1].toIntOrNull() ?: return null
+	return value.takeIf { it in MIN_PERCENT..MAX_PERCENT }
 }
 
 // The thumbnail cues, with their rectangles resolved.
@@ -238,35 +238,35 @@ private fun parsePercent(raw: String): Int? {
 // file handed to this by mistake should produce no thumbnails, not a scrubber
 // full of zero-sized images.
 public fun parseVttSprite(
-    text: String,
-    baseUrl: String? = null,
+	text: String,
+	baseUrl: String? = null,
 ): List<SpriteCue> = parseVtt(text).mapNotNull { spriteFrom(it, baseUrl) }
 
 private fun spriteFrom(
-    cue: VttCue,
-    baseUrl: String?,
+	cue: VttCue,
+	baseUrl: String?,
 ): SpriteCue? {
-    // Anchored, and the whole body has to be the reference. Searching for the
-    // fragment and splitting what followed accepted a cue with trailing text
-    // after the rectangle, and accepted a negative width or height — neither of
-    // which is a sprite, and both of which then drew nothing at a position
-    // nothing else agreed with.
-    val fields = SPRITE_FRAGMENT.matchEntire(cue.body.trim())?.groupValues ?: return null
+	// Anchored, and the whole body has to be the reference. Searching for the
+	// fragment and splitting what followed accepted a cue with trailing text
+	// after the rectangle, and accepted a negative width or height — neither of
+	// which is a sprite, and both of which then drew nothing at a position
+	// nothing else agreed with.
+	val fields = SPRITE_FRAGMENT.matchEntire(cue.body.trim())?.groupValues ?: return null
 
-    // A run of digits too long for an Int is no rectangle either.
-    val rectangle: List<Int> = fields.drop(2).map { it.toIntOrNull() ?: return null }
-    val (x, y) = rectangle.take(2)
-    val (width, height) = rectangle.takeLast(2)
+	// A run of digits too long for an Int is no rectangle either.
+	val rectangle: List<Int> = fields.drop(2).map { it.toIntOrNull() ?: return null }
+	val (x, y) = rectangle.take(2)
+	val (width, height) = rectangle.takeLast(2)
 
-    return SpriteCue(
-        start = cue.start,
-        end = cue.end,
-        url = resolveAgainst(fields[1], baseUrl),
-        x = x,
-        y = y,
-        width = width,
-        height = height,
-    )
+	return SpriteCue(
+		start = cue.start,
+		end = cue.end,
+		url = resolveAgainst(fields[1], baseUrl),
+		x = x,
+		y = y,
+		width = width,
+		height = height,
+	)
 }
 
 // The sheet is named relative to the vtt that describes it, because the two are
@@ -277,21 +277,21 @@ private fun spriteFrom(
 // sheet to `.../sprite.vtt/sprite.webp` — a 404, so the scrub preview could not
 // have painted a frame no matter what else was right.
 private fun resolveAgainst(
-    path: String,
-    baseUrl: String?,
+	path: String,
+	baseUrl: String?,
 ): String =
-    when {
-        baseUrl.isNullOrEmpty() -> path
-        ABSOLUTE.containsMatchIn(path) -> path
-        // A root-relative sheet resolves against the ORIGIN, not the directory.
-        path.startsWith('/') -> (ORIGIN.find(baseUrl)?.value ?: "") + path
-        else -> directoryOf(baseUrl) + path
-    }
+	when {
+		baseUrl.isNullOrEmpty() -> path
+		ABSOLUTE.containsMatchIn(path) -> path
+		// A root-relative sheet resolves against the ORIGIN, not the directory.
+		path.startsWith('/') -> (ORIGIN.find(baseUrl)?.value ?: "") + path
+		else -> directoryOf(baseUrl) + path
+	}
 
 // Everything up to and including the base's last slash. A base with no slash at
 // all has no directory to resolve against, so the path stands alone.
 private fun directoryOf(baseUrl: String): String =
-    if (baseUrl.contains('/')) baseUrl.substringBeforeLast('/') + "/" else ""
+	if (baseUrl.contains('/')) baseUrl.substringBeforeLast('/') + "/" else ""
 
 // Only http and https, matching the web. Treating any scheme as absolute meant a
 // path the web would have joined to the base was left alone instead.

@@ -19,49 +19,49 @@ import kotlin.test.assertEquals
 // live stream where the browser draws "0:00". A minus sign in front of nothing
 // reads as a broken clock.
 class RemainingReadoutTest {
-    @Test
-    fun whatIsLeftIsSignedAndCountsDown() {
-        assertEquals(
-            "-45:00",
-            remainingReadout(timeSeconds = 900.0, durationSeconds = 3600.0, showRemaining = true),
-        )
-    }
+	@Test
+	fun whatIsLeftIsSignedAndCountsDown() {
+		assertEquals(
+			"-45:00",
+			remainingReadout(timeSeconds = 900.0, durationSeconds = 3600.0, showRemaining = true),
+		)
+	}
 
-    @Test
-    fun theOtherReadingIsHowLongTheItemIsWithNoSign() {
-        // The web's third answer, and there was no way to reach it: the
-        // remaining-time element is a button.
-        assertEquals(
-            "1:00:00",
-            remainingReadout(timeSeconds = 900.0, durationSeconds = 3600.0, showRemaining = false),
-        )
-    }
+	@Test
+	fun theOtherReadingIsHowLongTheItemIsWithNoSign() {
+		// The web's third answer, and there was no way to reach it: the
+		// remaining-time element is a button.
+		assertEquals(
+			"1:00:00",
+			remainingReadout(timeSeconds = 900.0, durationSeconds = 3600.0, showRemaining = false),
+		)
+	}
 
-    @Test
-    fun aLiveStreamReadsZeroWithNoMinusSign() {
-        assertEquals(
-            "0:00",
-            remainingReadout(timeSeconds = 900.0, durationSeconds = 0.0, showRemaining = true),
-        )
-    }
+	@Test
+	fun aLiveStreamReadsZeroWithNoMinusSign() {
+		assertEquals(
+			"0:00",
+			remainingReadout(timeSeconds = 900.0, durationSeconds = 0.0, showRemaining = true),
+		)
+	}
 
-    @Test
-    fun theUnknownDurationCaseIgnoresTheReadingThatWasChosen() {
-        // `if (dur <= 0) return formatSeconds(0)` comes FIRST on the web. Asked
-        // for the total of an unknown length, the answer is still nought.
-        assertEquals(
-            "0:00",
-            remainingReadout(timeSeconds = 900.0, durationSeconds = 0.0, showRemaining = false),
-        )
-    }
+	@Test
+	fun theUnknownDurationCaseIgnoresTheReadingThatWasChosen() {
+		// `if (dur <= 0) return formatSeconds(0)` comes FIRST on the web. Asked
+		// for the total of an unknown length, the answer is still nought.
+		assertEquals(
+			"0:00",
+			remainingReadout(timeSeconds = 900.0, durationSeconds = 0.0, showRemaining = false),
+		)
+	}
 
-    @Test
-    fun aPositionPastTheEndDoesNotCountBelowZero() {
-        // An engine reporting a position past a duration it has not refreshed is
-        // ordinary at the end of an item.
-        assertEquals(
-            "-0:00",
-            remainingReadout(timeSeconds = 3700.0, durationSeconds = 3600.0, showRemaining = true),
-        )
-    }
+	@Test
+	fun aPositionPastTheEndDoesNotCountBelowZero() {
+		// An engine reporting a position past a duration it has not refreshed is
+		// ordinary at the end of an item.
+		assertEquals(
+			"-0:00",
+			remainingReadout(timeSeconds = 3700.0, durationSeconds = 3600.0, showRemaining = true),
+		)
+	}
 }

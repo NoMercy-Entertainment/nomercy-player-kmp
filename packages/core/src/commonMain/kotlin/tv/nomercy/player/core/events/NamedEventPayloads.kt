@@ -25,20 +25,20 @@ import tv.nomercy.player.core.errors.Severity
 // can render it without catching anything, and a Connect client can put it on
 // the wire.
 public data class PlayerErrorEvent(
-    val code: String,
-    val message: String,
-    val severity: Severity,
-    val scope: ErrorScope,
-    val suggestion: String? = null,
-    val context: Map<String, Any?> = emptyMap(),
+	val code: String,
+	val message: String,
+	val severity: Severity,
+	val scope: ErrorScope,
+	val suggestion: String? = null,
+	val context: Map<String, Any?> = emptyMap(),
 )
 
 // A subtitle or chapter cue crossing the playhead.
 public data class CueEvent(
-    val id: String? = null,
-    val startTime: Double,
-    val endTime: Double,
-    val text: String? = null,
+	val id: String? = null,
+	val startTime: Double,
+	val endTime: Double,
+	val text: String? = null,
 )
 
 // What is on screen right now. Distinct from CueEvent: this is state, that is a
@@ -59,8 +59,8 @@ public data class CueEvent(
 // script or announces the caption language. Null when the producer does not
 // know it.
 public data class SubtitleCueChange(
-    val cues: List<SubtitleCue> = emptyList(),
-    val language: String? = null,
+	val cues: List<SubtitleCue> = emptyList(),
+	val language: String? = null,
 )
 
 // How the consumer wants subtitles drawn. Every field is optional because a
@@ -83,39 +83,39 @@ public data class SubtitleCueChange(
 // `textOpacity = 100` is opaque, exactly as the web spells them, so a value
 // carried between the two clients means the same thing at both ends.
 public data class SubtitleStyle(
-    val fontSize: Int = 100,
-    val fontFamily: String = "ReithSans, sans-serif",
-    val textColor: String = "white",
-    val textOpacity: Int = 100,
-    val backgroundColor: String = "black",
-    val backgroundOpacity: Int = 0,
-    val edgeStyle: String = "textShadow",
-    val areaColor: String = "black",
-    // The web calls the area's opacity `windowOpacity`. Kept, not renamed.
-    val windowOpacity: Int = 0,
+	val fontSize: Int = 100,
+	val fontFamily: String = "ReithSans, sans-serif",
+	val textColor: String = "white",
+	val textOpacity: Int = 100,
+	val backgroundColor: String = "black",
+	val backgroundOpacity: Int = 0,
+	val edgeStyle: String = "textShadow",
+	val areaColor: String = "black",
+	// The web calls the area's opacity `windowOpacity`. Kept, not renamed.
+	val windowOpacity: Int = 0,
 )
 
 // What playback actually cost, sampled on an interval. The numbers a support
 // ticket needs and nobody can reconstruct afterwards.
 public data class PlaybackMetrics(
-    val droppedFrames: Double = 0.0,
-    val totalFrames: Double = 0.0,
-    val bufferingEvents: Double = 0.0,
-    val bufferingSeconds: Double = 0.0,
-    val startupSeconds: Double = 0.0,
-    val bitrate: Double = 0.0,
-    // How long this item has been playing, filled in when the snapshot is read
-    // rather than stored, so it does not stand still during a stall.
-    val sessionDurationMs: Long = 0L,
-    // Counters this library does not know about: a plugin counting lyric
-    // fetches, a backend counting decoder resets.
-    val custom: Map<String, Double> = emptyMap(),
+	val droppedFrames: Double = 0.0,
+	val totalFrames: Double = 0.0,
+	val bufferingEvents: Double = 0.0,
+	val bufferingSeconds: Double = 0.0,
+	val startupSeconds: Double = 0.0,
+	val bitrate: Double = 0.0,
+	// How long this item has been playing, filled in when the snapshot is read
+	// rather than stored, so it does not stand still during a stall.
+	val sessionDurationMs: Long = 0L,
+	// Counters this library does not know about: a plugin counting lyric
+	// fetches, a backend counting decoder resets.
+	val custom: Map<String, Double> = emptyMap(),
 )
 
 // Where a session is being handed to. Kept as a value rather than a platform
 // handle so the same event crosses the Connect wire unchanged.
 public data class CastTarget(
-    val id: String,
-    val name: String,
-    val kind: String? = null,
+	val id: String,
+	val name: String,
+	val kind: String? = null,
 )

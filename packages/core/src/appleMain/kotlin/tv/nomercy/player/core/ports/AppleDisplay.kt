@@ -23,12 +23,12 @@ import platform.UIKit.UIScreen
 // display can do, so a capability read from them would be a reading of this
 // library's own ambition.
 public fun appleDisplayIsHdr(): Boolean {
-    if (!headroomIsReadable()) return false
+	if (!headroomIsReadable()) return false
 
-    // Exactly one is standard range: the brightest thing the screen can show is
-    // as bright as diffuse white. Anything above it is headroom to put highlights
-    // in, which is the whole of what HDR needs from a panel.
-    return UIScreen.mainScreen.potentialEDRHeadroom.toDouble() > STANDARD_RANGE_HEADROOM
+	// Exactly one is standard range: the brightest thing the screen can show is
+	// as bright as diffuse white. Anything above it is headroom to put highlights
+	// in, which is the whole of what HDR needs from a panel.
+	return UIScreen.mainScreen.potentialEDRHeadroom.toDouble() > STANDARD_RANGE_HEADROOM
 }
 
 // potentialEDRHeadroom arrives in iOS 16 and tvOS 16, and there is no public API
@@ -37,13 +37,13 @@ public fun appleDisplayIsHdr(): Boolean {
 // the same trade the property itself is read for: an SDR decision on an HDR panel
 // costs one rung, and an HDR decision on an SDR panel is the washed-out picture.
 private fun headroomIsReadable(): Boolean {
-    val major: Int =
-        UIDevice.currentDevice.systemVersion
-            .substringBefore('.')
-            .toIntOrNull()
-            ?: return false
+	val major: Int =
+		UIDevice.currentDevice.systemVersion
+			.substringBefore('.')
+			.toIntOrNull()
+			?: return false
 
-    return major >= EDR_HEADROOM_SYSTEM_VERSION
+	return major >= EDR_HEADROOM_SYSTEM_VERSION
 }
 
 private const val STANDARD_RANGE_HEADROOM = 1.0

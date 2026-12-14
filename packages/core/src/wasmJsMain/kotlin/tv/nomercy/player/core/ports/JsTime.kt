@@ -20,11 +20,11 @@ internal external fun jsNowMillis(): Double
 internal external fun jsRandomUuid(): JsString
 
 public actual fun defaultClock(): Clock =
-    object : Clock {
-        override fun now(): Long = jsNowMillis().toLong()
-    }
+	object : Clock {
+		override fun now(): Long = jsNowMillis().toLong()
+	}
 
 public actual fun defaultIdGenerator(): IdGenerator =
-    object : IdGenerator {
-        override fun next(): String = jsRandomUuid().toString()
-    }
+	object : IdGenerator {
+		override fun next(): String = jsRandomUuid().toString()
+	}

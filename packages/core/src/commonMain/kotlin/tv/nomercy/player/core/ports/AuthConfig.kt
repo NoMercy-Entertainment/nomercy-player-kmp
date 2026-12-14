@@ -19,24 +19,24 @@ import kotlin.jvm.JvmInline
  * without the player holding a stale one.
  */
 public sealed interface AuthHeaderValue {
-    @JvmInline
-    public value class Literal(
-        public val value: String,
-    ) : AuthHeaderValue
+	@JvmInline
+	public value class Literal(
+		public val value: String,
+	) : AuthHeaderValue
 
-    /** Asked each time the header is needed. */
-    public fun interface Provided : AuthHeaderValue {
-        public suspend fun value(): String
-    }
+	/** Asked each time the header is needed. */
+	public fun interface Provided : AuthHeaderValue {
+		public suspend fun value(): String
+	}
 }
 
 /** What a browser does with cookies on a cross-origin request. */
 public enum class RequestCredentials(
-    public val id: String,
+	public val id: String,
 ) {
-    OMIT("omit"),
-    SAME_ORIGIN("same-origin"),
-    INCLUDE("include"),
+	OMIT("omit"),
+	SAME_ORIGIN("same-origin"),
+	INCLUDE("include"),
 }
 
 /**
@@ -52,17 +52,17 @@ public enum class RequestCredentials(
  * hundred ends playback, and the viewer sees a stall with no message.
  */
 public data class AuthConfig(
-    /** Bearer token for requests the player itself makes. */
-    val bearerToken: AuthHeaderValue? = null,
-    /** A value for the media request at this URL, or null to send none. */
-    val mediaAuthorization: ((url: String) -> String?)? = null,
-    /** Extra headers, each of which may also be fetched per request. */
-    val headers: Map<String, AuthHeaderValue> = emptyMap(),
-    val credentials: RequestCredentials? = null,
-    /** Rewrites a URL before it is requested — a signed CDN path, a proxy. */
-    val transformUrl: (suspend (url: String) -> String)? = null,
-    /** Called on a 401, to refresh whatever expired. */
-    val refreshOnUnauthenticated: (suspend () -> Unit)? = null,
-    /** How many times to retry after a refresh before giving up. */
-    val retryAfterRefresh: Int? = null,
+	/** Bearer token for requests the player itself makes. */
+	val bearerToken: AuthHeaderValue? = null,
+	/** A value for the media request at this URL, or null to send none. */
+	val mediaAuthorization: ((url: String) -> String?)? = null,
+	/** Extra headers, each of which may also be fetched per request. */
+	val headers: Map<String, AuthHeaderValue> = emptyMap(),
+	val credentials: RequestCredentials? = null,
+	/** Rewrites a URL before it is requested — a signed CDN path, a proxy. */
+	val transformUrl: (suspend (url: String) -> String)? = null,
+	/** Called on a 401, to refresh whatever expired. */
+	val refreshOnUnauthenticated: (suspend () -> Unit)? = null,
+	/** How many times to retry after a refresh before giving up. */
+	val retryAfterRefresh: Int? = null,
 )

@@ -21,45 +21,45 @@ import kotlin.test.assertEquals
 // and could not turn it down. setVolume was on ChromeCommands with a working
 // implementation behind it and no caller.
 class VolumeControlTest {
-    // `.volume-slider` opens to 80px, then 60, 48 and 32 as the container crosses
-    // 720, 480 and 360 — the same breakpoints the bar's spacing uses. A track that
-    // stayed 80 wide on a narrow player pushes the clocks off the end of the row.
-    @Test
-    fun theTrackNarrowsWithThePlayer() {
-        assertEquals(80.dp, expandedWidthFor(1280))
-        assertEquals(80.dp, expandedWidthFor(721))
-        assertEquals(60.dp, expandedWidthFor(720))
-        assertEquals(60.dp, expandedWidthFor(481))
-        assertEquals(48.dp, expandedWidthFor(480))
-        assertEquals(48.dp, expandedWidthFor(361))
-        assertEquals(32.dp, expandedWidthFor(360))
-        assertEquals(32.dp, expandedWidthFor(200))
-    }
+	// `.volume-slider` opens to 80px, then 60, 48 and 32 as the container crosses
+	// 720, 480 and 360 — the same breakpoints the bar's spacing uses. A track that
+	// stayed 80 wide on a narrow player pushes the clocks off the end of the row.
+	@Test
+	fun theTrackNarrowsWithThePlayer() {
+		assertEquals(80.dp, expandedWidthFor(1280))
+		assertEquals(80.dp, expandedWidthFor(721))
+		assertEquals(60.dp, expandedWidthFor(720))
+		assertEquals(60.dp, expandedWidthFor(481))
+		assertEquals(48.dp, expandedWidthFor(480))
+		assertEquals(48.dp, expandedWidthFor(361))
+		assertEquals(32.dp, expandedWidthFor(360))
+		assertEquals(32.dp, expandedWidthFor(200))
+	}
 
-    // The reservation and the track have to agree, or the row either overflows or
-    // leaves a gap. 80 + 8 + 8.
-    @Test
-    fun theReservedWidthIsTheTrackPlusItsMargins() {
-        assertEquals(CHROME_VOLUME_SLIDER_WIDTH.dp, expandedWidthFor(1280) + 8.dp + 8.dp)
-    }
+	// The reservation and the track have to agree, or the row either overflows or
+	// leaves a gap. 80 + 8 + 8.
+	@Test
+	fun theReservedWidthIsTheTrackPlusItsMargins() {
+		assertEquals(CHROME_VOLUME_SLIDER_WIDTH.dp, expandedWidthFor(1280) + 8.dp + 8.dp)
+	}
 
-    @Test
-    fun autoUsesThePopupOnAWideTouchPlayer() {
-        val state = ChromeState(timeSeconds = 0.0, durationSeconds = 0.0)
-        val strings = TvChromeStrings()
-        val touch = volumeSpecFor(state, strings, VolumeSliderMode.Auto, 800, hasHover = false)
-        val mouse = volumeSpecFor(state, strings, VolumeSliderMode.Auto, 800, hasHover = true)
+	@Test
+	fun autoUsesThePopupOnAWideTouchPlayer() {
+		val state = ChromeState(timeSeconds = 0.0, durationSeconds = 0.0)
+		val strings = TvChromeStrings()
+		val touch = volumeSpecFor(state, strings, VolumeSliderMode.Auto, 800, hasHover = false)
+		val mouse = volumeSpecFor(state, strings, VolumeSliderMode.Auto, 800, hasHover = true)
 
-        assertEquals(true, touch.vertical)
-        assertEquals(false, mouse.vertical)
-    }
+		assertEquals(true, touch.vertical)
+		assertEquals(false, mouse.vertical)
+	}
 
-    @Test
-    fun theDefaultIsAutoBecauseHoverExpandNeedsAPointer() {
-        assertEquals(VolumeSliderMode.Auto, ChromeLayout().volumeSlider)
-        assertEquals(
-            VolumeSliderMode.Auto,
-            VideoUiOptions(formFactor = tv.nomercy.player.core.device.FormFactor.Desktop).volumeSlider,
-        )
-    }
+	@Test
+	fun theDefaultIsAutoBecauseHoverExpandNeedsAPointer() {
+		assertEquals(VolumeSliderMode.Auto, ChromeLayout().volumeSlider)
+		assertEquals(
+			VolumeSliderMode.Auto,
+			VideoUiOptions(formFactor = tv.nomercy.player.core.device.FormFactor.Desktop).volumeSlider,
+		)
+	}
 }

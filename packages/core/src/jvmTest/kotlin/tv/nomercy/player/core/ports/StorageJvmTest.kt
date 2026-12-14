@@ -16,29 +16,29 @@ import kotlin.test.assertNull
 private const val VOLUME = "volume"
 
 class StorageJvmTest {
-    @Test
-    fun theRealPreferencesBackedStoreRoundTrips() =
-        runTest {
-            val storage = defaultStorage("test-${System.nanoTime()}")
+	@Test
+	fun theRealPreferencesBackedStoreRoundTrips() =
+		runTest {
+			val storage = defaultStorage("test-${System.nanoTime()}")
 
-            storage.set(VOLUME, "abc")
-            assertEquals("abc", storage.get(VOLUME))
+			storage.set(VOLUME, "abc")
+			assertEquals("abc", storage.get(VOLUME))
 
-            storage.remove(VOLUME)
-            assertNull(storage.get(VOLUME))
-        }
+			storage.remove(VOLUME)
+			assertNull(storage.get(VOLUME))
+		}
 
-    @Test
-    fun twoNamespacesDoNotSeeEachOthersKeys() =
-        runTest {
-            val stamp = System.nanoTime()
-            val video = defaultStorage("video-$stamp")
-            val music = defaultStorage("music-$stamp")
+	@Test
+	fun twoNamespacesDoNotSeeEachOthersKeys() =
+		runTest {
+			val stamp = System.nanoTime()
+			val video = defaultStorage("video-$stamp")
+			val music = defaultStorage("music-$stamp")
 
-            video.set(VOLUME, "80")
-            music.set(VOLUME, "40")
+			video.set(VOLUME, "80")
+			music.set(VOLUME, "40")
 
-            assertEquals("80", video.get(VOLUME))
-            assertEquals("40", music.get(VOLUME))
-        }
+			assertEquals("80", video.get(VOLUME))
+			assertEquals("40", music.get(VOLUME))
+		}
 }

@@ -23,24 +23,24 @@ import tv.nomercy.player.core.device.FormFactor
 // does not — a phone with a gamepad attached, a set-top box driven from an app —
 // is exactly why the platform answer exists and why this is not it.
 internal data class ChromeCapabilities(
-    override val formFactor: FormFactor,
+	override val formFactor: FormFactor,
 ) : DeviceCapabilities {
-    override val hasDpad: Boolean get() = formFactor == FormFactor.Tv
+	override val hasDpad: Boolean get() = formFactor == FormFactor.Tv
 
-    override val hasTouch: Boolean get() = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet
+	override val hasTouch: Boolean get() = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet
 
-    override val hasPointer: Boolean get() = formFactor == FormFactor.Desktop
+	override val hasPointer: Boolean get() = formFactor == FormFactor.Desktop
 
-    // A television's volume keys talk to the panel or the receiver, and a
-    // desktop has none at all. A handheld is the one that has them and delivers
-    // them to whatever is in front.
-    override val hasHardwareVolumeKeys: Boolean get() = hasTouch
+	// A television's volume keys talk to the panel or the receiver, and a
+	// desktop has none at all. A handheld is the one that has them and delivers
+	// them to whatever is in front.
+	override val hasHardwareVolumeKeys: Boolean get() = hasTouch
 
-    // False, not derived from the form factor like the rest of this.
-    //
-    // Every other capability here follows from what KIND of device it is, and this
-    // one does not: two televisions differ, and the same desktop differs by which
-    // monitor the window is on. Deriving it would hand the playback path a confident
-    // wrong answer, which is worse than a conservative one.
-    override val hasHdrDisplay: Boolean get() = false
+	// False, not derived from the form factor like the rest of this.
+	//
+	// Every other capability here follows from what KIND of device it is, and this
+	// one does not: two televisions differ, and the same desktop differs by which
+	// monitor the window is on. Deriving it would hand the playback path a confident
+	// wrong answer, which is worse than a conservative one.
+	override val hasHdrDisplay: Boolean get() = false
 }

@@ -11,6 +11,6 @@ package tv.nomercy.player.core.ports
 import java.util.UUID
 
 public actual fun defaultIdGenerator(): IdGenerator =
-    object : IdGenerator {
-        override fun next(): String = UUID.randomUUID().toString()
-    }
+	object : IdGenerator {
+		override fun next(): String = UUID.randomUUID().toString()
+	}

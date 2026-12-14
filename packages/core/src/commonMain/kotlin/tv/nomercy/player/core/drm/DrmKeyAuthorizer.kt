@@ -15,8 +15,8 @@ package tv.nomercy.player.core.drm
 // permission. So there is no key client here and there should not be one: the
 // only thing missing from that fetch is proof of who is asking.
 public data class KeyRequest(
-    val url: String,
-    val headers: Map<String, String> = emptyMap(),
+	val url: String,
+	val headers: Map<String, String> = emptyMap(),
 )
 
 // Puts the viewer's credentials on the key request.
@@ -31,15 +31,15 @@ public data class KeyRequest(
 // an access token expires and a stream outlives it. A key fetched an hour into a
 // film with the token the session started with is a 401 and a stall.
 public class DrmKeyAuthorizer(
-    private val credentials: () -> Map<String, String>,
+	private val credentials: () -> Map<String, String>,
 ) {
-    // The request's own headers win. A caller that set one deliberately knows
-    // something this does not, and silently replacing it would be the kind of
-    // failure that only shows up against one server.
-    public fun authorize(request: KeyRequest): KeyRequest {
-        val auth: Map<String, String> = credentials()
-        if (auth.isEmpty()) return request
+	// The request's own headers win. A caller that set one deliberately knows
+	// something this does not, and silently replacing it would be the kind of
+	// failure that only shows up against one server.
+	public fun authorize(request: KeyRequest): KeyRequest {
+		val auth: Map<String, String> = credentials()
+		if (auth.isEmpty()) return request
 
-        return request.copy(headers = auth + request.headers)
-    }
+		return request.copy(headers = auth + request.headers)
+	}
 }

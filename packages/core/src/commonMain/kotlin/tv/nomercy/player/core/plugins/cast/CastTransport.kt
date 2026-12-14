@@ -20,16 +20,16 @@ package tv.nomercy.player.core.plugins.cast
  * and the plugin converts from the player's 0..100 in one place.
  */
 public interface CastTransport {
-    public suspend fun play()
+	public suspend fun play()
 
-    public suspend fun pause()
+	public suspend fun pause()
 
-    public suspend fun stop()
+	public suspend fun stop()
 
-    public suspend fun seekTo(positionSeconds: Double)
+	public suspend fun seekTo(positionSeconds: Double)
 
-    /** 0..1. */
-    public suspend fun setVolume(level: Double)
+	/** 0..1. */
+	public suspend fun setVolume(level: Double)
 
-    public suspend fun setMuted(muted: Boolean)
+	public suspend fun setMuted(muted: Boolean)
 }

@@ -17,46 +17,46 @@ package tv.nomercy.player.core.ports
  * The pairing is the value.
  */
 public sealed interface StreamEventPayloadMap {
-    public val event: StreamEvent
+	public val event: StreamEvent
 
-    /** Quality levels are available. */
-    public data object ManifestLoaded : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.MANIFEST_LOADED
-    }
+	/** Quality levels are available. */
+	public data object ManifestLoaded : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.MANIFEST_LOADED
+	}
 
-    public data class LevelSwitched(
-        val level: Int,
-        val height: Int?,
-        val bitrate: Int?,
-    ) : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.LEVEL_SWITCHED
-    }
+	public data class LevelSwitched(
+		val level: Int,
+		val height: Int?,
+		val bitrate: Int?,
+	) : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.LEVEL_SWITCHED
+	}
 
-    /** ABR weighed a level and did not take it. */
-    public data class LevelConsidered(
-        val level: Int,
-        val reason: String?,
-    ) : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.LEVEL_CONSIDERED
-    }
+	/** ABR weighed a level and did not take it. */
+	public data class LevelConsidered(
+		val level: Int,
+		val reason: String?,
+	) : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.LEVEL_CONSIDERED
+	}
 
-    public data class FragmentLoaded(
-        val url: String?,
-        val durationSeconds: Double?,
-    ) : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.FRAGMENT_LOADED
-    }
+	public data class FragmentLoaded(
+		val url: String?,
+		val durationSeconds: Double?,
+	) : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.FRAGMENT_LOADED
+	}
 
-    /** A key exchange is pending. */
-    public data class Encrypted(
-        val keySystem: String?,
-    ) : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.ENCRYPTED
-    }
+	/** A key exchange is pending. */
+	public data class Encrypted(
+		val keySystem: String?,
+	) : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.ENCRYPTED
+	}
 
-    public data class Failed(
-        val error: StreamErrorPayload,
-    ) : StreamEventPayloadMap {
-        override val event: StreamEvent = StreamEvent.ERROR
-    }
+	public data class Failed(
+		val error: StreamErrorPayload,
+	) : StreamEventPayloadMap {
+		override val event: StreamEvent = StreamEvent.ERROR
+	}
 }

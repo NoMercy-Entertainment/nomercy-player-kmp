@@ -46,121 +46,121 @@ private const val MICROS_PER_SECOND = 1_000_000.0
 // segments a known seek will need and nothing a viewer merely watched.
 @OptIn(UnstableApi::class)
 internal class SeekPrefetcher(
-    context: Context,
-    private val upstream: DataSource.Factory,
+	context: Context,
+	private val upstream: DataSource.Factory,
 ) {
-    private val cache: SimpleCache = SeekCache.get(context)
+	private val cache: SimpleCache = SeekCache.get(context)
 
-    val playback: DataSource.Factory =
-        CacheDataSource
-            .Factory()
-            .setCache(cache)
-            .setUpstreamDataSourceFactory(upstream)
-            .setCacheWriteDataSinkFactory(null)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+	val playback: DataSource.Factory =
+		CacheDataSource
+			.Factory()
+			.setCache(cache)
+			.setUpstreamDataSourceFactory(upstream)
+			.setCacheWriteDataSinkFactory(null)
+			.setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    private val writing: CacheDataSource.Factory =
-        CacheDataSource
-            .Factory()
-            .setCache(cache)
-            .setUpstreamDataSourceFactory(upstream)
+	private val writing: CacheDataSource.Factory =
+		CacheDataSource
+			.Factory()
+			.setCache(cache)
+			.setUpstreamDataSourceFactory(upstream)
 
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val writers: MutableList<CacheWriter> = CopyOnWriteArrayList()
-    private var clearing: Job? = null
+	private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val writers: MutableList<CacheWriter> = CopyOnWriteArrayList()
+	private var clearing: Job? = null
 
-    fun prefetch(
-        manifest: HlsManifest,
-        audioFormatId: String?,
-        audioLanguage: String?,
-        seconds: Double,
-    ) {
-        val pending: Job? = clearing
-        scope.launch {
-            pending?.join()
-            val fromUs: Long = (seconds * MICROS_PER_SECOND).toLong()
-            val audio: HlsMediaPlaylist? = audioPlaylist(manifest, audioFormatId, audioLanguage)
-            listOfNotNull(manifest.mediaPlaylist, audio)
-                .flatMap { playlist -> specsNear(playlist, fromUs) }
-                .forEach(::write)
-        }
-    }
+	fun prefetch(
+		manifest: HlsManifest,
+		audioFormatId: String?,
+		audioLanguage: String?,
+		seconds: Double,
+	) {
+		val pending: Job? = clearing
+		scope.launch {
+			pending?.join()
+			val fromUs: Long = (seconds * MICROS_PER_SECOND).toLong()
+			val audio: HlsMediaPlaylist? = audioPlaylist(manifest, audioFormatId, audioLanguage)
+			listOfNotNull(manifest.mediaPlaylist, audio)
+				.flatMap { playlist -> specsNear(playlist, fromUs) }
+				.forEach(::write)
+		}
+	}
 
-    // A new source: what was fetched for the last one is never read again.
-    fun forget() {
-        writers.forEach(CacheWriter::cancel)
-        clearing = scope.launch { cache.keys.toList().forEach(cache::removeResource) }
-    }
+	// A new source: what was fetched for the last one is never read again.
+	fun forget() {
+		writers.forEach(CacheWriter::cancel)
+		clearing = scope.launch { cache.keys.toList().forEach(cache::removeResource) }
+	}
 
-    fun release() {
-        writers.forEach(CacheWriter::cancel)
-        scope.cancel()
-    }
+	fun release() {
+		writers.forEach(CacheWriter::cancel)
+		scope.cancel()
+	}
 
-    private fun audioPlaylist(
-        manifest: HlsManifest,
-        formatId: String?,
-        language: String?,
-    ): HlsMediaPlaylist? {
-        val renditions = manifest.multivariantPlaylist.audios.filter { it.url != null }
-        val chosen =
-            renditions.firstOrNull { it.format.id == formatId }
-                ?: renditions.firstOrNull { language != null && it.format.language == language }
-                ?: return null
-        val uri = chosen.url ?: return null
-        return runCatching {
-            DataSourceInputStream(upstream.createDataSource(), DataSpec(uri)).use { stream ->
-                HlsPlaylistParser(manifest.multivariantPlaylist, null).parse(uri, stream) as? HlsMediaPlaylist
-            }
-        }.onFailure { Log.w(LOG_TAG, "audio playlist unavailable: ${it.message}") }.getOrNull()
-    }
+	private fun audioPlaylist(
+		manifest: HlsManifest,
+		formatId: String?,
+		language: String?,
+	): HlsMediaPlaylist? {
+		val renditions = manifest.multivariantPlaylist.audios.filter { it.url != null }
+		val chosen =
+			renditions.firstOrNull { it.format.id == formatId }
+				?: renditions.firstOrNull { language != null && it.format.language == language }
+				?: return null
+		val uri = chosen.url ?: return null
+		return runCatching {
+			DataSourceInputStream(upstream.createDataSource(), DataSpec(uri)).use { stream ->
+				HlsPlaylistParser(manifest.multivariantPlaylist, null).parse(uri, stream) as? HlsMediaPlaylist
+			}
+		}.onFailure { Log.w(LOG_TAG, "audio playlist unavailable: ${it.message}") }.getOrNull()
+	}
 
-    private fun specsNear(
-        playlist: HlsMediaPlaylist,
-        fromUs: Long,
-    ): List<DataSpec> {
-        val spans: List<SegmentSpan> = playlist.segments.map { SegmentSpan(it.relativeStartTimeUs, it.durationUs) }
-        return segmentsCovering(spans, fromUs, WINDOW_US)
-            .map { index -> playlist.segments[index] }
-            .flatMap { segment -> listOfNotNull(segment.initializationSegment, segment) }
-            .distinct()
-            .map { segment -> specOf(playlist.baseUri, segment) }
-    }
+	private fun specsNear(
+		playlist: HlsMediaPlaylist,
+		fromUs: Long,
+	): List<DataSpec> {
+		val spans: List<SegmentSpan> = playlist.segments.map { SegmentSpan(it.relativeStartTimeUs, it.durationUs) }
+		return segmentsCovering(spans, fromUs, WINDOW_US)
+			.map { index -> playlist.segments[index] }
+			.flatMap { segment -> listOfNotNull(segment.initializationSegment, segment) }
+			.distinct()
+			.map { segment -> specOf(playlist.baseUri, segment) }
+	}
 
-    private fun specOf(
-        baseUri: String,
-        segment: HlsMediaPlaylist.Segment,
-    ): DataSpec {
-        val uri = UriUtil.resolveToUri(baseUri, segment.url)
-        if (segment.byteRangeLength == C.LENGTH_UNSET.toLong()) return DataSpec(uri)
-        return DataSpec(uri, segment.byteRangeOffset, segment.byteRangeLength)
-    }
+	private fun specOf(
+		baseUri: String,
+		segment: HlsMediaPlaylist.Segment,
+	): DataSpec {
+		val uri = UriUtil.resolveToUri(baseUri, segment.url)
+		if (segment.byteRangeLength == C.LENGTH_UNSET.toLong()) return DataSpec(uri)
+		return DataSpec(uri, segment.byteRangeOffset, segment.byteRangeLength)
+	}
 
-    private fun write(spec: DataSpec) {
-        val writer = CacheWriter(writing.createDataSourceForDownloading(), spec, null, null)
-        writers += writer
-        try {
-            writer.cache()
-        } catch (failure: IOException) {
-            Log.w(LOG_TAG, "prefetch of ${spec.uri.lastPathSegment} stopped: ${failure.message}")
-        } finally {
-            writers -= writer
-        }
-    }
+	private fun write(spec: DataSpec) {
+		val writer = CacheWriter(writing.createDataSourceForDownloading(), spec, null, null)
+		writers += writer
+		try {
+			writer.cache()
+		} catch (failure: IOException) {
+			Log.w(LOG_TAG, "prefetch of ${spec.uri.lastPathSegment} stopped: ${failure.message}")
+		} finally {
+			writers -= writer
+		}
+	}
 }
 
 // One per process: SimpleCache locks its folder, and a second instance on it throws.
 @OptIn(UnstableApi::class)
 private object SeekCache {
-    @Volatile
-    private var instance: SimpleCache? = null
+	@Volatile
+	private var instance: SimpleCache? = null
 
-    fun get(context: Context): SimpleCache =
-        instance ?: synchronized(this) {
-            instance ?: SimpleCache(
-                File(context.cacheDir, CACHE_DIR),
-                LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
-                StandaloneDatabaseProvider(context.applicationContext),
-            ).also { instance = it }
-        }
+	fun get(context: Context): SimpleCache =
+		instance ?: synchronized(this) {
+			instance ?: SimpleCache(
+				File(context.cacheDir, CACHE_DIR),
+				LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
+				StandaloneDatabaseProvider(context.applicationContext),
+			).also { instance = it }
+		}
 }

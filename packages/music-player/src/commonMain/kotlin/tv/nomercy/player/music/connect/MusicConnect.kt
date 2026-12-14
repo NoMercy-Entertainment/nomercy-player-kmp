@@ -27,13 +27,13 @@ import tv.nomercy.player.core.controllers.ComposedPlayer
 // that scope lives, and a library inventing one would outlive the screen it
 // belongs to.
 public suspend fun connectMusic(
-    player: ComposedPlayer,
-    channel: MusicConnectChannel,
-    scope: CoroutineScope,
-    enabled: Boolean = true,
+	player: ComposedPlayer,
+	channel: MusicConnectChannel,
+	scope: CoroutineScope,
+	enabled: Boolean = true,
 ): MusicConnectPlugin {
-    val plugin = MusicConnectPlugin(player, channel, scope)
-    player.addPlugin(plugin)
-    if (!enabled) plugin.disable("not joined yet")
-    return plugin
+	val plugin = MusicConnectPlugin(player, channel, scope)
+	player.addPlugin(plugin)
+	if (!enabled) plugin.disable("not joined yet")
+	return plugin
 }

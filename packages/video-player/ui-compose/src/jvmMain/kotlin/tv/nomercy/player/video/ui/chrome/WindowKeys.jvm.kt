@@ -28,36 +28,36 @@ import java.awt.event.KeyEvent
  */
 @Composable
 internal actual fun WindowKeyEvents(
-    enabled: Boolean,
-    onKey: (KeyCombo) -> Boolean,
+	enabled: Boolean,
+	onKey: (KeyCombo) -> Boolean,
 ) {
-    // Read through a State, so the dispatcher registers once and still calls the
-    // current lambda. Keying the effect on `onKey` would re-register on every
-    // recomposition, and this chrome recomposes on the playhead.
-    val current: State<(KeyCombo) -> Boolean> = rememberUpdatedState(onKey)
+	// Read through a State, so the dispatcher registers once and still calls the
+	// current lambda. Keying the effect on `onKey` would re-register on every
+	// recomposition, and this chrome recomposes on the playhead.
+	val current: State<(KeyCombo) -> Boolean> = rememberUpdatedState(onKey)
 
-    DisposableEffect(enabled) {
-        // Presses only. AWT reports pressed, released and typed for one stroke,
-        // and acting on all three runs a binding three times — one tap on the
-        // space bar toggling playback back to where it started.
-        val dispatcher =
-            KeyEventDispatcher { event ->
-                when (event.id) {
-                    KeyEvent.KEY_PRESSED -> awtKeyCombo(event)?.let(current.value) ?: false
-                    else -> false
-                }
-            }
+	DisposableEffect(enabled) {
+		// Presses only. AWT reports pressed, released and typed for one stroke,
+		// and acting on all three runs a binding three times — one tap on the
+		// space bar toggling playback back to where it started.
+		val dispatcher =
+			KeyEventDispatcher { event ->
+				when (event.id) {
+					KeyEvent.KEY_PRESSED -> awtKeyCombo(event)?.let(current.value) ?: false
+					else -> false
+				}
+			}
 
-        // The same manager for the add and the remove. It was fetched fresh in
-        // each, and getCurrentKeyboardFocusManager is per app context — a
-        // dispatcher removed from a manager it was never added to stays
-        // registered, and keeps answering keys for a player that is gone.
-        val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
-        if (enabled) manager.addKeyEventDispatcher(dispatcher)
-        onDispose {
-            if (enabled) manager.removeKeyEventDispatcher(dispatcher)
-        }
-    }
+		// The same manager for the add and the remove. It was fetched fresh in
+		// each, and getCurrentKeyboardFocusManager is per app context — a
+		// dispatcher removed from a manager it was never added to stays
+		// registered, and keeps answering keys for a player that is gone.
+		val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
+		if (enabled) manager.addKeyEventDispatcher(dispatcher)
+		onDispose {
+			if (enabled) manager.removeKeyEventDispatcher(dispatcher)
+		}
+	}
 }
 
 /**
@@ -67,36 +67,36 @@ internal actual fun WindowKeyEvents(
  * `KeyboardEvent.key`, so `ArrowLeft` and `a` rather than VK constants.
  */
 private fun awtKeyCombo(event: KeyEvent): KeyCombo? {
-    val key: String =
-        when (event.keyCode) {
-            KeyEvent.VK_SPACE -> " "
-            KeyEvent.VK_LEFT -> "ArrowLeft"
-            KeyEvent.VK_RIGHT -> "ArrowRight"
-            KeyEvent.VK_UP -> "ArrowUp"
-            KeyEvent.VK_DOWN -> "ArrowDown"
-            KeyEvent.VK_ENTER -> "Enter"
-            KeyEvent.VK_ESCAPE -> "Escape"
-            KeyEvent.VK_HOME -> "Home"
-            KeyEvent.VK_END -> "End"
-            KeyEvent.VK_PAGE_UP -> "PageUp"
-            KeyEvent.VK_PAGE_DOWN -> "PageDown"
-            KeyEvent.VK_TAB -> "Tab"
-            KeyEvent.VK_BACK_SPACE -> "Backspace"
-            else -> {
-                val typed: Char = event.keyChar
-                // A press with no printable character is a modifier being held on
-                // its own, or a key this table has no name for. Claiming it would
-                // swallow the window's own shortcuts.
-                if (typed == KeyEvent.CHAR_UNDEFINED || typed.code < ' '.code) return null
-                typed.lowercaseChar().toString()
-            }
-        }
+	val key: String =
+		when (event.keyCode) {
+			KeyEvent.VK_SPACE -> " "
+			KeyEvent.VK_LEFT -> "ArrowLeft"
+			KeyEvent.VK_RIGHT -> "ArrowRight"
+			KeyEvent.VK_UP -> "ArrowUp"
+			KeyEvent.VK_DOWN -> "ArrowDown"
+			KeyEvent.VK_ENTER -> "Enter"
+			KeyEvent.VK_ESCAPE -> "Escape"
+			KeyEvent.VK_HOME -> "Home"
+			KeyEvent.VK_END -> "End"
+			KeyEvent.VK_PAGE_UP -> "PageUp"
+			KeyEvent.VK_PAGE_DOWN -> "PageDown"
+			KeyEvent.VK_TAB -> "Tab"
+			KeyEvent.VK_BACK_SPACE -> "Backspace"
+			else -> {
+				val typed: Char = event.keyChar
+				// A press with no printable character is a modifier being held on
+				// its own, or a key this table has no name for. Claiming it would
+				// swallow the window's own shortcuts.
+				if (typed == KeyEvent.CHAR_UNDEFINED || typed.code < ' '.code) return null
+				typed.lowercaseChar().toString()
+			}
+		}
 
-    return keyCombo(
-        key = key,
-        shift = event.isShiftDown,
-        ctrl = event.isControlDown,
-        alt = event.isAltDown,
-        meta = event.isMetaDown,
-    )
+	return keyCombo(
+		key = key,
+		shift = event.isShiftDown,
+		ctrl = event.isControlDown,
+		alt = event.isAltDown,
+		meta = event.isMetaDown,
+	)
 }

@@ -27,54 +27,54 @@ import tv.nomercy.player.core.ports.CueParserRegistry
 
 // `.lrc`, and the content types a server serves one with.
 public object LrcCueParser : CueParser<LrcPayload> {
-    override val id: String = "lrc"
+	override val id: String = "lrc"
 
-    override fun canParse(
-        url: String,
-        contentType: String?,
-    ): Boolean = LRC_EXTENSION.containsMatchIn(url) || (contentType != null && LRC_MIME.matches(mediaType(contentType)))
+	override fun canParse(
+		url: String,
+		contentType: String?,
+	): Boolean = LRC_EXTENSION.containsMatchIn(url) || (contentType != null && LRC_MIME.matches(mediaType(contentType)))
 
-    override fun parse(
-        raw: String,
-        baseUrl: String?,
-    ): List<Cue<LrcPayload>> =
-        parseLrc(raw).map {
-            Cue(start = it.start, end = it.end, payload = LrcPayload(text = it.text, words = it.words))
-        }
+	override fun parse(
+		raw: String,
+		baseUrl: String?,
+	): List<Cue<LrcPayload>> =
+		parseLrc(raw).map {
+			Cue(start = it.start, end = it.end, payload = LrcPayload(text = it.text, words = it.words))
+		}
 }
 
 // Plain subtitle WebVTT. Declines a sprite sheet rather than returning cues
 // whose text is a rectangle.
 public object VttSubtitleCueParser : CueParser<VttSubtitlePayload> {
-    override val id: String = "vtt"
+	override val id: String = "vtt"
 
-    override fun canParse(
-        url: String,
-        contentType: String?,
-    ): Boolean =
-        when {
-            SPRITE_HINT.containsMatchIn(url) -> false
-            VTT_EXTENSION.containsMatchIn(url) -> true
-            else -> contentType != null && VTT_MIME.matches(mediaType(contentType))
-        }
+	override fun canParse(
+		url: String,
+		contentType: String?,
+	): Boolean =
+		when {
+			SPRITE_HINT.containsMatchIn(url) -> false
+			VTT_EXTENSION.containsMatchIn(url) -> true
+			else -> contentType != null && VTT_MIME.matches(mediaType(contentType))
+		}
 
-    override fun parse(
-        raw: String,
-        baseUrl: String?,
-    ): List<Cue<VttSubtitlePayload>> =
-        parseVttSubtitles(raw).map {
-            Cue(
-                start = it.start,
-                end = it.end,
-                payload =
-                    VttSubtitlePayload(
-                        text = it.body,
-                        alignment = it.settings.alignment,
-                        linePosition = it.settings.linePosition,
-                        size = it.settings.size,
-                    ),
-            )
-        }
+	override fun parse(
+		raw: String,
+		baseUrl: String?,
+	): List<Cue<VttSubtitlePayload>> =
+		parseVttSubtitles(raw).map {
+			Cue(
+				start = it.start,
+				end = it.end,
+				payload =
+					VttSubtitlePayload(
+						text = it.body,
+						alignment = it.settings.alignment,
+						linePosition = it.settings.linePosition,
+						size = it.settings.size,
+					),
+			)
+		}
 }
 
 // Sprite WebVTT — `*.sprite.vtt`, `*.sprites.vtt`.
@@ -83,37 +83,37 @@ public object VttSubtitleCueParser : CueParser<VttSubtitlePayload> {
 // that tells them apart before the file arrives. It ranks behind plain VTT and
 // activates on the hint alone.
 public object SpriteVttCueParser : CueParser<VttSpritePayload> {
-    override val id: String = "sprite-vtt"
+	override val id: String = "sprite-vtt"
 
-    override fun canParse(
-        url: String,
-        contentType: String?,
-    ): Boolean = SPRITE_HINT.containsMatchIn(url)
+	override fun canParse(
+		url: String,
+		contentType: String?,
+	): Boolean = SPRITE_HINT.containsMatchIn(url)
 
-    // The rectangle itself, not a string reference into it. [parseVttSprite]
-    // already resolves the sheet's url against [baseUrl]; this just carries its
-    // fields through rather than flattening them into text a consumer has to
-    // re-parse.
-    override fun parse(
-        raw: String,
-        baseUrl: String?,
-    ): List<Cue<VttSpritePayload>> =
-        parseVttSprite(raw, baseUrl).map {
-            Cue(
-                start = it.start,
-                end = it.end,
-                payload = VttSpritePayload(url = it.url, x = it.x, y = it.y, w = it.width, h = it.height),
-            )
-        }
+	// The rectangle itself, not a string reference into it. [parseVttSprite]
+	// already resolves the sheet's url against [baseUrl]; this just carries its
+	// fields through rather than flattening them into text a consumer has to
+	// re-parse.
+	override fun parse(
+		raw: String,
+		baseUrl: String?,
+	): List<Cue<VttSpritePayload>> =
+		parseVttSprite(raw, baseUrl).map {
+			Cue(
+				start = it.start,
+				end = it.end,
+				payload = VttSpritePayload(url = it.url, x = it.x, y = it.y, w = it.width, h = it.height),
+			)
+		}
 }
 
 // What the kit registers by itself, in the web's order.
 public val builtInCueParsers: List<CueParser<*>> =
-    listOf(
-        LrcCueParser,
-        VttSubtitleCueParser,
-        SpriteVttCueParser,
-    )
+	listOf(
+		LrcCueParser,
+		VttSubtitleCueParser,
+		SpriteVttCueParser,
+	)
 
 // Seed the built-ins, and return the registry so a construction reads as one
 // expression.
@@ -123,8 +123,8 @@ public val builtInCueParsers: List<CueParser<*>> =
 // consumer registers — before setup or after — outranks all three without them
 // needing to know these were here.
 public fun CueParserRegistry.registerBuiltIns(): CueParserRegistry {
-    builtInCueParsers.asReversed().forEach { parser -> register(parser, atLowestPriority = true) }
-    return this
+	builtInCueParsers.asReversed().forEach { parser -> register(parser, atLowestPriority = true) }
+	return this
 }
 
 // The media type without parameters, so "text/vtt; charset=utf-8" still matches.

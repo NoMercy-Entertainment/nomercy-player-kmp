@@ -26,48 +26,48 @@ import kotlin.test.assertTrue
 // re-syncing updates the lock with it, which is correct, because then the source
 // moved and every repository moves together.
 class VendoredFixturesTest {
-    private fun sha256(path: String): String {
-        val file = File(path)
-        assertTrue(file.exists(), "no vendored file at ${file.absolutePath} — run tools/sync-conformance.sh")
+	private fun sha256(path: String): String {
+		val file = File(path)
+		assertTrue(file.exists(), "no vendored file at ${file.absolutePath} — run tools/sync-conformance.sh")
 
-        return MessageDigest
-            .getInstance("SHA-256")
-            .digest(file.readBytes())
-            .joinToString("") { "%02x".format(it) }
-    }
+		return MessageDigest
+			.getInstance("SHA-256")
+			.digest(file.readBytes())
+			.joinToString("") { "%02x".format(it) }
+	}
 
-    private fun locked(path: String): String {
-        val file = File(path)
-        assertTrue(file.exists(), "no ${file.name} — run tools/sync-conformance.sh")
-        return file.readText().trim()
-    }
+	private fun locked(path: String): String {
+		val file = File(path)
+		assertTrue(file.exists(), "no ${file.name} — run tools/sync-conformance.sh")
+		return file.readText().trim()
+	}
 
-    @Test
-    fun theVendoredContractIsTheOneThatWasSynced() {
-        assertEquals(
-            locked("contract.lock"),
-            sha256("contract/contract.json"),
-            "the vendored contract does not match contract.lock — it was edited, or the sync did not run",
-        )
-    }
+	@Test
+	fun theVendoredContractIsTheOneThatWasSynced() {
+		assertEquals(
+			locked("contract.lock"),
+			sha256("contract/contract.json"),
+			"the vendored contract does not match contract.lock — it was edited, or the sync did not run",
+		)
+	}
 
-    @Test
-    fun theVendoredScenariosAreTheOnesThatWereSynced() {
-        assertEquals(
-            locked("scenarios.lock"),
-            sha256("scenarios/scenarios.json"),
-            "the vendored scenarios do not match scenarios.lock — they were edited, or the sync did not run",
-        )
-    }
+	@Test
+	fun theVendoredScenariosAreTheOnesThatWereSynced() {
+		assertEquals(
+			locked("scenarios.lock"),
+			sha256("scenarios/scenarios.json"),
+			"the vendored scenarios do not match scenarios.lock — they were edited, or the sync did not run",
+		)
+	}
 
-    @Test
-    fun theScenariosDeclareTheContractTheyWereWrittenAgainst() {
-        // Two files that drifted apart independently would each pass their own
-        // hash check while describing different versions of the ecosystem.
-        assertEquals(
-            ContractFixture.version(),
-            loadScenarios().contractVersion,
-            "the vendored scenarios were written against a different contract version",
-        )
-    }
+	@Test
+	fun theScenariosDeclareTheContractTheyWereWrittenAgainst() {
+		// Two files that drifted apart independently would each pass their own
+		// hash check while describing different versions of the ecosystem.
+		assertEquals(
+			ContractFixture.version(),
+			loadScenarios().contractVersion,
+			"the vendored scenarios were written against a different contract version",
+		)
+	}
 }

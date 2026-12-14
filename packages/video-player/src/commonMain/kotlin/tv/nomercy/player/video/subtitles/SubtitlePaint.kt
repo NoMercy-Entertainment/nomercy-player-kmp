@@ -29,17 +29,17 @@ import kotlin.math.roundToInt
  * `gray` is the ninth the web keeps for a style saved before that list settled.
  */
 public val NAMED_SUBTITLE_COLORS: Map<String, String> =
-    mapOf(
-        "white" to "#FFFFFF",
-        "black" to "#000000",
-        "red" to "#FF0000",
-        "green" to "#00FF00",
-        "blue" to "#0000FF",
-        "yellow" to "#FFFF00",
-        "cyan" to "#00FFFF",
-        "magenta" to "#FF00FF",
-        "gray" to "#808080",
-    )
+	mapOf(
+		"white" to "#FFFFFF",
+		"black" to "#000000",
+		"red" to "#FF0000",
+		"green" to "#00FF00",
+		"blue" to "#0000FF",
+		"yellow" to "#FFFF00",
+		"cyan" to "#00FFFF",
+		"magenta" to "#FF00FF",
+		"gray" to "#808080",
+	)
 
 /**
  * A colour and an opacity, as `#RRGGBBAA`.
@@ -60,20 +60,20 @@ public val NAMED_SUBTITLE_COLORS: Map<String, String> =
  * viewer cannot read and cannot explain.
  */
 public fun parseColorToHex(
-    color: String,
-    opacity: Double,
+	color: String,
+	opacity: Double,
 ): String {
-    val value: String = color.trim()
-    val lower: String = value.lowercase()
-    val named: String? = NAMED_SUBTITLE_COLORS[lower]
+	val value: String = color.trim()
+	val lower: String = value.lowercase()
+	val named: String? = NAMED_SUBTITLE_COLORS[lower]
 
-    return when {
-        lower == "transparent" -> TRANSPARENT
-        named != null -> normalizeHex(named, opacity)
-        lower.startsWith("rgb") -> rgbToHex(value, opacity)
-        value.startsWith("#") -> normalizeHex(value, opacity)
-        else -> TRANSPARENT
-    }
+	return when {
+		lower == "transparent" -> TRANSPARENT
+		named != null -> normalizeHex(named, opacity)
+		lower.startsWith("rgb") -> rgbToHex(value, opacity)
+		value.startsWith("#") -> normalizeHex(value, opacity)
+		else -> TRANSPARENT
+	}
 }
 
 /**
@@ -84,38 +84,38 @@ public fun parseColorToHex(
  * style's opacity in on top would multiply two settings the viewer set once.
  */
 public fun normalizeHex(
-    hex: String,
-    opacity: Double,
+	hex: String,
+	opacity: Double,
 ): String {
-    val value: String = hex.uppercase()
+	val value: String = hex.uppercase()
 
-    return when (value.length) {
-        // Each digit twice, which is what widening `#RGB` means.
-        SHORT_HEX_LENGTH -> {
-            val widened: String = value.drop(1).flatMap { digit -> listOf(digit, digit) }.joinToString("")
-            "#$widened${alphaByte(opacity)}"
-        }
+	return when (value.length) {
+		// Each digit twice, which is what widening `#RGB` means.
+		SHORT_HEX_LENGTH -> {
+			val widened: String = value.drop(1).flatMap { digit -> listOf(digit, digit) }.joinToString("")
+			"#$widened${alphaByte(opacity)}"
+		}
 
-        HEX_LENGTH -> value + alphaByte(opacity)
-        else -> value
-    }
+		HEX_LENGTH -> value + alphaByte(opacity)
+		else -> value
+	}
 }
 
 /** `rgb(0, 255, 0)` or `rgba(…)` — the first three numbers, then the opacity. */
 public fun rgbToHex(
-    rgb: String,
-    opacity: Double,
+	rgb: String,
+	opacity: Double,
 ): String {
-    val channels: List<Int> =
-        DIGITS
-            .findAll(rgb)
-            .map { it.value.toInt() }
-            .take(CHANNELS)
-            .toList()
+	val channels: List<Int> =
+		DIGITS
+			.findAll(rgb)
+			.map { it.value.toInt() }
+			.take(CHANNELS)
+			.toList()
 
-    if (channels.size < CHANNELS) return TRANSPARENT
+	if (channels.size < CHANNELS) return TRANSPARENT
 
-    return "#" + channels.joinToString("") { byteOf(it) } + alphaByte(opacity)
+	return "#" + channels.joinToString("") { byteOf(it) } + alphaByte(opacity)
 }
 
 /**
@@ -128,11 +128,11 @@ public fun rgbToHex(
  * font rather than a setting that did not survive.
  */
 public data class SubtitleEdge(
-    val offsetXPx: Double,
-    val offsetYPx: Double,
-    val blurPx: Double,
-    /** How many times the same shadow is stacked. Zero is no edge at all. */
-    val layers: Int,
+	val offsetXPx: Double,
+	val offsetYPx: Double,
+	val blurPx: Double,
+	/** How many times the same shadow is stacked. Zero is no edge at all. */
+	val layers: Int,
 )
 
 /**
@@ -144,14 +144,14 @@ public data class SubtitleEdge(
  * name, and the setting they picked is unreachable.
  */
 public fun subtitleEdgeOf(token: String): SubtitleEdge =
-    when (token) {
-        "depressed" -> SubtitleEdge(offsetXPx = 1.0, offsetYPx = 1.0, blurPx = 2.0, layers = 1)
-        "dropShadow" -> SubtitleEdge(offsetXPx = 2.0, offsetYPx = 2.0, blurPx = 4.0, layers = 1)
-        "raised" -> SubtitleEdge(offsetXPx = -1.0, offsetYPx = -1.0, blurPx = 2.0, layers = 1)
-        "uniform" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = 1)
-        "textShadow" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = TEXT_SHADOW_LAYERS)
-        else -> NO_EDGE
-    }
+	when (token) {
+		"depressed" -> SubtitleEdge(offsetXPx = 1.0, offsetYPx = 1.0, blurPx = 2.0, layers = 1)
+		"dropShadow" -> SubtitleEdge(offsetXPx = 2.0, offsetYPx = 2.0, blurPx = 4.0, layers = 1)
+		"raised" -> SubtitleEdge(offsetXPx = -1.0, offsetYPx = -1.0, blurPx = 2.0, layers = 1)
+		"uniform" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = 1)
+		"textShadow" -> SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 4.0, layers = TEXT_SHADOW_LAYERS)
+		else -> NO_EDGE
+	}
 
 /** No shadow — `none`, and anything the table does not name. */
 public val NO_EDGE: SubtitleEdge = SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0, blurPx = 0.0, layers = 0)
@@ -159,11 +159,11 @@ public val NO_EDGE: SubtitleEdge = SubtitleEdge(offsetXPx = 0.0, offsetYPx = 0.0
 private fun alphaByte(opacity: Double): String = byteOf((opacity.coerceIn(0.0, 1.0) * FULL_BYTE).roundToInt())
 
 private fun byteOf(value: Int): String =
-    value
-        .coerceIn(0, FULL_BYTE)
-        .toString(HEX_RADIX)
-        .uppercase()
-        .padStart(2, '0')
+	value
+		.coerceIn(0, FULL_BYTE)
+		.toString(HEX_RADIX)
+		.uppercase()
+		.padStart(2, '0')
 
 private val DIGITS = Regex("\\d+")
 

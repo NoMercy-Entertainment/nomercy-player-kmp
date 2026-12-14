@@ -19,53 +19,53 @@ import kotlin.test.assertTrue
 // are reached by moving a highlight or by touching where they are. Getting that
 // wrong is a television whose buttons cannot be reached at all.
 class DeviceCapabilitiesTest {
-    @Test
-    fun aTelevisionIsDrivenByFocusRatherThanByTouch() {
-        val television = FakeDeviceCapabilities(formFactor = FormFactor.Tv)
+	@Test
+	fun aTelevisionIsDrivenByFocusRatherThanByTouch() {
+		val television = FakeDeviceCapabilities(formFactor = FormFactor.Tv)
 
-        assertTrue(television.prefersFocusNavigation)
-        assertTrue(television.hasDpad)
-        assertFalse(television.hasTouch)
-    }
+		assertTrue(television.prefersFocusNavigation)
+		assertTrue(television.hasDpad)
+		assertFalse(television.hasTouch)
+	}
 
-    @Test
-    fun everythingElseIsNot() {
-        // The other half, and it is the half that breaks: focus navigation on a
-        // phone puts a highlight ring on a screen nobody can move it with.
-        for (factor in listOf(FormFactor.Phone, FormFactor.Tablet, FormFactor.Desktop)) {
-            assertFalse(
-                FakeDeviceCapabilities(formFactor = factor).prefersFocusNavigation,
-                "$factor asked for focus navigation",
-            )
-        }
-    }
+	@Test
+	fun everythingElseIsNot() {
+		// The other half, and it is the half that breaks: focus navigation on a
+		// phone puts a highlight ring on a screen nobody can move it with.
+		for (factor in listOf(FormFactor.Phone, FormFactor.Tablet, FormFactor.Desktop)) {
+			assertFalse(
+				FakeDeviceCapabilities(formFactor = factor).prefersFocusNavigation,
+				"$factor asked for focus navigation",
+			)
+		}
+	}
 
-    @Test
-    fun focusNavigationIsDerivedRatherThanSetIndependently() {
-        // A device that claimed a remote without being a television would
-        // otherwise be able to disagree with itself, and four platforms would
-        // each get to decide what that meant.
-        val phoneWithAController = FakeDeviceCapabilities(formFactor = FormFactor.Phone, hasDpad = true)
+	@Test
+	fun focusNavigationIsDerivedRatherThanSetIndependently() {
+		// A device that claimed a remote without being a television would
+		// otherwise be able to disagree with itself, and four platforms would
+		// each get to decide what that meant.
+		val phoneWithAController = FakeDeviceCapabilities(formFactor = FormFactor.Phone, hasDpad = true)
 
-        assertTrue(phoneWithAController.hasDpad)
-        assertFalse(phoneWithAController.prefersFocusNavigation, "a controller turned a phone into a television")
-    }
+		assertTrue(phoneWithAController.hasDpad)
+		assertFalse(phoneWithAController.prefersFocusNavigation, "a controller turned a phone into a television")
+	}
 
-    @Test
-    fun aDesktopIsAPointerAndAKeyboard() {
-        val desktop = FakeDeviceCapabilities(formFactor = FormFactor.Desktop)
+	@Test
+	fun aDesktopIsAPointerAndAKeyboard() {
+		val desktop = FakeDeviceCapabilities(formFactor = FormFactor.Desktop)
 
-        assertTrue(desktop.hasPointer)
-        assertFalse(desktop.hasDpad)
-        assertFalse(desktop.hasTouch)
-    }
+		assertTrue(desktop.hasPointer)
+		assertFalse(desktop.hasDpad)
+		assertFalse(desktop.hasTouch)
+	}
 
-    @Test
-    fun aTelevisionIsAssumedNotToHearItsOwnVolumeKeys() {
-        // The remote talks to the panel or the receiver. A volume bar drawn in
-        // response to a key that never arrives is a control that does nothing,
-        // and that is worse than not offering one.
-        assertFalse(FakeDeviceCapabilities(formFactor = FormFactor.Tv).hasHardwareVolumeKeys)
-        assertTrue(FakeDeviceCapabilities(formFactor = FormFactor.Phone).hasHardwareVolumeKeys)
-    }
+	@Test
+	fun aTelevisionIsAssumedNotToHearItsOwnVolumeKeys() {
+		// The remote talks to the panel or the receiver. A volume bar drawn in
+		// response to a key that never arrives is a control that does nothing,
+		// and that is worse than not offering one.
+		assertFalse(FakeDeviceCapabilities(formFactor = FormFactor.Tv).hasHardwareVolumeKeys)
+		assertTrue(FakeDeviceCapabilities(formFactor = FormFactor.Phone).hasHardwareVolumeKeys)
+	}
 }

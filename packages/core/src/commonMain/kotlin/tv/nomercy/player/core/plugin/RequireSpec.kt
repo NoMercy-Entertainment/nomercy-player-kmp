@@ -24,17 +24,17 @@ import kotlin.jvm.JvmInline
  * call site the newer version added.
  */
 public sealed interface RequireSpec {
-    public val plugin: PluginCtorWithId
+	public val plugin: PluginCtorWithId
 
-    /** Must be present. */
-    @JvmInline
-    public value class Required(
-        public override val plugin: PluginCtorWithId,
-    ) : RequireSpec
+	/** Must be present. */
+	@JvmInline
+	public value class Required(
+		public override val plugin: PluginCtorWithId,
+	) : RequireSpec
 
-    public data class Detailed(
-        public override val plugin: PluginCtorWithId,
-        public val optional: Boolean = false,
-        public val minVersion: String? = null,
-    ) : RequireSpec
+	public data class Detailed(
+		public override val plugin: PluginCtorWithId,
+		public val optional: Boolean = false,
+		public val minVersion: String? = null,
+	) : RequireSpec
 }

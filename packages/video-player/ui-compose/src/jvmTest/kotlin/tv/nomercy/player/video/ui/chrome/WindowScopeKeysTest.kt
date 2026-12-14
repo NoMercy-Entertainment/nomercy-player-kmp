@@ -30,43 +30,42 @@ import kotlin.test.assertTrue
  * pause a playing film, proven against the running desktop app.
  */
 class WindowScopeKeysTest {
-    // Through the real builder rather than a hand-made command set: the point
-    // of the test is the scope, and a stand-in that drifted from the shipped
-    // commands would pass while the shipped ones did nothing.
-    private fun commands() =
-        playerCommandsOf(NMVideoPlayer(RecordingVideoBackend()), CoroutineScope(Dispatchers.Default))
+	// Through the real builder rather than a hand-made command set: the point
+	// of the test is the scope, and a stand-in that drifted from the shipped
+	// commands would pass while the shipped ones did nothing.
+	private fun commands() = playerCommandsOf(NMVideoPlayer(RecordingVideoBackend()), CoroutineScope(Dispatchers.Default))
 
-    private fun handler(scope: KeyHandlerScope) =
-        VideoKeyHandlerPlugin(
-            commands = commands(),
-            capabilities = ChromeCapabilities(FormFactor.Desktop),
-            nowMs = { 0L },
-            scope = scope,
-        )
+	private fun handler(scope: KeyHandlerScope) =
+		VideoKeyHandlerPlugin(
+			commands = commands(),
+			capabilities = ChromeCapabilities(FormFactor.Desktop),
+			nowMs = { 0L },
+			scope = scope,
+		)
 
-    @Test
-    fun theDefaultIsTheWholeWindow() {
-        // The reference's default, and the whole point: a shortcut that stops
-        // working because a button was clicked is the defect this closes.
-        assertEquals(KeyHandlerScope.Window, handler(KeyHandlerScope.Window).scope)
-        assertEquals(
-            KeyHandlerScope.Window,
-            VideoKeyHandlerPlugin(
-                commands = commands(),
-                capabilities = ChromeCapabilities(FormFactor.Desktop),
-                nowMs = { 0L },
-            ).scope,
-        )
-    }
+	@Test
+	fun theDefaultIsTheWholeWindow() {
+		// The reference's default, and the whole point: a shortcut that stops
+		// working because a button was clicked is the defect this closes.
+		assertEquals(KeyHandlerScope.Window, handler(KeyHandlerScope.Window).scope)
+		assertEquals(
+			KeyHandlerScope.Window,
+			VideoKeyHandlerPlugin(
+				commands = commands(),
+				capabilities = ChromeCapabilities(FormFactor.Desktop),
+				nowMs = { 0L },
+			).scope,
+		)
+	}
 
-    @Test
-    fun aContainerScopedHandlerStillBinds() {
-        // Both scopes share one table; only delivery differs. A container-scoped
-        // handler that had lost its bindings would pass a delivery test and fail
-        // a consumer.
-        val keys = handler(KeyHandlerScope.Container)
-        keys.use()
+	@Test
+	fun aContainerScopedHandlerStillBinds() {
+		// Both scopes share one table; only delivery differs. A container-scoped
+		// handler that had lost its bindings would pass a delivery test and fail
+		// a consumer.
+		val keys = handler(KeyHandlerScope.Container)
+		keys.use()
 
-        assertTrue(keys.bindings().isNotEmpty(), "the default bindings did not install")
-    }
+		assertTrue(keys.bindings().isNotEmpty(), "the default bindings did not install")
+	}
 }

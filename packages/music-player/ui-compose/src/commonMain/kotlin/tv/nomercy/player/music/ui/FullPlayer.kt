@@ -38,66 +38,66 @@ import tv.nomercy.player.core.player.RepeatState
 // what lets the two views disagree about layout and never about what is playing.
 @Composable
 public fun FullPlayer(
-    state: MusicChromeState,
-    commands: MusicCommands,
-    modifier: Modifier = Modifier,
-    strings: MusicStrings = MusicStrings(),
-    onCollapse: () -> Unit = {},
-    artwork: @Composable (MusicChromeState) -> Unit = {},
+	state: MusicChromeState,
+	commands: MusicCommands,
+	modifier: Modifier = Modifier,
+	strings: MusicStrings = MusicStrings(),
+	onCollapse: () -> Unit = {},
+	artwork: @Composable (MusicChromeState) -> Unit = {},
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .padding(SCREEN_PADDING)
-                .testTag(FULL_PLAYER_TAG),
-    ) {
-        MusicIconButton(
-            icon = MusicIcons.Collapse,
-            description = strings.collapse,
-            onClick = onCollapse,
-            modifier = Modifier.testTag(COLLAPSE_TAG),
-        )
+	Column(
+		modifier =
+			modifier
+				.fillMaxSize()
+				.background(Color.Black)
+				.padding(SCREEN_PADDING)
+				.testTag(FULL_PLAYER_TAG),
+	) {
+		MusicIconButton(
+			icon = MusicIcons.Collapse,
+			description = strings.collapse,
+			onClick = onCollapse,
+			modifier = Modifier.testTag(COLLAPSE_TAG),
+		)
 
-        Box(modifier = Modifier.fillMaxWidth().weight(1f).testTag(FULL_ARTWORK_TAG)) { artwork(state) }
+		Box(modifier = Modifier.fillMaxWidth().weight(1f).testTag(FULL_ARTWORK_TAG)) { artwork(state) }
 
-        TrackHeading(state, strings)
+		TrackHeading(state, strings)
 
-        MusicScrubber(state, commands, Modifier.padding(vertical = BLOCK_GAP))
+		MusicScrubber(state, commands, Modifier.padding(vertical = BLOCK_GAP))
 
-        FullTransport(state, commands, strings)
+		FullTransport(state, commands, strings)
 
-        // Underneath rather than behind a separate screen. What is coming is the
-        // other half of what a listener opened this for, and a queue one more
-        // tap away is one they stop checking.
-        QueueList(state, commands, Modifier.height(QUEUE_HEIGHT))
-    }
+		// Underneath rather than behind a separate screen. What is coming is the
+		// other half of what a listener opened this for, and a queue one more
+		// tap away is one they stop checking.
+		QueueList(state, commands, Modifier.height(QUEUE_HEIGHT))
+	}
 }
 
 @Composable
 private fun TrackHeading(
-    state: MusicChromeState,
-    strings: MusicStrings,
+	state: MusicChromeState,
+	strings: MusicStrings,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        BasicText(
-            text = state.track?.title?.takeIf { it.isNotBlank() } ?: strings.nothingPlaying,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = TextStyle(color = Color.White, fontSize = TITLE_SIZE, fontWeight = FontWeight.Bold),
-        )
+	Column(modifier = Modifier.fillMaxWidth()) {
+		BasicText(
+			text = state.track?.title?.takeIf { it.isNotBlank() } ?: strings.nothingPlaying,
+			maxLines = 2,
+			overflow = TextOverflow.Ellipsis,
+			style = TextStyle(color = Color.White, fontSize = TITLE_SIZE, fontWeight = FontWeight.Bold),
+		)
 
-        state.track?.artist?.takeIf { it.isNotBlank() }?.let { artist ->
-            BasicText(
-                text = artist,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = Color.White, fontSize = ARTIST_SIZE),
-                modifier = Modifier.testTag(FULL_ARTIST_TAG),
-            )
-        }
-    }
+		state.track?.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+			BasicText(
+				text = artist,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				style = TextStyle(color = Color.White, fontSize = ARTIST_SIZE),
+				modifier = Modifier.testTag(FULL_ARTIST_TAG),
+			)
+		}
+	}
 }
 
 // Shuffle and repeat live here and not on the row, because the row is for
@@ -106,45 +106,45 @@ private fun TrackHeading(
 // made on another device is what the button shows.
 @Composable
 private fun FullTransport(
-    state: MusicChromeState,
-    commands: MusicCommands,
-    strings: MusicStrings,
+	state: MusicChromeState,
+	commands: MusicCommands,
+	strings: MusicStrings,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MusicIconButton(
-            icon = MusicIcons.Shuffle,
-            description = if (state.shuffled) strings.shuffleOff else strings.shuffleOn,
-            onClick = { commands.setShuffled(!state.shuffled) },
-            modifier = Modifier.testTag(SHUFFLE_TAG),
-        )
+	Row(
+		modifier = Modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.SpaceEvenly,
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		MusicIconButton(
+			icon = MusicIcons.Shuffle,
+			description = if (state.shuffled) strings.shuffleOff else strings.shuffleOn,
+			onClick = { commands.setShuffled(!state.shuffled) },
+			modifier = Modifier.testTag(SHUFFLE_TAG),
+		)
 
-        MusicIconButton(
-            icon = FluentIcons.Previous,
-            description = strings.previous,
-            onClick = commands::previous,
-            modifier = Modifier.testTag(FULL_PREVIOUS_TAG),
-        )
+		MusicIconButton(
+			icon = FluentIcons.Previous,
+			description = strings.previous,
+			onClick = commands::previous,
+			modifier = Modifier.testTag(FULL_PREVIOUS_TAG),
+		)
 
-        PlayPause(state, commands, strings)
+		PlayPause(state, commands, strings)
 
-        MusicIconButton(
-            icon = FluentIcons.Next,
-            description = strings.next,
-            onClick = commands::next,
-            modifier = Modifier.testTag(FULL_NEXT_TAG),
-        )
+		MusicIconButton(
+			icon = FluentIcons.Next,
+			description = strings.next,
+			onClick = commands::next,
+			modifier = Modifier.testTag(FULL_NEXT_TAG),
+		)
 
-        MusicIconButton(
-            icon = MusicIcons.Repeat,
-            description = repeatLabel(state.repeat, strings),
-            onClick = { commands.setRepeat(nextRepeat(state.repeat)) },
-            modifier = Modifier.testTag(REPEAT_TAG),
-        )
-    }
+		MusicIconButton(
+			icon = MusicIcons.Repeat,
+			description = repeatLabel(state.repeat, strings),
+			onClick = { commands.setRepeat(nextRepeat(state.repeat)) },
+			modifier = Modifier.testTag(REPEAT_TAG),
+		)
+	}
 }
 
 // The glyph and the label are one decision rather than two conditions that
@@ -152,51 +152,51 @@ private fun FullTransport(
 // itself as Play in the row this shares its shape with.
 @Composable
 private fun PlayPause(
-    state: MusicChromeState,
-    commands: MusicCommands,
-    strings: MusicStrings,
+	state: MusicChromeState,
+	commands: MusicCommands,
+	strings: MusicStrings,
 ) {
-    val control: FullControl =
-        if (state.playing) {
-            FullControl(FluentIcons.Pause, strings.pause)
-        } else {
-            FullControl(FluentIcons.Play, strings.play)
-        }
+	val control: FullControl =
+		if (state.playing) {
+			FullControl(FluentIcons.Pause, strings.pause)
+		} else {
+			FullControl(FluentIcons.Play, strings.play)
+		}
 
-    MusicIconButton(
-        icon = control.icon,
-        description = control.description,
-        onClick = { commands.setPlaying(!state.playing) },
-        modifier = Modifier.testTag(FULL_PLAY_PAUSE_TAG),
-    )
+	MusicIconButton(
+		icon = control.icon,
+		description = control.description,
+		onClick = { commands.setPlaying(!state.playing) },
+		modifier = Modifier.testTag(FULL_PLAY_PAUSE_TAG),
+	)
 }
 
 // Off, then the whole queue, then this one track. The order every client uses,
 // and the reason it is not a boolean: "repeat" without saying what is being
 // repeated is a button whose second press surprises somebody.
 internal fun nextRepeat(current: RepeatState): RepeatState =
-    when (current) {
-        RepeatState.OFF -> RepeatState.ALL
-        RepeatState.ALL -> RepeatState.ONE
-        RepeatState.ONE -> RepeatState.OFF
-    }
+	when (current) {
+		RepeatState.OFF -> RepeatState.ALL
+		RepeatState.ALL -> RepeatState.ONE
+		RepeatState.ONE -> RepeatState.OFF
+	}
 
 // What the button will do, not what is currently set. A control announcing its
 // own state gives a screen reader "repeat off" on a button that turns it on.
 internal fun repeatLabel(
-    current: RepeatState,
-    strings: MusicStrings,
+	current: RepeatState,
+	strings: MusicStrings,
 ): String =
-    when (current) {
-        RepeatState.OFF -> strings.repeatAll
-        RepeatState.ALL -> strings.repeatOne
-        RepeatState.ONE -> strings.repeatOff
-    }
+	when (current) {
+		RepeatState.OFF -> strings.repeatAll
+		RepeatState.ALL -> strings.repeatOne
+		RepeatState.ONE -> strings.repeatOff
+	}
 
 // A glyph and what it announces itself as, which are the same choice.
 private data class FullControl(
-    val icon: ImageVector,
-    val description: String,
+	val icon: ImageVector,
+	val description: String,
 )
 
 internal const val FULL_PLAYER_TAG = "nm-full-player"

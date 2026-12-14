@@ -17,16 +17,16 @@ package tv.nomercy.player.core.ports
  * [CHANGE] is still there for a listener that genuinely wants all of them.
  */
 public enum class MediaListEvent(
-    public val id: String,
+	public val id: String,
 ) {
-    CHANGE("change"),
-    APPEND("append"),
-    PREPEND("prepend"),
-    INSERT("insert"),
-    REMOVE("remove"),
-    MOVE("move"),
-    CLEAR("clear"),
-    SHUFFLE("shuffle"),
-    SORT("sort"),
-    ITEM("item"),
+	CHANGE("change"),
+	APPEND("append"),
+	PREPEND("prepend"),
+	INSERT("insert"),
+	REMOVE("remove"),
+	MOVE("move"),
+	CLEAR("clear"),
+	SHUFFLE("shuffle"),
+	SORT("sort"),
+	ITEM("item"),
 }

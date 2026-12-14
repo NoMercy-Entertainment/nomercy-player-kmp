@@ -27,30 +27,30 @@ import tv.nomercy.player.testing.FakePlayer
 // `nomercy-music-player-kmp` assemble one. The inspector cannot tell the
 // difference: it only ever sees events on the bus, never who dispatched them.
 fun main(): Unit =
-    runBlocking {
-        val player = FakePlayer()
-        val inspector = PlayerInspector(player)
+	runBlocking {
+		val player = FakePlayer()
+		val inspector = PlayerInspector(player)
 
-        // beforePlay/beforePause never reach the inspector — proven by running
-        // this, not assumed from the plan that first described this demo.
-        // `dispatchBefore` resolves a permission gate through `runListeners`,
-        // which notifies only typed `on(key)` subscribers; the firehose is fed by
-        // `deliver()`, the path only `emit()` takes. A before-hook is a decision
-        // still being made, not yet a thing that happened, and `PlayerInspector`
-        // — "what happened just before the thing that went wrong" — is honest to
-        // exclude it: a gate a plugin could still refuse is not settled history.
-        player.dispatchBefore(CoreEvents.BeforePlay, ActionOptions())
-        player.emit(CoreEvents.Play, PlaySource("user"))
-        player.emit(CoreEvents.Playing, Unit)
+		// beforePlay/beforePause never reach the inspector — proven by running
+		// this, not assumed from the plan that first described this demo.
+		// `dispatchBefore` resolves a permission gate through `runListeners`,
+		// which notifies only typed `on(key)` subscribers; the firehose is fed by
+		// `deliver()`, the path only `emit()` takes. A before-hook is a decision
+		// still being made, not yet a thing that happened, and `PlayerInspector`
+		// — "what happened just before the thing that went wrong" — is honest to
+		// exclude it: a gate a plugin could still refuse is not settled history.
+		player.dispatchBefore(CoreEvents.BeforePlay, ActionOptions())
+		player.emit(CoreEvents.Play, PlaySource("user"))
+		player.emit(CoreEvents.Playing, Unit)
 
-        player.dispatchBefore(CoreEvents.BeforePause, ActionOptions())
-        player.emit(CoreEvents.Pause, PlaySource("user"))
+		player.dispatchBefore(CoreEvents.BeforePause, ActionOptions())
+		player.emit(CoreEvents.Pause, PlaySource("user"))
 
-        val names: List<String> = inspector.events.value.map { it.name }
-        check(names == listOf("play", "playing", "pause")) {
-            "expected the real play->pause order the firehose actually captures, saw: $names"
-        }
+		val names: List<String> = inspector.events.value.map { it.name }
+		check(names == listOf("play", "playing", "pause")) {
+			"expected the real play->pause order the firehose actually captures, saw: $names"
+		}
 
-        println("PlayerInspector captured: $names")
-        inspector.dispose()
-    }
+		println("PlayerInspector captured: $names")
+		inspector.dispose()
+	}

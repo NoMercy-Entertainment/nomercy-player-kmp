@@ -19,36 +19,36 @@ import kotlin.test.assertTrue
 // Reads every `val id: String = "..."` in the sources, so a plugin added later
 // is covered without anyone remembering to list it here.
 class PluginIdsTest {
-    private val literalId = Regex("""\bval id: String = "([^"]*)"""")
+	private val literalId = Regex("""\bval id: String = "([^"]*)"""")
 
-    private val sourceRoots = listOf("src", "subtitles-libass/src", "ui-compose/src")
+	private val sourceRoots = listOf("src", "subtitles-libass/src", "ui-compose/src")
 
-    private fun declaredIds(): List<Pair<String, String>> =
-        sourceRoots.flatMap { path ->
-            val root = File(path)
-            assertTrue(root.isDirectory, "no sources at ${root.absolutePath}")
+	private fun declaredIds(): List<Pair<String, String>> =
+		sourceRoots.flatMap { path ->
+			val root = File(path)
+			assertTrue(root.isDirectory, "no sources at ${root.absolutePath}")
 
-            root
-                .walkTopDown()
-                .filter { it.isFile && it.extension == "kt" && it.name != "PluginIdsTest.kt" }
-                .flatMap { file ->
-                    literalId.findAll(file.readText()).map { match -> file.name to match.groupValues[1] }
-                }.toList()
-        }
+			root
+				.walkTopDown()
+				.filter { it.isFile && it.extension == "kt" && it.name != "PluginIdsTest.kt" }
+				.flatMap { file ->
+					literalId.findAll(file.readText()).map { match -> file.name to match.groupValues[1] }
+				}.toList()
+		}
 
-    @Test
-    fun theScanFindsTheShippedPlugins() {
-        val ids = declaredIds().map { it.second }
-        assertTrue("subtitles-ass" in ids, "SubtitlePlugin was not found: $ids")
-        assertTrue(ids.size >= 15, "expected at least 15 declared ids, found ${ids.size}: $ids")
-    }
+	@Test
+	fun theScanFindsTheShippedPlugins() {
+		val ids = declaredIds().map { it.second }
+		assertTrue("subtitles-ass" in ids, "SubtitlePlugin was not found: $ids")
+		assertTrue(ids.size >= 15, "expected at least 15 declared ids, found ${ids.size}: $ids")
+	}
 
-    @Test
-    fun noDeclaredPluginIdCarriesAVendorPrefix() {
-        val prefixed =
-            declaredIds()
-                .filter { (_, id) -> ':' in id }
-                .map { (fileName, id) -> "$fileName: $id" }
-        assertEquals(emptyList(), prefixed)
-    }
+	@Test
+	fun noDeclaredPluginIdCarriesAVendorPrefix() {
+		val prefixed =
+			declaredIds()
+				.filter { (_, id) -> ':' in id }
+				.map { (fileName, id) -> "$fileName: $id" }
+		assertEquals(emptyList(), prefixed)
+	}
 }

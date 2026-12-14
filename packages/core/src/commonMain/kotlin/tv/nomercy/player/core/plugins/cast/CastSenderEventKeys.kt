@@ -19,38 +19,38 @@ import tv.nomercy.player.core.plugin.pluginEventKey
  * finds out until a television in another room fails to appear in a menu.
  */
 public object CastSenderEventKeys {
-    public val Availability: EventKey<CastSenderEvents.Availability> = EventKey("cast:availability")
+	public val Availability: EventKey<CastSenderEvents.Availability> = EventKey("cast:availability")
 
-    public val Connected: EventKey<CastSenderEvents.Connected> = EventKey("cast:connected")
+	public val Connected: EventKey<CastSenderEvents.Connected> = EventKey("cast:connected")
 
-    public val Disconnected: EventKey<Unit> = EventKey("cast:disconnected")
+	public val Disconnected: EventKey<Unit> = EventKey("cast:disconnected")
 
-    public val Failed: EventKey<CastSenderEvents.Failed> = EventKey("cast:error")
+	public val Failed: EventKey<CastSenderEvents.Failed> = EventKey("cast:error")
 
-    public val RemoteState: EventKey<CastSenderEvents.RemoteState> = EventKey("cast:remote-state")
+	public val RemoteState: EventKey<CastSenderEvents.RemoteState> = EventKey("cast:remote-state")
 
-    public val MediaChanged: EventKey<CastSenderEvents.MediaChanged> = EventKey("cast:media-changed")
+	public val MediaChanged: EventKey<CastSenderEvents.MediaChanged> = EventKey("cast:media-changed")
 
-    public val Unsupported: EventKey<CastSenderEvents.Unsupported> = EventKey("unsupported")
+	public val Unsupported: EventKey<CastSenderEvents.Unsupported> = EventKey("unsupported")
 
-    public val AvailabilityOnPlayer: EventKey<CastSenderEvents.Availability> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:availability")
+	public val AvailabilityOnPlayer: EventKey<CastSenderEvents.Availability> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:availability")
 
-    public val ConnectedOnPlayer: EventKey<CastSenderEvents.Connected> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:connected")
+	public val ConnectedOnPlayer: EventKey<CastSenderEvents.Connected> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:connected")
 
-    public val DisconnectedOnPlayer: EventKey<Unit> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:disconnected")
+	public val DisconnectedOnPlayer: EventKey<Unit> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:disconnected")
 
-    public val FailedOnPlayer: EventKey<CastSenderEvents.Failed> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:error")
+	public val FailedOnPlayer: EventKey<CastSenderEvents.Failed> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:error")
 
-    public val RemoteStateOnPlayer: EventKey<CastSenderEvents.RemoteState> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:remote-state")
+	public val RemoteStateOnPlayer: EventKey<CastSenderEvents.RemoteState> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:remote-state")
 
-    public val MediaChangedOnPlayer: EventKey<CastSenderEvents.MediaChanged> =
-        pluginEventKey(CastSenderPlugin.Manifest, "cast:media-changed")
+	public val MediaChangedOnPlayer: EventKey<CastSenderEvents.MediaChanged> =
+		pluginEventKey(CastSenderPlugin.Manifest, "cast:media-changed")
 
-    public val UnsupportedOnPlayer: EventKey<CastSenderEvents.Unsupported> =
-        pluginEventKey(CastSenderPlugin.Manifest, "unsupported")
+	public val UnsupportedOnPlayer: EventKey<CastSenderEvents.Unsupported> =
+		pluginEventKey(CastSenderPlugin.Manifest, "unsupported")
 }

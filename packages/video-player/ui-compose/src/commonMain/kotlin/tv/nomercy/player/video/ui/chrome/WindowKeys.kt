@@ -29,6 +29,6 @@ import tv.nomercy.player.core.input.KeyCombo
  */
 @Composable
 internal expect fun WindowKeyEvents(
-    enabled: Boolean,
-    onKey: (KeyCombo) -> Boolean,
+	enabled: Boolean,
+	onKey: (KeyCombo) -> Boolean,
 )

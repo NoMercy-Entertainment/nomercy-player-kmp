@@ -21,15 +21,15 @@ import tv.nomercy.player.video.tv.Scheduler
 // "showing" is one question: a menu open and a scrub in progress and a pointer
 // resting on a button are all reasons for the same answer, not separate answers.
 public data class ChromeUi(
-    val active: Boolean = false,
-    val scrubbing: Boolean = false,
-    val menuOpen: Boolean = false,
-    val controlsHovered: Boolean = false,
-    // How many external overlays are pinning the chrome open. A count rather
-    // than a flag because two of them can be open at once — a cast panel and a
-    // device picker — and the first one to close must not drop the bar out from
-    // under the second.
-    val chromeHolds: Int = 0,
+	val active: Boolean = false,
+	val scrubbing: Boolean = false,
+	val menuOpen: Boolean = false,
+	val controlsHovered: Boolean = false,
+	// How many external overlays are pinning the chrome open. A count rather
+	// than a flag because two of them can be open at once — a cast panel and a
+	// device picker — and the first one to close must not drop the bar out from
+	// under the second.
+	val chromeHolds: Int = 0,
 )
 
 // When the controls show and when they go away.
@@ -48,173 +48,173 @@ public data class ChromeUi(
 // method taking a verb, which is the shape it had in the client this replaces.
 @Suppress("TooManyFunctions")
 public class ChromeController(
-    private val isPlaying: () -> Boolean,
-    private val scheduler: Scheduler,
-    private val inactivityMs: Long = DEFAULT_INACTIVITY_MS,
+	private val isPlaying: () -> Boolean,
+	private val scheduler: Scheduler,
+	private val inactivityMs: Long = DEFAULT_INACTIVITY_MS,
 ) {
-    private val state = MutableStateFlow(ChromeUi())
+	private val state = MutableStateFlow(ChromeUi())
 
-    public val ui: StateFlow<ChromeUi> = state.asStateFlow()
+	public val ui: StateFlow<ChromeUi> = state.asStateFlow()
 
-    private var hideTimer: Cancellable? = null
+	private var hideTimer: Cancellable? = null
 
-    // What was on screen when a finger landed, captured before anything woke.
-    //
-    // Rule five, and the only one that needs memory. On a touch screen a tap has
-    // to be decided against what the viewer was looking at when they touched,
-    // not when they lifted: the surface wakes the controls on the way down, so
-    // by the time the tap resolves they are always visible and a naive toggle
-    // hides them again. That is the show-then-hide flicker.
-    private var tapWasActive: Boolean? = null
+	// What was on screen when a finger landed, captured before anything woke.
+	//
+	// Rule five, and the only one that needs memory. On a touch screen a tap has
+	// to be decided against what the viewer was looking at when they touched,
+	// not when they lifted: the surface wakes the controls on the way down, so
+	// by the time the tap resolves they are always visible and a naive toggle
+	// hides them again. That is the show-then-hide flicker.
+	private var tapWasActive: Boolean? = null
 
-    // Rule one: anything the viewer does brings them back.
-    public fun bumpActivity() {
-        state.value = state.value.copy(active = true)
-        restartTimer()
-    }
+	// Rule one: anything the viewer does brings them back.
+	public fun bumpActivity() {
+		state.value = state.value.copy(active = true)
+		restartTimer()
+	}
 
-    // Rule two, on a timer rather than a frame loop: idle for long enough and
-    // the picture is what somebody came for.
-    public fun maybeHide() {
-        // Held is a REASON TO WAIT, not a reason to stop waiting.
-        //
-        // This used to return and leave nothing pending, which is how the
-        // chrome came to stay up forever: `isPlaying` is read rather than
-        // subscribed to, so a moment where the engine answers "not playing"
-        // killed the timer, and when it answered "playing" again there was no
-        // event to arm a new one. Measured on the phone — the timer was armed
-        // on the wake and cancelled four tenths of a second later, and nothing
-        // followed it — and the viewer then had to tap somewhere to get the
-        // controls to go away.
-        if (heldOpen()) {
-            restartTimer()
-            return
-        }
+	// Rule two, on a timer rather than a frame loop: idle for long enough and
+	// the picture is what somebody came for.
+	public fun maybeHide() {
+		// Held is a REASON TO WAIT, not a reason to stop waiting.
+		//
+		// This used to return and leave nothing pending, which is how the
+		// chrome came to stay up forever: `isPlaying` is read rather than
+		// subscribed to, so a moment where the engine answers "not playing"
+		// killed the timer, and when it answered "playing" again there was no
+		// event to arm a new one. Measured on the phone — the timer was armed
+		// on the wake and cancelled four tenths of a second later, and nothing
+		// followed it — and the viewer then had to tap somewhere to get the
+		// controls to go away.
+		if (heldOpen()) {
+			restartTimer()
+			return
+		}
 
-        state.value = state.value.copy(active = false)
-        cancelTimer()
-    }
+		state.value = state.value.copy(active = false)
+		cancelTimer()
+	}
 
-    // Rule three. A pointer leaving the window is a stronger signal than
-    // stopping still inside it, so it does not wait out the timer.
-    public fun onPointerExit() {
-        if (heldOpen()) return
+	// Rule three. A pointer leaving the window is a stronger signal than
+	// stopping still inside it, so it does not wait out the timer.
+	public fun onPointerExit() {
+		if (heldOpen()) return
 
-        state.value = state.value.copy(active = false)
-        cancelTimer()
-    }
+		state.value = state.value.copy(active = false)
+		cancelTimer()
+	}
 
-    // Rule four: paused means the controls stay, forever, including when the
-    // pointer leaves. A paused film with nothing on it is a still image, and
-    // there is no way to tell it apart from a player that has crashed.
-    public fun setPlaying(playing: Boolean) {
-        if (playing) restartTimer() else showAndHold()
-    }
+	// Rule four: paused means the controls stay, forever, including when the
+	// pointer leaves. A paused film with nothing on it is a still image, and
+	// there is no way to tell it apart from a player that has crashed.
+	public fun setPlaying(playing: Boolean) {
+		if (playing) restartTimer() else showAndHold()
+	}
 
-    // The three reasons the controls are held open. Each is a state somebody is
-    // in the middle of, and hiding out from under any of them takes away the
-    // thing they are using.
-    // Pin the chrome while an overlay this controller does not own is showing.
-    //
-    // Its own menus do not need it — they pin through setMenuOpen — but a panel
-    // anchored to the bars and built somewhere else has no way to say "do not
-    // hide underneath me", and without one it does exactly that.
-    //
-    // Balance each hold with exactly one release.
-    public fun holdChrome() {
-        state.value = state.value.copy(chromeHolds = state.value.chromeHolds + 1)
-        bumpActivity()
-    }
+	// The three reasons the controls are held open. Each is a state somebody is
+	// in the middle of, and hiding out from under any of them takes away the
+	// thing they are using.
+	// Pin the chrome while an overlay this controller does not own is showing.
+	//
+	// Its own menus do not need it — they pin through setMenuOpen — but a panel
+	// anchored to the bars and built somewhere else has no way to say "do not
+	// hide underneath me", and without one it does exactly that.
+	//
+	// Balance each hold with exactly one release.
+	public fun holdChrome() {
+		state.value = state.value.copy(chromeHolds = state.value.chromeHolds + 1)
+		bumpActivity()
+	}
 
-    // Floored at zero rather than allowed to go negative, so a double release
-    // cannot wedge the chrome permanently hidden — the reference makes the same
-    // call and for the same reason.
-    public fun releaseChrome() {
-        val remaining: Int = maxOf(0, state.value.chromeHolds - 1)
-        state.value = state.value.copy(chromeHolds = remaining)
-        if (remaining == 0) bumpActivity()
-    }
+	// Floored at zero rather than allowed to go negative, so a double release
+	// cannot wedge the chrome permanently hidden — the reference makes the same
+	// call and for the same reason.
+	public fun releaseChrome() {
+		val remaining: Int = maxOf(0, state.value.chromeHolds - 1)
+		state.value = state.value.copy(chromeHolds = remaining)
+		if (remaining == 0) bumpActivity()
+	}
 
-    public fun setMenuOpen(open: Boolean) {
-        state.value = state.value.copy(menuOpen = open)
-        reconcile()
-    }
+	public fun setMenuOpen(open: Boolean) {
+		state.value = state.value.copy(menuOpen = open)
+		reconcile()
+	}
 
-    public fun setScrubbing(scrubbing: Boolean) {
-        state.value = state.value.copy(scrubbing = scrubbing)
-        reconcile()
-    }
+	public fun setScrubbing(scrubbing: Boolean) {
+		state.value = state.value.copy(scrubbing = scrubbing)
+		reconcile()
+	}
 
-    public fun setControlsHovered(hovered: Boolean) {
-        state.value = state.value.copy(controlsHovered = hovered)
-        reconcile()
-    }
+	public fun setControlsHovered(hovered: Boolean) {
+		state.value = state.value.copy(controlsHovered = hovered)
+		reconcile()
+	}
 
-    // Called on pointer-down, before the wake.
-    public fun onTapDown() {
-        tapWasActive = state.value.active
-    }
+	// Called on pointer-down, before the wake.
+	public fun onTapDown() {
+		tapWasActive = state.value.active
+	}
 
-    // Answers whether the tap was ours. Read once and cleared: a second tap with
-    // no press before it falls back to what is actually on screen rather than to
-    // a snapshot from a gesture that has finished.
-    public fun onSingleTap(): Boolean {
-        val wasActive: Boolean = tapWasActive ?: state.value.active
-        tapWasActive = null
+	// Answers whether the tap was ours. Read once and cleared: a second tap with
+	// no press before it falls back to what is actually on screen rather than to
+	// a snapshot from a gesture that has finished.
+	public fun onSingleTap(): Boolean {
+		val wasActive: Boolean = tapWasActive ?: state.value.active
+		tapWasActive = null
 
-        // Hidden when the finger landed means the wake has already shown them,
-        // and that was the whole point of the tap. Hiding now would undo it in
-        // the same gesture.
-        if (!wasActive) return false
+		// Hidden when the finger landed means the wake has already shown them,
+		// and that was the whole point of the tap. Hiding now would undo it in
+		// the same gesture.
+		if (!wasActive) return false
 
-        maybeHide()
-        return !state.value.active
-    }
+		maybeHide()
+		return !state.value.active
+	}
 
-    public fun dispose() {
-        cancelTimer()
-    }
+	public fun dispose() {
+		cancelTimer()
+	}
 
-    // Held open by anything in progress, or by being paused. Asked in one place
-    // so the four callers cannot each answer it slightly differently.
-    private fun heldOpen(): Boolean {
-        val current: ChromeUi = state.value
+	// Held open by anything in progress, or by being paused. Asked in one place
+	// so the four callers cannot each answer it slightly differently.
+	private fun heldOpen(): Boolean {
+		val current: ChromeUi = state.value
 
-        return !isPlaying() ||
-            current.menuOpen ||
-            current.scrubbing ||
-            current.controlsHovered ||
-            current.chromeHolds > 0
-    }
+		return !isPlaying() ||
+			current.menuOpen ||
+			current.scrubbing ||
+			current.controlsHovered ||
+			current.chromeHolds > 0
+	}
 
-    private fun reconcile() {
-        if (heldOpen()) showAndHold() else restartTimer()
-    }
+	private fun reconcile() {
+		if (heldOpen()) showAndHold() else restartTimer()
+	}
 
-    // Shown, and checked again later. The check costs one wake-up per interval
-    // while something is holding — a paused film, an open menu — and it is what
-    // notices when the hold passes.
-    private fun showAndHold() {
-        state.value = state.value.copy(active = true)
-        armTimer()
-    }
+	// Shown, and checked again later. The check costs one wake-up per interval
+	// while something is holding — a paused film, an open menu — and it is what
+	// notices when the hold passes.
+	private fun showAndHold() {
+		state.value = state.value.copy(active = true)
+		armTimer()
+	}
 
-    private fun restartTimer() {
-        armTimer()
-    }
+	private fun restartTimer() {
+		armTimer()
+	}
 
-    // Always one pending check, never none. Whether it hides is maybeHide's
-    // decision, taken with the state as it is WHEN THE CHECK RUNS rather than
-    // as it was when the timer was armed.
-    private fun armTimer() {
-        cancelTimer()
-        hideTimer = scheduler.schedule(inactivityMs) { maybeHide() }
-    }
+	// Always one pending check, never none. Whether it hides is maybeHide's
+	// decision, taken with the state as it is WHEN THE CHECK RUNS rather than
+	// as it was when the timer was armed.
+	private fun armTimer() {
+		cancelTimer()
+		hideTimer = scheduler.schedule(inactivityMs) { maybeHide() }
+	}
 
-    private fun cancelTimer() {
-        hideTimer?.cancel()
-        hideTimer = null
-    }
+	private fun cancelTimer() {
+		hideTimer?.cancel()
+		hideTimer = null
+	}
 }
 
 // Four seconds, matching the shipped chrome. Long enough to move a pointer from

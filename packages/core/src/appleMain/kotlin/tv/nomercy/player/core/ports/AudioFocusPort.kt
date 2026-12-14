@@ -39,33 +39,33 @@ public actual fun defaultAudioFocusPort(): AudioFocusPort = AVAudioSessionFocusP
 
 @OptIn(ExperimentalForeignApi::class)
 public class AVAudioSessionFocusPort : AudioFocusPort {
-    private var observer: NSObjectProtocol? = null
+	private var observer: NSObjectProtocol? = null
 
-    override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
-        abandon()
+	override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
+		abandon()
 
-        observer =
-            NSNotificationCenter.defaultCenter.addObserverForName(
-                name = AVAudioSessionInterruptionNotification,
-                `object` = null,
-                queue = NSOperationQueue.mainQueue,
-            ) { notification: NSNotification? -> notification?.let(::mapInterruption)?.let(onChange) }
+		observer =
+			NSNotificationCenter.defaultCenter.addObserverForName(
+				name = AVAudioSessionInterruptionNotification,
+				`object` = null,
+				queue = NSOperationQueue.mainQueue,
+			) { notification: NSNotification? -> notification?.let(::mapInterruption)?.let(onChange) }
 
-        // The session itself decides whether this app may play at all — a
-        // Bluetooth route mid-handshake, a higher-priority app already
-        // active — and there is no synchronous way to ask it in advance the
-        // way Android's requestAudioFocus() answers immediately. GRANTED is
-        // the honest default: this app proceeds and finds out about a denial
-        // the same way it finds out about a later loss, through the
-        // interruption notification this call just subscribed to.
-        return FocusRequestResult.GRANTED
-    }
+		// The session itself decides whether this app may play at all — a
+		// Bluetooth route mid-handshake, a higher-priority app already
+		// active — and there is no synchronous way to ask it in advance the
+		// way Android's requestAudioFocus() answers immediately. GRANTED is
+		// the honest default: this app proceeds and finds out about a denial
+		// the same way it finds out about a later loss, through the
+		// interruption notification this call just subscribed to.
+		return FocusRequestResult.GRANTED
+	}
 
-    override fun abandon() {
-        val current: NSObjectProtocol = observer ?: return
-        observer = null
-        NSNotificationCenter.defaultCenter.removeObserver(current)
-    }
+	override fun abandon() {
+		val current: NSObjectProtocol = observer ?: return
+		observer = null
+		NSNotificationCenter.defaultCenter.removeObserver(current)
+	}
 }
 
 // The notification's userInfo dictionary onto this library's FocusChange.
@@ -80,17 +80,17 @@ public class AVAudioSessionFocusPort : AudioFocusPort {
 // do with a gain that never arrives.
 @OptIn(ExperimentalForeignApi::class)
 private fun mapInterruption(notification: NSNotification): FocusChange? {
-    val userInfo: Map<Any?, *>? = notification.userInfo
-    val type: ULong =
-        (userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue
-            ?: AVAudioSessionInterruptionTypeBegan
+	val userInfo: Map<Any?, *>? = notification.userInfo
+	val type: ULong =
+		(userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue
+			?: AVAudioSessionInterruptionTypeBegan
 
-    if (type == AVAudioSessionInterruptionTypeBegan) {
-        return FocusChange.Lost(FocusLossKind.TRANSIENT)
-    }
+	if (type == AVAudioSessionInterruptionTypeBegan) {
+		return FocusChange.Lost(FocusLossKind.TRANSIENT)
+	}
 
-    val options: ULong = (userInfo?.get(AVAudioSessionInterruptionOptionKey) as? NSNumber)?.unsignedLongValue ?: 0uL
-    val shouldResume: Boolean = (options and AVAudioSessionInterruptionOptionShouldResume) != 0uL
+	val options: ULong = (userInfo?.get(AVAudioSessionInterruptionOptionKey) as? NSNumber)?.unsignedLongValue ?: 0uL
+	val shouldResume: Boolean = (options and AVAudioSessionInterruptionOptionShouldResume) != 0uL
 
-    return if (shouldResume) FocusChange.Gained else null
+	return if (shouldResume) FocusChange.Gained else null
 }

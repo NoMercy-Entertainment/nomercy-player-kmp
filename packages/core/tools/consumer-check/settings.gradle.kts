@@ -1,10 +1,10 @@
 rootProject.name = "nomercy-player-consumer-check"
 
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
+	repositories {
+		gradlePluginPortal()
+		mavenCentral()
+	}
 }
 
 // mavenLocal first, because before a release that is where the artifact is.
@@ -15,8 +15,8 @@ pluginManagement {
 // nothing else get working playback — and a build wired to the source tree
 // cannot answer it.
 dependencyResolutionManagement {
-    repositories {
-        mavenLocal()
-        mavenCentral()
-    }
+	repositories {
+		mavenLocal()
+		mavenCentral()
+	}
 }

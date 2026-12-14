@@ -23,14 +23,14 @@ import kotlin.reflect.KClass
  * the same state is a fight nobody can debug from the outside.
  */
 public data class PluginCtorWithId(
-    public val type: KClass<*>,
-    public val id: String,
-    public val version: String? = null,
-    public val description: String? = null,
-    public val minCoreVersion: String? = null,
-    public val requires: List<RequireSpec> = emptyList(),
-    /** The id of a plugin this one takes the place of. */
-    public val replaces: String? = null,
-    /** Higher goes first. Otherwise registration follows declaration order. */
-    public val priority: Int? = null,
+	public val type: KClass<*>,
+	public val id: String,
+	public val version: String? = null,
+	public val description: String? = null,
+	public val minCoreVersion: String? = null,
+	public val requires: List<RequireSpec> = emptyList(),
+	/** The id of a plugin this one takes the place of. */
+	public val replaces: String? = null,
+	/** Higher goes first. Otherwise registration follows declaration order. */
+	public val priority: Int? = null,
 )

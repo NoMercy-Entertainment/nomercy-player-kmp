@@ -14,11 +14,11 @@ package tv.nomercy.player.core.ports
 // and a chrome that offers a "keep screen on" control needs to know before it
 // draws one.
 public interface WakeLock {
-    public suspend fun acquire()
+	public suspend fun acquire()
 
-    public suspend fun release()
+	public suspend fun release()
 
-    public fun isHeld(): Boolean
+	public fun isHeld(): Boolean
 
-    public fun isSupported(): Boolean
+	public fun isSupported(): Boolean
 }

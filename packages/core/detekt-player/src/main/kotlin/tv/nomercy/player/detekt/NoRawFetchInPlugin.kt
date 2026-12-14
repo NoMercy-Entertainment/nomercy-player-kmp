@@ -14,34 +14,34 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 // server that signs its urls, and gets a 401 it then has to handle itself. The
 // host's fetch already carries the token, the base url and the refresh-and-retry.
 class NoRawFetchInPlugin(
-    config: Config,
+	config: Config,
 ) : Rule(config) {
-    override val issue: Issue =
-        Issue(
-            id = "NoRawFetchInPlugin",
-            severity = Severity.Warning,
-            description =
-                "A plugin's own HTTP client misses the token, the base url and the retry; " +
-                    "this.fetch has them.",
-            debt = Debt.FIVE_MINS,
-        )
+	override val issue: Issue =
+		Issue(
+			id = "NoRawFetchInPlugin",
+			severity = Severity.Warning,
+			description =
+				"A plugin's own HTTP client misses the token, the base url and the retry; " +
+					"this.fetch has them.",
+			debt = Debt.FIVE_MINS,
+		)
 
-    override fun visitCallExpression(expression: KtCallExpression) {
-        super.visitCallExpression(expression)
-        val callee: String = expression.calleeExpression?.text ?: return
-        if (callee !in TRANSPORTS) return
-        if (!expression.inPluginSubclass()) return
+	override fun visitCallExpression(expression: KtCallExpression) {
+		super.visitCallExpression(expression)
+		val callee: String = expression.calleeExpression?.text ?: return
+		if (callee !in TRANSPORTS) return
+		if (!expression.inPluginSubclass()) return
 
-        report(
-            CodeSmell(
-                issue,
-                Entity.from(expression),
-                "$callee(...) inside a plugin bypasses the host's auth and retry. Use this.fetch(url, opts).",
-            ),
-        )
-    }
+		report(
+			CodeSmell(
+				issue,
+				Entity.from(expression),
+				"$callee(...) inside a plugin bypasses the host's auth and retry. Use this.fetch(url, opts).",
+			),
+		)
+	}
 
-    private companion object {
-        val TRANSPORTS: Set<String> = setOf("HttpClient", "openConnection", "URLConnection", "readText")
-    }
+	private companion object {
+		val TRANSPORTS: Set<String> = setOf("HttpClient", "openConnection", "URLConnection", "readText")
+	}
 }

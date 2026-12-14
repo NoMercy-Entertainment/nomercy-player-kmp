@@ -30,19 +30,19 @@ package tv.nomercy.player.video.ui.chrome
  * shown on the button.
  */
 public fun isControlActive(
-    control: ChromeControl,
-    state: ChromeControlValues,
+	control: ChromeControl,
+	state: ChromeControlValues,
 ): Boolean =
-    when (control) {
-        ChromeControl.SPEED -> state.rate != DEFAULT_RATE
-        ChromeControl.QUALITY -> state.manualQuality
-        ChromeControl.SUBTITLES -> state.subtitleTrack != null
-        ChromeControl.PIP -> state.pictureInPicture
-        ChromeControl.AUDIO -> state.nonDefaultAudio
-        ChromeControl.ASPECT_RATIO -> state.aspect != DEFAULT_ASPECT
-        ChromeControl.MUTE -> state.muted
-        else -> false
-    }
+	when (control) {
+		ChromeControl.SPEED -> state.rate != DEFAULT_RATE
+		ChromeControl.QUALITY -> state.manualQuality
+		ChromeControl.SUBTITLES -> state.subtitleTrack != null
+		ChromeControl.PIP -> state.pictureInPicture
+		ChromeControl.AUDIO -> state.nonDefaultAudio
+		ChromeControl.ASPECT_RATIO -> state.aspect != DEFAULT_ASPECT
+		ChromeControl.MUTE -> state.muted
+		else -> false
+	}
 
 /**
  * Whether a control can be pressed.
@@ -63,20 +63,20 @@ public fun isControlActive(
  *   constant chapter navigation itself uses.
  */
 public fun isControlEnabled(
-    control: ChromeControl,
-    state: ChromeControlValues,
+	control: ChromeControl,
+	state: ChromeControlValues,
 ): Boolean =
-    when (control) {
-        ChromeControl.PREVIOUS -> !(state.index <= 0 || state.queueLength <= 1)
-        ChromeControl.NEXT -> !(state.index >= state.queueLength - 1 || state.queueLength <= 1)
-        ChromeControl.SEEK_BACK -> state.positionSeconds > 0.0
-        ChromeControl.SEEK_FORWARD -> !endOfItem(state)
-        ChromeControl.CHAPTER_PREV ->
-            state.chapterStarts.any { it < state.positionSeconds - CHAPTER_GRACE_SECONDS }
-        ChromeControl.CHAPTER_NEXT ->
-            state.chapterStarts.any { it > state.positionSeconds + CHAPTER_GRACE_SECONDS }
-        else -> true
-    }
+	when (control) {
+		ChromeControl.PREVIOUS -> !(state.index <= 0 || state.queueLength <= 1)
+		ChromeControl.NEXT -> !(state.index >= state.queueLength - 1 || state.queueLength <= 1)
+		ChromeControl.SEEK_BACK -> state.positionSeconds > 0.0
+		ChromeControl.SEEK_FORWARD -> !endOfItem(state)
+		ChromeControl.CHAPTER_PREV ->
+			state.chapterStarts.any { it < state.positionSeconds - CHAPTER_GRACE_SECONDS }
+		ChromeControl.CHAPTER_NEXT ->
+			state.chapterStarts.any { it > state.positionSeconds + CHAPTER_GRACE_SECONDS }
+		else -> true
+	}
 
 /**
  * Whether theater mode is on the bar at all.
@@ -95,38 +95,38 @@ public fun showsTheater(state: ChromeControlValues): Boolean = !state.fullscreen
  * two-state icon would make the button stop describing the level it is set to.
  */
 public fun volumeLevel(state: ChromeControlValues): VolumeLevel =
-    when {
-        state.muted || state.volumePercent == 0 -> VolumeLevel.Muted
-        state.volumePercent < VOLUME_LOW_MAX -> VolumeLevel.Low
-        state.volumePercent <= VOLUME_MEDIUM_MAX -> VolumeLevel.Medium
-        else -> VolumeLevel.High
-    }
+	when {
+		state.muted || state.volumePercent == 0 -> VolumeLevel.Muted
+		state.volumePercent < VOLUME_LOW_MAX -> VolumeLevel.Low
+		state.volumePercent <= VOLUME_MEDIUM_MAX -> VolumeLevel.Medium
+		else -> VolumeLevel.High
+	}
 
 public enum class VolumeLevel { Muted, Low, Medium, High }
 
 /** Everything the two rules above read, in one value. */
 public data class ChromeControlValues(
-    val index: Int = 0,
-    val queueLength: Int = 1,
-    val positionSeconds: Double = 0.0,
-    val durationSeconds: Double = 0.0,
-    val chapterStarts: List<Double> = emptyList(),
-    val rate: Double = DEFAULT_RATE,
-    val manualQuality: Boolean = false,
-    val subtitleTrack: Int? = null,
-    val nonDefaultAudio: Boolean = false,
-    val aspect: String = DEFAULT_ASPECT,
-    val pictureInPicture: Boolean = false,
-    val fullscreen: Boolean = false,
-    val muted: Boolean = false,
-    val volumePercent: Int = 100,
+	val index: Int = 0,
+	val queueLength: Int = 1,
+	val positionSeconds: Double = 0.0,
+	val durationSeconds: Double = 0.0,
+	val chapterStarts: List<Double> = emptyList(),
+	val rate: Double = DEFAULT_RATE,
+	val manualQuality: Boolean = false,
+	val subtitleTrack: Int? = null,
+	val nonDefaultAudio: Boolean = false,
+	val aspect: String = DEFAULT_ASPECT,
+	val pictureInPicture: Boolean = false,
+	val fullscreen: Boolean = false,
+	val muted: Boolean = false,
+	val volumePercent: Int = 100,
 )
 
 // A duration of zero means it is not known yet, and a player that has not
 // reported one has not ended.
 private fun endOfItem(state: ChromeControlValues): Boolean =
-    state.durationSeconds > 0.0 &&
-        state.positionSeconds >= state.durationSeconds - END_OF_ITEM_TOLERANCE
+	state.durationSeconds > 0.0 &&
+		state.positionSeconds >= state.durationSeconds - END_OF_ITEM_TOLERANCE
 
 /** The web's `rate !== 1`. */
 public const val DEFAULT_RATE: Double = 1.0

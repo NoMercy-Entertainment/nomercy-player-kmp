@@ -20,25 +20,25 @@ import kotlin.test.assertEquals
 // passed, an HLS attach that only MSE performs. Nothing native can raise these,
 // and holding them open would mean a permanent gap nobody is meant to close.
 private val WEB_ONLY =
-    setOf(
-        "core:player/element-missing",
-        "core:player/element-not-div",
-        "core:player/no-element",
-        "core:player/invalid-id-type",
-        "core:media/hls-unsupported",
-        "core:stream/hls-attach-failed",
-        // Raised when resolvePlayerConstructor is handed an index into the web's
-        // registry of live instances. That registry exists because a web player is
-        // addressed by the container id it was mounted into and a second mount on
-        // the same element must find the first; a native consumer holds the object
-        // it constructed, so there is no index to miss.
-        "core:player/not-found",
-        // Cancellation, which Kotlin reserves. A withdrawn request unwinds as a
-        // CancellationException so structured concurrency keeps working; turning
-        // that into a PlayerError would swallow the cancellation the caller asked
-        // for, and a code raised only by breaking the language is not parity.
-        "core:network/aborted",
-    )
+	setOf(
+		"core:player/element-missing",
+		"core:player/element-not-div",
+		"core:player/no-element",
+		"core:player/invalid-id-type",
+		"core:media/hls-unsupported",
+		"core:stream/hls-attach-failed",
+		// Raised when resolvePlayerConstructor is handed an index into the web's
+		// registry of live instances. That registry exists because a web player is
+		// addressed by the container id it was mounted into and a second mount on
+		// the same element must find the first; a native consumer holds the object
+		// it constructed, so there is no index to miss.
+		"core:player/not-found",
+		// Cancellation, which Kotlin reserves. A withdrawn request unwinds as a
+		// CancellationException so structured concurrency keeps working; turning
+		// that into a PlayerError would swallow the cancellation the caller asked
+		// for, and a code raised only by breaking the language is not parity.
+		"core:network/aborted",
+	)
 
 // Raised by things the web package ships alongside the player rather than by
 // the player: a Vite translation loader and the plugin-test harness. They are
@@ -48,13 +48,13 @@ private val WEB_ONLY =
 // change for anyone matching on them, so they are recorded here rather than
 // silently absorbed. Nothing native will ever raise one.
 private val NOT_THE_PLAYER =
-    setOf(
-        "core:state/vite-plugin-not-configured",
-        "core:test/getplugin-returned-undefined",
-        "core:test/listener-leak",
-        "core:test/player-missing-addplugin",
-        "core:test/vitest-globals-missing",
-    )
+	setOf(
+		"core:state/vite-plugin-not-configured",
+		"core:test/getplugin-returned-undefined",
+		"core:test/listener-leak",
+		"core:test/player-missing-addplugin",
+		"core:test/vitest-globals-missing",
+	)
 
 // Failures a native DRM stack has and a browser never surfaces.
 //
@@ -67,19 +67,19 @@ private val NOT_THE_PLAYER =
 // They are listed rather than allowed by namespace, because "core:drm/" as a
 // free-for-all is how a port starts inventing codes nobody else can match.
 private val NATIVE_ONLY_CODES =
-    setOf(
-        "core:drm/unsupported-scheme",
-        "core:drm/key-request-failed",
-        "core:drm/license-request-failed",
-        "core:drm/license-refused",
-        "core:drm/output-not-protected",
-        // The web has no counterpart because hls.js answers this itself: it
-        // blacklists a level whose media will not load and falls to the next, so
-        // "playing with no picture" is a state it never reaches. libVLC does not,
-        // and every layer above saw ordinary playback while the screen stayed
-        // black — so the desktop needs a code the reference never had to name.
-        "core:stream/no-video-track",
-    )
+	setOf(
+		"core:drm/unsupported-scheme",
+		"core:drm/key-request-failed",
+		"core:drm/license-request-failed",
+		"core:drm/license-refused",
+		"core:drm/output-not-protected",
+		// The web has no counterpart because hls.js answers this itself: it
+		// blacklists a level whose media will not load and falls to the next, so
+		// "playing with no picture" is a state it never reaches. libVLC does not,
+		// and every layer above saw ordinary playback while the screen stayed
+		// black — so the desktop needs a code the reference never had to name.
+		"core:stream/no-video-track",
+	)
 
 // `plugin:canvas/not-mounted` used to be waived here, in a set documented as
 // something "the cross-repo parity report reads". It was private, so nothing
@@ -110,78 +110,78 @@ private val NOT_YET_PORTED: Set<String> = emptySet()
 // code core does not declare is expected during a port, so it is allowed, but
 // only against a stated reason.
 class ErrorCatalogConformanceTest {
-    private fun contractErrorCodes(): Set<String> = ContractFixture.errorCodes()
+	private fun contractErrorCodes(): Set<String> = ContractFixture.errorCodes()
 
-    private fun declared(): Set<String> = CoreErrorCodes.all + PluginErrorCodes.all + DrmErrorCodes.all
+	private fun declared(): Set<String> = CoreErrorCodes.all + PluginErrorCodes.all + DrmErrorCodes.all
 
-    // Only core's own namespace is measurable here. plugin: and visualization:
-    // codes belong to the plugins that raise them, which is the whole point of
-    // the namespace: a plugin owns its ids without asking core for a slot.
-    private fun contractCoreCodes(): Set<String> = contractErrorCodes().filter { it.startsWith("core:") }.toSet()
+	// Only core's own namespace is measurable here. plugin: and visualization:
+	// codes belong to the plugins that raise them, which is the whole point of
+	// the namespace: a plugin owns its ids without asking core for a slot.
+	private fun contractCoreCodes(): Set<String> = contractErrorCodes().filter { it.startsWith("core:") }.toSet()
 
-    @Test
-    fun coreDeclaresNoCodeTheEcosystemHasNeverHeardOf() {
-        val invented: Set<String> = declared() - contractCoreCodes() - NATIVE_ONLY_CODES
+	@Test
+	fun coreDeclaresNoCodeTheEcosystemHasNeverHeardOf() {
+		val invented: Set<String> = declared() - contractCoreCodes() - NATIVE_ONLY_CODES
 
-        assertEquals(
-            emptySet(),
-            invented,
-            "core raises codes the contract does not name: a consumer switching on them " +
-                "on any other platform would never match",
-        )
-    }
+		assertEquals(
+			emptySet(),
+			invented,
+			"core raises codes the contract does not name: a consumer switching on them " +
+				"on any other platform would never match",
+		)
+	}
 
-    @Test
-    fun everyContractCodeCoreDoesNotRaiseHasAStatedReason() {
-        val missing: Set<String> = contractCoreCodes() - declared()
-        val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
+	@Test
+	fun everyContractCodeCoreDoesNotRaiseHasAStatedReason() {
+		val missing: Set<String> = contractCoreCodes() - declared()
+		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
 
-        assertEquals(
-            emptySet(),
-            missing - accounted,
-            "contract codes core neither raises nor accounts for: each needs a reason, " +
-                "not a blank",
-        )
-    }
+		assertEquals(
+			emptySet(),
+			missing - accounted,
+			"contract codes core neither raises nor accounts for: each needs a reason, " +
+				"not a blank",
+		)
+	}
 
-    @Test
-    fun theReasonListsDoNotOutliveTheCodesTheyExcuse() {
-        // A code that has been implemented and left on a list reads as a gap
-        // that is not one, and the port's remaining work would look larger than
-        // it is. A code that has left the contract entirely reads as a promise
-        // to no one.
-        val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
+	@Test
+	fun theReasonListsDoNotOutliveTheCodesTheyExcuse() {
+		// A code that has been implemented and left on a list reads as a gap
+		// that is not one, and the port's remaining work would look larger than
+		// it is. A code that has left the contract entirely reads as a promise
+		// to no one.
+		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
 
-        assertEquals(
-            emptySet(),
-            accounted intersect declared(),
-            "these codes are raised by core and still excused as missing",
-        )
-        assertEquals(
-            emptySet(),
-            accounted - contractCoreCodes(),
-            "these codes are excused but no longer in the contract",
-        )
-    }
+		assertEquals(
+			emptySet(),
+			accounted intersect declared(),
+			"these codes are raised by core and still excused as missing",
+		)
+		assertEquals(
+			emptySet(),
+			accounted - contractCoreCodes(),
+			"these codes are excused but no longer in the contract",
+		)
+	}
 
-    @Test
-    fun theReasonListsDoNotOverlap() {
-        // One reason per code. Two would mean neither is the reason.
-        assertEquals(emptySet(), WEB_ONLY intersect NOT_THE_PLAYER)
-        assertEquals(emptySet(), WEB_ONLY intersect NOT_YET_PORTED)
-        assertEquals(emptySet(), NOT_THE_PLAYER intersect NOT_YET_PORTED)
-    }
+	@Test
+	fun theReasonListsDoNotOverlap() {
+		// One reason per code. Two would mean neither is the reason.
+		assertEquals(emptySet(), WEB_ONLY intersect NOT_THE_PLAYER)
+		assertEquals(emptySet(), WEB_ONLY intersect NOT_YET_PORTED)
+		assertEquals(emptySet(), NOT_THE_PLAYER intersect NOT_YET_PORTED)
+	}
 
-    @Test
-    fun everyDeclaredCodeParsesAsACode() {
-        // The scheme is namespace:category/reason and it is parsed strictly, so
-        // a code that only nearly matches would be grouped on its own by every
-        // dashboard that reads it.
-        val malformed: List<String> =
-            declared().filter {
-                ErrorCode.parseOrNull(it) == null
-            }
+	@Test
+	fun everyDeclaredCodeParsesAsACode() {
+		// The scheme is namespace:category/reason and it is parsed strictly, so
+		// a code that only nearly matches would be grouped on its own by every
+		// dashboard that reads it.
+		val malformed: List<String> =
+			declared().filter {
+				ErrorCode.parseOrNull(it) == null
+			}
 
-        assertEquals(emptyList(), malformed, "malformed codes in the catalog")
-    }
+		assertEquals(emptyList(), malformed, "malformed codes in the catalog")
+	}
 }

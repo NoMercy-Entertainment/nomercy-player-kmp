@@ -16,18 +16,18 @@ import tv.nomercy.player.core.ports.PlatformEnvironment
 // happens in a host test, and a browse is not a reason for a player to refuse
 // to start.
 public actual fun defaultCastWaker(): CastWaker =
-    if (PlatformEnvironment.isInstalled()) {
-        ChromecastCastWaker(PlatformEnvironment.requireContext().androidContext)
-    } else {
-        UnsupportedCastWaker()
-    }
+	if (PlatformEnvironment.isInstalled()) {
+		ChromecastCastWaker(PlatformEnvironment.requireContext().androidContext)
+	} else {
+		UnsupportedCastWaker()
+	}
 
 // Discovery is built, and falls back to nothing when the library has not been
 // given a context. That happens in a host test, and a browse is not a reason for
 // a player to refuse to start.
 public actual fun defaultDeviceDiscovery(): DeviceDiscovery =
-    if (PlatformEnvironment.isInstalled()) {
-        NsdDeviceDiscovery(PlatformEnvironment.requireContext().androidContext)
-    } else {
-        NoDeviceDiscovery()
-    }
+	if (PlatformEnvironment.isInstalled()) {
+		NsdDeviceDiscovery(PlatformEnvironment.requireContext().androidContext)
+	} else {
+		NoDeviceDiscovery()
+	}

@@ -25,16 +25,16 @@ import kotlinx.serialization.json.Json
 // resolves to whatever this platform can actually do — which off Android is
 // nothing, because there is no panel to wake.
 public fun videoCastPlugin(
-    host: String,
-    scope: CoroutineScope,
-    port: Int = DEFAULT_TV_PORT,
-    token: suspend () -> String? = { null },
-    http: HttpClient = defaultCastHttpClient(),
-    waker: CastWaker = defaultCastWaker(),
+	host: String,
+	scope: CoroutineScope,
+	port: Int = DEFAULT_TV_PORT,
+	token: suspend () -> String? = { null },
+	http: HttpClient = defaultCastHttpClient(),
+	waker: CastWaker = defaultCastWaker(),
 ): VideoCastPlugin {
-    val client = KtorTvControlClient(host = host, port = port, http = http, token = token)
+	val client = KtorTvControlClient(host = host, port = port, http = http, token = token)
 
-    return VideoCastPlugin(RemoteVideoController(client, scope), scope, waker)
+	return VideoCastPlugin(RemoteVideoController(client, scope), scope, waker)
 }
 
 // The client the library builds when an application does not supply one.
@@ -43,11 +43,11 @@ public fun videoCastPlugin(
 // surface rests on: a television running a newer build sends fields this one has
 // never heard of, and a strict reader would refuse to control a working set.
 public fun defaultCastHttpClient(): HttpClient =
-    HttpClient {
-        install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true })
-        }
-    }
+	HttpClient {
+		install(ContentNegotiation) {
+			json(Json { ignoreUnknownKeys = true })
+		}
+	}
 
 // What a NoMercy television listens on. Named rather than repeated at every call
 // site, because a viewer never types it and a caller should not have to know it.

@@ -21,24 +21,24 @@ import tv.nomercy.player.video.ui.chrome.ChromeState
  */
 @Composable
 internal fun AutoSkipMenu(
-    state: ChromeState,
-    commands: ChromeCommands,
-    strings: MenuStrings,
-    onMenuChange: (MenuState) -> Unit,
+	state: ChromeState,
+	commands: ChromeCommands,
+	strings: MenuStrings,
+	onMenuChange: (MenuState) -> Unit,
 ) {
-    MenuPane {
-        item {
-            MenuRow(strings.on, tag = ROW_AUTO_SKIP_ON, isCurrent = state.autoSkipChapters) {
-                commands.setAutoSkipChapters(true)
-                onMenuChange(MenuState.Main)
-            }
-        }
+	MenuPane {
+		item {
+			MenuRow(strings.on, tag = ROW_AUTO_SKIP_ON, isCurrent = state.autoSkipChapters) {
+				commands.setAutoSkipChapters(true)
+				onMenuChange(MenuState.Main)
+			}
+		}
 
-        item {
-            MenuRow(strings.off, tag = ROW_AUTO_SKIP_OFF, isCurrent = !state.autoSkipChapters) {
-                commands.setAutoSkipChapters(false)
-                onMenuChange(MenuState.Main)
-            }
-        }
-    }
+		item {
+			MenuRow(strings.off, tag = ROW_AUTO_SKIP_OFF, isCurrent = !state.autoSkipChapters) {
+				commands.setAutoSkipChapters(false)
+				onMenuChange(MenuState.Main)
+			}
+		}
+	}
 }

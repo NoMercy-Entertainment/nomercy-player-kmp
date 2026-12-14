@@ -12,7 +12,7 @@ package tv.nomercy.player.core.ports
 // session: a request, a transition, a queued item. A port so a test can make
 // them sequential and readable instead of random.
 public interface IdGenerator {
-    public fun next(): String
+	public fun next(): String
 }
 
 public expect fun defaultIdGenerator(): IdGenerator

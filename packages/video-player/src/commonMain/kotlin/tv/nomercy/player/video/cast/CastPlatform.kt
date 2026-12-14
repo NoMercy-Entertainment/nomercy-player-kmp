@@ -25,6 +25,6 @@ public expect fun defaultDeviceDiscovery(): DeviceDiscovery
 // somewhere the viewer did not ask for, which on the default route means
 // casting a film to the phone that is trying to cast it.
 internal fun isSelectableCastRoute(
-    isDefault: Boolean,
-    isBluetooth: Boolean,
+	isDefault: Boolean,
+	isBluetooth: Boolean,
 ): Boolean = !isDefault && !isBluetooth

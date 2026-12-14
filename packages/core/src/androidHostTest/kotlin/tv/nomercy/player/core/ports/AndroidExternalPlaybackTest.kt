@@ -19,27 +19,27 @@ import kotlin.test.assertFalse
 // to a shared test and crashes the moment a chrome asks whether the button
 // belongs on screen.
 class AndroidExternalPlaybackTest {
-    @Test
-    fun thisPlatformSaysItHasNowhereToSendPlaybackTo() {
-        val external: ExternalPlayback = UnsupportedExternalPlayback
+	@Test
+	fun thisPlatformSaysItHasNowhereToSendPlaybackTo() {
+		val external: ExternalPlayback = UnsupportedExternalPlayback
 
-        assertFalse(external.isSupported, "Android claimed an external route sender")
-        assertEquals(ExternalPlaybackState.Unsupported, external.state.value)
-    }
+		assertFalse(external.isSupported, "Android claimed an external route sender")
+		assertEquals(ExternalPlaybackState.Unsupported, external.state.value)
+	}
 
-    @Test
-    fun askingAnywayIsSafeRatherThanFatal() {
-        // Callers hold the port unconditionally and make these calls on every
-        // platform. A throw here is a crash on the platforms that were never
-        // going to support it in the first place.
-        val external: ExternalPlayback = UnsupportedExternalPlayback
+	@Test
+	fun askingAnywayIsSafeRatherThanFatal() {
+		// Callers hold the port unconditionally and make these calls on every
+		// platform. A throw here is a crash on the platforms that were never
+		// going to support it in the first place.
+		val external: ExternalPlayback = UnsupportedExternalPlayback
 
-        external.setAllowed(true)
-        external.setAllowed(false)
-        external.showRoutePicker()
-        external.dispose()
-        external.dispose()
+		external.setAllowed(true)
+		external.setAllowed(false)
+		external.showRoutePicker()
+		external.dispose()
+		external.dispose()
 
-        assertEquals(ExternalPlaybackState.Unsupported, external.state.value)
-    }
+		assertEquals(ExternalPlaybackState.Unsupported, external.state.value)
+	}
 }

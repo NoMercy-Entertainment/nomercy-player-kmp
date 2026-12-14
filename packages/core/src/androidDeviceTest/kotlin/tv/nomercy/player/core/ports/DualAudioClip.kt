@@ -16,6 +16,6 @@ import java.io.File
 // The bytes live in commonTest so the Apple gate reads the same ones; this is
 // only the Android way of getting them onto the filesystem.
 internal fun writeDualAudioClip(target: File): File {
-    target.writeBytes(Base64.decode(DUAL_AUDIO_CLIP_BASE64, Base64.DEFAULT))
-    return target
+	target.writeBytes(Base64.decode(DUAL_AUDIO_CLIP_BASE64, Base64.DEFAULT))
+	return target
 }

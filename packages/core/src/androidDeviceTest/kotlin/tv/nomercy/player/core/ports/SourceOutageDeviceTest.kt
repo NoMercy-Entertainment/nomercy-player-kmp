@@ -24,19 +24,19 @@ import kotlin.test.assertEquals
  */
 @RunWith(AndroidJUnit4::class)
 class SourceOutageDeviceTest {
-    @Test
-    fun theStatusIsReadOutOfTheCauseChain() {
-        val response =
-            HttpDataSource.InvalidResponseCodeException(
-                530,
-                "origin down",
-                null,
-                emptyMap(),
-                DataSpec.Builder().setUri("https://example.test/segment.ts").build(),
-                ByteArray(0),
-            )
+	@Test
+	fun theStatusIsReadOutOfTheCauseChain() {
+		val response =
+			HttpDataSource.InvalidResponseCodeException(
+				530,
+				"origin down",
+				null,
+				emptyMap(),
+				DataSpec.Builder().setUri("https://example.test/segment.ts").build(),
+				ByteArray(0),
+			)
 
-        assertEquals(530, SourceOutage.httpStatusOf(response))
-        assertEquals(530, SourceOutage.httpStatusOf(IllegalStateException("wrapped", response)))
-    }
+		assertEquals(530, SourceOutage.httpStatusOf(response))
+		assertEquals(530, SourceOutage.httpStatusOf(IllegalStateException("wrapped", response)))
+	}
 }

@@ -17,31 +17,31 @@ package tv.nomercy.player.core.errors
 // exactly three parts — because a code that only nearly matches would be
 // grouped separately by every dashboard that reads it.
 public data class ErrorCode(
-    val namespace: String,
-    val category: String,
-    val reason: String,
+	val namespace: String,
+	val category: String,
+	val reason: String,
 ) {
-    override fun toString(): String = "$namespace:$category/$reason"
+	override fun toString(): String = "$namespace:$category/$reason"
 
-    public companion object {
-        private val SHAPE = Regex("^([a-z0-9-]+):([a-z0-9-]+)/([a-z0-9-]+)$")
+	public companion object {
+		private val SHAPE = Regex("^([a-z0-9-]+):([a-z0-9-]+)/([a-z0-9-]+)$")
 
-        public fun parseOrNull(code: String): ErrorCode? {
-            val match = SHAPE.matchEntire(code) ?: return null
-            val (namespace, category, reason) = match.destructured
-            return ErrorCode(namespace, category, reason)
-        }
+		public fun parseOrNull(code: String): ErrorCode? {
+			val match = SHAPE.matchEntire(code) ?: return null
+			val (namespace, category, reason) = match.destructured
+			return ErrorCode(namespace, category, reason)
+		}
 
-        public fun parse(code: String): ErrorCode =
-            parseOrNull(code)
-                ?: throw IllegalArgumentException(
-                    "malformed error code: '$code' (expected namespace:category/reason)",
-                )
+		public fun parse(code: String): ErrorCode =
+			parseOrNull(code)
+				?: throw IllegalArgumentException(
+					"malformed error code: '$code' (expected namespace:category/reason)",
+				)
 
-        public fun make(
-            namespace: String,
-            category: String,
-            reason: String,
-        ): String = ErrorCode(namespace, category, reason).toString()
-    }
+		public fun make(
+			namespace: String,
+			category: String,
+			reason: String,
+		): String = ErrorCode(namespace, category, reason).toString()
+	}
 }

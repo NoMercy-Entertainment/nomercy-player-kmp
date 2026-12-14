@@ -21,89 +21,89 @@ import kotlin.test.assertTrue
 // the bar and the scrubber both draw progress, and computing it twice is two
 // chances to divide by a zero duration.
 class ChromeStateTest {
-    @Test
-    fun progressIsTheFractionABarDraws() {
-        val state = ChromeState(timeSeconds = 30.0, durationSeconds = 120.0)
+	@Test
+	fun progressIsTheFractionABarDraws() {
+		val state = ChromeState(timeSeconds = 30.0, durationSeconds = 120.0)
 
-        assertEquals(0.25f, state.progress)
-    }
+		assertEquals(0.25f, state.progress)
+	}
 
-    @Test
-    fun aStreamWithNoKnownLengthReportsNothingRatherThanDividingByZero() {
-        // Every live stream. A bar filled from an unknown duration shows
-        // whatever the arithmetic produced, which is usually its whole width.
-        val state = ChromeState(timeSeconds = 30.0, durationSeconds = 0.0)
+	@Test
+	fun aStreamWithNoKnownLengthReportsNothingRatherThanDividingByZero() {
+		// Every live stream. A bar filled from an unknown duration shows
+		// whatever the arithmetic produced, which is usually its whole width.
+		val state = ChromeState(timeSeconds = 30.0, durationSeconds = 0.0)
 
-        assertEquals(0f, state.progress)
-    }
+		assertEquals(0f, state.progress)
+	}
 
-    @Test
-    fun aPositionPastTheEndDoesNotOverflow() {
-        // Ordinary at the end of a file: the engine reports a position past a
-        // duration it has not refreshed yet.
-        val state = ChromeState(timeSeconds = 130.0, durationSeconds = 120.0)
+	@Test
+	fun aPositionPastTheEndDoesNotOverflow() {
+		// Ordinary at the end of a file: the engine reports a position past a
+		// duration it has not refreshed yet.
+		val state = ChromeState(timeSeconds = 130.0, durationSeconds = 120.0)
 
-        assertEquals(1f, state.progress)
-    }
+		assertEquals(1f, state.progress)
+	}
 
-    @Test
-    fun theQueueEdgesAreAnsweredHereSoEveryButtonAgrees() {
-        // A next button that is enabled on the last item is a button that does
-        // nothing, and three widgets computing it is three chances to be off by
-        // one in different directions.
-        val middle = ChromeState(queueSize = 3, queueIndex = 1)
+	@Test
+	fun theQueueEdgesAreAnsweredHereSoEveryButtonAgrees() {
+		// A next button that is enabled on the last item is a button that does
+		// nothing, and three widgets computing it is three chances to be off by
+		// one in different directions.
+		val middle = ChromeState(queueSize = 3, queueIndex = 1)
 
-        assertTrue(middle.hasNext)
-        assertTrue(middle.hasPrevious)
-    }
+		assertTrue(middle.hasNext)
+		assertTrue(middle.hasPrevious)
+	}
 
-    @Test
-    fun theLastItemHasNoNext() {
-        val last = ChromeState(queueSize = 3, queueIndex = 2)
+	@Test
+	fun theLastItemHasNoNext() {
+		val last = ChromeState(queueSize = 3, queueIndex = 2)
 
-        assertFalse(last.hasNext)
-        assertTrue(last.hasPrevious)
-    }
+		assertFalse(last.hasNext)
+		assertTrue(last.hasPrevious)
+	}
 
-    @Test
-    fun theFirstItemHasNoPrevious() {
-        val first = ChromeState(queueSize = 3, queueIndex = 0)
+	@Test
+	fun theFirstItemHasNoPrevious() {
+		val first = ChromeState(queueSize = 3, queueIndex = 0)
 
-        assertTrue(first.hasNext)
-        assertFalse(first.hasPrevious)
-    }
+		assertTrue(first.hasNext)
+		assertFalse(first.hasPrevious)
+	}
 
-    @Test
-    fun anEmptyQueueOffersNeither() {
-        val empty = ChromeState()
+	@Test
+	fun anEmptyQueueOffersNeither() {
+		val empty = ChromeState()
 
-        assertFalse(empty.hasNext)
-        assertFalse(empty.hasPrevious)
-    }
+		assertFalse(empty.hasNext)
+		assertFalse(empty.hasPrevious)
+	}
 
-    @Test
-    fun captionsOffIsAChoiceRatherThanAnAbsence() {
-        // Null is the row a menu offers, not a track that failed to load, which
-        // is why it is nullable rather than an empty label.
-        val state =
-            ChromeState(
-                subtitleTracks = listOf(SubtitleTrack(id = "en", language = "en", label = "English")),
-                activeSubtitle = null,
-            )
+	@Test
+	fun captionsOffIsAChoiceRatherThanAnAbsence() {
+		// Null is the row a menu offers, not a track that failed to load, which
+		// is why it is nullable rather than an empty label.
+		val state =
+			ChromeState(
+				subtitleTracks = listOf(SubtitleTrack(id = "en", language = "en", label = "English")),
+				activeSubtitle = null,
+			)
 
-        assertNull(state.activeSubtitle)
-        assertEquals(1, state.subtitleTracks.size)
-    }
+		assertNull(state.activeSubtitle)
+		assertEquals(1, state.subtitleTracks.size)
+	}
 
-    @Test
-    fun nothingIsShowingBeforeAnythingHasLoaded() {
-        // The default is what a chrome mounts with, and it has to be drawable:
-        // a player built and not yet given a film still renders.
-        val state = ChromeState()
+	@Test
+	fun nothingIsShowingBeforeAnythingHasLoaded() {
+		// The default is what a chrome mounts with, and it has to be drawable:
+		// a player built and not yet given a film still renders.
+		val state = ChromeState()
 
-        assertFalse(state.playing)
-        assertEquals(0f, state.progress)
-        assertNull(state.item)
-        assertNull(state.message)
-    }
+		assertFalse(state.playing)
+		assertEquals(0f, state.progress)
+		assertNull(state.item)
+		assertNull(state.message)
+	}
 }

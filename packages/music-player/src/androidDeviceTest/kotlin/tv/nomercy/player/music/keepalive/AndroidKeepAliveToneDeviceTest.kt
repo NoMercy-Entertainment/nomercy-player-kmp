@@ -13,21 +13,21 @@ import kotlin.test.Test
 
 // F7 on real hardware: start/stop against a real AudioTrack, no mock.
 class AndroidKeepAliveToneDeviceTest {
-    @Test
-    fun startsRunsAndStopsCleanlyOnRealAudioHardware() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val tone = AndroidKeepAliveTone(context)
+	@Test
+	fun startsRunsAndStopsCleanlyOnRealAudioHardware() {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val tone = AndroidKeepAliveTone(context)
 
-        tone.start()
-        Thread.sleep(500)
+		tone.start()
+		Thread.sleep(500)
 
-        val currentlyRunning: Boolean = tone.isRunning
-        val route: List<String> = tone.currentOutputRoute()
+		val currentlyRunning: Boolean = tone.isRunning
+		val route: List<String> = tone.currentOutputRoute()
 
-        tone.stop()
-        Thread.sleep(100)
+		tone.stop()
+		Thread.sleep(100)
 
-        check(!tone.isRunning) { "stop() left the tone marked running" }
-        println("F7 device trace: ranWithoutCrashing=true wasRunningAfterStart=$currentlyRunning route=$route")
-    }
+		check(!tone.isRunning) { "stop() left the tone marked running" }
+		println("F7 device trace: ranWithoutCrashing=true wasRunningAfterStart=$currentlyRunning route=$route")
+	}
 }

@@ -16,42 +16,42 @@ package tv.nomercy.player.core.natives
 // fallback — a payload that is not the one we published is not a payload to try
 // anyway.
 internal class NativeArchive(
-    val kind: NativeRuntimeKind,
-    val platform: HostPlatform,
-    val version: String,
-    val sha256: String,
-    val marker: String,
+	val kind: NativeRuntimeKind,
+	val platform: HostPlatform,
+	val version: String,
+	val sha256: String,
+	val marker: String,
 ) {
-    val fileName: String get() = "${kind.slug}-$version-${platform.id}.tar.gz"
+	val fileName: String get() = "${kind.slug}-$version-${platform.id}.tar.gz"
 
-    // Keyed on the digest as well as the version, so a republished payload
-    // installs beside the old one instead of half over it.
-    val installName: String get() = "$version-${sha256.take(DIGEST_PREFIX)}"
+	// Keyed on the digest as well as the version, so a republished payload
+	// installs beside the old one instead of half over it.
+	val installName: String get() = "$version-${sha256.take(DIGEST_PREFIX)}"
 
-    // The published archive, or a mirror of it.
-    //
-    // The mirror hook is not a user setting and never becomes one — a self-hosted
-    // user configures NoMercy through its dashboard, not through the environment.
-    // It is here because CI has to fetch a payload it has just built and has not
-    // published yet, and because an enterprise that will not let a machine reach
-    // github.com can point this at their own copy. Either way the digest check is
-    // unchanged, so a mirror serving the wrong bytes fails exactly as loudly.
-    val url: String
-        get() {
-            val base: String =
-                System.getProperty("nomercy.player.natives.baseUrl")
-                    ?: "$GITHUB/${kind.repository}/releases/download"
-            return "$base/${kind.tagOf(version)}/$fileName"
-        }
+	// The published archive, or a mirror of it.
+	//
+	// The mirror hook is not a user setting and never becomes one — a self-hosted
+	// user configures NoMercy through its dashboard, not through the environment.
+	// It is here because CI has to fetch a payload it has just built and has not
+	// published yet, and because an enterprise that will not let a machine reach
+	// github.com can point this at their own copy. Either way the digest check is
+	// unchanged, so a mirror serving the wrong bytes fails exactly as loudly.
+	val url: String
+		get() {
+			val base: String =
+				System.getProperty("nomercy.player.natives.baseUrl")
+					?: "$GITHUB/${kind.repository}/releases/download"
+			return "$base/${kind.tagOf(version)}/$fileName"
+		}
 
-    // Inside the archive, so a resource-shipped payload needs no separate
-    // download at all.
-    val resourcePath: String get() = "/tv/nomercy/player/natives/$fileName"
+	// Inside the archive, so a resource-shipped payload needs no separate
+	// download at all.
+	val resourcePath: String get() = "/tv/nomercy/player/natives/$fileName"
 
-    private companion object {
-        const val DIGEST_PREFIX: Int = 12
-        const val GITHUB: String = "https://github.com/NoMercy-Entertainment"
-    }
+	private companion object {
+		const val DIGEST_PREFIX: Int = 12
+		const val GITHUB: String = "https://github.com/NoMercy-Entertainment"
+	}
 }
 
 // The payloads that exist, by kind and platform.
@@ -67,10 +67,10 @@ internal class NativeArchive(
 // beside the build's own copy is how libass came to be listed for no platform
 // at all while its archives had been published for months.
 internal object NativeArchives {
-    fun of(
-        kind: NativeRuntimeKind,
-        platform: HostPlatform,
-    ): NativeArchive? = published.firstOrNull { archive -> archive.kind == kind && archive.platform == platform }
+	fun of(
+		kind: NativeRuntimeKind,
+		platform: HostPlatform,
+	): NativeArchive? = published.firstOrNull { archive -> archive.kind == kind && archive.platform == platform }
 
-    private val published: List<NativeArchive> get() = NativeCatalogue.PUBLISHED
+	private val published: List<NativeArchive> get() = NativeCatalogue.PUBLISHED
 }

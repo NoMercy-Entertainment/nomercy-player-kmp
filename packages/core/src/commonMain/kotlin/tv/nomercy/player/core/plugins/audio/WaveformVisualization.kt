@@ -21,73 +21,73 @@ package tv.nomercy.player.core.plugins.audio
 // and SwiftUI on another. What it can do is hand a chrome an array the width of
 // its view, already reduced, so the platform layer only has to draw a line.
 public open class WaveformVisualization(
-    spectrum: SpectrumPlugin,
-    // How many columns the view has. Given rather than guessed, because only
-    // the chrome knows how wide it is and a fixed number is wrong on every
-    // screen except the one it was chosen on.
-    private val columns: Int = DEFAULT_COLUMNS,
+	spectrum: SpectrumPlugin,
+	// How many columns the view has. Given rather than guessed, because only
+	// the chrome knows how wide it is and a fixed number is wrong on every
+	// screen except the one it was chosen on.
+	private val columns: Int = DEFAULT_COLUMNS,
 ) : VisualizationPlugin(spectrum) {
-    public companion object Manifest : tv.nomercy.player.core.plugin.PluginManifest {
-        // `waveform`, the web's own id. A consumer calling getPlugin() uses
-        // the string, so renaming it is a plugin they cannot find.
-        override val id: String = "waveform"
-        override val version: String = "2.0.0"
-    }
+	public companion object Manifest : tv.nomercy.player.core.plugin.PluginManifest {
+		// `waveform`, the web's own id. A consumer calling getPlugin() uses
+		// the string, so renaming it is a plugin they cannot find.
+		override val id: String = "waveform"
+		override val version: String = "2.0.0"
+	}
 
-    override val manifest: tv.nomercy.player.core.plugin.PluginManifest get() = Manifest
+	override val manifest: tv.nomercy.player.core.plugin.PluginManifest get() = Manifest
 
-    private var reduced: DoubleArray = DoubleArray(0)
+	private var reduced: DoubleArray = DoubleArray(0)
 
-    private var onColumns: ((DoubleArray) -> Unit)? = null
+	private var onColumns: ((DoubleArray) -> Unit)? = null
 
-    // The latest reduction, for a chrome drawing on its own clock.
-    public open fun columns(): DoubleArray = reduced
+	// The latest reduction, for a chrome drawing on its own clock.
+	public open fun columns(): DoubleArray = reduced
 
-    // Or be told, for a chrome that redraws when the audio says so.
-    public open fun onColumns(fn: (DoubleArray) -> Unit) {
-        onColumns = fn
-    }
+	// Or be told, for a chrome that redraws when the audio says so.
+	public open fun onColumns(fn: (DoubleArray) -> Unit) {
+		onColumns = fn
+	}
 
-    override fun render(frame: VisualizationFrame) {
-        reduced = reduce(frame.waveform, columns)
-        onColumns?.invoke(reduced)
-    }
+	override fun render(frame: VisualizationFrame) {
+		reduced = reduce(frame.waveform, columns)
+		onColumns?.invoke(reduced)
+	}
 
-    // The largest excursion in each column's slice, not the average.
-    //
-    // An average of a waveform is near zero however loud it is — the positive
-    // and negative halves cancel — so an averaging reduction draws a flat line
-    // through the middle of the loudest music. The peak is what the eye reads
-    // as amplitude, and it is what every audio editor draws.
-    protected open fun reduce(
-        samples: DoubleArray,
-        into: Int,
-    ): DoubleArray {
-        if (into <= 0 || samples.isEmpty()) return DoubleArray(0)
-        if (samples.size <= into) return samples.copyOf()
+	// The largest excursion in each column's slice, not the average.
+	//
+	// An average of a waveform is near zero however loud it is — the positive
+	// and negative halves cancel — so an averaging reduction draws a flat line
+	// through the middle of the loudest music. The peak is what the eye reads
+	// as amplitude, and it is what every audio editor draws.
+	protected open fun reduce(
+		samples: DoubleArray,
+		into: Int,
+	): DoubleArray {
+		if (into <= 0 || samples.isEmpty()) return DoubleArray(0)
+		if (samples.size <= into) return samples.copyOf()
 
-        val perColumn: Int = samples.size / into
-        return DoubleArray(into) { column ->
-            val start: Int = column * perColumn
-            // The last column takes whatever is left over, so a sample count
-            // that does not divide evenly is not silently dropped off the end.
-            val end: Int = if (column == into - 1) samples.size else start + perColumn
-            peakBetween(samples, start, end)
-        }
-    }
+		val perColumn: Int = samples.size / into
+		return DoubleArray(into) { column ->
+			val start: Int = column * perColumn
+			// The last column takes whatever is left over, so a sample count
+			// that does not divide evenly is not silently dropped off the end.
+			val end: Int = if (column == into - 1) samples.size else start + perColumn
+			peakBetween(samples, start, end)
+		}
+	}
 
-    private fun peakBetween(
-        samples: DoubleArray,
-        start: Int,
-        end: Int,
-    ): Double {
-        var peak = 0.0
-        for (index in start until end) {
-            val size: Double = if (samples[index] < 0.0) -samples[index] else samples[index]
-            if (size > peak) peak = size
-        }
-        return peak
-    }
+	private fun peakBetween(
+		samples: DoubleArray,
+		start: Int,
+		end: Int,
+	): Double {
+		var peak = 0.0
+		for (index in start until end) {
+			val size: Double = if (samples[index] < 0.0) -samples[index] else samples[index]
+			if (size > peak) peak = size
+		}
+		return peak
+	}
 }
 
 // Wide enough to look like a waveform on a phone, cheap enough to reduce every

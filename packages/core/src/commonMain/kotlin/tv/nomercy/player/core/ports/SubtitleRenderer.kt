@@ -17,5 +17,5 @@ package tv.nomercy.player.core.ports
  * without the cue pipeline knowing which one it has.
  */
 public interface SubtitleRenderer<R> {
-    public fun render(markup: String): R
+	public fun render(markup: String): R
 }

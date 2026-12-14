@@ -27,16 +27,16 @@ import kotlin.test.assertFalse
 // runs the Android actuals with nothing installed — which is also the situation
 // an app is in for the first moments of its life.
 class AndroidConstructionTest {
-    @Test
-    fun aPlayerCanBeBuiltBeforeAnyPlatformContextIsInstalled() {
-        assertFalse(
-            PlatformEnvironment.isInstalled(),
-            "something installed a context, so this no longer exercises the case it exists for",
-        )
+	@Test
+	fun aPlayerCanBeBuiltBeforeAnyPlatformContextIsInstalled() {
+		assertFalse(
+			PlatformEnvironment.isInstalled(),
+			"something installed a context, so this no longer exercises the case it exists for",
+		)
 
-        val player = ComposedPlayer(backend = FakeMediaBackend())
+		val player = ComposedPlayer(backend = FakeMediaBackend())
 
-        assertEquals(NetworkState.ONLINE, player.networkState())
-        assertEquals(VisibilityState.VISIBLE, player.visibilityState())
-    }
+		assertEquals(NetworkState.ONLINE, player.networkState())
+		assertEquals(VisibilityState.VISIBLE, player.visibilityState())
+	}
 }

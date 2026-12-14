@@ -20,24 +20,24 @@ import platform.UIKit.UIUserInterfaceIdiomTV
 // gets wrong on the web, where an iPad reporting a desktop Safari string has to
 // be caught by a separate touch-points heuristic.
 private val DETECTED: Device by lazy {
-    val device: UIDevice = UIDevice.currentDevice
-    Device(formFactor = formFactorOf(device), os = osOf(device))
+	val device: UIDevice = UIDevice.currentDevice
+	Device(formFactor = formFactorOf(device), os = osOf(device))
 }
 
 public actual fun currentDevice(): Device = DETECTED
 
 private fun formFactorOf(device: UIDevice): FormFactor =
-    when (device.userInterfaceIdiom) {
-        UIUserInterfaceIdiomTV -> FormFactor.TV
-        UIUserInterfaceIdiomPhone, UIUserInterfaceIdiomPad -> FormFactor.MOBILE
-        // .mac and .vision, neither of which this player targets today. Desktop
-        // is the honest answer for both: a pointer, a keyboard, and mains power.
-        else -> FormFactor.DESKTOP
-    }
+	when (device.userInterfaceIdiom) {
+		UIUserInterfaceIdiomTV -> FormFactor.TV
+		UIUserInterfaceIdiomPhone, UIUserInterfaceIdiomPad -> FormFactor.MOBILE
+		// .mac and .vision, neither of which this player targets today. Desktop
+		// is the honest answer for both: a pointer, a keyboard, and mains power.
+		else -> FormFactor.DESKTOP
+	}
 
 private fun osOf(device: UIDevice): OperatingSystem =
-    when {
-        device.systemName.startsWith("tv", ignoreCase = true) -> OperatingSystem.TVOS
-        device.systemName.startsWith("i", ignoreCase = true) -> OperatingSystem.IOS
-        else -> OperatingSystem.UNKNOWN
-    }
+	when {
+		device.systemName.startsWith("tv", ignoreCase = true) -> OperatingSystem.TVOS
+		device.systemName.startsWith("i", ignoreCase = true) -> OperatingSystem.IOS
+		else -> OperatingSystem.UNKNOWN
+	}

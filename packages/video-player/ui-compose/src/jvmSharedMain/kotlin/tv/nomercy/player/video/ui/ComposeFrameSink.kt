@@ -27,25 +27,25 @@ import tv.nomercy.player.core.ports.VideoFrameSink
  * asked rather than assumed: Skia wants BGRA, ARGB_8888 is RGBA in memory.
  */
 internal expect class ComposeFrameSink() : VideoFrameSink {
-    /** The last complete frame, or null before one has arrived. */
-    val frame: MutableState<ImageBitmap?>
+	/** The last complete frame, or null before one has arrived. */
+	val frame: MutableState<ImageBitmap?>
 
-    /**
-     * Which frame is in [frame], so a redraw can be asked for without a
-     * recomposition. A reused bitmap mutates pixels Compose is not watching, so
-     * nothing repaints unless something it IS watching moves.
-     */
-    val version: MutableIntState
+	/**
+	 * Which frame is in [frame], so a redraw can be asked for without a
+	 * recomposition. A reused bitmap mutates pixels Compose is not watching, so
+	 * nothing repaints unless something it IS watching moves.
+	 */
+	val version: MutableIntState
 
-    /**
-     * The canvas reporting the frame number it has painted.
-     *
-     * Declared for both platforms although only one has anything to do with it:
-     * the desktop sink allocates a native picture per frame and this is the only
-     * moment at which releasing an older one is provably safe, while Android
-     * refills one bitmap and has nothing to release. A platform-specific call
-     * site would mean the canvas knowing which sink it has, which is the coupling
-     * this expect/actual pair exists to remove.
-     */
-    fun drawn(painted: Int)
+	/**
+	 * The canvas reporting the frame number it has painted.
+	 *
+	 * Declared for both platforms although only one has anything to do with it:
+	 * the desktop sink allocates a native picture per frame and this is the only
+	 * moment at which releasing an older one is provably safe, while Android
+	 * refills one bitmap and has nothing to release. A platform-specific call
+	 * site would mean the canvas knowing which sink it has, which is the coupling
+	 * this expect/actual pair exists to remove.
+	 */
+	fun drawn(painted: Int)
 }

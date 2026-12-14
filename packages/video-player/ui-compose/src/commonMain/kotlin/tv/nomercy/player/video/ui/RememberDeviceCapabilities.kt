@@ -28,21 +28,21 @@ import tv.nomercy.player.core.ports.PlatformEnvironment
 // would be inventing a measurement.
 @Composable
 public fun rememberDeviceCapabilities(): DeviceCapabilities =
-    remember {
-        if (PlatformEnvironment.isInstalled()) {
-            platformDeviceCapabilities(PlatformEnvironment.requireContext())
-        } else {
-            DesktopFallback
-        }
-    }
+	remember {
+		if (PlatformEnvironment.isInstalled()) {
+			platformDeviceCapabilities(PlatformEnvironment.requireContext())
+		} else {
+			DesktopFallback
+		}
+	}
 
 private object DesktopFallback : DeviceCapabilities {
-    override val formFactor: FormFactor = FormFactor.Desktop
-    override val hasDpad: Boolean = false
-    override val hasTouch: Boolean = false
-    override val hasPointer: Boolean = true
-    override val hasHardwareVolumeKeys: Boolean = false
+	override val formFactor: FormFactor = FormFactor.Desktop
+	override val hasDpad: Boolean = false
+	override val hasTouch: Boolean = false
+	override val hasPointer: Boolean = true
+	override val hasHardwareVolumeKeys: Boolean = false
 
-    // A fallback claims nothing it cannot prove, and it cannot ask a panel.
-    override val hasHdrDisplay: Boolean = false
+	// A fallback claims nothing it cannot prove, and it cannot ask a panel.
+	override val hasHdrDisplay: Boolean = false
 }

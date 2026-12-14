@@ -17,12 +17,12 @@ import tv.nomercy.player.core.events.CastTarget
 // merely sent needs a moment, and a missing route or refused launch must be
 // reported to the viewer.
 public enum class WakeOutcome {
-    AWOKE,
-    WAKE_SENT,
-    CAST_FALLBACK,
-    NO_ROUTE,
-    UNSUPPORTED,
-    LAUNCH_REFUSED,
+	AWOKE,
+	WAKE_SENT,
+	CAST_FALLBACK,
+	NO_ROUTE,
+	UNSUPPORTED,
+	LAUNCH_REFUSED,
 }
 
 // Waking a television panel so it can accept a cast.
@@ -36,32 +36,32 @@ public enum class WakeOutcome {
 // Desktop and Apple have no such path and do not need one: they reach the
 // television directly and answer UNSUPPORTED.
 public interface CastWaker {
-    // Start looking for routes before anyone asks. Route discovery takes a
-    // couple of seconds and a viewer who has just pressed cast should not spend
-    // them watching a spinner.
-    public suspend fun warmUp()
+	// Start looking for routes before anyone asks. Route discovery takes a
+	// couple of seconds and a viewer who has just pressed cast should not spend
+	// them watching a spinner.
+	public suspend fun warmUp()
 
-    public suspend fun wake(deviceId: String): WakeOutcome
+	public suspend fun wake(deviceId: String): WakeOutcome
 
-    /**
-     * The same wake, told which device it is for.
-     *
-     * An id means nothing to Cast, so a waker matching a route has only two
-     * keys to match on: the address the device is at, and the name it
-     * advertises. A sleeping television has no address — the server's mDNS
-     * cannot see a box whose app is stopped, which is precisely when a wake is
-     * the only way in — so the name has to be able to carry it alone.
-     *
-     * Defaulted to the id-only form, so a waker that cannot tell two receivers
-     * apart keeps working and says so by not overriding this. A host with more
-     * than one receiver on the network wants an implementation that does.
-     */
-    public suspend fun wake(target: CastTarget): WakeOutcome = wake(target.id)
+	/**
+	 * The same wake, told which device it is for.
+	 *
+	 * An id means nothing to Cast, so a waker matching a route has only two
+	 * keys to match on: the address the device is at, and the name it
+	 * advertises. A sleeping television has no address — the server's mDNS
+	 * cannot see a box whose app is stopped, which is precisely when a wake is
+	 * the only way in — so the name has to be able to carry it alone.
+	 *
+	 * Defaulted to the id-only form, so a waker that cannot tell two receivers
+	 * apart keeps working and says so by not overriding this. A host with more
+	 * than one receiver on the network wants an implementation that does.
+	 */
+	public suspend fun wake(target: CastTarget): WakeOutcome = wake(target.id)
 }
 
 // The waker for a platform that has no panel to wake.
 public open class UnsupportedCastWaker : CastWaker {
-    override suspend fun warmUp(): Unit = Unit
+	override suspend fun warmUp(): Unit = Unit
 
-    override suspend fun wake(deviceId: String): WakeOutcome = WakeOutcome.UNSUPPORTED
+	override suspend fun wake(deviceId: String): WakeOutcome = WakeOutcome.UNSUPPORTED
 }

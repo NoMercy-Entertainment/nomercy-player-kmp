@@ -47,22 +47,22 @@ package tv.nomercy.player.video.touch
  * somebody touches it to see the controls.
  */
 public enum class TouchZone {
-    SEEK_BACK,
-    SEEK_FORWARD,
-    PLAY_PAUSE,
-    VOLUME_UP,
-    VOLUME_DOWN,
+	SEEK_BACK,
+	SEEK_FORWARD,
+	PLAY_PAUSE,
+	VOLUME_UP,
+	VOLUME_DOWN,
 }
 
 /** What a gesture in a zone asks for. */
 public enum class TouchAction {
-    TOGGLE_CONTROLS,
-    TOGGLE_PLAYBACK,
-    TOGGLE_FULLSCREEN,
-    SEEK_BACK,
-    SEEK_FORWARD,
-    VOLUME_UP,
-    VOLUME_DOWN,
+	TOGGLE_CONTROLS,
+	TOGGLE_PLAYBACK,
+	TOGGLE_FULLSCREEN,
+	SEEK_BACK,
+	SEEK_FORWARD,
+	VOLUME_UP,
+	VOLUME_DOWN,
 }
 
 /**
@@ -76,17 +76,17 @@ public enum class TouchAction {
  * common code.
  */
 public fun zoneAt(
-    x: Float,
-    y: Float,
-    volumeZones: Boolean,
+	x: Float,
+	y: Float,
+	volumeZones: Boolean,
 ): TouchZone {
-    val column: Int = (x * COLUMNS).toInt().coerceIn(0, COLUMNS - 1)
+	val column: Int = (x * COLUMNS).toInt().coerceIn(0, COLUMNS - 1)
 
-    return when {
-        column == 0 -> TouchZone.SEEK_BACK
-        column == COLUMNS - 1 -> TouchZone.SEEK_FORWARD
-        else -> centreZoneAt(y, volumeZones)
-    }
+	return when {
+		column == 0 -> TouchZone.SEEK_BACK
+		column == COLUMNS - 1 -> TouchZone.SEEK_FORWARD
+		else -> centreZoneAt(y, volumeZones)
+	}
 }
 
 // The centre column, which is one zone without volume and three with.
@@ -94,17 +94,17 @@ public fun zoneAt(
 // Rows 1-2 of six and row 6 of six. The web writes these as grid lines; the
 // fractions are the same boundaries.
 private fun centreZoneAt(
-    y: Float,
-    volumeZones: Boolean,
+	y: Float,
+	volumeZones: Boolean,
 ): TouchZone {
-    if (!volumeZones) return TouchZone.PLAY_PAUSE
+	if (!volumeZones) return TouchZone.PLAY_PAUSE
 
-    val row: Int = (y * ROWS).toInt().coerceIn(0, ROWS - 1)
-    return when {
-        row < VOLUME_UP_ROWS -> TouchZone.VOLUME_UP
-        row >= ROWS - VOLUME_DOWN_ROWS -> TouchZone.VOLUME_DOWN
-        else -> TouchZone.PLAY_PAUSE
-    }
+	val row: Int = (y * ROWS).toInt().coerceIn(0, ROWS - 1)
+	return when {
+		row < VOLUME_UP_ROWS -> TouchZone.VOLUME_UP
+		row >= ROWS - VOLUME_DOWN_ROWS -> TouchZone.VOLUME_DOWN
+		else -> TouchZone.PLAY_PAUSE
+	}
 }
 
 /**
@@ -114,20 +114,20 @@ private fun centreZoneAt(
  * the left of the screen wants to see where they are, not to jump backwards.
  */
 public fun singleTapAction(zone: TouchZone): TouchAction =
-    when (zone) {
-        TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_PLAYBACK
-        else -> TouchAction.TOGGLE_CONTROLS
-    }
+	when (zone) {
+		TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_PLAYBACK
+		else -> TouchAction.TOGGLE_CONTROLS
+	}
 
 /** What two taps in a zone do. */
 public fun doubleTapAction(zone: TouchZone): TouchAction =
-    when (zone) {
-        TouchZone.SEEK_BACK -> TouchAction.SEEK_BACK
-        TouchZone.SEEK_FORWARD -> TouchAction.SEEK_FORWARD
-        TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_FULLSCREEN
-        TouchZone.VOLUME_UP -> TouchAction.VOLUME_UP
-        TouchZone.VOLUME_DOWN -> TouchAction.VOLUME_DOWN
-    }
+	when (zone) {
+		TouchZone.SEEK_BACK -> TouchAction.SEEK_BACK
+		TouchZone.SEEK_FORWARD -> TouchAction.SEEK_FORWARD
+		TouchZone.PLAY_PAUSE -> TouchAction.TOGGLE_FULLSCREEN
+		TouchZone.VOLUME_UP -> TouchAction.VOLUME_UP
+		TouchZone.VOLUME_DOWN -> TouchAction.VOLUME_DOWN
+	}
 
 /**
  * How long after a tap a second one still counts as a double.

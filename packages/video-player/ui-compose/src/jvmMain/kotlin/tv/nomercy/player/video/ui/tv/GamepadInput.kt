@@ -20,12 +20,12 @@ import tv.nomercy.player.core.input.PlayerKey
 // library. This is the boundary that library plugs into, and until one is
 // chosen the answer is honestly nothing.
 public interface GamepadInput {
-    // What is being held or pressed right now, as named keys. Polled rather than
-    // pushed, because that is how every gamepad library on this platform works
-    // and inverting it here would be inventing an event loop.
-    public fun poll(): List<PlayerKey>
+	// What is being held or pressed right now, as named keys. Polled rather than
+	// pushed, because that is how every gamepad library on this platform works
+	// and inverting it here would be inventing an event loop.
+	public fun poll(): List<PlayerKey>
 
-    public val isSupported: Boolean
+	public val isSupported: Boolean
 }
 
 // No gamepad, which is what a build without a native library has.
@@ -35,9 +35,9 @@ public interface GamepadInput {
 // with a keyboard regardless, so this degrades to the ordinary desktop rather
 // than to a broken one.
 public object NoGamepad : GamepadInput {
-    override fun poll(): List<PlayerKey> = emptyList()
+	override fun poll(): List<PlayerKey> = emptyList()
 
-    override val isSupported: Boolean = false
+	override val isSupported: Boolean = false
 }
 
 // The mapping every gamepad library agrees on, kept here so the one that gets
@@ -49,11 +49,11 @@ public object NoGamepad : GamepadInput {
 public enum class GamepadButton { Up, Down, Left, Right, A, B }
 
 public fun playerKeyOf(button: GamepadButton): PlayerKey =
-    when (button) {
-        GamepadButton.Up -> PlayerKey.Up
-        GamepadButton.Down -> PlayerKey.Down
-        GamepadButton.Left -> PlayerKey.Left
-        GamepadButton.Right -> PlayerKey.Right
-        GamepadButton.A -> PlayerKey.Center
-        GamepadButton.B -> PlayerKey.Back
-    }
+	when (button) {
+		GamepadButton.Up -> PlayerKey.Up
+		GamepadButton.Down -> PlayerKey.Down
+		GamepadButton.Left -> PlayerKey.Left
+		GamepadButton.Right -> PlayerKey.Right
+		GamepadButton.A -> PlayerKey.Center
+		GamepadButton.B -> PlayerKey.Back
+	}

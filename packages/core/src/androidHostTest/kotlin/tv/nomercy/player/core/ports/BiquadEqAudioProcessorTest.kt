@@ -34,161 +34,161 @@ import kotlin.test.assertTrue
 // the boost measured by FFT — an actual decibel figure rather than a call that
 // returned without throwing.
 class BiquadEqAudioProcessorTest {
-    private fun configured(): BiquadEqAudioProcessor {
-        val processor = BiquadEqAudioProcessor()
-        processor.configure(AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_16BIT))
-        processor.flush()
-        return processor
-    }
+	private fun configured(): BiquadEqAudioProcessor {
+		val processor = BiquadEqAudioProcessor()
+		processor.configure(AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_16BIT))
+		processor.flush()
+		return processor
+	}
 
-    // Interleaved stereo PCM16, little endian — what Media3 hands a processor.
-    private fun sine(
-        hz: Double,
-        frames: Int = FFT_SIZE,
-    ): ByteBuffer {
-        val buffer: ByteBuffer =
-            ByteBuffer
-                .allocateDirect(frames * CHANNELS * BYTES_PER_SAMPLE)
-                .order(ByteOrder.LITTLE_ENDIAN)
+	// Interleaved stereo PCM16, little endian — what Media3 hands a processor.
+	private fun sine(
+		hz: Double,
+		frames: Int = FFT_SIZE,
+	): ByteBuffer {
+		val buffer: ByteBuffer =
+			ByteBuffer
+				.allocateDirect(frames * CHANNELS * BYTES_PER_SAMPLE)
+				.order(ByteOrder.LITTLE_ENDIAN)
 
-        for (frame in 0 until frames) {
-            val value: Double = sin(2.0 * PI * hz * frame / SAMPLE_RATE) * AMPLITUDE
-            val sample: Short = (value * FULL_SCALE).toInt().toShort()
-            repeat(CHANNELS) { buffer.putShort(sample) }
-        }
-        return buffer.also { it.flip() }
-    }
+		for (frame in 0 until frames) {
+			val value: Double = sin(2.0 * PI * hz * frame / SAMPLE_RATE) * AMPLITUDE
+			val sample: Short = (value * FULL_SCALE).toInt().toShort()
+			repeat(CHANNELS) { buffer.putShort(sample) }
+		}
+		return buffer.also { it.flip() }
+	}
 
-    // The level at one frequency, in decibels, from the left channel.
-    private fun levelDb(
-        pcm: ByteBuffer,
-        hz: Double,
-    ): Double {
-        val samples = DoubleArray(FFT_SIZE)
-        val reading: ByteBuffer = pcm.duplicate().order(ByteOrder.LITTLE_ENDIAN)
-        for (frame in 0 until FFT_SIZE) {
-            samples[frame] = reading.short.toDouble() / FULL_SCALE
-            repeat(CHANNELS - 1) { reading.short }
-        }
+	// The level at one frequency, in decibels, from the left channel.
+	private fun levelDb(
+		pcm: ByteBuffer,
+		hz: Double,
+	): Double {
+		val samples = DoubleArray(FFT_SIZE)
+		val reading: ByteBuffer = pcm.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+		for (frame in 0 until FFT_SIZE) {
+			samples[frame] = reading.short.toDouble() / FULL_SCALE
+			repeat(CHANNELS - 1) { reading.short }
+		}
 
-        val magnitudes: DoubleArray = Fft.magnitudes(HannWindow.apply(samples))
-        val bin: Int = (hz * FFT_SIZE / SAMPLE_RATE).toInt()
-        val peak: Double = (bin - 1..bin + 1).maxOf { magnitudes[it] }
-        return 20.0 * log10(peak)
-    }
+		val magnitudes: DoubleArray = Fft.magnitudes(HannWindow.apply(samples))
+		val bin: Int = (hz * FFT_SIZE / SAMPLE_RATE).toInt()
+		val peak: Double = (bin - 1..bin + 1).maxOf { magnitudes[it] }
+		return 20.0 * log10(peak)
+	}
 
-    @Test
-    fun boostingABandRaisesThatBandByTheNumberItWasGiven() {
-        // The claim the whole equaliser rests on. A chain that applied the
-        // wrong gain would still sound like an equaliser — it would just never
-        // match what the slider says, and nobody could tell by listening.
-        val processor: BiquadEqAudioProcessor = configured()
-        processor.graph().bandGain(TONE.toInt(), BOOST_DB)
+	@Test
+	fun boostingABandRaisesThatBandByTheNumberItWasGiven() {
+		// The claim the whole equaliser rests on. A chain that applied the
+		// wrong gain would still sound like an equaliser — it would just never
+		// match what the slider says, and nobody could tell by listening.
+		val processor: BiquadEqAudioProcessor = configured()
+		processor.graph().bandGain(TONE.toInt(), BOOST_DB)
 
-        val input: ByteBuffer = sine(TONE)
-        processor.queueInput(input)
-        val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
+		val input: ByteBuffer = sine(TONE)
+		processor.queueInput(input)
+		val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
 
-        assertTrue(abs(measured - BOOST_DB) < TOLERANCE_DB, "asked for ${BOOST_DB}dB, measured ${measured}dB")
-    }
+		assertTrue(abs(measured - BOOST_DB) < TOLERANCE_DB, "asked for ${BOOST_DB}dB, measured ${measured}dB")
+	}
 
-    @Test
-    fun cuttingABandLowersItByTheNumberItWasGiven() {
-        // The other direction, because a sign error in the cookbook's A term
-        // gives a filter that boosts on both.
-        val processor: BiquadEqAudioProcessor = configured()
-        processor.graph().bandGain(TONE.toInt(), -BOOST_DB)
+	@Test
+	fun cuttingABandLowersItByTheNumberItWasGiven() {
+		// The other direction, because a sign error in the cookbook's A term
+		// gives a filter that boosts on both.
+		val processor: BiquadEqAudioProcessor = configured()
+		processor.graph().bandGain(TONE.toInt(), -BOOST_DB)
 
-        processor.queueInput(sine(TONE))
-        val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
+		processor.queueInput(sine(TONE))
+		val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
 
-        assertTrue(abs(measured + BOOST_DB) < TOLERANCE_DB, "asked for -${BOOST_DB}dB, measured ${measured}dB")
-    }
+		assertTrue(abs(measured + BOOST_DB) < TOLERANCE_DB, "asked for -${BOOST_DB}dB, measured ${measured}dB")
+	}
 
-    @Test
-    fun aBandLeavesTheRestOfTheSpectrumAlone() {
-        // A boost at 1kHz that also lifted 10kHz would be a filter that is not
-        // where it claims to be, and every preset would be wrong in a way that
-        // reads as "the equaliser sounds odd" rather than as a bug.
-        val processor: BiquadEqAudioProcessor = configured()
-        processor.graph().bandGain(TONE.toInt(), BOOST_DB)
+	@Test
+	fun aBandLeavesTheRestOfTheSpectrumAlone() {
+		// A boost at 1kHz that also lifted 10kHz would be a filter that is not
+		// where it claims to be, and every preset would be wrong in a way that
+		// reads as "the equaliser sounds odd" rather than as a bug.
+		val processor: BiquadEqAudioProcessor = configured()
+		processor.graph().bandGain(TONE.toInt(), BOOST_DB)
 
-        processor.queueInput(sine(FAR_TONE))
-        val measured: Double = levelDb(processor.output, FAR_TONE) - levelDb(sine(FAR_TONE), FAR_TONE)
+		processor.queueInput(sine(FAR_TONE))
+		val measured: Double = levelDb(processor.output, FAR_TONE) - levelDb(sine(FAR_TONE), FAR_TONE)
 
-        assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a 1kHz boost moved 10kHz by ${measured}dB")
-    }
+		assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a 1kHz boost moved 10kHz by ${measured}dB")
+	}
 
-    @Test
-    fun aFlatChainReturnsTheSignalItWasGiven() {
-        // The default has to be transparent. A chain that coloured the sound at
-        // rest would mean every listener hears the equaliser whether or not
-        // they ever opened it.
-        val processor: BiquadEqAudioProcessor = configured()
+	@Test
+	fun aFlatChainReturnsTheSignalItWasGiven() {
+		// The default has to be transparent. A chain that coloured the sound at
+		// rest would mean every listener hears the equaliser whether or not
+		// they ever opened it.
+		val processor: BiquadEqAudioProcessor = configured()
 
-        processor.queueInput(sine(TONE))
-        val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
+		processor.queueInput(sine(TONE))
+		val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
 
-        assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a flat chain changed the level by ${measured}dB")
-    }
+		assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a flat chain changed the level by ${measured}dB")
+	}
 
-    @Test
-    fun bypassingIsTransparentEvenWithACurveInPlace() {
-        val processor: BiquadEqAudioProcessor = configured()
-        processor.graph().bandGain(TONE.toInt(), BOOST_DB)
-        processor.graph().eqEnabled(false)
+	@Test
+	fun bypassingIsTransparentEvenWithACurveInPlace() {
+		val processor: BiquadEqAudioProcessor = configured()
+		processor.graph().bandGain(TONE.toInt(), BOOST_DB)
+		processor.graph().eqEnabled(false)
 
-        processor.queueInput(sine(TONE))
-        val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
+		processor.queueInput(sine(TONE))
+		val measured: Double = levelDb(processor.output, TONE) - levelDb(sine(TONE), TONE)
 
-        assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a bypassed chain still applied ${measured}dB")
-    }
+		assertTrue(abs(measured) < LEAK_TOLERANCE_DB, "a bypassed chain still applied ${measured}dB")
+	}
 
-    @Test
-    fun theSpectrumTapSeesTheToneThatWasPlayed() {
-        val processor: BiquadEqAudioProcessor = configured()
-        val frame = AtomicReference<VisualizationFrame>()
-        processor.graph().installFrameTap { frame.set(it) }
+	@Test
+	fun theSpectrumTapSeesTheToneThatWasPlayed() {
+		val processor: BiquadEqAudioProcessor = configured()
+		val frame = AtomicReference<VisualizationFrame>()
+		processor.graph().installFrameTap { frame.set(it) }
 
-        processor.queueInput(sine(BASS_TONE))
-        processor.output
-        // The transform runs on its own thread, so the frame arrives shortly after.
-        val deadline: Long = System.nanoTime() + FRAME_WAIT_NANOS
-        while (frame.get() == null && System.nanoTime() < deadline) Thread.sleep(1)
+		processor.queueInput(sine(BASS_TONE))
+		processor.output
+		// The transform runs on its own thread, so the frame arrives shortly after.
+		val deadline: Long = System.nanoTime() + FRAME_WAIT_NANOS
+		while (frame.get() == null && System.nanoTime() < deadline) Thread.sleep(1)
 
-        val seen: VisualizationFrame = assertNotNull(frame.get(), "no frame reached the tap")
-        assertTrue(
-            seen.bandEnergies.bass > seen.bandEnergies.treble,
-            "an 80Hz tone did not light the bass band: ${seen.bandEnergies}",
-        )
-    }
+		val seen: VisualizationFrame = assertNotNull(frame.get(), "no frame reached the tap")
+		assertTrue(
+			seen.bandEnergies.bass > seen.bandEnergies.treble,
+			"an 80Hz tone did not light the bass band: ${seen.bandEnergies}",
+		)
+	}
 
-    @Test
-    fun theOutputIsTheSameLengthAsTheInput() {
-        // A processor that returned fewer frames than it was given makes the
-        // stream drift out of sync with the video a little on every buffer.
-        val processor: BiquadEqAudioProcessor = configured()
-        val input: ByteBuffer = sine(TONE)
-        val inputBytes: Int = input.remaining()
+	@Test
+	fun theOutputIsTheSameLengthAsTheInput() {
+		// A processor that returned fewer frames than it was given makes the
+		// stream drift out of sync with the video a little on every buffer.
+		val processor: BiquadEqAudioProcessor = configured()
+		val input: ByteBuffer = sine(TONE)
+		val inputBytes: Int = input.remaining()
 
-        processor.queueInput(input)
+		processor.queueInput(input)
 
-        assertEquals(inputBytes, processor.output.remaining())
-    }
+		assertEquals(inputBytes, processor.output.remaining())
+	}
 
-    @Test
-    fun aFormatThatIsNotSixteenBitIsRefusedRatherThanPassedThrough() {
-        // Silently letting float PCM past would be an equaliser that stops
-        // working on certain files with no indication why.
-        val processor = BiquadEqAudioProcessor()
+	@Test
+	fun aFormatThatIsNotSixteenBitIsRefusedRatherThanPassedThrough() {
+		// Silently letting float PCM past would be an equaliser that stops
+		// working on certain files with no indication why.
+		val processor = BiquadEqAudioProcessor()
 
-        try {
-            processor.configure(AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_FLOAT))
-            throw AssertionError("float PCM was accepted")
-        } catch (expected: AudioProcessor.UnhandledAudioFormatException) {
-            assertTrue(expected.message?.isNotEmpty() == true)
-        }
-    }
+		try {
+			processor.configure(AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_FLOAT))
+			throw AssertionError("float PCM was accepted")
+		} catch (expected: AudioProcessor.UnhandledAudioFormatException) {
+			assertTrue(expected.message?.isNotEmpty() == true)
+		}
+	}
 }
 
 private const val SAMPLE_RATE = 48_000

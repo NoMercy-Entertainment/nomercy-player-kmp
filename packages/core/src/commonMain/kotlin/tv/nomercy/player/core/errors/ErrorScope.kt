@@ -10,15 +10,15 @@ package tv.nomercy.player.core.errors
 
 // Which part of the system an error came from.
 public enum class ScopeKind(
-    public val token: String,
+	public val token: String,
 ) {
-    CORE("core"),
-    BACKEND("backend"),
-    STREAM("stream"),
-    CUE("cue"),
-    NETWORK("network"),
-    AUTH("auth"),
-    PLUGIN("plugin"),
+	CORE("core"),
+	BACKEND("backend"),
+	STREAM("stream"),
+	CUE("cue"),
+	NETWORK("network"),
+	AUTH("auth"),
+	PLUGIN("plugin"),
 }
 
 // Where an error happened, and which instance of that thing. The web models
@@ -29,16 +29,16 @@ public enum class ScopeKind(
 // [id] names the plugin, backend or stream the error belongs to. It is what
 // lets a host attribute a failure to one plugin instead of blaming the player.
 public data class ErrorScope(
-    val kind: ScopeKind,
-    val id: String? = null,
+	val kind: ScopeKind,
+	val id: String? = null,
 ) {
-    public companion object {
-        public fun core(): ErrorScope = ErrorScope(ScopeKind.CORE)
+	public companion object {
+		public fun core(): ErrorScope = ErrorScope(ScopeKind.CORE)
 
-        public fun plugin(id: String): ErrorScope = ErrorScope(ScopeKind.PLUGIN, id)
+		public fun plugin(id: String): ErrorScope = ErrorScope(ScopeKind.PLUGIN, id)
 
-        public fun backend(id: String): ErrorScope = ErrorScope(ScopeKind.BACKEND, id)
+		public fun backend(id: String): ErrorScope = ErrorScope(ScopeKind.BACKEND, id)
 
-        public fun stream(id: String): ErrorScope = ErrorScope(ScopeKind.STREAM, id)
-    }
+		public fun stream(id: String): ErrorScope = ErrorScope(ScopeKind.STREAM, id)
+	}
 }

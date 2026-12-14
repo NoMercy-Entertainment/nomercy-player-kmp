@@ -22,41 +22,41 @@ import kotlin.test.assertEquals
 
 // An explicit restore() is the host's own call and must not depend on autoLoad.
 class EqualizerRestoreTest {
-    private val key = "nmplayer-equalizer-state"
+	private val key = "nmplayer-equalizer-state"
 
-    @Test
-    fun restoreReadsTheStoredCurveEvenWhenAutoLoadIsOff() =
-        runTest {
-            val storage = FakeStorage()
-            val writer = EqualizerPlugin(FakeDspGraph(), EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY))
-            FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(writer)
-            writer.preset("Rock")
-            runCurrent()
+	@Test
+	fun restoreReadsTheStoredCurveEvenWhenAutoLoadIsOff() =
+		runTest {
+			val storage = FakeStorage()
+			val writer = EqualizerPlugin(FakeDspGraph(), EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY))
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(writer)
+			writer.preset("Rock")
+			runCurrent()
 
-            val reader =
-                EqualizerPlugin(
-                    FakeDspGraph(),
-                    EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY, autoLoad = false),
-                )
-            FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(reader)
-            runCurrent()
-            reader.restore()
+			val reader =
+				EqualizerPlugin(
+					FakeDspGraph(),
+					EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY, autoLoad = false),
+				)
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(reader)
+			runCurrent()
+			reader.restore()
 
-            assertEquals(EqPresets.ROCK.bands, reader.bands(), "restore() did nothing with autoLoad off")
-        }
+			assertEquals(EqPresets.ROCK.bands, reader.bands(), "restore() did nothing with autoLoad off")
+		}
 
-    @Test
-    fun restoreIgnoresAStoredBlobWithNoBands() =
-        runTest {
-            val storage = FakeStorage(mapOf(key to "{}"))
-            val equalizer = EqualizerPlugin(FakeDspGraph(), EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY))
-            FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(equalizer)
-            runCurrent()
+	@Test
+	fun restoreIgnoresAStoredBlobWithNoBands() =
+		runTest {
+			val storage = FakeStorage(mapOf(key to "{}"))
+			val equalizer = EqualizerPlugin(FakeDspGraph(), EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY))
+			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(equalizer)
+			runCurrent()
 
-            equalizer.restore()
+			equalizer.restore()
 
-            assertEquals(EqBands.DEFAULT, equalizer.bands(), "an empty blob flattened the curve")
-        }
+			assertEquals(EqBands.DEFAULT, equalizer.bands(), "an empty blob flattened the curve")
+		}
 
-    private fun TestScope.pluginScope(): CoroutineScope = CoroutineScope(StandardTestDispatcher(testScheduler))
+	private fun TestScope.pluginScope(): CoroutineScope = CoroutineScope(StandardTestDispatcher(testScheduler))
 }

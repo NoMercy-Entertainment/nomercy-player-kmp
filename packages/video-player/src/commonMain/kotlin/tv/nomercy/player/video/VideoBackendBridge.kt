@@ -24,64 +24,64 @@ import tv.nomercy.player.core.ports.MediaBackend
 //
 // Each mapping is one line because the work is in having agreed the names.
 public class VideoBackendBridge(
-    private val ctx: PlayerContext,
+	private val ctx: PlayerContext,
 ) {
-    private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
+	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-    public fun attach(backend: MediaBackend) {
-        // Decoded enough to start, which is not the same as playing. A chrome
-        // enabling its play button reacts to this rather than to `playing`,
-        // because by then the viewer has already waited.
-        listen(backend, CanonicalBackendEvent.CAN_PLAY) {
-            ctx.emit(VideoEvents.CanPlay, Unit)
-        }
+	public fun attach(backend: MediaBackend) {
+		// Decoded enough to start, which is not the same as playing. A chrome
+		// enabling its play button reacts to this rather than to `playing`,
+		// because by then the viewer has already waited.
+		listen(backend, CanonicalBackendEvent.CAN_PLAY) {
+			ctx.emit(VideoEvents.CanPlay, Unit)
+		}
 
-        // Out of buffered data mid-playback. Distinct from stalled: waiting is
-        // the pipeline being hungry, stalled is the network having stopped
-        // feeding it, and a chrome shows different things for the two.
-        listen(backend, CanonicalBackendEvent.WAITING) {
-            ctx.emit(VideoEvents.Waiting, Unit)
-        }
+		// Out of buffered data mid-playback. Distinct from stalled: waiting is
+		// the pipeline being hungry, stalled is the network having stopped
+		// feeding it, and a chrome shows different things for the two.
+		listen(backend, CanonicalBackendEvent.WAITING) {
+			ctx.emit(VideoEvents.Waiting, Unit)
+		}
 
-        listen(backend, CanonicalBackendEvent.STALLED) {
-            ctx.emit(VideoEvents.Stalled, Unit)
-        }
+		listen(backend, CanonicalBackendEvent.STALLED) {
+			ctx.emit(VideoEvents.Stalled, Unit)
+		}
 
-        // The cues of the engine's own text track, forwarded to the one channel
-        // every renderer reads.
-        //
-        // Here rather than in core's bridge because only a video engine has
-        // cues: a music player has nothing to say about a caption, and core's
-        // bridge is the transport spine both share. This is the same reason the
-        // three above are here.
-        //
-        // Both engines that can answer emit a payload of the right type. One
-        // that emits something else is dropped rather than guessed at — a
-        // fabricated empty change would tell a renderer to clear the picture on
-        // an engine that never had anything to say.
-        listen(backend, CanonicalBackendEvent.SUBTITLE_CUE) { payload ->
-            (payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it) }
-        }
-    }
+		// The cues of the engine's own text track, forwarded to the one channel
+		// every renderer reads.
+		//
+		// Here rather than in core's bridge because only a video engine has
+		// cues: a music player has nothing to say about a caption, and core's
+		// bridge is the transport spine both share. This is the same reason the
+		// three above are here.
+		//
+		// Both engines that can answer emit a payload of the right type. One
+		// that emits something else is dropped rather than guessed at — a
+		// fabricated empty change would tell a renderer to clear the picture on
+		// an engine that never had anything to say.
+		listen(backend, CanonicalBackendEvent.SUBTITLE_CUE) { payload ->
+			(payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it) }
+		}
+	}
 
-    // Announced by whatever is doing ABR, since only it knows what it picked.
-    // Carries the descriptor rather than an index for the same reason the
-    // ladder does: an index means nothing after the engine reorders.
-    public fun announceLevels(levels: List<QualityDescriptor>) {
-        ctx.emit(VideoEvents.Levels, LevelsChange(levels))
-    }
+	// Announced by whatever is doing ABR, since only it knows what it picked.
+	// Carries the descriptor rather than an index for the same reason the
+	// ladder does: an index means nothing after the engine reorders.
+	public fun announceLevels(levels: List<QualityDescriptor>) {
+		ctx.emit(VideoEvents.Levels, LevelsChange(levels))
+	}
 
-    public fun detach(backend: MediaBackend) {
-        for ((event, handler) in handlers) backend.off(event, handler)
-        handlers.clear()
-    }
+	public fun detach(backend: MediaBackend) {
+		for ((event, handler) in handlers) backend.off(event, handler)
+		handlers.clear()
+	}
 
-    private fun listen(
-        backend: MediaBackend,
-        event: String,
-        handler: (Any?) -> Unit,
-    ) {
-        backend.on(event, handler)
-        handlers.add(event to handler)
-    }
+	private fun listen(
+		backend: MediaBackend,
+		event: String,
+		handler: (Any?) -> Unit,
+	) {
+		backend.on(event, handler)
+		handlers.add(event to handler)
+	}
 }

@@ -25,18 +25,18 @@ import tv.nomercy.player.core.ports.LanguageMatcher
  * the bundle it was handed.
  */
 public object Bcp47FallbackChain : LanguageMatcher {
-    override fun candidatesFor(tag: String): List<String> {
-        if (tag.isEmpty()) return emptyList()
+	override fun candidatesFor(tag: String): List<String> {
+		if (tag.isEmpty()) return emptyList()
 
-        val chain: MutableList<String> = mutableListOf(tag)
-        var current: String = tag
-        while (current.contains(SEPARATOR)) {
-            current = current.substringBeforeLast(SEPARATOR)
-            chain += current
-        }
+		val chain: MutableList<String> = mutableListOf(tag)
+		var current: String = tag
+		while (current.contains(SEPARATOR)) {
+			current = current.substringBeforeLast(SEPARATOR)
+			chain += current
+		}
 
-        return chain
-    }
+		return chain
+	}
 
-    private const val SEPARATOR = '-'
+	private const val SEPARATOR = '-'
 }

@@ -20,53 +20,53 @@ import kotlin.test.assertEquals
 // fonts the track names (nomercy-player-web#11: 31 fonts delayed a cast start).
 // A manifest without families keeps fetching every font.
 class NamedFontsOnlyTest {
-    @Test
-    fun aManifestWithFamiliesFetchesOnlyTheFontsTheTrackNames(): TestResult =
-        runTest {
-            val manifest = """[
+	@Test
+	fun aManifestWithFamiliesFetchesOnlyTheFontsTheTrackNames(): TestResult =
+		runTest {
+			val manifest = """[
             {"file":"negotiate.ttf","family":["Negotiate Free"]},
             {"file":"unused.ttf","family":["Unused Font"]},
             {"file":"arialuni.ttf","family":["Arial Unicode MS"]}
         ]"""
-            assertEquals(listOf("$FONTS/negotiate.ttf"), fontRequests(manifest))
-        }
+			assertEquals(listOf("$FONTS/negotiate.ttf"), fontRequests(manifest))
+		}
 
-    @Test
-    fun aManifestWithoutFamiliesStillFetchesEveryFont(): TestResult =
-        runTest {
-            val manifest = """[{"file":"negotiate.ttf"},{"file":"unused.ttf"}]"""
-            assertEquals(listOf("$FONTS/negotiate.ttf", "$FONTS/unused.ttf"), fontRequests(manifest))
-        }
+	@Test
+	fun aManifestWithoutFamiliesStillFetchesEveryFont(): TestResult =
+		runTest {
+			val manifest = """[{"file":"negotiate.ttf"},{"file":"unused.ttf"}]"""
+			assertEquals(listOf("$FONTS/negotiate.ttf", "$FONTS/unused.ttf"), fontRequests(manifest))
+		}
 
-    private suspend fun fontRequests(manifest: String): List<String> {
-        val requested: MutableList<String> = mutableListOf()
-        val player =
-            ComposedPlayer(
-                backend = null,
-                fetcher = { url, _ ->
-                    when (url) {
-                        SUBTITLE -> FetchResponse(status = OK, body = RAIL_ASS)
-                        MANIFEST -> FetchResponse(status = OK, body = manifest)
-                        else -> {
-                            requested += url
-                            FetchResponse(status = OK, bytes = fontWithNames("Font", "Font"))
-                        }
-                    }
-                },
-            )
-        player.setup(PlayerConfig())
-        val plugin = SubtitlePlugin(RecordingRenderer(), null)
-        player.addPlugin(plugin)
+	private suspend fun fontRequests(manifest: String): List<String> {
+		val requested: MutableList<String> = mutableListOf()
+		val player =
+			ComposedPlayer(
+				backend = null,
+				fetcher = { url, _ ->
+					when (url) {
+						SUBTITLE -> FetchResponse(status = OK, body = RAIL_ASS)
+						MANIFEST -> FetchResponse(status = OK, body = manifest)
+						else -> {
+							requested += url
+							FetchResponse(status = OK, bytes = fontWithNames("Font", "Font"))
+						}
+					}
+				},
+			)
+		player.setup(PlayerConfig())
+		val plugin = SubtitlePlugin(RecordingRenderer(), null)
+		player.addPlugin(plugin)
 
-        plugin.load(SUBTITLE, MANIFEST)
+		plugin.load(SUBTITLE, MANIFEST)
 
-        return requested
-    }
+		return requested
+	}
 
-    private companion object {
-        const val OK = 200
-        const val FONTS = "https://media.example.test/show/1/fonts"
-        const val SUBTITLE = "https://media.example.test/show/1/rail.ass"
-        const val MANIFEST = "$FONTS/fonts.json"
-    }
+	private companion object {
+		const val OK = 200
+		const val FONTS = "https://media.example.test/show/1/fonts"
+		const val SUBTITLE = "https://media.example.test/show/1/rail.ass"
+		const val MANIFEST = "$FONTS/fonts.json"
+	}
 }

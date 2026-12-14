@@ -12,18 +12,18 @@ package tv.nomercy.player.core.errors
 // filtered — a log sink that wants "warning and above" needs an order, and
 // enum ordinal would silently change the moment someone reorders the constants.
 public enum class Severity(
-    public val token: String,
-    public val level: Int,
+	public val token: String,
+	public val level: Int,
 ) {
-    INFO("info", 1),
-    WARNING("warning", 2),
-    ERROR("error", 3),
-    FATAL("fatal", 4),
-    ;
+	INFO("info", 1),
+	WARNING("warning", 2),
+	ERROR("error", 3),
+	FATAL("fatal", 4),
+	;
 
-    public companion object {
-        public fun fromToken(token: String): Severity =
-            entries.firstOrNull { it.token == token }
-                ?: throw IllegalArgumentException("unknown Severity token: $token")
-    }
+	public companion object {
+		public fun fromToken(token: String): Severity =
+			entries.firstOrNull { it.token == token }
+				?: throw IllegalArgumentException("unknown Severity token: $token")
+	}
 }

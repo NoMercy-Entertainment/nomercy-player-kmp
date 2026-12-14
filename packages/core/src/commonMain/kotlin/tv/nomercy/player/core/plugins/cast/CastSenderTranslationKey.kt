@@ -16,12 +16,12 @@ package tv.nomercy.player.core.plugins.cast
  * catches that here; a map lookup catches it in the living room.
  */
 public enum class CastSenderTranslationKey(
-    public val key: String,
+	public val key: String,
 ) {
-    CAST_TO("cast.castTo"),
-    CONNECTING("cast.connecting"),
-    CONNECTED_TO("cast.connectedTo"),
-    DISCONNECT("cast.disconnect"),
-    CASTING("cast.casting"),
-    UNAVAILABLE("cast.unavailable"),
+	CAST_TO("cast.castTo"),
+	CONNECTING("cast.connecting"),
+	CONNECTED_TO("cast.connectedTo"),
+	DISCONNECT("cast.disconnect"),
+	CASTING("cast.casting"),
+	UNAVAILABLE("cast.unavailable"),
 }

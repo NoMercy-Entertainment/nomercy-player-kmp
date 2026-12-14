@@ -19,89 +19,89 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal data class Track(
-    override val id: String,
-    override val url: String = "https://example.test/$id",
-    override val title: String? = null,
+	override val id: String,
+	override val url: String = "https://example.test/$id",
+	override val title: String? = null,
 ) : PlaylistItem
 
 class MusicEventsTest {
-    @Test
-    fun everyKeyNameIsTheWebMusicEventMapKeyVerbatim() {
-        assertEquals(
-            listOf("backend:changed", "beforeCrossfade", "crossfadeStart", "crossfadeComplete", "crossfadePrevented"),
-            MusicEvents.all.map { it.name },
-        )
-    }
+	@Test
+	fun everyKeyNameIsTheWebMusicEventMapKeyVerbatim() {
+		assertEquals(
+			listOf("backend:changed", "beforeCrossfade", "crossfadeStart", "crossfadeComplete", "crossfadePrevented"),
+			MusicEvents.all.map { it.name },
+		)
+	}
 
-    @Test
-    fun theOnlyNameSharedWithCoreIsTheOneTheContractSharesToo() {
-        val core = CoreEvents.all.map { it.name }.toSet()
-        val music = MusicEvents.all.map { it.name }.toSet()
+	@Test
+	fun theOnlyNameSharedWithCoreIsTheOneTheContractSharesToo() {
+		val core = CoreEvents.all.map { it.name }.toSet()
+		val music = MusicEvents.all.map { it.name }.toSet()
 
-        // backend:changed exists in both maps because both libraries swap
-        // engines; the payloads differ, which is why each declares its own key.
-        assertEquals(setOf("backend:changed"), core intersect music)
-    }
+		// backend:changed exists in both maps because both libraries swap
+		// engines; the payloads differ, which is why each declares its own key.
+		assertEquals(setOf("backend:changed"), core intersect music)
+	}
 
-    @Test
-    fun aCrossfadeCarriesBothTracksAndTheOverlap() {
-        val bus = EventEmitter<Unit>()
-        var seen: Crossfade? = null
-        bus.on(MusicEvents.CrossfadeStart) { seen = it }
+	@Test
+	fun aCrossfadeCarriesBothTracksAndTheOverlap() {
+		val bus = EventEmitter<Unit>()
+		var seen: Crossfade? = null
+		bus.on(MusicEvents.CrossfadeStart) { seen = it }
 
-        bus.emit(MusicEvents.CrossfadeStart, Crossfade(from = Track("a"), to = Track("b"), duration = 3.0))
+		bus.emit(MusicEvents.CrossfadeStart, Crossfade(from = Track("a"), to = Track("b"), duration = 3.0))
 
-        assertEquals("a", seen?.from?.id)
-        assertEquals("b", seen?.to?.id)
-        assertEquals(3.0, seen?.duration)
-    }
+		assertEquals("a", seen?.from?.id)
+		assertEquals("b", seen?.to?.id)
+		assertEquals(3.0, seen?.duration)
+	}
 
-    @Test
-    fun theFirstTrackOfASessionFadesInFromNothing() {
-        val opening = Crossfade(from = null, to = Track("a"), duration = 3.0)
+	@Test
+	fun theFirstTrackOfASessionFadesInFromNothing() {
+		val opening = Crossfade(from = null, to = Track("a"), duration = 3.0)
 
-        // A visualiser reading `from` has to handle this: there is nothing to
-        // fade out of.
-        assertNull(opening.from)
-        assertEquals("a", opening.to.id)
-    }
+		// A visualiser reading `from` has to handle this: there is nothing to
+		// fade out of.
+		assertNull(opening.from)
+		assertEquals("a", opening.to.id)
+	}
 
-    @Test
-    fun aCrossfadeIsRefusableLikeEveryOtherPlayerAction() =
-        runTest {
-            val bus = EventEmitter<Unit>()
-            bus.on(MusicEvents.BeforeCrossfade) { it.preventDefault() }
+	@Test
+	fun aCrossfadeIsRefusableLikeEveryOtherPlayerAction() =
+		runTest {
+			val bus = EventEmitter<Unit>()
+			bus.on(MusicEvents.BeforeCrossfade) { it.preventDefault() }
 
-            val outcome =
-                bus.dispatchBefore(
-                    MusicEvents.BeforeCrossfade,
-                    Crossfade(from = Track("a"), to = Track("b"), duration = 3.0),
-                )
+			val outcome =
+				bus.dispatchBefore(
+					MusicEvents.BeforeCrossfade,
+					Crossfade(from = Track("a"), to = Track("b"), duration = 3.0),
+				)
 
-            assertTrue(outcome.prevented)
-            assertEquals(PreventReason.ListenerPrevented, outcome.reason)
-        }
+			assertTrue(outcome.prevented)
+			assertEquals(PreventReason.ListenerPrevented, outcome.reason)
+		}
 
-    @Test
-    fun aListenerCanShortenACrossfadeRatherThanOnlyRefusingIt() =
-        runTest {
-            val bus = EventEmitter<Unit>()
-            bus.on(MusicEvents.BeforeCrossfade) { it.data = it.data.copy(duration = 1.0) }
+	@Test
+	fun aListenerCanShortenACrossfadeRatherThanOnlyRefusingIt() =
+		runTest {
+			val bus = EventEmitter<Unit>()
+			bus.on(MusicEvents.BeforeCrossfade) { it.data = it.data.copy(duration = 1.0) }
 
-            val outcome =
-                bus.dispatchBefore(
-                    MusicEvents.BeforeCrossfade,
-                    Crossfade(from = Track("a"), to = Track("b"), duration = 8.0),
-                )
+			val outcome =
+				bus.dispatchBefore(
+					MusicEvents.BeforeCrossfade,
+					Crossfade(from = Track("a"), to = Track("b"), duration = 8.0),
+				)
 
-            assertTrue(!outcome.prevented)
-            assertEquals(1.0, outcome.data.duration)
-        }
+			assertTrue(!outcome.prevented)
+			assertEquals(1.0, outcome.data.duration)
+		}
 
-    @Test
-    fun noNameIsRegisteredTwice() {
-        val names = MusicEvents.all.map { it.name }
+	@Test
+	fun noNameIsRegisteredTwice() {
+		val names = MusicEvents.all.map { it.name }
 
-        assertEquals(names.size, names.toSet().size)
-    }
+		assertEquals(names.size, names.toSet().size)
+	}
 }

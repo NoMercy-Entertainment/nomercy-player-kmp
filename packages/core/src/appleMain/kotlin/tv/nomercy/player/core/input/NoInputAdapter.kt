@@ -15,7 +15,7 @@ package tv.nomercy.player.core.input
 // with a PlayerKey directly. This exists so the seam has one shape on every
 // platform and a caller never has to ask whether the adapter is there.
 internal object NoInputAdapter : InputAdapter {
-    override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? = null
+	override fun toPlayerKey(nativeKeyCode: Int): PlayerKey? = null
 }
 
 public actual fun defaultInputAdapter(): InputAdapter = NoInputAdapter

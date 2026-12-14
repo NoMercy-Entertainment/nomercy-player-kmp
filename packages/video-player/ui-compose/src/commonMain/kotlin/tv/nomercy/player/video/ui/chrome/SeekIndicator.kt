@@ -54,40 +54,40 @@ import androidx.compose.ui.unit.sp
 // them.
 @Composable
 public fun SeekIndicator(
-    run: SeekRun,
-    visible: Boolean,
-    modifier: Modifier = Modifier,
+	run: SeekRun,
+	visible: Boolean,
+	modifier: Modifier = Modifier,
 ) {
-    // 120ms on both, `ease-out` in the stylesheet. The scale is what makes it
-    // read as arriving rather than appearing: at rest the disc is 0.85 and it
-    // settles at 1.
-    val fade: Float by animateFloatAsState(
-        targetValue = if (visible) 1f else HIDDEN_OPACITY,
-        animationSpec = tween(durationMillis = FADE_MS),
-    )
-    val grow: Float by animateFloatAsState(
-        targetValue = if (visible) 1f else RESTING_SCALE,
-        animationSpec = tween(durationMillis = FADE_MS),
-    )
+	// 120ms on both, `ease-out` in the stylesheet. The scale is what makes it
+	// read as arriving rather than appearing: at rest the disc is 0.85 and it
+	// settles at 1.
+	val fade: Float by animateFloatAsState(
+		targetValue = if (visible) 1f else HIDDEN_OPACITY,
+		animationSpec = tween(durationMillis = FADE_MS),
+	)
+	val grow: Float by animateFloatAsState(
+		targetValue = if (visible) 1f else RESTING_SCALE,
+		animationSpec = tween(durationMillis = FADE_MS),
+	)
 
-    Column(
-        modifier =
-            modifier
-                .alpha(fade)
-                .scale(grow)
-                .size(DISC_SIZE)
-                .clip(CircleShape)
-                .background(DISC_COLOR)
-                .testTag(if (run.side == SeekSide.Back) INDICATOR_BACK else INDICATOR_FORWARD),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(CONTENT_GAP, Alignment.CenterVertically),
-    ) {
-        Canvas(modifier = Modifier.size(CHEVRON_SIZE)) {
-            drawChevrons(run.side == SeekSide.Back)
-        }
+	Column(
+		modifier =
+			modifier
+				.alpha(fade)
+				.scale(grow)
+				.size(DISC_SIZE)
+				.clip(CircleShape)
+				.background(DISC_COLOR)
+				.testTag(if (run.side == SeekSide.Back) INDICATOR_BACK else INDICATOR_FORWARD),
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(CONTENT_GAP, Alignment.CenterVertically),
+	) {
+		Canvas(modifier = Modifier.size(CHEVRON_SIZE)) {
+			drawChevrons(run.side == SeekSide.Back)
+		}
 
-        BasicText(text = run.label, style = LABEL_STYLE)
-    }
+		BasicText(text = run.label, style = LABEL_STYLE)
+	}
 }
 
 // The web's own path data, as points.
@@ -97,28 +97,28 @@ public fun SeekIndicator(
 // rather than redrawn by eye, because a chevron drawn freehand is a different
 // glyph at the one size it is shown at.
 private fun DrawScope.drawChevrons(pointingBack: Boolean) {
-    val unit: Float = size.minDimension / VIEW_BOX
-    val arms: List<List<Offset>> = if (pointingBack) BACK_CHEVRONS else FORWARD_CHEVRONS
+	val unit: Float = size.minDimension / VIEW_BOX
+	val arms: List<List<Offset>> = if (pointingBack) BACK_CHEVRONS else FORWARD_CHEVRONS
 
-    for (arm in arms) {
-        val path = Path()
-        arm.forEachIndexed { index, point ->
-            val x: Float = point.x * unit
-            val y: Float = point.y * unit
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
+	for (arm in arms) {
+		val path = Path()
+		arm.forEachIndexed { index, point ->
+			val x: Float = point.x * unit
+			val y: Float = point.y * unit
+			if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+		}
 
-        drawPath(
-            path = path,
-            color = STROKE_COLOR,
-            style =
-                Stroke(
-                    width = STROKE_WIDTH * unit,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
-        )
-    }
+		drawPath(
+			path = path,
+			color = STROKE_COLOR,
+			style =
+				Stroke(
+					width = STROKE_WIDTH * unit,
+					cap = StrokeCap.Round,
+					join = StrokeJoin.Round,
+				),
+		)
+	}
 }
 
 // `width: 72px; height: 72px` and `border-radius: 50%`.
@@ -150,20 +150,20 @@ private const val FADE_MS = 120
 // `color: #fff; font-size: 0.78rem; font-weight: 600`.
 private const val REM = 16f
 private val LABEL_STYLE =
-    TextStyle(
-        color = Color.White,
-        fontSize = (0.78f * REM).sp,
-        fontWeight = FontWeight(600),
-    )
+	TextStyle(
+		color = Color.White,
+		fontSize = (0.78f * REM).sp,
+		fontWeight = FontWeight(600),
+	)
 
 private val BACK_CHEVRONS: List<List<Offset>> =
-    listOf(
-        listOf(Offset(11f, 17f), Offset(6f, 12f), Offset(11f, 7f)),
-        listOf(Offset(18f, 17f), Offset(13f, 12f), Offset(18f, 7f)),
-    )
+	listOf(
+		listOf(Offset(11f, 17f), Offset(6f, 12f), Offset(11f, 7f)),
+		listOf(Offset(18f, 17f), Offset(13f, 12f), Offset(18f, 7f)),
+	)
 
 private val FORWARD_CHEVRONS: List<List<Offset>> =
-    listOf(
-        listOf(Offset(13f, 7f), Offset(18f, 12f), Offset(13f, 17f)),
-        listOf(Offset(6f, 7f), Offset(11f, 12f), Offset(6f, 17f)),
-    )
+	listOf(
+		listOf(Offset(13f, 7f), Offset(18f, 12f), Offset(13f, 17f)),
+		listOf(Offset(6f, 7f), Offset(11f, 12f), Offset(6f, 17f)),
+	)

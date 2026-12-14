@@ -43,97 +43,97 @@ import kotlin.test.assertEquals
  * selection is guaranteed to land mid-flight on every host and every run.
  */
 class SelectionOutlivesAnInFlightTeardownTest {
-    @Test
-    fun aReselectionDuringTheTeardownIsTheOneThatStands() =
-        runTest {
-            // A file that exists: a load that cannot fetch now ends with no url, so
-            // the url this test asserts on only survives a track that arrived.
-            val player =
-                ComposedPlayer(backend = null, fetcher = { _, _ -> FetchResponse(status = 200, body = SCRIPT) })
-                    .also { it.setup(PlayerConfig()) }
+	@Test
+	fun aReselectionDuringTheTeardownIsTheOneThatStands() =
+		runTest {
+			// A file that exists: a load that cannot fetch now ends with no url, so
+			// the url this test asserts on only survives a track that arrived.
+			val player =
+				ComposedPlayer(backend = null, fetcher = { _, _ -> FetchResponse(status = 200, body = SCRIPT) })
+					.also { it.setup(PlayerConfig()) }
 
-            // Fires when the plugin tells the renderer to draw nothing, which is the
-            // middle of turning captions off.
-            val duringTeardown = ReentrantRenderer(onEmptyTrack = { select(player, index = 1) })
-            val plugin = SubtitlePlugin(duringTeardown).also { it.dispatcher = StandardTestDispatcher(testScheduler) }
-            player.addPlugin(plugin)
+			// Fires when the plugin tells the renderer to draw nothing, which is the
+			// middle of turning captions off.
+			val duringTeardown = ReentrantRenderer(onEmptyTrack = { select(player, index = 1) })
+			val plugin = SubtitlePlugin(duringTeardown).also { it.dispatcher = StandardTestDispatcher(testScheduler) }
+			player.addPlugin(plugin)
 
-            player.emit(CoreEvents.Subtitles, SubtitlesPayload(tracks = TRACKS))
+			player.emit(CoreEvents.Subtitles, SubtitlesPayload(tracks = TRACKS))
 
-            select(player, index = 1)
-            select(player, index = null)
+			select(player, index = 1)
+			select(player, index = null)
 
-            // The launched work, run to completion on this test's own scheduler.
-            // Asserting before this is asserting on whether a coroutine happened to
-            // have started, which is the flake this test replaces.
-            advanceUntilIdle()
+			// The launched work, run to completion on this test's own scheduler.
+			// Asserting before this is asserting on whether a coroutine happened to
+			// have started, which is the flake this test replaces.
+			advanceUntilIdle()
 
-            assertEquals(
-                ASS_URL,
-                plugin.subtitle(),
-                "the teardown finished last and wrote its own answer over the newer selection",
-            )
-        }
+			assertEquals(
+				ASS_URL,
+				plugin.subtitle(),
+				"the teardown finished last and wrote its own answer over the newer selection",
+			)
+		}
 
-    private fun select(
-        player: ComposedPlayer,
-        index: Int?,
-    ) {
-        player.emit(CoreEvents.Subtitle, SubtitlePayload(track = index?.toDouble()))
-    }
+	private fun select(
+		player: ComposedPlayer,
+		index: Int?,
+	) {
+		player.emit(CoreEvents.Subtitle, SubtitlePayload(track = index?.toDouble()))
+	}
 
-    private class ReentrantRenderer(
-        private val onEmptyTrack: () -> Unit,
-    ) : AssRenderer {
-        private var reentered: Boolean = false
+	private class ReentrantRenderer(
+		private val onEmptyTrack: () -> Unit,
+	) : AssRenderer {
+		private var reentered: Boolean = false
 
-        override fun addFont(
-            name: String,
-            data: ByteArray,
-        ): Unit = Unit
+		override fun addFont(
+			name: String,
+			data: ByteArray,
+		): Unit = Unit
 
-        override fun clearFonts(): Unit = Unit
+		override fun clearFonts(): Unit = Unit
 
-        override fun loadTrack(assContent: String) {
-            // Once, and only for the teardown's empty track. Re-entering on
-            // every call would recurse forever, and re-entering on a real load
-            // is a different question from this one.
-            if (assContent.isNotEmpty() || reentered) return
-            reentered = true
-            onEmptyTrack()
-        }
+		override fun loadTrack(assContent: String) {
+			// Once, and only for the teardown's empty track. Re-entering on
+			// every call would recurse forever, and re-entering on a real load
+			// is a different question from this one.
+			if (assContent.isNotEmpty() || reentered) return
+			reentered = true
+			onEmptyTrack()
+		}
 
-        override fun storageSize(
-            width: Int,
-            height: Int,
-        ): Unit = Unit
+		override fun storageSize(
+			width: Int,
+			height: Int,
+		): Unit = Unit
 
-        override fun storageSize(): AssSize? = null
+		override fun storageSize(): AssSize? = null
 
-        override fun frameSize(
-            width: Int,
-            height: Int,
-        ): Unit = Unit
+		override fun frameSize(
+			width: Int,
+			height: Int,
+		): Unit = Unit
 
-        override fun render(timeMillis: Long): AssFrame? = null
+		override fun render(timeMillis: Long): AssFrame? = null
 
-        override fun release(): Unit = Unit
-    }
+		override fun release(): Unit = Unit
+	}
 
-    private companion object {
-        const val SCRIPT = "[Script Info]\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,line"
-        const val ASS_URL = "https://media.example.test/show/1/signs.ass"
+	private companion object {
+		const val SCRIPT = "[Script Info]\n[Events]\nDialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,line"
+		const val ASS_URL = "https://media.example.test/show/1/signs.ass"
 
-        val TRACKS: List<Any?> =
-            listOf(
-                SubtitleTrack(
-                    id = "en-vtt",
-                    language = "en",
-                    label = "English",
-                    format = "vtt",
-                    url = "https://media.example.test/show/1/en.vtt",
-                ),
-                SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
-            )
-    }
+		val TRACKS: List<Any?> =
+			listOf(
+				SubtitleTrack(
+					id = "en-vtt",
+					language = "en",
+					label = "English",
+					format = "vtt",
+					url = "https://media.example.test/show/1/en.vtt",
+				),
+				SubtitleTrack(id = "en-ass", language = "en", label = "English (Full)", format = "ass", url = ASS_URL),
+			)
+	}
 }

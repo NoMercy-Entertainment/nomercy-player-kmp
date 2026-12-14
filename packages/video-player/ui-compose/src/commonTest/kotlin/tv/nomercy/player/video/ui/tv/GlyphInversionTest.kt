@@ -25,49 +25,49 @@ import kotlin.test.assertSame
 // pointer crossing the bar got a 1.1 scale and nothing else, and a muted volume
 // looked exactly like an unmuted one.
 class GlyphInversionTest {
-    @Test
-    fun aPointerOnAControlInvertsItsDrawing() {
-        val inverted: ImageVector = glyphFor(FluentIcons.Fullscreen, inverted = true)
+	@Test
+	fun aPointerOnAControlInvertsItsDrawing() {
+		val inverted: ImageVector = glyphFor(FluentIcons.Fullscreen, inverted = true)
 
-        assertSame(FluentIcons.FullscreenHover, inverted)
-    }
+		assertSame(FluentIcons.FullscreenHover, inverted)
+	}
 
-    @Test
-    fun andAtRestItIsTheOutlinedOne() {
-        assertSame(FluentIcons.Fullscreen, glyphFor(FluentIcons.Fullscreen, inverted = false))
-    }
+	@Test
+	fun andAtRestItIsTheOutlinedOne() {
+		assertSame(FluentIcons.Fullscreen, glyphFor(FluentIcons.Fullscreen, inverted = false))
+	}
 
-    @Test
-    fun anIconWithNoSecondDrawingKeepsTheOneItHas() {
-        // A consumer's own glyph, and the handful of the web's own that have a
-        // single drawing. A control with one drawing does not invert; it must not
-        // vanish.
-        val mine: ImageVector =
-            ImageVector
-                .Builder(
-                    name = "not-in-the-table",
-                    defaultWidth = 24.dp,
-                    defaultHeight = 24.dp,
-                    viewportWidth = 24f,
-                    viewportHeight = 24f,
-                ).build()
+	@Test
+	fun anIconWithNoSecondDrawingKeepsTheOneItHas() {
+		// A consumer's own glyph, and the handful of the web's own that have a
+		// single drawing. A control with one drawing does not invert; it must not
+		// vanish.
+		val mine: ImageVector =
+			ImageVector
+				.Builder(
+					name = "not-in-the-table",
+					defaultWidth = 24.dp,
+					defaultHeight = 24.dp,
+					viewportWidth = 24f,
+					viewportHeight = 24f,
+				).build()
 
-        assertSame(mine, glyphFor(mine, inverted = true))
-    }
+		assertSame(mine, glyphFor(mine, inverted = true))
+	}
 
-    @Test
-    fun theTableAnswersForEveryControlTheBarDraws() {
-        // Named one by one rather than counted, because the failure this catches
-        // is a control whose pair stopped resolving — which a count cannot see.
-        listOf(
-            FluentIcons.Play to FluentIcons.PlayHover,
-            FluentIcons.Pause to FluentIcons.PauseHover,
-            FluentIcons.Next to FluentIcons.NextHover,
-            FluentIcons.Previous to FluentIcons.PreviousHover,
-            FluentIcons.Fullscreen to FluentIcons.FullscreenHover,
-            FluentIcons.Settings to FluentIcons.SettingsHover,
-        ).forEach { (normal, hover) ->
-            assertEquals(hover, assertNotNull(FluentIcons.hoverFor(normal), "no pair for ${normal.name}"))
-        }
-    }
+	@Test
+	fun theTableAnswersForEveryControlTheBarDraws() {
+		// Named one by one rather than counted, because the failure this catches
+		// is a control whose pair stopped resolving — which a count cannot see.
+		listOf(
+			FluentIcons.Play to FluentIcons.PlayHover,
+			FluentIcons.Pause to FluentIcons.PauseHover,
+			FluentIcons.Next to FluentIcons.NextHover,
+			FluentIcons.Previous to FluentIcons.PreviousHover,
+			FluentIcons.Fullscreen to FluentIcons.FullscreenHover,
+			FluentIcons.Settings to FluentIcons.SettingsHover,
+		).forEach { (normal, hover) ->
+			assertEquals(hover, assertNotNull(FluentIcons.hoverFor(normal), "no pair for ${normal.name}"))
+		}
+	}
 }

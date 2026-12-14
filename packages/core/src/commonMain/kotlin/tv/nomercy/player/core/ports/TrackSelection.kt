@@ -23,22 +23,22 @@ package tv.nomercy.player.core.ports
  * get to be cleverer than the contract it is a port of.
  */
 public data class CurrentSubtitleSelection(
-    /** Zero-based index into the `subtitles()` list. */
-    val index: Int,
-    /** Full subtitle track metadata at this index. */
-    val track: SubtitleTrack,
+	/** Zero-based index into the `subtitles()` list. */
+	val index: Int,
+	/** Full subtitle track metadata at this index. */
+	val track: SubtitleTrack,
 )
 
 public data class CurrentAudioTrackSelection(
-    /** Zero-based index into the `audioTracks()` list. */
-    val index: Int,
-    /** Full audio track metadata at this index. */
-    val track: AudioTrack,
+	/** Zero-based index into the `audioTracks()` list. */
+	val index: Int,
+	/** Full audio track metadata at this index. */
+	val track: AudioTrack,
 )
 
 public data class CurrentQualitySelection(
-    /** Zero-based index into the `qualityLevels()` list. */
-    val index: Int,
-    /** Full quality-level metadata at this index. */
-    val track: QualityLevel,
+	/** Zero-based index into the `qualityLevels()` list. */
+	val index: Int,
+	/** Full quality-level metadata at this index. */
+	val track: QualityLevel,
 )

@@ -30,14 +30,14 @@ import tv.nomercy.player.core.ports.VideoBackend
  * hand it over through [FrameSourceBackend].
  */
 public actual class VideoSurface(
-    // Kept so the view can tell the engine how big the picture is drawn. Told
-    // rather than asked: an engine renders into a buffer and has no view to
-    // measure.
-    internal val backend: VideoBackend,
+	// Kept so the view can tell the engine how big the picture is drawn. Told
+	// rather than asked: an engine renders into a buffer and has no view to
+	// measure.
+	internal val backend: VideoBackend,
 ) {
-    internal val sink: ComposeFrameSink = ComposeFrameSink()
+	internal val sink: ComposeFrameSink = ComposeFrameSink()
 
-    init {
-        (backend as? FrameSourceBackend)?.videoFrameSink(sink)
-    }
+	init {
+		(backend as? FrameSourceBackend)?.videoFrameSink(sink)
+	}
 }

@@ -16,8 +16,8 @@ package tv.nomercy.player.core.ports
  * of what is already downloaded.
  */
 public enum class BackendLoaderState(
-    public val id: String,
+	public val id: String,
 ) {
-    RUNNING("running"),
-    PAUSED("paused"),
+	RUNNING("running"),
+	PAUSED("paused"),
 }

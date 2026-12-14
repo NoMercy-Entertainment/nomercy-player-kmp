@@ -17,20 +17,20 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 // rather than spelled by hand, because a listener built from the wrong one is
 // not an error, it is a listener that never fires.
 public object CanvasEvents {
-    public val Mounted: EventKey<CanvasSize> = EventKey("mounted")
+	public val Mounted: EventKey<CanvasSize> = EventKey("mounted")
 
-    public val Resized: EventKey<CanvasSize> = EventKey("resized")
+	public val Resized: EventKey<CanvasSize> = EventKey("resized")
 
-    public val Frame: EventKey<CanvasFrame> = EventKey("frame")
+	public val Frame: EventKey<CanvasFrame> = EventKey("frame")
 
-    public val MountedOnPlayer: EventKey<CanvasSize> =
-        pluginEventKey(CanvasPlugin.Manifest, "mounted")
+	public val MountedOnPlayer: EventKey<CanvasSize> =
+		pluginEventKey(CanvasPlugin.Manifest, "mounted")
 
-    public val ResizedOnPlayer: EventKey<CanvasSize> =
-        pluginEventKey(CanvasPlugin.Manifest, "resized")
+	public val ResizedOnPlayer: EventKey<CanvasSize> =
+		pluginEventKey(CanvasPlugin.Manifest, "resized")
 
-    public val FrameOnPlayer: EventKey<CanvasFrame> =
-        pluginEventKey(CanvasPlugin.Manifest, "frame")
+	public val FrameOnPlayer: EventKey<CanvasFrame> =
+		pluginEventKey(CanvasPlugin.Manifest, "frame")
 }
 
 // The surface, in the units the consumer laid it out in.
@@ -41,9 +41,9 @@ public object CanvasEvents {
 // the same visualiser comes out hairline-thin on one screen and heavy on
 // another.
 public data class CanvasSize(
-    val width: Double,
-    val height: Double,
-    val pixelRatio: Double = 1.0,
+	val width: Double,
+	val height: Double,
+	val pixelRatio: Double = 1.0,
 )
 
 // One accepted frame. Ticks the fps cap rejected produce none of these.
@@ -52,6 +52,6 @@ public data class CanvasSize(
 // tick — a renderer integrating movement over it stays at the same speed
 // whatever the cap is set to.
 public data class CanvasFrame(
-    val deltaMs: Double,
-    val timeMs: Double,
+	val deltaMs: Double,
+	val timeMs: Double,
 )

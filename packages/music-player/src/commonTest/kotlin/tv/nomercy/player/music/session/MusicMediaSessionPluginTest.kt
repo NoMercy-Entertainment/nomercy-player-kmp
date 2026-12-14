@@ -36,67 +36,67 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private data class Track(
-    override val id: String = "t1",
-    override val url: String = "https://media.example.test/wish-you-were-here.flac",
-    override val title: String? = null,
-    override val name: String = "Wish You Were Here",
-    override val artist: String? = null,
-    override val album: String? = null,
-    override val image: String? = null,
-    override val cover: String? = null,
+	override val id: String = "t1",
+	override val url: String = "https://media.example.test/wish-you-were-here.flac",
+	override val title: String? = null,
+	override val name: String = "Wish You Were Here",
+	override val artist: String? = null,
+	override val album: String? = null,
+	override val image: String? = null,
+	override val cover: String? = null,
 ) : MusicPlaylistItem
 
 private class CapturingTransport : SystemTransport {
-    var lastNowPlaying: NowPlaying? = null
-        private set
+	var lastNowPlaying: NowPlaying? = null
+		private set
 
-    override fun setNowPlaying(nowPlaying: NowPlaying) {
-        lastNowPlaying = nowPlaying
-    }
+	override fun setNowPlaying(nowPlaying: NowPlaying) {
+		lastNowPlaying = nowPlaying
+	}
 
-    override fun setPlaybackState(
-        state: TransportPlaybackState,
-        positionMs: Long,
-        playbackRate: Double,
-    ) = Unit
+	override fun setPlaybackState(
+		state: TransportPlaybackState,
+		positionMs: Long,
+		playbackRate: Double,
+	) = Unit
 
-    override fun setActionHandlers(actions: TransportActions) = Unit
+	override fun setActionHandlers(actions: TransportActions) = Unit
 
-    override fun clear() = Unit
+	override fun clear() = Unit
 
-    override fun release() = Unit
+	override fun release() = Unit
 }
 
 private class SilentCommands : TransportCommands {
-    override fun play() = Unit
+	override fun play() = Unit
 
-    override fun pause() = Unit
+	override fun pause() = Unit
 
-    override fun stop() = Unit
+	override fun stop() = Unit
 
-    override fun seekTo(positionMs: Long) = Unit
+	override fun seekTo(positionMs: Long) = Unit
 }
 
 // A platform can deliver its last pause/stop callbacks while tearing down a
 // session. A real button uses the same handlers before release.
 private class ReleaseCallbacksTransport : SystemTransport by CapturingTransport() {
-    private var handlers: TransportActions? = null
-    var stale: Boolean = false
+	private var handlers: TransportActions? = null
+	var stale: Boolean = false
 
-    override val isReleased: Boolean get() = stale
+	override val isReleased: Boolean get() = stale
 
-    override fun setActionHandlers(actions: TransportActions) {
-        handlers = actions
-    }
+	override fun setActionHandlers(actions: TransportActions) {
+		handlers = actions
+	}
 
-    fun pressStop() {
-        handlers?.onStop?.invoke()
-    }
+	fun pressStop() {
+		handlers?.onStop?.invoke()
+	}
 
-    override fun release() {
-        handlers?.onPause?.invoke()
-        handlers?.onStop?.invoke()
-    }
+	override fun release() {
+		handlers?.onPause?.invoke()
+		handlers?.onStop?.invoke()
+	}
 }
 
 // The four things a music notification draws.
@@ -105,146 +105,146 @@ private class ReleaseCallbacksTransport : SystemTransport by CapturingTransport(
 // name in a grey box: NowPlaying carries an artist, an album and a cover, and
 // nothing in this library was filling any of them.
 class MusicMediaSessionPluginTest {
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+	@OptIn(ExperimentalCoroutinesApi::class)
+	private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
 
-    private suspend fun TestScope.passiveSession():
-        Triple<MusicMediaSessionPlugin, ReleaseCallbacksTransport, FakeMusicConnectChannel> {
-        val backend = TwoTrackBackend()
-        val channel = FakeMusicConnectChannel(deviceId = "dev-a")
-        val player = NMMusicPlayer(backend, backend)
-        val scope = eager()
-        val transport = ReleaseCallbacksTransport()
-        val session = MusicMediaSessionPlugin(PlayerTransportCommands(player, scope)) { transport }
+	private suspend fun TestScope.passiveSession():
+		Triple<MusicMediaSessionPlugin, ReleaseCallbacksTransport, FakeMusicConnectChannel> {
+		val backend = TwoTrackBackend()
+		val channel = FakeMusicConnectChannel(deviceId = "dev-a")
+		val player = NMMusicPlayer(backend, backend)
+		val scope = eager()
+		val transport = ReleaseCallbacksTransport()
+		val session = MusicMediaSessionPlugin(PlayerTransportCommands(player, scope)) { transport }
 
-        player.setup()
-        player.addPlugin(MusicConnectPlugin(player, channel, scope))
-        player.addPlugin(session)
-        testScheduler.runCurrent()
-        channel.broadcast(MusicPlayerState(deviceId = "dev-b", seq = 1, item = Track()))
-        testScheduler.runCurrent()
-        channel.sent.clear()
-        return Triple(session, transport, channel)
-    }
+		player.setup()
+		player.addPlugin(MusicConnectPlugin(player, channel, scope))
+		player.addPlugin(session)
+		testScheduler.runCurrent()
+		channel.broadcast(MusicPlayerState(deviceId = "dev-b", seq = 1, item = Track()))
+		testScheduler.runCurrent()
+		channel.sent.clear()
+		return Triple(session, transport, channel)
+	}
 
-    @Test
-    fun releasingAPassiveMediaSessionDoesNotCommandTheActiveDevice() =
-        runTest {
-            val (session, _, channel) = passiveSession()
+	@Test
+	fun releasingAPassiveMediaSessionDoesNotCommandTheActiveDevice() =
+		runTest {
+			val (session, _, channel) = passiveSession()
 
-            session.dispose()
-            testScheduler.runCurrent()
+			session.dispose()
+			testScheduler.runCurrent()
 
-            assertEquals(emptyList(), channel.sent, "session teardown forwarded pause or stop to the active device")
-        }
+			assertEquals(emptyList(), channel.sent, "session teardown forwarded pause or stop to the active device")
+		}
 
-    @Test
-    fun notificationStopStillReachesTheServerWhilePassive() =
-        runTest {
-            val (_, transport, channel) = passiveSession()
+	@Test
+	fun notificationStopStillReachesTheServerWhilePassive() =
+		runTest {
+			val (_, transport, channel) = passiveSession()
 
-            transport.pressStop()
-            testScheduler.runCurrent()
+			transport.pressStop()
+			testScheduler.runCurrent()
 
-            assertEquals(listOf("stop"), channel.sent)
-        }
+			assertEquals(listOf("stop"), channel.sent)
+		}
 
-    @Test
-    fun aReplacedMediaSessionDoesNotForwardItsOldStopHandler() =
-        runTest {
-            val (_, transport, channel) = passiveSession()
+	@Test
+	fun aReplacedMediaSessionDoesNotForwardItsOldStopHandler() =
+		runTest {
+			val (_, transport, channel) = passiveSession()
 
-            transport.stale = true
-            transport.pressStop()
-            testScheduler.runCurrent()
+			transport.stale = true
+			transport.pressStop()
+			testScheduler.runCurrent()
 
-            assertEquals(emptyList(), channel.sent)
-        }
+			assertEquals(emptyList(), channel.sent)
+		}
 
-    private suspend fun announce(item: PlaylistItem): NowPlaying? {
-        val transport = CapturingTransport()
-        val player = ComposedPlayer(backend = null)
-        player.setup(PlayerConfig())
-        player.addPlugin(MusicMediaSessionPlugin(SilentCommands()) { transport })
+	private suspend fun announce(item: PlaylistItem): NowPlaying? {
+		val transport = CapturingTransport()
+		val player = ComposedPlayer(backend = null)
+		player.setup(PlayerConfig())
+		player.addPlugin(MusicMediaSessionPlugin(SilentCommands()) { transport })
 
-        player.emit(CoreEvents.Item, ItemChange(item = item, index = 0))
-        return transport.lastNowPlaying
-    }
+		player.emit(CoreEvents.Item, ItemChange(item = item, index = 0))
+		return transport.lastNowPlaying
+	}
 
-    @Test
-    fun aTrackReachesTheLockScreenAsNameArtistAlbumAndCover() =
-        runTest {
-            val playing: NowPlaying? =
-                announce(
-                    Track(
-                        artist = "Pink Floyd",
-                        album = "Wish You Were Here",
-                        image = "https://images.example.test/wywh.jpg",
-                    ),
-                )
+	@Test
+	fun aTrackReachesTheLockScreenAsNameArtistAlbumAndCover() =
+		runTest {
+			val playing: NowPlaying? =
+				announce(
+					Track(
+						artist = "Pink Floyd",
+						album = "Wish You Were Here",
+						image = "https://images.example.test/wywh.jpg",
+					),
+				)
 
-            assertEquals("Wish You Were Here", playing?.title)
-            assertEquals("Pink Floyd", playing?.artist)
-            assertEquals("Wish You Were Here", playing?.album)
-            assertEquals("https://images.example.test/wywh.jpg", playing?.artworkUrl)
-        }
+			assertEquals("Wish You Were Here", playing?.title)
+			assertEquals("Pink Floyd", playing?.artist)
+			assertEquals("Wish You Were Here", playing?.album)
+			assertEquals("https://images.example.test/wywh.jpg", playing?.artworkUrl)
+		}
 
-    @Test
-    fun theTitleIsTheTrackNameRatherThanTheGenericItemTitle() =
-        runTest {
-            // Core reads title; music items carry both, and the name is the one a
-            // listener recognises. A host that fills only title still has core's
-            // fallback, and one that fills both must not get the wrong of the two.
-            assertEquals("Wish You Were Here", announce(Track(title = "track-04"))?.title)
-        }
+	@Test
+	fun theTitleIsTheTrackNameRatherThanTheGenericItemTitle() =
+		runTest {
+			// Core reads title; music items carry both, and the name is the one a
+			// listener recognises. A host that fills only title still has core's
+			// fallback, and one that fills both must not get the wrong of the two.
+			assertEquals("Wish You Were Here", announce(Track(title = "track-04"))?.title)
+		}
 
-    @Test
-    fun theOlderCoverFieldIsReadWhenTheCanonicalImageIsAbsent() =
-        runTest {
-            assertEquals("cover.jpg", announce(Track(cover = "cover.jpg"))?.artworkUrl)
-            assertEquals("image.jpg", announce(Track(image = "image.jpg", cover = "cover.jpg"))?.artworkUrl)
-        }
+	@Test
+	fun theOlderCoverFieldIsReadWhenTheCanonicalImageIsAbsent() =
+		runTest {
+			assertEquals("cover.jpg", announce(Track(cover = "cover.jpg"))?.artworkUrl)
+			assertEquals("image.jpg", announce(Track(image = "image.jpg", cover = "cover.jpg"))?.artworkUrl)
+		}
 
-    @Test
-    fun aTrackWithNoArtistOrAlbumLeavesThoseLinesOutRatherThanBlank() =
-        runTest {
-            val playing: NowPlaying? = announce(Track())
+	@Test
+	fun aTrackWithNoArtistOrAlbumLeavesThoseLinesOutRatherThanBlank() =
+		runTest {
+			val playing: NowPlaying? = announce(Track())
 
-            assertNull(playing?.artist)
-            assertNull(playing?.album)
-            assertNull(playing?.artworkUrl)
-        }
+			assertNull(playing?.artist)
+			assertNull(playing?.album)
+			assertNull(playing?.artworkUrl)
+		}
 
-    // Reproduces the exact call pattern MusicPlayerFacade.playTrack makes:
-    // queue(listOf(item)) then item(id, autoplay = true) — a fresh single-item
-    // queue on every tap, not queue-then-move-cursor within a stable list. A
-    // real device (Samsung SM-A137F, 2026-09-07) showed a second track playing
-    // — correct art, correct title in the app's own UI — while
-    // dumpsys media_session still reported the FIRST track's metadata,
-    // unchanged, minutes later: Android Auto and the lock screen both read
-    // that stale platform session, not the app's UI state.
-    @Test
-    fun aSecondTrackPlayedTheSameWayTheAppPlaysOneUpdatesTheSession() =
-        runTest {
-            val transport = CapturingTransport()
-            val backend = SilentBackend()
-            val player = NMMusicPlayer(backend)
-            player.setup()
-            player.addPlugin(MusicMediaSessionPlugin(SilentCommands()) { transport })
+	// Reproduces the exact call pattern MusicPlayerFacade.playTrack makes:
+	// queue(listOf(item)) then item(id, autoplay = true) — a fresh single-item
+	// queue on every tap, not queue-then-move-cursor within a stable list. A
+	// real device (Samsung SM-A137F, 2026-09-07) showed a second track playing
+	// — correct art, correct title in the app's own UI — while
+	// dumpsys media_session still reported the FIRST track's metadata,
+	// unchanged, minutes later: Android Auto and the lock screen both read
+	// that stale platform session, not the app's UI state.
+	@Test
+	fun aSecondTrackPlayedTheSameWayTheAppPlaysOneUpdatesTheSession() =
+		runTest {
+			val transport = CapturingTransport()
+			val backend = SilentBackend()
+			val player = NMMusicPlayer(backend)
+			player.setup()
+			player.addPlugin(MusicMediaSessionPlugin(SilentCommands()) { transport })
 
-            val first = Track(id = "kogong", name = "Kogong", artist = "Mark Forster")
-            player.queue(listOf(first))
-            player.item(first.id, autoplay = true)
-            assertEquals("Kogong", transport.lastNowPlaying?.title, "the first track never reached the session")
+			val first = Track(id = "kogong", name = "Kogong", artist = "Mark Forster")
+			player.queue(listOf(first))
+			player.item(first.id, autoplay = true)
+			assertEquals("Kogong", transport.lastNowPlaying?.title, "the first track never reached the session")
 
-            val second = Track(id = "strip-my-mind", name = "Strip My Mind", artist = "Red Hot Chili Peppers")
-            player.queue(listOf(second))
-            player.item(second.id, autoplay = true)
+			val second = Track(id = "strip-my-mind", name = "Strip My Mind", artist = "Red Hot Chili Peppers")
+			player.queue(listOf(second))
+			player.item(second.id, autoplay = true)
 
-            assertEquals(
-                "Strip My Mind",
-                transport.lastNowPlaying?.title,
-                "the session kept showing the first track after a second one started playing",
-            )
-        }
+			assertEquals(
+				"Strip My Mind",
+				transport.lastNowPlaying?.title,
+				"the session kept showing the first track after a second one started playing",
+			)
+		}
 }

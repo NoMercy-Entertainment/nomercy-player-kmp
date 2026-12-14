@@ -36,50 +36,50 @@ import java.util.concurrent.TimeUnit
 // it answers only for keys [ArtworkLinks] handed out, so what another app can
 // read here is a cover this app already put on the lock screen.
 public class NoMercyArtworkProvider : ContentProvider() {
-    override fun onCreate(): Boolean = true
+	override fun onCreate(): Boolean = true
 
-    override fun getType(uri: Uri): String = "image/jpeg"
+	override fun getType(uri: Uri): String = "image/jpeg"
 
-    override fun openFile(
-        uri: Uri,
-        mode: String,
-    ): ParcelFileDescriptor {
-        // Reading only: any other mode has no key to open.
-        val key: String? = uri.pathSegments.singleOrNull()?.takeIf { mode == "r" }
-        val cacheDir: File? = context?.cacheDir
-        val file: File? = if (key != null && cacheDir != null) SystemArtwork.fileFor(cacheDir, key) else null
-        return ParcelFileDescriptor.open(
-            file ?: throw FileNotFoundException("No cover to read at $uri"),
-            ParcelFileDescriptor.MODE_READ_ONLY,
-        )
-    }
+	override fun openFile(
+		uri: Uri,
+		mode: String,
+	): ParcelFileDescriptor {
+		// Reading only: any other mode has no key to open.
+		val key: String? = uri.pathSegments.singleOrNull()?.takeIf { mode == "r" }
+		val cacheDir: File? = context?.cacheDir
+		val file: File? = if (key != null && cacheDir != null) SystemArtwork.fileFor(cacheDir, key) else null
+		return ParcelFileDescriptor.open(
+			file ?: throw FileNotFoundException("No cover to read at $uri"),
+			ParcelFileDescriptor.MODE_READ_ONLY,
+		)
+	}
 
-    // Covers only, and only through openFile.
-    override fun query(
-        uri: Uri,
-        projection: Array<out String>?,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-        sortOrder: String?,
-    ): Cursor? = null
+	// Covers only, and only through openFile.
+	override fun query(
+		uri: Uri,
+		projection: Array<out String>?,
+		selection: String?,
+		selectionArgs: Array<out String>?,
+		sortOrder: String?,
+	): Cursor? = null
 
-    override fun insert(
-        uri: Uri,
-        values: ContentValues?,
-    ): Uri? = null
+	override fun insert(
+		uri: Uri,
+		values: ContentValues?,
+	): Uri? = null
 
-    override fun update(
-        uri: Uri,
-        values: ContentValues?,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-    ): Int = 0
+	override fun update(
+		uri: Uri,
+		values: ContentValues?,
+		selection: String?,
+		selectionArgs: Array<out String>?,
+	): Int = 0
 
-    override fun delete(
-        uri: Uri,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-    ): Int = 0
+	override fun delete(
+		uri: Uri,
+		selection: String?,
+		selectionArgs: Array<out String>?,
+	): Int = 0
 }
 
 // The one set of cover links of the process.
@@ -89,58 +89,58 @@ public class NoMercyArtworkProvider : ContentProvider() {
 // share sits here: the same forced-static seam as the browse tree and the
 // artwork headers beside it.
 internal object SystemArtwork {
-    private const val AUTHORITY_SUFFIX = ".nomercy-artwork"
-    private const val CACHE_FOLDER = "nomercy-artwork"
+	private const val AUTHORITY_SUFFIX = ".nomercy-artwork"
+	private const val CACHE_FOLDER = "nomercy-artwork"
 
-    // A car waits on its own thread for a cover; past this it draws its
-    // placeholder and moves on.
-    private const val FETCH_TIMEOUT_S = 15L
-    private const val MAX_BYTES = 16L * 1024 * 1024
+	// A car waits on its own thread for a cover; past this it draws its
+	// placeholder and moves on.
+	private const val FETCH_TIMEOUT_S = 15L
+	private const val MAX_BYTES = 16L * 1024 * 1024
 
-    private val links = ArtworkLinks()
+	private val links = ArtworkLinks()
 
-    // Built on first use, off the main thread: by then every interceptor the
-    // app installs at startup is in place.
-    private val client: OkHttpClient by lazy {
-        SharedHttpClient.derive {
-            addInterceptor(artworkHeaderInterceptor)
-            callTimeout(FETCH_TIMEOUT_S, TimeUnit.SECONDS)
-        }
-    }
+	// Built on first use, off the main thread: by then every interceptor the
+	// app installs at startup is in place.
+	private val client: OkHttpClient by lazy {
+		SharedHttpClient.derive {
+			addInterceptor(artworkHeaderInterceptor)
+			callTimeout(FETCH_TIMEOUT_S, TimeUnit.SECONDS)
+		}
+	}
 
-    @Volatile
-    private var files: ArtworkFiles? = null
+	@Volatile
+	private var files: ArtworkFiles? = null
 
-    // The folder comes from the provider that is asking: Android can build it
-    // before anything else in the process has run.
-    private fun filesIn(cacheDir: File): ArtworkFiles =
-        files ?: synchronized(this) {
-            files ?: ArtworkFiles(File(cacheDir, CACHE_FOLDER), ::fetch, ::boundedJpeg).also { files = it }
-        }
+	// The folder comes from the provider that is asking: Android can build it
+	// before anything else in the process has run.
+	private fun filesIn(cacheDir: File): ArtworkFiles =
+		files ?: synchronized(this) {
+			files ?: ArtworkFiles(File(cacheDir, CACHE_FOLDER), ::fetch, ::boundedJpeg).also { files = it }
+		}
 
-    // The same value the manifest gives the provider.
-    private fun authority(): String? =
-        if (PlatformEnvironment.isInstalled()) {
-            PlatformEnvironment.requireContext().androidContext.packageName + AUTHORITY_SUFFIX
-        } else {
-            null
-        }
+	// The same value the manifest gives the provider.
+	private fun authority(): String? =
+		if (PlatformEnvironment.isInstalled()) {
+			PlatformEnvironment.requireContext().androidContext.packageName + AUTHORITY_SUFFIX
+		} else {
+			null
+		}
 
-    fun linkFor(url: String?): String? = links.linkFor(url, authority())
+	fun linkFor(url: String?): String? = links.linkFor(url, authority())
 
-    fun fileFor(
-        cacheDir: File,
-        key: String,
-    ): File? = filesIn(cacheDir).fileFor(key) { links.urlFor(key) }
+	fun fileFor(
+		cacheDir: File,
+		key: String,
+	): File? = filesIn(cacheDir).fileFor(key) { links.urlFor(key) }
 
-    private fun fetch(url: String): ByteArray? =
-        runCatching {
-            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                response.body?.takeIf { body -> response.isSuccessful && body.contentLength() <= MAX_BYTES }?.bytes()
-            }
-        }.onFailure { failure ->
-            android.util.Log.w("NoMercyArtwork", "cover not fetched: ${failure.message}")
-        }.getOrNull()
+	private fun fetch(url: String): ByteArray? =
+		runCatching {
+			client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+				response.body?.takeIf { body -> response.isSuccessful && body.contentLength() <= MAX_BYTES }?.bytes()
+			}
+		}.onFailure { failure ->
+			android.util.Log.w("NoMercyArtwork", "cover not fetched: ${failure.message}")
+		}.getOrNull()
 }
 
 private const val MAX_EDGE_PX = 720
@@ -153,39 +153,39 @@ private const val JPEG_QUALITY = 90
 // decodes whatever it is handed in its own memory. An original of several
 // thousand pixels costs that process tens of megabytes for nothing.
 internal fun boundedJpeg(
-    bytes: ByteArray,
-    maxEdge: Int = MAX_EDGE_PX,
+	bytes: ByteArray,
+	maxEdge: Int = MAX_EDGE_PX,
 ): ByteArray? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    val longestSource: Int = maxOf(bounds.outWidth, bounds.outHeight)
+	val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+	BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+	val longestSource: Int = maxOf(bounds.outWidth, bounds.outHeight)
 
-    var sample = 1
-    while (longestSource / (sample * 2) >= maxEdge) sample *= 2
-    val decoded: Bitmap? =
-        if (longestSource <= 0) {
-            null
-        } else {
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-        }
-    return decoded?.let { bitmap -> bitmap.shrunkTo(maxEdge).toJpegAndRecycle(alsoRecycle = bitmap) }
+	var sample = 1
+	while (longestSource / (sample * 2) >= maxEdge) sample *= 2
+	val decoded: Bitmap? =
+		if (longestSource <= 0) {
+			null
+		} else {
+			BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+		}
+	return decoded?.let { bitmap -> bitmap.shrunkTo(maxEdge).toJpegAndRecycle(alsoRecycle = bitmap) }
 }
 
 private fun Bitmap.shrunkTo(maxEdge: Int): Bitmap {
-    val longest: Int = maxOf(width, height)
-    if (longest <= maxEdge) return this
-    return Bitmap.createScaledBitmap(
-        this,
-        (width * maxEdge / longest).coerceAtLeast(1),
-        (height * maxEdge / longest).coerceAtLeast(1),
-        true,
-    )
+	val longest: Int = maxOf(width, height)
+	if (longest <= maxEdge) return this
+	return Bitmap.createScaledBitmap(
+		this,
+		(width * maxEdge / longest).coerceAtLeast(1),
+		(height * maxEdge / longest).coerceAtLeast(1),
+		true,
+	)
 }
 
 private fun Bitmap.toJpegAndRecycle(alsoRecycle: Bitmap): ByteArray? {
-    val out = ByteArrayOutputStream()
-    val written: Boolean = compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-    if (alsoRecycle !== this) alsoRecycle.recycle()
-    recycle()
-    return out.toByteArray().takeIf { written && it.isNotEmpty() }
+	val out = ByteArrayOutputStream()
+	val written: Boolean = compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+	if (alsoRecycle !== this) alsoRecycle.recycle()
+	recycle()
+	return out.toByteArray().takeIf { written && it.isNotEmpty() }
 }

@@ -20,60 +20,60 @@ import kotlin.test.assertTrue
 
 // A host rewrites the base in the network layer, so every media request must pass its interceptor.
 class HttpRouteSeamTest {
-    private lateinit var server: MockWebServer
-    private val seen = mutableListOf<String>()
-    private val rewrite =
-        Interceptor { chain ->
-            seen += chain.request().url.host
-            val live =
-                chain
-                    .request()
-                    .url
-                    .newBuilder()
-                    .host(server.hostName)
-                    .port(server.port)
-                    .scheme("http")
-                    .build()
-            chain.proceed(
-                chain
-                    .request()
-                    .newBuilder()
-                    .url(live)
-                    .build(),
-            )
-        }
+	private lateinit var server: MockWebServer
+	private val seen = mutableListOf<String>()
+	private val rewrite =
+		Interceptor { chain ->
+			seen += chain.request().url.host
+			val live =
+				chain
+					.request()
+					.url
+					.newBuilder()
+					.host(server.hostName)
+					.port(server.port)
+					.scheme("http")
+					.build()
+			chain.proceed(
+				chain
+					.request()
+					.newBuilder()
+					.url(live)
+					.build(),
+			)
+		}
 
-    @Before
-    fun start() {
-        server = MockWebServer()
-        server.start()
-    }
+	@Before
+	fun start() {
+		server = MockWebServer()
+		server.start()
+	}
 
-    @After
-    fun stop() {
-        SharedHttpClient.removeInterceptor(rewrite)
-        server.shutdown()
-    }
+	@After
+	fun stop() {
+		SharedHttpClient.removeInterceptor(rewrite)
+		server.shutdown()
+	}
 
-    @Test
-    fun theEngineClientSendsItsRequestsThroughAnInstalledInterceptor() {
-        SharedHttpClient.addInterceptor(rewrite)
-        server.enqueue(MockResponse().setBody("segment"))
-        val client = engineHttpClient(AuthHeaders()) { }
+	@Test
+	fun theEngineClientSendsItsRequestsThroughAnInstalledInterceptor() {
+		SharedHttpClient.addInterceptor(rewrite)
+		server.enqueue(MockResponse().setBody("segment"))
+		val client = engineHttpClient(AuthHeaders()) { }
 
-        client.newCall(Request.Builder().url("http://placeholder.example/seg.ts").build()).execute().close()
+		client.newCall(Request.Builder().url("http://placeholder.example/seg.ts").build()).execute().close()
 
-        assertEquals(listOf("placeholder.example"), seen)
-        assertEquals("/seg.ts", server.takeRequest().path)
-    }
+		assertEquals(listOf("placeholder.example"), seen)
+		assertEquals("/seg.ts", server.takeRequest().path)
+	}
 
-    @Test
-    fun aClientDerivedAfterRemovalSkipsTheInterceptor() {
-        SharedHttpClient.addInterceptor(rewrite)
-        SharedHttpClient.removeInterceptor(rewrite)
+	@Test
+	fun aClientDerivedAfterRemovalSkipsTheInterceptor() {
+		SharedHttpClient.addInterceptor(rewrite)
+		SharedHttpClient.removeInterceptor(rewrite)
 
-        val client = SharedHttpClient.derive { }
+		val client = SharedHttpClient.derive { }
 
-        assertTrue(client.interceptors.none { it === rewrite })
-    }
+		assertTrue(client.interceptors.none { it === rewrite })
+	}
 }

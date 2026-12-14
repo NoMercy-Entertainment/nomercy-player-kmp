@@ -17,38 +17,38 @@ import kotlin.test.assertTrue
 private const val YEAR_2020_MILLIS = 1_577_836_800_000L
 
 class ClockIdTest {
-    @Test
-    fun theDefaultClockIsAWallClockInMillisecondsNotAMonotonicCounter() {
-        assertTrue(defaultClock().now() > YEAR_2020_MILLIS)
-    }
+	@Test
+	fun theDefaultClockIsAWallClockInMillisecondsNotAMonotonicCounter() {
+		assertTrue(defaultClock().now() > YEAR_2020_MILLIS)
+	}
 
-    @Test
-    fun theDefaultClockMovesForward() {
-        val clock = defaultClock()
-        val first = clock.now()
+	@Test
+	fun theDefaultClockMovesForward() {
+		val clock = defaultClock()
+		val first = clock.now()
 
-        var later = clock.now()
-        while (later == first) later = clock.now()
+		var later = clock.now()
+		while (later == first) later = clock.now()
 
-        assertTrue(later > first)
-    }
+		assertTrue(later > first)
+	}
 
-    @Test
-    fun generatedIdsAreNonBlankAndDistinct() {
-        val generator = defaultIdGenerator()
+	@Test
+	fun generatedIdsAreNonBlankAndDistinct() {
+		val generator = defaultIdGenerator()
 
-        val ids = List(1_000) { generator.next() }
+		val ids = List(1_000) { generator.next() }
 
-        assertTrue(ids.all { it.isNotBlank() })
-        assertEquals(ids.size, ids.toSet().size)
-    }
+		assertTrue(ids.all { it.isNotBlank() })
+		assertEquals(ids.size, ids.toSet().size)
+	}
 
-    @Test
-    fun twoGeneratorsDoNotCollideWithEachOther() {
-        // Two players in one process must not mint the same id.
-        val first = List(500) { defaultIdGenerator().next() }
-        val second = List(500) { defaultIdGenerator().next() }
+	@Test
+	fun twoGeneratorsDoNotCollideWithEachOther() {
+		// Two players in one process must not mint the same id.
+		val first = List(500) { defaultIdGenerator().next() }
+		val second = List(500) { defaultIdGenerator().next() }
 
-        assertEquals(1_000, (first + second).toSet().size)
-    }
+		assertEquals(1_000, (first + second).toSet().size)
+	}
 }

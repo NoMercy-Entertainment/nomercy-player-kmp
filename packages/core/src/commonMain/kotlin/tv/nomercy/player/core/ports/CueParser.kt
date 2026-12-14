@@ -26,28 +26,28 @@ import tv.nomercy.player.core.cues.Cue
 // format actually carries; T is that shape, and CueParser<Nothing-in-particular>
 // was never the fix a narrower payload could have been.
 public interface CueParser<T> {
-    // 'vtt', 'lrc', 'sprite-vtt'. Vendor-prefixed for anything custom —
-    // '<vendor>:<name>' — so a consumer's format cannot collide with one this
-    // library adds later.
-    public val id: String
+	// 'vtt', 'lrc', 'sprite-vtt'. Vendor-prefixed for anything custom —
+	// '<vendor>:<name>' — so a consumer's format cannot collide with one this
+	// library adds later.
+	public val id: String
 
-    // Whether this parser handles the input.
-    //
-    // Returning true is a commitment: the registry stops looking. A parser that
-    // says yes and then cannot parse leaves the caller with an error instead of
-    // the next parser's answer, so a doubtful yes is worse than a no.
-    public fun canParse(
-        url: String,
-        contentType: String? = null,
-    ): Boolean
+	// Whether this parser handles the input.
+	//
+	// Returning true is a commitment: the registry stops looking. A parser that
+	// says yes and then cannot parse leaves the caller with an error instead of
+	// the next parser's answer, so a doubtful yes is worse than a no.
+	public fun canParse(
+		url: String,
+		contentType: String? = null,
+	): Boolean
 
-    // Errors propagate. The registry does not swallow them, because a subtitle
-    // file that arrived corrupt is worth a visible failure rather than an empty
-    // track that looks like a film with no dialogue.
-    public fun parse(
-        raw: String,
-        baseUrl: String? = null,
-    ): List<Cue<T>>
+	// Errors propagate. The registry does not swallow them, because a subtitle
+	// file that arrived corrupt is worth a visible failure rather than an empty
+	// track that looks like a film with no dialogue.
+	public fun parse(
+		raw: String,
+		baseUrl: String? = null,
+	): List<Cue<T>>
 }
 
 // Which parser handles what.
@@ -63,40 +63,40 @@ public interface CueParser<T> {
 // for) knows what T it expects and narrows at that one seam, the same way the
 // web's own LyricsPlugin does with `as CueList<LyricPayload>`.
 public class CueParserRegistry {
-    private val parsers: MutableList<CueParser<*>> = mutableListOf()
+	private val parsers: MutableList<CueParser<*>> = mutableListOf()
 
-    // Re-registering an id replaces the existing entry rather than shadowing it,
-    // so a plugin re-registering on every setup does not grow the list forever.
-    //
-    // atLowestPriority puts it where a built-in belongs: seeded so anything a
-    // consumer registers later wins without them having to know what was
-    // already there.
-    public fun register(
-        parser: CueParser<*>,
-        atLowestPriority: Boolean = false,
-    ) {
-        parsers.removeAll { it.id == parser.id }
-        if (atLowestPriority) parsers.add(0, parser) else parsers.add(parser)
-    }
+	// Re-registering an id replaces the existing entry rather than shadowing it,
+	// so a plugin re-registering on every setup does not grow the list forever.
+	//
+	// atLowestPriority puts it where a built-in belongs: seeded so anything a
+	// consumer registers later wins without them having to know what was
+	// already there.
+	public fun register(
+		parser: CueParser<*>,
+		atLowestPriority: Boolean = false,
+	) {
+		parsers.removeAll { it.id == parser.id }
+		if (atLowestPriority) parsers.add(0, parser) else parsers.add(parser)
+	}
 
-    public fun unregister(id: String) {
-        parsers.removeAll { it.id == id }
-    }
+	public fun unregister(id: String) {
+		parsers.removeAll { it.id == id }
+	}
 
-    // Null when nothing matches, rather than a parser that will fail. Whether an
-    // unparseable subtitle is an error or a shrug is the caller's call: a
-    // missing lyric file is nothing, a missing subtitle the viewer just chose is
-    // something.
-    public fun resolve(
-        url: String,
-        contentType: String? = null,
-    ): CueParser<*>? = parsers.lastOrNull { it.canParse(url, contentType) }
+	// Null when nothing matches, rather than a parser that will fail. Whether an
+	// unparseable subtitle is an error or a shrug is the caller's call: a
+	// missing lyric file is nothing, a missing subtitle the viewer just chose is
+	// something.
+	public fun resolve(
+		url: String,
+		contentType: String? = null,
+	): CueParser<*>? = parsers.lastOrNull { it.canParse(url, contentType) }
 
-    public fun findById(id: String): CueParser<*>? = parsers.firstOrNull { it.id == id }
+	public fun findById(id: String): CueParser<*>? = parsers.firstOrNull { it.id == id }
 
-    public fun list(): List<String> = parsers.map { it.id }
+	public fun list(): List<String> = parsers.map { it.id }
 
-    public fun dispose() {
-        parsers.clear()
-    }
+	public fun dispose() {
+		parsers.clear()
+	}
 }

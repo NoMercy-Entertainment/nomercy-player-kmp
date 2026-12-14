@@ -18,27 +18,27 @@ private external fun jsLocalStorageGet(key: JsString): JsString?
 
 @JsFun("(key, value) => window.localStorage.setItem(key, value)")
 private external fun jsLocalStorageSet(
-    key: JsString,
-    value: JsString,
+	key: JsString,
+	value: JsString,
 )
 
 @JsFun("(key) => window.localStorage.removeItem(key)")
 private external fun jsLocalStorageRemove(key: JsString)
 
 public actual fun defaultStorage(namespace: String): Storage =
-    object : Storage {
-        private val prefix: String = "nmplayer-$namespace-"
+	object : Storage {
+		private val prefix: String = "nmplayer-$namespace-"
 
-        override suspend fun get(key: String): String? = jsLocalStorageGet((prefix + key).toJsString())?.toString()
+		override suspend fun get(key: String): String? = jsLocalStorageGet((prefix + key).toJsString())?.toString()
 
-        override suspend fun set(
-            key: String,
-            value: String,
-        ) {
-            jsLocalStorageSet((prefix + key).toJsString(), value.toJsString())
-        }
+		override suspend fun set(
+			key: String,
+			value: String,
+		) {
+			jsLocalStorageSet((prefix + key).toJsString(), value.toJsString())
+		}
 
-        override suspend fun remove(key: String) {
-            jsLocalStorageRemove((prefix + key).toJsString())
-        }
-    }
+		override suspend fun remove(key: String) {
+			jsLocalStorageRemove((prefix + key).toJsString())
+		}
+	}

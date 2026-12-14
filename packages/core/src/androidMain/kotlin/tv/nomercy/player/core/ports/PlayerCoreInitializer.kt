@@ -17,11 +17,11 @@ import androidx.startup.Initializer
 // alternative is an init call every consumer has to remember, and the failure
 // mode for forgetting it is a crash on first playback.
 public class PlayerCoreInitializer : Initializer<PlatformContext> {
-    override fun create(context: Context): PlatformContext {
-        val platformContext = PlatformContext(context.applicationContext)
-        PlatformEnvironment.install(platformContext)
-        return platformContext
-    }
+	override fun create(context: Context): PlatformContext {
+		val platformContext = PlatformContext(context.applicationContext)
+		PlatformEnvironment.install(platformContext)
+		return platformContext
+	}
 
-    override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
+	override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
 }

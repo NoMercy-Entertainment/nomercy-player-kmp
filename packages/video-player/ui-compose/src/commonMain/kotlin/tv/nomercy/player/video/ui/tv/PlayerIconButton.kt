@@ -60,151 +60,151 @@ import tv.nomercy.player.video.ui.chrome.rememberTooltipVisible
 // is invisible to both.
 @Composable
 public fun PlayerIconButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    /**
-     * Drawn dimmed and unresponsive rather than removed.
-     *
-     * The web disables rather than hides — `setDisabled(prevBtn, onFirst)` — and
-     * the difference is not cosmetic. A control that vanishes at the first item
-     * and returns at the second reflows the whole bar, so every other control
-     * moves under the viewer's finger exactly when they are pressing one.
-     */
-    enabled: Boolean = true,
-    focusRequester: FocusRequester? = null,
-    onFocused: (Boolean) -> Unit = {},
-    /**
-     * How big the target and the glyph are.
-     *
-     * The web's 40 and 22, measured off the running player rather than read off
-     * the stylesheet — `.btn { width: 40px }`, `.btn-icon { width: 22px }`. They
-     * were 48 and 28, which is a third too wide per control, and eighteen
-     * controls a third too wide overflow the row: everything after the flex
-     * divider was pushed past the right edge and simply not on screen. The
-     * responsive filter was returning them the whole time.
-     *
-     * A television passes its own, because a 40dp target across a room is not
-     * the same decision as one under a mouse.
-     */
-    buttonSize: Dp = WEB_BUTTON_SIZE,
-    iconSize: Dp = WEB_ICON_SIZE,
-    /**
-     * What taking focus looks like, which is not one answer either.
-     *
-     * The web's is `outline: rgba(255,255,255,0.5) solid 2px` at
-     * `outline-offset: -2px` — a ring inside the button's own edge, over a
-     * `border: 2px solid transparent` that reserves the room for it. This drew a
-     * FILLED white circle with the glyph flipped to black at every call site,
-     * which is the television treatment: correct across a room, and a different
-     * player to anyone tabbing through the desktop bar.
-     *
-     * A parameter rather than a form-factor flag, on the seam [buttonSize]
-     * already established — a television is not a mouse, and it says so by
-     * passing its own numbers.
-     */
-    focusStyle: PlayerFocusStyle = PlayerFocusStyle.Outline,
-    /**
-     * `.btn.is-active` — the control's own state is on, not merely pointed at.
-     *
-     * The web puts this on the same rule as `:hover`, so a muted volume or an
-     * open menu reads exactly like a control under the pointer. There was no
-     * active treatment here at all: a toggled control looked identical to an
-     * untoggled one.
-     */
-    active: Boolean = false,
-    /**
-     * Round for a transport control, `border-radius: 6px` for a menu header's.
-     *
-     * `.btn` and `.menu-header-back` / `.menu-header-close` are two different
-     * rules in the stylesheet and were one control here, so a pane's back arrow
-     * and close cross were drawn as round transport buttons — the shape a viewer
-     * reads as "this plays something".
-     */
-    shape: Shape = CircleShape,
-    /**
-     * `background: rgba(255, 255, 255, 0.08)` on a header button's hover, which
-     * is the only hover fill in the chrome: `.btn:hover` is explicitly
-     * `background: transparent`.
-     */
-    hoverFill: Color = Color.Transparent,
+	icon: ImageVector,
+	description: String,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	/**
+	 * Drawn dimmed and unresponsive rather than removed.
+	 *
+	 * The web disables rather than hides — `setDisabled(prevBtn, onFirst)` — and
+	 * the difference is not cosmetic. A control that vanishes at the first item
+	 * and returns at the second reflows the whole bar, so every other control
+	 * moves under the viewer's finger exactly when they are pressing one.
+	 */
+	enabled: Boolean = true,
+	focusRequester: FocusRequester? = null,
+	onFocused: (Boolean) -> Unit = {},
+	/**
+	 * How big the target and the glyph are.
+	 *
+	 * The web's 40 and 22, measured off the running player rather than read off
+	 * the stylesheet — `.btn { width: 40px }`, `.btn-icon { width: 22px }`. They
+	 * were 48 and 28, which is a third too wide per control, and eighteen
+	 * controls a third too wide overflow the row: everything after the flex
+	 * divider was pushed past the right edge and simply not on screen. The
+	 * responsive filter was returning them the whole time.
+	 *
+	 * A television passes its own, because a 40dp target across a room is not
+	 * the same decision as one under a mouse.
+	 */
+	buttonSize: Dp = WEB_BUTTON_SIZE,
+	iconSize: Dp = WEB_ICON_SIZE,
+	/**
+	 * What taking focus looks like, which is not one answer either.
+	 *
+	 * The web's is `outline: rgba(255,255,255,0.5) solid 2px` at
+	 * `outline-offset: -2px` — a ring inside the button's own edge, over a
+	 * `border: 2px solid transparent` that reserves the room for it. This drew a
+	 * FILLED white circle with the glyph flipped to black at every call site,
+	 * which is the television treatment: correct across a room, and a different
+	 * player to anyone tabbing through the desktop bar.
+	 *
+	 * A parameter rather than a form-factor flag, on the seam [buttonSize]
+	 * already established — a television is not a mouse, and it says so by
+	 * passing its own numbers.
+	 */
+	focusStyle: PlayerFocusStyle = PlayerFocusStyle.Outline,
+	/**
+	 * `.btn.is-active` — the control's own state is on, not merely pointed at.
+	 *
+	 * The web puts this on the same rule as `:hover`, so a muted volume or an
+	 * open menu reads exactly like a control under the pointer. There was no
+	 * active treatment here at all: a toggled control looked identical to an
+	 * untoggled one.
+	 */
+	active: Boolean = false,
+	/**
+	 * Round for a transport control, `border-radius: 6px` for a menu header's.
+	 *
+	 * `.btn` and `.menu-header-back` / `.menu-header-close` are two different
+	 * rules in the stylesheet and were one control here, so a pane's back arrow
+	 * and close cross were drawn as round transport buttons — the shape a viewer
+	 * reads as "this plays something".
+	 */
+	shape: Shape = CircleShape,
+	/**
+	 * `background: rgba(255, 255, 255, 0.08)` on a header button's hover, which
+	 * is the only hover fill in the chrome: `.btn:hover` is explicitly
+	 * `background: transparent`.
+	 */
+	hoverFill: Color = Color.Transparent,
 ) {
-    var focused: Boolean by remember { mutableStateOf(false) }
-    var pointerFocus: Boolean by remember { mutableStateOf(false) }
-    val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
-    val focus: FocusManager = LocalFocusManager.current
-    val focusVisible: Boolean = focusRingShows(focused, pointerFocus, focusStyle)
-    val filled: Boolean = focusVisible && focusStyle == PlayerFocusStyle.Filled
-    val hovered: Boolean by interaction.collectIsHoveredAsState()
-    // A disabled control is not hovered, however the pointer is sitting on it:
-    // `.btn:disabled:hover` inherits the disabled rule, not the hover one. Said
-    // once, because three places asked and a fourth would eventually forget.
-    val pointedAt: Boolean = hovered && enabled
+	var focused: Boolean by remember { mutableStateOf(false) }
+	var pointerFocus: Boolean by remember { mutableStateOf(false) }
+	val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
+	val focus: FocusManager = LocalFocusManager.current
+	val focusVisible: Boolean = focusRingShows(focused, pointerFocus, focusStyle)
+	val filled: Boolean = focusVisible && focusStyle == PlayerFocusStyle.Filled
+	val hovered: Boolean by interaction.collectIsHoveredAsState()
+	// A disabled control is not hovered, however the pointer is sitting on it:
+	// `.btn:disabled:hover` inherits the disabled rule, not the hover one. Said
+	// once, because three places asked and a fourth would eventually forget.
+	val pointedAt: Boolean = hovered && enabled
 
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            modifier
-                // requiredSize, not size. size() is still coerced by the parent's
-                // constraints, so a 40dp button inside a shorter bar row measured
-                // 40 wide and however tall the row allowed — and CircleShape over a
-                // 40x32 box is an OVAL, which is what a viewer sees the moment they
-                // hover or focus one.
-                .requiredSize(buttonSize)
-                .hoverPaint(pointedAt, hoverFill, shape)
-                .focusPaint(focusVisible, focusStyle, shape)
-                .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .onFocusChanged { state ->
-                    focused = state.isFocused
-                    // Cleared when focus LEAVES, so one mouse click does not
-                    // suppress the ring for every keyboard focus that follows. The
-                    // flag describes how THIS focus arrived, not that the button
-                    // was ever clicked.
-                    if (!state.isFocused) pointerFocus = false
-                    onFocused(state.isFocused)
-                }.markingPointerFocus { pointerFocus = true }
-                // One activation path for a remote, a keyboard and a finger. It was
-                // key events only, which is correct on a television and means a
-                // pointer click does nothing — the same button is used by the touch
-                // chrome, and that is where it was found.
-                //
-                // clickable already answers the centre of a pad and enter, so adding
-                // a second handler for those would fire twice per press.
-                // Focus is given back after a press, which is the whole of the web's
-                // `:focus-visible` rule expressed here.
-                //
-                // `clickable` focuses the node it is on, and it also answers SPACE by
-                // activating that node. So a pointer press on Pause left Pause holding
-                // focus, and the next Space re-pressed the button instead of reaching
-                // the player — playback control was lost to whatever was clicked last,
-                // and the ring appeared on a control nobody had tabbed to. Clearing
-                // returns focus to the chrome, which is where the key handler lives.
-                // Tab never runs onClick, so keyboard navigation keeps its focus and
-                // its ring exactly as before.
-                .clickable(
-                    enabled = enabled,
-                    interactionSource = interaction,
-                    indication = null,
-                    onClick = pressHandler(onClick, focusStyle, focus),
-                ).announcedAs(description, enabled),
-    ) {
-        Glyph(
-            glyphFor(icon, pointedAt || (active && enabled)),
-            iconSize,
-            glyphTint(enabled, filled),
-            pointedAt,
-        )
+	Box(
+		contentAlignment = Alignment.Center,
+		modifier =
+			modifier
+				// requiredSize, not size. size() is still coerced by the parent's
+				// constraints, so a 40dp button inside a shorter bar row measured
+				// 40 wide and however tall the row allowed — and CircleShape over a
+				// 40x32 box is an OVAL, which is what a viewer sees the moment they
+				// hover or focus one.
+				.requiredSize(buttonSize)
+				.hoverPaint(pointedAt, hoverFill, shape)
+				.focusPaint(focusVisible, focusStyle, shape)
+				.then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+				.onFocusChanged { state ->
+					focused = state.isFocused
+					// Cleared when focus LEAVES, so one mouse click does not
+					// suppress the ring for every keyboard focus that follows. The
+					// flag describes how THIS focus arrived, not that the button
+					// was ever clicked.
+					if (!state.isFocused) pointerFocus = false
+					onFocused(state.isFocused)
+				}.markingPointerFocus { pointerFocus = true }
+				// One activation path for a remote, a keyboard and a finger. It was
+				// key events only, which is correct on a television and means a
+				// pointer click does nothing — the same button is used by the touch
+				// chrome, and that is where it was found.
+				//
+				// clickable already answers the centre of a pad and enter, so adding
+				// a second handler for those would fire twice per press.
+				// Focus is given back after a press, which is the whole of the web's
+				// `:focus-visible` rule expressed here.
+				//
+				// `clickable` focuses the node it is on, and it also answers SPACE by
+				// activating that node. So a pointer press on Pause left Pause holding
+				// focus, and the next Space re-pressed the button instead of reaching
+				// the player — playback control was lost to whatever was clicked last,
+				// and the ring appeared on a control nobody had tabbed to. Clearing
+				// returns focus to the chrome, which is where the key handler lives.
+				// Tab never runs onClick, so keyboard navigation keeps its focus and
+				// its ring exactly as before.
+				.clickable(
+					enabled = enabled,
+					interactionSource = interaction,
+					indication = null,
+					onClick = pressHandler(onClick, focusStyle, focus),
+				).announcedAs(description, enabled),
+	) {
+		Glyph(
+			glyphFor(icon, pointedAt || (active && enabled)),
+			iconSize,
+			glyphTint(enabled, filled),
+			pointedAt,
+		)
 
-        // `wireTooltips` attaches one of these to all eighteen controls. The
-        // arithmetic for placing it existed here with its own tests and no
-        // renderer, so a pointer resting on a button said nothing.
-        //
-        // No flag guarding this for television: a tooltip appears on HOVER, and a
-        // remote never produces one. Adding a form-factor parameter would be
-        // describing that in a second place.
-        ControlTooltip(text = description, visible = rememberTooltipVisible(interaction))
-    }
+		// `wireTooltips` attaches one of these to all eighteen controls. The
+		// arithmetic for placing it existed here with its own tests and no
+		// renderer, so a pointer resting on a button said nothing.
+		//
+		// No flag guarding this for television: a tooltip appears on HOVER, and a
+		// remote never produces one. Adding a form-factor parameter would be
+		// describing that in a second place.
+		ControlTooltip(text = description, visible = rememberTooltipVisible(interaction))
+	}
 }
 
 // Whether the focus ring paints.
@@ -213,21 +213,21 @@ public fun PlayerIconButton(
 // there arrived from a key, and the ring is the only thing telling a viewer
 // where they are. Suppressing it on a filled style would blind the D-pad.
 private fun focusRingShows(
-    focused: Boolean,
-    fromPointer: Boolean,
-    style: PlayerFocusStyle,
+	focused: Boolean,
+	fromPointer: Boolean,
+	style: PlayerFocusStyle,
 ): Boolean = focused && (!fromPointer || style == PlayerFocusStyle.Filled)
 
 // Announced as disabled, not merely drawn dim. A screen reader that read this as
 // an ordinary button would send somebody to press it.
 private fun Modifier.announcedAs(
-    description: String,
-    enabled: Boolean,
+	description: String,
+	enabled: Boolean,
 ): Modifier =
-    semantics {
-        contentDescription = description
-        if (!enabled) disabled()
-    }
+	semantics {
+		contentDescription = description
+		if (!enabled) disabled()
+	}
 
 // Which INPUT gave this focus, because only a keyboard's shows.
 //
@@ -238,14 +238,14 @@ private fun Modifier.announcedAs(
 // as not-visible BEFORE clickable can grant it means the ring never paints for a
 // pointer; a key press leaves the flag alone and it does.
 private fun Modifier.markingPointerFocus(onPress: () -> Unit): Modifier =
-    pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type == PointerEventType.Press) onPress()
-            }
-        }
-    }
+	pointerInput(Unit) {
+		awaitPointerEventScope {
+			while (true) {
+				val event = awaitPointerEvent(PointerEventPass.Initial)
+				if (event.type == PointerEventType.Press) onPress()
+			}
+		}
+	}
 
 // Which of the two drawings of a control is on screen.
 //
@@ -259,8 +259,8 @@ private fun Modifier.markingPointerFocus(onPress: () -> Unit): Modifier =
 // supplied has no variant in the table, and a control with one drawing is a
 // control that does not invert.
 internal fun glyphFor(
-    icon: ImageVector,
-    inverted: Boolean,
+	icon: ImageVector,
+	inverted: Boolean,
 ): ImageVector = if (inverted) FluentIcons.hoverFor(icon) ?: icon else icon
 
 // The glyph inside a control: tinted, and grown while a pointer is on it.
@@ -273,25 +273,25 @@ internal fun glyphFor(
 // would put it in every consumer's build whether or not they use it.
 @Composable
 private fun Glyph(
-    icon: ImageVector,
-    size: Dp,
-    tint: Color,
-    // Null on a surface with no pointer, which is a television: nothing there
-    // can hover, so nothing there needs to grow.
-    hovered: Boolean,
+	icon: ImageVector,
+	size: Dp,
+	tint: Color,
+	// Null on a surface with no pointer, which is a television: nothing there
+	// can hover, so nothing there needs to grow.
+	hovered: Boolean,
 ) {
-    val scale: Float by animateFloatAsState(
-        targetValue = if (hovered) HOVER_SCALE else 1f,
-        animationSpec = tween(HOVER_MS),
-        label = "glyph",
-    )
+	val scale: Float by animateFloatAsState(
+		targetValue = if (hovered) HOVER_SCALE else 1f,
+		animationSpec = tween(HOVER_MS),
+		label = "glyph",
+	)
 
-    Image(
-        painter = rememberVectorPainter(icon),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(size).scale(scale),
-    )
+	Image(
+		painter = rememberVectorPainter(icon),
+		contentDescription = null,
+		colorFilter = ColorFilter.tint(tint),
+		modifier = Modifier.size(size).scale(scale),
+	)
 }
 
 // The two focus treatments, drawn.
@@ -313,64 +313,64 @@ private fun Glyph(
 // highlight where it was or the next press has nowhere to go. Filled is the
 // treatment a TV passes, so it is also the signal that focus is navigation.
 private fun pressHandler(
-    onClick: () -> Unit,
-    focusStyle: PlayerFocusStyle,
-    focus: FocusManager,
+	onClick: () -> Unit,
+	focusStyle: PlayerFocusStyle,
+	focus: FocusManager,
 ): () -> Unit =
-    {
-        onClick()
-        if (focusStyle != PlayerFocusStyle.Filled) focus.clearFocus()
-    }
+	{
+		onClick()
+		if (focusStyle != PlayerFocusStyle.Filled) focus.clearFocus()
+	}
 
 private fun Modifier.hoverPaint(
-    hovered: Boolean,
-    fill: Color,
-    shape: Shape,
+	hovered: Boolean,
+	fill: Color,
+	shape: Shape,
 ): Modifier = if (hovered) background(fill, shape) else this
 
 private fun Modifier.focusPaint(
-    focused: Boolean,
-    style: PlayerFocusStyle,
-    shape: Shape,
+	focused: Boolean,
+	style: PlayerFocusStyle,
+	shape: Shape,
 ): Modifier =
-    when {
-        style == PlayerFocusStyle.None -> this
-        focused && style == PlayerFocusStyle.Filled -> background(Color.White, shape)
-        focused -> border(FOCUS_RING_WIDTH, FOCUS_RING_COLOR, shape)
-        else -> this
-    }
+	when {
+		style == PlayerFocusStyle.None -> this
+		focused && style == PlayerFocusStyle.Filled -> background(Color.White, shape)
+		focused -> border(FOCUS_RING_WIDTH, FOCUS_RING_COLOR, shape)
+		else -> this
+	}
 
 // Black on the filled circle, dimmed when there is nothing to press, white
 // otherwise. One decision rather than three conditions that happen to read the
 // same state.
 private fun glyphTint(
-    enabled: Boolean,
-    filled: Boolean,
+	enabled: Boolean,
+	filled: Boolean,
 ): Color =
-    when {
-        !enabled -> DISABLED_TINT
-        filled -> Color.Black
-        else -> Color.White
-    }
+	when {
+		!enabled -> DISABLED_TINT
+		filled -> Color.Black
+		else -> Color.White
+	}
 
 /** Which of the two focus treatments a surface wants. */
 public enum class PlayerFocusStyle {
-    /** The web's ring, inside the button's own edge. */
-    Outline,
+	/** The web's ring, inside the button's own edge. */
+	Outline,
 
-    /** A filled circle with the glyph inverted, for a remote across a room. */
-    Filled,
+	/** A filled circle with the glyph inverted, for a remote across a room. */
+	Filled,
 
-    /**
-     * No visible treatment at all — the web's `:focus-visible`.
-     *
-     * A browser paints nothing when focus arrives programmatically, and a menu
-     * opening focuses its first control so a keyboard can carry on from there.
-     * Drawing the ring for that put a rounded-rectangle outline around the back
-     * arrow of every submenu the moment it opened, which reads as a border
-     * nobody asked for on one of two otherwise identical buttons.
-     */
-    None,
+	/**
+	 * No visible treatment at all — the web's `:focus-visible`.
+	 *
+	 * A browser paints nothing when focus arrives programmatically, and a menu
+	 * opening focuses its first control so a keyboard can carry on from there.
+	 * Drawing the ring for that put a rounded-rectangle outline around the back
+	 * arrow of every submenu the moment it opened, which reads as a border
+	 * nobody asked for on one of two otherwise identical buttons.
+	 */
+	None,
 }
 
 // `.btn[disabled] { opacity: 0.3 }`. This was 0.35, which is the same idea and

@@ -26,32 +26,32 @@ import androidx.compose.ui.Modifier
 // replacement transport row still drives the engine through the same seam, so it
 // cannot drift into reading the player directly and going stale.
 public data class ChromeSlots(
-    val topBar: ChromeSlot? = null,
-    val transport: ChromeSlot? = null,
-    val scrubber: ChromeSlot? = null,
-    // Behind the picture rather than over it: an app with artwork for what is
-    // playing draws it here while nothing has decoded yet. The library has no
-    // image loader and no business having one — a backdrop is a URL an
-    // application already knows how to fetch, and shipping a fetcher would be
-    // shipping a second one beside the one it already has.
-    val backdrop: ChromeSlot? = null,
-    // Over everything, and additive rather than replacing: a skip-intro button
-    // and a cast banner are the host's features, not the chrome's.
-    val overlays: ChromeSlot? = null,
-    // Beside the plain cues and at the same depth — over the picture, under the
-    // bar. ASS carries its own positions and arrives as images rather than as
-    // text, so it cannot go through the cue layer; drawing it in `overlays`
-    // instead would put a sign pinned to a character's shirt on top of the
-    // transport controls.
-    val styledSubtitles: ChromeSlot? = null,
-    /**
-     * Extra rows appended to the subtitle pane, for a host that can offer more
-     * than the tracks already on the item — fetching subtitles from a provider,
-     * say. The library has no opinion about where those come from, and a host
-     * that has none passes nothing.
-     */
-    val subtitleExtras: ChromeSlot? = null,
-    val artwork: ChromeArtwork? = null,
+	val topBar: ChromeSlot? = null,
+	val transport: ChromeSlot? = null,
+	val scrubber: ChromeSlot? = null,
+	// Behind the picture rather than over it: an app with artwork for what is
+	// playing draws it here while nothing has decoded yet. The library has no
+	// image loader and no business having one — a backdrop is a URL an
+	// application already knows how to fetch, and shipping a fetcher would be
+	// shipping a second one beside the one it already has.
+	val backdrop: ChromeSlot? = null,
+	// Over everything, and additive rather than replacing: a skip-intro button
+	// and a cast banner are the host's features, not the chrome's.
+	val overlays: ChromeSlot? = null,
+	// Beside the plain cues and at the same depth — over the picture, under the
+	// bar. ASS carries its own positions and arrives as images rather than as
+	// text, so it cannot go through the cue layer; drawing it in `overlays`
+	// instead would put a sign pinned to a character's shirt on top of the
+	// transport controls.
+	val styledSubtitles: ChromeSlot? = null,
+	/**
+	 * Extra rows appended to the subtitle pane, for a host that can offer more
+	 * than the tracks already on the item — fetching subtitles from a provider,
+	 * say. The library has no opinion about where those come from, and a host
+	 * that has none passes nothing.
+	 */
+	val subtitleExtras: ChromeSlot? = null,
+	val artwork: ChromeArtwork? = null,
 )
 
 // One piece of chrome, given what every piece is given.
