@@ -168,6 +168,11 @@ class RemoteVideoControllerTest {
 			controller.seek(42.0)
 
 			assertEquals("seek:42000", client.commands.last())
+
+			controller.seek(8.03)
+			assertEquals("seek:8030", client.commands.last())
+			controller.seek(8.029999)
+			assertEquals("seek:8029", client.commands.last())
 		}
 
 	@Test

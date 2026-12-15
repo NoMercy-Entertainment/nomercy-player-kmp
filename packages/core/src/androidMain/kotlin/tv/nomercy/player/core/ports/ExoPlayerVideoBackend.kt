@@ -1058,7 +1058,7 @@ public class ExoPlayerVideoBackend(
 	override fun currentTime(seconds: Double): Unit =
 		fireAndForget {
 			frameClock.reset()
-			seekOrSwap((seconds * MILLIS_PER_SECOND).toLong())
+			seekOrSwap(playbackMillis(seconds))
 		}
 
 	// A standby holding the next source outlives a seek; only a standby for this source
@@ -1084,7 +1084,7 @@ public class ExoPlayerVideoBackend(
 
 	override fun prerollAt(seconds: Double): Unit =
 		fireAndForget {
-			preroll((seconds * MILLIS_PER_SECOND).toLong())
+			preroll(playbackMillis(seconds))
 		}
 
 	private fun preroll(targetMs: Long) {
@@ -1142,7 +1142,7 @@ public class ExoPlayerVideoBackend(
 		standbyReady = false
 	}
 
-	override fun isPrerolled(seconds: Double): Boolean = isPrerolledMs((seconds * MILLIS_PER_SECOND).toLong())
+	override fun isPrerolled(seconds: Double): Boolean = isPrerolledMs(playbackMillis(seconds))
 
 	private fun isPrerolledMs(targetMs: Long): Boolean =
 		standbyReady && StandbySwap.matchesSource(standbyUrl, standbyTargetMs, loadedUrl, targetMs)

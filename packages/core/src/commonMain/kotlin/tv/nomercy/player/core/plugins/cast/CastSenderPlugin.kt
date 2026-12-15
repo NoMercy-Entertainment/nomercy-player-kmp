@@ -14,6 +14,7 @@ import tv.nomercy.player.core.plugin.TransportCommands
 import tv.nomercy.player.core.plugin.VolumeCommands
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
+import tv.nomercy.player.core.ports.playbackMillis
 
 /**
  * Playing on something else in the room.
@@ -387,7 +388,7 @@ public open class CastSenderPlugin(
 
 		if (wasRouted || !opts.resumeLocalOnDisconnect) return
 
-		if (resumePosition != null) commands.seekTo((resumePosition * MILLIS_PER_SECOND).toLong())
+		if (resumePosition != null) commands.seekTo(playbackMillis(resumePosition))
 		if (wasPaused) commands.pause() else commands.play()
 	}
 
@@ -425,7 +426,7 @@ public open class CastSenderPlugin(
 			return
 		}
 
-		commands.seekTo((positionSeconds * MILLIS_PER_SECOND).toLong())
+		commands.seekTo(playbackMillis(positionSeconds))
 	}
 
 	/** 0..100, the player's own scale, converted once here rather than by callers. */
@@ -457,8 +458,6 @@ public open class CastSenderPlugin(
 		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(cause))
 	}
 }
-
-private const val MILLIS_PER_SECOND: Double = 1000.0
 
 /**
  * The item, with whatever the plugin's options say it did not carry.

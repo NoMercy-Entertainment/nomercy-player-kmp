@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // Whether this phone is talking to a television, and how far it has got.
 public enum class RemoteStatus {
@@ -181,7 +182,7 @@ public open class RemoteVideoController(
 
 	// Seconds in, milliseconds out. The one place that conversion happens.
 	public open suspend fun seek(seconds: Double) {
-		client.seek((seconds * MILLIS_PER_SECOND).toLong())
+		client.seek(if (seconds.isFinite()) seconds.seconds.inWholeMilliseconds else 0L)
 	}
 
 	// Out of a hundred in, out of one out — the player's scale and the
@@ -212,6 +213,7 @@ public open class RemoteVideoController(
 
 	private companion object {
 		const val DISCONNECTED = "disconnected"
+		// Kotlin exposes this constant as a public JVM field even on a private companion.
 		const val MILLIS_PER_SECOND = 1_000.0
 	}
 }

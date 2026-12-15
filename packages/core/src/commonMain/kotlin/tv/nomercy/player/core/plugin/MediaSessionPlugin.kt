@@ -19,6 +19,7 @@ import tv.nomercy.player.core.ports.SystemTransport
 import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.defaultSystemTransport
+import tv.nomercy.player.core.ports.playbackMillis
 
 // The player on the lock screen, and the lock screen driving the player.
 //
@@ -505,9 +506,7 @@ private fun NowPlaying.toSessionMetadata(): MediaSessionMetadata =
 	)
 
 private fun toMillis(seconds: Double): Long =
-	if (seconds.isFinite() && seconds > 0) (seconds * MILLIS_PER_SECOND).toLong() else 0
-
-private const val MILLIS_PER_SECOND = 1_000
+	if (seconds.isFinite() && seconds > 0) playbackMillis(seconds) else 0
 
 // One. Rate is on the port because the systems ask for it and a future speed
 // control will have an answer; today nothing in the core changes it.

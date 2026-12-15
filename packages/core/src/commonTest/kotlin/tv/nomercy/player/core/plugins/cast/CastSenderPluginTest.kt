@@ -60,9 +60,10 @@ class CastSenderPluginTest {
 
 			sender.play()
 			sender.seekTo(positionSeconds = 30.0)
+			sender.seekTo(positionSeconds = 8.03)
 			sender.setVolume(40)
 
-			assertEquals(listOf("play", "seek:30000"), transport.calls)
+			assertEquals(listOf("play", "seek:30000", "seek:8030"), transport.calls)
 			assertEquals(listOf("volume:40"), volume.calls)
 		}
 
@@ -117,11 +118,11 @@ class CastSenderPluginTest {
 			sender.use()
 
 			session.report(CastSenderEvents.Connected("Living room"))
-			session.report(CastSenderEvents.RemoteState(300.0, CastPlaybackState.PLAYING))
+			session.report(CastSenderEvents.RemoteState(8.03, CastPlaybackState.PLAYING))
 			session.report(CastSenderEvents.Disconnected)
 
 			assertTrue(CastSenderOptions().resumeLocalOnDisconnect)
-			assertEquals(listOf("pause", "seek:300000", "play"), transport.calls)
+			assertEquals(listOf("pause", "seek:8030", "play"), transport.calls)
 		}
 
 	@Test

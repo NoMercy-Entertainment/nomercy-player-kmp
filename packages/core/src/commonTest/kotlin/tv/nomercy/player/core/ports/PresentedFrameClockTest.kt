@@ -16,6 +16,17 @@ class PresentedFrameClockTest {
 	private val ms = 1_000_000L
 
 	@Test
+	fun seekingToThePresentedTimeKeepsBothSidesOfEachSubtitleBoundary() {
+		val clock = PresentedFrameClock()
+		for (boundary in 10L..600_000L step 10) {
+			val micros = boundary * 1_000
+			clock.onFrame(micros, releaseNs = boundary * ms)
+			assertEquals(boundary, playbackMillis(checkNotNull(clock.timeAt(boundary * ms))))
+			assertEquals(boundary - 1, playbackMillis((micros - 1) / 1_000_000.0))
+		}
+	}
+
+	@Test
 	fun noFrameYetIsNoAnswer() {
 		assertNull(PresentedFrameClock().timeAt(nowNs = 5 * ms))
 	}
