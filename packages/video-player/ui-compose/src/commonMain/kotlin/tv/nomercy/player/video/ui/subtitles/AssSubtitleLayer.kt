@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -31,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -86,7 +89,7 @@ public fun AssSubtitleLayer(
 	stretching: Stretching = Stretching.Uniform,
 ) {
 	var surface: IntSize by remember { mutableStateOf(IntSize.Zero) }
-	var frame: ImageBitmap? by remember { mutableStateOf(null) }
+	var frame: ImageBitmap? by remember(renderer, frames) { mutableStateOf(null) }
 
 	// Which published picture this composition is showing. Counted here rather
 	// than read off the surface because the number has to be captured with the
@@ -103,12 +106,23 @@ public fun AssSubtitleLayer(
 	// the menu reaches libass without tearing the loop down.
 	val wantedScale: Double by rememberUpdatedState(subtitleStyle.fontSize / PERCENT)
 
+	val painted = remember { MutableStateFlow(0) }
+
 	val ready: Boolean = player == null || rememberFirstFrameShown(player)
 
 	val hasSurface: Boolean = surface.width > 0 && surface.height > 0
 
-	LaunchedEffect(renderer, surface, ready) {
+	LaunchedEffect(renderer, surface, ready, frames, player) {
 		if (ready && hasSurface) {
+			val waitForDraw: (suspend () -> Unit)? =
+				if (drawing.picture.reusesBitmaps) {
+					{
+						val published: Int = shown
+						painted.first { it >= published }
+					}
+				} else {
+					null
+				}
 			val feed =
 				AssFeed(positionMs, frames, {
 					player
@@ -116,10 +130,12 @@ public fun AssSubtitleLayer(
 						?.value
 						?.item
 						?.id
-				}) { wantedScale }
+				}, waitForDraw) { wantedScale }
 			renderer.drive(drawing, surface, feed) { drawn ->
-				frame = drawn
-				shown += 1
+				Snapshot.withMutableSnapshot {
+					frame = drawn
+					shown += 1
+				}
 			}
 		}
 	}
@@ -131,6 +147,7 @@ public fun AssSubtitleLayer(
 			.onSizeChanged { measured: IntSize -> surface = measured },
 	) {
 		frame?.takeIf { ready }?.let { drawn: ImageBitmap ->
+			val published: Int = shown
 			Image(
 				bitmap = drawn,
 				contentDescription = contentDescription,
@@ -149,7 +166,8 @@ public fun AssSubtitleLayer(
 						.fillMaxSize()
 						.drawWithContent {
 							drawContent()
-							drawing.picture.painted(shown)
+							drawing.picture.painted(published)
+							painted.value = published
 						},
 			)
 		}
@@ -303,16 +321,20 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 	val geometry = Geometry()
 	var held: Long? = null
 	val watch = ItemWatch(feed.itemKey)
-	val rendered = Channel<RenderedPicture>(RENDERED_DEPTH)
+	// Android rotates two mutable bitmaps. Keep the displayed slot and
+	// the one being prepared intact until Compose has drawn the new image.
+	val rendered = if (feed.awaitPainted == null) Channel<RenderedPicture>(RENDERED_DEPTH) else null
 
 	// Two stages, so a slow render never holds up the next announcement and
 	// waiting for a release never holds up the next render.
 	// Whole loop off the main thread: each hop back to it cost up to a frame on a busy UI.
 	withContext(Dispatchers.Default) {
-		launch {
-			for (picture in rendered) {
-				picture.tick?.let { frames.awaitRelease(it) }
-				onFrame(picture.bitmap)
+		if (rendered != null) {
+			launch {
+				for (picture in rendered) {
+					picture.tick?.let { frames.awaitRelease(it) }
+					onFrame(picture.bitmap)
+				}
 			}
 		}
 		while (coroutineContext.isActive) {
@@ -333,7 +355,13 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 				}
 			geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
 			if (drawn == null) continue
-			rendered.send(RenderedPicture(tick, drawn))
+			if (rendered != null) {
+				rendered.send(RenderedPicture(tick, drawn))
+			} else {
+				tick?.let { frames.awaitRelease(it) }
+				onFrame(drawn)
+				feed.awaitPainted?.invoke()
+			}
 		}
 	}
 }
@@ -398,6 +426,7 @@ internal class AssFeed(
 	val positionMs: () -> Long,
 	val frames: AssFrameSource?,
 	val itemKey: () -> Any? = { null },
+	val awaitPainted: (suspend () -> Unit)? = null,
 	val wantedScale: () -> Double,
 )
 
@@ -580,6 +609,8 @@ private fun fittedBox(
  * platform and an object on the other.
  */
 internal expect class AssPictureSurface() {
+	val reusesBitmaps: Boolean
+
 	fun bitmap(
 		frame: AssSurfaceFrame,
 		frameWidth: Int,

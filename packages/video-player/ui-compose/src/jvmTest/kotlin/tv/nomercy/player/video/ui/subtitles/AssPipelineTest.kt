@@ -9,13 +9,16 @@
 package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
@@ -27,6 +30,47 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AssPipelineTest {
+	@Test
+	fun reusableBitmapsWaitForReleaseAndDrawBeforeRotating() =
+		runBlocking(Dispatchers.Default) {
+			val renderer = BurstRenderer()
+			val announced = Channel<AssFrameTick>(Channel.UNLIMITED)
+			val releasing = Channel<Unit>(Channel.UNLIMITED)
+			val release = CompletableDeferred<Unit>()
+			val drawn = CompletableDeferred<Unit>()
+			val first = CompletableDeferred<Unit>()
+			val source =
+				object : AssFrameSource {
+					override suspend fun next(): AssFrameTick = announced.receive()
+
+					override suspend fun awaitRelease(tick: AssFrameTick) {
+						releasing.send(Unit)
+						release.await()
+					}
+				}
+			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
+			val feed = AssFeed({ 0L }, source, awaitPainted = { drawn.await() }) { 1.0 }
+			val job = launch { renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { first.complete(Unit) } }
+			try {
+				withTimeout(RUN_MS) {
+					repeat(3) { announced.send(AssFrameTick(START_MS + it, it.toLong())) }
+					releasing.receive()
+					delay(100)
+					assertEquals(1, renderer.asked.size)
+					assertTrue(!first.isCompleted)
+					release.complete(Unit)
+					first.await()
+					delay(100)
+					assertEquals(1, renderer.asked.size)
+					drawn.complete(Unit)
+					repeat(2) { releasing.receive() }
+					assertEquals(3, renderer.asked.size)
+				}
+			} finally {
+				job.cancelAndJoin()
+			}
+		}
+
 	// The decoder announces about 44 ms before release and a slow render (a changed
 	// picture) takes longer than two frames. Each frame still needs its own render, and
 	// its picture must appear at its release, never before.

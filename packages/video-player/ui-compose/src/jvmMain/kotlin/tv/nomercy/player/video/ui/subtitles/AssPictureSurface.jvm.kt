@@ -36,6 +36,8 @@ import tv.nomercy.player.video.subtitles.AssSurfaceFrame
 // UNPREMUL made Skia multiply them a second time, and the way that shows is a
 // subtitle whose antialiased edges are darker than its face.
 internal actual class AssPictureSurface actual constructor() {
+	actual val reusesBitmaps: Boolean = false
+
 	private var buffers: Array<ByteArray> = emptyArray()
 
 	// A FRESH bitmap per frame, deliberately, and it is not an oversight that it

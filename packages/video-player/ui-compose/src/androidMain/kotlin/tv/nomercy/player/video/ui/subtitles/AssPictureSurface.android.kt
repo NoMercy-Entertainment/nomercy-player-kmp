@@ -34,6 +34,8 @@ import java.nio.IntBuffer
 // be read back, so one allocated as such renders black with nothing reported —
 // which looks exactly like a subtitle that failed to arrive.
 internal actual class AssPictureSurface actual constructor() {
+	actual val reusesBitmaps: Boolean = true
+
 	// One scratch buffer per compositor slot, holding that slot's pixels in the
 	// byte order the bitmap reads. Per slot rather than one shared, for the
 	// reason the compositor rotates at all: the frame handed out last is still
