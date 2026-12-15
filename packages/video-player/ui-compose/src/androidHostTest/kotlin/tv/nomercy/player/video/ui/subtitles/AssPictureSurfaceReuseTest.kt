@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 // Each subtitle frame took a new full-screen bitmap, and a busy sign track ran a
 // phone out of native memory opening an episode (2026-09-14).
@@ -50,6 +51,23 @@ class AssPictureSurfaceReuseTest {
 		val drawn: List<Bitmap> = drawnBitmaps(frames = 2, width = WIDTH, height = HEIGHT)
 
 		assertNotSame(drawn[0], drawn[1], "the frame on screen was written over by the next")
+	}
+
+	@Test
+	fun aLateReplacementNeverWritesOverTheBitmapOnScreen() {
+		val compositor = AssFrameCompositor()
+		val surface = AssPictureSurface()
+
+		fun next(replace: Boolean = false): Bitmap {
+			val frame = compositor.render(emptyList(), WIDTH, HEIGHT)
+			return surface.bitmap(frame, WIDTH, HEIGHT, replace).asAndroidBitmap()
+		}
+
+		val shown = next()
+		val pending = next()
+		assertNotSame(shown, pending)
+		assertSame(pending, next(replace = true))
+		assertSame(shown, next())
 	}
 
 	@Test

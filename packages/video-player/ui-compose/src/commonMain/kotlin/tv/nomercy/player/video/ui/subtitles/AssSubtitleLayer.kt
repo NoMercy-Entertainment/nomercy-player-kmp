@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.video.ui.subtitles
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -22,9 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
@@ -49,6 +46,7 @@ import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
+import tv.nomercy.player.video.subtitles.AssImage
 import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
 import tv.nomercy.player.video.subtitles.AssSurfaceFrame
@@ -93,7 +91,7 @@ public fun AssSubtitleLayer(
 	stretching: Stretching = Stretching.Uniform,
 ) {
 	var surface: IntSize by remember { mutableStateOf(IntSize.Zero) }
-	var frame: ImageBitmap? by remember(renderer, frames) { mutableStateOf(null) }
+	var frame: PublishedOverlay? by remember(renderer, frames) { mutableStateOf(null) }
 
 	// Which published picture this composition is showing. Counted here rather
 	// than read off the surface because the number has to be captured with the
@@ -137,8 +135,8 @@ public fun AssSubtitleLayer(
 				}, waitForDraw) { wantedScale }
 			renderer.drive(drawing, surface, feed) { drawn ->
 				Snapshot.withMutableSnapshot {
-					frame = drawn
 					shown += 1
+					frame = PublishedOverlay(shown, drawn)
 				}
 			}
 		}
@@ -150,30 +148,8 @@ public fun AssSubtitleLayer(
 			.testTag(ASS_SUBTITLE_TAG)
 			.onSizeChanged { measured: IntSize -> surface = measured },
 	) {
-		frame?.takeIf { ready }?.let { drawn: ImageBitmap ->
-			val published: Int = shown
-			Image(
-				bitmap = drawn,
-				contentDescription = contentDescription,
-				// Fit, not None. The picture is rasterized at the video's own
-				// resolution and scaled here, which is what every other player
-				// does and the only way an outline authored for 1080p stays
-				// proportional in a smaller window.
-				contentScale = if (stretching == Stretching.None) ContentScale.None else ContentScale.Fit,
-				// The report the surface frees on, made from the DRAW phase and
-				// naming the picture that was actually painted. Everything older
-				// is unreachable — the canvas draws one frame at a time and
-				// never goes back — so this is the only moment at which freeing
-				// is provably safe rather than probably safe.
-				modifier =
-					Modifier
-						.fillMaxSize()
-						.drawWithContent {
-							drawContent()
-							drawing.picture.painted(published)
-							painted.value = published
-						},
-			)
+		if (ready) {
+			drawing.DisplayOverlay({ frame }, painted, stretching, contentDescription)
 		}
 	}
 }
@@ -189,7 +165,7 @@ private suspend fun AssRenderer.rasterise(
 	drawing: AssDrawing,
 	surface: IntSize,
 	feed: AssFeed,
-	onFrame: (ImageBitmap) -> Unit,
+	onFrame: (AssOverlay) -> Unit,
 ) {
 	var frameClock: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow()
 	var target: IntSize = IntSize.Zero
@@ -239,13 +215,13 @@ private suspend fun AssRenderer.rasterise(
 		// of renders low; where they run is a separate question and it
 		// was answered wrong.
 		//
-		// Only the finished ImageBitmap crosses back, and the state
+		// Only the finished overlay crosses back, and the state
 		// write lands on the main thread where composition expects it.
 		// NonCancellable, with the publish inside: libass reports a change once,
 		// so a frame a restart dropped left the old cue up until the player closed.
 		// Only a NEW picture is published; null means "keep what is on screen".
 		val clear: Boolean = watch.changed()
-		val drawn: ImageBitmap? =
+		val drawn: AssOverlay? =
 			withContext(NonCancellable + Dispatchers.Default) {
 				drawing.turn.withLock {
 					nextPicture(this@rasterise, drawing, now, target, repaint, clear)?.also(onFrame)
@@ -306,7 +282,7 @@ internal suspend fun AssRenderer.drive(
 	drawing: AssDrawing,
 	surface: IntSize,
 	feed: AssFeed,
-	onFrame: (ImageBitmap) -> Unit,
+	onFrame: (AssOverlay) -> Unit,
 ) {
 	if (feed.frames != null) {
 		rasteriseOnFrames(drawing, surface, feed, onFrame)
@@ -319,7 +295,7 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 	drawing: AssDrawing,
 	surface: IntSize,
 	feed: AssFeed,
-	onFrame: (ImageBitmap) -> Unit,
+	onFrame: (AssOverlay) -> Unit,
 ) {
 	val frames: AssFrameSource = feed.frames ?: return
 	val geometry = Geometry()
@@ -328,15 +304,10 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 
 	withContext(Dispatchers.Default) {
 		val rendered = pictureQueue(feed, frames, onFrame)
-		// An idle poll refreshes styling and geometry. Cancelling next() at
-		// that boundary can discard a frame already removed from the decoder
-		// queue. Keep one read alive until delivery or timeline cancellation.
-		var pending: Deferred<AssFrameTick>? = null
+		val reader = FrameReader(this, frames)
 		while (coroutineContext.isActive) {
-			val read = pending ?: async(start = CoroutineStart.UNDISPATCHED) { frames.next() }
-			val tick = withTimeoutOrNull(IDLE_POLL_MS) { read.await() }
-			pending = if (tick == null) read else null
-			if (tick != null) held = tick.timeMs
+			val tick = reader.poll()
+			held = tick?.timeMs ?: held
 
 			syncGeometry(drawing, surface, feed, geometry)
 
@@ -344,7 +315,7 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 			held = held.takeUnless { clear }
 
 			val timeMs: Long = held ?: feed.positionMs()
-			val drawn: ImageBitmap? =
+			val drawn: AssOverlay? =
 				withContext(NonCancellable + Dispatchers.Default) {
 					drawing.turn.withLock {
 						nextPicture(this@rasteriseOnFrames, drawing, timeMs, geometry.target, geometry.repaint, clear)
@@ -352,15 +323,71 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 				}
 			geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
 			if (drawn == null) continue
+			val picture = RenderedPicture(tick, drawn)
 			if (rendered != null) {
-				rendered.send(RenderedPicture(tick, drawn))
+				rendered.send(picture)
 			} else {
-				tick?.let { frames.awaitRelease(it) }
-				onFrame(drawn)
+				val latest = prepareForDisplay(drawing, geometry, frames, picture)
+				if (latest !== picture) held = latest.tick?.timeMs
+				onFrame(latest.overlay)
 				feed.awaitPainted?.invoke()
 			}
 		}
 	}
+}
+
+// Keep a single in-flight read across idle polls. Cancelling next() at that
+// boundary could discard a frame already removed from the decoder queue.
+private class FrameReader(
+	private val scope: CoroutineScope,
+	private val frames: AssFrameSource,
+) {
+	private var pending: Deferred<AssFrameTick>? = null
+
+	suspend fun poll(): AssFrameTick? {
+		val read = pending ?: scope.async(start = CoroutineStart.UNDISPATCHED) { frames.next() }
+		val tick = withTimeoutOrNull(IDLE_POLL_MS) { read.await() }
+		pending = if (tick == null) read else null
+		return tick
+	}
+}
+
+// A slow sign can miss its deadline and the replacement can itself cross
+// a cut. Allow a second check for that cut, but bound the work so a decoder
+// that is permanently faster than the renderer cannot starve the display.
+private const val MAX_REPLACEMENTS = 2
+
+private suspend fun AssRenderer.prepareForDisplay(
+	drawing: AssDrawing,
+	geometry: Geometry,
+	frames: AssFrameSource,
+	picture: RenderedPicture,
+): RenderedPicture {
+	// The outstanding next() owns the queue during a paused style refresh.
+	val tick = picture.tick ?: return picture
+	frames.awaitRelease(tick)
+	if (frames !is AssFrameCatchUp) return picture
+	var latest = picture
+	var pendingBitmap = picture.overlay.bitmap != null
+	var remaining = MAX_REPLACEMENTS
+	while (remaining > 0) {
+		remaining--
+		val due = frames.pollDue() ?: break
+		val replacement =
+			drawing.turn.withLock {
+				nextPicture(
+					this, drawing, due.timeMs, geometry.target, geometry.repaint,
+					replacePending = pendingBitmap,
+				)
+			}
+		geometry.repaint = repaintAfter(geometry.repaint, false, replacement)
+		// An unchanged cue refers to the unpublished render, not the older
+		// bitmap on screen. An intervening clear does not free the front slot.
+		pendingBitmap = pendingBitmap || replacement?.bitmap != null
+		latest = RenderedPicture(due, replacement ?: latest.overlay)
+		frames.awaitRelease(due)
+	}
+	return latest
 }
 
 // A separate consumer lets the renderer prepare the next picture while a
@@ -369,14 +396,14 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 private fun CoroutineScope.pictureQueue(
 	feed: AssFeed,
 	frames: AssFrameSource,
-	onFrame: (ImageBitmap) -> Unit,
+	onFrame: (AssOverlay) -> Unit,
 ): Channel<RenderedPicture>? {
 	if (feed.awaitPainted != null) return null
 	val queue = Channel<RenderedPicture>(RENDERED_DEPTH)
 	launch {
 		for (picture in queue) {
 			picture.tick?.let { frames.awaitRelease(it) }
-			onFrame(picture.bitmap)
+			onFrame(picture.overlay)
 		}
 	}
 	return queue
@@ -406,7 +433,7 @@ internal fun repaintAfter(
 // A picture and the frame it was rendered for; no tick means show it at once.
 private class RenderedPicture(
 	val tick: AssFrameTick?,
-	val bitmap: ImageBitmap,
+	val overlay: AssOverlay,
 )
 
 // What the loop has told libass so far: the frame size and the viewer's text scale.
@@ -457,7 +484,8 @@ internal suspend fun nextPicture(
 	target: IntSize,
 	repaint: Boolean = false,
 	clear: Boolean = false,
-): ImageBitmap? {
+	replacePending: Boolean = false,
+): AssOverlay? {
 	// A new item drops the old picture; "unchanged" would keep it on screen.
 	if (clear) {
 		drawing.cleared = false
@@ -482,23 +510,18 @@ internal suspend fun nextPicture(
 	val forced: Boolean = repaint && frame.images.isNotEmpty()
 	if (!frame.changed && !forced) return null
 
-	// Banded, because a single ending sequence puts two hundred glyph runs over
-	// an eighth of the screen and blending them in one pass was four
-	// milliseconds — a quarter of a 60fps budget spent on subtitles alone.
-	val composited: AssSurfaceFrame = drawing.compositor.renderParallel(frame.images, target.width, target.height)
 	drawing.cleared = false
-	return drawing.picture.bitmap(composited, target.width, target.height)
+	return drawing.composite(frame.images, target, replacePending)
 }
 
 // Nothing, drawn once. Every tick without a track drew a new full-screen empty frame.
 private suspend fun blank(
 	drawing: AssDrawing,
 	target: IntSize,
-): ImageBitmap? {
+): AssOverlay? {
 	if (drawing.cleared) return null
 	drawing.cleared = true
-	val empty: AssSurfaceFrame = drawing.compositor.renderParallel(emptyList(), target.width, target.height)
-	return drawing.picture.bitmap(empty, target.width, target.height)
+	return drawing.composite(emptyList(), target, false)
 }
 
 // The two things that turn libass images into a bitmap, held together for the
@@ -508,6 +531,23 @@ internal class AssDrawing(
 	val compositor: AssFrameCompositor,
 	val picture: AssPictureSurface,
 ) {
+	private val viewport = AssViewport()
+
+	suspend fun composite(
+		images: List<AssImage>,
+		target: IntSize,
+		replacePending: Boolean,
+	): AssOverlay {
+		val crop = picture.reusesBitmaps
+		val runs = if (crop) viewport.fit(images, target) else images
+		// A cut must not wait for a full transparent bitmap copy and GPU upload.
+		if (crop && runs.isEmpty()) return AssOverlay(null, target)
+		val size = if (crop) viewport.size else target
+		val frame: AssSurfaceFrame = compositor.renderParallel(runs, size.width, size.height)
+		val bitmap = picture.bitmap(frame, size.width, size.height, replacePending)
+		return AssOverlay(bitmap, target, viewport.origin)
+	}
+
 	// True while the last picture published is the empty one.
 	var cleared: Boolean = false
 
@@ -631,6 +671,7 @@ internal expect class AssPictureSurface() {
 		frame: AssSurfaceFrame,
 		frameWidth: Int,
 		frameHeight: Int,
+		replacePending: Boolean = false,
 	): ImageBitmap
 
 	/**

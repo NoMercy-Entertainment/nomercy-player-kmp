@@ -1113,6 +1113,10 @@ public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleSetting : jav
 	public static fun values ()[Ltv/nomercy/player/video/ui/chrome/menus/SubtitleSetting;
 }
 
+public abstract interface class tv/nomercy/player/video/ui/subtitles/AssFrameCatchUp : tv/nomercy/player/video/ui/subtitles/AssFrameSource {
+	public abstract fun pollDue ()Ltv/nomercy/player/video/ui/subtitles/AssFrameTick;
+}
+
 public abstract interface class tv/nomercy/player/video/ui/subtitles/AssFrameSource {
 	public abstract fun awaitRelease (Ltv/nomercy/player/video/ui/subtitles/AssFrameTick;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun next (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

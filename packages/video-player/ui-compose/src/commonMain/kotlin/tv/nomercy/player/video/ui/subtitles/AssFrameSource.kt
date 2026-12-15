@@ -27,3 +27,12 @@ public interface AssFrameSource {
 	/** Suspends until [tick] is on screen; returns at once when it already is. */
 	public suspend fun awaitRelease(tick: AssFrameTick)
 }
+
+/**
+ * A decoder that can replace an overdue subtitle while it is being drawn.
+ * Only the rendering coroutine reads this source. A future release must stay queued.
+ */
+public interface AssFrameCatchUp : AssFrameSource {
+	/** Consumes the newest frame already due for publication, or null if none is due. */
+	public fun pollDue(): AssFrameTick?
+}

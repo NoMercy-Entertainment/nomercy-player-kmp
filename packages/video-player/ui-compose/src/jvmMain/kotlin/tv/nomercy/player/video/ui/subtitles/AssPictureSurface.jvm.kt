@@ -73,6 +73,7 @@ internal actual class AssPictureSurface actual constructor() {
 		frame: AssSurfaceFrame,
 		frameWidth: Int,
 		frameHeight: Int,
+		replacePending: Boolean,
 	): ImageBitmap {
 		val fresh: Boolean = adopt(frame.generation, frameWidth, frameHeight)
 		val bytes: ByteArray = buffers[frame.slot]

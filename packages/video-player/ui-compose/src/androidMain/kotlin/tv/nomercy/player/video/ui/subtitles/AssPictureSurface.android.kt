@@ -41,6 +41,7 @@ internal actual class AssPictureSurface actual constructor() {
 	// reason the compositor rotates at all: the frame handed out last is still
 	// being drawn from.
 	private var buffers: Array<IntArray> = emptyArray()
+	private var outputSlot: Int = 0
 	private var generation: Int = -1
 	private var width: Int = 0
 	private var height: Int = 0
@@ -49,6 +50,7 @@ internal actual class AssPictureSurface actual constructor() {
 		frame: AssSurfaceFrame,
 		frameWidth: Int,
 		frameHeight: Int,
+		replacePending: Boolean,
 	): ImageBitmap {
 		val fresh: Boolean = adopt(frame.generation, frameWidth, frameHeight)
 		val swapped: IntArray = buffers[frame.slot]
@@ -67,15 +69,21 @@ internal actual class AssPictureSurface actual constructor() {
 			}
 		}
 
+		// Scratch buffers follow the compositor. Output bitmaps follow the
+		// display. A replacement must overwrite the still-unpublished slot,
+		// even though blending it rotated the compositor a second time.
+		if (!replacePending) outputSlot = (outputSlot + 1) % BUFFER_COUNT
 		val bitmap: Bitmap =
-			bitmaps[frame.slot]
+			bitmaps[outputSlot]
 				?: Bitmap
 					.createBitmap(
 						frameWidth,
 						frameHeight,
 						Bitmap.Config.ARGB_8888,
-					).also { bitmaps[frame.slot] = it }
+					).also { bitmaps[outputSlot] = it }
 		bitmap.copyPixelsFromBuffer(IntBuffer.wrap(swapped))
+		// Schedule the texture upload while we still have the decoder's lead.
+		bitmap.prepareToDraw()
 		return bitmap.asImageBitmap()
 	}
 

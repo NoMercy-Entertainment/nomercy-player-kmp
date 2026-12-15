@@ -31,6 +31,38 @@ import kotlin.test.assertTrue
 
 class AssPipelineTest {
 	@Test
+	fun aFrameOvertakenDuringRenderingIsReplacedBeforePublication() =
+		runBlocking(Dispatchers.Default) {
+			val renderer = BurstRenderer()
+			val moving = AssFrameTick(START_MS + 42, 0)
+			val cut = AssFrameTick(START_MS + 125, 0)
+			val first = CompletableDeferred<List<Long>>()
+			val announced = Channel<AssFrameTick>(1)
+			val frames =
+				object : AssFrameCatchUp {
+					private val pending = ArrayDeque(listOf(moving, cut))
+
+					override suspend fun next(): AssFrameTick = announced.receive()
+
+					override fun pollDue(): AssFrameTick? = pending.removeFirstOrNull()
+
+					override suspend fun awaitRelease(tick: AssFrameTick): Unit = Unit
+				}
+			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
+			val feed = AssFeed({ 0L }, frames, awaitPainted = {}) { 1.0 }
+			val job =
+				launch {
+					renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { first.complete(renderer.asked.toList()) }
+				}
+			try {
+				announced.send(AssFrameTick(START_MS, 0L))
+				assertEquals(listOf(START_MS, moving.timeMs, cut.timeMs), withTimeout(RUN_MS) { first.await() })
+			} finally {
+				job.cancelAndJoin()
+			}
+		}
+
+	@Test
 	fun idlePollsKeepThePendingDecoderFrame() =
 		runBlocking(Dispatchers.Default) {
 			val announced = Channel<AssFrameTick>(Channel.UNLIMITED)
