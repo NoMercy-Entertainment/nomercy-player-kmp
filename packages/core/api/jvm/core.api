@@ -468,6 +468,7 @@ public class tv/nomercy/player/core/controllers/QueueController {
 	public final fun getTransport ()Ltv/nomercy/player/core/controllers/TransportController;
 	public final fun index ()I
 	protected fun ingest (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun isItemSubtitleAnnouncement (Ltv/nomercy/player/core/events/SubtitlePayload;)Z
 	public final fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

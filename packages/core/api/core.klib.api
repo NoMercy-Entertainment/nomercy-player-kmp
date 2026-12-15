@@ -7167,8 +7167,8 @@ final class tv.nomercy.player.core.ports/FetchOptions { // tv.nomercy.player.cor
 }
 
 final class tv.nomercy.player.core.ports/FetchResponse { // tv.nomercy.player.core.ports/FetchResponse|null[0]
-    constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/ByteArray) // tv.nomercy.player.core.ports/FetchResponse.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.ByteArray){}[0]
     constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String = ..., kotlin/ByteArray? = ...) // tv.nomercy.player.core.ports/FetchResponse.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String;kotlin.ByteArray?){}[0]
+    constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/ByteArray) // tv.nomercy.player.core.ports/FetchResponse.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.ByteArray){}[0]
 
     final val body // tv.nomercy.player.core.ports/FetchResponse.body|{}body[0]
         final fun <get-body>(): kotlin/String // tv.nomercy.player.core.ports/FetchResponse.body.<get-body>|<get-body>(){}[0]
@@ -8067,6 +8067,7 @@ open class tv.nomercy.player.core.controllers/QueueController { // tv.nomercy.pl
     final fun backlogClear() // tv.nomercy.player.core.controllers/QueueController.backlogClear|backlogClear(){}[0]
     final fun backlogRemove(kotlin/String) // tv.nomercy.player.core.controllers/QueueController.backlogRemove|backlogRemove(kotlin.String){}[0]
     final fun index(): kotlin/Int // tv.nomercy.player.core.controllers/QueueController.index|index(){}[0]
+    final fun isItemSubtitleAnnouncement(tv.nomercy.player.core.events/SubtitlePayload): kotlin/Boolean // tv.nomercy.player.core.controllers/QueueController.isItemSubtitleAnnouncement|isItemSubtitleAnnouncement(tv.nomercy.player.core.events.SubtitlePayload){}[0]
     final fun item(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.item|item(){}[0]
     final fun peekNext(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.peekNext|peekNext(){}[0]
     final fun peekPrevious(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.peekPrevious|peekPrevious(){}[0]

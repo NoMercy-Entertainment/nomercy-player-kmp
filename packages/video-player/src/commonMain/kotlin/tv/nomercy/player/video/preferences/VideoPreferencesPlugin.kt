@@ -101,27 +101,13 @@ public open class VideoPreferencesPlugin(
 		on(CoreEvents.Volume) { change -> remember { store.saveVolume(change.level) } }
 		on(CoreEvents.Mute) { change -> remember { store.saveMuted(change.muted) } }
 
-		// The player is read at event time rather than the payload resolved.
-		//
-		// Both payloads carry an index into a list the player already holds, and
-		// asking the player which track is selected cannot disagree with the
-		// player. Resolving the index here would be a second answer to a
-		// question that already has one.
-		// Saved on every selection, with no window and no guard, except two.
-		//
-		// `subtitle` and `audioTrack` are emitted by the SETTER and by nothing
-		// else — an engine settling on the file's own default does not fire
-		// them, so no window is needed for that. But the player's own default
-		// pick (`applyDefaultTracks`) goes through the same setter, so it
-		// arrives like a tap. For captions it is skipped while it runs: a default
-		// that landed on a sign track was saved as the viewer's choice and then
-		// restored on every episode. The other skip is the plugin's own restore.
-		// The track the event NAMES, not the one the engine currently reports.
-		// A selection reaches the engine asynchronously, so reading the current
-		// track here answers with the language being replaced — and the list
-		// announcement that follows the switch then restores it.
+		// An item change replays the selection for renderers, including an
+		// empty selection while a saved track is waiting to be restored.
+		// Save only viewer choices. The event index identifies the requested
+		// track even if the backend is still reporting the previous one.
 		on(CoreEvents.Subtitle) { payload ->
-			if (!applying && !player.selectingDefaults) {
+			val automatic = applying || player.selectingDefaults
+			if (!automatic && !player.queue.isItemSubtitleAnnouncement(payload)) {
 				remember { saveSubtitlePick(payload.track) }
 			}
 		}

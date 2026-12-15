@@ -422,10 +422,9 @@ public open class ComposedPlayer(
 
 	init {
 		queue.transport = transport
-		queue.announceSubtitle = {
-			val current = if (item() == null) null else subtitle()
-			val index = current?.let { subtitles().indexOf(it).takeIf { position -> position >= 0 } }
-			context.emit(CoreEvents.Subtitle, SubtitlePayload(index?.toDouble()))
+		queue.itemSubtitle = {
+			val selected = if (item() == null) null else subtitle()
+			SubtitlePayload(selected?.let { indexIn(subtitles(), it) })
 		}
 		context.authRefresher = { refreshAuth() }
 		queue.wireQueue()

@@ -17,6 +17,7 @@ import tv.nomercy.player.core.events.QueueInsert
 import tv.nomercy.player.core.events.QueueMove
 import tv.nomercy.player.core.events.QueuePrepend
 import tv.nomercy.player.core.events.QueueRemove
+import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.media.MediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerPhase
@@ -43,7 +44,24 @@ public open class QueueController(
 	// load overwrite the newer choice. Every load carries the epoch it started
 	// in and drops out if it is no longer current.
 	private var epoch: Int = 0
-	internal var announceSubtitle: (() -> Unit)? = null
+	internal var itemSubtitle: (() -> SubtitlePayload)? = null
+	private var itemSubtitleAnnouncement: SubtitlePayload? = null
+
+	/** During a Subtitle listener, identifies the current item's selection replay, including an empty selection. */
+	public fun isItemSubtitleAnnouncement(payload: SubtitlePayload): Boolean = payload === itemSubtitleAnnouncement
+
+	private fun announceItemSubtitle() {
+		val payload = itemSubtitle?.invoke() ?: return
+		// Dispatch is synchronous. Compare by identity so an explicit selection
+		// inside a listener remains distinct even when its index is identical.
+		val previous = itemSubtitleAnnouncement
+		itemSubtitleAnnouncement = payload
+		try {
+			ctx.emit(CoreEvents.Subtitle, payload)
+		} finally {
+			itemSubtitleAnnouncement = previous
+		}
+	}
 
 	// Republishes the MediaList's own events on the player bus. Idempotent
 	// because composition and a late setup both call it, and subscribing twice
@@ -214,6 +232,6 @@ public open class QueueController(
 			ctx.internalDuration = 0.0
 		}
 		ctx.emit(CoreEvents.Item, ItemChange(item, index))
-		if (item === item()) announceSubtitle?.invoke()
+		if (item === item()) announceItemSubtitle()
 	}
 }

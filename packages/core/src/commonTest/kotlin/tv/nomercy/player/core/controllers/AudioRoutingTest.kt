@@ -135,13 +135,19 @@ class AudioRoutingTest {
 			player.seekToIndex(1)
 			player.subtitle(CAPTIONS.first())
 			val seen = mutableListOf<Double?>()
-			player.on(CoreEvents.Subtitle) { seen += it.track }
+			val announcements = mutableListOf<Boolean>()
+			player.on(CoreEvents.Subtitle) {
+				seen += it.track
+				announcements += player.queue.isItemSubtitleAnnouncement(it)
+				assertFalse(player.queue.isItemSubtitleAnnouncement(it.copy()))
+			}
 			player.seekToIndex(2)
 			assertEquals(listOf<Double?>(0.0), seen)
 			player.subtitle(null)
 			seen.clear()
 			player.seekToIndex(3)
 			assertEquals(listOf<Double?>(null), seen)
+			assertEquals(listOf(true, false, true), announcements)
 		}
 
 	private fun playerRouting(router: AudioOutputRouter?): ComposedPlayer =
