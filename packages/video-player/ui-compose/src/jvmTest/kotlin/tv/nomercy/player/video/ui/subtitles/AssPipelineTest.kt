@@ -49,7 +49,7 @@ class AssPipelineTest {
 					override suspend fun awaitRelease(tick: AssFrameTick): Unit = Unit
 				}
 			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
-			val feed = AssFeed({ 0L }, frames, awaitPainted = {}) { 1.0 }
+			val feed = AssFeed({ 0L }, frames, awaitPainted = {})
 			val job =
 				launch {
 					renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { first.complete(renderer.asked.toList()) }
@@ -81,7 +81,7 @@ class AssPipelineTest {
 					}
 				}
 			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
-			val feed = AssFeed({ 0L }, source, awaitPainted = {}) { 1.0 }
+			val feed = AssFeed({ 0L }, source, awaitPainted = {})
 			val job = launch { BurstRenderer().drive(drawing, IntSize(WIDTH, HEIGHT), feed) {} }
 			try {
 				announced.send(AssFrameTick(START_MS, 0L))
@@ -110,7 +110,7 @@ class AssPipelineTest {
 					}
 				}
 			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
-			val feed = AssFeed({ 0L }, source, awaitPainted = { drawn.await() }) { 1.0 }
+			val feed = AssFeed({ 0L }, source, awaitPainted = { drawn.await() })
 			val job = launch { renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { first.complete(Unit) } }
 			try {
 				withTimeout(RUN_MS) {
@@ -142,7 +142,7 @@ class AssPipelineTest {
 			val source = ConflatedSource(this)
 			val published: MutableList<Long> = Collections.synchronizedList(mutableListOf())
 			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
-			val feed = AssFeed({ 0L }, source) { 1.0 }
+			val feed = AssFeed({ 0L }, source)
 
 			val job =
 				launch { renderer.drive(drawing, IntSize(WIDTH, HEIGHT), feed) { published += System.nanoTime() } }

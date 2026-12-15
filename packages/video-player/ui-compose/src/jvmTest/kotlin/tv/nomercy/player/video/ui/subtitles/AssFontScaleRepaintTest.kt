@@ -29,23 +29,15 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
-/**
- * The viewer's text size reaching a cue that is already on screen.
- *
- * ASS was drawn exactly as authored whatever the settings menu said, and a size
- * picked while the cue sat on screen (or the video was paused) changed nothing,
- * because libass answers "not changed" for a frame it has already rasterized
- * and the layer keeps what it has on that answer.
- */
 @OptIn(ExperimentalTestApi::class)
 class AssFontScaleRepaintTest {
 	@Test
-	fun aSizePickedWhileACueIsHeldRepaintsItAtTheNewSize() =
+	fun aVttSizeBeforeLoadAndWhilePausedCannotResizeAnAssCue() =
 		runComposeUiTest {
 			val renderer = ScaledRunRenderer()
-			var percent: Int by mutableIntStateOf(100)
+			var percent: Int by mutableIntStateOf(200)
 
 			setContent {
 				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
@@ -57,22 +49,14 @@ class AssFontScaleRepaintTest {
 				}
 			}
 
-			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 0 }
-			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 && !paintedAtWideEdge() }
-
-			percent = 200
-
-			val repainted: Boolean =
-				runCatching {
-					waitUntil(timeoutMillis = TIMEOUT_MS) { paintedAtWideEdge() }
-				}.isSuccess
-
-			// Read before anything else moves the size: the layer's loop keeps running
-			// on real threads, so a later "100%" would race this read.
-			val lastScale: Double? = synchronized(renderer.scales) { renderer.scales.lastOrNull() }
-
-			assertEquals(DOUBLE, lastScale, "the renderer was never told the viewer's size")
-			assertTrue(repainted, "the held cue was not repainted after the size changed")
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 }
+			assertFalse(paintedAtWideEdge())
+			percent = 75
+			waitForIdle()
+			val before = renderer.renders
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > before }
+			assertFalse(paintedAtWideEdge())
+			assertEquals(listOf(1.0), synchronized(renderer.scales) { renderer.scales.toList() })
 		}
 
 	private fun ComposeUiTest.paintedAtWideEdge(): Boolean =
@@ -153,8 +137,6 @@ private const val RUN_HEIGHT = 40
 
 // Past the 80-wide run at 100%, inside the 160-wide run at 200%.
 private const val WIDE_EDGE_X = RUN_X + 120
-
-private const val DOUBLE = 2.0
 
 private const val OPAQUE_WHITE = 0xFFFFFF00.toInt()
 

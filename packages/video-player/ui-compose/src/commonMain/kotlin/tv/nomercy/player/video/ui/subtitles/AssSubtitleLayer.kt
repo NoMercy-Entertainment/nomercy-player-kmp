@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
@@ -61,11 +60,8 @@ import kotlin.time.TimeSource
  * karaoke-timed drawing with its own layout engine — so the cue arrives as
  * images with positions rather than as a string a chrome can style.
  *
- * Rasterized at the resolution the track was authored against and scaled to
- * the overlay, rather than rasterized at the overlay's own size. Drawing
- * straight into a small overlay keeps the text proportional but not the
- * outlines, shadows and blur around it, and a cue in a windowed player comes
- * out thick and blobby with nothing reporting a problem.
+ * libass maps the script coordinates and font sizes onto the displayed video
+ * rectangle. The same mapping applies to embedded fonts and fallback glyphs.
  *
  * [positionMs] is read on every poll rather than passed as a value, so the
  * layer does not recompose sixty times a second to follow the playhead.
@@ -81,8 +77,8 @@ public fun AssSubtitleLayer(
 	positionMs: () -> Long,
 	modifier: Modifier = Modifier,
 	contentDescription: String? = null,
-	/** The viewer's caption styling. Only the size reaches libass; see [AssRenderer.fontScale]. */
-	subtitleStyle: SubtitleStyle = SubtitleStyle(),
+	/** Kept for source compatibility. ASS/SSA styles and inline tags own the font size. */
+	@Suppress("UNUSED_PARAMETER") subtitleStyle: SubtitleStyle = SubtitleStyle(),
 	/** When set, nothing renders until this player shows its first frame. */
 	player: NMVideoPlayer? = null,
 	/** When set, a frame announcement drives each render instead of the polling loop. */
@@ -103,10 +99,6 @@ public fun AssSubtitleLayer(
 	// into. A fresh eight-megabyte surface per frame was costing more than
 	// libass spent rasterising the glyphs that go on it.
 	val drawing: AssDrawing = remember { AssDrawing(AssFrameCompositor(), AssPictureSurface()) }
-
-	// Read by the loop on every pass rather than keyed on, so a size picked in
-	// the menu reaches libass without tearing the loop down.
-	val wantedScale: Double by rememberUpdatedState(subtitleStyle.fontSize / PERCENT)
 
 	val painted = remember { MutableStateFlow(0) }
 
@@ -132,7 +124,7 @@ public fun AssSubtitleLayer(
 						?.value
 						?.item
 						?.id
-				}, waitForDraw) { wantedScale }
+				}, waitForDraw)
 			renderer.drive(drawing, surface, feed) { drawn ->
 				Snapshot.withMutableSnapshot {
 					shown += 1
@@ -168,33 +160,11 @@ private suspend fun AssRenderer.rasterise(
 	onFrame: (AssOverlay) -> Unit,
 ) {
 	var frameClock: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow()
-	var target: IntSize = IntSize.Zero
-	var appliedScale: Double? = null
-	var repaint = false
+	val geometry = Geometry()
 	val watch = ItemWatch(feed.itemKey)
 
 	while (coroutineContext.isActive) {
-		// Re-asked rather than set once, because the size to draw at is
-		// the TRACK's, and the track arrives after the layer does. A
-		// frame size fixed on the first composition is the overlay's
-		// size forever, and the overlay is usually smaller than the
-		// video.
-		val next: IntSize = rasterSize(storageSize(), surface)
-		if (next != target) {
-			target = next
-			// Sizing is native work too, and it happens on every resize.
-			withContext(Dispatchers.Default) { drawing.turn.withLock { frameSize(target.width, target.height) } }
-		}
-
-		// The viewer's size, on the same loop and lock as sizing. libass calls a
-		// held cue "unchanged" after a setting moves, so the next frame is drawn
-		// whatever it answers; that is also what makes a paused video follow.
-		val scale: Double = feed.wantedScale().coerceAtLeast(MIN_FONT_SCALE)
-		if (scale != appliedScale) {
-			appliedScale = scale
-			repaint = true
-			withContext(Dispatchers.Default) { drawing.turn.withLock { fontScale(scale) } }
-		}
+		syncGeometry(drawing, surface, geometry)
 
 		// On the composition thread, not inside the block below: an engine's
 		// own position is main-thread-only, so reading it there forced the
@@ -224,10 +194,10 @@ private suspend fun AssRenderer.rasterise(
 		val drawn: AssOverlay? =
 			withContext(NonCancellable + Dispatchers.Default) {
 				drawing.turn.withLock {
-					nextPicture(this@rasterise, drawing, now, target, repaint, clear)?.also(onFrame)
+					nextPicture(this@rasterise, drawing, now, geometry.target, geometry.repaint, clear)?.also(onFrame)
 				}
 			}
-		repaint = repaintAfter(repaint, clear, drawn)
+		geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
 
 		// Paced by the display, not by a timer.
 		//
@@ -309,7 +279,7 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 			val tick = reader.poll()
 			held = tick?.timeMs ?: held
 
-			syncGeometry(drawing, surface, feed, geometry)
+			syncGeometry(drawing, surface, geometry)
 
 			val clear: Boolean = watch.changed()
 			held = held.takeUnless { clear }
@@ -363,7 +333,7 @@ private suspend fun AssRenderer.prepareForDisplay(
 	frames: AssFrameSource,
 	picture: RenderedPicture,
 ): RenderedPicture {
-	// The outstanding next() owns the queue during a paused style refresh.
+	// The outstanding next() owns the queue during an idle refresh.
 	val tick = picture.tick ?: return picture
 	frames.awaitRelease(tick)
 	if (frames !is AssFrameCatchUp) return picture
@@ -436,41 +406,36 @@ private class RenderedPicture(
 	val overlay: AssOverlay,
 )
 
-// What the loop has told libass so far: the frame size and the viewer's text scale.
 private class Geometry {
 	var target: IntSize = IntSize.Zero
-	var appliedScale: Double? = null
 	var repaint: Boolean = false
 }
 
+// Both the decoder and polling paths size the surface, then leave the script's
+// Fontsize, inline overrides and transforms to libass. A missing face only
+// changes which glyphs libass uses. The VTT preference never changes this scale.
 private suspend fun AssRenderer.syncGeometry(
 	drawing: AssDrawing,
 	surface: IntSize,
-	feed: AssFeed,
 	geometry: Geometry,
 ) {
 	val next: IntSize = rasterSize(storageSize(), surface)
-	if (next != geometry.target) {
-		geometry.target = next
-		withContext(Dispatchers.Default) { drawing.turn.withLock { frameSize(next.width, next.height) } }
+	if (next == geometry.target) return
+	withContext(Dispatchers.Default) {
+		drawing.turn.withLock {
+			frameSize(next.width, next.height)
+			if (geometry.target == IntSize.Zero) fontScale(1.0)
+		}
 	}
-	val scale: Double = feed.wantedScale().coerceAtLeast(MIN_FONT_SCALE)
-	if (scale != geometry.appliedScale) {
-		geometry.appliedScale = scale
-		geometry.repaint = true
-		withContext(Dispatchers.Default) { drawing.turn.withLock { fontScale(scale) } }
-	}
+	geometry.target = next
+	geometry.repaint = true
 }
 
-// What the loop reads from outside on every pass: where the video is, and how
-// big the viewer wants the text. Read, never captured, so a seek or a size picked
-// in the menu reaches the next frame without restarting the loop.
 internal class AssFeed(
 	val positionMs: () -> Long,
 	val frames: AssFrameSource?,
 	val itemKey: () -> Any? = { null },
 	val awaitPainted: (suspend () -> Unit)? = null,
-	val wantedScale: () -> Double,
 )
 
 // Null means "keep what is on screen". The renderer answers null for a frame
@@ -699,15 +664,8 @@ internal const val ASS_SUBTITLE_TAG = "nm-ass-subtitles"
 // changed.
 private const val FRAME_FLOOR_MS = 16L
 
-// How long the frame-driven loop waits for an announcement before it looks at
-// the viewer's size setting again; a paused video announces nothing.
+// Recheck the surface and track while a paused decoder is silent.
 private const val IDLE_POLL_MS = 100L
 
 // Rendered pictures waiting for their release; about a second of frames at 24 fps.
 private const val RENDERED_DEPTH = 32
-
-// The style stores the size as a percentage, 100 being the track's own.
-private const val PERCENT = 100.0
-
-// A zero or negative scale would ask libass for text that cannot be drawn.
-private const val MIN_FONT_SCALE = 0.1
