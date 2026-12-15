@@ -29,8 +29,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -325,8 +328,14 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 
 	withContext(Dispatchers.Default) {
 		val rendered = pictureQueue(feed, frames, onFrame)
+		// An idle poll refreshes styling and geometry. Cancelling next() at
+		// that boundary can discard a frame already removed from the decoder
+		// queue. Keep one read alive until delivery or timeline cancellation.
+		var pending: Deferred<AssFrameTick>? = null
 		while (coroutineContext.isActive) {
-			val tick: AssFrameTick? = withTimeoutOrNull(IDLE_POLL_MS) { frames.next() }
+			val read = pending ?: async(start = CoroutineStart.UNDISPATCHED) { frames.next() }
+			val tick = withTimeoutOrNull(IDLE_POLL_MS) { read.await() }
+			pending = if (tick == null) read else null
 			if (tick != null) held = tick.timeMs
 
 			syncGeometry(drawing, surface, feed, geometry)

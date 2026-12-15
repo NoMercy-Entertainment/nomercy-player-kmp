@@ -31,6 +31,35 @@ import kotlin.test.assertTrue
 
 class AssPipelineTest {
 	@Test
+	fun idlePollsKeepThePendingDecoderFrame() =
+		runBlocking(Dispatchers.Default) {
+			val announced = Channel<AssFrameTick>(Channel.UNLIMITED)
+			val released = CompletableDeferred<Long>()
+			val source =
+				object : AssFrameSource {
+					override suspend fun next(): AssFrameTick {
+						// Simulate resuming a decoder read across two idle polls.
+						val tick = announced.receive()
+						delay(250)
+						return tick
+					}
+
+					override suspend fun awaitRelease(tick: AssFrameTick) {
+						released.complete(tick.timeMs)
+					}
+				}
+			val drawing = AssDrawing(AssFrameCompositor(), AssPictureSurface())
+			val feed = AssFeed({ 0L }, source, awaitPainted = {}) { 1.0 }
+			val job = launch { BurstRenderer().drive(drawing, IntSize(WIDTH, HEIGHT), feed) {} }
+			try {
+				announced.send(AssFrameTick(START_MS, 0L))
+				assertEquals(START_MS, withTimeoutOrNull(RUN_MS) { released.await() })
+			} finally {
+				job.cancelAndJoin()
+			}
+		}
+
+	@Test
 	fun reusableBitmapsWaitForReleaseAndDrawBeforeRotating() =
 		runBlocking(Dispatchers.Default) {
 			val renderer = BurstRenderer()
