@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -321,22 +322,9 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 	val geometry = Geometry()
 	var held: Long? = null
 	val watch = ItemWatch(feed.itemKey)
-	// Android rotates two mutable bitmaps. Keep the displayed slot and
-	// the one being prepared intact until Compose has drawn the new image.
-	val rendered = if (feed.awaitPainted == null) Channel<RenderedPicture>(RENDERED_DEPTH) else null
 
-	// Two stages, so a slow render never holds up the next announcement and
-	// waiting for a release never holds up the next render.
-	// Whole loop off the main thread: each hop back to it cost up to a frame on a busy UI.
 	withContext(Dispatchers.Default) {
-		if (rendered != null) {
-			launch {
-				for (picture in rendered) {
-					picture.tick?.let { frames.awaitRelease(it) }
-					onFrame(picture.bitmap)
-				}
-			}
-		}
+		val rendered = pictureQueue(feed, frames, onFrame)
 		while (coroutineContext.isActive) {
 			val tick: AssFrameTick? = withTimeoutOrNull(IDLE_POLL_MS) { frames.next() }
 			if (tick != null) held = tick.timeMs
@@ -364,6 +352,25 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 			}
 		}
 	}
+}
+
+// A separate consumer lets the renderer prepare the next picture while a
+// previous one awaits release. Android reuses two mutable bitmaps and needs
+// the producer to wait for Compose to paint before using either slot again.
+private fun CoroutineScope.pictureQueue(
+	feed: AssFeed,
+	frames: AssFrameSource,
+	onFrame: (ImageBitmap) -> Unit,
+): Channel<RenderedPicture>? {
+	if (feed.awaitPainted != null) return null
+	val queue = Channel<RenderedPicture>(RENDERED_DEPTH)
+	launch {
+		for (picture in queue) {
+			picture.tick?.let { frames.awaitRelease(it) }
+			onFrame(picture.bitmap)
+		}
+	}
+	return queue
 }
 
 // True once per change of the item key the loop is watching.
