@@ -59,7 +59,7 @@ public fun rememberChromeState(
 	// with it.
 	val viewMode: Int = rememberViewModeRevision(player)
 
-	val presentedSecond: Double = rememberPresentedSecondKey(player, snapshot)
+	val presentedSecond: Double = rememberPresentedSecondKey(player, snapshot.playState == PlayState.PLAYING)
 
 	return remember(player, snapshot, viewMode, message, error, presentedSecond) {
 		chromeStateOf(

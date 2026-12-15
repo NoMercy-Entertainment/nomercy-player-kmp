@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
 import kotlin.math.floor
@@ -30,26 +31,33 @@ internal fun presentedSecond(
 	player: NMVideoPlayer,
 	snapshot: PlayerState,
 ): Double {
-	if (snapshot.playState != PlayState.PLAYING) return snapshot.time
+	val steady: Boolean = snapshot.playState == PlayState.PLAYING && snapshot.phase != PlayerPhase.SEEKING
+	if (!steady) return snapshot.time
 	val presented: Double = player.presentedTime()
 	return if (presented.isFinite() && presented >= 0.0) floor(presented) else snapshot.time
 }
+
+// A scrub preview, when there is one, beats the frame on screen.
+internal fun shownSecond(
+	preview: Float?,
+	player: NMVideoPlayer,
+	snapshot: PlayerState,
+): Double = preview?.toDouble() ?: presentedSecond(player, snapshot)
 
 // Moves once per displayed second while playing; read it to recompose on that beat.
 @Composable
 internal fun rememberPresentedSecondKey(
 	player: NMVideoPlayer,
-	snapshot: PlayerState,
+	playing: Boolean,
 ): Double {
-	var second: Double by remember(player) { mutableStateOf(0.0) }
-	val playing: Boolean = snapshot.playState == PlayState.PLAYING
+	var second: Double by remember(player) { mutableStateOf(Double.NaN) }
 	LaunchedEffect(player, playing) {
 		while (playing) {
-			second = presentedSecond(player, snapshot)
-			// Wake at the next second boundary, not every frame; the cap bounds drift at speed != 1.
 			val t: Double = player.presentedTime()
-			val untilNext: Long =
-				if (t.isFinite() && t >= 0.0) ((floor(t) + 1 - t) * MILLIS_PER_SECOND).toLong() else MAX_WAIT_MS
+			val usable: Boolean = t.isFinite() && t >= 0.0
+			second = if (usable) floor(t) else Double.NaN
+			// Wake at the next second boundary, not every frame; the cap bounds drift at speed != 1.
+			val untilNext: Long = if (usable) ((floor(t) + 1 - t) * MILLIS_PER_SECOND).toLong() else MAX_WAIT_MS
 			delay(untilNext.coerceIn(MIN_WAIT_MS, MAX_WAIT_MS))
 		}
 	}

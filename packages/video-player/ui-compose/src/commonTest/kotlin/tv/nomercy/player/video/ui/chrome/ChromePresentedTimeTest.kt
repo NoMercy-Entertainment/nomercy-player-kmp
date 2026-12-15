@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
 import kotlin.test.Test
@@ -31,9 +32,34 @@ class ChromePresentedTimeTest {
 	fun aPausedLabelKeepsTheSnapshotTimeSoASeekTargetIsNotOverwrittenByTheOldFrame() {
 		val player = NMVideoPlayer(PresentedBackend(presented = 12.4))
 
-		val state: ChromeState = chromeStateOf(player, playing(time = 10.0).copy(playState = PlayState.PAUSED), item = null)
+		val paused: PlayerState = playing(time = 10.0).copy(playState = PlayState.PAUSED)
+		val state: ChromeState = chromeStateOf(player, paused, item = null)
 
 		assertEquals(10.0, state.timeSeconds)
+	}
+
+	@Test
+	fun aSeekingLabelKeepsTheSnapshotTimeSoTheSeekTargetShows() {
+		val player = NMVideoPlayer(PresentedBackend(presented = 12.4))
+
+		val seeking: PlayerState = playing(time = 10.0).copy(phase = PlayerPhase.SEEKING)
+		val state: ChromeState = chromeStateOf(player, seeking, item = null)
+
+		assertEquals(10.0, state.timeSeconds)
+	}
+
+	@Test
+	fun aScrubPreviewBeatsTheFrameOnScreenWhilePlaying() {
+		val player = NMVideoPlayer(PresentedBackend(presented = 12.4))
+
+		assertEquals(45.0, shownSecond(preview = 45f, player = player, snapshot = playing(time = 10.0)))
+	}
+
+	@Test
+	fun withNoScrubPreviewTheFrameOnScreenShows() {
+		val player = NMVideoPlayer(PresentedBackend(presented = 12.4))
+
+		assertEquals(12.0, shownSecond(preview = null, player = player, snapshot = playing(time = 10.0)))
 	}
 
 	@Test

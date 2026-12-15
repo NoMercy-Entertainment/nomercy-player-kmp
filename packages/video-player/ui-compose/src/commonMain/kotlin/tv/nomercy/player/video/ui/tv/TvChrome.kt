@@ -34,9 +34,9 @@ import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.tv.TvTransportState
 import tv.nomercy.player.video.ui.chrome.chromeItemOf
-import tv.nomercy.player.video.ui.chrome.presentedSecond
-import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
 import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
+import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
+import tv.nomercy.player.video.ui.chrome.shownSecond
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 // The television chrome, bound to a player.
@@ -114,14 +114,14 @@ public fun rememberTvChrome(
 		}
 
 	DropScrubOnItemChange(snapshot.item?.id, controller)
-	rememberPresentedSecondKey(player, snapshot)
+	rememberPresentedSecondKey(player, snapshot.playState == PlayState.PLAYING)
 
 	return TvChrome(
 		controller = controller,
 		transport =
 			TvTransportState(
 				isPlaying = snapshot.playState == PlayState.PLAYING,
-				timeSeconds = preview?.toDouble() ?: presentedSecond(player, snapshot),
+				timeSeconds = shownSecond(preview, player, snapshot),
 				durationSeconds = snapshot.duration,
 				chapters = player.chapters().map(::tvChapterOf),
 			),
