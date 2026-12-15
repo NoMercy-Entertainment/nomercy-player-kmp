@@ -242,3 +242,9 @@ public fun normalizeLanguage(lang: String?): String? {
 	val primary: String = lang.substringBefore('-').lowercase()
 	return LANG_CANONICAL[primary] ?: primary
 }
+
+/** Compare ISO 639 aliases without merging different regional or script subtags. */
+public fun sameLanguageTag(first: String, second: String): Boolean =
+	first == second ||
+		(normalizeLanguage(first) == normalizeLanguage(second) &&
+			first.substringAfter('-', "").equals(second.substringAfter('-', ""), ignoreCase = true))

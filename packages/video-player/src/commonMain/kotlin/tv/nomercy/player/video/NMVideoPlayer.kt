@@ -24,6 +24,7 @@ import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.media.normalizeLanguage
+import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
@@ -73,7 +74,7 @@ internal fun preferFullVariant(
 ): Int {
 	val language: String = tracks[matched].language
 	val sameLanguage: List<IndexedValue<SubtitleTrack>> =
-		tracks.withIndex().filter { it.value.language == language }
+		tracks.withIndex().filter { sameLanguageTag(it.value.language, language) }
 
 	return sameLanguage.firstOrNull { subtitleKindOf(it.value.label) == "Full" }?.index
 		?: sameLanguage

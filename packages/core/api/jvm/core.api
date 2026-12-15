@@ -3394,6 +3394,7 @@ public final class tv/nomercy/player/core/media/DynamicRange$Companion {
 
 public final class tv/nomercy/player/core/media/LanguageCodesKt {
 	public static final fun normalizeLanguage (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun sameLanguageTag (Ljava/lang/String;Ljava/lang/String;)Z
 }
 
 public final class tv/nomercy/player/core/media/MediaItem : tv/nomercy/player/core/media/PlaylistItem {

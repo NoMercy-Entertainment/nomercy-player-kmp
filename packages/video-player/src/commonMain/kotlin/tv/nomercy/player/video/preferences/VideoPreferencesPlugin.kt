@@ -11,6 +11,7 @@ package tv.nomercy.player.video.preferences
 import kotlinx.coroutines.Job
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugin.Plugin
@@ -108,7 +109,7 @@ public open class VideoPreferencesPlugin(
 		on(CoreEvents.Subtitle) { payload ->
 			val automatic = applying || player.selectingDefaults
 			if (!automatic && !player.queue.isItemSubtitleAnnouncement(payload)) {
-				remember { saveSubtitlePick(payload.track) }
+				rememberSubtitlePick(payload.track)
 			}
 		}
 		on(CoreEvents.AudioTrack) { payload ->
@@ -167,19 +168,19 @@ public open class VideoPreferencesPlugin(
 		}
 	}
 
-	// The caption the event NAMES, resolved against the list the player holds.
-	private suspend fun saveSubtitlePick(index: Double?) {
-		val track: SubtitleTrack? = trackAt(player.subtitles(), index)
-		store.saveSubtitle(
-			track?.let {
-				SavedSubtitle(
-					language = it.language,
-					kind = subtitleKindOf(it.label),
-					format = it.format,
-					explicit = true,
-				)
-			},
-		)
+	// Resolve the index during dispatch. A queued write can run after a new
+	// item has replaced the list. Only a null selection means captions off.
+	private fun rememberSubtitlePick(index: Double?) {
+		val pick = index?.let {
+			val track = trackAt(player.subtitles(), it) ?: return
+			SavedSubtitle(
+				language = track.language,
+				kind = subtitleKindOf(track.label),
+				format = track.format,
+				explicit = true,
+			)
+		}
+		remember { store.saveSubtitle(pick) }
 	}
 
 	/**
@@ -347,16 +348,15 @@ public open class VideoPreferencesPlugin(
 	private fun bestSubtitleFor(
 		available: List<SubtitleTrack>,
 		saved: SavedSubtitle,
-	): SubtitleTrack? =
-		available.firstOrNull {
-			it.language == saved.language &&
-				subtitleKindOf(it.label) == saved.kind &&
-				it.format == saved.format
-		} ?: available.firstOrNull {
-			it.language == saved.language && subtitleKindOf(it.label) == saved.kind
-		} ?: available
-			.firstOrNull { it.language == saved.language }
-			?.let { first -> available[preferFullVariant(available, available.indexOf(first))] }
+	): SubtitleTrack? {
+		// The account can use "en" while the sidecar uses "eng". Match the
+		// requested variant across equivalent codes before falling back.
+		val tracks = available.filter { sameLanguageTag(it.language, saved.language) }
+		if (tracks.isEmpty()) return null
+		return tracks.firstOrNull { matches(it, saved) }
+			?: tracks.firstOrNull { subtitleKindOf(it.label) == saved.kind }
+			?: tracks[preferFullVariant(tracks, 0)]
+	}
 
 	// Owed from the cursor move until that kind's list is ANNOUNCED. Per kind,
 	// because the two lists do not arrive together, and cleared nowhere else:
@@ -391,7 +391,7 @@ public open class VideoPreferencesPlugin(
 		saved: SavedSubtitle,
 	): Boolean =
 		track != null &&
-			track.language == saved.language &&
+			sameLanguageTag(track.language, saved.language) &&
 			subtitleKindOf(track.label) == saved.kind &&
 			track.format == saved.format
 

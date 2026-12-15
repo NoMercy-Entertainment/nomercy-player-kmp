@@ -28,6 +28,15 @@ dependencyResolutionManagement {
 		google()
 		mavenCentral()
 
+		// A standalone test checkout can consume the verified engine mirror
+		// without adding the developer's entire mavenLocal() to this build.
+		providers.gradleProperty("subtitleRepository").orNull?.let { staging ->
+			exclusiveContent {
+				forRepository { maven(file(staging)) }
+				filter { includeModuleByRegex("tv\\.nomercy", "engine-(api|kmp)(-.*)?") }
+			}
+		}
+
 		// Node, downloaded by the Kotlin/Wasm plugin to run wasmJsBrowserTest
 		// (Karma needs a Node toolchain). Same class of project-repo addition
 		// as Binaryen below.

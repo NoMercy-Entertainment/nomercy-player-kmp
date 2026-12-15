@@ -10,10 +10,20 @@ package tv.nomercy.player.core.media
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LanguageCodesTest {
+	@Test
+	fun equivalentCodesKeepDistinctRegionsAndScripts() {
+		assertTrue(sameLanguageTag("eng", "en"))
+		assertTrue(sameLanguageTag("ger-AT", "deu-at"))
+		assertFalse(sameLanguageTag("en-US", "eng-GB"))
+		assertFalse(sameLanguageTag("zh-Hans", "zh-Hant"))
+		assertFalse(sameLanguageTag("", "en"))
+	}
+
 	// The whole reason the table exists: a muxer writes the bibliographic code
 	// and the file beside it uses the 639-1 one, and comparing the raw strings
 	// makes one language into two.
