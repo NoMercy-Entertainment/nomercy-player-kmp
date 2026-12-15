@@ -93,6 +93,18 @@ class TvChromeControllerTest {
 		return controller
 	}
 
+	@Test
+	fun dedicatedTransportKeysNeverPropagateAfterCallingThePlayer() {
+		val controller = watching()
+		controller.onKey(PlayerKey.Up)
+		assertTrue(controller.ui.value.controlsVisible)
+		assertTrue(controller.onKey(PlayerKey.MediaPlayPause))
+		assertTrue(controller.onKey(PlayerKey.MediaPause))
+		assertTrue(controller.onKey(PlayerKey.MediaPlay))
+		assertFalse(controller.onKey(PlayerKey.MediaNext))
+		assertEquals(listOf("togglePlay", "pause", "play"), callbacks.calls)
+	}
+
 	// Both halves, because doing one of them is what shipped.
 	//
 	// Resume called the engine directly and never touched the chrome, so the

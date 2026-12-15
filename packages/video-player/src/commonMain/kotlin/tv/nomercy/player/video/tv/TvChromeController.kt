@@ -88,30 +88,24 @@ public class TvChromeController(
 	// Unconditional rather than a toggle read from the chrome: Play means play
 	// even when the film already is, which is what a headset sending MediaPlay
 	// on reconnect means by it.
-	private fun onTransportKey(key: PlayerKey): Boolean =
+	private fun onTransportKey(key: PlayerKey): Boolean {
 		when (key) {
-			PlayerKey.Play, PlayerKey.MediaPlay -> {
-				callbacks.play()
-				revealControls()
-			}
-
-			PlayerKey.Pause, PlayerKey.MediaPause -> {
-				callbacks.pause()
-				revealControls()
-			}
-
-			PlayerKey.PlayPause, PlayerKey.MediaPlayPause -> {
-				callbacks.togglePlay()
-				revealControls()
-			}
-
+			PlayerKey.Play, PlayerKey.MediaPlay -> callbacks.play()
+			PlayerKey.Pause, PlayerKey.MediaPause -> callbacks.pause()
+			PlayerKey.PlayPause, PlayerKey.MediaPlayPause -> callbacks.togglePlay()
 			PlayerKey.Stop, PlayerKey.MediaStop -> {
 				callbacks.exitPlayer()
-				true
+				return true
 			}
 
-			else -> false
+			else -> return false
 		}
+
+		// A repeated press can leave the controls visible. The transport
+		// action was still consumed and must not reach the host a second time.
+		revealControls()
+		return true
+	}
 
 	// A sideways press with nothing focused means scrubbing, and scrubbing means
 	// pausing first. Letting it run while somebody hunts for a moment turns a

@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +50,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.format.formatSeconds
@@ -108,26 +113,38 @@ public fun TvSeekContainer(
 				.fillMaxWidth()
 				.testTag(SEEK_TAG)
 				.focusRequester(focusRequester)
-				.focusable()
 				.onKeyEvent { event ->
 					val pressed: SeekPress = pressFor(event.key, event.type, cursor, strip)
 					cursor = pressed.cursor
 					dispatch(pressed, callbacks, onCommit, onCancel)
 					pressed.outcome != SeekOutcome.IGNORED
-				}.semantics { contentDescription = formatSeconds(cursor.seconds) },
+				}.focusable()
+				.semantics { contentDescription = formatSeconds(cursor.seconds) },
 	) {
-		// Centred by padding the row by half the leftover width, as he does, so
-		// the selected tile sits under the ring wherever it is in the sheet —
-		// including the first and the last, which an offset could not reach.
-		sprite?.let { sheet ->
+		if (sprite == null || sprite.frames.isEmpty()) {
+			SeekTime(formatSeconds(cursor.seconds))
+		} else {
 			SeekFilmstrip(
-				sprite = sheet,
+				sprite = sprite,
 				selected = cursor.index,
 				label = strings.seekPreview,
 				centrePadding = (maxWidth - FRAME_WIDTH) / 2,
 			)
 		}
 	}
+}
+
+@Composable
+private fun SeekTime(time: String) {
+	// A zero-height focus target loses its remote input on Android TV.
+	BasicText(
+		text = time,
+		style = TextStyle(color = Color.White, fontSize = 18.sp),
+		modifier =
+			Modifier
+				.background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
+				.padding(horizontal = 16.dp, vertical = 8.dp),
+	)
 }
 
 // What the press did, applied.

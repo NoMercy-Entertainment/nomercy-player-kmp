@@ -10,6 +10,9 @@ package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -52,7 +55,7 @@ class NMTvPlayerViewTest {
 		}
 
 		override fun togglePlay() {
-			calls += "togglePlay"
+			calls += TOGGLE_PLAY
 		}
 
 		override fun seek(seconds: Float) = Unit
@@ -132,7 +135,7 @@ class NMTvPlayerViewTest {
 
 		press(Key.DirectionCenter)
 
-		assertEquals(listOf("togglePlay"), callbacks.calls)
+		assertEquals(listOf(TOGGLE_PLAY), callbacks.calls)
 	}
 
 	@Test
@@ -142,9 +145,20 @@ class NMTvPlayerViewTest {
 		// remote.
 		mount(playing = true)
 
+		press(Key.MediaNext)
+
+		assertEquals(listOf(PlayerKey.MediaNext), unhandled)
+		assertTrue(callbacks.calls.isEmpty())
+	}
+
+	@Test
+	fun mediaPlayPauseIsHandledOncePerPressEvenWithTheControlsVisible() {
+		mount(playing = true)
+		press(Key.MediaPlayPause)
 		press(Key.MediaPlayPause)
 
-		assertEquals(listOf(PlayerKey.MediaPlayPause), unhandled)
+		assertEquals(listOf(TOGGLE_PLAY, TOGGLE_PLAY), callbacks.calls)
+		assertTrue(unhandled.isEmpty(), "Handled presses reached the host: $unhandled")
 	}
 
 	@Test
@@ -158,16 +172,25 @@ class NMTvPlayerViewTest {
 	}
 
 	@Test
-	fun theControlsAndTheScrubberAreNeverBothUp() {
-		// Two bars over one picture, one of them stale. It is the combination
-		// holding the state in one value exists to make impossible.
+	fun scrubbingKeepsTheTransportClockAndHidesTheTitle() {
 		mount(playing = true)
 
 		press(Key.DirectionUp)
 		press(Key.DirectionLeft)
 
 		compose.onNodeWithTag(SEEK_TAG).assertIsDisplayed()
-		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertDoesNotExist()
+		compose.onNodeWithTag(BOTTOM_BAR_TAG).assertIsDisplayed()
+		compose.onNodeWithTag(TV_TOP_BAR_TAG).assertDoesNotExist()
+	}
+
+	@Test
+	fun aFilmWithoutThumbnailsShowsTheSelectedTime() {
+		mount()
+		press(Key.DirectionRight)
+		val preview = hasAnyAncestor(hasTestTag(SEEK_TAG))
+		compose.onNode(hasText("1:00") and preview).assertIsDisplayed()
+		compose.onNodeWithTag(SEEK_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+		compose.onNode(hasText("1:10") and preview).assertIsDisplayed()
 	}
 
 	@Test
@@ -211,5 +234,6 @@ class NMTvPlayerViewTest {
 }
 
 private const val FILM = "Rail Wars"
+private const val TOGGLE_PLAY = "togglePlay"
 private const val PAUSED = "pause"
 private const val WHOLE_FILM = 600.0
