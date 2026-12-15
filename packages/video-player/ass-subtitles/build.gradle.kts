@@ -26,6 +26,12 @@ kotlin {
 			instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 		}
 
+		// Netty embeds copies of these descriptors in each dependency.
+		packaging {
+			resources.excludes += "META-INF/INDEX.LIST"
+			resources.excludes += "META-INF/io.netty.versions.properties"
+		}
+
 		compilations.configureEach {
 			compileTaskProvider.configure {
 				compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
