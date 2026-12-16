@@ -32,4 +32,47 @@ class FrameEffectRendererTest {
 			assertFalse(canProcessFrame(hd.buildUpon().setColorInfo(hdr).build()))
 		}
 	}
+
+	@Test
+	fun waitForTheNextProcessedFrameOnlyAfterASeek() {
+		val buffer = SeekPreroll()
+		buffer.reset(joining = false)
+		assertTrue(buffer.ready(true, 0))
+		buffer.frameAvailable()
+		buffer.reset(joining = false)
+		buffer.frameAvailable()
+		assertFalse(buffer.ready(false, 10))
+		assertFalse(buffer.ready(true, 500))
+		buffer.frameAvailable()
+		assertFalse(buffer.ready(false, 501))
+		assertTrue(buffer.ready(true, 502))
+		assertTrue(buffer.ready(true, 503))
+	}
+
+	@Test
+	fun repeatedSeeksDiscardBothTheOldPictureAndTheOldTimeout() {
+		val buffer = SeekPreroll()
+		buffer.reset(joining = false)
+		buffer.reset(joining = false)
+		buffer.frameAvailable()
+		assertFalse(buffer.ready(true, 100))
+		buffer.reset(joining = false)
+		buffer.frameAvailable()
+		assertFalse(buffer.ready(true, 201))
+		assertFalse(buffer.ready(true, 200 + SeekPreroll.MAX_WAIT_MS))
+		assertTrue(buffer.ready(true, 201 + SeekPreroll.MAX_WAIT_MS))
+		assertTrue(buffer.ready(true, 1000))
+		assertFalse(buffer.ready(false, 1001))
+	}
+
+	@Test
+	fun joiningAndAlreadyBufferedStreamsDoNotWait() {
+		val buffer = SeekPreroll()
+		buffer.reset(joining = false)
+		buffer.reset(joining = true)
+		assertTrue(buffer.ready(true, 0))
+		buffer.reset(joining = false)
+		repeat(3) { buffer.frameAvailable() }
+		assertTrue(buffer.ready(true, 1))
+	}
 }

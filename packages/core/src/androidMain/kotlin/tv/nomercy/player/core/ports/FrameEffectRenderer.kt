@@ -8,14 +8,18 @@
 
 package tv.nomercy.player.core.ports
 
+import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import androidx.media3.exoplayer.video.PlaybackVideoGraphWrapper
+import androidx.media3.exoplayer.video.VideoFrameReleaseControl
 
 /**
  * Optional hook for effects that can begin CPU work before the codec releases
@@ -35,6 +39,31 @@ internal class FrameEffectRenderer(
 	private val active: (Boolean) -> Unit,
 ) : MediaCodecVideoRenderer(builder) {
 	private val preparation = effect as? VideoFramePreparation
+
+	private var preroll = SeekPreroll()
+
+	override fun createPlaybackVideoGraphWrapper(
+		context: Context,
+		videoFrameReleaseControl: VideoFrameReleaseControl,
+	): PlaybackVideoGraphWrapper =
+		super.createPlaybackVideoGraphWrapper(context, videoFrameReleaseControl).also { graph ->
+			graph.addListener(
+				object : PlaybackVideoGraphWrapper.Listener {
+					override fun onFrameAvailableForRendering() = preroll.frameAvailable()
+				},
+			)
+		}
+
+	override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
+		super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
+		preroll.reset(joining)
+	}
+
+	override fun isReady(): Boolean {
+		val ready = super.isReady()
+		if (state != Renderer.STATE_ENABLED || isEnded) return ready
+		return preroll.ready(ready, clock.elapsedRealtime())
+	}
 
 	init {
 		setVideoEffects(listOf(effect))
@@ -63,6 +92,7 @@ internal class FrameEffectRenderer(
 	}
 
 	override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+		preroll = SeekPreroll()
 		super.onEnabled(joining, mayRenderStartOfStream)
 		active(true)
 	}
@@ -83,3 +113,37 @@ internal fun canProcessFrame(format: Format): Boolean =
 		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_HLG &&
 		format.sampleMimeType != "video/dolby-vision" && format.colorInfo?.hdrStaticInfo == null &&
 		format.width in 1..1920 && format.height in 1..1080
+
+// PlaybackVideoGraphWrapper posts output notifications to the playback looper
+// and discards notifications from before a flush. Count processed pictures,
+// not codec submissions (which can still be queued on the GL thread).
+internal class SeekPreroll {
+	private var initialPosition = true
+	private var remaining = 0
+	private var deadlineMs: Long? = null
+
+	fun reset(joining: Boolean) {
+		remaining = if (initialPosition || joining) 0 else 2
+		initialPosition = false
+		deadlineMs = null
+	}
+
+	fun frameAvailable() {
+		if (remaining > 0) remaining--
+	}
+
+	fun ready(rendererReady: Boolean, nowMs: Long): Boolean {
+		if (!rendererReady || remaining == 0) return rendererReady
+		// The first picture is already on screen. Keep the playback clock
+		// stopped until its successor is available, without blocking render().
+		// A single-frame tail or a stalled graph must not hold audio forever.
+		val deadline = deadlineMs ?: (nowMs + MAX_WAIT_MS).also { deadlineMs = it }
+		if (nowMs < deadline) return false
+		remaining = 0
+		return true
+	}
+
+	companion object {
+		const val MAX_WAIT_MS = 100L
+	}
+}
