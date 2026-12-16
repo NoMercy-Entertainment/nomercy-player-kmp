@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 // The mode list of the Nokia Streaming Box 8010 (dumpsys display): every rate
@@ -30,9 +31,11 @@ class DisplayModeMatcherTest {
 
 	private fun pick(fps: Float): PanelMode? = DisplayModeMatcher.pick(fps, active, modes)
 
+	private fun picked(fps: Float): PanelMode = assertNotNull(pick(fps))
+
 	@Test
 	fun a23976EpisodeKeepsTheActiveResolution() {
-		val mode = pick(23.976f)!!
+		val mode = picked(23.976f)
 		assertEquals(3840, mode.width)
 		assertEquals(2160, mode.height)
 		assertEquals(23.976025f, mode.refreshRate)
@@ -40,11 +43,11 @@ class DisplayModeMatcherTest {
 
 	@Test
 	fun eachBroadcastRateFindsItsOwnMode() {
-		assertEquals(24.000002f, pick(24f)!!.refreshRate)
-		assertEquals(25f, pick(25f)!!.refreshRate)
-		assertEquals(29.97003f, pick(29.97f)!!.refreshRate)
-		assertEquals(50f, pick(50f)!!.refreshRate)
-		assertEquals(59.94006f, pick(59.94f)!!.refreshRate)
+		assertEquals(24.000002f, picked(24f).refreshRate)
+		assertEquals(25f, picked(25f).refreshRate)
+		assertEquals(29.97003f, picked(29.97f).refreshRate)
+		assertEquals(50f, picked(50f).refreshRate)
+		assertEquals(59.94006f, picked(59.94f).refreshRate)
 	}
 
 	@Test
@@ -62,7 +65,7 @@ class DisplayModeMatcherTest {
 	fun anIntegerMultipleIsTheSecondChoice() {
 		val onlyDouble: List<PanelMode> =
 			listOf(active, PanelMode(3840, 2160, 47.952f, 9), PanelMode(3840, 2160, 71.928f, 10))
-		assertEquals(47.952f, DisplayModeMatcher.pick(23.976f, active, onlyDouble)!!.refreshRate)
+		assertEquals(47.952f, assertNotNull(DisplayModeMatcher.pick(23.976f, active, onlyDouble)).refreshRate)
 	}
 
 	@Test

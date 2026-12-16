@@ -19,6 +19,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioCapabilities
+import java.util.concurrent.CopyOnWriteArrayList
 
 // What the audio route can take right now. The route changes while the app runs
 // (a receiver wakes, the surround setting changes), so a source answers for the
@@ -28,8 +29,11 @@ internal interface AudioCapabilitiesSource {
 
 	fun maxChannelCount(): Int
 
+	// Adds a listener. One source serves a backend's engines (the one on screen and
+	// the standby), so several listeners share it.
 	fun listen(onChanged: () -> Unit)
 
+	// Drops every listener and the platform registration. The owner calls it once, on release.
 	fun stopListening()
 }
 
@@ -51,6 +55,8 @@ internal class SystemAudioCapabilitiesSource(
 
 	private var callback: AudioDeviceCallback? = null
 
+	private val listeners: MutableList<() -> Unit> = CopyOnWriteArrayList()
+
 	private fun capabilities(): AudioCapabilities =
 		cached ?: AudioCapabilities.getCapabilities(context, attributes, null).also { cached = it }
 
@@ -59,7 +65,8 @@ internal class SystemAudioCapabilitiesSource(
 	override fun maxChannelCount(): Int = capabilities().maxChannelCount
 
 	override fun listen(onChanged: () -> Unit) {
-		stopListening()
+		listeners += onChanged
+		if (callback != null) return
 		val registered: AudioManager = manager ?: return
 		val created =
 			object : AudioDeviceCallback() {
@@ -69,7 +76,7 @@ internal class SystemAudioCapabilitiesSource(
 
 				private fun changed() {
 					cached = null
-					onChanged()
+					listeners.forEach { it() }
 				}
 			}
 		callback = created
@@ -77,6 +84,7 @@ internal class SystemAudioCapabilitiesSource(
 	}
 
 	override fun stopListening() {
+		listeners.clear()
 		callback?.let { manager?.unregisterAudioDeviceCallback(it) }
 		callback = null
 	}

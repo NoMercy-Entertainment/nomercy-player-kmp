@@ -16,12 +16,17 @@ import android.os.Looper
 import android.view.Display
 import android.view.Surface
 import android.view.Window
+import java.util.concurrent.atomic.AtomicInteger
 
 // Owned by the backend. Fed the track's declared rate, decoded frames (for a
 // stream that declares none) and the video surface; it asks that surface for
 // the film's rate and reports mode changes so HDR decisions can be redone.
+// Frames arrive on Media3's playback thread, the rest on the app thread: all
+// state lives on the main looper, and a call from elsewhere is posted there.
 internal class DisplayHandshake(
 	context: Context,
+	private val isTv: Boolean,
+	private val targetFor: (Surface?, Window?) -> FrameRateTarget = ::AndroidFrameRateTarget,
 	private val onDisplayChanged: () -> Unit,
 ) {
 	private val manager: DisplayManager? = context.getSystemService(DisplayManager::class.java)
@@ -37,7 +42,15 @@ internal class DisplayHandshake(
 	private var estimated: Boolean = false
 
 	// A request is only worth making when asked for. Off leaves the panel alone.
+	@Volatile
 	var enabled: Boolean = true
+
+	// Bumped on a new item so a frame posted for the last one is dropped.
+	private val item: AtomicInteger = AtomicInteger()
+
+	// Mirrors declaredByTrack || estimated, so the frame thread can skip a frame without a post.
+	@Volatile
+	private var settled: Boolean = false
 
 	private val listener: DisplayManager.DisplayListener =
 		object : DisplayManager.DisplayListener {
@@ -55,60 +68,79 @@ internal class DisplayHandshake(
 	}
 
 	fun stop() {
-		manager?.unregisterDisplayListener(listener)
-		matcher?.clear()
-		matcher = null
+		onMain {
+			manager?.unregisterDisplayListener(listener)
+			matcher?.clear()
+			matcher = null
+		}
 	}
 
 	// A new item: its rate is not known yet, and an estimate of the last one
 	// would be wrong.
 	fun newItem() {
-		contentFps = 0f
-		declaredByTrack = false
-		estimated = false
-		estimator.reset()
+		item.incrementAndGet()
+		settled = false
+		onMain {
+			contentFps = 0f
+			declaredByTrack = false
+			estimated = false
+			estimator.reset()
+		}
 	}
 
 	// The selected video track. NO_VALUE (-1) leaves the estimate to the frames.
 	fun onTrackFrameRate(fps: Float) {
-		if (fps <= 0f) {
-			declaredByTrack = false
-			return
+		onMain {
+			declaredByTrack = fps > 0f
+			settled = declaredByTrack || estimated
+			if (declaredByTrack) request(fps)
 		}
-		declaredByTrack = true
-		request(fps)
 	}
 
 	fun onFrame(presentationTimeUs: Long) {
-		if (!enabled || settled()) return
+		if (!enabled || settled) return
+		val forItem: Int = item.get()
+		onMain {
+			if (forItem == item.get()) estimate(presentationTimeUs)
+		}
+	}
+
+	private fun estimate(presentationTimeUs: Long) {
+		if (declaredByTrack || estimated) return
 		estimator.onFrame(presentationTimeUs)
 		val rate: Float = estimator.rate() ?: return
 		estimated = true
+		settled = true
 		request(rate)
 	}
-
-	private fun settled(): Boolean = declaredByTrack || estimated
 
 	fun attach(
 		surface: Surface?,
 		window: Window?,
 	) {
-		matcher?.clear()
-		matcher = null
-		if (surface == null) return
-		matcher =
-			FrameRateMatcher(
-				sdkInt = Build.VERSION.SDK_INT,
-				userPreference = ::matchPreference,
-				supportedModes = ::supportedModes,
-				activeMode = ::activeMode,
-				target = AndroidFrameRateTarget(surface, window),
-			)
-		if (contentFps > 0f && enabled) matcher?.onContentFrameRate(contentFps)
+		onMain {
+			matcher?.clear()
+			matcher = null
+			if (surface != null) {
+				matcher =
+					FrameRateMatcher(
+						sdkInt = Build.VERSION.SDK_INT,
+						isTv = isTv,
+						supportedModes = ::supportedModes,
+						activeMode = ::activeMode,
+						target = targetFor(surface, window),
+					)
+				if (contentFps > 0f && enabled) matcher?.onContentFrameRate(contentFps)
+			}
+		}
 	}
 
 	fun clear() {
-		matcher?.clear()
+		onMain { matcher?.clear() }
+	}
+
+	private fun onMain(block: () -> Unit) {
+		if (Looper.myLooper() === Looper.getMainLooper()) block() else main.post(block)
 	}
 
 	private fun request(fps: Float) {
@@ -117,13 +149,6 @@ internal class DisplayHandshake(
 	}
 
 	private fun display(): Display? = manager?.getDisplay(Display.DEFAULT_DISPLAY)
-
-	private fun matchPreference(): Int =
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-			manager?.matchContentFrameRateUserPreference ?: DisplayManager.MATCH_CONTENT_FRAMERATE_ALWAYS
-		} else {
-			DisplayManager.MATCH_CONTENT_FRAMERATE_ALWAYS
-		}
 
 	private fun supportedModes(): List<PanelMode> =
 		display()?.supportedModes?.map(::infoOf).orEmpty()

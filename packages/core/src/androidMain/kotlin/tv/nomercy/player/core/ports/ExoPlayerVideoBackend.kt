@@ -272,7 +272,7 @@ public class ExoPlayerVideoBackend(
 	}
 
 	private val handshake: DisplayHandshake =
-		DisplayHandshake(context) { onDisplayModeChanged() }
+		DisplayHandshake(context, isTv = isTvDevice) { onDisplayModeChanged() }
 
 	// A mode change (the panel switched, an HDMI sink was swapped) can turn a
 	// display that was SDR into HDR. What was decided against the old mode is
@@ -285,10 +285,20 @@ public class ExoPlayerVideoBackend(
 
 	private val androidContext: Context = context
 
+	// One answer to "what can the audio route take" for both engines, and one
+	// registration with the platform, dropped on release.
+	private val audioCapabilities: AudioCapabilitiesSource = SystemAudioCapabilitiesSource(androidContext)
+
 	private var engine: ExoEngine = newEngine(trackSelector)
 
 	private fun newEngine(selector: DefaultTrackSelector): ExoEngine =
-		buildEngine(androidContext, authHeaders, selector, equaliser) { declared -> declaredVariants = declared }
+		buildEngine(
+			context = androidContext,
+			auth = authHeaders,
+			selector = selector,
+			audioCapabilities = audioCapabilities,
+			processor = equaliser,
+		) { declared -> declaredVariants = declared }
 
 	// The ladder the master playlist declared, kept so a rung can be told its own
 	// dynamic range. Media3 will not say: Format.colorInfo is null for an HLS
@@ -628,16 +638,6 @@ public class ExoPlayerVideoBackend(
 		player.addAnalyticsListener(rungListener)
 		installFrameListener()
 		handshake.start()
-		turnOffMedia3FrameRateRequest()
-	}
-
-	// Media3's own request is seamless-only and never succeeds on a panel whose
-	// modes are all in separate groups; the handshake asks with the viewer's choice.
-	private fun turnOffMedia3FrameRateRequest() {
-		if (!isTvDevice) return
-		val target = player
-		val off = { target.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF }
-		if (Looper.myLooper() == target.applicationLooper) off() else Handler(target.applicationLooper).post(off)
 	}
 
 	// ExoPlayer accepts this call only on its own thread, and the app builds
@@ -1583,6 +1583,7 @@ public class ExoPlayerVideoBackend(
 			handshake.stop()
 			engine.renderers.stopListening()
 			standby?.engine?.renderers?.stopListening()
+			audioCapabilities.stopListening()
 			engine.prefetcher.release()
 			player.release()
 			standby?.engine?.prefetcher?.release()

@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.core.ports
 
-import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Surface
 import android.view.Window
@@ -26,25 +25,23 @@ internal interface FrameRateTarget {
 	fun setPreferredMode(modeId: Int)
 }
 
-// Asks the display to run at the film's rate, with the viewer's system strategy.
-// Media3 1.9 offers only OFF and ONLY_IF_SEAMLESS, and a TV with no mode groups
-// has no seamless switch, so Media3's own request is turned off.
+// Asks the display for the film's rate. API 31+ asks the surface with ALWAYS (the system
+// applies the viewer's match-frame-rate setting); API 29-30 asks the window, on a TV only.
 internal class FrameRateMatcher(
 	private val sdkInt: Int,
-	private val userPreference: () -> Int,
+	private val isTv: Boolean,
 	private val supportedModes: () -> List<PanelMode>,
 	private val activeMode: () -> PanelMode?,
 	private val target: FrameRateTarget,
 ) {
 	private var requested: Float = NONE
-	private var requestedStrategy: Int = Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
 	private var requestedMode: Boolean = false
 
 	fun onContentFrameRate(fps: Float) {
 		if (!(fps > 0f) || abs(fps - requested) < SAME_RATE_HZ) return
 		when {
 			sdkInt >= Build.VERSION_CODES.S -> requestFromSurface(fps)
-			sdkInt >= Build.VERSION_CODES.M -> requestFromWindow(fps)
+			sdkInt >= Build.VERSION_CODES.Q && isTv -> requestFromWindow(fps)
 		}
 	}
 
@@ -52,7 +49,7 @@ internal class FrameRateMatcher(
 	fun clear() {
 		if (requested == NONE && !requestedMode) return
 		if (sdkInt >= Build.VERSION_CODES.S && requested != NONE) {
-			target.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, requestedStrategy)
+			target.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS)
 		}
 		if (requestedMode) target.setPreferredMode(0)
 		requested = NONE
@@ -60,10 +57,8 @@ internal class FrameRateMatcher(
 	}
 
 	private fun requestFromSurface(fps: Float) {
-		val strategy: Int = strategyFor(sdkInt, userPreference()) ?: return
 		requested = fps
-		requestedStrategy = strategy
-		target.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, strategy)
+		target.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS)
 	}
 
 	private fun requestFromWindow(fps: Float) {
@@ -74,28 +69,11 @@ internal class FrameRateMatcher(
 		target.setPreferredMode(mode.id)
 	}
 
-	companion object {
-		private const val NONE: Float = -1f
+	private companion object {
+		const val NONE: Float = -1f
 
 		// An estimate wobbles in the fourth decimal; that is the same film.
-		private const val SAME_RATE_HZ: Float = 0.005f
-
-		// The viewer's system setting decides how hard to push. Before Android 14
-		// the setting cannot be read, so only a seamless switch is asked for; the
-		// alternative is a black screen the viewer never agreed to.
-		fun strategyFor(
-			sdkInt: Int,
-			preference: Int,
-		): Int? =
-			if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-				Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-			} else {
-				when (preference) {
-					DisplayManager.MATCH_CONTENT_FRAMERATE_NEVER -> null
-					DisplayManager.MATCH_CONTENT_FRAMERATE_SEAMLESSS_ONLY -> Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-					else -> Surface.CHANGE_FRAME_RATE_ALWAYS
-				}
-			}
+		const val SAME_RATE_HZ: Float = 0.005f
 	}
 }
 
@@ -110,15 +88,9 @@ internal class AndroidFrameRateTarget(
 		compatibility: Int,
 		strategy: Int,
 	) {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
 		val live: Surface = surface?.takeIf { it.isValid } ?: return
-		runCatching {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-				live.setFrameRate(fps, compatibility, strategy)
-			} else {
-				live.setFrameRate(fps, compatibility)
-			}
-		}
+		runCatching { live.setFrameRate(fps, compatibility, strategy) }
 	}
 
 	override fun setPreferredMode(modeId: Int) {

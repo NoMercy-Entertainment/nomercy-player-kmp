@@ -20,7 +20,6 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -29,19 +28,21 @@ class AudioCapabilitiesRefreshTest {
 	private class FakeSource(
 		var encodings: Set<Int>,
 	) : AudioCapabilitiesSource {
-		var listener: (() -> Unit)? = null
+		val listeners: MutableList<() -> Unit> = mutableListOf()
 
 		override fun supportsEncoding(encoding: Int): Boolean = encoding in encodings
 
 		override fun maxChannelCount(): Int = if (encodings.isEmpty()) 2 else 8
 
 		override fun listen(onChanged: () -> Unit) {
-			listener = onChanged
+			listeners += onChanged
 		}
 
 		override fun stopListening() {
-			listener = null
+			listeners.clear()
 		}
+
+		fun routeChanged() = listeners.toList().forEach { it() }
 	}
 
 	private val context: Context = ApplicationProvider.getApplicationContext()
@@ -68,14 +69,14 @@ class AudioCapabilitiesRefreshTest {
 		renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
 
 		source.encodings = setOf(C.ENCODING_AC3)
-		source.listener!!.invoke()
+		source.routeChanged()
 		assertEquals(
 			AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED,
 			selector.parameters.audioOffloadPreferences.audioOffloadMode,
 		)
 
 		source.encodings = emptySet()
-		source.listener!!.invoke()
+		source.routeChanged()
 		assertEquals(
 			AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
 			selector.parameters.audioOffloadPreferences.audioOffloadMode,
@@ -89,9 +90,19 @@ class AudioCapabilitiesRefreshTest {
 	}
 
 	@Test
-	fun releasingStopsListening() {
+	fun aFactoryThatStopsListeningIsNoLongerCalledAndLeavesTheSharedSourceAlone() {
 		val source = FakeSource(emptySet())
-		AudioPassthroughRenderersFactory(context, true, source).stopListening()
-		assertNull(source.listener)
+		val first = AudioPassthroughRenderersFactory(context, true, source)
+		val second = AudioPassthroughRenderersFactory(context, true, source)
+		var firstCalls = 0
+		var secondCalls = 0
+		first.onCapabilitiesChanged { firstCalls++ }
+		second.onCapabilitiesChanged { secondCalls++ }
+
+		first.stopListening()
+		source.routeChanged()
+
+		assertEquals(0, firstCalls)
+		assertEquals(1, secondCalls)
 	}
 }

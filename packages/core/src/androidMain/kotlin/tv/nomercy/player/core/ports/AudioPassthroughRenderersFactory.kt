@@ -62,9 +62,10 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 		changeListeners += listener
 	}
 
+	// The source is shared with the other engine of the backend, so only this
+	// factory's own listeners go here; the backend stops the source on release.
 	internal fun stopListening() {
 		changeListeners.clear()
-		capabilities.stopListening()
 	}
 
 	// Asked of the same source as deviceSupportsSurround, so the player gives one
@@ -174,8 +175,21 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 			context: Context,
 			isTvForm: Boolean,
 		): AudioPassthroughRenderersFactory =
-			AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm)
-				.apply { setEnableDecoderFallback(true) } as AudioPassthroughRenderersFactory
+			withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+
+		internal fun create(
+			context: Context,
+			isTvForm: Boolean,
+			capabilities: AudioCapabilitiesSource,
+		): AudioPassthroughRenderersFactory =
+			withDecoderFallback(AudioPassthroughRenderersFactory(context, isTvForm, capabilities))
+
+		// apply{} on the Media3 setter returns the base type, which is what forced a
+		// cast. Setting it on the held reference keeps the exact type.
+		private fun withDecoderFallback(factory: AudioPassthroughRenderersFactory): AudioPassthroughRenderersFactory {
+			factory.setEnableDecoderFallback(true)
+			return factory
+		}
 	}
 }
 
