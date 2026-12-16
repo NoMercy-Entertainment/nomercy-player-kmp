@@ -12,10 +12,12 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
+import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.PlaybackVideoGraphWrapper
@@ -77,6 +79,15 @@ internal class FrameEffectRenderer(
 		setVideoEffects(listOf(effect))
 	}
 
+	override fun getDecoderInfos(
+		mediaCodecSelector: MediaCodecSelector,
+		format: Format,
+		requiresSecureDecoder: Boolean,
+	): List<MediaCodecInfo> {
+		val codecs = super.getDecoderInfos(mediaCodecSelector, format, requiresSecureDecoder)
+		return frameEffectDecoders(codecs, format, requiresSecureDecoder) { it.isFormatSupported(format) }
+	}
+
 	override fun supportsFormat(mediaCodecSelector: MediaCodecSelector, format: Format): Int {
 		if (!canProcessFrame(format)) return RendererCapabilities.create(C.FORMAT_UNSUPPORTED_TYPE)
 		val capabilities = super.supportsFormat(mediaCodecSelector, format)
@@ -112,6 +123,24 @@ internal class FrameEffectRenderer(
 			active(false)
 		}
 	}
+}
+
+// The Goldfish AVC decoder can block presentation of an already processed
+// frame during flush. Prefer the platform AVC decoder only if it can play
+// this exact clear format. Preserve the selector's other candidates in order.
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun frameEffectDecoders(
+	codecs: List<MediaCodecInfo>,
+	format: Format,
+	secure: Boolean,
+	supports: (MediaCodecInfo) -> Boolean,
+): List<MediaCodecInfo> {
+	if (secure || codecs.firstOrNull()?.name != "c2.goldfish.h264.decoder" ||
+		format.sampleMimeType != MimeTypes.VIDEO_H264 || !canProcessFrame(format)
+	) return codecs
+	val avc = codecs.indexOfFirst { it.name == "c2.android.avc.decoder" }
+	if (avc < 0 || !supports(codecs[avc])) return codecs
+	return codecs.toMutableList().apply { add(0, removeAt(avc)) }
 }
 
 private const val MAX_EFFECT_WIDTH = 1920
