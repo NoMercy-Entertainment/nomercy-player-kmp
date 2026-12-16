@@ -13,8 +13,18 @@ import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.RendererCapabilities
+import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+
+/**
+ * Optional hook for effects that can begin CPU work before the codec releases
+ * a frame to the GL surface. Never block playback or assume a frame will be
+ * presented. The effect must still verify the exact timestamp on the GL thread.
+ */
+public fun interface VideoFramePreparation {
+	public fun prepareFrame(presentationTimeUs: Long)
+}
 
 // This renderer is offered before the regular decoder. Let track selection
 // choose the original renderer for protected, HDR and oversized streams.
@@ -24,6 +34,8 @@ internal class FrameEffectRenderer(
 	effect: Effect,
 	private val active: (Boolean) -> Unit,
 ) : MediaCodecVideoRenderer(builder) {
+	private val preparation = effect as? VideoFramePreparation
+
 	init {
 		setVideoEffects(listOf(effect))
 	}
@@ -37,6 +49,18 @@ internal class FrameEffectRenderer(
 	// The effect and the frame metadata listener must see the same media PTS
 	// even when a stream was first prepared at a nonzero resume position.
 	override fun getBufferTimestampAdjustmentUs(): Long = -getOutputStreamOffsetUs()
+
+	override fun renderOutputBufferV21(
+		codec: MediaCodecAdapter,
+		index: Int,
+		presentationTimeUs: Long,
+		releaseTimeNs: Long,
+	) {
+		// Media3 has already removed the stream offset here and filtered
+		// decode-only buffers, including those before a seek target.
+		preparation?.prepareFrame(presentationTimeUs)
+		super.renderOutputBufferV21(codec, index, presentationTimeUs, releaseTimeNs)
+	}
 
 	override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
 		super.onEnabled(joining, mayRenderStartOfStream)
