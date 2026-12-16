@@ -9,14 +9,21 @@
 package tv.nomercy.player.core.ports
 
 import android.content.Context
+import android.os.Handler
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import androidx.media3.exoplayer.video.VideoRendererEventListener
+import kotlinx.coroutines.flow.MutableStateFlow
 
 // Renderers wired so an AVR receives the bitstream a disc would have carried.
 //
@@ -43,6 +50,38 @@ public open class AudioPassthroughRenderersFactory protected constructor(
 	context: Context,
 	enablePassthrough: Boolean,
 ) : DefaultRenderersFactory(context) {
+	// A separate effect per decoder keeps a pre-rolled engine's texture private.
+	internal var frameEffect: Effect? = null
+	internal val effectActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+	override fun buildVideoRenderers(
+		context: Context,
+		extensionRendererMode: Int,
+		mediaCodecSelector: MediaCodecSelector,
+		enableDecoderFallback: Boolean,
+		eventHandler: Handler,
+		eventListener: VideoRendererEventListener,
+		allowedVideoJoiningTimeMs: Long,
+		out: ArrayList<Renderer>,
+	) {
+		frameEffect?.let { effect ->
+			val builder =
+				MediaCodecVideoRenderer.Builder(context)
+					.setCodecAdapterFactory(getCodecAdapterFactory())
+					.setMediaCodecSelector(mediaCodecSelector)
+					.setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
+					.setEnableDecoderFallback(enableDecoderFallback)
+					.setEventHandler(eventHandler)
+					.setEventListener(eventListener)
+					.setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
+			out.add(FrameEffectRenderer(builder, effect) { effectActive.value = it })
+		}
+		super.buildVideoRenderers(
+			context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
+			eventHandler, eventListener, allowedVideoJoiningTimeMs, out,
+		)
+	}
+
 	private val capabilities: AudioCapabilities = AudioCapabilities.getCapabilities(context)
 
 	private val codecAdapters: ToneMappingCodecAdapterFactory = ToneMappingCodecAdapterFactory(context)

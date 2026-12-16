@@ -18,12 +18,14 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoFrameProcessor
 import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
@@ -40,9 +42,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,7 +95,16 @@ public class ExoPlayerVideoBackend(
 	// processor in a video sink would cost a pass over every sample to change
 	// nothing.
 	private val equaliser: BiquadEqAudioProcessor? = null,
+	private val videoEffect: (() -> Effect)?,
 ) : VideoBackend {
+	// Preserve the original constructor (including its default-argument bridge)
+	// for clients already compiled against the published Android library.
+	public constructor(
+		context: Context,
+		scope: CoroutineScope? = null,
+		equaliser: BiquadEqAudioProcessor? = null,
+	) : this(context, scope, equaliser, null)
+
 	private val bus = StringEventBus()
 
 	// Bound to the actual main looper rather than to Dispatchers.Main.
@@ -255,7 +268,9 @@ public class ExoPlayerVideoBackend(
 	private var engine: ExoEngine = newEngine(trackSelector)
 
 	private fun newEngine(selector: DefaultTrackSelector): ExoEngine =
-		buildEngine(androidContext, authHeaders, selector, equaliser) { declared -> declaredVariants = declared }
+		buildEngine(androidContext, authHeaders, selector, equaliser, videoEffect?.invoke()) { declared ->
+			declaredVariants = declared
+		}
 
 	// The ladder the master playlist declared, kept so a rung can be told its own
 	// dynamic range. Media3 will not say: Format.colorInfo is null for an HLS
@@ -280,6 +295,18 @@ public class ExoPlayerVideoBackend(
 	/** The engine on screen. It changes when a pre-rolled seek swaps engines, and a view
 	 *  bound to the old one would keep showing its last frame. */
 	public val activeExoPlayer: StateFlow<ExoPlayer> = active.asStateFlow()
+
+	/** True only when the on-screen decoder is compositing the optional video effect. */
+	@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+	public val videoEffectActive: Flow<Boolean> = active.flatMapLatest { engine.renderers.effectActive }
+
+	/** Refresh a paused video after a sidecar track has been changed. */
+	public fun redrawVideoEffect(): Unit =
+		fireAndForget {
+			if (engine.renderers.effectActive.value && !player.isPlaying) {
+				player.setVideoEffects(VideoFrameProcessor.REDRAW)
+			}
+		}
 
 	// A second engine that decodes to where a known seek will land, off screen, so the
 	// seek becomes a swap instead of a decode from the segment's keyframe.

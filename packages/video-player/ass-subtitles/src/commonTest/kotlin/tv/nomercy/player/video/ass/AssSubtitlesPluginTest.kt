@@ -42,6 +42,8 @@ class AssSubtitlesPluginTest {
 			val native = RecordingRenderer()
 			val plugin = AssSubtitlesPlugin(native)
 			plugin.dispatcher = StandardTestDispatcher(testScheduler)
+			val invalidated = mutableListOf<String?>()
+			plugin.onFrameInvalidated = { invalidated += native.content }
 			player.addPlugin(plugin)
 			player.select("first.ass")
 			advanceUntilIdle()
@@ -54,6 +56,7 @@ class AssSubtitlesPluginTest {
 			player.select(null)
 			advanceUntilIdle()
 			assertEquals("", native.content)
+			assertEquals(listOf<String?>(script + "first.ass", script + "next.ass", ""), invalidated)
 			plugin.dispose()
 			advanceUntilIdle()
 			assertTrue(native.released)

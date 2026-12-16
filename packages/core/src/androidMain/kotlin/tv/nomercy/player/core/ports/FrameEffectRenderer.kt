@@ -1,0 +1,61 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.ports
+
+import androidx.media3.common.C
+import androidx.media3.common.Effect
+import androidx.media3.common.Format
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.RendererCapabilities
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+
+// This renderer is offered before the regular decoder. Let track selection
+// choose the original renderer for protected, HDR and oversized streams.
+@androidx.annotation.OptIn(UnstableApi::class)
+internal class FrameEffectRenderer(
+	builder: Builder,
+	effect: Effect,
+	private val active: (Boolean) -> Unit,
+) : MediaCodecVideoRenderer(builder) {
+	init {
+		setVideoEffects(listOf(effect))
+	}
+
+	override fun supportsFormat(mediaCodecSelector: MediaCodecSelector, format: Format): Int {
+		if (!canProcessFrame(format)) return RendererCapabilities.create(C.FORMAT_UNSUPPORTED_TYPE)
+		val capabilities = super.supportsFormat(mediaCodecSelector, format)
+		return capabilities and RendererCapabilities.TUNNELING_SUPPORTED.inv()
+	}
+
+	// The effect and the frame metadata listener must see the same media PTS
+	// even when a stream was first prepared at a nonzero resume position.
+	override fun getBufferTimestampAdjustmentUs(): Long = -getOutputStreamOffsetUs()
+
+	override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+		super.onEnabled(joining, mayRenderStartOfStream)
+		active(true)
+	}
+
+	override fun onDisabled() {
+		try {
+			super.onDisabled()
+		} finally {
+			active(false)
+		}
+	}
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun canProcessFrame(format: Format): Boolean =
+	format.drmInitData == null && format.cryptoType == C.CRYPTO_TYPE_NONE &&
+		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_ST2084 &&
+		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_HLG &&
+		format.sampleMimeType != "video/dolby-vision" && format.colorInfo?.hdrStaticInfo == null &&
+		format.width in 1..1920 && format.height in 1..1080

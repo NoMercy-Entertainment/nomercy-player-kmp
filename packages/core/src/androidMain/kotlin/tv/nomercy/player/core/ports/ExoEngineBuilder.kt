@@ -15,6 +15,7 @@ import android.util.DisplayMetrics
 import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -125,6 +126,7 @@ internal fun buildEngine(
 	// inserting a processor into a video sink to change nothing would cost a
 	// pass over every sample for no reason.
 	processor: BiquadEqAudioProcessor? = null,
+	frameEffect: Effect? = null,
 	// What the master playlist declared, handed back as it is read.
 	//
 	// The interceptor that reads it was written, tested and never added to the
@@ -144,6 +146,7 @@ internal fun buildEngine(
 			EqualiserRenderersFactory(context, budget.isTvDevice, processor)
 		}
 
+	renderers.frameEffect = frameEffect
 	applySelectorParameters(selector, displaySize, renderers)
 	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants))
 

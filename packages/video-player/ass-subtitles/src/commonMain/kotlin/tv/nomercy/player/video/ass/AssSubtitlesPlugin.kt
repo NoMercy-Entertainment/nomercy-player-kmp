@@ -35,6 +35,10 @@ public class AssSubtitlesPlugin(
 			override val version: String = "0.17.5-3"
 		}
 
+	/** Called on the subtitle worker after a track or font change, including while paused. */
+	@kotlin.concurrent.Volatile
+	public var onFrameInvalidated: (() -> Unit)? = null
+
 	internal var dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 	private val worker by lazy { CoroutineScope(SupervisorJob() + dispatcher) }
 	private var loading: Job? = null
@@ -108,7 +112,7 @@ public class AssSubtitlesPlugin(
 		loading?.cancel()
 		loading =
 			worker.launch {
-				if (url == null) engine.clearTrack() else install(url, sources)
+				if (url == null) clearRenderer() else install(url, sources)
 			}
 	}
 
@@ -116,12 +120,17 @@ public class AssSubtitlesPlugin(
 		if (url == null) clear() else load(url, null)
 	}
 
+	private suspend fun clearRenderer() {
+		engine.clearTrack()
+		onFrameInvalidated?.invoke()
+	}
+
 	public suspend fun clear() {
 		exhausted = null
 		current = null
 		currentFonts = FontSources()
 		loading?.cancel()
-		withContext(dispatcher) { engine.clearTrack() }
+		withContext(dispatcher) { clearRenderer() }
 	}
 
 	public suspend fun load(
@@ -151,6 +160,8 @@ public class AssSubtitlesPlugin(
 				current = null
 			}
 			false
+		} finally {
+			if (!disposed && (current == null || current == url)) onFrameInvalidated?.invoke()
 		}
 	}
 
@@ -158,12 +169,16 @@ public class AssSubtitlesPlugin(
 		fileName: String,
 		data: ByteArray,
 	) {
-		withContext(dispatcher) { engine.addFontLate(fileName, data) }
+		withContext(dispatcher) {
+			engine.addFontLate(fileName, data)
+			onFrameInvalidated?.invoke()
+		}
 	}
 
 	override fun dispose() {
 		if (disposed) return
 		disposed = true
+		onFrameInvalidated = null
 		current = null
 		loading?.cancel()
 		worker.launch {

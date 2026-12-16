@@ -7,8 +7,10 @@ public final class tv/nomercy/player/video/ass/AssSubtitlesPlugin : tv/nomercy/p
 	public final fun fonts ()Ljava/util/List;
 	public final fun getLoadedFonts ()Ljava/util/List;
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
+	public final fun getOnFrameInvalidated ()Lkotlin/jvm/functions/Function0;
 	public final fun load (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun renderer ()Ltv/nomercy/player/video/subtitles/AssRenderer;
+	public final fun setOnFrameInvalidated (Lkotlin/jvm/functions/Function0;)V
 	public final fun subtitle ()Ljava/lang/String;
 	public final fun subtitle (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun use ()V
