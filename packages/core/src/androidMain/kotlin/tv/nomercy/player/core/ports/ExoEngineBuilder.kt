@@ -184,42 +184,42 @@ private fun playerBuilder(
 	renderers: AudioPassthroughRenderersFactory,
 	selector: DefaultTrackSelector,
 ): ExoPlayer.Builder =
-		ExoPlayer
-			.Builder(context)
-			.setLooper(Looper.getMainLooper())
-			.setRenderersFactory(renderers)
-			.setTrackSelector(selector)
-			// Hold a network wakelock while playing. Without it a TV that dims its
-			// screen can let the radio idle mid-stream, and the rebuffer that
-			// follows looks like the server stopped sending.
-			.setWakeMode(C.WAKE_MODE_NETWORK)
-			// Prepare the next item only when it is nearly due. The alternative
-			// holds two decoders open, which on a low-heap device is the difference
-			// between a gapless transition and an OOM.
-			.setUseLazyPreparation(true)
-			.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
-			// handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
-			// is what decides pause/duck/resume now, over the shared
-			// AudioFocusPort (AndroidAudioFocusPort on Android) — the same
-			// arbitration every platform uses, including the cross-player
-			// ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
-			// way to know about (a video and a music player each requesting
-			// focus independently, with neither aware the other exists). Media3
-			// requesting focus itself would double-request behind the plugin's
-			// back and could win a race the plugin's "never resume a user
-			// pause" guarantee depends on. A consumer that has not yet added
-			// AudioFocusPlugin gets no focus handling at all until it does —
-			// true only for a KMP-adopting consumer; nomercy-app-kmp has not
-			// adopted this engine on Android yet (P32.5), so nothing shipping
-			// today is affected by this flip.
-			.setAudioAttributes(
-				AudioAttributes
-					.Builder()
-					.setUsage(C.USAGE_MEDIA)
-					.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-					.build(),
-				false,
-			)
+	ExoPlayer
+		.Builder(context)
+		.setLooper(Looper.getMainLooper())
+		.setRenderersFactory(renderers)
+		.setTrackSelector(selector)
+		// Hold a network wakelock while playing. Without it a TV that dims its
+		// screen can let the radio idle mid-stream, and the rebuffer that
+		// follows looks like the server stopped sending.
+		.setWakeMode(C.WAKE_MODE_NETWORK)
+		// Prepare the next item only when it is nearly due. The alternative
+		// holds two decoders open, which on a low-heap device is the difference
+		// between a gapless transition and an OOM.
+		.setUseLazyPreparation(true)
+		.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+		// handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
+		// is what decides pause/duck/resume now, over the shared
+		// AudioFocusPort (AndroidAudioFocusPort on Android) — the same
+		// arbitration every platform uses, including the cross-player
+		// ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
+		// way to know about (a video and a music player each requesting
+		// focus independently, with neither aware the other exists). Media3
+		// requesting focus itself would double-request behind the plugin's
+		// back and could win a race the plugin's "never resume a user
+		// pause" guarantee depends on. A consumer that has not yet added
+		// AudioFocusPlugin gets no focus handling at all until it does —
+		// true only for a KMP-adopting consumer; nomercy-app-kmp has not
+		// adopted this engine on Android yet (P32.5), so nothing shipping
+		// today is affected by this flip.
+		.setAudioAttributes(
+			AudioAttributes
+				.Builder()
+				.setUsage(C.USAGE_MEDIA)
+				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+				.build(),
+			false,
+		)
 
 // Media3's own request is seamless-only and never succeeds on a panel whose
 // modes are all in separate groups; the display handshake asks with the

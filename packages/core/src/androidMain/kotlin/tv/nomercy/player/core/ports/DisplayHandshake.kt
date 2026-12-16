@@ -150,8 +150,7 @@ internal class DisplayHandshake(
 
 	private fun display(): Display? = manager?.getDisplay(Display.DEFAULT_DISPLAY)
 
-	private fun supportedModes(): List<PanelMode> =
-		display()?.supportedModes?.map(::infoOf).orEmpty()
+	private fun supportedModes(): List<PanelMode> = display()?.supportedModes?.map(::infoOf).orEmpty()
 
 	private fun activeMode(): PanelMode? = display()?.mode?.let(::infoOf)
 
