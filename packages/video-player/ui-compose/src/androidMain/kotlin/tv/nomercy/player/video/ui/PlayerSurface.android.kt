@@ -8,6 +8,11 @@
 
 package tv.nomercy.player.video.ui
 
+import android.app.Activity
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -16,6 +21,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import tv.nomercy.player.core.ports.AndroidScreenWakeLock
+import tv.nomercy.player.core.ports.ExoPlayerVideoBackend
+import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.video.Stretching
 
 /**
@@ -73,6 +81,7 @@ public actual fun PlayerSurface(
 				// picture that is being decoded.
 				setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
 				this.player = player
+				bindHandshake(this, surface)
 			}
 		},
 		// Re-attached rather than rebuilt: a recomposition that dropped the
@@ -82,8 +91,51 @@ public actual fun PlayerSurface(
 			view.resizeMode = resizeModeOf(stretching)
 			view.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
 		},
-		onRelease = { view -> view.player = null },
+		onRelease = { view ->
+			surface.backend.attachSurface(null, null)
+			AndroidScreenWakeLock.shared.detach(view)
+			view.player = null
+		},
 	)
+}
+
+private fun bindHandshake(
+	view: PlayerView,
+	surface: VideoSurface,
+) {
+	AndroidScreenWakeLock.shared.attach(view)
+	bindVideoSurface(view, surface)
+}
+
+// The display handshake needs the Surface the film is drawn on.
+private fun bindVideoSurface(
+	view: PlayerView,
+	surface: VideoSurface,
+) {
+	val surfaceView = view.videoSurfaceView as? SurfaceView ?: return
+	val window = (view.context as? Activity)?.window
+	surfaceView.holder.addCallback(
+		object : SurfaceHolder.Callback {
+			override fun surfaceCreated(holder: SurfaceHolder) = surface.backend.attachSurface(holder.surface, window)
+
+			override fun surfaceChanged(
+				holder: SurfaceHolder,
+				format: Int,
+				width: Int,
+				height: Int,
+			) = Unit
+
+			override fun surfaceDestroyed(holder: SurfaceHolder) = surface.backend.attachSurface(null, null)
+		},
+	)
+	if (surfaceView.holder.surface.isValid) surface.backend.attachSurface(surfaceView.holder.surface, window)
+}
+
+private fun VideoBackend?.attachSurface(
+	target: Surface?,
+	window: Window?,
+) {
+	(this as? ExoPlayerVideoBackend)?.attachVideoSurface(target, window)
 }
 
 // The web's object-fit values, as Media3 spells them.

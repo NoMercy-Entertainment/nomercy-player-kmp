@@ -17,6 +17,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Surface
+import android.view.Window
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -28,7 +30,6 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -250,6 +251,38 @@ public class ExoPlayerVideoBackend(
 	// only the host knows when it has.
 	public var videoSurfaceAttached: Boolean = false
 
+	// Asks the panel to run at the film's frame rate. On by default; off is for
+	// a host that manages the display itself.
+	public var matchFrameRate: Boolean
+		get() = handshake.enabled
+		set(value) {
+			handshake.enabled = value
+			if (!value) handshake.clear()
+		}
+
+	// The view hands over the surface it draws on; null on teardown releases the
+	// rate request. The window is used on Android 10 and 11 only, which have no
+	// surface request.
+	@JvmOverloads
+	public fun attachVideoSurface(
+		surface: Surface?,
+		window: Window? = null,
+	) {
+		handshake.attach(surface, window)
+	}
+
+	private val handshake: DisplayHandshake =
+		DisplayHandshake(context) { onDisplayModeChanged() }
+
+	// A mode change (the panel switched, an HDMI sink was swapped) can turn a
+	// display that was SDR into HDR. What was decided against the old mode is
+	// decided again, from the current one.
+	private fun onDisplayModeChanged() {
+		displayIsHdr = androidDisplayIsHdr(androidContext)
+		engine.renderers.requestSdrToneMap = !displayIsHdr && canToneMapHdrToSdr
+		applyHdrDecision()
+	}
+
 	private val androidContext: Context = context
 
 	private var engine: ExoEngine = newEngine(trackSelector)
@@ -312,10 +345,10 @@ public class ExoPlayerVideoBackend(
 			}
 		}
 
-	// Read once. A display's HDR support does not change while an app runs, and
-	// asking the DisplayManager on every tracks change would be a binder call
-	// per manifest refresh.
-	private val displayIsHdr: Boolean = androidDisplayIsHdr(context)
+	// Read at construction and again when the display listener reports a mode
+	// change, not per tracks change (a binder call each).
+	@Volatile
+	private var displayIsHdr: Boolean = androidDisplayIsHdr(context)
 
 	// Android 12 gave MediaCodec a colour-transfer request, and below it there is
 	// no way to ask a decoder for a converted picture at all. Reported rather than
@@ -410,6 +443,7 @@ public class ExoPlayerVideoBackend(
 								if (group.isTrackSelected(index)) group.getTrackFormat(index) else null
 							}
 						}.firstOrNull()
+				chosen?.let { handshake.onTrackFrameRate(it.frameRate) }
 				val overrides: Int =
 					player.trackSelectionParameters
 						.overrides.keys
@@ -579,6 +613,7 @@ public class ExoPlayerVideoBackend(
 	private val frameListener =
 		VideoFrameMetadataListener { presentationTimeUs, releaseTimeNs, _, _ ->
 			frameClock.onFrame(presentationTimeUs, releaseTimeNs)
+			handshake.onFrame(presentationTimeUs)
 			frameAnnounced?.invoke(presentationTimeUs / MICROS_PER_SECOND, releaseTimeNs)
 		}
 
@@ -592,6 +627,17 @@ public class ExoPlayerVideoBackend(
 		player.addListener(engineListener)
 		player.addAnalyticsListener(rungListener)
 		installFrameListener()
+		handshake.start()
+		turnOffMedia3FrameRateRequest()
+	}
+
+	// Media3's own request is seamless-only and never succeeds on a panel whose
+	// modes are all in separate groups; the handshake asks with the viewer's choice.
+	private fun turnOffMedia3FrameRateRequest() {
+		if (!isTvDevice) return
+		val target = player
+		val off = { target.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF }
+		if (Looper.myLooper() == target.applicationLooper) off() else Handler(target.applicationLooper).post(off)
 	}
 
 	// ExoPlayer accepts this call only on its own thread, and the app builds
@@ -657,7 +703,7 @@ public class ExoPlayerVideoBackend(
 	}
 
 	private val maxOutputChannels: Int
-		get() = AudioCapabilities.getCapabilities(androidContext).maxChannelCount
+		get() = engine.renderers.maxOutputChannels
 
 	private fun decodesNatively(format: Format): Boolean =
 		runCatching {
@@ -931,6 +977,7 @@ public class ExoPlayerVideoBackend(
 		// when the format actually reaching the decoder carries an HDR transfer,
 		// which is precisely the case CapTo has already ruled out.
 		engine.renderers.requestSdrToneMap = !displayIsHdr && canToneMapHdrToSdr
+		handshake.newItem()
 		applyTunneling(url)
 		carryHeaders(opts)
 		// The position goes ON the item, not after prepare(). Seeking
@@ -1050,6 +1097,8 @@ public class ExoPlayerVideoBackend(
 			// in the very case that asked us to stop.
 			resetOutageLadder()
 			positionBeforeNetworkLoss = 0L
+			// The film is over, so the panel is free to go back to its own mode.
+			handshake.clear()
 			player.stop()
 		}
 
@@ -1531,6 +1580,9 @@ public class ExoPlayerVideoBackend(
 			stopTicking()
 			resetOutageLadder()
 			releaseNetworkCallback()
+			handshake.stop()
+			engine.renderers.stopListening()
+			standby?.engine?.renderers?.stopListening()
 			engine.prefetcher.release()
 			player.release()
 			standby?.engine?.prefetcher?.release()

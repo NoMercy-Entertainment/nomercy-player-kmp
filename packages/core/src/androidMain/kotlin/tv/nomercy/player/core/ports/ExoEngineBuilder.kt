@@ -145,6 +145,10 @@ internal fun buildEngine(
 		}
 
 	applySelectorParameters(selector, displaySize, renderers)
+	// The route is read when it is asked about, so the offload preference is
+	// too: an AVR that wakes after the app started, or a changed surround
+	// setting, re-applies it to the selector the player already holds.
+	renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
 	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants))
 
 	val player: ExoPlayer =
@@ -236,6 +240,17 @@ private class EqualiserRenderersFactory(
 // cannot do on its own. REQUIRED would refuse any track the device cannot
 // offload — and a device that advertises surround still cannot offload every
 // stream, so the strict form turns a working soundtrack into silence.
+internal fun applyAudioOffload(
+	selector: DefaultTrackSelector,
+	renderers: AudioPassthroughRenderersFactory,
+) {
+	selector.parameters =
+		selector
+			.buildUponParameters()
+			.setAudioOffloadPreferences(offloadFor(renderers))
+			.build()
+}
+
 private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloadPreferences =
 	if (!renderers.deviceSupportsSurround) {
 		AudioOffloadPreferences.DEFAULT
