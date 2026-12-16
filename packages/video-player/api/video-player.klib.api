@@ -1354,6 +1354,9 @@ final class tv.nomercy.player.video.subtitles/AssFrame { // tv.nomercy.player.vi
 final class tv.nomercy.player.video.subtitles/AssFrameCompositor { // tv.nomercy.player.video.subtitles/AssFrameCompositor|null[0]
     constructor <init>() // tv.nomercy.player.video.subtitles/AssFrameCompositor.<init>|<init>(){}[0]
 
+    final val slotCount // tv.nomercy.player.video.subtitles/AssFrameCompositor.slotCount|{}slotCount[0]
+        final fun <get-slotCount>(): kotlin/Int // tv.nomercy.player.video.subtitles/AssFrameCompositor.slotCount.<get-slotCount>|<get-slotCount>(){}[0]
+
     final fun composite(kotlin.collections/List<tv.nomercy.player.video.subtitles/AssImage>, kotlin/Int, kotlin/Int): kotlin/IntArray // tv.nomercy.player.video.subtitles/AssFrameCompositor.composite|composite(kotlin.collections.List<tv.nomercy.player.video.subtitles.AssImage>;kotlin.Int;kotlin.Int){}[0]
     final fun render(kotlin.collections/List<tv.nomercy.player.video.subtitles/AssImage>, kotlin/Int, kotlin/Int): tv.nomercy.player.video.subtitles/AssSurfaceFrame // tv.nomercy.player.video.subtitles/AssFrameCompositor.render|render(kotlin.collections.List<tv.nomercy.player.video.subtitles.AssImage>;kotlin.Int;kotlin.Int){}[0]
     final suspend fun compositeParallel(kotlin.collections/List<tv.nomercy.player.video.subtitles/AssImage>, kotlin/Int, kotlin/Int, kotlin/Int): kotlin/IntArray // tv.nomercy.player.video.subtitles/AssFrameCompositor.compositeParallel|compositeParallel(kotlin.collections.List<tv.nomercy.player.video.subtitles.AssImage>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]

@@ -303,21 +303,19 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 	val geometry = Geometry()
 	var held: Long? = null
 	val watch = ItemWatch(feed.itemKey)
-	val rendered = Channel<RenderedPicture>(RENDERED_DEPTH)
+	val rendered = Channel<RenderedPicture>(RENDERED_QUEUE_DEPTH)
 
 	// Two stages, so a slow render never holds up the next announcement and
 	// waiting for a release never holds up the next render.
 	// Whole loop off the main thread: each hop back to it cost up to a frame on a busy UI.
 	withContext(Dispatchers.Default) {
-		launch {
-			for (picture in rendered) {
-				picture.tick?.let { frames.awaitRelease(it) }
-				onFrame(picture.bitmap)
-			}
-		}
+		launch { showWhenReleased(rendered, frames, onFrame) }
 		while (coroutineContext.isActive) {
 			val tick: AssFrameTick? = withTimeoutOrNull(IDLE_POLL_MS) { frames.next() }
-			if (tick != null) held = tick.timeMs
+			if (tick != null) {
+				held = tick.timeMs
+				logTick(tick)
+			}
 
 			syncGeometry(drawing, surface, feed, geometry)
 
@@ -335,6 +333,40 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 			if (drawn == null) continue
 			rendered.send(RenderedPicture(tick, drawn))
 		}
+	}
+}
+
+private suspend fun showWhenReleased(
+	rendered: Channel<RenderedPicture>,
+	frames: AssFrameSource,
+	onFrame: (ImageBitmap) -> Unit,
+) {
+	var shownCount = 0
+	var lastShownNs: Long = AssCadence.nowNs()
+	for (picture in rendered) {
+		picture.tick?.let { frames.awaitRelease(it) }
+		onFrame(picture.bitmap)
+		shownCount += 1
+		lastShownNs = logShown(shownCount, lastShownNs, picture.tick)
+	}
+}
+
+// Returns the time of this show, for the next interval.
+private fun logShown(
+	count: Int,
+	lastNs: Long,
+	tick: AssFrameTick?,
+): Long {
+	val now: Long = AssCadence.nowNs()
+	if (!AssCadence.enabled) return now
+	val lateUs: Long? = tick?.let { (now - it.releaseNs) / NS_PER_US }
+	AssCadence.log("onFrame n=$count intervalUs=${(now - lastNs) / NS_PER_US} lateUs=$lateUs")
+	return now
+}
+
+private fun logTick(tick: AssFrameTick) {
+	if (AssCadence.enabled) {
+		AssCadence.log("tick pts=${tick.timeMs} lateUs=${(AssCadence.nowNs() - tick.releaseNs) / NS_PER_US}")
 	}
 }
 
@@ -427,9 +459,16 @@ internal suspend fun nextPicture(
 	// hasTrack() is the third answer. No track composites to a transparent
 	// frame, because the layer has no way to say "draw nothing" other than by
 	// drawing nothing.
+	val renderStart: Long = AssCadence.nowNs()
 	val frame: AssFrame =
 		renderer.render(timeMs)
 			?: return if (renderer.hasTrack()) null else blank(drawing, target)
+	val renderEnd: Long = AssCadence.nowNs()
+	if (AssCadence.enabled) {
+		AssCadence.log(
+			"render us=${(renderEnd - renderStart) / NS_PER_US} images=${frame.images.size} changed=${frame.changed}",
+		)
+	}
 	// [repaint] draws the images libass handed back even though it called them
 	// unchanged. Not when there are none: that is also the answer for a frame
 	// skipped while a track switch held the renderer, and drawing it would wipe
@@ -441,8 +480,16 @@ internal suspend fun nextPicture(
 	// an eighth of the screen and blending them in one pass was four
 	// milliseconds — a quarter of a 60fps budget spent on subtitles alone.
 	val composited: AssSurfaceFrame = drawing.compositor.renderParallel(frame.images, target.width, target.height)
+	val compositeEnd: Long = AssCadence.nowNs()
 	drawing.cleared = false
-	return drawing.picture.bitmap(composited, target.width, target.height)
+	val picture: ImageBitmap = drawing.picture.bitmap(composited, target.width, target.height)
+	if (AssCadence.enabled) {
+		AssCadence.log(
+			"composite us=${(compositeEnd - renderEnd) / NS_PER_US} " +
+				"surface us=${(AssCadence.nowNs() - compositeEnd) / NS_PER_US} slot=${composited.slot}",
+		)
+	}
+	return picture
 }
 
 // Nothing, drawn once. Every tick without a track drew a new full-screen empty frame.
@@ -614,8 +661,11 @@ private const val FRAME_FLOOR_MS = 16L
 // the viewer's size setting again; a paused video announces nothing.
 private const val IDLE_POLL_MS = 100L
 
-// Rendered pictures waiting for their release; about a second of frames at 24 fps.
-private const val RENDERED_DEPTH = 32
+// No queue: a picture is rendered only when the one before it is taken. The compositor's
+// slots cover the one on screen, the one waiting for release, the one rendering and one more.
+private const val RENDERED_QUEUE_DEPTH = 0
+
+private const val NS_PER_US = 1_000L
 
 // The style stores the size as a percentage, 100 being the track's own.
 private const val PERCENT = 100.0

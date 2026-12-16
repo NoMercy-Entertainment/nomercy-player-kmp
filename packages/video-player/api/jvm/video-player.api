@@ -1586,6 +1586,7 @@ public final class tv/nomercy/player/video/subtitles/AssFrameCompositor {
 	public fun <init> ()V
 	public final fun composite (Ljava/util/List;II)[I
 	public final fun compositeParallel (Ljava/util/List;IIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getSlotCount ()I
 	public final fun render (Ljava/util/List;II)Ltv/nomercy/player/video/subtitles/AssSurfaceFrame;
 	public final fun renderParallel (Ljava/util/List;IIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun renderParallel$default (Ltv/nomercy/player/video/subtitles/AssFrameCompositor;Ljava/util/List;IIILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

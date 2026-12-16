@@ -42,7 +42,9 @@ class AssPictureSurfaceReuseTest {
 	fun twelveFramesDrawIntoOneBitmapPerSlot() {
 		val drawn: List<Bitmap> = drawnBitmaps(frames = 12, width = WIDTH, height = HEIGHT)
 
-		assertEquals(2, drawn.map { System.identityHashCode(it) }.distinct().size, "a frame allocated its own bitmap")
+		val bitmaps: Int = drawn.map { System.identityHashCode(it) }.distinct().size
+
+		assertEquals(AssFrameCompositor().slotCount, bitmaps, "a frame allocated its own bitmap")
 	}
 
 	@Test

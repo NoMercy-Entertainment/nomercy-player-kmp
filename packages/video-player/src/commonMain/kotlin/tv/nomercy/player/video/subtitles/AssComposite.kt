@@ -74,6 +74,9 @@ public fun compositeAssFrame(
  * layer holds a mutex across the whole of one frame for that window.
  */
 public class AssFrameCompositor {
+	/** How many frames can be alive at once before a render overwrites the oldest. */
+	public val slotCount: Int = BUFFER_COUNT
+
 	private var buffers: Array<IntArray> = emptyArray()
 	private var current: Int = 0
 	private var width: Int = 0
@@ -627,7 +630,9 @@ internal fun over(
 // rounding here is a glyph edge that is one level too dark on every frame.
 internal fun div255(value: Int): Int = (value + 1 + (value shr BYTE_BITS)) shr BYTE_BITS
 
-private const val BUFFER_COUNT = 2
+// The frame on screen, the one waiting for its release, the one rendering, and one
+// the draw phase may still read: fewer and a render overwrites a picture still shown.
+private const val BUFFER_COUNT = 4
 
 // Eight, measured rather than picked. Four left No Game No Life's ending
 // missing 32 frames in 4688 at 60fps; eight missed none, and its worst frame

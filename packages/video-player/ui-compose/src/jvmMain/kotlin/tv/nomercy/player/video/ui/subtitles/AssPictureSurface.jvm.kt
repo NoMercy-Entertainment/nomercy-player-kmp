@@ -183,7 +183,7 @@ internal actual class AssPictureSurface actual constructor() {
 	}
 }
 
-private const val BUFFER_COUNT = 2
+private const val BUFFER_COUNT = 4
 private const val BYTES_PER_PIXEL = 4
 private const val GREEN_SHIFT = 8
 private const val RED_SHIFT = 16

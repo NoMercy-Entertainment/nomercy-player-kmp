@@ -188,7 +188,7 @@ class AssCompositeTest {
 		val white: Int = libassColour(0xFF, 0xFF, 0xFF, 255)
 
 		compositor.render(listOf(run(At(0, 0, 2, 2), white, 255)), 16, 16)
-		compositor.render(emptyList(), 16, 16)
+		repeat(compositor.slotCount - 1) { compositor.render(emptyList(), 16, 16) }
 		// Back to the buffer the first frame used, drawing somewhere else.
 		val third: AssSurfaceFrame = compositor.render(listOf(run(At(10, 10, 2, 2), white, 255)), 16, 16)
 

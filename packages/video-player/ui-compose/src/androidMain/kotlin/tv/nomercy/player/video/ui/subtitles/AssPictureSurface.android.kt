@@ -48,6 +48,7 @@ internal actual class AssPictureSurface actual constructor() {
 		frameWidth: Int,
 		frameHeight: Int,
 	): ImageBitmap {
+		val swapStart: Long = AssCadence.nowNs()
 		val fresh: Boolean = adopt(frame.generation, frameWidth, frameHeight)
 		val swapped: IntArray = buffers[frame.slot]
 
@@ -65,6 +66,7 @@ internal actual class AssPictureSurface actual constructor() {
 			}
 		}
 
+		val swapEnd: Long = AssCadence.nowNs()
 		val bitmap: Bitmap =
 			bitmaps[frame.slot]
 				?: Bitmap
@@ -74,6 +76,12 @@ internal actual class AssPictureSurface actual constructor() {
 						Bitmap.Config.ARGB_8888,
 					).also { bitmaps[frame.slot] = it }
 		bitmap.copyPixelsFromBuffer(IntBuffer.wrap(swapped))
+		if (AssCadence.enabled) {
+			AssCadence.log(
+				"surface swapUs=${(swapEnd - swapStart) / NS_PER_US} copyUs=${(AssCadence.nowNs() - swapEnd) / NS_PER_US} " +
+					"slot=${frame.slot} fresh=$fresh bitmap=${System.identityHashCode(bitmap)}",
+			)
+		}
 		return bitmap.asImageBitmap()
 	}
 
@@ -128,7 +136,8 @@ internal actual class AssPictureSurface actual constructor() {
 }
 
 // Matches the compositor's own rotation, so a slot index always has a buffer.
-private const val BUFFER_COUNT = 2
+private const val BUFFER_COUNT = 4
+private const val NS_PER_US = 1_000L
 private const val ALPHA_GREEN = 0xFF00FF00.toInt()
 private const val BLUE = 0x000000FF
 private const val RED_SHIFT = 16
