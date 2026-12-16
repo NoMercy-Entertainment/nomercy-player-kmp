@@ -135,9 +135,9 @@ internal fun frameEffectDecoders(
 	secure: Boolean,
 	supports: (MediaCodecInfo) -> Boolean,
 ): List<MediaCodecInfo> {
-	if (secure || codecs.firstOrNull()?.name != "c2.goldfish.h264.decoder" ||
-		format.sampleMimeType != MimeTypes.VIDEO_H264 || !canProcessFrame(format)
-	) return codecs
+	val clearAvc = !secure && format.sampleMimeType == MimeTypes.VIDEO_H264
+	val goldfish = clearAvc && codecs.firstOrNull()?.name == "c2.goldfish.h264.decoder"
+	if (!goldfish || !canProcessFrame(format)) return codecs
 	val avc = codecs.indexOfFirst { it.name == "c2.android.avc.decoder" }
 	if (avc < 0 || !supports(codecs[avc])) return codecs
 	return codecs.toMutableList().apply { add(0, removeAt(avc)) }
