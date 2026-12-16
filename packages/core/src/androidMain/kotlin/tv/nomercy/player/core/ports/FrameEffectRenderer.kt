@@ -106,13 +106,16 @@ internal class FrameEffectRenderer(
 	}
 }
 
+private const val MAX_EFFECT_WIDTH = 1920
+private const val MAX_EFFECT_HEIGHT = 1080
+
 @androidx.annotation.OptIn(UnstableApi::class)
 internal fun canProcessFrame(format: Format): Boolean =
 	format.drmInitData == null && format.cryptoType == C.CRYPTO_TYPE_NONE &&
 		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_ST2084 &&
 		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_HLG &&
 		format.sampleMimeType != "video/dolby-vision" && format.colorInfo?.hdrStaticInfo == null &&
-		format.width in 1..1920 && format.height in 1..1080
+		format.width in 1..MAX_EFFECT_WIDTH && format.height in 1..MAX_EFFECT_HEIGHT
 
 // PlaybackVideoGraphWrapper posts output notifications to the playback looper
 // and discards notifications from before a flush. Count processed pictures,
