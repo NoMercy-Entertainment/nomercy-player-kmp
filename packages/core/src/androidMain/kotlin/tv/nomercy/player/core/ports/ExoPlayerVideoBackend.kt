@@ -303,7 +303,11 @@ public class ExoPlayerVideoBackend(
 	/** Refresh a paused video after a sidecar track has been changed. */
 	public fun redrawVideoEffect(): Unit =
 		fireAndForget {
-			if (engine.renderers.effectActive.value && !player.isPlaying) {
+			// During a seek or rebuffer the next decoder frame will pick up the
+			// invalidation. Replaying a previous input here flushes that queue.
+			if (engine.renderers.effectActive.value && !player.playWhenReady &&
+				player.playbackState == Player.STATE_READY
+			) {
 				player.setVideoEffects(VideoFrameProcessor.REDRAW)
 			}
 		}

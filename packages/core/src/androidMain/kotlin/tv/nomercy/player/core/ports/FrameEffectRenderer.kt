@@ -46,13 +46,21 @@ internal class FrameEffectRenderer(
 		context: Context,
 		videoFrameReleaseControl: VideoFrameReleaseControl,
 	): PlaybackVideoGraphWrapper =
-		super.createPlaybackVideoGraphWrapper(context, videoFrameReleaseControl).also { graph ->
-			graph.addListener(
-				object : PlaybackVideoGraphWrapper.Listener {
-					override fun onFrameAvailableForRendering() = preroll.frameAvailable()
-				},
-			)
-		}
+		// Match the Media3 builder for our decoder (no input drop threshold).
+		// REDRAW needs the input frame retained by the graph. Media3 otherwise
+		// throws asynchronously on the playback thread during a track change.
+		PlaybackVideoGraphWrapper.Builder(context, videoFrameReleaseControl)
+			.setEnablePlaylistMode(true)
+			.setEnableReplayableCache(true)
+			.experimentalSetLateThresholdToDropInputUs(C.TIME_UNSET)
+			.setClock(clock)
+			.build().also { graph ->
+				graph.addListener(
+					object : PlaybackVideoGraphWrapper.Listener {
+						override fun onFrameAvailableForRendering() = preroll.frameAvailable()
+					},
+				)
+			}
 
 	override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
 		super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
