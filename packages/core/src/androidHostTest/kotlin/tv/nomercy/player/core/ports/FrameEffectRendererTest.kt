@@ -13,7 +13,10 @@ import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -31,6 +34,44 @@ class FrameEffectRendererTest {
 			val hdr = ColorInfo.Builder().setColorTransfer(transfer).build()
 			assertFalse(canProcessFrame(hd.buildUpon().setColorInfo(hdr).build()))
 		}
+	}
+
+	private fun decoder(name: String): MediaCodecInfo =
+		MediaCodecInfo.newInstance(
+			name, MimeTypes.VIDEO_H264, MimeTypes.VIDEO_H264, null,
+			false, true, false, false, false,
+		)
+
+	@Test
+	fun preferSupportedPlatformAvcForGoldfishAndPreserveFallbacks() {
+		val format = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1920).setHeight(1080).build()
+		val goldfish = decoder("c2.goldfish.h264.decoder")
+		val other = decoder("vendor.decoder")
+		val avc = decoder("c2.android.avc.decoder")
+		val codecs = listOf(goldfish, other, avc)
+		assertEquals(listOf(avc, goldfish, other), frameEffectDecoders(codecs, format, false) { it === avc })
+		assertEquals(listOf(goldfish, other, avc), codecs)
+		assertSame(codecs, frameEffectDecoders(codecs, format, false) { false })
+	}
+
+	@Test
+	fun leaveProtectedUnsupportedAndPhysicalDecoderChoicesUntouched() {
+		val hd = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1280).setHeight(720).build()
+		val goldfish = decoder("c2.goldfish.h264.decoder")
+		val avc = decoder("c2.android.avc.decoder")
+		val other = decoder("vendor.decoder")
+		val codecs = listOf(goldfish, avc)
+		fun unchanged(options: List<MediaCodecInfo>, format: Format = hd, secure: Boolean = false) {
+			assertSame(options, frameEffectDecoders(options, format, secure) { error("Unexpected codec probe") })
+		}
+		unchanged(emptyList())
+		unchanged(listOf(goldfish, other))
+		unchanged(listOf(other, goldfish, avc))
+		unchanged(listOf(avc, goldfish))
+		unchanged(codecs, secure = true)
+		unchanged(codecs, hd.buildUpon().setCryptoType(C.CRYPTO_TYPE_FRAMEWORK).build())
+		unchanged(codecs, hd.buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build())
+		unchanged(codecs, hd.buildUpon().setWidth(3840).build())
 	}
 
 	@Test

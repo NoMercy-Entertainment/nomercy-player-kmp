@@ -347,9 +347,8 @@ public class ExoPlayerVideoBackend(
 		fireAndForget {
 			// During a seek or rebuffer the next decoder frame will pick up the
 			// invalidation. Replaying a previous input here flushes that queue.
-			if (engine.renderers.effectActive.value && !player.playWhenReady &&
-				player.playbackState == Player.STATE_READY
-			) {
+			val pausedEffect = engine.renderers.effectActive.value && !player.playWhenReady
+			if (pausedEffect && player.playbackState == Player.STATE_READY) {
 				player.setVideoEffects(VideoFrameProcessor.REDRAW)
 			}
 		}
