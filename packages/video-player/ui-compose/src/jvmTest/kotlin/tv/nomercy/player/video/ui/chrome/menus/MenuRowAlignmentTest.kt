@@ -30,7 +30,7 @@ private const val TOLERANCE_PX = 2
 /**
  * Every row starts its glyph in the same column, measured rather than assumed.
  *
- * Stoney reported the menu rows as misaligned and the answer came back twice
+ * The menu rows were reported as misaligned and the answer came back twice
  * from reading path data — which cannot see what was drawn. The Fluent paths ARE
  * the web's, byte for byte, so if the rows still disagree the difference is in
  * the box around them and this is where it shows up.

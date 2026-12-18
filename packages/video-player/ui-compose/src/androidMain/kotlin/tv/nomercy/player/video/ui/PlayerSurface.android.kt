@@ -8,14 +8,25 @@
 
 package tv.nomercy.player.video.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import tv.nomercy.player.core.ports.AndroidScreenWakeLock
+import tv.nomercy.player.core.ports.ExoPlayerVideoBackend
+import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.video.Stretching
 
 /**
@@ -54,6 +65,7 @@ public actual fun PlayerSurface(
 		return
 	}
 
+	val binding = remember { HandshakeBinding() }
 	AndroidView(
 		modifier = modifier,
 		factory = { context ->
@@ -73,6 +85,7 @@ public actual fun PlayerSurface(
 				// picture that is being decoded.
 				setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
 				this.player = player
+				binding.bind(this, surface.backend)
 			}
 		},
 		// Re-attached rather than rebuilt: a recomposition that dropped the
@@ -82,9 +95,77 @@ public actual fun PlayerSurface(
 			view.resizeMode = resizeModeOf(stretching)
 			view.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
 		},
-		onRelease = { view -> view.player = null },
+		onRelease = { view ->
+			binding.release(view)
+			view.player = null
+		},
 	)
 }
+
+// Hands the wake lock the view, and the display handshake the Surface the film is
+// drawn on. release() takes both back, and removes the holder callback it added.
+internal class HandshakeBinding {
+	private var holder: SurfaceHolder? = null
+	private var callback: SurfaceHolder.Callback? = null
+	private var backend: ExoPlayerVideoBackend? = null
+
+	fun bind(
+		view: PlayerView,
+		video: VideoBackend?,
+	) {
+		release(view)
+		AndroidScreenWakeLock.shared.attach(view)
+		backend =
+			when (video) {
+				is ExoPlayerVideoBackend -> video
+				else -> null
+			}
+		val drawn: View? = view.videoSurfaceView
+		if (drawn !is SurfaceView) return
+		val window: Window? = windowOf(view.context)
+		val created = SurfaceCallback(window)
+		holder = drawn.holder
+		callback = created
+		drawn.holder.addCallback(created)
+		if (drawn.holder.surface.isValid) backend?.attachVideoSurface(drawn.holder.surface, window)
+	}
+
+	fun release(view: PlayerView) {
+		callback?.let { holder?.removeCallback(it) }
+		holder = null
+		callback = null
+		backend?.attachVideoSurface(null, null)
+		backend = null
+		AndroidScreenWakeLock.shared.detach(view)
+	}
+
+	private inner class SurfaceCallback(
+		private val window: Window?,
+	) : SurfaceHolder.Callback {
+		override fun surfaceCreated(holder: SurfaceHolder) {
+			backend?.attachVideoSurface(holder.surface, window)
+		}
+
+		override fun surfaceChanged(
+			holder: SurfaceHolder,
+			format: Int,
+			width: Int,
+			height: Int,
+		) = Unit
+
+		override fun surfaceDestroyed(holder: SurfaceHolder) {
+			backend?.attachVideoSurface(null, null)
+		}
+	}
+}
+
+// The Activity's window, found by unwrapping the Context the view was built with.
+internal tailrec fun windowOf(context: Context): Window? =
+	when (context) {
+		is Activity -> context.window
+		is ContextWrapper -> windowOf(context.baseContext)
+		else -> null
+	}
 
 // The web's object-fit values, as Media3 spells them.
 //

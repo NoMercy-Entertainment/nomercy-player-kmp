@@ -25,9 +25,9 @@ import tv.nomercy.player.core.natives.HostPlatform
 // slots into the same equaliser/spectrum pipeline unchanged.
 //
 // Unverified against real hardware on all three platforms as of this commit
-// (2026-08-10) — a decision made explicitly, not a gap left quiet: the
-// choice to write this blind rather than wait for hardware was Stoney's own
-// call. Each implementation is built to its platform's real, documented API
+// (2026-08-10). Decision (2026-08-10): write this blind rather than wait for
+// hardware, because waiting would hold up the rest of the work; the gap is
+// stated here, not left quiet. Each implementation is built to its platform's real, documented API
 // sequence; none has been run against a live device yet.
 public interface AudioLoopbackCapture {
 	// Starts capturing. Returns false when this platform, or this machine on

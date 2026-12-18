@@ -589,8 +589,8 @@ private fun fittedBox(
 	//
 	// Both halves matter and each was shipped alone. Rasterising at the script's
 	// own PlayRes keeps the geometry right and comes out soft — a 1280x720
-	// script stretched over a 1080p pane, which Stoney read immediately as
-	// "like 720p instead of 1080p". Rasterising at the whole surface is sharp
+	// script stretched over a 1080p pane, which reads at once as 720p instead
+	// of 1080p. Rasterising at the whole surface is sharp
 	// and puts the cues in the wrong place: a 16:9 script laid out over a 9:20
 	// portrait pane sends a positioned sign into the letterbox above the picture
 	// and the dialogue below it, which is what his phone showed.
@@ -611,9 +611,8 @@ private fun fittedBox(
 
 	// No ceiling. The box is already bounded by the pane, so a cap can only
 	// ever throttle the one case where the panel HAS the pixels — a 4K display,
-	// an ultrawide, whatever comes next. Stoney, on being told it capped at 4K:
-	// "What 4k?? 16:9 only 4k or also 21:9 4k? Why cap if the device has the
-	// rendering power????" Exactly right: 3840x2160 is one shape of one panel,
+	// an ultrawide, whatever comes next. The rule: no cap,
+	// because a device with the rendering power should get the pixels. 3840x2160 is one shape of one panel,
 	// and the arithmetic above already refuses to ask for more pixels than are
 	// on screen.
 	return fitted

@@ -120,9 +120,8 @@ public open class MusicConnectPlugin(
 	// Without it, a phone computing a volume-down step from its own stale idea
 	// of the television's level sent that stale number back up before stepping
 	// down from it — the television got LOUDER on a press meant to lower it.
-	// Stoney: "my phone is holding the original volume causing the volume down
-	// action on my phone to reset to the higher value before then lowering one
-	// step every press."
+	// Reported symptom: each press reset the volume to the higher stale value
+	// before lowering it one step.
 	private val _remoteVolume = MutableStateFlow(DEFAULT_VOLUME_PERCENT)
 
 	public val remoteVolume: StateFlow<Int> get() = _remoteVolume.asStateFlow()
@@ -584,8 +583,8 @@ public open class MusicConnectPlugin(
 	 * different thing: a slider moves the player's own gain, while this is a
 	 * remote telling an appliance how loud to be. On a television those are not
 	 * the same knob — turning the engine's gain down leaves the set exactly as
-	 * loud as it was, so the phone's volume key appeared to do nothing (Stoney:
-	 * "it changes the exoplayer volume instead of the hardware volume on tv").
+	 * loud as it was, so the phone's volume key appeared to do nothing: it
+	 * changed the player's volume instead of the hardware volume on the TV.
 	 *
 	 * The default keeps the old behaviour, because gain is the only volume a
 	 * library can portably touch — a browser cannot set OS volume at all. A host

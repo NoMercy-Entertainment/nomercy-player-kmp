@@ -82,8 +82,8 @@ internal fun SubtitleStyle.fontSizeSp(containerWidthDp: Float): Float =
  *
  * `uniform` used to be in here too, and the two then drew the same pixels: the
  * same zero-offset blur underneath and the same stroke on top, so two rows in
- * the menu were one style under two names (Stoney: "outline and uniform are the
- * same so one of them is useless").
+ * the menu were one style under two names (reported: two identical
+ * styles make one of them useless).
  *
  * The web separates them by density, not by shape — `uniform` is one copy of
  * `0 0 4px`, `textShadow` is that same shadow drawn seven times. Seven stacked

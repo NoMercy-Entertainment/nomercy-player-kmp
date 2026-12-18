@@ -54,7 +54,7 @@ class SeasonSidebarTest {
 	}
 
 	// Specials do not decide whether the rail shows, but once it does they get a
-	// button, after the last season as in the playlist (Stoney, 2026-10-21).
+	// button, after the last season as in the playlist (Decision 2026-10-21).
 	@Test
 	fun specialsGetAButtonAfterTheLastSeason() {
 		val queue = listOf(episode(0), episode(2), episode(1))

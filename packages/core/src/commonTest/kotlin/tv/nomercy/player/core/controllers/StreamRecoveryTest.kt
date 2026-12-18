@@ -96,9 +96,9 @@ class StreamRecoveryTest {
 		//
 		// It was wrong rather than weakened: a server that answered with a
 		// status is not a connection that dropped, and calling it network bought
-		// five reloads against a 404 that will never change. Stoney filed the
-		// consequence three times — "a server restart locks the video with a 404
-		// and no longer goes to the offline screen".
+		// five reloads against a 404 that will never change. The consequence,
+		// filed three times: a server restart locks the video with a 404 and it
+		// no longer reaches the offline screen.
 		assertEquals(FailureKind.OTHER, failureKindOf("ERROR_CODE_IO_BAD_HTTP_STATUS"))
 		assertEquals(FailureKind.MEDIA, failureKindOf("ERROR_CODE_DECODING_FAILED"))
 		assertEquals(FailureKind.MEDIA, failureKindOf("ERROR_CODE_DECODER_INIT_FAILED"))

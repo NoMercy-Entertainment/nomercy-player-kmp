@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
  * CircleShape over a 40x32 box is an oval, and Modifier.size() is still coerced
  * by the parent — so a 40dp button inside a shorter bar row measured 40 wide and
  * whatever the row allowed. Every hover and every focus ring in both bars drew
- * an oval, which is what Stoney was looking at while the shape constant said
+ * an oval, which is what showed on screen while the shape constant said
  * CircleShape and the web's computed radius said 9999px.
  *
  * Measured on the node, because the constant was never the thing that was wrong.

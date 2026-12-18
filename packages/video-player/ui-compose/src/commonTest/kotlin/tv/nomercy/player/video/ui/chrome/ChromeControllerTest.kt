@@ -275,9 +275,9 @@ class ChromeControllerTest {
 
 	@Test
 	fun aHoldThatPassesDoesNotKillTheAutohideForever() {
-		// The defect Stoney reported as "pressing a button in the bottom bar
-		// prevents the overlay from hiding on inactivity, requiring a defocus
-		// tap". Measured on the phone: the timer is armed on the wake and
+		// The reported defect: pressing a button in the bottom bar
+		// prevents the overlay from hiding on inactivity, until a defocus
+		// tap. Measured on the phone: the timer is armed on the wake and
 		// CANCELLED four tenths of a second later, and nothing ever arms it
 		// again —
 		//

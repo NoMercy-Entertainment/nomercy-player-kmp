@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * picture into a native pixel ref — eight megabytes for 1080p, thirty-three for
  * 4K. Skia frees that when the Java wrapper is collected, and the wrapper is a
  * few dozen bytes, so the heap never grows enough for a collection to be worth
- * running. Stoney's machine reached twenty gigabytes and froze.
+ * running. A desktop machine reached twenty gigabytes and froze.
  *
  * Counted rather than weighed. Measuring bytes here would measure the
  * collector's mood: it is allowed to free nothing at all and still be correct,

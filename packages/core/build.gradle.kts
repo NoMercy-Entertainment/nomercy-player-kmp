@@ -701,6 +701,10 @@ kotlin {
 			// A real HTTP exchange for the interceptor, because the plumbing it
 			// adds over the rule is exactly what a fake transport cannot check.
 			implementation(libs.okhttp.mockwebserver)
+			// The display, wake-lock and audio-route handshakes read real Context
+			// services; a plain JVM run has none to answer.
+			implementation(libs.robolectric)
+			implementation(libs.androidx.test.core)
 		}
 		getByName("androidDeviceTest").dependencies {
 			implementation(libs.androidx.test.runner)

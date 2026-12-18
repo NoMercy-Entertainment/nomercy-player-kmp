@@ -29,9 +29,9 @@ import kotlin.test.assertNull
  * Turning captions off and turning them back on are one mechanism, and only the
  * teardown half was wired: the plugin was handed a file when the ITEM changed,
  * so switching back to a styled track after switching away from it did nothing
- * at all and stayed dark until the queue moved on. Stoney found it immediately —
- * "after turning it off it will not turn back on again and requires a playlist
- * item switch before it functions again."
+ * at all and stayed dark until the queue moved on. The reported symptom: after
+ * turning captions off they did not turn back on until the playlist item
+ * changed.
  *
  * Which means the plugin has to resolve the selection itself rather than wait to
  * be handed a url. It caches the track list from `subtitles` and reads the index

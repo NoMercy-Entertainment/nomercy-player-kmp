@@ -59,7 +59,9 @@ public fun rememberChromeState(
 	// with it.
 	val viewMode: Int = rememberViewModeRevision(player)
 
-	return remember(player, snapshot, viewMode, message, error) {
+	val presentedSecond: Double = rememberPresentedSecondKey(player, snapshot.playState == PlayState.PLAYING)
+
+	return remember(player, snapshot, viewMode, message, error, presentedSecond) {
 		chromeStateOf(
 			player,
 			snapshot,
@@ -153,7 +155,7 @@ public fun chromeStateOf(
 		// one question a spinner answers. Naming the three busy states separately
 		// would be three chances to add a fourth and forget this.
 		buffering = snapshot.bufferState != BufferState.IDLE,
-		timeSeconds = snapshot.time,
+		timeSeconds = presentedSecond(player, snapshot),
 		durationSeconds = snapshot.duration,
 		// The player's own frontier, which is an absolute position on the same
 		// timeline as the duration below it.

@@ -155,14 +155,16 @@ private class DecoderSurvey {
 	// format unmodified, and `AudioManager` exposes exactly that per-encoding.
 	private fun passthroughSupported(encoding: Int): Boolean =
 		runCatching {
-			AudioManager.getDirectPlaybackSupport(
-				AudioFormat.Builder().setEncoding(encoding).build(),
-				android.media.AudioAttributes
-					.Builder()
-					.setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-					.setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
-					.build(),
-			) != AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
+			passthroughAccepted(encoding) { format ->
+				AudioManager.getDirectPlaybackSupport(
+					format.toAudioFormat(),
+					android.media.AudioAttributes
+						.Builder()
+						.setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+						.setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+						.build(),
+				) != AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
+			}
 		}.getOrDefault(false)
 
 	fun audioCapabilityFor(

@@ -145,7 +145,7 @@ private fun MainMenuPresentation(
  * down with it — an error dialog over the player instead of a settings card.
  *
  * The rows still need to scroll when the card IS bounded, which is every real window
- * and the case Stoney reported. So the scroller is attached on that condition rather
+ * and the case that was reported. So the scroller is attached on that condition rather
  * than unconditionally, which is the same guard the panel already uses one level up.
  */
 @Composable

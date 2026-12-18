@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Display
@@ -122,6 +123,9 @@ internal fun buildEngine(
 	context: Context,
 	auth: AuthHeaders,
 	selector: DefaultTrackSelector,
+	// What the audio route can take. One per backend, so the engine on screen and
+	// its standby ask the same source and the owner unregisters it once.
+	audioCapabilities: AudioCapabilitiesSource,
 	// Given only by the audio backend. Video has no equaliser today, and
 	// inserting a processor into a video sink to change nothing would cost a
 	// pass over every sample for no reason.
@@ -141,67 +145,91 @@ internal fun buildEngine(
 	val budget: BufferConfig = bufferConfigForDevice(context)
 	val renderers: AudioPassthroughRenderersFactory =
 		if (processor == null) {
-			AudioPassthroughRenderersFactory.create(context, budget.isTvDevice)
+			AudioPassthroughRenderersFactory.create(context, budget.isTvDevice, audioCapabilities)
 		} else {
-			EqualiserRenderersFactory(context, budget.isTvDevice, processor)
+			EqualiserRenderersFactory(context, budget.isTvDevice, audioCapabilities, processor)
 		}
 
 	renderers.frameEffect = frameEffect
 	applySelectorParameters(selector, displaySize, renderers)
+	// The route is read when it is asked about, so the offload preference is
+	// too: an AVR that wakes after the app started, or a changed surround
+	// setting, re-applies it to the selector the player already holds.
+	renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
 	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants))
-
 	val player: ExoPlayer =
-		ExoPlayer
-			.Builder(context)
-			.setLooper(Looper.getMainLooper())
-			.setRenderersFactory(renderers)
-			.setTrackSelector(selector)
-			.setMediaSourceFactory(
-				DefaultMediaSourceFactory(
-					prefetcher.playback,
-					DefaultExtractorsFactory(),
-				).setLoadErrorHandlingPolicy(
-					// processor is only ever given to the audio engine (this
-					// function's own doc) — the one engine that never live-
-					// transcodes, so it never has a "not written yet" 404 to wait
-					// out. See PendingSegmentRetryPolicy's own doc for the bug
-					// this closes.
-					PendingSegmentRetryPolicy(allowPendingSegments = processor == null),
-				),
-			).setLoadControl(loadControlFor(budget))
-			// Hold a network wakelock while playing. Without it a TV that dims its
-			// screen can let the radio idle mid-stream, and the rebuffer that
-			// follows looks like the server stopped sending.
-			.setWakeMode(C.WAKE_MODE_NETWORK)
-			// Prepare the next item only when it is nearly due. The alternative
-			// holds two decoders open, which on a low-heap device is the difference
-			// between a gapless transition and an OOM.
-			.setUseLazyPreparation(true)
-			.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
-			// handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
-			// is what decides pause/duck/resume now, over the shared
-			// AudioFocusPort (AndroidAudioFocusPort on Android) — the same
-			// arbitration every platform uses, including the cross-player
-			// ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
-			// way to know about (a video and a music player each requesting
-			// focus independently, with neither aware the other exists). Media3
-			// requesting focus itself would double-request behind the plugin's
-			// back and could win a race the plugin's "never resume a user
-			// pause" guarantee depends on. A consumer that has not yet added
-			// AudioFocusPlugin gets no focus handling at all until it does —
-			// true only for a KMP-adopting consumer; nomercy-app-kmp has not
-			// adopted this engine on Android yet (P32.5), so nothing shipping
-			// today is affected by this flip.
-			.setAudioAttributes(
-				AudioAttributes
-					.Builder()
-					.setUsage(C.USAGE_MEDIA)
-					.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-					.build(),
-				false,
-			).build()
+		playerBuilder(context, renderers, selector)
+			.setMediaSourceFactory(mediaSourceFactory(prefetcher, allowPendingSegments = processor == null))
+			.setLoadControl(loadControlFor(budget))
+			.build()
+
+	// Every engine, the standby too: a swap hands the screen to the standby, and
+	// its own seamless-only request would be back in force.
+	if (budget.isTvDevice) turnOffMedia3FrameRateRequest(player)
 
 	return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher)
+}
+
+// allowPendingSegments is true only for the video engines: the audio engine never
+// live-transcodes, so it has no "not written yet" 404 to wait out. See
+// PendingSegmentRetryPolicy's own doc for the bug this closes.
+private fun mediaSourceFactory(
+	prefetcher: SeekPrefetcher,
+	allowPendingSegments: Boolean,
+): DefaultMediaSourceFactory =
+	DefaultMediaSourceFactory(
+		prefetcher.playback,
+		DefaultExtractorsFactory(),
+	).setLoadErrorHandlingPolicy(PendingSegmentRetryPolicy(allowPendingSegments = allowPendingSegments))
+
+private fun playerBuilder(
+	context: Context,
+	renderers: AudioPassthroughRenderersFactory,
+	selector: DefaultTrackSelector,
+): ExoPlayer.Builder =
+	ExoPlayer
+		.Builder(context)
+		.setLooper(Looper.getMainLooper())
+		.setRenderersFactory(renderers)
+		.setTrackSelector(selector)
+		// Hold a network wakelock while playing. Without it a TV that dims its
+		// screen can let the radio idle mid-stream, and the rebuffer that
+		// follows looks like the server stopped sending.
+		.setWakeMode(C.WAKE_MODE_NETWORK)
+		// Prepare the next item only when it is nearly due. The alternative
+		// holds two decoders open, which on a low-heap device is the difference
+		// between a gapless transition and an OOM.
+		.setUseLazyPreparation(true)
+		.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+		// handleAudioFocus is FALSE. P21's AudioFocusArbiter/AudioFocusPlugin
+		// is what decides pause/duck/resume now, over the shared
+		// AudioFocusPort (AndroidAudioFocusPort on Android) — the same
+		// arbitration every platform uses, including the cross-player
+		// ProcessPlaybackOwner rule ExoPlayer's own internal handling has no
+		// way to know about (a video and a music player each requesting
+		// focus independently, with neither aware the other exists). Media3
+		// requesting focus itself would double-request behind the plugin's
+		// back and could win a race the plugin's "never resume a user
+		// pause" guarantee depends on. A consumer that has not yet added
+		// AudioFocusPlugin gets no focus handling at all until it does —
+		// true only for a KMP-adopting consumer; nomercy-app-kmp has not
+		// adopted this engine on Android yet (P32.5), so nothing shipping
+		// today is affected by this flip.
+		.setAudioAttributes(
+			AudioAttributes
+				.Builder()
+				.setUsage(C.USAGE_MEDIA)
+				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+				.build(),
+			false,
+		)
+
+// Media3's own request is seamless-only and never succeeds on a panel whose
+// modes are all in separate groups; the display handshake asks with the
+// viewer's own setting instead. ExoPlayer accepts the call on its own thread only.
+internal fun turnOffMedia3FrameRateRequest(player: ExoPlayer) {
+	val off = { player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF }
+	if (Looper.myLooper() == player.applicationLooper) off() else Handler(player.applicationLooper).post(off)
 }
 
 // The renderers factory with the equaliser spliced into its sink.
@@ -215,8 +243,9 @@ internal fun buildEngine(
 private class EqualiserRenderersFactory(
 	context: Context,
 	isTvForm: Boolean,
+	capabilities: AudioCapabilitiesSource,
 	private val processor: BiquadEqAudioProcessor,
-) : AudioPassthroughRenderersFactory(context, isTvForm) {
+) : AudioPassthroughRenderersFactory(context, isTvForm, capabilities) {
 	override fun buildAudioSink(
 		context: Context,
 		enableFloatOutput: Boolean,
@@ -239,6 +268,17 @@ private class EqualiserRenderersFactory(
 // cannot do on its own. REQUIRED would refuse any track the device cannot
 // offload — and a device that advertises surround still cannot offload every
 // stream, so the strict form turns a working soundtrack into silence.
+internal fun applyAudioOffload(
+	selector: DefaultTrackSelector,
+	renderers: AudioPassthroughRenderersFactory,
+) {
+	selector.parameters =
+		selector
+			.buildUponParameters()
+			.setAudioOffloadPreferences(offloadFor(renderers))
+			.build()
+}
+
 private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloadPreferences =
 	if (!renderers.deviceSupportsSurround) {
 		AudioOffloadPreferences.DEFAULT

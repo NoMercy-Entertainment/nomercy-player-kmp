@@ -46,9 +46,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 // this module: the variant that splices the equaliser into the sink. Media3
 // builds its audio sink inside the renderers factory, so overriding the method
 // that makes it is the only way in.
-public open class AudioPassthroughRenderersFactory protected constructor(
+public open class AudioPassthroughRenderersFactory internal constructor(
 	context: Context,
-	enablePassthrough: Boolean,
+	private val enablePassthrough: Boolean,
+	// Asked again on every read, never kept: the route changes while the app
+	// runs (a receiver wakes, the viewer changes the surround setting).
+	private val capabilities: AudioCapabilitiesSource,
 ) : DefaultRenderersFactory(context) {
 	// A separate effect per decoder keeps a pre-rolled engine's texture private.
 	internal var frameEffect: Effect? = null
@@ -82,7 +85,32 @@ public open class AudioPassthroughRenderersFactory protected constructor(
 		)
 	}
 
-	private val capabilities: AudioCapabilities = AudioCapabilities.getCapabilities(context)
+	protected constructor(
+		context: Context,
+		enablePassthrough: Boolean,
+	) : this(context, enablePassthrough, SystemAudioCapabilitiesSource(context))
+
+	private val changeListeners: MutableList<() -> Unit> = mutableListOf()
+
+	// Called on the main thread when the route's capabilities may have changed.
+	// The engine uses it to re-apply the offload preference to its selector.
+	internal fun onCapabilitiesChanged(listener: () -> Unit) {
+		if (changeListeners.isEmpty()) {
+			capabilities.listen { changeListeners.toList().forEach { it() } }
+		}
+		changeListeners += listener
+	}
+
+	// The source is shared with the other engine of the backend, so only this
+	// factory's own listeners go here; the backend stops the source on release.
+	internal fun stopListening() {
+		changeListeners.clear()
+	}
+
+	// Asked of the same source as deviceSupportsSurround, so the player gives one
+	// answer to both questions.
+	internal val maxOutputChannels: Int
+		get() = capabilities.maxChannelCount()
 
 	private val codecAdapters: ToneMappingCodecAdapterFactory = ToneMappingCodecAdapterFactory(context)
 
@@ -107,7 +135,8 @@ public open class AudioPassthroughRenderersFactory protected constructor(
 	// halves — the sink must not up-convert, and the selector must request that
 	// compressed frames go straight to the HAL — and both are needed. This is
 	// how the other half learns whether to bother.
-	public val deviceSupportsSurround: Boolean = enablePassthrough && hasSurroundCapability(capabilities)
+	public val deviceSupportsSurround: Boolean
+		get() = enablePassthrough && SURROUND_ENCODINGS.any { capabilities.supportsEncoding(it.first) }
 
 	// The encodings this sink actually advertises, for a host that wants to say
 	// so in a settings screen. Empty on a phone by construction, not by
@@ -185,8 +214,21 @@ public open class AudioPassthroughRenderersFactory protected constructor(
 			context: Context,
 			isTvForm: Boolean,
 		): AudioPassthroughRenderersFactory =
-			AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm)
-				.apply { setEnableDecoderFallback(true) } as AudioPassthroughRenderersFactory
+			withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+
+		internal fun create(
+			context: Context,
+			isTvForm: Boolean,
+			capabilities: AudioCapabilitiesSource,
+		): AudioPassthroughRenderersFactory =
+			withDecoderFallback(AudioPassthroughRenderersFactory(context, isTvForm, capabilities))
+
+		// apply{} on the Media3 setter returns the base type, which is what forced a
+		// cast. Setting it on the held reference keeps the exact type.
+		private fun withDecoderFallback(factory: AudioPassthroughRenderersFactory): AudioPassthroughRenderersFactory {
+			factory.setEnableDecoderFallback(true)
+			return factory
+		}
 	}
 }
 
