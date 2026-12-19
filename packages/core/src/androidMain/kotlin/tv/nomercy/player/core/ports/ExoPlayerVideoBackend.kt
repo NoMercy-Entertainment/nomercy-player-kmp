@@ -35,7 +35,6 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -270,7 +269,6 @@ public class ExoPlayerVideoBackend(
 		get() = handshake.enabled
 		set(value) {
 			handshake.enabled = value
-			if (!value) handshake.clear()
 		}
 
 	// The view hands over the surface it draws on; null on teardown releases the
@@ -645,13 +643,10 @@ public class ExoPlayerVideoBackend(
 			}
 		}
 
-	private val frameClock = PresentedFrameClock()
-
 	@Volatile private var frameAnnounced: ((Double, Long) -> Unit)? = null
 
-	private val frameListener =
-		VideoFrameMetadataListener { presentationTimeUs, releaseTimeNs, _, _ ->
-			frameClock.onFrame(presentationTimeUs, releaseTimeNs)
+	private val frames =
+		VideoFrameTimeline { presentationTimeUs, releaseTimeNs ->
 			handshake.onFrame(presentationTimeUs)
 			frameAnnounced?.invoke(presentationTimeUs / MICROS_PER_SECOND, releaseTimeNs)
 		}
@@ -660,7 +655,7 @@ public class ExoPlayerVideoBackend(
 		frameAnnounced = listener
 	}
 
-	override fun presentedTime(): Double? = frameClock.timeAt(System.nanoTime())
+	override fun presentedTime(): Double? = frames.timeAt(System.nanoTime())
 
 	init {
 		player.addListener(engineListener)
@@ -669,14 +664,28 @@ public class ExoPlayerVideoBackend(
 		handshake.start()
 	}
 
+	// Retire the old clock before the transition. Queue the new listener
+	// behind the player command so old output cannot enter the new timeline.
+	private inline fun changeTimeline(command: () -> Unit) {
+		frames.reset()
+		try {
+			command()
+		} finally {
+			installFrameListener()
+		}
+	}
+
 	// ExoPlayer accepts this call only on its own thread, and the app builds
 	// the backend from a background dispatcher.
 	private fun installFrameListener() {
 		val target = player
+		val frameListener = frames.listener
 		if (Looper.myLooper() == target.applicationLooper) {
 			target.setVideoFrameMetadataListener(frameListener)
 		} else {
-			Handler(target.applicationLooper).post { target.setVideoFrameMetadataListener(frameListener) }
+			Handler(target.applicationLooper).post {
+				if (frames.listener === frameListener) target.setVideoFrameMetadataListener(frameListener)
+			}
 		}
 	}
 
@@ -877,7 +886,7 @@ public class ExoPlayerVideoBackend(
 					// overridden by it.
 					val shouldResume: Boolean = player.playWhenReady
 					player.prepare()
-					if (positionBeforeNetworkLoss > 0) player.seekTo(positionBeforeNetworkLoss)
+					if (positionBeforeNetworkLoss > 0) changeTimeline { player.seekTo(positionBeforeNetworkLoss) }
 					if (shouldResume) {
 						// Through the bus, not just the engine. A media session is
 						// published from CanonicalBackendEvent.PLAY; resuming with a
@@ -998,6 +1007,7 @@ public class ExoPlayerVideoBackend(
 		// the new item is actually ready.
 		player.playWhenReady = false
 		discardStandby()
+		frames.reset()
 		loadedUrl = url
 		beginSource(url)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
@@ -1027,6 +1037,7 @@ public class ExoPlayerVideoBackend(
 			trackSelector.parameters = withPreferredAudio(trackSelector.buildUponParameters(), opts).build()
 		}
 		player.setMediaItem(MediaItem.fromUri(url), opts.startPositionMs.coerceAtLeast(0L))
+		installFrameListener()
 		// prepare, not play: starting is a separate decision above, and an
 		// engine that started on its own would ignore a refused beforePlay.
 		player.prepare()
@@ -1081,6 +1092,7 @@ public class ExoPlayerVideoBackend(
 		if (!StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs)) return false
 
 		val ready: Boolean = standbyReady
+		handshake.newItem()
 		exchangeEngines(next, StandbySwap.playsOnLoadSwap(player.playWhenReady, opts.startFresh))
 		loadedUrl = url
 		beginSource(url)
@@ -1128,14 +1140,13 @@ public class ExoPlayerVideoBackend(
 			positionBeforeNetworkLoss = 0L
 			// The film is over, so the panel is free to go back to its own mode.
 			handshake.clear()
-			player.stop()
+			changeTimeline { player.stop() }
 		}
 
 	override fun currentTime(): Double = cachedTime
 
 	override fun currentTime(seconds: Double): Unit =
 		fireAndForget {
-			frameClock.reset()
 			seekOrSwap(playbackMillis(seconds))
 		}
 
@@ -1148,11 +1159,12 @@ public class ExoPlayerVideoBackend(
 			return
 		}
 		if (standbyUrl == loadedUrl) discardStandby()
-		player.seekTo(targetMs)
+		changeTimeline { player.seekTo(targetMs) }
 	}
 
 	// The engine would buffer at the end before reporting it; the next source is already waiting.
 	private fun endNow() {
+		frames.reset()
 		stopTicking()
 		cachedTime = player.duration / MILLIS_PER_SECOND
 		bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
@@ -1268,13 +1280,13 @@ public class ExoPlayerVideoBackend(
 		val previous: ExoEngine = engine
 		previous.player.removeListener(engineListener)
 		previous.player.removeAnalyticsListener(rungListener)
-		previous.player.clearVideoFrameMetadataListener(frameListener)
+		previous.player.clearVideoFrameMetadataListener(frames.listener)
+		frames.reset()
 		next.engine.player.removeListener(standbyListener)
 		previous.player.addListener(standbyListener)
 		next.engine.player.addListener(engineListener)
 		next.engine.player.addAnalyticsListener(rungListener)
-		next.engine.player.setVideoFrameMetadataListener(frameListener)
-		frameClock.reset()
+		next.engine.player.setVideoFrameMetadataListener(frames.listener)
 
 		standby = StandbyEngine(previous, trackSelector, next.output)
 		engine = next.engine
@@ -1609,6 +1621,7 @@ public class ExoPlayerVideoBackend(
 			stopTicking()
 			resetOutageLadder()
 			releaseNetworkCallback()
+			frames.reset()
 			handshake.stop()
 			engine.renderers.stopListening()
 			standby?.engine?.renderers?.stopListening()

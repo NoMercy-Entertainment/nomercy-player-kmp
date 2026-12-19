@@ -104,6 +104,27 @@ class DisplayHandshakeTest {
 	}
 
 	@Test
+	fun reEnablingMatchingRestoresTheCurrentRateWithoutAnotherTrackEvent() {
+		attached().onTrackFrameRate(24f)
+		handshake.enabled = false
+		handshake.onTrackFrameRate(25f)
+		handshake.enabled = true
+		handshake.enabled = true
+		idle()
+		assertEquals(listOf(24f, 0f, 25f), target.requests.map { it.fps })
+	}
+
+	@Test
+	fun reEnablingOnANewItemDoesNotReuseTheLastRate() {
+		attached().onTrackFrameRate(24f)
+		handshake.enabled = false
+		handshake.newItem()
+		handshake.enabled = true
+		idle()
+		assertEquals(listOf(24f, 0f), target.requests.map { it.fps })
+	}
+
+	@Test
 	fun clearingFromAnotherThreadFreesTheDisplayOnTheMainThread() {
 		attached().onTrackFrameRate(25f)
 

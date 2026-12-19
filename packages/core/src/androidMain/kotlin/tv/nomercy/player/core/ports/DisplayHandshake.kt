@@ -44,6 +44,16 @@ internal class DisplayHandshake(
 	// A request is only worth making when asked for. Off leaves the panel alone.
 	@Volatile
 	var enabled: Boolean = true
+		set(value) {
+			field = value
+			onMain {
+				if (!enabled) {
+					matcher?.clear()
+				} else if (contentFps > 0f) {
+					matcher?.onContentFrameRate(contentFps)
+				}
+			}
+		}
 
 	// Bumped on a new item so a frame posted for the last one is dropped.
 	private val item: AtomicInteger = AtomicInteger()
