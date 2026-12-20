@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
@@ -55,6 +56,29 @@ class VideoFrameTimelineTest {
 		assertEquals(2.002, frames.timeAt(140L))
 		assertEquals(2.043708, frames.timeAt(141L))
 		assertEquals(listOf(2_002_000L, 2_043_708L), seen)
+	}
+
+	@Test
+	fun pausedRedrawCannotPublishAnUnreleasedPictureOrReplayAnOlderCue() {
+		val listener = frames.listener
+		listener.frame(120_995_000L, 10L)
+		listener.frame(121_037_000L, 60L)
+		listener.frame(121_037_000L, C.TIME_UNSET)
+		assertEquals(120.995, frames.timeAt(59L))
+		listener.frame(120_995_000L, C.TIME_UNSET)
+		assertEquals(121.037, frames.timeAt(60L))
+		assertEquals(listOf(120_995_000L, 121_037_000L), seen)
+	}
+
+	@Test
+	fun redrawAfterSeekLeavesTheClockEmptyUntilTheFirstRealRelease() {
+		frames.reset()
+		frames.listener.frame(7_500_000L, C.TIME_UNSET)
+		assertNull(frames.timeAt(90L))
+		frames.listener.frame(2_002_000L, 100L)
+		assertNull(frames.timeAt(99L))
+		assertEquals(2.002, frames.timeAt(100L))
+		assertEquals(listOf(2_002_000L), seen)
 	}
 
 	@Test

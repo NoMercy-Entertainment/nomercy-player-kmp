@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 
@@ -22,6 +23,9 @@ internal class VideoFrameTimeline(
 		val clock = PresentedFrameClock()
 		val listener =
 			VideoFrameMetadataListener { ptsUs, releaseNs, _, _ ->
+				// Media3 replays the cached texture with TIME_UNSET on a paused
+				// effect change. That refresh has no new presentation deadline.
+				if (releaseNs == C.TIME_UNSET) return@VideoFrameMetadataListener
 				clock.onFrame(ptsUs, releaseNs)
 				if (current === this) announce(ptsUs, releaseNs)
 			}
