@@ -415,10 +415,16 @@ public class TimeController(
 		duration: Double,
 		thresholdSeconds: Double = DEFAULT_ENDING_SOON_SECONDS,
 	) {
-		if (ctx.itemEndingSoonEmitted || duration <= 0.0) return
+		if (duration <= 0.0) return
 
 		val remaining: Double = duration - currentTime
-		if (remaining > thresholdSeconds || remaining < 0.0) return
+		// Back outside the window (a seek back): the next approach warns again.
+		if (remaining > thresholdSeconds) {
+			ctx.itemEndingSoonEmitted = false
+			return
+		}
+		// Past an estimated duration still counts: the first tick inside the window may already be over it.
+		if (ctx.itemEndingSoonEmitted) return
 
 		ctx.itemEndingSoonEmitted = true
 		ctx.emit(CoreEvents.ItemEndingSoon, ItemEndingSoon(queue.item(), remaining))

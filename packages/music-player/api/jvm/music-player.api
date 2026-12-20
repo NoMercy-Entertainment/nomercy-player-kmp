@@ -105,8 +105,13 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public static synthetic fun crossfadeTo$default (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun crossfadeToSource (Ljava/lang/String;Ltv/nomercy/player/music/CrossfadeOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isTransitioning ()Z
+	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun next (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun previous (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V
 	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun stop (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/music/NMMusicPlayer$Companion {
@@ -510,6 +515,7 @@ public class tv/nomercy/player/music/queue/AutoAdvancePlugin : tv/nomercy/player
 	public final fun addEndedHandler (Lkotlin/jvm/functions/Function1;)V
 	public final fun addPreloadHandler (Lkotlin/jvm/functions/Function2;)V
 	public final fun advance (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun configure (Ltv/nomercy/player/music/queue/AutoAdvanceOptions;)V
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
 	public synthetic fun getOptions ()Ljava/lang/Object;
 	public fun getOptions ()Ltv/nomercy/player/music/queue/AutoAdvanceOptions;

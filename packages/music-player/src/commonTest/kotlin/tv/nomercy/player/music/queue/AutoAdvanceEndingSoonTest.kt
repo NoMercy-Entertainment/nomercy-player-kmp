@@ -71,8 +71,9 @@ class AutoAdvanceEndingSoonTest {
 		return player to engine
 	}
 
+	// Inside the 2 s fade window; a warning outside it only arms the fade.
 	private suspend fun warn(player: NMMusicPlayer) {
-		player.emit(CoreEvents.ItemEndingSoon, ItemEndingSoon(player.item(), remaining = 4.0))
+		player.emit(CoreEvents.ItemEndingSoon, ItemEndingSoon(player.item(), remaining = 1.5))
 	}
 
 	@Test

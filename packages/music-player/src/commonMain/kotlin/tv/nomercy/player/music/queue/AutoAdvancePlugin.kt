@@ -8,11 +8,20 @@
 
 package tv.nomercy.player.music.queue
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.ActionOptions
+import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.NMMusicPlayer
 
 /** What the plugin is allowed to do at the end of a track. */
@@ -54,10 +63,19 @@ public data class AutoAdvanceOptions(
  * and mood ordering live, and a player that hardcoded index + 1 closes all of
  * them off.
  */
+@Suppress("TooManyFunctions")
 public open class AutoAdvancePlugin(
 	private val player: ComposedPlayer,
-	private val opts: AutoAdvanceOptions = AutoAdvanceOptions(),
+	opts: AutoAdvanceOptions = AutoAdvanceOptions(),
 ) : Plugin<AutoAdvanceOptions>() {
+	private var opts: AutoAdvanceOptions = opts
+
+	/** Applies new options in place; remove then add leaves an instant with no listener. */
+	public fun configure(next: AutoAdvanceOptions) {
+		opts = next
+		pendingNext = null
+	}
+
 	public companion object Manifest : PluginManifest {
 		override val id: String = "auto-advance"
 
@@ -70,21 +88,155 @@ public open class AutoAdvancePlugin(
 	override val options: AutoAdvanceOptions get() = opts
 
 	override fun use() {
-		on(CoreEvents.Ended) {
-			if (opts.enabled) launch { advance() }
-		}
+		on(CoreEvents.Ended) { if (opts.enabled) onEnded() }
+		listenForFade()
+		listenForQueueChanges()
+	}
 
+	private fun onEnded() {
+		when {
+			// The fade is already carrying playback to the next track: the end is not a second move.
+			fading -> endedDuringFade = true
+			advancing -> Unit
+			else -> {
+				advancing = true
+				launch { advanceAfterEnd() }
+			}
+		}
+	}
+
+	private suspend fun advanceAfterEnd() {
+		try {
+			advance()
+			runHandlers { endedHandlers.forEach { h -> h() } }
+		} catch (failure: PlayerError) {
+			// A next track that cannot load must not escape this launch and crash the host.
+			player.item()?.let { player.emit(CoreEvents.ItemFailed, ItemFailed(it, failure)) }
+		} finally {
+			advancing = false
+		}
+	}
+
+	private fun listenForFade() {
 		// The other half of the dispatch list, and the one that was missing.
 		// `itemEndingSoon` has a producer and had no consumer at all, so the
 		// hand-off window this plugin exists to use went by untouched: every
 		// track change was a hard cut into a load that started at silence.
-		on(CoreEvents.ItemEndingSoon) {
-			if (opts.enabled) launch { onItemEndingSoon() }
+		on(CoreEvents.ItemEndingSoon) { warning ->
+			if (opts.enabled) launch { arm(warning.remaining) }
 		}
 
+		// The fade begins when its own length is left, not when the window opens.
+		on(CoreEvents.Time) { tick ->
+			if (armed && tick.duration - tick.time <= opts.crossfadeDuration) startFade()
+		}
+
+		// The track the fade lands on is the one the cursor follows.
+		on(MusicEvents.CrossfadeComplete) { done ->
+			if (ownFade) adopt(done.item)
+		}
+
+		// Repeat ONE means this track again: a fade into the next one is the wrong answer.
+		on(CoreEvents.Repeat) { change ->
+			if (change.state == RepeatState.ONE) dropFade()
+		}
+	}
+
+	private fun dropFade() {
+		armed = false
+		if (fading) (player as? NMMusicPlayer)?.cancelCrossfade()
+	}
+
+	private fun listenForQueueChanges() {
 		// Invalidates the cache below on any item change, not just this
 		// plugin's own advance().
-		on(CoreEvents.Item) { pendingNext = null }
+		on(CoreEvents.Item) {
+			pendingNext = null
+			armed = false
+		}
+
+		// An edit inside the window changes who is next.
+		on(CoreEvents.Queue) { pendingNext = null }
+	}
+
+	private var armed: Boolean = false
+	private var fading: Boolean = false
+	private var advancing: Boolean = false
+	private var endedDuringFade: Boolean = false
+	private var ownFade: Boolean = false
+	private var fadeTarget: Int = -1
+
+	@Suppress("TooGenericExceptionCaught", "SwallowedException")
+	private suspend fun runHandlers(block: suspend () -> Unit) {
+		try {
+			block()
+		} catch (cancel: CancellationException) {
+			throw cancel
+		} catch (failure: Throwable) {
+			// A host hook that throws costs that hook, not the track change.
+		}
+	}
+
+	// The window opened: remember it, and start at once when the last seconds are already here.
+	private suspend fun arm(remaining: Double) {
+		if (!opts.crossfade) {
+			onItemEndingSoon()
+			return
+		}
+		runHandlers { preloadHandlers.forEach { h -> h(resolveNextCached()) } }
+		armed = true
+		if (remaining <= opts.crossfadeDuration) startFade()
+	}
+
+	private fun startFade() {
+		if (fading || !armed) return
+		fading = true
+		launch { runFade() }
+	}
+
+	// A plugin removal must not cut a fade in half: the engine is mid-mix.
+	@Suppress("TooGenericExceptionCaught", "SwallowedException")
+	private suspend fun runFade() {
+		var landed = false
+		try {
+			withContext(NonCancellable) {
+				landed = fadeIntoNext()
+			}
+		} catch (cancel: CancellationException) {
+			throw cancel
+		} catch (failure: Throwable) {
+			// Missing url, an engine that cannot hold two tracks, a failed load: the end plays as a hard cut.
+			landed = false
+		} finally {
+			fading = false
+			armed = false
+			ownFade = false
+		}
+		val ended: Boolean = endedDuringFade
+		endedDuringFade = false
+		if (!landed && ended) launch { advance() }
+	}
+
+	private suspend fun fadeIntoNext(): Boolean {
+		val music: NMMusicPlayer = player as? NMMusicPlayer ?: return false
+		val next: PlaylistItem? = if (player.repeatState() == RepeatState.ONE) null else resolveNextCached()
+		if (next == null) return false
+		fadeTarget = targetIndexOf(next)
+		ownFade = true
+		runHandlers { crossfadeHandlers.forEach { h -> h(next, opts.crossfadeDuration) } }
+		return music.crossfadeTo(next, opts.crossfadeDuration)
+	}
+
+	private fun targetIndexOf(next: PlaylistItem): Int {
+		val queue: List<PlaylistItem> = player.queue()
+		val after: Int = player.index() + 1
+		return if (queue.getOrNull(after)?.id == next.id) after else queue.indexOfFirst { it.id == next.id }
+	}
+
+	// By index first, so a queue that holds one track twice lands on the copy that follows.
+	private fun adopt(item: PlaylistItem) {
+		val music: NMMusicPlayer = player as? NMMusicPlayer ?: return
+		music.adoptCrossfaded(item, fadeTarget)
 	}
 
     /*
@@ -159,22 +311,19 @@ public open class AutoAdvancePlugin(
 		// Only a music player can crossfade — the method is not on the core
 		// composition — so a plugin registered on a video player skips it
 		// rather than failing at a cast.
-		val music: NMMusicPlayer = player as? NMMusicPlayer ?: return
-		val next: PlaylistItem = resolveNextCached() ?: return
+		if (player !is NMMusicPlayer) return
 
-		// The crossfade IS the head start: it loads the coming track into the
-		// engine's secondary slot and primes it before the fade begins. The
-		// reference's separate preloadNextOnEnding exists because a browser has
-		// no such slot and warms the HTTP cache instead; here it only fires
-		// when crossfade is off, above.
-		music.crossfadeTo(next, opts.crossfadeDuration)
+		// Called by hand it means now; the timer path arms and waits for the last seconds.
+		armed = true
+		startFade()
 	}
 
 	// What plays next, through the generator when there is one and the player's
 	// own order when there is not — the same answer [advance] acts on, so a
 	// preload cannot warm a track the advance is not going to play.
 	private fun resolveNext(): PlaylistItem? {
-		val generator: PlaylistGenerator = opts.generator ?: return player.peekNext()
+		val generator: PlaylistGenerator =
+			opts.generator ?: return player.peekNext() ?: wrapTarget()
 		val queue: List<PlaylistItem> = player.queue()
 		// The items, not the count. A generator that scores tracks by what they
 		// are cannot do it from a size, and the count-only overload is what it
@@ -188,6 +337,10 @@ public open class AutoAdvancePlugin(
 	// history on every call, so asking twice can draw two different tracks.
 	// Cleared by the CoreEvents.Item listener in [use].
 	private var pendingNext: PlaylistItem? = null
+
+	// Repeat ALL at the end of the queue wraps to the first track, the same answer next() gives.
+	private fun wrapTarget(): PlaylistItem? =
+		if (player.repeatState() == RepeatState.ALL) player.queue().firstOrNull() else null
 
 	private fun resolveNextCached(): PlaylistItem? {
 		pendingNext?.let { return it }
@@ -204,7 +357,8 @@ public open class AutoAdvancePlugin(
 	 */
 	public suspend fun advance() {
 		if (opts.generator == null) {
-			player.next()
+			// The source is what lets repeat ONE repeat; a bare next() reads as a user skip.
+			player.next(ActionOptions(source = ActionSource.AUTO_ADVANCE))
 			return
 		}
 

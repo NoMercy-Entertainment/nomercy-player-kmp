@@ -16,6 +16,7 @@ import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
@@ -34,6 +35,7 @@ import tv.nomercy.player.music.cast.CastBackend
 // cancellable seam every other player action does, so a plugin can shorten it,
 // refuse it, or hold it open while it decides. A gapless album should not be
 // crossfaded, and the plugin that knows that is the one holding the tags.
+@Suppress("TooManyFunctions")
 public open class NMMusicPlayer(
 	backend: MediaBackend? = null,
 	// The same backend again when it can hold two tracks at once.
@@ -61,7 +63,44 @@ public open class NMMusicPlayer(
 		// no call site that ever removed it, so it, and everything reachable
 		// from it, stayed retained in [live] for the process's whole life.
 		// Mirrors NMVideoPlayer's own CoreEvents.Dispose -> unregister wiring.
-		on(CoreEvents.Dispose) { forget(playerId) }
+		on(CoreEvents.Dispose) {
+			forget(playerId)
+			// A fade still running would keep the second slot playing after the player is gone.
+			cancelCrossfade()
+		}
+	}
+
+	// A user move or a stop ends a running fade first: the load would otherwise run under it.
+	override suspend fun next(opts: ActionOptions) {
+		dropFade()
+		super.next(opts)
+	}
+
+	override suspend fun previous(opts: ActionOptions) {
+		dropFade()
+		super.previous(opts)
+	}
+
+	override suspend fun stop(opts: ActionOptions) {
+		dropFade()
+		super.stop(opts)
+	}
+
+	override suspend fun item(
+		id: String,
+		autoplay: Boolean,
+	) {
+		dropFade()
+		super.item(id, autoplay)
+	}
+
+	override suspend fun playItem(id: String) {
+		dropFade()
+		super.playItem(id)
+	}
+
+	private fun dropFade() {
+		if (transitioning) cancelCrossfade()
 	}
 
 	private var crossfadeSeconds: Double = 0.0
@@ -150,9 +189,10 @@ public open class NMMusicPlayer(
 			if (engine == null || refusal != null) return refuse(refusal)
 
 			val generation: Int = ++crossfadeGeneration
-			emit(MusicEvents.CrossfadeStart, resolved)
+			// Announced once the second slot holds the track: a load that fails must not have told the hub.
 			loadSecondaryAuthorized(engine, resolved.to.url)
 			engine.primeSecondary(opts.startAtMs)
+			emit(MusicEvents.CrossfadeStart, resolved)
 			val fadeMs: Long = (resolved.duration * MILLIS_PER_SECOND).toLong()
 			if (opts.at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, opts.at)
 
@@ -220,9 +260,20 @@ public open class NMMusicPlayer(
 	public open fun audioClock(): Double? = transitions?.audioClock()
 
 	// A crossfade into an item already on the engine: the cursor follows without a reload.
-	internal fun adoptCrossfaded(item: PlaylistItem) {
+	internal fun adoptCrossfaded(
+		item: PlaylistItem,
+		index: Int? = null,
+	) {
 		context.loadedItemId = item.id
-		if (context.queue.current()?.id == item.id) {
+		// The incoming track gets its own ending-soon warning: a swap is no load, which is what cleared it.
+		context.itemEndingSoonEmitted = false
+		if (index != null && context.queue.get().getOrNull(index)?.id == item.id) {
+			if (context.queue.currentIndex() == index) {
+				emit(CoreEvents.Item, ItemChange(item, index))
+			} else {
+				context.queue.setCurrent(index)
+			}
+		} else if (context.queue.current()?.id == item.id) {
 			emit(CoreEvents.Item, ItemChange(item, context.queue.currentIndex()))
 		} else {
 			context.queue.setCurrent(item.id)
