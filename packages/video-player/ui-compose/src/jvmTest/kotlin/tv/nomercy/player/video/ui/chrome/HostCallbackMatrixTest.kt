@@ -27,13 +27,17 @@ import kotlin.test.assertEquals
 // the earlier test left out (search subtitles).
 @OptIn(ExperimentalTestApi::class)
 class HostCallbackMatrixTest {
+	// One player for the whole test: a new one per recomposition would rebuild
+	// the commands and hide a stale lambda.
+	private val player = NMVideoPlayer(RecordingVideoBackend())
+
 	@Test
 	fun HCB_01_theTvSearchSubtitlesCallbackIsTheLatestOne() =
 		runComposeUiTest {
 			val calls = mutableListOf<String>()
 			var onSearch: () -> Unit by mutableStateOf({ calls += "first-search" })
 			var chrome: TvChrome? = null
-			setContent { chrome = rememberTvChrome(NMVideoPlayer(RecordingVideoBackend()), onSearchSubtitles = onSearch) }
+			setContent { chrome = rememberTvChrome(player, onSearchSubtitles = onSearch) }
 			waitForIdle()
 
 			runOnIdle { onSearch = { calls += "second-search" } }
@@ -49,7 +53,7 @@ class HostCallbackMatrixTest {
 			val calls = mutableListOf<String>()
 			var onExit: () -> Unit by mutableStateOf({ calls += "one" })
 			var chrome: TvChrome? = null
-			setContent { chrome = rememberTvChrome(NMVideoPlayer(RecordingVideoBackend()), onExit = onExit) }
+			setContent { chrome = rememberTvChrome(player, onExit = onExit) }
 			waitForIdle()
 
 			for (name in listOf("two", "three", "four")) {
@@ -67,7 +71,7 @@ class HostCallbackMatrixTest {
 			val calls = mutableListOf<String>()
 			var onSelect: (String) -> Unit by mutableStateOf({ calls += "first:$it" })
 			var chrome: TvChrome? = null
-			setContent { chrome = rememberTvChrome(NMVideoPlayer(RecordingVideoBackend()), onSelectEpisode = onSelect) }
+			setContent { chrome = rememberTvChrome(player, onSelectEpisode = onSelect) }
 			waitForIdle()
 
 			runOnIdle { onSelect = { calls += "second:$it" } }
@@ -86,7 +90,7 @@ class HostCallbackMatrixTest {
 			setContent {
 				commands =
 					rememberVideoCommands(
-						NMVideoPlayer(RecordingVideoBackend()),
+						player,
 						AutoSkipPreference(enabled = false, onChange = {}),
 						ClockPreference(showRemaining = false, onChange = {}),
 						onMenu,
@@ -109,13 +113,14 @@ class HostCallbackMatrixTest {
 			val calls = mutableListOf<String>()
 			val a: (Boolean) -> Unit = { calls += "a:$it" }
 			val b: (Boolean) -> Unit = { calls += "b:$it" }
-			var onAuto: (Boolean) -> Unit by mutableStateOf(a)
-			var onClock: (Boolean) -> Unit by mutableStateOf(a)
+			val c: (Boolean) -> Unit = { calls += "c:$it" }
+			var onAuto: (Boolean) -> Unit by mutableStateOf(c)
+			var onClock: (Boolean) -> Unit by mutableStateOf(c)
 			var commands: ChromeCommands? = null
 			setContent {
 				commands =
 					rememberVideoCommands(
-						NMVideoPlayer(RecordingVideoBackend()),
+						player,
 						AutoSkipPreference(enabled = false, onChange = onAuto),
 						ClockPreference(showRemaining = false, onChange = onClock),
 						{},

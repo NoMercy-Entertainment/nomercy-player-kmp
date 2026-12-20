@@ -10,7 +10,11 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -169,6 +173,82 @@ class ChromeControlsMatrixTest {
 
 			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
 			assertNotEquals(PlayState.PLAYING, player.state().playState, "the dismissing tap started the film")
+		}
+
+	// The layer alone, with no menu dismiss layer over it, so the tap reaches it.
+	private fun ComposeUiTest.mountLayer(
+		menuOpen: MutableState<Boolean>,
+		menuCalls: MutableList<MenuState>,
+	): NMVideoPlayer {
+		val player = NMVideoPlayer(RecordingVideoBackend())
+		setContent {
+			LaunchedEffect(player) {
+				player.setup(PlayerConfig())
+				player.queue(items())
+				player.item("a", autoplay = false)
+				player.play()
+			}
+			val commands =
+				rememberVideoCommands(
+					player,
+					AutoSkipPreference(enabled = false, onChange = {}),
+					ClockPreference(showRemaining = false, onChange = {}),
+					{ menuCalls += it },
+				)
+			CompositionLocalProvider(LocalMenuOpen provides menuOpen.value) {
+				Box(Modifier.size(200.dp)) {
+					PointerClickLayer(ChromeState(playing = true), commands, onActivity = {})
+				}
+			}
+		}
+		waitForIdle()
+		mainClock.autoAdvance = false
+		settle()
+		return player
+	}
+
+	@Test
+	fun TAP_07_theLayerAloneWithAMenuOpenClosesItAndDoesNotPause() =
+		runComposeUiTest {
+			val calls = mutableListOf<MenuState>()
+			val player = mountLayer(mutableStateOf(true), calls)
+
+			onNodeWithTag(POINTER_CLICK_TAG).performClick()
+			settle()
+
+			assertEquals(listOf(MenuState.Hidden), calls)
+			assertEquals(PlayState.PLAYING, player.state().playState, "the dismissing tap also paused the film")
+		}
+
+	@Test
+	fun TAP_08_theLayerAloneWithNoMenuPausesAndClosesNothing() =
+		runComposeUiTest {
+			val calls = mutableListOf<MenuState>()
+			val player = mountLayer(mutableStateOf(false), calls)
+
+			onNodeWithTag(POINTER_CLICK_TAG).performClick()
+			settle()
+
+			assertEquals(emptyList(), calls)
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
+
+	@Test
+	fun TAP_09_theLayerGoesBackToTogglingWhenTheMenuCloses() =
+		runComposeUiTest {
+			val calls = mutableListOf<MenuState>()
+			val open = mutableStateOf(true)
+			val player = mountLayer(open, calls)
+			onNodeWithTag(POINTER_CLICK_TAG).performClick()
+			settle()
+			runOnIdle { open.value = false }
+			settle()
+
+			onNodeWithTag(POINTER_CLICK_TAG).performClick()
+			settle()
+
+			assertEquals(listOf(MenuState.Hidden), calls)
+			assertEquals(PlayState.PAUSED, player.state().playState)
 		}
 
 	// --- TRG: pressing an open menu trigger closes its pane (e6b1d285) --------
