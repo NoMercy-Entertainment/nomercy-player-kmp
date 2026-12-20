@@ -183,6 +183,36 @@ class ChromeNoticeMatrixTest {
 			assertEquals(ChromeMessage.Kind.Failure, rig.channel.message?.kind)
 		}
 
+	@Test
+	fun BUF_10_pausingWhileTheStallNoticeIsUpTakesItDown() =
+		runTest {
+			val rig = rig(PlayerPhase.PLAYING)
+			rig.player.emit(VideoEvents.Stalled, Unit)
+			assertEquals(strings.buffering, rig.channel.message?.text)
+
+			rig.player.pause()
+
+			assertNull(rig.channel.message, "pause left the stall notice on a still frame")
+		}
+
+	@Test
+	fun BUF_11_pauseThenPlayThenWaitThenPauseWalksTheNoticeUpAndDownEachTime() =
+		runTest {
+			val rig = rig(PlayerPhase.PLAYING)
+			rig.player.pause()
+			rig.player.emit(VideoEvents.Waiting, Unit)
+			assertNull(rig.channel.message, "a wait while paused was announced")
+
+			rig.player.play()
+			rig.player.emit(VideoEvents.Waiting, Unit)
+			assertEquals(strings.buffering, rig.channel.message?.text)
+
+			rig.player.pause()
+			assertNull(rig.channel.message, "the second pause left the notice up")
+			rig.player.emit(VideoEvents.Stalled, Unit)
+			assertNull(rig.channel.message, "a stall after the second pause was announced")
+		}
+
 	// --- TRK: no track notice for a carried language (28eea986) ---------------
 
 	@Test

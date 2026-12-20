@@ -108,6 +108,60 @@ class HostCallbackMatrixTest {
 		}
 
 	@Test
+	fun HCB_06_allThreeTvCallbacksSwappedTogetherEachReachTheirOwnLatest() =
+		runComposeUiTest {
+			val calls = mutableListOf<String>()
+			var round by mutableStateOf(1)
+			var chrome: TvChrome? = null
+			setContent {
+				val n = round
+				chrome =
+					rememberTvChrome(
+						player,
+						onExit = { calls += "exit$n" },
+						onSelectEpisode = { calls += "episode$n:$it" },
+						onSearchSubtitles = { calls += "search$n" },
+					)
+			}
+			waitForIdle()
+
+			runOnIdle { round = 2 }
+			waitForIdle()
+			runOnIdle {
+				chrome!!.controller.onKey(PlayerKey.Stop)
+				chrome!!.controller.chooseEpisode("e1")
+				chrome!!.controller.searchSubtitlesOnline()
+			}
+
+			assertEquals(listOf("exit2", "episode2:e1", "search2"), calls)
+		}
+
+	@Test
+	fun HCB_07_aMenuCallbackSwappedAfterTheCommandsWereUsedIsStillTheOneCalled() =
+		runComposeUiTest {
+			val calls = mutableListOf<String>()
+			var onMenu: (MenuState) -> Unit by mutableStateOf({ calls += "one:$it" })
+			var commands: ChromeCommands? = null
+			setContent {
+				commands =
+					rememberVideoCommands(
+						player,
+						AutoSkipPreference(enabled = false, onChange = {}),
+						ClockPreference(showRemaining = false, onChange = {}),
+						onMenu,
+					)
+			}
+			waitForIdle()
+			runOnIdle { commands!!.openSettingsMenu() }
+
+			runOnIdle { onMenu = { calls += "two:$it" } }
+			waitForIdle()
+			runOnIdle { commands!!.openSubtitleMenu() }
+
+			assertEquals(listOf("one:${MenuState.Main}", "two:${MenuState.Subtitle}"), calls)
+		}
+
+	@Test
 	fun HCB_05_theAutoSkipAndClockCallbacksFollowASwapBackToAnEarlierLambda() =
 		runComposeUiTest {
 			val calls = mutableListOf<String>()

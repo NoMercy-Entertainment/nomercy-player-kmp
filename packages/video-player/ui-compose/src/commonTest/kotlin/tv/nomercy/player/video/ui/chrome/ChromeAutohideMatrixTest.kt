@@ -20,22 +20,35 @@ import kotlin.test.assertTrue
 // was "a check canceled and nothing re-armed", so each cell ends with no call
 // into the controller at all, only the clock moving.
 class ChromeAutohideMatrixTest {
+	// A clock with absolute due times: a check that re-arms itself fires again
+	// on later time, and a check nobody re-armed never fires again.
 	private class ManualScheduler : Scheduler {
-		private val pending: MutableList<Pair<Long, () -> Unit>> = mutableListOf()
+		private class Entry(
+			val dueAt: Long,
+			val action: () -> Unit,
+		)
+
+		private val pending: MutableList<Entry> = mutableListOf()
+		private var now = 0L
 
 		override fun schedule(
 			delayMs: Long,
 			action: () -> Unit,
 		): Cancellable {
-			val entry: Pair<Long, () -> Unit> = delayMs to action
+			val entry = Entry(now + delayMs, action)
 			pending += entry
 			return Cancellable { pending.remove(entry) }
 		}
 
 		fun elapse(ms: Long) {
-			val due: List<Pair<Long, () -> Unit>> = pending.filter { it.first <= ms }
-			pending.removeAll(due)
-			due.forEach { it.second() }
+			val target: Long = now + ms
+			while (true) {
+				val next: Entry = pending.filter { it.dueAt <= target }.minByOrNull { it.dueAt } ?: break
+				pending.remove(next)
+				now = maxOf(now, next.dueAt)
+				next.action()
+			}
+			now = target
 		}
 
 		val outstanding: Int get() = pending.size
@@ -45,6 +58,13 @@ class ChromeAutohideMatrixTest {
 	private var playing = true
 
 	private fun controller(): ChromeController = ChromeController({ playing }, scheduler, INTERVAL)
+
+	// Three intervals go by with something holding the chrome. Each check that
+	// fires finds the hold and must leave exactly one new check behind.
+	private fun elapseWhileHeld() {
+		scheduler.elapse(INTERVAL * 3)
+		assertEquals(1, scheduler.outstanding, "a held chrome was left with no pending check")
+	}
 
 	@Test
 	fun AH_01_theEngineAnswersNotPlayingAtCheckTimeThenPlayingAgainAndTheChromeStillHides() {
@@ -65,7 +85,7 @@ class ChromeAutohideMatrixTest {
 		val chrome = controller()
 		chrome.bumpActivity()
 		chrome.setMenuOpen(true)
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 
 		chrome.setMenuOpen(false)
 		scheduler.elapse(INTERVAL)
@@ -78,7 +98,7 @@ class ChromeAutohideMatrixTest {
 		val chrome = controller()
 		chrome.bumpActivity()
 		chrome.setScrubbing(true)
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 
 		chrome.setScrubbing(false)
 		scheduler.elapse(INTERVAL)
@@ -91,7 +111,7 @@ class ChromeAutohideMatrixTest {
 		val chrome = controller()
 		chrome.bumpActivity()
 		chrome.setControlsHovered(true)
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 
 		chrome.setControlsHovered(false)
 		scheduler.elapse(INTERVAL)
@@ -103,7 +123,7 @@ class ChromeAutohideMatrixTest {
 	fun AH_05_anExternalHoldThatIsReleasedLetsTheChromeHide() {
 		val chrome = controller()
 		chrome.holdChrome()
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 		assertTrue(chrome.ui.value.active)
 
 		chrome.releaseChrome()
@@ -117,7 +137,7 @@ class ChromeAutohideMatrixTest {
 		val chrome = controller()
 		playing = false
 		chrome.bumpActivity()
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 		assertTrue(chrome.ui.value.active)
 
 		playing = true
@@ -134,7 +154,7 @@ class ChromeAutohideMatrixTest {
 		chrome.setScrubbing(true)
 
 		chrome.setMenuOpen(false)
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 		assertTrue(chrome.ui.value.active, "the scrub was still holding")
 
 		chrome.setScrubbing(false)
@@ -171,6 +191,7 @@ class ChromeAutohideMatrixTest {
 		playing = false
 		chrome.onPointerExit()
 		assertTrue(chrome.ui.value.active)
+		elapseWhileHeld()
 
 		playing = true
 		scheduler.elapse(INTERVAL)
@@ -185,7 +206,7 @@ class ChromeAutohideMatrixTest {
 		chrome.holdChrome()
 
 		chrome.releaseChrome()
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 		assertTrue(chrome.ui.value.active)
 
 		chrome.releaseChrome()
@@ -199,7 +220,7 @@ class ChromeAutohideMatrixTest {
 		chrome.bumpActivity()
 		playing = false
 		chrome.setPlaying(false)
-		scheduler.elapse(INTERVAL * 3)
+		elapseWhileHeld()
 
 		playing = true
 		chrome.setPlaying(true)

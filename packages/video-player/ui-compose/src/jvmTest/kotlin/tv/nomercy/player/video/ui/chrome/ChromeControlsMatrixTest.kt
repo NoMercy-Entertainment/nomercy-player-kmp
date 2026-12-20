@@ -22,10 +22,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -38,9 +42,9 @@ import tv.nomercy.player.video.ui.chrome.menus.SETTINGS_MENU_TAG
 import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerFocusStyle
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
+import tv.nomercy.player.video.ui.tv.TvIconButton
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 
 // Regression matrix cells for the chrome's pointer layer, menu triggers, skip
 // prompt and focus hand-back. Ids are the ones in
@@ -52,24 +56,30 @@ class ChromeControlsMatrixTest {
 
 	// Desktop chrome over a player that is PLAYING on the middle item of three,
 	// with an opening chapter at zero, so a skip offer is on the table.
+	private val autoSkipOn = mutableStateOf(false)
+	private val backend = RecordingVideoBackend()
+
 	private fun ComposeUiTest.mount(
 		playing: Boolean = true,
 		autoSkip: Boolean = false,
+		chapters: List<Chapter> = listOf(Chapter(0.0, "Opening"), Chapter(90.0, "Episode")),
+		buttons: ChromeButtons = ChromeButtons(subtitles = true, audio = true, seekBack = true),
 	): NMVideoPlayer {
-		val player = NMVideoPlayer(RecordingVideoBackend())
+		autoSkipOn.value = autoSkip
+		val player = NMVideoPlayer(backend)
 		setContent {
 			LaunchedEffect(player) {
 				player.setup(PlayerConfig())
 				player.queue(items())
 				player.item("b", autoplay = false)
-				player.chapters(listOf(Chapter(0.0, "Opening"), Chapter(90.0, "Episode")))
+				player.chapters(chapters)
 				if (playing) player.play()
 			}
 			VideoChrome(
 				player,
 				FormFactor.Desktop,
-				buttons = ChromeButtons(subtitles = true),
-				autoSkip = AutoSkipPreference(enabled = autoSkip, onChange = {}),
+				buttons = buttons,
+				autoSkip = AutoSkipPreference(enabled = autoSkipOn.value, onChange = {}),
 			)
 		}
 		waitForIdle()
@@ -172,7 +182,7 @@ class ChromeControlsMatrixTest {
 			pressPicture()
 
 			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
-			assertNotEquals(PlayState.PLAYING, player.state().playState, "the dismissing tap started the film")
+			assertEquals(PlayState.IDLE, player.state().playState, "the dismissing tap started the film")
 		}
 
 	// The layer alone, with no menu dismiss layer over it, so the tap reaches it.
@@ -283,7 +293,9 @@ class ChromeControlsMatrixTest {
 			settle()
 
 			pressSettings()
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
 			pressSettings()
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
 			pressSettings()
 
 			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
@@ -298,6 +310,51 @@ class ChromeControlsMatrixTest {
 
 			pressSettings()
 
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+			assertEquals(PlayState.PLAYING, player.state().playState)
+		}
+
+	private fun ComposeUiTest.pressTrigger(tag: String) {
+		onNodeWithTag(tag).performClick()
+		settle()
+	}
+
+	@Test
+	fun TRG_05_theSubtitlesTriggerOpensThenClosesItsPane() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			pressTrigger(SUBTITLES_TAG)
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+			pressTrigger(SUBTITLES_TAG)
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun TRG_06_theAudioTriggerOpensThenClosesItsPane() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			pressTrigger(AUDIO_TAG)
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+			pressTrigger(AUDIO_TAG)
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun TRG_07_aTriggerClosedByTheOtherTriggerOpensTheOtherPane() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+			pressTrigger(SUBTITLES_TAG)
+
+			pressTrigger(AUDIO_TAG)
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
 			assertEquals(PlayState.PLAYING, player.state().playState)
 		}
 
@@ -353,6 +410,33 @@ class ChromeControlsMatrixTest {
 			onNodeWithTag(SKIP_INTRO_TAG).assertExists()
 		}
 
+	@Test
+	fun SKP_06_insideACreditsChapterTheOutroPromptIsOfferedAndHidesWithAMenu() =
+		runComposeUiTest {
+			// A credits chapter under the playhead; the duration is not known yet, so
+			// neither playlist guard applies.
+			mount(chapters = listOf(Chapter(0.0, "Credits"), Chapter(90.0, "Episode")))
+			settle()
+			onNodeWithTag(SKIP_OUTRO_TAG).assertExists()
+
+			pressSettings()
+
+			onNodeWithTag(SKIP_OUTRO_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun SKP_07_switchingAutoSkipOnWhileThePromptIsUpTakesThePromptAway() =
+		runComposeUiTest {
+			mount()
+			settle()
+			onNodeWithTag(SKIP_INTRO_TAG).assertExists()
+
+			runOnIdle { autoSkipOn.value = true }
+			settle()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertDoesNotExist()
+		}
+
 	// --- SPC: Space stays the player's after a pointer press (da9a5cba) -------
 
 	@Test
@@ -385,10 +469,51 @@ class ChromeControlsMatrixTest {
 			mount()
 			settle()
 
-			onNodeWithTag(SETTINGS_TAG).performClick()
+			// A real mouse press: it is the one that moves focus onto the node.
+			onNodeWithTag(SETTINGS_TAG).performMouseInput { click() }
 			settle()
 
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
 			onNodeWithTag(SETTINGS_TAG).assertIsNotFocused()
+		}
+
+	@Test
+	fun SPC_08_spaceAfterAPointerPressReachesThePlayerNotTheLastButton() =
+		runComposeUiTest {
+			// Seek back is the probe: a Space that lands on it seeks again.
+			mount(playing = true)
+			settle()
+			onNodeWithTag(SEEK_BACK_TAG).performMouseInput { click() }
+			settle()
+			val seeks: Int = backend.seeks.size
+
+			onRoot().performKeyInput { pressKey(Key.Spacebar) }
+			settle()
+
+			assertEquals(seeks, backend.seeks.size, "Space re-pressed the button the pointer used")
+		}
+
+	@Test
+	fun SPC_06_theTelevisionButtonKeepsTheFocusAfterAPress() =
+		runComposeUiTest {
+			var presses = 0
+			setContent {
+				Box(Modifier.size(100.dp)) {
+					TvIconButton(
+						icon = FluentIcons.BigPlay,
+						description = "press",
+						onClick = { presses++ },
+						modifier = Modifier.size(48.dp).testTag(BUTTON_TAG),
+					)
+				}
+			}
+			waitForIdle()
+			onNodeWithTag(BUTTON_TAG).requestFocus()
+
+			onNodeWithTag(BUTTON_TAG).performClick()
+
+			assertEquals(1, presses)
+			onNodeWithTag(BUTTON_TAG).assertIsFocused()
 		}
 
 	private fun ComposeUiTest.mountButton(style: PlayerFocusStyle): () -> Int {
