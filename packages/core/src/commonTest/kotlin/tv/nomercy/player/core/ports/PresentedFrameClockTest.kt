@@ -85,4 +85,30 @@ class PresentedFrameClockTest {
 		clock.onFrame(ptsUs = 60_000_000L, releaseNs = 120 * ms)
 		assertEquals(60.0, clock.timeAt(nowNs = 121 * ms))
 	}
+
+	@Test
+	fun theFirstNokiaPictureIsNotVisibleDuringItsPreparationWindow() {
+		val clock = PresentedFrameClock()
+		val announced = 82_180_987_426_310L
+		val release = 82_181_034_807_507L
+		clock.onFrame(ptsUs = 116_074_000L, releaseNs = release)
+
+		assertNull(clock.timeAt(announced))
+		assertNull(clock.timeAt(release - 1))
+		assertEquals(116.074, clock.timeAt(release))
+	}
+
+	@Test
+	fun noRetainedPictureHasBeenReleasedAfterAReset() {
+		val clock = PresentedFrameClock()
+		clock.onFrame(ptsUs = 7_590_000L, releaseNs = 100 * ms)
+		clock.reset()
+		clock.onFrame(ptsUs = 2_002_000L, releaseNs = 200 * ms)
+		clock.onFrame(ptsUs = 2_043_708L, releaseNs = 242 * ms)
+
+		assertNull(clock.timeAt(199 * ms))
+		assertEquals(2.002, clock.timeAt(200 * ms))
+		assertEquals(2.002, clock.timeAt(242 * ms - 1))
+		assertEquals(2.043708, clock.timeAt(242 * ms))
+	}
 }

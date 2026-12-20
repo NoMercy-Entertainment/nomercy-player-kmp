@@ -25,10 +25,10 @@ internal class PresentedFrameClock {
 		recent = emptyList()
 	}
 
-	// Null when no frame has been reported; the caller falls back to its own clock.
+	// After a reset even the first report can be for a future picture.
+	// Leave the caller on its playback clock until a picture is due.
 	fun timeAt(nowNs: Long): Double? {
-		val held: List<Anchor> = recent
-		val shown: Anchor = held.lastOrNull { it.releaseNs <= nowNs } ?: held.firstOrNull() ?: return null
+		val shown = recent.lastOrNull { it.releaseNs <= nowNs } ?: return null
 		return shown.ptsUs / US_PER_SECOND
 	}
 

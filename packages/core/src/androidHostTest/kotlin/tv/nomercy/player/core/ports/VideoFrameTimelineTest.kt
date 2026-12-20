@@ -56,4 +56,17 @@ class VideoFrameTimelineTest {
 		assertEquals(2.043708, frames.timeAt(141L))
 		assertEquals(listOf(2_002_000L, 2_043_708L), seen)
 	}
+
+	@Test
+	fun preparationStillGetsTheNextPictureBeforeThePlaybackClockDoes() {
+		val outgoing = frames.listener
+		outgoing.frame(7_549_000L, 10L)
+		frames.reset()
+		frames.listener.frame(2_002_000L, 100L)
+		outgoing.frame(7_590_000L, 50L)
+
+		assertEquals(listOf(7_549_000L, 2_002_000L), seen)
+		assertNull(frames.timeAt(99L))
+		assertEquals(2.002, frames.timeAt(100L))
+	}
 }
