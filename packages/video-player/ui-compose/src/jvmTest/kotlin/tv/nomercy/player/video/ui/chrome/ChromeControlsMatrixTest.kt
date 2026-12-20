@@ -1,0 +1,357 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.video.ui.chrome
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.device.FormFactor
+import tv.nomercy.player.core.media.Chapter
+import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.ui.chrome.menus.SETTINGS_MENU_TAG
+import tv.nomercy.player.video.ui.tv.FluentIcons
+import tv.nomercy.player.video.ui.tv.PlayerFocusStyle
+import tv.nomercy.player.video.ui.tv.PlayerIconButton
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+// Regression matrix cells for the chrome's pointer layer, menu triggers, skip
+// prompt and focus hand-back. Ids are the ones in
+// player-chrome-controls/matrix.md. Each cell mounts the real VideoChrome over a
+// real player, because 57ffc0c9 and 9a1d27b9 were first checked on pieces.
+@OptIn(ExperimentalTestApi::class)
+class ChromeControlsMatrixTest {
+	private fun items(): List<ChromeTestItem> = listOf(ChromeTestItem("a"), ChromeTestItem("b"), ChromeTestItem("c"))
+
+	// Desktop chrome over a player that is PLAYING on the middle item of three,
+	// with an opening chapter at zero, so a skip offer is on the table.
+	private fun ComposeUiTest.mount(
+		playing: Boolean = true,
+		autoSkip: Boolean = false,
+	): NMVideoPlayer {
+		val player = NMVideoPlayer(RecordingVideoBackend())
+		setContent {
+			LaunchedEffect(player) {
+				player.setup(PlayerConfig())
+				player.queue(items())
+				player.item("b", autoplay = false)
+				player.chapters(listOf(Chapter(0.0, "Opening"), Chapter(90.0, "Episode")))
+				if (playing) player.play()
+			}
+			VideoChrome(
+				player,
+				FormFactor.Desktop,
+				buttons = ChromeButtons(subtitles = true),
+				autoSkip = AutoSkipPreference(enabled = autoSkip, onChange = {}),
+			)
+		}
+		waitForIdle()
+		mainClock.autoAdvance = false
+		return player
+	}
+
+	private fun ComposeUiTest.settle() {
+		mainClock.advanceTimeBy(SETTLE_MS)
+		waitForIdle()
+	}
+
+	private fun ComposeUiTest.pressPicture() {
+		// Off center: a paused film draws the center play button over the middle.
+		onNodeWithTag(POINTER_CLICK_TAG).performMouseInput { click(percentOffset(0.3f, 0.3f)) }
+		settle()
+	}
+
+	private fun ComposeUiTest.pressSettings() {
+		onNodeWithTag(SETTINGS_TAG).performClick()
+		settle()
+	}
+
+	// --- TAP: a tap outside an open menu dismisses it (57ffc0c9) --------------
+
+	@Test
+	fun TAP_01_pictureTapWithNoMenuPausesAPlayingFilm() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+
+			pressPicture()
+
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
+
+	@Test
+	fun TAP_02_pictureTapWithNoMenuPlaysAPausedFilm() =
+		runComposeUiTest {
+			val player = mount(playing = false)
+			settle()
+
+			pressPicture()
+
+			assertEquals(PlayState.PLAYING, player.state().playState)
+		}
+
+	@Test
+	fun TAP_03_pictureTapWithAMenuOpenClosesItAndDoesNotPause() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+			pressSettings()
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+
+			pressPicture()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+			assertEquals(PlayState.PLAYING, player.state().playState, "the dismissing tap also paused the film")
+		}
+
+	@Test
+	fun TAP_04_theTapAfterTheDismissingTapTogglesPlaybackAgain() =
+		runComposeUiTest {
+			// The detector is keyed on menuOpen: once the pane is gone the same
+			// layer must go back to its normal answer.
+			val player = mount(playing = true)
+			settle()
+			pressSettings()
+			pressPicture()
+
+			pressPicture()
+
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
+
+	@Test
+	fun TAP_05_aMenuReopenedAfterADismissIsDismissedAgainWithoutPausing() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+			pressSettings()
+			pressPicture()
+			pressSettings()
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+
+			pressPicture()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+			assertEquals(PlayState.PLAYING, player.state().playState)
+		}
+
+	@Test
+	fun TAP_06_pausedFilmWithAMenuOpenStaysPausedOnDismiss() =
+		runComposeUiTest {
+			val player = mount(playing = false)
+			settle()
+			pressSettings()
+
+			pressPicture()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+			assertNotEquals(PlayState.PLAYING, player.state().playState, "the dismissing tap started the film")
+		}
+
+	// --- TRG: pressing an open menu trigger closes its pane (e6b1d285) --------
+
+	@Test
+	fun TRG_01_pressingTheTriggerOpensThePane() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			pressSettings()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+		}
+
+	@Test
+	fun TRG_02_pressingTheTriggerAgainClosesThePane() =
+		runComposeUiTest {
+			mount()
+			settle()
+			pressSettings()
+
+			pressSettings()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun TRG_03_openCloseOpenLeavesThePaneOpen() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			pressSettings()
+			pressSettings()
+			pressSettings()
+
+			onNodeWithTag(SETTINGS_MENU_TAG).assertExists()
+		}
+
+	@Test
+	fun TRG_04_closingByTriggerDoesNotToggleTheFilm() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+			pressSettings()
+
+			pressSettings()
+
+			assertEquals(PlayState.PLAYING, player.state().playState)
+		}
+
+	// --- SKP: the skip prompt waits while a menu is open (9a1d27b9) -----------
+
+	@Test
+	fun SKP_01_insideAnOpeningWithNoMenuThePromptIsOffered() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertExists()
+		}
+
+	@Test
+	fun SKP_02_withAMenuOpenThePromptIsNotDrawn() =
+		runComposeUiTest {
+			mount()
+			settle()
+			pressSettings()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun SKP_03_whenTheMenuClosesThePromptReturns() =
+		runComposeUiTest {
+			mount()
+			settle()
+			pressSettings()
+			pressSettings()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertExists()
+		}
+
+	@Test
+	fun SKP_04_whenAutoSkipIsOnThereIsNoPromptAtAll() =
+		runComposeUiTest {
+			mount(autoSkip = true)
+			settle()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertDoesNotExist()
+		}
+
+	@Test
+	fun SKP_05_aDismissingPictureTapBringsThePromptBack() =
+		runComposeUiTest {
+			mount()
+			settle()
+			pressSettings()
+			pressPicture()
+
+			onNodeWithTag(SKIP_INTRO_TAG).assertExists()
+		}
+
+	// --- SPC: Space stays the player's after a pointer press (da9a5cba) -------
+
+	@Test
+	fun SPC_01_aPointerPressOnPlayPauseDoesNotLeaveItFocused() =
+		runComposeUiTest {
+			mount(playing = true)
+			settle()
+
+			onNodeWithTag(PLAY_PAUSE_TAG).performClick()
+			settle()
+
+			onNodeWithTag(PLAY_PAUSE_TAG).assertIsNotFocused()
+		}
+
+	@Test
+	fun SPC_02_aPointerPressOnPlayPauseStillTogglesThePlayerOnce() =
+		runComposeUiTest {
+			val player = mount(playing = true)
+			settle()
+
+			onNodeWithTag(PLAY_PAUSE_TAG).performClick()
+			settle()
+
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
+
+	@Test
+	fun SPC_03_aPointerPressOnTheSettingsTriggerDoesNotLeaveItFocused() =
+		runComposeUiTest {
+			mount()
+			settle()
+
+			onNodeWithTag(SETTINGS_TAG).performClick()
+			settle()
+
+			onNodeWithTag(SETTINGS_TAG).assertIsNotFocused()
+		}
+
+	private fun ComposeUiTest.mountButton(style: PlayerFocusStyle): () -> Int {
+		var presses = 0
+		setContent {
+			Box(Modifier.size(100.dp)) {
+				PlayerIconButton(
+					icon = FluentIcons.BigPlay,
+					description = "press",
+					onClick = { presses++ },
+					focusStyle = style,
+					modifier = Modifier.size(48.dp).testTag(BUTTON_TAG),
+				)
+			}
+		}
+		waitForIdle()
+		return { presses }
+	}
+
+	@Test
+	fun SPC_04_aTelevisionPressKeepsTheFocusWhereItWas() =
+		runComposeUiTest {
+			val presses = mountButton(PlayerFocusStyle.Filled)
+			onNodeWithTag(BUTTON_TAG).requestFocus()
+
+			onNodeWithTag(BUTTON_TAG).performClick()
+
+			assertEquals(1, presses())
+			onNodeWithTag(BUTTON_TAG).assertIsFocused()
+		}
+
+	@Test
+	fun SPC_05_aDesktopPressGivesTheFocusBack() =
+		runComposeUiTest {
+			val presses = mountButton(PlayerFocusStyle.Outline)
+			onNodeWithTag(BUTTON_TAG).requestFocus()
+
+			onNodeWithTag(BUTTON_TAG).performClick()
+
+			assertEquals(1, presses())
+			onNodeWithTag(BUTTON_TAG).assertIsNotFocused()
+		}
+}
+
+private const val SETTLE_MS = 500L
+private const val BUTTON_TAG = "matrix-button"
