@@ -19,6 +19,7 @@ import tv.nomercy.player.music.Track
 import tv.nomercy.player.music.TwoTrackBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // The three things the rich Android client did that the thin ones did not.
 //
@@ -251,8 +252,7 @@ class MusicConnectRichnessTest {
 			// the song starting again under the viewer.
 			val rig: Rig = rig()
 			send(rig, here(seq = 1, id = "a"))
-			rig.player.emitCrossfadeStart(Track("b"))
-			testScheduler.runCurrent()
+			assertTrue(rig.player.crossfadeTo(Track("b"), seconds = 5.0), "precondition: the fade landed")
 			val loads: Int = rig.backend.loadedUrls.size
 
 			send(rig, here(seq = 2, id = "b"))

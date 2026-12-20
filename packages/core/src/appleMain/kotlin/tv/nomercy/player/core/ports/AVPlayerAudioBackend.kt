@@ -143,11 +143,13 @@ public class AVPlayerAudioBackend : AudioBackend {
 		val outgoing: AVPlayerVideoBackend = current
 		val startVolume: Float = outgoing.volume()
 
-		crossfader.run(
-			outgoing = BackendGain(outgoing),
-			incoming = BackendGain(incoming),
-			fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
-		)
+		val landed: Boolean =
+			crossfader.run(
+				outgoing = BackendGain(outgoing),
+				incoming = BackendGain(incoming),
+				fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
+			)
+		if (!landed) return
 
 		subscriptions.forEach { (event, fn) ->
 			outgoing.off(event, fn)
@@ -160,6 +162,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 
 	override fun disposeSecondary() {
 		plannedStart.cancel()
+		crossfader.cancel()
 		val next: AVPlayerVideoBackend = standby ?: return
 		standby = null
 		next.release()
@@ -174,6 +177,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 	// Both engines. Without it a caller can dispose the standby and stop the
 	// current one and still leave two AVPlayers holding their items.
 	override fun release() {
+		crossfader.cancel()
 		standby?.release()
 		standby = null
 		current.release()

@@ -92,6 +92,7 @@ public class ExoPlayerAudioBackend(
 	// would leave a whole ExoPlayer — and the codec it holds — behind every
 	// time a player is torn down.
 	override fun release() {
+		crossfader.cancel()
 		current.release()
 		standby?.release()
 		standby = null
@@ -189,13 +190,14 @@ public class ExoPlayerAudioBackend(
 		val outgoing: ExoPlayerVideoBackend = current
 		val startVolume: Float = outgoing.volume()
 
-		crossfader.run(
-			outgoing = BackendGain(outgoing),
-			incoming = BackendGain(incoming),
-			fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
-		)
+		val landed: Boolean =
+			crossfader.run(
+				outgoing = BackendGain(outgoing),
+				incoming = BackendGain(incoming),
+				fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
+			)
 
-		swapTo(incoming, retiring = outgoing)
+		if (landed) swapTo(incoming, retiring = outgoing)
 	}
 
 	// The faded-in engine becomes the current one and the faded-out one becomes
@@ -222,6 +224,7 @@ public class ExoPlayerAudioBackend(
 
 	override fun disposeSecondary() {
 		plannedStart.cancel()
+		crossfader.cancel()
 		val next: ExoPlayerVideoBackend = standby ?: return
 		standby = null
 		standbyEqualiser = null

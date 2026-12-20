@@ -28,6 +28,7 @@ import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.music.MusicEvents
+import tv.nomercy.player.music.NMMusicPlayer
 import kotlin.math.abs
 
 // Music across several devices, with one of them making sound.
@@ -92,6 +93,12 @@ public open class MusicConnectPlugin(
 	// server is still broadcasting the one before it. Null whenever no crossfade
 	// is outstanding.
 	private var crossfadeTargetId: String? = null
+
+	private var crossfadeLanded: Boolean = false
+
+	// A canceled fade brought the audio nowhere, so its target is a track like any other.
+	private fun isFadeTarget(id: String): Boolean =
+		id == crossfadeTargetId && (crossfadeLanded || (player as? NMMusicPlayer)?.isTransitioning() != false)
 
 	// When this device last moved itself past a track. The hub keeps sending the
 	// old one for a moment afterwards, and those frames have to be told apart
@@ -198,8 +205,17 @@ public open class MusicConnectPlugin(
 		// whoever wires them up.
 		on(MusicEvents.CrossfadeStart) { crossfade ->
 			crossfadeTargetId = crossfade.to.id
+			crossfadeLanded = false
 			advanceShield = armed()
 		}
+		on(MusicEvents.CrossfadeComplete) {
+			crossfadeLanded = true
+			if (player.item()?.id == crossfadeTargetId) crossfadeTargetId = null
+		}
+
+		// The fade is history once another track loads: a later pick of that track is a real
+		// track change. Not on Item: a frame rewrites the queue before its own track is compared.
+		on(CoreEvents.BeforeLoad) { crossfadeTargetId = null }
 
 		// Collected on the scope this plugin was given rather than on the
 		// player's own, so one scope owns both directions of the conversation
@@ -293,7 +309,7 @@ public open class MusicConnectPlugin(
 			// silence and a track drawn as live, and a passive device whose
 			// current item never updates.
 			val overtaken: Boolean =
-				heldItemId != null && heldItemId != item.id && item.id != crossfadeTargetId
+				heldItemId != null && heldItemId != item.id && !isFadeTarget(item.id)
 			val stale: Boolean = overtaken && advanceShield.precedes(frame.serverTimeMs, nowMs())
 
 			if (!stale) {
@@ -321,6 +337,9 @@ public open class MusicConnectPlugin(
 	) {
 		val held: Boolean = playingShield.holds(frame.serverTimeMs, nowMs())
 		if (!held) playingShield = null
+
+		// This engine is no longer the one on the track a fade brought it to.
+		crossfadeTargetId = null
 
 		// The cursor moves, the engine is asked for nothing — the same verb the
 		// crossfade path uses. Without it a passive device kept the track it
@@ -371,7 +390,7 @@ public open class MusicConnectPlugin(
 		// The server catching up to a crossfade this device already performed.
 		// The audio is on the new track, so reloading it would restart the song
 		// the viewer is a few seconds into — the cursor moves and nothing else.
-		if (isTrackChange && item.id == crossfadeTargetId) {
+		if (isTrackChange && isFadeTarget(item.id)) {
 			crossfadeTargetId = null
 
 			// The cursor moves and the engine is asked for nothing, which is the

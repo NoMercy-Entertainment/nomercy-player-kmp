@@ -15,9 +15,11 @@ import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -131,10 +133,8 @@ public open class AutoAdvancePlugin(
 			if (armed && tick.duration - tick.time <= opts.crossfadeDuration) startFade()
 		}
 
-		// The track the fade lands on is the one the cursor follows.
-		on(MusicEvents.CrossfadeComplete) { done ->
-			if (ownFade) adopt(done.item)
-		}
+		// Where the fade really goes: a listener may have sent it to another track.
+		on(MusicEvents.CrossfadeStart) { if (ownFade) fadeTo = it.to.id }
 
 		// Repeat ONE means this track again: a fade into the next one is the wrong answer.
 		on(CoreEvents.Repeat) { change ->
@@ -142,24 +142,37 @@ public open class AutoAdvancePlugin(
 		}
 	}
 
+	// Kept when a hub frame already moved the cursor onto the track that is fading in.
 	private fun dropFade() {
 		armed = false
-		if (fading) (player as? NMMusicPlayer)?.cancelCrossfade()
+		if (fading && player.item()?.id == armedId) (player as? NMMusicPlayer)?.cancelCrossfade()
 	}
 
 	private fun listenForQueueChanges() {
 		// Invalidates the cache below on any item change, not just this
-		// plugin's own advance().
-		on(CoreEvents.Item) {
+		// plugin's own advance(). A shuffle announces the playing track again.
+		on(CoreEvents.Item) { change ->
 			pendingNext = null
-			armed = false
+			if (change.item?.id != armedId) armed = false
 		}
 
-		// An edit inside the window changes who is next.
-		on(CoreEvents.Queue) { pendingNext = null }
+		// A load answers a held end, and the track it brings has its own window.
+		on(CoreEvents.BeforeLoad) {
+			armed = false
+			endedDuringFade = false
+		}
+
+		// An edit inside the window changes who is next, and may take the fading track away.
+		on(CoreEvents.Queue) {
+			pendingNext = null
+			val target: String? = fadeTo
+			if (target != null && player.queue().none { it.id == target }) dropFade()
+		}
 	}
 
 	private var armed: Boolean = false
+	private var armedId: String? = null
+	private var fadeTo: String? = null
 	private var fading: Boolean = false
 	private var advancing: Boolean = false
 	private var endedDuringFade: Boolean = false
@@ -184,8 +197,13 @@ public open class AutoAdvancePlugin(
 			return
 		}
 		runHandlers { preloadHandlers.forEach { h -> h(resolveNextCached()) } }
-		armed = true
+		armNow()
 		if (remaining <= opts.crossfadeDuration) startFade()
+	}
+
+	private fun armNow() {
+		armed = true
+		armedId = player.item()?.id
 	}
 
 	private fun startFade() {
@@ -211,10 +229,23 @@ public open class AutoAdvancePlugin(
 			fading = false
 			armed = false
 			ownFade = false
+			fadeTo = null
 		}
 		val ended: Boolean = endedDuringFade
 		endedDuringFade = false
-		if (!landed && ended) launch { advance() }
+		if (!landed && ended) launch { answerHeldEnd() }
+	}
+
+	// The track played out inside a fade that never landed, and nothing was loaded since.
+	private suspend fun answerHeldEnd() {
+		val playing: Boolean = player.playState() == PlayState.PLAYING
+		val current: PlaylistItem? = player.item()
+		val stays: Boolean = current?.id != armedId || player.repeatState() == RepeatState.ONE
+		when {
+			playing && !stays -> advance()
+			playing || player.playState() == PlayState.PAUSED ->
+				(if (stays) current else resolveNextCached())?.let { player.item(it.id, autoplay = playing) }
+		}
 	}
 
 	private suspend fun fadeIntoNext(): Boolean {
@@ -224,7 +255,13 @@ public open class AutoAdvancePlugin(
 		fadeTarget = targetIndexOf(next)
 		ownFade = true
 		runHandlers { crossfadeHandlers.forEach { h -> h(next, opts.crossfadeDuration) } }
-		return music.crossfadeTo(next, opts.crossfadeDuration)
+		// On the player, not the plugin: a removed plugin loses its listeners while its fade still lands.
+		val landing: Subscription = music.on(MusicEvents.CrossfadeComplete) { adopt(music, it.item) }
+		try {
+			return music.crossfadeTo(next, opts.crossfadeDuration)
+		} finally {
+			landing.dispose()
+		}
 	}
 
 	private fun targetIndexOf(next: PlaylistItem): Int {
@@ -234,10 +271,10 @@ public open class AutoAdvancePlugin(
 	}
 
 	// By index first, so a queue that holds one track twice lands on the copy that follows.
-	private fun adopt(item: PlaylistItem) {
-		val music: NMMusicPlayer = player as? NMMusicPlayer ?: return
-		music.adoptCrossfaded(item, fadeTarget)
-	}
+	private fun adopt(
+		music: NMMusicPlayer,
+		item: PlaylistItem,
+	) = music.adoptCrossfaded(item, fadeTarget)
 
     /*
      * Warm the next track and, when configured, start the crossfade into it.
@@ -314,7 +351,7 @@ public open class AutoAdvancePlugin(
 		if (player !is NMMusicPlayer) return
 
 		// Called by hand it means now; the timer path arms and waits for the last seconds.
-		armed = true
+		armNow()
 		startFade()
 	}
 

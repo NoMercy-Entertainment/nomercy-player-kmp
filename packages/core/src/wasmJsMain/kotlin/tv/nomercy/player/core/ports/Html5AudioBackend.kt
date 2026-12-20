@@ -59,6 +59,7 @@ public class Html5AudioBackend internal constructor(
 	// crossfade, so releasing only `current` would leave a live element, and the
 	// connection it holds open, behind every torn-down player.
 	override fun release() {
+		crossfader.cancel()
 		current.release()
 		standby?.release()
 		standby = null
@@ -155,13 +156,14 @@ public class Html5AudioBackend internal constructor(
 		val outgoing: Html5MediaBackend = current
 		val startVolume: Float = outgoing.volume()
 
-		crossfader.run(
-			outgoing = ElementGain(outgoing),
-			incoming = ElementGain(incoming),
-			fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
-		)
+		val landed: Boolean =
+			crossfader.run(
+				outgoing = ElementGain(outgoing),
+				incoming = ElementGain(incoming),
+				fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
+			)
 
-		swapTo(incoming, retiring = outgoing)
+		if (landed) swapTo(incoming, retiring = outgoing)
 	}
 
 	// The faded-in element becomes the current one and the faded-out one becomes
@@ -183,6 +185,7 @@ public class Html5AudioBackend internal constructor(
 
 	override fun disposeSecondary() {
 		plannedStart.cancel()
+		crossfader.cancel()
 		val next: Html5MediaBackend = standby ?: return
 		standby = null
 		next.release()

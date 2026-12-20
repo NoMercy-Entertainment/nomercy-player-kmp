@@ -150,11 +150,13 @@ public class MpvAudioBackend internal constructor(
 		val outgoing: MpvVideoBackend = current
 		val startVolume: Float = playingGain ?: outgoing.volume()
 
-		crossfader.run(
-			outgoing = BackendGain(outgoing),
-			incoming = BackendGain(incoming),
-			fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
-		)
+		val landed: Boolean =
+			crossfader.run(
+				outgoing = BackendGain(outgoing),
+				incoming = BackendGain(incoming),
+				fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
+			)
+		if (!landed) return
 
 		subscriptions.forEach { (event, fn) ->
 			outgoing.off(event, fn)
@@ -168,6 +170,7 @@ public class MpvAudioBackend internal constructor(
 
 	override fun disposeSecondary() {
 		plannedStart.cancel()
+		crossfader.cancel()
 		val next: MpvVideoBackend = standby ?: return
 		standby = null
 		next.release()
@@ -184,6 +187,7 @@ public class MpvAudioBackend internal constructor(
 	// process is a slow leak and in a test run is the previous test's audio
 	// deciding the next one's result.
 	override fun release() {
+		crossfader.cancel()
 		standby?.release()
 		standby = null
 		current.release()

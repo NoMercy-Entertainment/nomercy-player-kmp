@@ -8,10 +8,13 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val STEP_MS = 16L
@@ -202,6 +205,41 @@ class EqualPowerCrossfaderTest {
 
 			assertEquals(QUIET, incoming.gains.last())
 			assertTrue(incoming.gains.none { it > QUIET }, "the fade went louder than the listener asked for")
+		}
+
+	@Test
+	fun aCanceledFadeGivesTheOutgoingHandleItsVolumeBackAndAnswersFalse() =
+		runTest {
+			val outgoing = RecordingSink(QUIET)
+			val incoming = RecordingSink(0f)
+			val fader = fader()
+			val landed = async { fader.run(outgoing, incoming, EqualPowerCrossfader.Fade(QUIET, FADE_MS)) }
+			delay(FADE_MS / 2)
+
+			fader.cancel()
+
+			assertEquals(QUIET, outgoing.gains.last(), "the playing track stayed ramped down")
+			assertFalse(landed.await())
+			assertEquals(QUIET, outgoing.gains.last(), "the canceled ramp went on")
+			assertFalse(outgoing.released)
+		}
+
+	@Test
+	fun aFadeStartedAfterACancelRunsToItsEnd() =
+		runTest {
+			val outgoing = RecordingSink(FULL)
+			val dropped = RecordingSink(0f)
+			val incoming = RecordingSink(0f)
+			val fader = fader()
+			val first = async { fader.run(outgoing, dropped, EqualPowerCrossfader.Fade(FULL, FADE_MS)) }
+			delay(FADE_MS / 2)
+			fader.cancel()
+
+			assertTrue(fader.run(outgoing, incoming, EqualPowerCrossfader.Fade(FULL, FADE_MS)))
+
+			assertFalse(first.await())
+			assertEquals(FULL, incoming.gains.last())
+			assertEquals(0f, outgoing.gains.last())
 		}
 
 	private companion object {

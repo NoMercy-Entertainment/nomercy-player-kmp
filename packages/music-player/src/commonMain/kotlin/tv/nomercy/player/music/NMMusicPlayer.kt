@@ -10,6 +10,7 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.controllers.PlayerContext
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
@@ -17,6 +18,7 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
+import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
@@ -68,7 +70,24 @@ public open class NMMusicPlayer(
 			// A fade still running would keep the second slot playing after the player is gone.
 			cancelCrossfade()
 		}
+
+		// A pause reaches one engine, so the fade may not go on in the other.
+		on(CoreEvents.Pause) {
+			if (transitioning) {
+				cancelCrossfade()
+				// A hub frame already moved the cursor: the next play loads the track it names.
+				if (context.mediaMovedOn()) context.loadedItemId = null
+			}
+		}
+
+		// A seek goes back into the track that is fading out. A hub's position correction does not,
+		// and neither does a seek once the cursor is on the track that is fading in.
+		on(CoreEvents.Seek) { seek ->
+			if (seek.source != ActionSource.REMOTE && !context.mediaMovedOn()) dropFade()
+		}
 	}
+
+	private fun PlayerContext.mediaMovedOn(): Boolean = queue.current()?.id != loadedItemId
 
 	// A user move or a stop ends a running fade first: the load would otherwise run under it.
 	override suspend fun next(opts: ActionOptions) {
@@ -164,6 +183,7 @@ public open class NMMusicPlayer(
 
 		rejectWhatCannotBeCrossfaded(next)
 		transitioning = true
+		val generation: Int = ++crossfadeGeneration
 		try {
 			val outcome =
 				dispatchBefore(
@@ -187,26 +207,34 @@ public open class NMMusicPlayer(
 					else -> null
 				}
 			if (engine == null || refusal != null) return refuse(refusal)
-
-			val generation: Int = ++crossfadeGeneration
-			// Announced once the second slot holds the track: a load that fails must not have told the hub.
-			loadSecondaryAuthorized(engine, resolved.to.url)
-			engine.primeSecondary(opts.startAtMs)
-			emit(MusicEvents.CrossfadeStart, resolved)
-			val fadeMs: Long = (resolved.duration * MILLIS_PER_SECOND).toLong()
-			if (opts.at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, opts.at)
-
-			// cancelCrossfade() ran while this waited: the secondary is gone, nothing moved.
-			val completed: Boolean = generation == crossfadeGeneration
-			if (completed) emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(resolved.to))
-			return completed
+			return runCrossfade(engine, resolved, opts, generation)
 		} finally {
 			// In a finally because an engine that throws mid-fade would
 			// otherwise leave this player believing it is still transitioning,
 			// and every crossfade after it would be refused for the rest of the
-			// session.
-			transitioning = false
+			// session. A canceled call leaves the flag to the fade that came after it.
+			if (generation == crossfadeGeneration) transitioning = false
 		}
+	}
+
+	// False when cancelCrossfade() ran while this waited: the secondary is gone, nothing moved.
+	private suspend fun runCrossfade(
+		engine: TransitionBackend,
+		fade: Crossfade,
+		opts: CrossfadeOptions,
+		generation: Int,
+	): Boolean {
+		// Announced once the second slot holds the track: a load that fails must not have told the hub.
+		loadSecondaryAuthorized(engine, fade.to.url)
+		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
+		if (generation != crossfadeGeneration) return false
+		emit(MusicEvents.CrossfadeStart, fade)
+		val fadeMs: Long = (fade.duration * MILLIS_PER_SECOND).toLong()
+		if (opts.at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, opts.at)
+
+		val completed: Boolean = generation == crossfadeGeneration
+		if (completed) emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(fade.to))
+		return completed
 	}
 
 	private var crossfadeGeneration: Int = 0
@@ -223,6 +251,7 @@ public open class NMMusicPlayer(
 					"crossfadeToSource() needs a transition backend.",
 				)
 		val generation: Int = ++crossfadeGeneration
+		transitioning = false
 
 		loadSecondaryAuthorized(engine, url)
 		engine.primeSecondary(opts.startAtMs)

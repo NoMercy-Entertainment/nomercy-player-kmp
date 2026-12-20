@@ -13,10 +13,15 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.PreloadAsset
+import tv.nomercy.player.core.ports.PreloadContext
+import tv.nomercy.player.core.ports.PreloadStrategy
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
 import tv.nomercy.player.music.queue.PlaylistGenerator
 import tv.nomercy.player.testing.TestItem
@@ -43,22 +48,42 @@ class GaplessHardCutTest {
 			assertEquals("load:b@1", rig.engine.loads().last(), "the load ran before the cursor moved")
 		}
 
-	// A2: the plugin asks for a warm-up of the coming track at the window, on top of the core's own start.
+	// A2 / F5: the option fetches what the host's strategy names, and only that.
 	@Test
-	fun a2_hardCutWarmsTheNextTrackWhenAskedTo() =
+	fun a2_thePreloadOptionAsksTheHostStrategyForTheNextTrack() =
 		runTest {
-			val on = gaplessRig(opts = AutoAdvanceOptions(preloadNextOnEnding = true))
-			val off = gaplessRig(opts = AutoAdvanceOptions())
-			val warmedOn: MutableList<String> = mutableListOf()
-			val warmedOff: MutableList<String> = mutableListOf()
-			on.player.on(CoreEvents.PreloadStart) { warmedOn += it.item.id }
-			off.player.on(CoreEvents.PreloadStart) { warmedOff += it.item.id }
+			val rig = gaplessRig(opts = AutoAdvanceOptions(preloadNextOnEnding = true))
+			val asked: MutableList<String> = mutableListOf()
+			rig.player.setPreloadStrategy(
+				object : PreloadStrategy {
+					override fun shouldPreload(context: PreloadContext): Boolean = false
 
-			on.tickToRemaining(9.0)
-			off.tickToRemaining(9.0)
+					override fun assetsToPreload(item: PlaylistItem): List<PreloadAsset> {
+						asked += item.id
+						return listOf(PreloadAsset(item.url, "media"))
+					}
 
-			assertEquals(warmedOff.size + 1, warmedOn.size, "the plugin asked for no warm-up of b: $warmedOn vs $warmedOff")
-			assertEquals(emptyList(), on.engine.secondaries(), "a hard cut must not touch the second slot")
+					override fun cancel() = Unit
+				},
+			)
+
+			rig.tickToRemaining(9.0)
+
+			assertEquals(listOf("b"), asked)
+		}
+
+	// A2 / F5: with the default strategy the option warms nothing; the next track loads at the cut.
+	@Test
+	fun a2_theDefaultStrategyNamesNothingToWarm() =
+		runTest {
+			val rig = gaplessRig(opts = AutoAdvanceOptions(preloadNextOnEnding = true))
+			val named: MutableList<Int> = mutableListOf()
+			rig.player.on(CoreEvents.PreloadStart) { named += it.assets.size }
+
+			rig.tickToRemaining(9.0)
+
+			assertTrue(named.isNotEmpty() && named.all { it == 0 }, "assets named: $named")
+			assertEquals(listOf("load:a@0"), rig.engine.loads())
 		}
 
 	// A3: between the cursor move and the new mount, the old engine position is not the new track's position.
@@ -331,9 +356,52 @@ class GaplessHardCutTest {
 			assertEquals(listOf("secondary:d"), rig.engine.secondaries())
 		}
 
-	// C8: shuffle toggled inside the window, after the plugin looked at the next track.
+	// C7: shuffle on before the window: the fade follows the shuffled order.
 	@Test
-	fun c8_aShuffleInsideTheWindowChangesWhereTheFadeGoes() =
+	fun c7_theFadeFollowsTheShuffledOrder() =
+		runTest {
+			val rig =
+				gaplessRig(
+					ids = ('a'..'z').map { it.toString() },
+					start = "m",
+					opts = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0),
+				)
+			rig.player.shuffleState(ShuffleState.ON)
+			rig.settle()
+			val chosen: String? = rig.player.peekNext()?.id
+
+			rig.tickToRemaining(9.0)
+			rig.tickToRemaining(2.5)
+
+			assertEquals(listOf("secondary:$chosen"), rig.engine.secondaries())
+			assertEquals(chosen, rig.player.item()?.id)
+		}
+
+	// C8: shuffle moves the playing track to a new place and announces it again; the fade still comes.
+	@Test
+	fun c8_shuffleTurnedOnInsideTheWindowStillFadesIntoTheNewNext() =
+		runTest {
+			val rig =
+				gaplessRig(
+					ids = ('a'..'z').map { it.toString() },
+					start = "m",
+					opts = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0),
+				)
+			rig.tickToRemaining(9.0)
+
+			rig.player.shuffleState(ShuffleState.ON)
+			rig.settle()
+			val now: String? = rig.player.peekNext()?.id
+			assertTrue(rig.player.index() != 12, "precondition: the shuffle moved the playing track")
+			rig.tickToRemaining(2.5)
+
+			assertEquals(listOf("secondary:$now"), rig.engine.secondaries())
+			assertEquals(now, rig.player.item()?.id, "audio and cursor disagree")
+		}
+
+	// C8: the next track is moved away inside the window, after the plugin looked at it.
+	@Test
+	fun c8_aMoveInsideTheWindowChangesWhereTheFadeGoes() =
 		runTest {
 			val rig =
 				gaplessRig(
@@ -366,23 +434,6 @@ class GaplessHardCutTest {
 
 			assertEquals(listOf("secondary:c"), rig.engine.secondaries())
 			assertEquals("c", rig.player.item()?.id)
-		}
-
-	// C10: stop during a fade drops the fade.
-	@Test
-	fun c10_stopDuringAFadeReleasesTheSecondSlot() =
-		runTest {
-			val rig = gaplessRig(opts = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0))
-			rig.engine.fadeGate = CompletableDeferred()
-			rig.tickToRemaining(9.0)
-			rig.tickToRemaining(2.5)
-			assertTrue(rig.player.isTransitioning(), "precondition: the fade is running")
-
-			rig.player.stop()
-			rig.settle()
-
-			assertTrue(rig.engine.log.contains("dispose"), "the second slot kept playing after stop")
-			assertTrue(!rig.player.isTransitioning())
 		}
 
 	// C11: a plugin enqueues a track at the head of the queue while the track is ending.

@@ -15,6 +15,8 @@ import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.EqualPowerCrossfader
+import tv.nomercy.player.core.ports.GainSink
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
@@ -26,7 +28,7 @@ import tv.nomercy.player.testing.TestItem
  * An audio engine that records, in order, what the player asked of it, and that
  * can be told to be slow, to fail, or to report the end of a track.
  */
-internal class GaplessEngine : FakeAudioBackend() {
+internal open class GaplessEngine : FakeAudioBackend() {
 	/** Every call that matters to a gap, in order. */
 	val log: MutableList<String> = mutableListOf()
 
@@ -37,6 +39,9 @@ internal class GaplessEngine : FakeAudioBackend() {
 
 	/** While set, [crossfade] stays "running" until it is completed. */
 	var fadeGate: CompletableDeferred<Unit>? = null
+
+	/** While set, [loadSecondary] suspends until it is completed. */
+	var secondaryGate: CompletableDeferred<Unit>? = null
 
 	/** While set, [load] suspends until it is completed (a slow network). */
 	var loadGate: CompletableDeferred<Unit>? = null
@@ -61,6 +66,7 @@ internal class GaplessEngine : FakeAudioBackend() {
 
 	override suspend fun loadSecondary(url: String) {
 		log += "secondary:${url.substringAfterLast('/')}"
+		secondaryGate?.await()
 		secondaryFailure?.let { throw it }
 		super.loadSecondary(url)
 	}
@@ -101,16 +107,115 @@ internal class GaplessEngine : FakeAudioBackend() {
 	fun secondaries(): List<String> = log.filter { it.startsWith("secondary:") }
 }
 
+/** The load, fade, swap and dispose steps the shipped audio backends share, around the real fader. */
+internal class SlotEngine : GaplessEngine() {
+	class Slot {
+		var track: String = ""
+		var gain: Float = 1f
+		var playing: Boolean = false
+		var released: Boolean = false
+	}
+
+	private val fader = EqualPowerCrossfader()
+
+	var current: Slot = Slot()
+		private set
+
+	var standby: Slot? = null
+		private set
+
+	private val slots: MutableList<Slot> = mutableListOf(current)
+
+	/** The tracks a listener hears right now. */
+	fun audible(): List<String> = slots.filter { it.playing && !it.released && it.gain > 0f }.map { it.track }
+
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	) {
+		current.track = url.substringAfterLast('/')
+		super.load(url, opts)
+	}
+
+	override suspend fun play() {
+		current.playing = true
+		super.play()
+	}
+
+	override fun pause() {
+		current.playing = false
+		super.pause()
+	}
+
+	override fun stop() {
+		current.playing = false
+		super.stop()
+	}
+
+	override suspend fun loadSecondary(url: String) {
+		val next: Slot = standby ?: Slot().also { slots += it }
+		standby = next
+		next.gain = 0f
+		next.track = url.substringAfterLast('/')
+		super.loadSecondary(url)
+	}
+
+	override suspend fun crossfade(
+		durationMs: Long,
+		curve: CrossfadeCurve,
+	) {
+		val incoming: Slot = standby ?: return
+		val outgoing: Slot = current
+		log += "fade:$durationMs"
+		val fade = EqualPowerCrossfader.Fade(outgoing.gain, durationMs, curve)
+		if (!fader.run(SlotGain(outgoing), SlotGain(incoming), fade)) return
+		outgoing.playing = false
+		current = incoming
+		standby = outgoing
+	}
+
+	override fun disposeSecondary() {
+		super.disposeSecondary()
+		fader.cancel()
+		val next: Slot = standby ?: return
+		standby = null
+		next.playing = false
+		next.released = true
+	}
+
+	private class SlotGain(
+		private val slot: Slot,
+	) : GainSink {
+		override fun gain(): Float = slot.gain
+
+		override fun gain(value: Float) {
+			slot.gain = value
+		}
+
+		override suspend fun play() {
+			slot.playing = true
+		}
+
+		override fun releaseAfterFade() = Unit
+	}
+}
+
 /** A player, its engine and the real [AutoAdvancePlugin], wired the way the app wires them. */
-internal class GaplessRig(
+internal class GaplessRig<E : GaplessEngine>(
 	val scope: TestScope,
 	val player: NMMusicPlayer,
-	val engine: GaplessEngine,
+	val engine: E,
 ) {
 	var plugin: AutoAdvancePlugin? = null
 
 	/** Lets everything the last call launched run. */
 	fun settle() = scope.testScheduler.runCurrent()
+
+	/** Lets [ms] pass on the clock a real fade runs on. */
+	fun pass(ms: Long) {
+		scope.testScheduler.advanceTimeBy(ms)
+		settle()
+	}
 
 	suspend fun register(opts: AutoAdvanceOptions) {
 		plugin?.let { player.removePluginById(AutoAdvancePlugin.Manifest.id) }
@@ -141,8 +246,17 @@ internal suspend fun TestScope.gaplessRig(
 	start: String = ids.first(),
 	crossfadeSeconds: Double = 0.0,
 	autoStart: Boolean = true,
-): GaplessRig {
-	val engine = GaplessEngine()
+): GaplessRig<GaplessEngine> = gaplessRig(GaplessEngine(), ids, opts, start, crossfadeSeconds, autoStart)
+
+@Suppress("LongParameterList")
+internal suspend fun <E : GaplessEngine> TestScope.gaplessRig(
+	engine: E,
+	ids: List<String> = listOf("a", "b", "c"),
+	opts: AutoAdvanceOptions? = AutoAdvanceOptions(),
+	start: String = ids.first(),
+	crossfadeSeconds: Double = 0.0,
+	autoStart: Boolean = true,
+): GaplessRig<E> {
 	val player = NMMusicPlayer(engine, engine, backgroundScope, id = "gapless-${ids.joinToString("")}")
 	engine.cursorProbe = { player.index() }
 	player.setup(PlayerConfig())

@@ -15,6 +15,10 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
+import tv.nomercy.player.music.scrobble.ScrobbleContext
+import tv.nomercy.player.music.scrobble.ScrobblePlugin
+import tv.nomercy.player.music.scrobble.Scrobbler
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -151,24 +155,72 @@ class GaplessCrossfadeTest {
 			assertEquals(listOf("load:a@0"), rig.engine.loads(), "the track loaded on the primary under a running fade")
 		}
 
-	// B16: canceling a fade drops the second slot and announces no completion.
+	// B3 / B5 / E2: no hub frame ever comes; the new track's positions still flow.
 	@Test
-	fun b16_aCanceledFadeCompletesNothing() =
+	fun b3_thePositionsOfTheFadedTrackFlowWithoutAHub() =
 		runTest {
 			val rig = gaplessRig(opts = fade)
-			rig.engine.fadeGate = CompletableDeferred()
-			val completed: MutableList<String> = mutableListOf()
-			rig.player.on(MusicEvents.CrossfadeComplete) { completed += it.item.id }
-			rig.tickToRemaining(9.0)
 			rig.tickToRemaining(2.5)
+			val heard: MutableList<Double> = mutableListOf()
+			rig.player.on(CoreEvents.Time) { heard += it.time }
 
-			rig.player.cancelCrossfade()
-			rig.engine.fadeGate?.complete(Unit)
+			rig.engine.tick(4.0, 180.0)
 			rig.settle()
 
-			assertEquals(emptyList(), completed)
-			assertTrue(rig.engine.log.contains("dispose"))
-			assertEquals(0, rig.player.index(), "a canceled fade must not move the cursor")
+			assertEquals(listOf(4.0), heard, "the new track's position was dropped as stale")
+			assertEquals(180.0, rig.player.duration())
+		}
+
+	// B9: the next track has no url: reported, and no fade begins.
+	@Test
+	fun b9_aNextTrackWithoutAUrlIsReportedAndNeverFadedInto() =
+		runTest {
+			val rig = gaplessRig(ids = listOf("a", "b"), opts = fade)
+			rig.player.queue(listOf(TestItem("a"), TestItem("b", url = "")))
+			rig.player.playItem("a")
+			rig.settle()
+			val failed: MutableList<String> = mutableListOf()
+			rig.player.on(CoreEvents.ItemFailed) { failed += it.item.id }
+
+			rig.tickToRemaining(2.5)
+			rig.end()
+
+			assertEquals(emptyList(), rig.engine.fades())
+			assertTrue("b" in failed, "nothing told the listener why the music stopped: $failed")
+		}
+
+	// B12: a slow second load holds the fade back, and the end waits for it.
+	@Test
+	fun b12_theFadeWaitsForASlowSecondTrack() =
+		runTest {
+			val rig = gaplessRig(opts = fade)
+			rig.engine.secondaryGate = CompletableDeferred()
+			rig.tickToRemaining(2.5)
+			assertEquals(emptyList(), rig.engine.fades(), "the fade began with nothing to fade into")
+			rig.end()
+
+			rig.engine.secondaryGate?.complete(Unit)
+			rig.settle()
+
+			assertEquals(1, rig.engine.fades().size)
+			assertEquals(1, rig.player.index())
+			assertEquals(listOf("load:a@0"), rig.engine.loads(), "b was loaded a second time")
+		}
+
+	// B12 and B13 together: slow, ended, then failed: the held end becomes the hard cut.
+	@Test
+	fun b12_aSlowSecondTrackThatFailsAfterTheEndIsAHardCut() =
+		runTest {
+			val rig = gaplessRig(opts = fade)
+			rig.engine.secondaryGate = CompletableDeferred()
+			rig.engine.secondaryFailure = IllegalStateException("secondary load failed")
+			rig.tickToRemaining(2.5)
+			rig.end()
+
+			rig.engine.secondaryGate?.complete(Unit)
+			rig.settle()
+
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
 		}
 
 	// B17: a track shorter than the window: the fade still waits for the last seconds.
@@ -242,21 +294,50 @@ class GaplessCrossfadeTest {
 			assertEquals(1, rig.engine.fades().size)
 		}
 
-	// D6: next pressed during a fade drops the fade first.
+	// D10: the app swaps the plugin on a settings change; before the window the new one fades.
 	@Test
-	fun d6_nextDuringAFadeReleasesTheSecondSlotBeforeLoading() =
+	fun d10_crossfadeTurnedOnBeforeTheWindowFades() =
 		runTest {
-			val rig = gaplessRig(opts = fade)
-			rig.engine.fadeGate = CompletableDeferred()
+			val rig = gaplessRig()
+			rig.tickToRemaining(100.0)
+
+			rig.register(fade)
 			rig.tickToRemaining(9.0)
 			rig.tickToRemaining(2.5)
 
-			rig.player.next()
-			rig.settle()
+			assertEquals(1, rig.engine.fades().size)
+			assertEquals(1, rig.player.index())
+		}
 
-			val disposeAt: Int = rig.engine.log.indexOf("dispose")
-			val loadAt: Int = rig.engine.log.indexOfLast { it.startsWith("load:") }
-			assertTrue(disposeAt in 0 until loadAt, "the load ran under a live fade: ${rig.engine.log}")
+	// D11: swapped inside the window, after the one warning: the end is a hard cut, once.
+	@Test
+	fun d11_crossfadeTurnedOnInsideTheWindowStillMovesOneTrack() =
+		runTest {
+			val rig = gaplessRig()
+			rig.tickToRemaining(9.0)
+
+			rig.register(fade)
+			rig.tickToRemaining(2.5)
+			rig.end()
+
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
+		}
+
+	// D12: switched off while a fade runs: the fade finishes and the cursor goes with it.
+	@Test
+	fun d12_crossfadeTurnedOffDuringAFadeStillMovesTheCursor() =
+		runTest {
+			val rig = gaplessRig(opts = fade)
+			rig.engine.fadeGate = CompletableDeferred()
+			rig.tickToRemaining(2.5)
+
+			rig.register(AutoAdvanceOptions())
+			rig.engine.fadeGate?.complete(Unit)
+			rig.settle()
+			assertEquals(1, rig.player.index(), "the audio is on b, the cursor still says a")
+
+			rig.end()
+			assertEquals("load:c@2", rig.engine.loads().last())
 		}
 
 	// D7: previous right after a fade goes to the track before the one playing.
@@ -273,18 +354,60 @@ class GaplessCrossfadeTest {
 			assertEquals("a", rig.player.item()?.id)
 		}
 
-	// E3 stays an app-level matter; E7 / K2: teardown while a fade runs.
+	// E3: a track that fades out never reports Ended, and is still scrobbled once.
 	@Test
-	fun k2_disposingThePlayerDuringAFadeReleasesTheSecondSlot() =
+	fun e3_aTrackThatFadesOutIsScrobbledOnce() =
+		runTest {
+			val scrobbled: MutableList<String> = mutableListOf()
+			val service =
+				object : Scrobbler {
+					override suspend fun nowPlaying(trackId: String) = Unit
+
+					override suspend fun scrobble(
+						trackId: String,
+						context: ScrobbleContext,
+					) {
+						scrobbled += trackId
+					}
+				}
+			// Queued after the plugin, which starts counting at the item event.
+			val rig = gaplessRig(ids = emptyList(), opts = fade, start = "a", autoStart = false)
+			rig.player.addPlugin(ScrobblePlugin(service))
+			rig.player.queue(listOf("a", "b", "c").map { TestItem(it) })
+			rig.player.playItem("a")
+			rig.settle()
+
+			for (remaining in 200 downTo 3) rig.tickToRemaining(remaining.toDouble())
+
+			assertEquals("b", rig.player.item()?.id, "precondition: faded")
+			assertEquals(listOf("a"), scrobbled)
+		}
+
+	// G3: a listener sends the fade elsewhere; the cursor follows the audio.
+	@Test
+	fun g3_aRewrittenFadeTargetIsWhereTheCursorGoes() =
 		runTest {
 			val rig = gaplessRig(opts = fade)
-			rig.engine.fadeGate = CompletableDeferred()
-			rig.tickToRemaining(9.0)
+			val other = rig.player.queue()[2]
+			rig.player.on(MusicEvents.BeforeCrossfade) { it.data = it.data.copy(to = other) }
+
 			rig.tickToRemaining(2.5)
 
-			rig.player.dispose()
+			assertEquals(listOf("secondary:c"), rig.engine.secondaries())
+			assertEquals("c", rig.player.item()?.id)
+		}
 
-			assertTrue(rig.engine.log.contains("dispose"), "the second slot outlived the player")
+	// K1: one track twice in a row: the fade lands on the second copy, and the end moves past it.
+	@Test
+	fun k1_aTrackQueuedTwiceFadesOntoItsSecondCopy() =
+		runTest {
+			val rig = gaplessRig(ids = listOf("a", "a", "b"), opts = fade)
+
+			rig.tickToRemaining(2.5)
+			assertEquals(1, rig.player.index())
+
+			rig.end()
+			assertEquals("load:b@2", rig.engine.loads().last())
 		}
 
 	// G1: the host hooks on the plugin run.
@@ -378,17 +501,18 @@ class GaplessCrossfadeTest {
 			assertEquals(emptyList(), rig.engine.fades(), "the user asked to repeat and heard the next track")
 		}
 
+	// I1: a late second end, after the next track loaded, still moves one track only.
 	@Test
-	fun j1_repeatOneSetDuringARunningFadeReleasesIt() =
+	fun i1_aSecondEndedWhileTheNextTrackLoadsMovesOneTrack() =
 		runTest {
-			val rig = gaplessRig(opts = fade)
-			rig.engine.fadeGate = CompletableDeferred()
-			rig.tickToRemaining(9.0)
-			rig.tickToRemaining(2.5)
+			val rig = gaplessRig()
+			rig.engine.loadGate = CompletableDeferred()
 
-			rig.player.repeatState(RepeatState.ONE)
+			rig.end()
+			rig.end()
+			rig.engine.loadGate?.complete(Unit)
 			rig.settle()
 
-			assertTrue(rig.engine.log.contains("dispose"))
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
 		}
 }

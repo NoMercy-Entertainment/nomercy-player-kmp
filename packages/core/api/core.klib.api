@@ -7103,7 +7103,8 @@ final class tv.nomercy.player.core.ports/EngineFailure { // tv.nomercy.player.co
 final class tv.nomercy.player.core.ports/EqualPowerCrossfader { // tv.nomercy.player.core.ports/EqualPowerCrossfader|null[0]
     constructor <init>(kotlin/Long = ...) // tv.nomercy.player.core.ports/EqualPowerCrossfader.<init>|<init>(kotlin.Long){}[0]
 
-    final suspend fun run(tv.nomercy.player.core.ports/GainSink, tv.nomercy.player.core.ports/GainSink, tv.nomercy.player.core.ports/EqualPowerCrossfader.Fade) // tv.nomercy.player.core.ports/EqualPowerCrossfader.run|run(tv.nomercy.player.core.ports.GainSink;tv.nomercy.player.core.ports.GainSink;tv.nomercy.player.core.ports.EqualPowerCrossfader.Fade){}[0]
+    final fun cancel() // tv.nomercy.player.core.ports/EqualPowerCrossfader.cancel|cancel(){}[0]
+    final suspend fun run(tv.nomercy.player.core.ports/GainSink, tv.nomercy.player.core.ports/GainSink, tv.nomercy.player.core.ports/EqualPowerCrossfader.Fade): kotlin/Boolean // tv.nomercy.player.core.ports/EqualPowerCrossfader.run|run(tv.nomercy.player.core.ports.GainSink;tv.nomercy.player.core.ports.GainSink;tv.nomercy.player.core.ports.EqualPowerCrossfader.Fade){}[0]
 
     final class Fade { // tv.nomercy.player.core.ports/EqualPowerCrossfader.Fade|null[0]
         constructor <init>(kotlin/Float, kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve = ...) // tv.nomercy.player.core.ports/EqualPowerCrossfader.Fade.<init>|<init>(kotlin.Float;kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve){}[0]

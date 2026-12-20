@@ -32,8 +32,23 @@ public class EqualPowerCrossfader(
 		val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
 	)
 
+	private class Ramp(
+		val outgoing: GainSink,
+		val startVolume: Float,
+	)
+
+	private var running: Ramp? = null
+
+	/** Ends a running fade where it is: [run] answers false, and the outgoing handle is back at its own volume. */
+	public fun cancel() {
+		val ramp: Ramp = running ?: return
+		running = null
+		ramp.outgoing.gain(ramp.startVolume)
+	}
+
 	// Ramps [outgoing] down and [incoming] up over [durationMs], then releases
-	// the outgoing handle.
+	// the outgoing handle. False when [cancel] ended it: the caller keeps the
+	// outgoing handle and swaps nothing.
 	//
 	// Both gains are computed from the same progress rather than one from the
 	// other, so the curve's own guarantee — in² + out² = 1 for equal power —
@@ -42,32 +57,31 @@ public class EqualPowerCrossfader(
 		outgoing: GainSink,
 		incoming: GainSink,
 		fade: Fade,
-	) {
-		val startVolume: Float = fade.startVolume
-		val durationMs: Long = fade.durationMs
-		val curve: CrossfadeCurve = fade.curve
+	): Boolean {
+		val ramp = Ramp(outgoing, fade.startVolume)
+		running = ramp
+		try {
+			// Silence first, so the incoming track cannot be heard at full volume
+			// for the instant between starting it and the first ramp step.
+			incoming.gain(0f)
+			incoming.play()
 
-		// Silence first, so the incoming track cannot be heard at full volume
-		// for the instant between starting it and the first ramp step.
-		incoming.gain(0f)
-		incoming.play()
+			var elapsed: Long = 0
+			while (running === ramp && elapsed < fade.durationMs) {
+				val progress: Double = elapsed.toDouble() / fade.durationMs
+				incoming.gain(fade.startVolume * fade.curve.gain(progress).toFloat())
+				outgoing.gain(fade.startVolume * fade.curve.gain(1.0 - progress).toFloat())
 
-		if (durationMs <= 0) {
-			finish(outgoing, incoming, startVolume)
-			return
+				delay(stepMs)
+				elapsed += stepMs
+			}
+
+			if (running !== ramp) return false
+			finish(outgoing, incoming, fade.startVolume)
+			return true
+		} finally {
+			if (running === ramp) running = null
 		}
-
-		var elapsed: Long = 0
-		while (elapsed < durationMs) {
-			val progress: Double = elapsed.toDouble() / durationMs
-			incoming.gain(startVolume * curve.gain(progress).toFloat())
-			outgoing.gain(startVolume * curve.gain(1.0 - progress).toFloat())
-
-			delay(stepMs)
-			elapsed += stepMs
-		}
-
-		finish(outgoing, incoming, startVolume)
 	}
 
 	// The endpoints are set exactly rather than left wherever the last step
