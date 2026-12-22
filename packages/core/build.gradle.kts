@@ -670,6 +670,8 @@ kotlin {
 			// already uses, and reimplementing its buffering would be
 			// worse than anything gained.
 			implementation(libs.androidx.media3.exoplayer)
+			// Only apps opting into frame effects supply the implementation.
+			compileOnly("androidx.media3:media3-effect:${libs.versions.media3.get()}") { isTransitive = false }
 			implementation(libs.androidx.media3.common)
 			// The system transport. One Media3 session owns the lock screen,
 			// the notification and whatever a car is showing, and it is built

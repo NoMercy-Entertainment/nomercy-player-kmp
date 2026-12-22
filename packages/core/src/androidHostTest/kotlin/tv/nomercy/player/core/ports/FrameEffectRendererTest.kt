@@ -145,6 +145,23 @@ class FrameEffectRendererTest {
 	}
 
 	@Test
+	fun onlyTheFirstProcessedFrameCanOverlapASubmittedSuccessor() {
+		val preroll = SeekPreroll()
+		preroll.reset(false)
+		preroll.reset(false)
+		assertFalse(preroll.hasFirstFrame)
+		preroll.frameAvailable()
+		assertTrue(preroll.hasFirstFrame)
+		assertFalse(preroll.ready(true, 10))
+		preroll.reset(false)
+		assertFalse(preroll.hasFirstFrame)
+		preroll.frameAvailable()
+		preroll.frameAvailable()
+		assertFalse(preroll.hasFirstFrame)
+		assertTrue(preroll.ready(true, 11))
+	}
+
+	@Test
 	fun joiningAndAlreadyBufferedStreamsDoNotWait() {
 		val buffer = SeekPreroll()
 		buffer.reset(joining = false)

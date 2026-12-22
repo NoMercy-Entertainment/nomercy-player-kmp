@@ -12,8 +12,8 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.PlaybackVideoGraphWrapper
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import androidx.media3.exoplayer.video.VideoFrameReleaseControl
 
 /**
@@ -30,6 +31,14 @@ import androidx.media3.exoplayer.video.VideoFrameReleaseControl
  */
 public fun interface VideoFramePreparation {
 	public fun prepareFrame(presentationTimeUs: Long)
+}
+
+/** Optional sample hints for a frame effect. Input can be reordered or dropped. */
+public interface VideoSampleTimes {
+	public fun playbackStarted(value: Boolean)
+	public fun inputSample(timeUs: Long)
+	public fun prerollFrame(timeUs: Long, rate: Float)
+	public fun resetSamples()
 }
 
 // This renderer is offered before the regular decoder. Let track selection
@@ -44,6 +53,20 @@ internal class FrameEffectRenderer(
 
 	private var preroll = SeekPreroll()
 
+	private val sampleTimes = effect as? VideoSampleTimes
+	private var waitingForGraph = false
+	private var firstOutput = true
+	private var streamUs = -1L
+	private var loopTimeUs = 0L
+	private val dropTiming = FilmDropTiming()
+	private val output = if (sampleTimes == null) null else PendingVideoOutput { completedHold ->
+		if (state == Renderer.STATE_STARTED ||
+			(state == Renderer.STATE_ENABLED && waitingForGraph && completedHold)
+		) {
+			getWakeupListener()?.onWakeup()
+		}
+	}
+
 	override fun createPlaybackVideoGraphWrapper(
 		context: Context,
 		videoFrameReleaseControl: VideoFrameReleaseControl,
@@ -54,6 +77,7 @@ internal class FrameEffectRenderer(
 		PlaybackVideoGraphWrapper
 			.Builder(context, videoFrameReleaseControl)
 			.setEnablePlaylistMode(true)
+			.apply { output?.let { setVideoGraphFactory(it) } }
 			.setEnableReplayableCache(true)
 			.experimentalSetLateThresholdToDropInputUs(C.TIME_UNSET)
 			.setClock(clock)
@@ -66,19 +90,114 @@ internal class FrameEffectRenderer(
 				)
 			}
 
+	override fun handleMessage(messageType: Int, message: Any?) {
+		if (output != null && messageType == Renderer.MSG_SET_VIDEO_FRAME_METADATA_LISTENER &&
+			message is VideoFrameMetadataListener
+		) {
+			val listener = VideoFrameMetadataListener { us, ns, format, media ->
+				val advancedUs = clock.elapsedRealtime() * 1000L - loopTimeUs
+				val positionUs = if (streamUs >= 0L && advancedUs in 0L..100_000L) streamUs + advancedUs else -1L
+				val target = if (state == Renderer.STATE_STARTED && playbackSpeed == 1f) {
+					output.restart.announce(us, ns, System.nanoTime(), positionUs)
+				} else {
+					output.restart.reset()
+					ns
+				}
+				message.onVideoFrameAboutToBeRendered(us, target, format, media)
+			}
+			super.handleMessage(messageType, listener)
+		} else {
+			super.handleMessage(messageType, message)
+		}
+	}
+
+	override fun getDurationToProgressUs(
+		positionUs: Long,
+		elapsedRealtimeUs: Long,
+		isOnBufferAvailableListenerRegistered: Boolean,
+	): Long {
+		val normal = super.getDurationToProgressUs(positionUs, elapsedRealtimeUs, isOnBufferAvailableListenerRegistered)
+		if (output == null || state != Renderer.STATE_STARTED) return normal
+		val offset = getOutputStreamOffsetUs()
+		if (offset == C.TIME_UNSET || positionUs < offset) return normal
+		return output.nextCheckUs(positionUs - offset, playbackSpeed, normal)
+	}
+
+	override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+		if (output != null) {
+			val offset = getOutputStreamOffsetUs()
+			streamUs = if (offset == C.TIME_UNSET || positionUs < offset) -1L else positionUs - offset
+			loopTimeUs = elapsedRealtimeUs
+			output.render(streamUs, state == Renderer.STATE_STARTED, playbackSpeed)
+			dropTiming.reset()
+		}
+		super.render(positionUs, elapsedRealtimeUs)
+	}
+
+	override fun shouldDropOutputBuffer(earlyUs: Long, elapsedRealtimeUs: Long, isLastBuffer: Boolean): Boolean {
+		val lead = dropTiming.consume(earlyUs)
+		return super.shouldDropOutputBuffer(earlyUs, elapsedRealtimeUs, isLastBuffer) &&
+			(lead == earlyUs || super.shouldDropOutputBuffer(lead, elapsedRealtimeUs, isLastBuffer))
+	}
+
+	override fun shouldForceRenderOutputBuffer(earlyUs: Long, elapsedSinceLastRenderUs: Long): Boolean {
+		val force = super.shouldForceRenderOutputBuffer(earlyUs, elapsedSinceLastRenderUs)
+		dropTiming.sampled(
+			earlyUs,
+			!force && state == Renderer.STATE_STARTED && playbackSpeed == 1f && output?.awaitingDecision == true,
+		)
+		return force
+	}
+
+	override fun onStarted() {
+		output?.restart?.start(System.nanoTime())
+		sampleTimes?.playbackStarted(true)
+		super.onStarted()
+	}
+
+	override fun onStopped() {
+		if (waitingForGraph || playbackSpeed != 1f) {
+			output?.restart?.reset()
+		} else {
+			output?.restart?.stop(System.nanoTime())
+		}
+		super.onStopped()
+		sampleTimes?.playbackStarted(false)
+		if (isEnded) sampleTimes?.resetSamples()
+	}
+
+	override fun onQueueInputBuffer(buffer: DecoderInputBuffer) {
+		super.onQueueInputBuffer(buffer)
+		val offset = getStreamOffsetUs()
+		if (offset != C.TIME_UNSET && buffer.timeUs >= offset) sampleTimes?.inputSample(buffer.timeUs - offset)
+	}
+
+	private fun resetSamples() {
+		firstOutput = true
+		waitingForGraph = false
+		streamUs = -1L
+		output?.resetWatch()
+		sampleTimes?.resetSamples()
+	}
+
 	override fun onPositionReset(
 		positionUs: Long,
 		joining: Boolean,
 		sampleStreamIsResetToKeyFrame: Boolean,
 	) {
 		super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
+		resetSamples()
 		preroll.reset(joining)
 	}
 
 	override fun isReady(): Boolean {
 		val ready = super.isReady()
+		waitingForGraph = !isEnded &&
+			output?.waiting(streamUs, state == Renderer.STATE_STARTED, playbackSpeed, clock.elapsedRealtime()) == true
+		if (waitingForGraph) return false
 		if (state != Renderer.STATE_ENABLED || isEnded) return ready
-		return preroll.ready(ready, clock.elapsedRealtime())
+		return preroll.ready(ready, clock.elapsedRealtime()) ||
+			(ready && preroll.hasFirstFrame && output?.canStartSeek(streamUs, playbackSpeed) == true)
 	}
 
 	init {
@@ -116,7 +235,14 @@ internal class FrameEffectRenderer(
 		// Media3 has already removed the stream offset here and filtered
 		// decode-only buffers, including those before a seek target.
 		preparation?.prepareFrame(presentationTimeUs)
+		if (sampleTimes != null && (firstOutput || state == Renderer.STATE_ENABLED)) {
+			firstOutput = false
+			val formats = streamFormats
+			val rate = formats.firstOrNull()?.frameRate ?: -1f
+			sampleTimes.prerollFrame(presentationTimeUs, if (formats.all { it.frameRate == rate }) rate else -1f)
+		}
 		super.renderOutputBufferV21(codec, index, presentationTimeUs, releaseTimeNs)
+		output?.submit(presentationTimeUs)
 	}
 
 	override fun onEnabled(
@@ -129,79 +255,11 @@ internal class FrameEffectRenderer(
 	}
 
 	override fun onDisabled() {
+		resetSamples()
 		try {
 			super.onDisabled()
 		} finally {
 			active(false)
 		}
-	}
-}
-
-// The Goldfish AVC decoder can block presentation of an already processed
-// frame during flush. Prefer the platform AVC decoder only if it can play
-// this exact clear format. Preserve the selector's other candidates in order.
-@androidx.annotation.OptIn(UnstableApi::class)
-internal fun frameEffectDecoders(
-	codecs: List<MediaCodecInfo>,
-	format: Format,
-	secure: Boolean,
-	supports: (MediaCodecInfo) -> Boolean,
-): List<MediaCodecInfo> {
-	val clearAvc = !secure && format.sampleMimeType == MimeTypes.VIDEO_H264
-	val goldfish = clearAvc && codecs.firstOrNull()?.name == "c2.goldfish.h264.decoder"
-	if (!goldfish || !canProcessFrame(format)) return codecs
-	val avc = codecs.indexOfFirst { it.name == "c2.android.avc.decoder" }
-	if (avc < 0 || !supports(codecs[avc])) return codecs
-	return codecs.toMutableList().apply { add(0, removeAt(avc)) }
-}
-
-private const val MAX_EFFECT_WIDTH = 1920
-private const val MAX_EFFECT_HEIGHT = 1080
-
-@androidx.annotation.OptIn(UnstableApi::class)
-internal fun canProcessFrame(format: Format): Boolean =
-	format.drmInitData == null &&
-		format.cryptoType == C.CRYPTO_TYPE_NONE &&
-		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_ST2084 &&
-		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_HLG &&
-		format.sampleMimeType != "video/dolby-vision" &&
-		format.colorInfo?.hdrStaticInfo == null &&
-		format.width in 1..MAX_EFFECT_WIDTH &&
-		format.height in 1..MAX_EFFECT_HEIGHT
-
-// PlaybackVideoGraphWrapper posts output notifications to the playback looper
-// and discards notifications from before a flush. Count processed pictures,
-// not codec submissions (which can still be queued on the GL thread).
-internal class SeekPreroll {
-	private var initialPosition = true
-	private var remaining = 0
-	private var deadlineMs: Long? = null
-
-	fun reset(joining: Boolean) {
-		remaining = if (initialPosition || joining) 0 else 2
-		initialPosition = false
-		deadlineMs = null
-	}
-
-	fun frameAvailable() {
-		if (remaining > 0) remaining--
-	}
-
-	fun ready(
-		rendererReady: Boolean,
-		nowMs: Long,
-	): Boolean {
-		if (!rendererReady || remaining == 0) return rendererReady
-		// The first picture is already on screen. Keep the playback clock
-		// stopped until its successor is available, without blocking render().
-		// A single-frame tail or a stalled graph must not hold audio forever.
-		val deadline = deadlineMs ?: (nowMs + MAX_WAIT_MS).also { deadlineMs = it }
-		if (nowMs < deadline) return false
-		remaining = 0
-		return true
-	}
-
-	companion object {
-		const val MAX_WAIT_MS = 100L
 	}
 }

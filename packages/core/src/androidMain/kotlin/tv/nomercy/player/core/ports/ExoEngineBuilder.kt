@@ -191,6 +191,7 @@ private fun playerBuilder(
 		.Builder(context)
 		.setLooper(Looper.getMainLooper())
 		.setRenderersFactory(renderers)
+		.experimentalSetDynamicSchedulingEnabled(renderers.frameEffect is VideoSampleTimes)
 		.setTrackSelector(selector)
 		// Hold a network wakelock while playing. Without it a TV that dims its
 		// screen can let the radio idle mid-stream, and the rebuffer that
