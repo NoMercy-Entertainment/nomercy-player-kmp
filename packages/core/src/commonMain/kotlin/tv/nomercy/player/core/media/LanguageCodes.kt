@@ -244,7 +244,12 @@ public fun normalizeLanguage(lang: String?): String? {
 }
 
 /** Compare ISO 639 aliases without merging different regional or script subtags. */
-public fun sameLanguageTag(first: String, second: String): Boolean =
+public fun sameLanguageTag(
+	first: String,
+	second: String,
+): Boolean =
 	first == second ||
-		(normalizeLanguage(first) == normalizeLanguage(second) &&
-			first.substringAfter('-', "").equals(second.substringAfter('-', ""), ignoreCase = true))
+		(
+			normalizeLanguage(first) == normalizeLanguage(second) &&
+				first.substringAfter('-', "").equals(second.substringAfter('-', ""), ignoreCase = true)
+		)

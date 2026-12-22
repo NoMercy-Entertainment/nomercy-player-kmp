@@ -171,15 +171,16 @@ public open class VideoPreferencesPlugin(
 	// Resolve the index during dispatch. A queued write can run after a new
 	// item has replaced the list. Only a null selection means captions off.
 	private fun rememberSubtitlePick(index: Double?) {
-		val pick = index?.let {
-			val track = trackAt(player.subtitles(), it) ?: return
-			SavedSubtitle(
-				language = track.language,
-				kind = subtitleKindOf(track.label),
-				format = track.format,
-				explicit = true,
-			)
-		}
+		val pick =
+			index?.let {
+				val track = trackAt(player.subtitles(), it) ?: return
+				SavedSubtitle(
+					language = track.language,
+					kind = subtitleKindOf(track.label),
+					format = track.format,
+					explicit = true,
+				)
+			}
 		remember { store.saveSubtitle(pick) }
 	}
 

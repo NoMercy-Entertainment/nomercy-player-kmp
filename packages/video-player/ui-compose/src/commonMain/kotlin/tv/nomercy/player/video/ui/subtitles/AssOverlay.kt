@@ -21,10 +21,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.subtitles.AssImage
+import kotlin.math.roundToInt
 
 internal class PublishedOverlay(
 	val serial: Int,
@@ -157,7 +157,10 @@ internal class AssViewport {
 		}
 	}
 
-	private fun aligned(value: Int, limit: Int): Int = minOf((value + BLOCK - 1) / BLOCK * BLOCK, limit)
+	private fun aligned(
+		value: Int,
+		limit: Int,
+	): Int = minOf((value + BLOCK - 1) / BLOCK * BLOCK, limit)
 
 	private companion object {
 		const val BLOCK = 64

@@ -51,12 +51,14 @@ internal class FrameEffectRenderer(
 		// Match the Media3 builder for our decoder (no input drop threshold).
 		// REDRAW needs the input frame retained by the graph. Media3 otherwise
 		// throws asynchronously on the playback thread during a track change.
-		PlaybackVideoGraphWrapper.Builder(context, videoFrameReleaseControl)
+		PlaybackVideoGraphWrapper
+			.Builder(context, videoFrameReleaseControl)
 			.setEnablePlaylistMode(true)
 			.setEnableReplayableCache(true)
 			.experimentalSetLateThresholdToDropInputUs(C.TIME_UNSET)
 			.setClock(clock)
-			.build().also { graph ->
+			.build()
+			.also { graph ->
 				graph.addListener(
 					object : PlaybackVideoGraphWrapper.Listener {
 						override fun onFrameAvailableForRendering() = preroll.frameAvailable()
@@ -64,7 +66,11 @@ internal class FrameEffectRenderer(
 				)
 			}
 
-	override fun onPositionReset(positionUs: Long, joining: Boolean, sampleStreamIsResetToKeyFrame: Boolean) {
+	override fun onPositionReset(
+		positionUs: Long,
+		joining: Boolean,
+		sampleStreamIsResetToKeyFrame: Boolean,
+	) {
 		super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
 		preroll.reset(joining)
 	}
@@ -88,7 +94,10 @@ internal class FrameEffectRenderer(
 		return frameEffectDecoders(codecs, format, requiresSecureDecoder) { it.isFormatSupported(format) }
 	}
 
-	override fun supportsFormat(mediaCodecSelector: MediaCodecSelector, format: Format): Int {
+	override fun supportsFormat(
+		mediaCodecSelector: MediaCodecSelector,
+		format: Format,
+	): Int {
 		if (!canProcessFrame(format)) return RendererCapabilities.create(C.FORMAT_UNSUPPORTED_TYPE)
 		val capabilities = super.supportsFormat(mediaCodecSelector, format)
 		return capabilities and RendererCapabilities.TUNNELING_SUPPORTED.inv()
@@ -110,7 +119,10 @@ internal class FrameEffectRenderer(
 		super.renderOutputBufferV21(codec, index, presentationTimeUs, releaseTimeNs)
 	}
 
-	override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+	override fun onEnabled(
+		joining: Boolean,
+		mayRenderStartOfStream: Boolean,
+	) {
 		preroll = SeekPreroll()
 		super.onEnabled(joining, mayRenderStartOfStream)
 		active(true)
@@ -148,11 +160,14 @@ private const val MAX_EFFECT_HEIGHT = 1080
 
 @androidx.annotation.OptIn(UnstableApi::class)
 internal fun canProcessFrame(format: Format): Boolean =
-	format.drmInitData == null && format.cryptoType == C.CRYPTO_TYPE_NONE &&
+	format.drmInitData == null &&
+		format.cryptoType == C.CRYPTO_TYPE_NONE &&
 		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_ST2084 &&
 		format.colorInfo?.colorTransfer != C.COLOR_TRANSFER_HLG &&
-		format.sampleMimeType != "video/dolby-vision" && format.colorInfo?.hdrStaticInfo == null &&
-		format.width in 1..MAX_EFFECT_WIDTH && format.height in 1..MAX_EFFECT_HEIGHT
+		format.sampleMimeType != "video/dolby-vision" &&
+		format.colorInfo?.hdrStaticInfo == null &&
+		format.width in 1..MAX_EFFECT_WIDTH &&
+		format.height in 1..MAX_EFFECT_HEIGHT
 
 // PlaybackVideoGraphWrapper posts output notifications to the playback looper
 // and discards notifications from before a flush. Count processed pictures,
@@ -172,7 +187,10 @@ internal class SeekPreroll {
 		if (remaining > 0) remaining--
 	}
 
-	fun ready(rendererReady: Boolean, nowMs: Long): Boolean {
+	fun ready(
+		rendererReady: Boolean,
+		nowMs: Long,
+	): Boolean {
 		if (!rendererReady || remaining == 0) return rendererReady
 		// The first picture is already on screen. Keep the playback clock
 		// stopped until its successor is available, without blocking render().

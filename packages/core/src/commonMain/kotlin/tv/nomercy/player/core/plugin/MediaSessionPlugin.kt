@@ -505,8 +505,7 @@ private fun NowPlaying.toSessionMetadata(): MediaSessionMetadata =
 		artwork = listOfNotNull(artworkUrl?.let { MediaImage(src = it) }),
 	)
 
-private fun toMillis(seconds: Double): Long =
-	if (seconds.isFinite() && seconds > 0) playbackMillis(seconds) else 0
+private fun toMillis(seconds: Double): Long = if (seconds.isFinite() && seconds > 0) playbackMillis(seconds) else 0
 
 // One. Rate is on the port because the systems ask for it and a future speed
 // control will have an answer; today nothing in the core changes it.

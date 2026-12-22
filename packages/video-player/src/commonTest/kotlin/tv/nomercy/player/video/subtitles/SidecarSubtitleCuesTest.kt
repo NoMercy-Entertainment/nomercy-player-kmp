@@ -84,7 +84,14 @@ class SidecarSubtitleCuesTest {
 			assertTrue(sidecar.select(DUTCH))
 			yield()
 			tick(player, 1.5)
-			assertEquals(FIRST_LINE, seen.last().cues.single().text)
+			assertEquals(
+				FIRST_LINE,
+				seen
+					.last()
+					.cues
+					.single()
+					.text,
+			)
 
 			for (track in listOf(DUTCH.copy(url = "film.ASS?token=test"), DUTCH.copy(format = "ssa"))) {
 				assertTrue(sidecar.select(track))

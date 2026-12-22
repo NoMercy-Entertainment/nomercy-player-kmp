@@ -16,18 +16,32 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @androidx.annotation.OptIn(UnstableApi::class)
 class FrameEffectRendererTest {
 	@Test
 	fun onlyClearSdrFitsTheFrameEffect() {
-		val hd = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1920).setHeight(1080).build()
+		val hd =
+			Format
+				.Builder()
+				.setSampleMimeType(MimeTypes.VIDEO_H264)
+				.setWidth(1920)
+				.setHeight(1080)
+				.build()
 		assertTrue(canProcessFrame(hd))
 		assertFalse(canProcessFrame(hd.buildUpon().setCryptoType(C.CRYPTO_TYPE_FRAMEWORK).build()))
-		assertFalse(canProcessFrame(hd.buildUpon().setWidth(3840).setHeight(2160).build()))
+		assertFalse(
+			canProcessFrame(
+				hd
+					.buildUpon()
+					.setWidth(3840)
+					.setHeight(2160)
+					.build(),
+			),
+		)
 		assertFalse(canProcessFrame(hd.buildUpon().setHeight(Format.NO_VALUE).build()))
 		assertFalse(canProcessFrame(hd.buildUpon().setSampleMimeType(MimeTypes.VIDEO_DOLBY_VISION).build()))
 		for (transfer in listOf(C.COLOR_TRANSFER_HLG, C.COLOR_TRANSFER_ST2084)) {
@@ -38,13 +52,26 @@ class FrameEffectRendererTest {
 
 	private fun decoder(name: String): MediaCodecInfo =
 		MediaCodecInfo.newInstance(
-			name, MimeTypes.VIDEO_H264, MimeTypes.VIDEO_H264, null,
-			false, true, false, false, false,
+			name,
+			MimeTypes.VIDEO_H264,
+			MimeTypes.VIDEO_H264,
+			null,
+			false,
+			true,
+			false,
+			false,
+			false,
 		)
 
 	@Test
 	fun preferSupportedPlatformAvcForGoldfishAndPreserveFallbacks() {
-		val format = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1920).setHeight(1080).build()
+		val format =
+			Format
+				.Builder()
+				.setSampleMimeType(MimeTypes.VIDEO_H264)
+				.setWidth(1920)
+				.setHeight(1080)
+				.build()
 		val goldfish = decoder("c2.goldfish.h264.decoder")
 		val other = decoder("vendor.decoder")
 		val avc = decoder("c2.android.avc.decoder")
@@ -56,12 +83,23 @@ class FrameEffectRendererTest {
 
 	@Test
 	fun leaveProtectedUnsupportedAndPhysicalDecoderChoicesUntouched() {
-		val hd = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1280).setHeight(720).build()
+		val hd =
+			Format
+				.Builder()
+				.setSampleMimeType(MimeTypes.VIDEO_H264)
+				.setWidth(1280)
+				.setHeight(720)
+				.build()
 		val goldfish = decoder("c2.goldfish.h264.decoder")
 		val avc = decoder("c2.android.avc.decoder")
 		val other = decoder("vendor.decoder")
 		val codecs = listOf(goldfish, avc)
-		fun unchanged(options: List<MediaCodecInfo>, format: Format = hd, secure: Boolean = false) {
+
+		fun unchanged(
+			options: List<MediaCodecInfo>,
+			format: Format = hd,
+			secure: Boolean = false,
+		) {
 			assertSame(options, frameEffectDecoders(options, format, secure) { error("Unexpected codec probe") })
 		}
 		unchanged(emptyList())

@@ -346,7 +346,11 @@ private suspend fun AssRenderer.prepareForDisplay(
 		val replacement =
 			drawing.turn.withLock {
 				nextPicture(
-					this, drawing, due.timeMs, geometry.target, geometry.repaint,
+					this,
+					drawing,
+					due.timeMs,
+					geometry.target,
+					geometry.repaint,
 					replacePending = pendingBitmap,
 				)
 			}

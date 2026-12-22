@@ -108,7 +108,10 @@ internal class SidecarSubtitleCues(
 		return true
 	}
 
-	private fun isStyled(format: String?, url: String): Boolean {
+	private fun isStyled(
+		format: String?,
+		url: String,
+	): Boolean {
 		val extension = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "")
 		return listOf(format, extension).any { it.equals("ass", true) || it.equals("ssa", true) }
 	}

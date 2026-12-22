@@ -213,6 +213,7 @@ public open class RemoteVideoController(
 
 	private companion object {
 		const val DISCONNECTED = "disconnected"
+
 		// Kotlin exposes this constant as a public JVM field even on a private companion.
 		const val MILLIS_PER_SECOND = 1_000.0
 	}

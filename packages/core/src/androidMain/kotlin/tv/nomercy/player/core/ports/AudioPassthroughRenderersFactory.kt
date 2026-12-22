@@ -69,7 +69,8 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 	) {
 		frameEffect?.let { effect ->
 			val builder =
-				MediaCodecVideoRenderer.Builder(context)
+				MediaCodecVideoRenderer
+					.Builder(context)
 					.setCodecAdapterFactory(getCodecAdapterFactory())
 					.setMediaCodecSelector(mediaCodecSelector)
 					.setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
@@ -80,8 +81,14 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 			out.add(FrameEffectRenderer(builder, effect) { effectActive.value = it })
 		}
 		super.buildVideoRenderers(
-			context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
-			eventHandler, eventListener, allowedVideoJoiningTimeMs, out,
+			context,
+			extensionRendererMode,
+			mediaCodecSelector,
+			enableDecoderFallback,
+			eventHandler,
+			eventListener,
+			allowedVideoJoiningTimeMs,
+			out,
 		)
 	}
 

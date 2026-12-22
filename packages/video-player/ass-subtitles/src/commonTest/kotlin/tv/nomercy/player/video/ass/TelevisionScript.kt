@@ -25,6 +25,7 @@ private const val CUE_MS = 50
 
 private fun timestamp(ms: Int): String {
 	val seconds = ms / 1_000
+
 	fun two(n: Int): String = n.toString().padStart(2, '0')
 	return "0:" + two(seconds / 60) + ":" + two(seconds % 60) + "." + two(ms % 1_000 / 10)
 }

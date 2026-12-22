@@ -60,6 +60,7 @@ public class AssSubtitlesPlugin(
 
 	@kotlin.concurrent.Volatile
 	private var current: String? = null
+
 	@kotlin.concurrent.Volatile
 	private var exhausted: String? = null
 	private var available = emptyList<SubtitleTrack>()
