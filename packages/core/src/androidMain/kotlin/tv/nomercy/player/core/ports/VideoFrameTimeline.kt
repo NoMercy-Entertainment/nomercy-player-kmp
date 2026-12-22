@@ -25,9 +25,10 @@ internal class VideoFrameTimeline(
 			VideoFrameMetadataListener { ptsUs, releaseNs, _, _ ->
 				// Media3 replays the cached texture with TIME_UNSET on a paused
 				// effect change. That refresh has no new presentation deadline.
-				if (releaseNs == C.TIME_UNSET) return@VideoFrameMetadataListener
-				clock.onFrame(ptsUs, releaseNs)
-				if (current === this) announce(ptsUs, releaseNs)
+				if (releaseNs != C.TIME_UNSET) {
+					clock.onFrame(ptsUs, releaseNs)
+					if (current === this) announce(ptsUs, releaseNs)
+				}
 			}
 	}
 
