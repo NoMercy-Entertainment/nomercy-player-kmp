@@ -75,8 +75,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # kotlinWasmNpmInstall resolves every workspace, including the video player,
+      # even when this job runs only the core or music conformance tests.
       - uses: ./.github/actions/stage-engine
-        if: matrix.dir == 'video-player'
 
       - uses: actions/setup-java@v6
         with:
