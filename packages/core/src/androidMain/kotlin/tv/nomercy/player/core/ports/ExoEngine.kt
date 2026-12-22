@@ -21,4 +21,12 @@ internal class ExoEngine(
 	val player: ExoPlayer,
 	val renderers: AudioPassthroughRenderersFactory,
 	val prefetcher: SeekPrefetcher,
-)
+) {
+	val usesEffect: Boolean get() = renderers.frameEffect != null
+
+	fun release() {
+		renderers.stopListening()
+		prefetcher.release()
+		player.release()
+	}
+}

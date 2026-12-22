@@ -300,16 +300,19 @@ public class ExoPlayerVideoBackend(
 	// registration with the platform, dropped on release.
 	private val audioCapabilities: AudioCapabilitiesSource = SystemAudioCapabilitiesSource(androidContext)
 
-	private var engine: ExoEngine = newEngine(trackSelector)
+	private var engine: ExoEngine = newEngine(trackSelector, videoEffect.enabledFor(null))
 
-	private fun newEngine(selector: DefaultTrackSelector): ExoEngine =
+	private fun newEngine(
+		selector: DefaultTrackSelector,
+		useEffect: Boolean,
+	): ExoEngine =
 		buildEngine(
 			context = androidContext,
 			auth = authHeaders,
 			selector = selector,
 			audioCapabilities = audioCapabilities,
 			processor = equaliser,
-			frameEffect = videoEffect?.invoke(),
+			frameEffect = videoEffect.createIfEnabled(useEffect),
 		) { declared -> declaredVariants = declared }
 
 	// The ladder the master playlist declared, kept so a rung can be told its own
@@ -990,8 +993,28 @@ public class ExoPlayerVideoBackend(
 		opts: LoadOptions,
 	): Unit =
 		withContext(mainDispatcher) {
-			if (!loadFromStandby(url, opts)) loadFresh(url, opts)
+			val useEffect = videoEffect.enabledFor(opts.item)
+			if (!loadFromStandby(url, opts, useEffect)) {
+				selectRenderer(useEffect)
+				loadFresh(url, opts)
+			}
 		}
+
+	// Media3 fixes the renderer list at construction. Only replace the engine
+	// when the next item needs a different list, never on a subtitle selection.
+	private fun selectRenderer(useEffect: Boolean) {
+		if (engine.usesEffect == useEffect) return
+		val selector = newTrackSelector(androidContext)
+		val replacement = newEngine(selector, useEffect)
+		selector.parameters = trackSelector.parameters
+		replacement.player.volume = player.volume
+		replacement.player.playbackParameters = player.playbackParameters
+		val previous = engine
+		detachEngine()
+		attachEngine(replacement, selector)
+		active.value = player
+		previous.release()
+	}
 
 	private fun loadFresh(
 		url: String,
@@ -1086,10 +1109,12 @@ public class ExoPlayerVideoBackend(
 	private fun loadFromStandby(
 		url: String,
 		opts: LoadOptions,
+		useEffect: Boolean,
 	): Boolean {
 		val next: StandbyEngine = standby ?: return false
 		val startMs: Long = opts.startPositionMs.coerceAtLeast(0L)
-		if (!StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs)) return false
+		val matches = StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs)
+		if (!matches || next.engine.usesEffect != useEffect) return false
 
 		val ready: Boolean = standbyReady
 		handshake.newItem()
@@ -1180,7 +1205,7 @@ public class ExoPlayerVideoBackend(
 	private fun preroll(targetMs: Long) {
 		val item: MediaItem = player.currentMediaItem ?: return
 		val url: String = loadedUrl ?: return
-		val next: StandbyEngine? = standby ?: buildStandby()
+		val next: StandbyEngine? = standbyFor(engine.usesEffect)
 		if (next == null || StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, targetMs)) return
 
 		next.selector.parameters = trackSelector.parameters
@@ -1200,8 +1225,9 @@ public class ExoPlayerVideoBackend(
 	) {
 		val startMs: Long = opts.startPositionMs.coerceAtLeast(0L)
 		val toneMap: Boolean = !displayIsHdr && canToneMapHdrToSdr
-		if (StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs) || wantsTunneling(url, toneMap)) return
-		val next: StandbyEngine = standby ?: buildStandby() ?: return
+		if (wantsTunneling(url, toneMap)) return
+		val next: StandbyEngine = standbyFor(videoEffect.enabledFor(opts.item)) ?: return
+		if (StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, startMs)) return
 
 		carryHeaders(opts)
 		next.selector.parameters =
@@ -1235,16 +1261,39 @@ public class ExoPlayerVideoBackend(
 	override fun isPrerolled(seconds: Double): Boolean = isPrerolledMs(playbackMillis(seconds))
 
 	private fun isPrerolledMs(targetMs: Long): Boolean =
-		standbyReady && StandbySwap.matchesSource(standbyUrl, standbyTargetMs, loadedUrl, targetMs)
+		standbyReady &&
+			standby?.engine?.usesEffect == engine.usesEffect &&
+			StandbySwap.matchesSource(standbyUrl, standbyTargetMs, loadedUrl, targetMs)
 
 	override fun isSourcePrerolled(
 		url: String,
 		opts: LoadOptions,
 	): Boolean =
 		standbyReady &&
+			standby?.engine?.usesEffect == videoEffect.enabledFor(opts.item) &&
 			StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, opts.startPositionMs.coerceAtLeast(0L))
 
-	private fun buildStandby(): StandbyEngine? =
+	private fun standbyFor(useEffect: Boolean): StandbyEngine? {
+		val current = standby
+		if (current != null) {
+			if (current.engine.usesEffect == useEffect) return current
+			releaseStandby()
+		}
+		return buildStandby(useEffect)
+	}
+
+	private fun releaseStandby() {
+		val previous = standby ?: return
+		standby = null
+		standbyUrl = null
+		standbyTargetMs = null
+		standbyReady = false
+		previous.engine.player.removeListener(standbyListener)
+		previous.engine.release()
+		previous.output.close()
+	}
+
+	private fun buildStandby(useEffect: Boolean): StandbyEngine? =
 		runCatching {
 			val selector: DefaultTrackSelector = newTrackSelector(androidContext)
 			val output: ImageReader =
@@ -1258,7 +1307,7 @@ public class ExoPlayerVideoBackend(
 				{ reader -> reader.acquireLatestImage()?.close() },
 				Handler(Looper.getMainLooper()),
 			)
-			StandbyEngine(newEngine(selector), selector, output).also { built ->
+			StandbyEngine(newEngine(selector, useEffect), selector, output).also { built ->
 				built.engine.player.addListener(standbyListener)
 				standby = built
 			}
@@ -1273,25 +1322,35 @@ public class ExoPlayerVideoBackend(
 		return true
 	}
 
+	private fun detachEngine() {
+		player.removeListener(engineListener)
+		player.removeAnalyticsListener(rungListener)
+		player.clearVideoFrameMetadataListener(frames.listener)
+		frames.reset()
+	}
+
+	private fun attachEngine(
+		next: ExoEngine,
+		selector: DefaultTrackSelector,
+	) {
+		engine = next
+		trackSelector = selector
+		player = next.player
+		player.addListener(engineListener)
+		player.addAnalyticsListener(rungListener)
+		player.setVideoFrameMetadataListener(frames.listener)
+	}
+
 	private fun exchangeEngines(
 		next: StandbyEngine,
 		playWhenReady: Boolean,
 	) {
 		val previous: ExoEngine = engine
-		previous.player.removeListener(engineListener)
-		previous.player.removeAnalyticsListener(rungListener)
-		previous.player.clearVideoFrameMetadataListener(frames.listener)
-		frames.reset()
+		detachEngine()
 		next.engine.player.removeListener(standbyListener)
 		previous.player.addListener(standbyListener)
-		next.engine.player.addListener(engineListener)
-		next.engine.player.addAnalyticsListener(rungListener)
-		next.engine.player.setVideoFrameMetadataListener(frames.listener)
-
 		standby = StandbyEngine(previous, trackSelector, next.output)
-		engine = next.engine
-		trackSelector = next.selector
-		player = next.engine.player
+		attachEngine(next.engine, next.selector)
 		standbyTargetMs = null
 		standbyUrl = null
 		standbyReady = false
@@ -1623,14 +1682,9 @@ public class ExoPlayerVideoBackend(
 			releaseNetworkCallback()
 			frames.reset()
 			handshake.stop()
-			engine.renderers.stopListening()
-			standby?.engine?.renderers?.stopListening()
+			releaseStandby()
+			engine.release()
 			audioCapabilities.stopListening()
-			engine.prefetcher.release()
-			player.release()
-			standby?.engine?.prefetcher?.release()
-			standby?.engine?.player?.release()
-			standby?.output?.close()
 
 			// Last, not first: everything above still runs on `main`, and
 			// cancelling it any earlier would take the rest of this teardown

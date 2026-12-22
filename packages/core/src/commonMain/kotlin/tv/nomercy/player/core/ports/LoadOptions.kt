@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.media.PlaylistItem
+
 // How to start a piece of media. Everything defaults, so loading something and
 // leaving it paused at the beginning is the zero-argument case.
 public data class LoadOptions(
@@ -24,4 +26,11 @@ public data class LoadOptions(
 	// next or previous, so its saved progress is not wanted. Without it a 0 means
 	// "nothing asked" and PlayerContext puts the saved progress in its place.
 	val startFresh: Boolean = false,
-)
+) {
+	// Bind only the final, authorised request. Never mutate options supplied by
+	// the caller, which can be shared by the playing item and a pre-roll.
+	internal var item: PlaylistItem? = null
+		private set
+
+	internal fun forItem(source: PlaylistItem): LoadOptions = copy().also { it.item = source }
+}

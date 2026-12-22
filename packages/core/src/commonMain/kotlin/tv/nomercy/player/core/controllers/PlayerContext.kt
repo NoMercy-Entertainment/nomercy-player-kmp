@@ -401,7 +401,7 @@ public class PlayerContext(
 				?.takeIf { headers -> headers.isNotEmpty() }
 				?.let { headers -> effective.copy(headers = effective.headers + headers) }
 				?: effective
-		return url to authorised
+		return url to authorised.forItem(item)
 	}
 
 	/** Prepares the source a later load of [item] will ask for, so that load starts at once. */
