@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ass
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -42,7 +43,9 @@ private class OrderingRenderer : AssRenderer {
 		calls += "addFont:$name"
 	}
 
-	override fun clearFonts(): Unit = Unit
+	override fun clearFonts() {
+		calls += "clearFonts"
+	}
 
 	override fun loadTrack(assContent: String) {
 		calls += "loadTrack"
@@ -74,7 +77,7 @@ private class OrderingRenderer : AssRenderer {
 // calls into it. Each platform actual has its own lock; none of them can see
 // that a font arriving from one coroutine is racing a track loading in another.
 class SubtitleThreadSafetyTest {
-	private fun host(): ComposedPlayer =
+	private fun host(beforeScript: suspend () -> Unit): ComposedPlayer =
 		ComposedPlayer(
 			backend = null,
 			fetcher = { url, _ ->
@@ -84,42 +87,44 @@ class SubtitleThreadSafetyTest {
 				// which is how the first version of this test passed on a bug.
 				yield()
 				when {
-					url.endsWith(".ass") -> FetchResponse(status = OK, body = ASS)
+					url.endsWith(".ass") -> {
+						beforeScript()
+						FetchResponse(status = OK, body = ASS)
+					}
 					url.endsWith(".json") -> FetchResponse(status = OK, body = """["A.ttf"]""")
 					else -> FetchResponse(status = OK, bytes = byteArrayOf(1, 2, 3))
 				}
 			},
 		)
 
-	private suspend fun plugin(renderer: AssRenderer): AssSubtitlesPlugin {
-		val player: ComposedPlayer = host()
+	private suspend fun plugin(
+		renderer: AssRenderer,
+		beforeScript: suspend () -> Unit = {},
+	): AssSubtitlesPlugin {
+		val player: ComposedPlayer = host(beforeScript)
 		player.setup(PlayerConfig())
 		return AssSubtitlesPlugin(renderer).also { player.addPlugin(it) }
 	}
 
 	@Test
-	fun aLateFontArrivingMidLoadStillEndsWithTheTrackLoaded() =
+	fun aFontArrivingDuringTheScriptFetchSurvivesInstallation() =
 		runTest {
-			// The consequence that matters. addFontLate reloads the current track so
-			// libass resolves families again — but if it runs while load() is still
-			// fetching, there is no current track yet and the reload is skipped. The
-			// font is registered and never takes effect, which is a film that plays
-			// to the end in the wrong typeface.
 			val renderer = OrderingRenderer()
-			val subject: AssSubtitlesPlugin = plugin(renderer)
-
-			coroutineScope {
-				val loading = async { subject.load(SUBTITLE, MANIFEST) }
-				launch {
-					yield()
-					subject.addFontLate("Late.ttf", byteArrayOf(9))
+			val fetching = CompletableDeferred<Unit>()
+			val resume = CompletableDeferred<Unit>()
+			val subject =
+				plugin(renderer) {
+					fetching.complete(Unit)
+					resume.await()
 				}
-				loading.await()
-			}
 
-			val fonts: List<String> = renderer.calls.filter { it.startsWith("addFont") }
-			assertTrue(fonts.any { it.contains("Late") }, "the late font never reached libass: ${renderer.calls}")
-			assertEquals("loadTrack", renderer.calls.last(), "the last call was not a track load: ${renderer.calls}")
+			val loading = async { subject.load(SUBTITLE, MANIFEST) }
+			fetching.await()
+			subject.addFontLate("Late.ttf", byteArrayOf(9))
+			resume.complete(Unit)
+			assertTrue(loading.await())
+			assertEquals(listOf("clearFonts", "addFont:Late", "loadTrack"), renderer.calls)
+			assertEquals(listOf("Late.ttf"), subject.loadedFonts)
 		}
 
 	@Test
@@ -139,44 +144,30 @@ class SubtitleThreadSafetyTest {
 			}
 
 			assertEquals(SUBTITLE, subject.subtitle())
-			assertTrue(renderer.calls.contains("loadTrack"))
+			assertEquals(1, renderer.calls.count { it == "loadTrack" })
 			assertEquals(REPEATS, renderer.calls.count { it.startsWith("addFont:Extra") })
 		}
 
 	@Test
-	fun oneOperationsNativeCallsAreContiguous() {
-		// What serialisation actually looks like from outside. Each operation
-		// is addFont-then-loadTrack, and with a lock those two are adjacent;
-		// without one, a late font's pair can land between another's.
-		//
-		// This is observable on a single test dispatcher because the fetches
-		// yield and the native section does not — so an unlocked plugin
-		// interleaves here, and a locked one cannot.
+	fun concurrentFontRegistrationsEachInvalidateTheFrameBeforeTheNextWrite() =
 		runTest {
 			val renderer = OrderingRenderer()
 			val subject: AssSubtitlesPlugin = plugin(renderer)
+			assertTrue(subject.load(SUBTITLE, MANIFEST))
+			val before = renderer.calls.size
+			subject.onFrameInvalidated = { renderer.calls += "invalidate" }
 
 			coroutineScope {
-				launch { subject.load(SUBTITLE, MANIFEST) }
-				launch {
-					yield()
-					subject.addFontLate("Late.ttf", byteArrayOf(9))
+				repeat(REPEATS) {
+					launch { subject.addFontLate("Extra$it.ttf", byteArrayOf(it.toByte())) }
 				}
 			}
 
-			// The initial load may precede the fonts. An explicit late reload still follows addFont.
-			val calls: List<String> = renderer.calls
-			for ((index, call) in calls.withIndex()) {
-				if (call != "loadTrack" || index == calls.indexOf("loadTrack")) continue
-
-				assertTrue(
-					calls[index - 1].startsWith("addFont"),
-					"a track loaded with no font of its own in front of it: $calls",
-				)
-			}
-			assertTrue(calls.count { it == "loadTrack" } >= 1, "nothing was loaded: $calls")
+			val pairs = renderer.calls.drop(before).chunked(2)
+			assertEquals(REPEATS, pairs.size)
+			assertEquals(List(REPEATS) { "addFont:Extra$it" }.toSet(), pairs.map { it.first() }.toSet())
+			assertTrue(pairs.all { it.last() == "invalidate" })
 		}
-	}
 }
 
 private const val OK = 200

@@ -18,6 +18,7 @@ import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.video.ass.fonts.TwoTierFontCache
 import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -234,20 +235,25 @@ class LibassLoadingTest {
 	}
 
 	@Test
-	fun aFontThatArrivesLateMakesLibassResolveTheFamiliesAgain() =
+	fun aLateFontInvalidatesTheCurrentFrameWithoutReparsingTheTrack() =
 		runTest {
-			// libass resolves a family once. Adding a font afterwards without
-			// handing the track back leaves the film playing to the end in a
-			// fallback typeface with nothing reporting why.
+			// Native renderers refresh font selection on the next render. A
+			// paused player needs a redraw after registration, even at the same PTS.
 			val renderer = RecordingRenderer()
 			val plugin: AssSubtitlesPlugin = loadedPlugin(renderer)
-			val loadsBefore: Int = renderer.calls.count { it.startsWith("loadTrack") }
+			val originalTrack = renderer.content
+			assertTrue(originalTrack.isNotEmpty())
+			val before = renderer.calls.size
+			plugin.onFrameInvalidated = {
+				assertTrue(plugin.loadedFonts.contains("LateArrival.ttf"))
+				renderer.calls += "invalidate"
+			}
 
 			plugin.addFontLate("LateArrival.ttf", byteArrayOf(1, 2, 3))
 
-			assertEquals(loadsBefore + 1, renderer.calls.count { it.startsWith("loadTrack") })
-			assertTrue(renderer.fonts.containsKey("LateArrival"))
-			assertTrue(plugin.loadedFonts.contains("LateArrival.ttf"))
+			assertEquals(listOf("addFont:LateArrival", "invalidate"), renderer.calls.drop(before))
+			assertEquals(originalTrack, renderer.content)
+			assertContentEquals(byteArrayOf(1, 2, 3), renderer.fonts.getValue("LateArrival"))
 		}
 
 	@Test

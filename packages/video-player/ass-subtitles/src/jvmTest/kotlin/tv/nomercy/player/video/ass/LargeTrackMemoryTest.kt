@@ -153,7 +153,8 @@ class LargeTrackMemoryTest {
 			withTelevisionTrack(renderer) { plugin, bytes ->
 				assertSame(bytes, renderer.held)
 				plugin.addFontLate("late.ttf", byteArrayOf(1))
-				assertTrue(renderer.handOvers.all { it === bytes })
+				assertSame(bytes, renderer.handOvers.single())
+				assertSame(bytes, renderer.held)
 				assertEquals(0, renderer.stringLoads)
 			}
 		}
@@ -243,8 +244,10 @@ class LargeTrackMemoryTest {
 			assertTrue(isCollected(bodies.getValue(FIRST_URL)), "the downloaded body is still held after the parse")
 
 			plugin.addFontLate("Late.ttf", byteArrayOf(1, 2, 3))
-			assertEquals(2, renderer.handOvers.size, "the late font did not reload the track")
-			assertTrue(renderer.handOvers.all { it === first }, "the reload made a second copy of the script")
+			assertSame(first, renderer.handOvers.single(), "a late font must not reload the script")
+			assertSame(first, renderer.held)
+			assertEquals(0, renderer.stringLoads)
+			assertTrue("Late.ttf" in plugin.loadedFonts)
 
 			val firstRef = WeakReference(first)
 			first = null
