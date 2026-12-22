@@ -157,6 +157,8 @@ jobs:
             packages/${{ matrix.dir }}/build/test-results/
             packages/${{ matrix.dir }}/*/build/reports/
             packages/${{ matrix.dir }}/*/build/test-results/
+            packages/${{ matrix.dir }}/build/api/klib/*.klib.api
+            packages/${{ matrix.dir }}/*/build/api/klib/*.klib.api
           retention-days: 7
 
   # Executing Kotlin/Native tests on a simulator and linking the xcframework the Swift side consumes.
@@ -225,14 +227,24 @@ jobs:
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
 
+      - name: Apple API check
+        run: ./gradlew :video-player:klibApiCheck :video-player:ass-subtitles:klibApiCheck --continue
+
+      - name: Keep the actual Apple API for comparison
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-video-api
+          path: |
+            packages/video-player/build/api/klib/*.klib.api
+            packages/video-player/ass-subtitles/build/api/klib/*.klib.api
+          retention-days: 7
+
       - name: Assemble the framework
         run: ./gradlew :video-player:assembleNoMercyVideoPlayerXCFramework
 
       - name: Assemble the testing framework
         run: ./gradlew :core:testing:assembleNoMercyPlayerTestingXCFramework
-
-      - name: Apple API check
-        run: ./gradlew :video-player:ass-subtitles:klibApiCheck
 
       - name: Apple subtitle gate
         run: ./gradlew :video-player:ass-subtitles:iosSimulatorArm64Test :video-player:ass-subtitles:tvosSimulatorArm64Test

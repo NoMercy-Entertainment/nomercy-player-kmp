@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
@@ -47,9 +46,13 @@ kotlin {
 		}
 	}
 
-	if (HostManager.hostIsMac) {
-		listOf(iosArm64(), iosSimulatorArm64(), iosX64(), tvosArm64(), tvosSimulatorArm64())
-	}
+	// The engine publishes the native binding. The plugin itself is pure
+	// Kotlin, so its KLIB API must have the same targets on every host.
+	iosArm64()
+	iosSimulatorArm64()
+	iosX64()
+	tvosArm64()
+	tvosSimulatorArm64()
 
 	sourceSets {
 		commonMain.dependencies {

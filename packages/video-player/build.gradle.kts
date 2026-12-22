@@ -232,15 +232,8 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
 apiValidation {
 	klib {
 		enabled = true
-		// Not strict, and the reason changed under us. Kotlin/Native compiles
-		// klibs on any host, which is why this was strict — but the subtitle
-		// module's Apple targets now bind to a C library through cinterop, and
-		// that needs the Xcode toolchain. On Linux those targets cannot be
-		// built, and strict validation reads "could not build" as "the whole
-		// public surface was deleted".
-		//
-		// The Apple surface is still checked, on the macOS job, where the answer
-		// means something.
+		// Native targets require the Apple SDK on some hosts. The macOS
+		// job also validates the complete subtitle plugin KLIB.
 		strictValidation = false
 	}
 }
