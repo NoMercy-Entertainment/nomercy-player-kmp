@@ -36,8 +36,14 @@ public fun interface VideoFramePreparation {
 /** Optional sample hints for a frame effect. Input can be reordered or dropped. */
 public interface VideoSampleTimes {
 	public fun playbackStarted(value: Boolean)
+
 	public fun inputSample(timeUs: Long)
-	public fun prerollFrame(timeUs: Long, rate: Float)
+
+	public fun prerollFrame(
+		timeUs: Long,
+		rate: Float,
+	)
+
 	public fun resetSamples()
 }
 
@@ -59,13 +65,18 @@ internal class FrameEffectRenderer(
 	private var streamUs = -1L
 	private var loopTimeUs = 0L
 	private val dropTiming = FilmDropTiming()
-	private val output = if (sampleTimes == null) null else PendingVideoOutput { completedHold ->
-		if (state == Renderer.STATE_STARTED ||
-			(state == Renderer.STATE_ENABLED && waitingForGraph && completedHold)
-		) {
-			getWakeupListener()?.onWakeup()
+	private val output =
+		if (sampleTimes == null) {
+			null
+		} else {
+			PendingVideoOutput { completedHold ->
+				val resumed = state == Renderer.STATE_ENABLED && waitingForGraph
+				val wake = resumed && completedHold
+				if (state == Renderer.STATE_STARTED || wake) {
+					getWakeupListener()?.onWakeup()
+				}
+			}
 		}
-	}
 
 	override fun createPlaybackVideoGraphWrapper(
 		context: Context,
@@ -90,21 +101,32 @@ internal class FrameEffectRenderer(
 				)
 			}
 
-	override fun handleMessage(messageType: Int, message: Any?) {
-		if (output != null && messageType == Renderer.MSG_SET_VIDEO_FRAME_METADATA_LISTENER &&
-			message is VideoFrameMetadataListener
-		) {
-			val listener = VideoFrameMetadataListener { us, ns, format, media ->
-				val advancedUs = clock.elapsedRealtime() * 1000L - loopTimeUs
-				val positionUs = if (streamUs >= 0L && advancedUs in 0L..100_000L) streamUs + advancedUs else -1L
-				val target = if (state == Renderer.STATE_STARTED && playbackSpeed == 1f) {
-					output.restart.announce(us, ns, System.nanoTime(), positionUs)
-				} else {
-					output.restart.reset()
-					ns
+	override fun handleMessage(
+		messageType: Int,
+		message: Any?,
+	) {
+		val metadata = messageType == Renderer.MSG_SET_VIDEO_FRAME_METADATA_LISTENER && message is VideoFrameMetadataListener
+		if (output != null && metadata) {
+			val listener =
+				VideoFrameMetadataListener { us, ns, format, media ->
+					val advancedUs = clock.elapsedRealtime() * FilmCadence.US_PER_MS - loopTimeUs
+					val positionUs =
+						if (streamUs >= 0L &&
+							advancedUs in 0L..FilmCadence.MAX_SAMPLE_AGE_US
+						) {
+							streamUs + advancedUs
+						} else {
+							-1L
+						}
+					val target =
+						if (state == Renderer.STATE_STARTED && playbackSpeed == 1f) {
+							output.restart.announce(us, ns, System.nanoTime(), positionUs)
+						} else {
+							output.restart.reset()
+							ns
+						}
+					message.onVideoFrameAboutToBeRendered(us, target, format, media)
 				}
-				message.onVideoFrameAboutToBeRendered(us, target, format, media)
-			}
 			super.handleMessage(messageType, listener)
 		} else {
 			super.handleMessage(messageType, message)
@@ -123,7 +145,10 @@ internal class FrameEffectRenderer(
 		return output.nextCheckUs(positionUs - offset, playbackSpeed, normal)
 	}
 
-	override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+	override fun render(
+		positionUs: Long,
+		elapsedRealtimeUs: Long,
+	) {
 		if (output != null) {
 			val offset = getOutputStreamOffsetUs()
 			streamUs = if (offset == C.TIME_UNSET || positionUs < offset) -1L else positionUs - offset
@@ -134,13 +159,20 @@ internal class FrameEffectRenderer(
 		super.render(positionUs, elapsedRealtimeUs)
 	}
 
-	override fun shouldDropOutputBuffer(earlyUs: Long, elapsedRealtimeUs: Long, isLastBuffer: Boolean): Boolean {
+	override fun shouldDropOutputBuffer(
+		earlyUs: Long,
+		elapsedRealtimeUs: Long,
+		isLastBuffer: Boolean,
+	): Boolean {
 		val lead = dropTiming.consume(earlyUs)
 		return super.shouldDropOutputBuffer(earlyUs, elapsedRealtimeUs, isLastBuffer) &&
 			(lead == earlyUs || super.shouldDropOutputBuffer(lead, elapsedRealtimeUs, isLastBuffer))
 	}
 
-	override fun shouldForceRenderOutputBuffer(earlyUs: Long, elapsedSinceLastRenderUs: Long): Boolean {
+	override fun shouldForceRenderOutputBuffer(
+		earlyUs: Long,
+		elapsedSinceLastRenderUs: Long,
+	): Boolean {
 		val force = super.shouldForceRenderOutputBuffer(earlyUs, elapsedSinceLastRenderUs)
 		dropTiming.sampled(
 			earlyUs,
@@ -235,7 +267,8 @@ internal class FrameEffectRenderer(
 		// Media3 has already removed the stream offset here and filtered
 		// decode-only buffers, including those before a seek target.
 		preparation?.prepareFrame(presentationTimeUs)
-		if (sampleTimes != null && (firstOutput || state == Renderer.STATE_ENABLED)) {
+		val prerollOutput = firstOutput || state == Renderer.STATE_ENABLED
+		if (sampleTimes != null && prerollOutput) {
 			firstOutput = false
 			val formats = streamFormats
 			val rate = formats.firstOrNull()?.frameRate ?: -1f

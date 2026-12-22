@@ -1,0 +1,35 @@
+name: Stage the subtitle engine
+description: Use the verified Maven archive until the matching engine artifacts are published
+runs:
+  using: composite
+  steps:
+    - name: Fetch and verify the engine modules
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import hashlib
+        import os
+        from pathlib import Path
+        import subprocess
+        import tempfile
+        import zipfile
+
+        directory = Path(tempfile.mkdtemp(dir=os.environ["RUNNER_TEMP"]))
+        subprocess.run([
+            "gh", "run", "download", "49830695869",
+            "--repo", "NoMercy-Entertainment/nomercy-libass",
+            "--name", "packages", "--dir", str(directory),
+        ], check=True)
+        archive = directory / "maven-0.17.5-3.zip"
+        sha256 = "896db5a4acd6e405b51ae0b707ffcbe54c2c844341733218fbae14f8226ce466"
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != sha256:
+            raise SystemExit("Engine archive checksum mismatch")
+        with zipfile.ZipFile(archive) as source:
+            source.extractall(directory)
+        repo = directory / "maven"
+        if not (repo / "tv/nomercy/engine-api/0.17.5-3").is_dir():
+            raise SystemExit("Engine API missing from verified archive")
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            print(f"ORG_GRADLE_PROJECT_subtitleRepository={repo}", file=env)
+        PY

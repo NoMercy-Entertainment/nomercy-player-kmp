@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 /**
@@ -16,7 +23,10 @@ internal class FilmDropTiming {
 		beforeAlignment = Long.MIN_VALUE
 	}
 
-	fun sampled(earlyUs: Long, eligible: Boolean) {
+	fun sampled(
+		earlyUs: Long,
+		eligible: Boolean,
+	) {
 		beforeAlignment = if (eligible) earlyUs else Long.MIN_VALUE
 	}
 
@@ -33,6 +43,7 @@ internal class OutputTimes(
 	private val announce: (Long) -> Unit,
 ) {
 	private val pending = ArrayDeque<Long>()
+
 	// A picture handed to Media3 still occupies the graph until the sink
 	// renders or drops it. Redraws and pre-flush callbacks bypass this queue.
 	private var announced = 0
@@ -43,7 +54,13 @@ internal class OutputTimes(
 		announce(ptsUs)
 	}
 
-	private val horizonUs = 27_000L
+	private companion object {
+		const val HORIZON_US = 27_000L
+		const val MAX_LEAD_US = 35_000L
+		const val PLAYBACK_INTERVAL_US = 10_000.0
+		const val FIVE_EIGHTHS_NS_PER_US = 625L
+	}
+
 	private var first = true
 	private var restartPtsUs: Long? = null
 
@@ -53,6 +70,7 @@ internal class OutputTimes(
 	fun restarted(ptsUs: Long) {
 		if (running) restartPtsUs = ptsUs
 	}
+
 	private var running = false
 	private var sampledNs = 0L
 	private var sampledUs = 0L
@@ -80,30 +98,29 @@ internal class OutputTimes(
 			forgetTargets()
 			return
 		}
-		val stepUs = if (targetNs > 0) (ns - targetNs) / 1000 else 0L
-		val alternating =
-			(previousStepUs in 33_000L..34_000L && stepUs in 49_500L..51_000L) ||
-			(previousStepUs in 49_500L..51_000L && stepUs in 33_000L..34_000L)
+		val stepUs = if (targetNs > 0) (ns - targetNs) / FilmCadence.NS_PER_US else 0L
+		val alternating = FilmCadence.alternatingUs(previousStepUs, stepUs)
 		// Allow the swap the last 3/8 of the expected slot. Media3 still
 		// selects the presentation time and the usual lead cap applies.
-		slotDeadlineNs = if (alternating) ns + previousStepUs * 625L else 0L
+		slotDeadlineNs = if (alternating) ns + previousStepUs * FIVE_EIGHTHS_NS_PER_US else 0L
 		previousStepUs = stepUs
 		targetNs = ns
 	}
 
-	private fun untilDueUs(ptsUs: Long, positionUs: Long, speed: Float): Double {
+	private fun untilDueUs(
+		ptsUs: Long,
+		positionUs: Long,
+		speed: Float,
+	): Double {
 		val ahead = (ptsUs - positionUs) / speed.toDouble()
-		val restarted = restartPtsUs
-		if (restarted != null && speed == 1f && ptsUs - restarted in 41_500L..42_000L) {
-			return ahead - 35_000L
-		}
-		val regular = ahead - horizonUs
-		val last = previousPtsUs ?: return regular
-		if (slotDeadlineNs == 0L || speed != 1f || ptsUs - last !in 41_500L..42_000L) return regular
-		val slot = (slotDeadlineNs - nanoTime()) / 1000.0
+		val regular = ahead - HORIZON_US
+		if (speed != 1f) return regular
+		if (FilmCadence.adjacent(restartPtsUs, ptsUs)) return ahead - MAX_LEAD_US
+		val predict = slotDeadlineNs != 0L && FilmCadence.adjacent(previousPtsUs, ptsUs)
+		val slot = if (predict) (slotDeadlineNs - nanoTime()).toDouble() / FilmCadence.NS_PER_US else regular
 		// Bound the extra lead to 8 ms even after a scheduling stall.
 		// Leave the normal deadline alone if the slot is still far away.
-		return minOf(regular, maxOf(ahead - 35_000L, slot))
+		return minOf(regular, maxOf(ahead - MAX_LEAD_US, slot))
 	}
 
 	fun reset() {
@@ -126,30 +143,49 @@ internal class OutputTimes(
 		}
 		pending.addLast(ptsUs)
 		if (pending.size > 1) return false
-		val elapsedUs = (nanoTime() - sampledNs).coerceAtLeast(0L) / 1000L
+		val elapsedUs = (nanoTime() - sampledNs).coerceAtLeast(0L) / FilmCadence.NS_PER_US
 		val estimate = sampledUs + (elapsedUs * sampledSpeed.toDouble()).toLong()
-		return untilDueUs(ptsUs, estimate, sampledSpeed) <= 10_000.0
+		return untilDueUs(ptsUs, estimate, sampledSpeed) <= PLAYBACK_INTERVAL_US
 	}
 
 	fun drain() {
 		forgetTargets()
-		while (pending.isNotEmpty()) send(pending.removeFirst())
+		while (pending.isNotEmpty()) send(pending.removeAt(0))
 	}
 
 	// Media3 truncates this duration to whole milliseconds. Ask it to
 	// revisit the nearest pending frame at the first millisecond in range.
 	// Preserve earlier decoder deadlines and never request a spin loop.
-	fun nextCheckUs(positionUs: Long, speed: Float, normalUs: Long): Long {
+	fun nextCheckUs(
+		positionUs: Long,
+		speed: Float,
+		normalUs: Long,
+	): Long {
 		val pts = pending.firstOrNull() ?: return normalUs
-		if (!running || positionUs < 0 || !speed.isFinite() || speed <= 0f) return normalUs
+		val active = running && positionUs >= 0
+		if (!active || !FilmCadence.validSpeed(speed)) return normalUs
 		val remaining = untilDueUs(pts, positionUs, speed)
-		if (remaining >= normalUs) return normalUs
-		val waitMs = kotlin.math.ceil(remaining / 1000.0).toLong().coerceAtLeast(1L)
-		return minOf(normalUs, waitMs * 1000L)
+		return if (remaining >= normalUs) normalUs else roundedDelayUs(remaining, normalUs)
 	}
 
-	fun advance(positionUs: Long, playing: Boolean, speed: Float) {
-		running = playing && positionUs >= 0 && speed > 0f && speed.isFinite()
+	private fun roundedDelayUs(
+		remaining: Double,
+		normalUs: Long,
+	): Long {
+		val waitMs =
+			kotlin.math
+				.ceil(remaining / FilmCadence.US_PER_MS)
+				.toLong()
+				.coerceAtLeast(1L)
+		return minOf(normalUs, waitMs * FilmCadence.US_PER_MS)
+	}
+
+	fun advance(
+		positionUs: Long,
+		playing: Boolean,
+		speed: Float,
+	) {
+		running = playing && positionUs >= 0 && FilmCadence.validSpeed(speed)
 		if (!running) {
 			// Media3 owns paused output and retimes it on the next start.
 			drain()
@@ -160,7 +196,7 @@ internal class OutputTimes(
 		sampledSpeed = speed
 		if (speed != 1f) forgetTargets()
 		while (pending.isNotEmpty() && untilDueUs(pending.first(), positionUs, speed) <= 0.0) {
-			val pts = pending.removeFirst()
+			val pts = pending.removeAt(0)
 			restartPtsUs = null
 			previousPtsUs = pts
 			slotDeadlineNs = 0L

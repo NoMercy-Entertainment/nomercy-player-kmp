@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
@@ -8,6 +15,7 @@ class OutputTimesTest {
 	fun queueOrderingAndDeadlines() {
 		val delivered = mutableListOf<Long>()
 		val output = OutputTimes(announce = delivered::add)
+
 		fun expect(vararg expected: Long) {
 			check(delivered == expected.toList()) { "expected=${expected.toList()} actual=$delivered" }
 			delivered.clear()
@@ -125,7 +133,11 @@ class OutputTimesTest {
 		val delivered = mutableListOf<Long>()
 		var nowNs = 0L
 		val queue = OutputTimes({ nowNs }, delivered::add)
-		fun begin(positionUs: Long, speed: Float = 1f) {
+
+		fun begin(
+			positionUs: Long,
+			speed: Float = 1f,
+		) {
 			queue.reset()
 			delivered.clear()
 			queue.advance(positionUs, true, speed)

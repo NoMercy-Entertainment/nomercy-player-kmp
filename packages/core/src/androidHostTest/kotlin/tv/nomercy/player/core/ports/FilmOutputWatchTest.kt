@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
@@ -7,8 +14,14 @@ class FilmOutputWatchTest {
 	@Test
 	fun checkFilmOutputWatch() {
 		val watch = FilmOutputWatch(OutputTimes {})
-		fun waiting(position: Long = 120_000L, now: Long = 100L, playing: Boolean = true, speed: Float = 1f) =
-			watch.waiting(position, playing, speed, now)
+
+		fun waiting(
+			position: Long = 120_000L,
+			now: Long = 100L,
+			playing: Boolean = true,
+			speed: Float = 1f,
+		) = watch.waiting(position, playing, speed, now)
+
 		fun stall() {
 			watch.reset()
 			watch.submit(0L)
@@ -56,6 +69,7 @@ class FilmOutputWatchTest {
 			watch.submit(delta)
 			check(!waiting(delta + 1_000_000L))
 		}
+
 		// A real 24000/1001 stream with a six-picture decoder lead.
 		fun pts(n: Long) = n * 1_001_000L / 24L
 		watch.reset()
@@ -68,8 +82,19 @@ class FilmOutputWatchTest {
 		// Model the repeated pause sites in Nokia 8010 E10 (7939808130).
 		// Durations here are synthetic. The device report gave no individual
 		// raw callback times. Exercise both clocks and an isolated late poll.
-		for (second in listOf(161.8, 185.9, 217.2, 233.5, 244.6, 255.9,
-							  272.0, 303.3, 319.7, 344.4, 390.8)) {
+		for (second in listOf(
+			161.8,
+			185.9,
+			217.2,
+			233.5,
+			244.6,
+			255.9,
+			272.0,
+			303.3,
+			319.7,
+			344.4,
+			390.8,
+		)) {
 			val n = (second * 24 / 1.001).toLong()
 			watch.reset()
 			watch.available(pts(n - 7))
@@ -111,8 +136,13 @@ class FilmOutputWatchTest {
 	@Test
 	fun checkSustainedOverload() {
 		val watch = FilmOutputWatch(OutputTimes {})
+
 		fun pts(n: Int) = n * 1_001_000L / 24L
-		fun overload(first: Int, last: Int): Int {
+
+		fun overload(
+			first: Int,
+			last: Int,
+		): Int {
 			var holds = 0
 			for (i in first..last) {
 				val due = pts(i)

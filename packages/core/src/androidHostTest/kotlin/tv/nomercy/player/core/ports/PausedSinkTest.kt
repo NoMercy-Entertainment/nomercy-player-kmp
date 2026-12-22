@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
@@ -9,6 +16,7 @@ class PausedSinkTest {
 		val sent = mutableListOf<Long>()
 		val queue = OutputTimes(announce = sent::add)
 		val watch = FilmOutputWatch(queue)
+
 		fun ready(pts: Long) {
 			watch.submit(pts)
 			watch.available(pts)
@@ -57,6 +65,7 @@ class PausedSinkTest {
 	@Test
 	fun checkCompletedHold() {
 		val watch = FilmOutputWatch(OutputTimes {})
+
 		fun begin() {
 			watch.reset()
 			watch.submit(0L)
@@ -103,11 +112,11 @@ class PausedSinkTest {
 		check(delivered == listOf(0L, 41_708L))
 	}
 
-
 	@Test
 	fun checkRestartHeadroom() {
 		val sent = mutableListOf<Long>()
 		val q = OutputTimes(announce = sent::add)
+
 		fun begin() {
 			q.reset()
 			q.advance(0L, true, 1f)

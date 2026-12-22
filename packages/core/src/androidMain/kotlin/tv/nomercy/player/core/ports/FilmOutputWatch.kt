@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 /**
@@ -6,13 +13,16 @@ package tv.nomercy.player.core.ports
  * does not mean the graph produced a picture. Only hold the player when an
  * actual adjacent film picture is outstanding and overdue. Never block GL.
  */
-internal class FilmOutputWatch(private val queue: OutputTimes) {
+internal class FilmOutputWatch(
+	private val queue: OutputTimes,
+) {
 	private val submitted = ArrayDeque<Long>()
 	private var lastOutputUs: Long? = null
 	private var holdSinceMs: Long? = null
 	private var expired = false
 	private var sampledUs = -1L
 	private var overdueSinceMs: Long? = null
+
 	// Buffering stops audio as well as video. An overloaded ASS track
 	// must not repeatedly restart AudioTrack on every late picture.
 	private var holds = 0
@@ -20,7 +30,11 @@ internal class FilmOutputWatch(private val queue: OutputTimes) {
 
 	private companion object {
 		const val MAX_HOLDS = 2
+		const val MAX_PENDING = 32
+		const val MAX_HOLD_MS = 5500L
+		const val RECOVERY_LEAD_US = 16_000L
 		const val RECOVERY_FRAMES = 12
+
 		// Media3 can still release a late frame immediately. Allow its
 		// 100 ms forced-release interval before stopping the audio clock.
 		const val STALL_MS = 100L
@@ -40,11 +54,16 @@ internal class FilmOutputWatch(private val queue: OutputTimes) {
 	fun submit(ptsUs: Long) {
 		val last = submitted.lastOrNull() ?: lastOutputUs
 		if (last == ptsUs) return
-		if ((last != null && ptsUs < last) || submitted.size >= 32) reset()
+		val rewind = last != null && ptsUs < last
+		if (rewind || submitted.size >= MAX_PENDING) reset()
 		submitted.addLast(ptsUs)
 	}
 
-	fun position(ptsUs: Long, playing: Boolean, speed: Float) {
+	fun position(
+		ptsUs: Long,
+		playing: Boolean,
+		speed: Float,
+	) {
 		sampledUs = if (playing && speed == 1f) ptsUs else -1L
 		if (sampledUs < 0L) {
 			onTime = 0
@@ -58,57 +77,88 @@ internal class FilmOutputWatch(private val queue: OutputTimes) {
 		if (ptsUs == lastOutputUs) return false
 		if (lastOutputUs?.let { ptsUs < it } == true) reset()
 		val completedHold = holdSinceMs != null && submitted.firstOrNull() == ptsUs
-		val prior = lastOutputUs
-		val adjacent = prior != null && ptsUs - prior in 41_500L..42_000L &&
-			sampledUs >= 0L && submitted.firstOrNull() == ptsUs
-		val lead = if (adjacent) ptsUs - sampledUs else 0L
+		recordRecovery(leadUs(ptsUs))
 		overdueSinceMs = null
-		// Re-arm only after half a second of consecutive, timely outputs.
-		// Paused callbacks and a single fast frame cannot prove recovery.
-		onTime = if (lead >= 16_000L && holdSinceMs == null) minOf(onTime + 1, RECOVERY_FRAMES) else 0
-		if (onTime == RECOVERY_FRAMES) holds = 0
-		while (submitted.isNotEmpty() && submitted.first() <= ptsUs) submitted.removeFirst()
+		while (submitted.isNotEmpty() && submitted.first() <= ptsUs) submitted.removeAt(0)
 		lastOutputUs = ptsUs
 		holdSinceMs = null
 		expired = false
 		return completedHold
 	}
 
+	private fun leadUs(ptsUs: Long): Long {
+		val submittedHead = submitted.firstOrNull() == ptsUs && sampledUs >= 0L
+		val adjacent = submittedHead && FilmCadence.adjacent(lastOutputUs, ptsUs)
+		return if (adjacent) ptsUs - sampledUs else 0L
+	}
+
+	// Only consecutive timely outputs prove recovery, not paused callbacks.
+	private fun recordRecovery(leadUs: Long) {
+		val timely = leadUs >= RECOVERY_LEAD_US && holdSinceMs == null
+		onTime = if (timely) minOf(onTime + 1, RECOVERY_FRAMES) else 0
+		if (onTime == RECOVERY_FRAMES) holds = 0
+	}
+
+	private val holdingOrExpired: Boolean get() = holdSinceMs != null || expired
+
+	private fun adjacentHead(): Long? = submitted.firstOrNull()?.takeIf { FilmCadence.adjacent(lastOutputUs, it) }
+
 	// At a seek the first picture is already processed. Let the clock run
 	// while GL finishes its exact submitted successor, only if that picture
 	// falls within one long film slot of the requested position.
-	fun canStartSeek(positionUs: Long, speed: Float): Boolean {
-		if (positionUs < 0L || speed != 1f || holdSinceMs != null || expired) return false
-		val first = lastOutputUs ?: return false
-		val next = submitted.firstOrNull() ?: return false
-		return first >= positionUs && next - first in 41_500L..42_000L && next - positionUs <= 50_000L
+	fun canStartSeek(
+		positionUs: Long,
+		speed: Float,
+	): Boolean {
+		val validClock = positionUs >= 0L && speed == 1f
+		if (!validClock || holdingOrExpired) return false
+		val next = adjacentHead() ?: return false
+		return requireNotNull(lastOutputUs) >= positionUs && next - positionUs <= FilmCadence.LONG_SLOT_US
 	}
 
 	// Visit the media deadline once. While confirming a stall keep normal
 	// decoder scheduling. A completed graph frame already wakes the player.
-	fun nextCheckUs(positionUs: Long, speed: Float, normalUs: Long): Long {
-		if (normalUs <= 1_000L || speed != 1f || positionUs < 0L || expired ||
-			holdSinceMs != null || overdueSinceMs != null || holds >= MAX_HOLDS) return normalUs
-		val previous = lastOutputUs ?: return normalUs
-		val next = submitted.firstOrNull() ?: return normalUs
-		if (positionUs < previous || next - previous !in 41_500L..42_000L) return normalUs
-		val remaining = next - positionUs
-		if (remaining <= 1_000L) return 1_000L
-		return minOf(normalUs, (remaining + 999L) / 1_000L * 1_000L)
+	fun nextCheckUs(
+		positionUs: Long,
+		speed: Float,
+		normalUs: Long,
+	): Long {
+		val next = adjacentHead() ?: return normalUs
+		val validClock = positionUs >= 0L && speed == 1f
+		val active = validClock && positionUs >= requireNotNull(lastOutputUs)
+		val confirming = holdingOrExpired || overdueSinceMs != null
+		val poll = active && !confirming && holds < MAX_HOLDS
+		val unit = FilmCadence.US_PER_MS
+		if (!poll || normalUs <= unit) return normalUs
+		val remaining = maxOf(unit, next - positionUs)
+		return minOf(normalUs, (remaining + unit - 1L) / unit * unit)
 	}
 
-	fun waiting(positionUs: Long, playing: Boolean, speed: Float, nowMs: Long): Boolean {
+	fun waiting(
+		positionUs: Long,
+		playing: Boolean,
+		speed: Float,
+		nowMs: Long,
+	): Boolean {
 		val previous = lastOutputUs ?: return false
 		val next = submitted.firstOrNull() ?: return false
-		if (speed != 1f || positionUs < previous || next - previous !in 41_500L..42_000L) {
+		val active = speed == 1f && positionUs >= previous
+		return if (active && FilmCadence.adjacent(previous, next)) {
+			checkHold(next, positionUs, playing, nowMs)
+		} else {
 			holdSinceMs = null
 			overdueSinceMs = null
-			return false
+			false
 		}
-		// On the first started pass, Media3 may need the clock to move
-		// before it releases the paused picture. Stopping here would
-		// keep its slot occupied and block the very output we wait for.
-		// Leave nextCheckUs active so an overdue decision gets a prompt retry.
+	}
+
+	private fun checkHold(
+		next: Long,
+		positionUs: Long,
+		playing: Boolean,
+		nowMs: Long,
+	): Boolean {
+		// The paused picture needs a running clock to leave the sink.
 		if (queue.awaitingDecision) {
 			overdueSinceMs = null
 			return false
@@ -117,23 +167,31 @@ internal class FilmOutputWatch(private val queue: OutputTimes) {
 		// replaces STATE_STARTED, but the same graph keeps processing.
 		val start = holdSinceMs
 		if (start != null) {
-			if (nowMs - start in 0L until 5500L) return true
+			if (nowMs - start in 0L until MAX_HOLD_MS) return true
 			expired = true
 			holdSinceMs = null
 		}
-		// A single late callback (or one delayed readiness poll) is not
-		// evidence of sustained starvation. In v64 a speculative hold
-		// stopped AudioTrack even while the next picture was still early.
-		if (!playing || expired || holds >= MAX_HOLDS || positionUs < next) {
+		val overdue = playing && positionUs >= next
+		val eligible = !expired && holds < MAX_HOLDS
+		return if (overdue && eligible) {
+			confirmStall(positionUs - next, nowMs)
+		} else {
 			overdueSinceMs = null
-			return false
+			false
 		}
+	}
+
+	// A single late callback cannot prove sustained starvation.
+	private fun confirmStall(
+		delayUs: Long,
+		nowMs: Long,
+	): Boolean {
 		val since = overdueSinceMs
 		if (since == null || nowMs < since) {
 			overdueSinceMs = nowMs
 			return false
 		}
-		if (nowMs - since < STALL_MS || positionUs - next < STALL_MS * 1000) return false
+		if (nowMs - since < STALL_MS || delayUs < STALL_MS * FilmCadence.US_PER_MS) return false
 		overdueSinceMs = null
 		holds++
 		onTime = 0

@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import android.content.Context
@@ -17,10 +24,16 @@ import java.util.concurrent.Executor
  * timestamp and drop action. This adds no threads, sleeps or texture copies.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
-internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : VideoGraph.Factory {
-	private val source = SingleInputVideoGraph.Factory(
-		DefaultVideoFrameProcessor.Factory.Builder().setEnableReplayableCache(true).build()
-	)
+internal class PendingVideoOutput(
+	private val wakeup: (Boolean) -> Unit,
+) : VideoGraph.Factory {
+	private val source =
+		SingleInputVideoGraph.Factory(
+			DefaultVideoFrameProcessor.Factory
+				.Builder()
+				.setEnableReplayableCache(true)
+				.build(),
+		)
 	private var active: Output? = null
 	val restart = FilmRestart()
 	val awaitingDecision: Boolean get() = active?.queue?.awaitingDecision == true
@@ -29,23 +42,37 @@ internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : Video
 		active?.watch?.submit(ptsUs)
 	}
 
-	fun canStartSeek(positionUs: Long, speed: Float): Boolean =
-		active?.watch?.canStartSeek(positionUs, speed) == true
+	fun canStartSeek(
+		positionUs: Long,
+		speed: Float,
+	): Boolean = active?.watch?.canStartSeek(positionUs, speed) == true
 
-	fun waiting(positionUs: Long, playing: Boolean, speed: Float, nowMs: Long): Boolean =
-		active?.watch?.waiting(positionUs, playing, speed, nowMs) == true
+	fun waiting(
+		positionUs: Long,
+		playing: Boolean,
+		speed: Float,
+		nowMs: Long,
+	): Boolean = active?.watch?.waiting(positionUs, playing, speed, nowMs) == true
 
 	fun resetWatch() {
 		restart.reset()
 		active?.watch?.reset()
 	}
 
-	fun render(positionUs: Long, playing: Boolean, speed: Float) {
+	fun render(
+		positionUs: Long,
+		playing: Boolean,
+		speed: Float,
+	) {
 		active?.watch?.position(positionUs, playing, speed)
 		active?.queue?.advance(positionUs, playing, speed)
 	}
 
-	fun nextCheckUs(positionUs: Long, speed: Float, normalUs: Long): Long {
+	fun nextCheckUs(
+		positionUs: Long,
+		speed: Float,
+		normalUs: Long,
+	): Long {
 		val output = active ?: return normalUs
 		val next = output.queue.nextCheckUs(positionUs, speed, normalUs)
 		return output.watch.nextCheckUs(positionUs, speed, next)
@@ -63,10 +90,16 @@ internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : Video
 		renderFramesAutomatically: Boolean,
 	): VideoGraph {
 		val output = Output(listener, wakeup)
-		val graph = source.create(
-			context, outputColorInfo, debugViewProvider, output, listenerExecutor,
-			initialTimestampOffsetUs, renderFramesAutomatically
-		)
+		val graph =
+			source.create(
+				context,
+				outputColorInfo,
+				debugViewProvider,
+				output,
+				listenerExecutor,
+				initialTimestampOffsetUs,
+				renderFramesAutomatically,
+			)
 		active = output
 		return object : VideoGraph by graph {
 			private fun discard(action: () -> Unit) {
@@ -91,6 +124,7 @@ internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : Video
 			}
 
 			override fun flush() = discard { graph.flush() }
+
 			override fun redraw() = discard { graph.redraw() }
 
 			override fun release() {
@@ -114,7 +148,10 @@ internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : Video
 		val queue = OutputTimes { sink.onOutputFrameAvailableForRendering(it, false) }
 		val watch = FilmOutputWatch(queue)
 
-		override fun onOutputFrameAvailableForRendering(timeUs: Long, redrawn: Boolean) {
+		override fun onOutputFrameAvailableForRendering(
+			timeUs: Long,
+			redrawn: Boolean,
+		) {
 			if (closed) return
 			if (redrawn || flushing > 0) {
 				sink.onOutputFrameAvailableForRendering(timeUs, redrawn)
@@ -126,7 +163,10 @@ internal class PendingVideoOutput(private val wakeup: (Boolean) -> Unit) : Video
 			}
 		}
 
-		override fun onOutputSizeChanged(width: Int, height: Int) {
+		override fun onOutputSizeChanged(
+			width: Int,
+			height: Int,
+		) {
 			queue.drain()
 			sink.onOutputSizeChanged(width, height)
 		}

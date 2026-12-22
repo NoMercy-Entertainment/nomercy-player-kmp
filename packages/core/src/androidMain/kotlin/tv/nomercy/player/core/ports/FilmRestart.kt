@@ -1,8 +1,26 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 /** Playback looper only. Never change media time, frame order or the audio clock. */
 internal class FilmRestart {
+	private companion object {
+		const val TOLERANCE_NS = 2_000_000L
+		const val MIN_PAUSE_NS = 100_000_000L
+		const val RESTART_WINDOW_NS = 50_000_000L
+		const val TARGET_WINDOW_NS = 80_000_000L
+		const val MIN_LEAD_NS = 16_000_000L
+		const val LONG_REFRESHES = 3
+		const val CYCLE_REFRESHES = 5
+		const val QUARTERS = 4
+	}
+
 	var pts = Long.MIN_VALUE
 		private set
 	private var due = 0L
@@ -25,7 +43,9 @@ internal class FilmRestart {
 	}
 
 	fun stop(now: Long) {
-		if (period == 0L || due - now !in 1L..period + 2_000_000L || carry != 0L || stopped != 0L) {
+		val pending = period != 0L && due - now in 1L..period + TOLERANCE_NS
+		val interrupted = carry != 0L || stopped != 0L
+		if (!pending || interrupted) {
 			reset()
 			return
 		}
@@ -33,45 +53,30 @@ internal class FilmRestart {
 	}
 
 	fun start(now: Long) {
-		if (stopped == 0L || now - stopped < 100_000_000L || started != 0L) {
+		val paused = stopped != 0L && now - stopped >= MIN_PAUSE_NS
+		if (!paused || started != 0L) {
 			reset()
 			return
 		}
 		started = now
 	}
 
-	fun announce(ptsUs: Long, target: Long, now: Long, clockUs: Long): Long {
-		if (target <= 0L || target <= due || ptsUs < 0L || stopped != 0L && started == 0L) {
+	fun announce(
+		ptsUs: Long,
+		target: Long,
+		now: Long,
+		clockUs: Long,
+	): Long {
+		if (discontinuous(ptsUs, target)) {
 			reset()
 			return target
 		}
-		val continuous = pts != Long.MIN_VALUE && ptsUs - pts in 41_500L..42_000L
+		val continuous = pts != Long.MIN_VALUE && FilmCadence.adjacent(pts, ptsUs)
 		val delta = if (continuous) target - due else 0L
-		// Media3 normally targets a swap before the picture's PTS. A
-		// picture already early by most of a refresh is usually followed
-		// by a long slot. Advancing it again can create a four-vsync gap.
-		val aheadUs = ptsUs - clockUs
-		val earlyNs = aheadUs * 1000L - (target - now)
-		val shift = when {
-			!continuous -> 0L
-			started != 0L && clockUs >= 0L && aheadUs in 1L..100_000L &&
-				earlyNs in -2_000_000L..(period * 3 / 4) &&
-				now >= started && now - started < 50_000_000L &&
-				target - started in 1L..80_000_000L -> {
-				// A scheduled picture crossed pause. Rejoin within the
-				// normal three refreshes, moving at most half a refresh.
-				minOf((target - started - 3 * period).coerceAtLeast(0L), period / 2)
-			}
-			// Recover on the next short interval. Do not stretch a long
-			// interval into four refreshes to make up the difference.
-			carry > 0L && delta in 49_500_000L..51_000_000L -> carry
-			else -> 0L
-		}.coerceAtMost((target - now - 16_000_000L).coerceAtLeast(0L))
+		val shift = if (continuous) adjustment(ptsUs, target, now, clockUs) else 0L
 		carry = if (started != 0L) shift else 0L
 		// The last picture can cross pause on either half of the 2:3 cycle.
-		val alternating = (step in 33_000_000L..34_000_000L && delta in 49_500_000L..51_000_000L) ||
-			(step in 49_500_000L..51_000_000L && delta in 33_000_000L..34_000_000L)
-		period = if (alternating) (step + delta) / 5 else 0L
+		period = if (FilmCadence.alternatingNs(step, delta)) (step + delta) / CYCLE_REFRESHES else 0L
 		step = delta
 		pts = ptsUs
 		due = target
@@ -79,6 +84,51 @@ internal class FilmRestart {
 		started = 0L
 		adjusted = target - shift
 		return adjusted
+	}
+
+	private fun discontinuous(
+		ptsUs: Long,
+		target: Long,
+	): Boolean {
+		val invalid = target <= 0L || target <= due
+		val paused = stopped != 0L && started == 0L
+		val discontinuity = ptsUs < 0L || paused
+		return invalid || discontinuity
+	}
+
+	// Advancing an already early picture can create a four-refresh gap.
+	private fun adjustment(
+		ptsUs: Long,
+		target: Long,
+		now: Long,
+		clockUs: Long,
+	): Long {
+		val aheadUs = ptsUs - clockUs
+		val earlyNs = aheadUs * FilmCadence.NS_PER_US - (target - now)
+		val validClock = clockUs >= 0L && aheadUs in 1L..FilmCadence.MAX_SAMPLE_AGE_US
+		val canRejoin = validClock && restartWindow(now, target, earlyNs)
+		val shift =
+			when {
+				canRejoin -> {
+					val excess = target - started - LONG_REFRESHES * period
+					minOf(excess.coerceAtLeast(0L), period / 2)
+				}
+				carry > 0L && target - due in FilmCadence.longNs -> carry
+				else -> 0L
+			}
+		return shift.coerceAtMost((target - now - MIN_LEAD_NS).coerceAtLeast(0L))
+	}
+
+	private fun restartWindow(
+		now: Long,
+		target: Long,
+		earlyNs: Long,
+	): Boolean {
+		val resumed = started != 0L && now >= started
+		val recent = resumed && now - started < RESTART_WINDOW_NS
+		val inRange = target - started in 1L..TARGET_WINDOW_NS
+		val timely = earlyNs in -TOLERANCE_NS..(period * LONG_REFRESHES / QUARTERS)
+		return recent && inRange && timely
 	}
 
 	fun consume(target: Long): Long {

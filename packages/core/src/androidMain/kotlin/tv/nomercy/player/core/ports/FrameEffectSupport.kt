@@ -13,7 +13,6 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
-import androidx.media3.exoplayer.video.PlaybackVideoGraphWrapper
 
 // The Goldfish AVC decoder can block presentation of an already processed
 // frame during flush. Prefer the platform AVC decoder only if it can play

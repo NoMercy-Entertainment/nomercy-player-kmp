@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
@@ -13,20 +20,37 @@ class FilmRestartTest {
 		val first = resume + 62_000_000L
 		val pts = 125_125L
 
-		fun frame(mediaUs: Long, target: Long, now: Long = target - 40_000_000L): Long {
+		fun frame(
+			mediaUs: Long,
+			target: Long,
+			now: Long = target - 40_000_000L,
+		): Long {
 			val announced = clock.announce(mediaUs, target, now, mediaUs - (target - now) / 1000)
 			check(clock.consume(target) == announced)
 			return announced
 		}
-		fun prepare(period: Long = 16_666_666L, heldAt: Long = pause) {
+
+		fun prepare(
+			period: Long = 16_666_666L,
+			heldAt: Long = pause,
+		) {
 			clock.reset()
 			check(frame(0, base - period * 5) == base - period * 5)
 			check(frame(41_708, base - period * 3) == base - period * 3)
 			check(frame(83_417, base) == base)
 			clock.stop(heldAt)
 		}
+
 		// Replay two 1080p pauses on a 60 Hz display. Time is in ns, PTS and clock in us.
-		fun replay(held: Long, stop: Long, start: Long, now: Long, target: Long, position: Long, expected: Long) {
+		fun replay(
+			held: Long,
+			stop: Long,
+			start: Long,
+			now: Long,
+			target: Long,
+			position: Long,
+			expected: Long,
+		) {
 			clock.reset()
 			frame(3_461_791L, held - 83_333_330L)
 			frame(3_503_500L, held - 33_333_332L)
@@ -36,12 +60,31 @@ class FilmRestartTest {
 			check(clock.announce(3_586_916L, target, now, position) == expected)
 			check(clock.consume(target) == expected)
 		}
-		replay(88_257_486_072L, 88_247_515_400L, 92_247_833_800L, 92_261_624_500L,
-			92_307_485_910L, 3_533_000L, 92_299_152_577L)
+		replay(
+			88_257_486_072L,
+			88_247_515_400L,
+			92_247_833_800L,
+			92_261_624_500L,
+			92_307_485_910L,
+			3_533_000L,
+			92_299_152_577L,
+		)
 		// Already early by 16.26 ms. The release time must stay untouched.
-		replay(114_474_151_690L, 114_466_902_100L, 118_470_547_000L, 118_493_496_000L,
-			118_524_151_528L, 3_540_000L, 118_524_151_528L)
-		fun reverse(period: Long, preceding: Long = 3, last: Long = 2) {
+		replay(
+			114_474_151_690L,
+			114_466_902_100L,
+			118_470_547_000L,
+			118_493_496_000L,
+			118_524_151_528L,
+			3_540_000L,
+			118_524_151_528L,
+		)
+
+		fun reverse(
+			period: Long,
+			preceding: Long = 3,
+			last: Long = 2,
+		) {
 			clock.reset()
 			frame(0, base - period * (preceding + last))
 			frame(41_708, base - period * last)

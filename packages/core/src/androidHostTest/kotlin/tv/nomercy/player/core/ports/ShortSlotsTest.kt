@@ -1,4 +1,11 @@
-// Copyright (c) NoMercy Entertainment. SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
@@ -9,6 +16,7 @@ class ShortSlotsTest {
 		var nowNs = 1_000_000_000L
 		val emitted = mutableListOf<Long>()
 		val q = OutputTimes({ nowNs }, emitted::add)
+
 		fun prime() {
 			q.reset()
 			q.advance(0L, true, 1f)
@@ -63,8 +71,11 @@ class ShortSlotsTest {
 		val watch = FilmOutputWatch(OutputTimes {})
 		val first = 2_002_000L
 		val next = 2_043_708L
-		fun eligible(position: Long = 2_000_000L, speed: Float = 1f) =
-			watch.canStartSeek(position, speed)
+
+		fun eligible(
+			position: Long = 2_000_000L,
+			speed: Float = 1f,
+		) = watch.canStartSeek(position, speed)
 		// The second processed callback took 31 ms in the recorded v51 seek.
 		// The media clock can run while GL finishes the submitted successor.
 		watch.submit(first)
@@ -104,8 +115,12 @@ class ShortSlotsTest {
 	@Test
 	fun checkGraphDeadline() {
 		val watch = FilmOutputWatch(OutputTimes {})
-		fun delay(position: Long, speed: Float = 1f, normal: Long = 10_000L) =
-			watch.nextCheckUs(position, speed, normal)
+
+		fun delay(
+			position: Long,
+			speed: Float = 1f,
+			normal: Long = 10_000L,
+		) = watch.nextCheckUs(position, speed, normal)
 		// The v50 trace has an empty output queue with a submitted 2210 ms
 		// picture. Waiting for the regular tick can carry the clock past it.
 		val previous = 52L * 1_001_000L / 24L
