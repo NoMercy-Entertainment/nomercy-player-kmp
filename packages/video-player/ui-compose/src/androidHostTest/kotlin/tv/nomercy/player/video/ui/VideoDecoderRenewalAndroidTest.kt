@@ -70,7 +70,7 @@ class VideoDecoderRenewalAndroidTest {
 
 private val FULL_HD = Size(1920, 1080)
 
-private class TrackPlayer: SimpleBasePlayer(Looper.getMainLooper()) {
+private class TrackPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 	val videoTrackTurnedOff: MutableList<Boolean> = mutableListOf()
 	var hasVideo: Boolean = true
 
@@ -94,12 +94,22 @@ private class TrackPlayer: SimpleBasePlayer(Looper.getMainLooper()) {
 	override fun getState(): State =
 		State
 			.Builder()
-			.setAvailableCommands(Player.Commands.Builder().addAllCommands().build())
-			.setPlaybackState(Player.STATE_READY)
+			.setAvailableCommands(
+				Player.Commands
+					.Builder()
+					.addAllCommands()
+					.build(),
+			).setPlaybackState(Player.STATE_READY)
 			.setTrackSelectionParameters(parameters)
 			.setSurfaceSize(surfaceSize)
-			.setPlaylist(ImmutableList.of(MediaItemData.Builder("film").setTracks(tracks()).build()))
-			.build()
+			.setPlaylist(
+				ImmutableList.of(
+					MediaItemData
+						.Builder("film")
+						.setTracks(tracks())
+						.build(),
+				),
+			).build()
 
 	override fun handleSetTrackSelectionParameters(
 		trackSelectionParameters: TrackSelectionParameters,
