@@ -20,6 +20,7 @@ kotlin {
 		namespace = "tv.nomercy.player.video.ui"
 		compileSdk = 36
 		minSdk = 29
+		androidResources.enable = true
 
 		// Robolectric reads the merged manifest and the resources with it.
 		// Without them the Compose test host inflates against nothing and every
