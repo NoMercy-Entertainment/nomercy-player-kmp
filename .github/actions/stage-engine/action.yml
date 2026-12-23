@@ -15,15 +15,15 @@ runs:
         import tempfile
         import zipfile
 
-        # The earlier 0.17.5-3 archive predates ff1e696 and discards late fonts.
+        # b7c8975 handles both late fonts and copies with trailing SFNT padding.
         directory = Path(tempfile.mkdtemp(dir=os.environ["RUNNER_TEMP"]))
         subprocess.run([
-            "gh", "run", "download", "51175583136",
+            "gh", "run", "download", "51193477276",
             "--repo", "NoMercy-Entertainment/nomercy-libass",
             "--name", "packages", "--dir", str(directory),
         ], check=True)
         archive = directory / "maven-0.17.5-3.zip"
-        sha256 = "21e7c5d9f4c07bd919edef0cca59a2c21bbca511de594af586bf32c049434110"
+        sha256 = "daf04e55b85decf4299dedd8cd4221d5b4ba9d89dfbe571ffaa4be6ad7d04296"
         if hashlib.sha256(archive.read_bytes()).hexdigest() != sha256:
             raise SystemExit("Engine archive checksum mismatch")
         with zipfile.ZipFile(archive) as source:
