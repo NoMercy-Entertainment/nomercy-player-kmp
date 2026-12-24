@@ -126,8 +126,13 @@ public fun rememberChromeMessage(
 internal class ChromeMessageChannel(
 	private val clock: TimeSource = TimeSource.Monotonic,
 ) {
-	public var message: ChromeMessage? by mutableStateOf(null)
-		private set
+	// Two layers: a notice or a failure covers the player's own report, which
+	// shows again when the notice ends. An audio switch buffers, and that report
+	// used to take the place of the notice naming the new language.
+	private var notice: ChromeMessage? by mutableStateOf(null)
+	private var report: ChromeMessage? by mutableStateOf(null)
+
+	public val message: ChromeMessage? get() = notice ?: report
 
 	// A countdown that only exists while a timed message is up. Held as state so
 	// a new message replaces the previous one's timer instead of racing it — the
@@ -142,27 +147,21 @@ internal class ChromeMessageChannel(
 		text: String,
 		replaceFailure: Boolean = false,
 	) {
-		if (!replaceFailure && message?.kind == ChromeMessage.Kind.Failure) return
-		message = ChromeMessage(text, ChromeMessage.Kind.Feedback)
-		expiresAfterMs = null
+		if (replaceFailure && notice?.kind == ChromeMessage.Kind.Failure) notice = null
+		report = ChromeMessage(text, ChromeMessage.Kind.Feedback)
 	}
 
 	// A notice that clears itself. The feedback channel waits for a Playing or a
 	// Time tick, and neither follows a volume press.
-	fun timed(text: String) {
-		if (message?.kind == ChromeMessage.Kind.Failure) return
-		noticeId++
-		message = ChromeMessage(text, ChromeMessage.Kind.Host)
-		expiresAfterMs = TIMED_MESSAGE_MS
-	}
+	fun timed(text: String) = host(text, TIMED_MESSAGE_MS)
 
 	fun host(
 		text: String,
 		ms: Double?,
 	) {
-		if (message?.kind == ChromeMessage.Kind.Failure) return
+		if (notice?.kind == ChromeMessage.Kind.Failure) return
 		noticeId++
-		message = ChromeMessage(text, ChromeMessage.Kind.Host)
+		notice = ChromeMessage(text, ChromeMessage.Kind.Host)
 		expiresAfterMs = ms
 	}
 
@@ -200,20 +199,18 @@ internal class ChromeMessageChannel(
 	}
 
 	fun failure(text: String) {
-		message = ChromeMessage(text, ChromeMessage.Kind.Failure)
+		notice = ChromeMessage(text, ChromeMessage.Kind.Failure)
 		expiresAfterMs = null
 	}
 
 	// Only the player's own notices. A host's message stays up.
 	fun clearFeedback() {
-		if (message?.kind == ChromeMessage.Kind.Feedback) {
-			message = null
-		}
+		report = null
 	}
 
 	fun clear() {
-		if (message?.kind == ChromeMessage.Kind.Failure) return
-		message = null
+		if (notice?.kind == ChromeMessage.Kind.Failure) return
+		notice = null
 		expiresAfterMs = null
 	}
 

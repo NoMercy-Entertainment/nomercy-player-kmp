@@ -18,6 +18,7 @@ import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 import tv.nomercy.player.video.ui.tv.tvChromeStrings
 import kotlin.test.Test
@@ -178,6 +179,46 @@ class ChromeMessageTest {
 		player.emit(CoreEvents.Subtitle, SubtitlePayload(track = null))
 
 		assertEquals("${strings.subtitles}: ${strings.offValue}", channel.message?.text)
+	}
+
+	// Reported on a television: cycling the audio language showed no message.
+	// The engine buffers on every audio switch, and "Buffering" took its place.
+	@Test
+	fun theBufferingOfAnAudioSwitchDoesNotReplaceItsNotice() {
+		val player = NMVideoPlayer(RecordingVideoBackend())
+		val channel = ChromeMessageChannel(TestTimeSource())
+		val strings: TvChromeStrings = tvChromeStrings("en")
+		channel.subscribeToPlayback(player, strings)
+		channel.subscribeToNotices(player, strings)
+		channel.mountedOver(PlayerPhase.PLAYING)
+
+		player.emit(CoreEvents.AudioTrack, AudioTrackPayload(id = null))
+		player.emit(VideoEvents.Waiting, Unit)
+
+		assertEquals("${strings.language}: ${strings.offValue}", channel.message?.text)
+	}
+
+	@Test
+	fun aWaitThatOutlastsTheNoticeIsStillAnnounced() {
+		val channel = ChromeMessageChannel()
+		channel.timed("Language: Japanese")
+		channel.feedback("Buffering…")
+
+		channel.clear()
+
+		assertEquals(ChromeMessage("Buffering…", ChromeMessage.Kind.Feedback), channel.message)
+	}
+
+	@Test
+	fun aWaitThatEndedUnderTheNoticeLeavesNothingBehind() {
+		val channel = ChromeMessageChannel()
+		channel.timed("Language: Japanese")
+		channel.feedback("Buffering…")
+
+		channel.clearFeedback()
+		channel.clear()
+
+		assertEquals(null, channel.message)
 	}
 
 	@Test
