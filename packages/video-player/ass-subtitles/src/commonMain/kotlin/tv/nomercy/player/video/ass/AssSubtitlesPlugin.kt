@@ -20,6 +20,7 @@ import tv.nomercy.libass.AssetKind
 import tv.nomercy.libass.Failure
 import tv.nomercy.libass.FontSources
 import tv.nomercy.libass.LibassEngine
+import tv.nomercy.libass.LibassEngineOptions
 import tv.nomercy.libass.RendererError
 import tv.nomercy.libass.TrackInput
 import tv.nomercy.libass.TrackSource
@@ -36,6 +37,7 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 public class AssSubtitlesPlugin(
 	private val renderer: AssRenderer,
 	cache: TwoTierFontCache? = null,
+	options: LibassEngineOptions = LibassEngineOptions(),
 ) : Plugin<SubtitleOptions>() {
 	override val manifest: PluginManifest =
 		object : PluginManifest {
@@ -55,7 +57,7 @@ public class AssSubtitlesPlugin(
 	private var disposed = false
 	private var unsubscribe: (() -> Unit)? = null
 	private val engine =
-		LibassEngine(renderer, cache) { url, kind ->
+		LibassEngine(renderer, cache, options) { url, kind ->
 			val response = fetch(url)
 			check(response.status in 200..299) { "HTTP ${response.status}" }
 			response.bytes ?: run {

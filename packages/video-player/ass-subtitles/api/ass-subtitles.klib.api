@@ -7,7 +7,7 @@
 
 // Library unique name: <nomercy-video-player-kmp:ass-subtitles>
 final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.core.plugin/Plugin<tv.nomercy.player.video.ass/SubtitleOptions> { // tv.nomercy.player.video.ass/AssSubtitlesPlugin|null[0]
-    constructor <init>(tv.nomercy.player.video.subtitles/AssRenderer, tv.nomercy.player.video.ass.fonts/TwoTierFontCache? = ...) // tv.nomercy.player.video.ass/AssSubtitlesPlugin.<init>|<init>(tv.nomercy.player.video.subtitles.AssRenderer;tv.nomercy.player.video.ass.fonts.TwoTierFontCache?){}[0]
+    constructor <init>(tv.nomercy.player.video.subtitles/AssRenderer, tv.nomercy.player.video.ass.fonts/TwoTierFontCache? = ..., tv.nomercy.libass/LibassEngineOptions = ...) // tv.nomercy.player.video.ass/AssSubtitlesPlugin.<init>|<init>(tv.nomercy.player.video.subtitles.AssRenderer;tv.nomercy.player.video.ass.fonts.TwoTierFontCache?;tv.nomercy.libass.LibassEngineOptions){}[0]
 
     final val loadedFonts // tv.nomercy.player.video.ass/AssSubtitlesPlugin.loadedFonts|{}loadedFonts[0]
         final fun <get-loadedFonts>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.video.ass/AssSubtitlesPlugin.loadedFonts.<get-loadedFonts>|<get-loadedFonts>(){}[0]
