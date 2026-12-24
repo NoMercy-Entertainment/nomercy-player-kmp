@@ -1,0 +1,84 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.video.ui.subtitles
+
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import tv.nomercy.player.video.subtitles.AssRenderer
+
+// Runs the loop that fits the feed, after showing the picture a stopped loop left behind.
+internal suspend fun AssRenderer.drive(
+	drawing: AssDrawing,
+	surface: IntSize,
+	feed: AssFeed,
+	onFrame: (AssOverlay) -> Unit,
+) {
+	val unseen: DrawnPicture? = drawing.turn.withLock { drawing.newest?.takeIf { it.renderer === this } }
+	if (unseen?.show(onFrame) == true) feed.awaitPainted?.invoke()
+
+	if (feed.frames != null) {
+		rasteriseOnFrames(drawing, surface, feed, onFrame)
+	} else {
+		rasterise(drawing, surface, feed, onFrame)
+	}
+}
+
+internal class AssFeed(
+	val positionMs: () -> Long,
+	val frames: AssFrameSource?,
+	val itemKey: () -> Any? = { null },
+	val awaitPainted: (suspend () -> Unit)? = null,
+)
+
+// True once per change of the item key the loop is watching.
+internal class ItemWatch(
+	private val key: () -> Any?,
+) {
+	private var last: Any? = key()
+
+	fun changed(): Boolean {
+		val now: Any? = key()
+		val moved: Boolean = now != last
+		last = now
+		return moved
+	}
+}
+
+// A clear always repaints the next frame; otherwise a repaint stays owed until one is drawn.
+internal fun repaintAfter(
+	repaint: Boolean,
+	clear: Boolean,
+	drawn: Any?,
+): Boolean = clear || (repaint && drawn == null)
+
+internal class Geometry {
+	var target: IntSize = IntSize.Zero
+	var repaint: Boolean = false
+}
+
+// Both loops size the surface, then leave the script's Fontsize, inline overrides
+// and transforms to libass. The VTT preference never changes this scale.
+internal suspend fun AssRenderer.syncGeometry(
+	drawing: AssDrawing,
+	surface: IntSize,
+	geometry: Geometry,
+) {
+	val next: IntSize = rasterSize(storageSize(), surface)
+	if (next == geometry.target) return
+	withContext(Dispatchers.Default) {
+		drawing.turn.withLock {
+			frameSize(next.width, next.height)
+			if (geometry.target == IntSize.Zero) fontScale(1.0)
+		}
+	}
+	geometry.target = next
+	geometry.repaint = true
+}
