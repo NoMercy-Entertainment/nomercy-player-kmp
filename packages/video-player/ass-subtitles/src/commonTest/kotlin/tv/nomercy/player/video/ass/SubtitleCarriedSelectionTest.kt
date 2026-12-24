@@ -27,6 +27,7 @@ import kotlin.test.assertNull
 /** Drive the real queue, including the subtitle event emitted after an item change. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SubtitleCarriedSelectionTest {
+	// plugin/second-item-draws
 	@Test
 	fun theStyledTrackTheEngineCarriesIsDrawnOnTheNextItem() =
 		runTest {

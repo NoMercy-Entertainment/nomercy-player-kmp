@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.ass
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
@@ -33,20 +35,23 @@ import kotlin.test.assertNull
  * selection event says so, which is why this listens to the selection rather
  * than to the queue.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SubtitleClearsOnTrackSwitchTest {
+	// plugin/off-clears-same-frame
 	@Test
 	fun turningCaptionsOffTakesTheTrackDown() =
 		runTest {
 			val renderer = RecordingRenderer()
-			val plugin = installed(renderer)
+			val plugin = installed(renderer).also { it.dispatcher = StandardTestDispatcher(testScheduler) }
 
 			plugin.load(ASS, null)
+			assertEquals(SCRIPT, renderer.content)
 			emitSelection(plugin, track = null)
-
-			// The synchronous half. The native teardown is launched and its proof
-			// is a photograph of the running player, not a call count a test
-			// scheduler cannot wait for.
 			assertNull(plugin.subtitle(), "captions were turned off and the track is still loaded")
+
+			// Only the work already waiting: no virtual time may pass.
+			testScheduler.runCurrent()
+			assertEquals("", renderer.content, "captions are off and the renderer still draws")
 		}
 
 	@Test

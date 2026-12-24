@@ -39,6 +39,7 @@ import kotlin.test.assertTrue
  * and a slow earlier request finished after a later one and replaced it.
  */
 class SubtitleSwitchBlanksTheOldTrackTest {
+	// plugin/failed-load-is-reported
 	@Test
 	fun aSwitchToATrackThatCannotBeFetchedLeavesNothingDrawn() =
 		runTest {
@@ -69,6 +70,7 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 			assertTrue(warnings.any { it == "libass:track/invalid" }, "the failure was not reported; got $warnings")
 		}
 
+	// plugin/track-switch-replaces-overlay-same-frame
 	@Test
 	fun theOldTrackIsGoneBeforeTheNewOneHasArrived() =
 		runTest {
@@ -90,6 +92,7 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 			assertEquals(SIGNS_BODY, renderer.held)
 		}
 
+	// plugin/quick-switches-one-load
 	@Test
 	fun aSlowEarlierRequestCannotReplaceALaterOne() =
 		runTest {
