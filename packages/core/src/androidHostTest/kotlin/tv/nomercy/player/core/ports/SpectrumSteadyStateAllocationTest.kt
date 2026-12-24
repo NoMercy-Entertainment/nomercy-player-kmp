@@ -27,7 +27,18 @@ import kotlin.test.assertTrue
 class SpectrumSteadyStateAllocationTest {
 	private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
-	private fun allocatedBytes(): Long = threads.allThreadIds.sumOf { threads.getThreadAllocatedBytes(it) }
+	// Another test can leave a thread behind that allocates, so only the two threads at work here count.
+	private fun workingThreads(): List<Long> {
+		val analysis =
+			threads
+				.getThreadInfo(threads.allThreadIds)
+				.filterNotNull()
+				.filter { it.threadName == ANALYSIS_THREAD }
+		assertTrue(analysis.isNotEmpty(), "no $ANALYSIS_THREAD thread")
+		return analysis.map { it.threadId } + Thread.currentThread().id
+	}
+
+	private fun allocatedBytes(working: List<Long>): Long = working.sumOf { threads.getThreadAllocatedBytes(it) }
 
 	private fun window(): ByteBuffer {
 		val buffer: ByteBuffer = ByteBuffer.allocateDirect(WINDOW * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)
@@ -65,9 +76,10 @@ class SpectrumSteadyStateAllocationTest {
 		val input: ByteBuffer = window()
 
 		repeat(WARM_UP) { feed(processor, seen, input) }
-		val before: Long = allocatedBytes()
+		val working: List<Long> = workingThreads()
+		val before: Long = allocatedBytes(working)
 		repeat(ROUNDS) { feed(processor, seen, input) }
-		val perWindow: Long = (allocatedBytes() - before) / ROUNDS
+		val perWindow: Long = (allocatedBytes(working) - before) / ROUNDS
 
 		assertTrue(perWindow < BUDGET_BYTES, "allocated $perWindow bytes per window, budget $BUDGET_BYTES")
 		processor.reset()
@@ -118,6 +130,7 @@ class SpectrumSteadyStateAllocationTest {
 	}
 }
 
+private const val ANALYSIS_THREAD = "nm-spectrum"
 private const val RATE = 48_000
 private const val WINDOW = 4_096
 private const val TONE = 440.0

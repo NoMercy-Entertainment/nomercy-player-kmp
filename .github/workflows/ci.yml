@@ -280,6 +280,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
+      # Core builds its macOS libmpv payload from Homebrew's copy; a warm cache can hide that it is missing.
+      - name: Install mpv for the macOS payload
+        if: matrix.name == 'macos'
+        run: brew list mpv >/dev/null 2>&1 || brew install mpv
+
       # The engine carries its own libass, so a host that cannot load it fails instead of skipping.
       - name: Desktop subtitle gate
         env:
