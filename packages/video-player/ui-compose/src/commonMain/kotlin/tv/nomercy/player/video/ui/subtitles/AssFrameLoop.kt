@@ -46,7 +46,7 @@ internal suspend fun AssRenderer.rasteriseOnFrames(
 			val tick = reader.poll()
 			held = tick?.timeMs ?: held
 
-			syncGeometry(drawing, surface, geometry)
+			syncGeometry(drawing, surface, feed.stretching, geometry)
 
 			val clear: Boolean = watch.changed()
 			held = held.takeUnless { clear }

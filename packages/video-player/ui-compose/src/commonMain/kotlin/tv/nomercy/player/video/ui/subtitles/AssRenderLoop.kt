@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.subtitles.AssRenderer
 
 // Runs the loop that fits the feed, after showing the picture a stopped loop left behind.
@@ -36,6 +37,7 @@ internal class AssFeed(
 	val frames: AssFrameSource?,
 	val itemKey: () -> Any? = { null },
 	val awaitPainted: (suspend () -> Unit)? = null,
+	val stretching: Stretching = Stretching.Uniform,
 )
 
 // True once per change of the item key the loop is watching.
@@ -69,9 +71,12 @@ internal class Geometry {
 internal suspend fun AssRenderer.syncGeometry(
 	drawing: AssDrawing,
 	surface: IntSize,
+	stretching: Stretching,
 	geometry: Geometry,
 ) {
-	val next: IntSize = rasterSize(storageSize(), surface)
+	// Native size needs the video's own pixels; the script's size is not that, so it stays fitted.
+	val box: Stretching = if (stretching == Stretching.None) Stretching.Uniform else stretching
+	val next: IntSize = rasterSize(storageSize(), surface, box)
 	if (next == geometry.target) return
 	withContext(Dispatchers.Default) {
 		drawing.turn.withLock {

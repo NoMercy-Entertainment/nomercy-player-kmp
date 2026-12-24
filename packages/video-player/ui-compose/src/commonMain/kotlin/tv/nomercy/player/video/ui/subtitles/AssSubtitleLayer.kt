@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.video.NMVideoPlayer
@@ -48,7 +49,6 @@ import tv.nomercy.player.video.ui.chrome.rememberFirstFrameShown
  * well. Nothing here can read the picture back into words, and a screen reader
  * meeting an undescribed image gets nothing at all.
  */
-@Suppress("LongMethod")
 @Composable
 public fun AssSubtitleLayer(
 	renderer: AssRenderer,
@@ -81,25 +81,11 @@ public fun AssSubtitleLayer(
 
 	val hasSurface: Boolean = surface.width > 0 && surface.height > 0
 
-	LaunchedEffect(renderer, surface, ready, frames, player) {
+	LaunchedEffect(renderer, surface, stretching, ready, frames, player) {
 		if (ready && hasSurface) {
 			val waitForDraw: (suspend () -> Unit)? =
-				if (drawing.picture.reusesBitmaps) {
-					{
-						val published: Int = shown
-						painted.first { it >= published }
-					}
-				} else {
-					null
-				}
-			val feed =
-				AssFeed(positionMs, frames, {
-					player
-						?.stateFlow
-						?.value
-						?.item
-						?.id
-				}, waitForDraw)
+				if (drawing.picture.reusesBitmaps) suspend { painted.awaitSerial(shown) } else null
+			val feed = AssFeed(positionMs, frames, { player?.itemId() }, waitForDraw, stretching)
 			renderer.drive(drawing, surface, feed) { drawn ->
 				Snapshot.withMutableSnapshot {
 					shown += 1
@@ -120,5 +106,11 @@ public fun AssSubtitleLayer(
 		}
 	}
 }
+
+private suspend fun StateFlow<Int>.awaitSerial(published: Int) {
+	first { it >= published }
+}
+
+private fun NMVideoPlayer.itemId(): Any? = stateFlow.value.item?.id
 
 internal const val ASS_SUBTITLE_TAG = "nm-ass-subtitles"

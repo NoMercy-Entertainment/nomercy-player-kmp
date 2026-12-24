@@ -33,7 +33,7 @@ internal suspend fun AssRenderer.rasterise(
 	val watch = ItemWatch(feed.itemKey)
 
 	while (coroutineContext.isActive) {
-		syncGeometry(drawing, surface, geometry)
+		syncGeometry(drawing, surface, feed.stretching, geometry)
 
 		// Read on the composition thread: an engine's own position is main-thread-only.
 		// Handed to libass as is: the host gives the time of the frame on screen.
