@@ -45,22 +45,26 @@ class AssPausedRepaintDeviceTest {
 	fun replacingSubtitlesOnAPausedVideoRepaintsTheSamePicture() {
 		val context = instrumentation.targetContext
 		val clip = File.createTempFile("paused-", ".mp4", context.cacheDir)
-		val native = checkNotNull(AssRenderers.create(AssPlatformContext(context)))
+		val native = nativeRenderer()
 		val frames = AssVideoEffect().also { it.renderer = native }
 		var backend: ExoPlayerVideoBackend? = null
 		val scenario = ActivityScenario.launch(ComponentActivity::class.java)
 		lateinit var view: SurfaceView
 		try {
-			instrumentation.context.assets.open("tone10s.mp4").use { input ->
+			checkNotNull(javaClass.getResourceAsStream("/tone10s.mp4")).use { input ->
 				clip.outputStream().use { input.copyTo(it) }
 			}
-			val script = AssDeviceScripts.BOUNDARIES.substringBefore("Dialogue: 0,0:00:08.08")
-				.replace("0:00:08.03", "0:00:00.00")
+			val script =
+				AssDeviceScripts.BOUNDARIES
+					.substringBefore("Dialogue: 0,0:00:08.08")
+					.replace("0:00:08.03", "0:00:00.00")
 			native.loadTrack(script)
 			scenario.onActivity { activity ->
 				view = SurfaceView(activity)
 				activity.setContentView(view)
-				backend = playPaused(ExoPlayerVideoBackend(activity, videoEffect = frames), view, clip)
+				// The clip has no playlist item to enable the effect, so the factory is always on.
+				val always = { frames() }
+				backend = playPaused(ExoPlayerVideoBackend(activity, videoEffect = always), view, clip)
 			}
 			awaitColor(view, red = true)
 			val player = checkNotNull(backend)
@@ -121,7 +125,10 @@ class AssPausedRepaintDeviceTest {
 				if (!view.holder.surface.isValid) return@waitUntil false
 				val copied = CountDownLatch(1)
 				var status = PixelCopy.ERROR_UNKNOWN
-				PixelCopy.request(view, pixel, { status = it; copied.countDown() }, handler)
+				PixelCopy.request(view, pixel, {
+					status = it
+					copied.countDown()
+				}, handler)
 				check(copied.await(2, TimeUnit.SECONDS))
 				val color = pixel.getPixel(0, 0)
 				val difference = Color.red(color) - Color.blue(color)

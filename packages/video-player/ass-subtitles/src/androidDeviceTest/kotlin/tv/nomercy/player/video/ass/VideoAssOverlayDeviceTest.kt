@@ -12,7 +12,6 @@ import android.graphics.Color
 import androidx.annotation.OptIn
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,22 +22,19 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 class VideoAssOverlayDeviceTest {
 	private val work = ArrayDeque<Runnable>()
 
-	private fun nativeRenderer(): AssRenderer =
-		checkNotNull(
-			AssRenderers.create(AssPlatformContext(InstrumentationRegistry.getInstrumentation().targetContext)),
-		)
-
 	@Test
 	fun videoFramesFollowScriptBoundariesSeeksAndClearWithoutSharingTextures() {
-		val renderer = nativeRenderer()
+		val renderer = compositedRenderer()
 		try {
 			val source = AssVideoEffect()
 			val active = VideoAssOverlay(source)
 			val standby = VideoAssOverlay(source)
 			active.configure(Size(320, 180))
 			standby.configure(Size(640, 360))
+
 			fun androidRunPixel(rgba: Int): Int =
 				(rgba and 0xff00ff00.toInt()) or ((rgba and 0xff) shl 16) or ((rgba ushr 16) and 0xff)
+
 			fun pixel(us: Long) = active.present(us) { it?.first()?.let(::androidRunPixel) ?: 0 }
 			assertEquals(0, pixel(8_030_000))
 			source.renderer = renderer
@@ -72,12 +68,13 @@ class VideoAssOverlayDeviceTest {
 		val overlay = VideoAssOverlay(source) { work.addLast(it) }
 		try {
 			native.loadTrack(AssDeviceScripts.BOUNDARIES)
-			source.renderer = object : AssRenderer by native {
-				override fun render(timeMillis: Long): AssFrame? {
-					times.add(timeMillis)
-					return native.render(timeMillis)
+			source.renderer =
+				object : AssRenderer by native {
+					override fun render(timeMillis: Long): AssFrame? {
+						times.add(timeMillis)
+						return native.render(timeMillis)
+					}
 				}
-			}
 			overlay.prepareFrame(8_030_000)
 			overlay.prepareFrame(8_080_000)
 			work.removeFirst().run()
@@ -116,18 +113,20 @@ class VideoAssOverlayDeviceTest {
 		val overlay = VideoAssOverlay(frames) { work.addLast(it) }
 		var busy = false
 		var drops = 0L
+
 		fun rgba(us: Long) = overlay.present(us) { it?.first() ?: 0 }
 		try {
 			native.loadTrack(AssDeviceScripts.BOUNDARIES)
-			frames.renderer = object : AssRenderer by native {
-				override fun droppedRenders(): Long = drops
+			frames.renderer =
+				object : AssRenderer by native {
+					override fun droppedRenders(): Long = drops
 
-				override fun render(timeMillis: Long): AssFrame? {
-					if (!busy) return native.render(timeMillis)
-					drops++
-					return AssFrame(emptyList(), changed = false)
+					override fun render(timeMillis: Long): AssFrame? {
+						if (!busy) return native.render(timeMillis)
+						drops++
+						return AssFrame(emptyList(), changed = false)
+					}
 				}
-			}
 			overlay.configure(Size(320, 180))
 			assertEquals(0xff0000ff.toInt(), rgba(8_030_000))
 
@@ -160,9 +159,10 @@ class VideoAssOverlayDeviceTest {
 
 	@Test
 	fun latePreparationNeverOverwritesASeekOrNewTrack() {
-		val renderer = nativeRenderer()
+		val renderer = compositedRenderer()
 		val source = AssVideoEffect().also { it.renderer = renderer }
 		val overlay = VideoAssOverlay(source) { work.addLast(it) }
+
 		fun rgba(us: Long) = overlay.present(us) { it?.first() ?: 0 }
 		try {
 			renderer.loadTrack(AssDeviceScripts.BOUNDARIES)

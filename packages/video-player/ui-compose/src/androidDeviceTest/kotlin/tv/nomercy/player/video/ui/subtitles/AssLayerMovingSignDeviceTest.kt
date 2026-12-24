@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 private const val SCRIPT_WIDTH = 320
 private const val SCRIPT_HEIGHT = 180
+private const val SCRIPT_SHAPE = SCRIPT_WIDTH / SCRIPT_HEIGHT.toFloat()
 private const val SIGN_ROW = 40
 private const val LEFT_X = 20
 private const val MIDDLE_X = 120
@@ -81,7 +83,8 @@ class AssLayerMovingSignDeviceTest {
 			renderer.loadTrack(AssDeviceScripts.MOTION)
 			compose.setContent {
 				if (visible.value) {
-					Box(Modifier.fillMaxSize().background(Color.Black).testTag(SCREEN_TAG)) {
+					// The layer fits the script's shape, so the measured box has that shape on any screen.
+					Box(Modifier.aspectRatio(SCRIPT_SHAPE).background(Color.Black).testTag(SCREEN_TAG)) {
 						AssSubtitleLayer(renderer, { 0L }, Modifier.fillMaxSize(), frames = frames)
 					}
 				}

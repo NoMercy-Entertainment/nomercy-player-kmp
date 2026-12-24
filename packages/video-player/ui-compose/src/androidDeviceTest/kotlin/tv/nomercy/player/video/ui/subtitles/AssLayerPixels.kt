@@ -30,8 +30,7 @@ internal fun deviceRenderer(): AssRenderer {
 	}
 }
 
-internal fun ComposeContentTestRule.screenPixels(): PixelMap =
-	onNodeWithTag(SCREEN_TAG).captureToImage().toPixelMap()
+internal fun ComposeContentTestRule.screenPixels(): PixelMap = onNodeWithTag(SCREEN_TAG).captureToImage().toPixelMap()
 
 internal fun ComposeContentTestRule.centerColor(): Int {
 	val pixels = screenPixels()

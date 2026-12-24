@@ -13,73 +13,82 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.nomercy.player.video.subtitles.AssRenderer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+private const val WIDTH = 320
+private const val HEIGHT = 180
+private const val MICROS_PER_MILLI = 1000L
+private val SIGN_MS = 1000L until 1750L
+private val VISITED_MS = listOf(980L, 1000L, 1167L, 1499L, 1500L, 1750L, 1501L, 1000L, 980L)
+
+// The second cue crosses row 128 and no longer overlaps the first.
+private val SCRIPT = AssDeviceScripts.MOTION.replace("pos(260,30)", "pos(260,122)")
+
 @OptIn(UnstableApi::class)
 class AssOverlayTextureDeviceTest {
+	private val bytes = ByteBuffer.allocateDirect(WIDTH * HEIGHT * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
+
 	@Test
-	fun uploadedTextureMatchesEveryCpuPixelThroughMotionCutsAndSeeks() {
+	fun theCompositedTextureMatchesEveryCpuPixelThroughMotionCutsAndSeeks(): Unit =
+		withGl { assertTextureMatchesCpu(compositedRenderer()) }
+
+	@Test
+	fun theDirectTextureMatchesEveryCpuPixelThroughMotionCutsAndSeeks(): Unit =
+		withGl { assertTextureMatchesCpu(nativeRenderer()) }
+
+	private fun withGl(check: () -> Unit) {
 		val display = GlUtil.getDefaultEglDisplay()
 		try {
 			val context = GlUtil.createEglContext(display)
-			try {
-				val surface = GlUtil.createFocusedPlaceholderEglSurface(context, display)
-				try {
-					checkUploadedFrames()
-				} finally {
-					GlUtil.destroyEglSurface(display, surface)
-				}
-			} finally {
-				GlUtil.destroyEglContext(display, context)
-			}
+			GlUtil.createFocusedPlaceholderEglSurface(context, display)
+			check()
 		} finally {
 			GlUtil.terminate(display)
 		}
 	}
 
-	private fun checkUploadedFrames() {
-		val app = InstrumentationRegistry.getInstrumentation().targetContext
-		val renderer = checkNotNull(AssRenderers.create(AssPlatformContext(app)))
-		val overlay = VideoAssOverlay(AssVideoEffect().also { it.renderer = renderer })
+	private fun assertTextureMatchesCpu(renderer: AssRenderer) {
+		val reference = compositedRenderer()
+		val drawn = overlayOf(renderer)
+		val expected = overlayOf(reference)
 		try {
-			val width = 320
-			val height = 180
-			overlay.configure(Size(width, height))
-			// The second cue crosses row 128 and no longer overlaps the first.
-			renderer.loadTrack(AssDeviceScripts.MOTION.replace("pos(260,30)", "pos(260,122)"))
-			val bytes = ByteBuffer.allocateDirect(width * height * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
-			val screen = IntArray(width * height)
-			val transparent = IntArray(screen.size)
-			for (ms in listOf(980L, 1000L, 1167L, 1499L, 1500L, 1750L, 1501L, 1000L, 980L)) {
-				val us = ms * 1000
-				val texture = overlay.getTextureId(us)
-				val fbo = GlUtil.createFboForTexture(texture)
-				try {
-					GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
-					bytes.clear()
-					GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bytes)
-					GlUtil.checkGlError()
-					bytes.rewind()
-					bytes.asIntBuffer().get(screen)
-				} finally {
-					GlUtil.deleteFbo(fbo)
-				}
-				val expected = overlay.present(us) { it } ?: transparent
-				assertEquals(ms in 1000L until 1750L, expected.any { it != 0 })
-				assertArrayEquals("Texture at $ms ms", expected, screen)
+			for (ms in VISITED_MS) {
+				val us = ms * MICROS_PER_MILLI
+				val cpu = expected.present(us) { it?.copyOf() } ?: IntArray(WIDTH * HEIGHT)
+				assertEquals(ms in SIGN_MS, cpu.any { it != 0 })
+				assertArrayEquals("Texture at $ms ms", cpu, texturePixels(drawn.getTextureId(us)))
 			}
 		} finally {
-			try {
-				overlay.release()
-			} finally {
-				renderer.release()
-			}
+			drawn.release()
+			expected.release()
+			renderer.release()
+			reference.release()
+		}
+	}
+
+	private fun overlayOf(renderer: AssRenderer): VideoAssOverlay {
+		renderer.loadTrack(SCRIPT)
+		val effect = AssVideoEffect().also { it.renderer = renderer }
+		return VideoAssOverlay(effect).also { it.configure(Size(WIDTH, HEIGHT)) }
+	}
+
+	private fun texturePixels(texture: Int): IntArray {
+		val fbo = GlUtil.createFboForTexture(texture)
+		try {
+			GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
+			bytes.clear()
+			GLES20.glReadPixels(0, 0, WIDTH, HEIGHT, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bytes)
+			GlUtil.checkGlError()
+			bytes.rewind()
+			return IntArray(WIDTH * HEIGHT).also { bytes.asIntBuffer().get(it) }
+		} finally {
+			GlUtil.deleteFbo(fbo)
 		}
 	}
 
@@ -89,6 +98,7 @@ class AssOverlayTextureDeviceTest {
 		val height = 201
 		val texture = IntArray(width * height) { -1 }
 		val bands = AssTextureBands(width, height)
+
 		fun upload(pixels: IntArray?): Int {
 			var count = 0
 			bands.upload(pixels) { x, y, w, h, rgba ->
