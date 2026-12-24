@@ -163,11 +163,8 @@ class LibassLoadingTest {
 		}
 
 	@Test
-	fun noFontsAreFetchedWhenTheCueAsksForNone() =
+	fun arialIsFetchedWhenTheItemShipsItBecauseTheBundledFallbackIsAnotherTypeface() =
 		runTest {
-			// Arial is skipped on purpose everywhere in this pipeline: it is
-			// libass's own fallback, so fetching it costs a request that can only
-			// return what was going to be used anyway.
 			val renderer = RecordingRenderer()
 			val (player, requested) =
 				player(
@@ -180,8 +177,8 @@ class LibassLoadingTest {
 
 			plugin.load(SUBTITLE_URL, MANIFEST_URL)
 
-			assertEquals(listOf("clearFonts", "loadTrack"), renderer.calls)
-			assertTrue(requested.none { it.endsWith(".ttf") }, "a font was fetched for a cue that named none")
+			val fonts = requested.filter { it.endsWith(".ttf") }
+			assertEquals(listOf("https://media.example.test/show/1/fonts/Arial.ttf"), fonts)
 		}
 
 	@Test

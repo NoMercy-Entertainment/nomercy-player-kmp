@@ -37,9 +37,7 @@ class FontNameRegistrationTest {
 		runTest {
 			// Segoe UI Bold reports full name "Segoe UI Bold" and family "Segoe
 			// UI", the same shape as Fontin Sans reporting "FontinSans-Bold" and
-			// "Fontin Sans Rg". Not Arial: AssFontNames skips that name on purpose,
-			// so a style asking for it fetches nothing and this would pass on an
-			// empty pipeline.
+			// "Fontin Sans Rg".
 			val bytes: ByteArray =
 				systemFont(BOLD_FONT_FILE) ?: run {
 					println("segoeuib.ttf not installed — skipping the real-font registration gate")
