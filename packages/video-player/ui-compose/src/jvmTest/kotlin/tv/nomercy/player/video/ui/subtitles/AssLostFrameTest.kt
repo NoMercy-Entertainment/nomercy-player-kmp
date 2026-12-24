@@ -22,6 +22,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.awaitCancellation
 import tv.nomercy.player.video.subtitles.AssFrame
 import tv.nomercy.player.video.subtitles.AssImage
 import tv.nomercy.player.video.subtitles.AssRenderer
@@ -35,7 +36,12 @@ class AssLostFrameTest {
 	// libass reports each change once. A frame rendered while the loop restarts
 	// (a resize, the next episode) must still reach the screen, or the old cue stays.
 	@Test
-	fun aCueThatEndsWhileTheLoopRestartsLeavesTheScreen() =
+	fun aCueThatEndsWhileTheLoopRestartsLeavesTheScreen() = endACueDuringARestart(frames = null)
+
+	@Test
+	fun aCueThatEndsWhileTheFrameLoopRestartsLeavesTheScreen() = endACueDuringARestart(frames = SilentFrames)
+
+	private fun endACueDuringARestart(frames: AssFrameSource?) =
 		runComposeUiTest {
 			val renderer = EndingCueRenderer()
 			var height: Int by mutableIntStateOf(HEIGHT)
@@ -44,7 +50,7 @@ class AssLostFrameTest {
 			setContent {
 				if (mounted) {
 					Box(modifier = Modifier.width(WIDTH.dp).height(height.dp)) {
-						AssSubtitleLayer(renderer = renderer, positionMs = { 0L })
+						AssSubtitleLayer(renderer = renderer, positionMs = { 0L }, frames = frames)
 					}
 				}
 			}
@@ -64,6 +70,13 @@ class AssLostFrameTest {
 				mounted = false
 			}
 		}
+}
+
+// A paused decoder: the loop then renders for the player's own position.
+private object SilentFrames : AssFrameSource {
+	override suspend fun next(): AssFrameTick = awaitCancellation()
+
+	override suspend fun awaitRelease(tick: AssFrameTick): Unit = Unit
 }
 
 // One cue on screen, then the frame that ends it held until the test lets go.

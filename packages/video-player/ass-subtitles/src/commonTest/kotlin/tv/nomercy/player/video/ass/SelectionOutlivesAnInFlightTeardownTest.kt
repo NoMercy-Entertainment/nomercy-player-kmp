@@ -23,6 +23,7 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * A teardown that is already running must not overwrite a newer selection.
@@ -60,7 +61,9 @@ class SelectionOutlivesAnInFlightTeardownTest {
 
 			player.emit(CoreEvents.Subtitles, SubtitlesPayload(tracks = TRACKS))
 
+			// The track has to be in libass first: the engine skips a clear with nothing loaded.
 			select(player, index = 1)
+			advanceUntilIdle()
 			select(player, index = null)
 
 			// The launched work, run to completion on this test's own scheduler.
@@ -68,6 +71,7 @@ class SelectionOutlivesAnInFlightTeardownTest {
 			// have started, which is the flake this test replaces.
 			advanceUntilIdle()
 
+			assertTrue(duringTeardown.reentered, "the teardown never reached the renderer")
 			assertEquals(
 				ASS_URL,
 				plugin.subtitle(),
@@ -85,7 +89,8 @@ class SelectionOutlivesAnInFlightTeardownTest {
 	private class ReentrantRenderer(
 		private val onEmptyTrack: () -> Unit,
 	) : AssRenderer {
-		private var reentered: Boolean = false
+		var reentered: Boolean = false
+			private set
 
 		override fun addFont(
 			name: String,

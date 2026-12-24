@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,7 @@ import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.subtitles.AssSize
 import tv.nomercy.player.video.subtitles.AssSurfaceFrame
 import tv.nomercy.player.video.ui.chrome.rememberFirstFrameShown
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 import kotlin.time.TimeSource
 
@@ -254,6 +256,9 @@ internal suspend fun AssRenderer.drive(
 	feed: AssFeed,
 	onFrame: (AssOverlay) -> Unit,
 ) {
+	val unseen: DrawnPicture? = drawing.turn.withLock { drawing.newest?.takeIf { it.renderer === this } }
+	if (unseen?.show(onFrame) == true) feed.awaitPainted?.invoke()
+
 	if (feed.frames != null) {
 		rasteriseOnFrames(drawing, surface, feed, onFrame)
 	} else {
@@ -285,25 +290,44 @@ private suspend fun AssRenderer.rasteriseOnFrames(
 			held = held.takeUnless { clear }
 
 			val timeMs: Long = held ?: feed.positionMs()
-			val drawn: AssOverlay? =
-				withContext(NonCancellable + Dispatchers.Default) {
-					drawing.turn.withLock {
-						nextPicture(this@rasteriseOnFrames, drawing, timeMs, geometry.target, geometry.repaint, clear)
-					}
-				}
-			geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
-			if (drawn == null) continue
+			val drawn: DrawnPicture = draw(drawing, geometry, timeMs, clear = clear) ?: continue
 			val picture = RenderedPicture(tick, drawn)
 			if (rendered != null) {
 				rendered.send(picture)
 			} else {
 				val latest = prepareForDisplay(drawing, geometry, frames, picture)
 				if (latest !== picture) held = latest.tick?.timeMs
-				onFrame(latest.overlay)
+				latest.drawn.show(onFrame)
 				feed.awaitPainted?.invoke()
 			}
 		}
 	}
+}
+
+// libass reports a change once. A stopped loop still finishes the picture it is on
+// and leaves it for the next loop; it never starts another one.
+private suspend fun AssRenderer.draw(
+	drawing: AssDrawing,
+	geometry: Geometry,
+	timeMs: Long,
+	clear: Boolean = false,
+	replacePending: Boolean = false,
+): DrawnPicture? {
+	val loop: CoroutineContext = currentCoroutineContext()
+	val drawn: DrawnPicture? =
+		withContext(NonCancellable + Dispatchers.Default) {
+			drawing.turn.withLock {
+				val overlay: AssOverlay? =
+					if (loop.isActive) {
+						nextPicture(this@draw, drawing, timeMs, geometry.target, geometry.repaint, clear, replacePending)
+					} else {
+						null
+					}
+				overlay?.let { DrawnPicture(this@draw, it) }?.also { drawing.newest = it }
+			}
+		}
+	geometry.repaint = repaintAfter(geometry.repaint, clear, drawn)
+	return drawn
 }
 
 // Keep a single in-flight read across idle polls. Cancelling next() at that
@@ -338,27 +362,16 @@ private suspend fun AssRenderer.prepareForDisplay(
 	frames.awaitRelease(tick)
 	if (frames !is AssFrameCatchUp) return picture
 	var latest = picture
-	var pendingBitmap = picture.overlay.bitmap != null
+	var pendingBitmap = picture.drawn.overlay.bitmap != null
 	var remaining = MAX_REPLACEMENTS
 	while (remaining > 0) {
 		remaining--
 		val due = frames.pollDue() ?: break
-		val replacement =
-			drawing.turn.withLock {
-				nextPicture(
-					this,
-					drawing,
-					due.timeMs,
-					geometry.target,
-					geometry.repaint,
-					replacePending = pendingBitmap,
-				)
-			}
-		geometry.repaint = repaintAfter(geometry.repaint, false, replacement)
+		val replacement = draw(drawing, geometry, due.timeMs, replacePending = pendingBitmap)
 		// An unchanged cue refers to the unpublished render, not the older
 		// bitmap on screen. An intervening clear does not free the front slot.
-		pendingBitmap = pendingBitmap || replacement?.bitmap != null
-		latest = RenderedPicture(due, replacement ?: latest.overlay)
+		pendingBitmap = pendingBitmap || replacement?.overlay?.bitmap != null
+		latest = RenderedPicture(due, replacement ?: latest.drawn)
 		frames.awaitRelease(due)
 	}
 	return latest
@@ -377,7 +390,7 @@ private fun CoroutineScope.pictureQueue(
 	launch {
 		for (picture in queue) {
 			picture.tick?.let { frames.awaitRelease(it) }
-			onFrame(picture.overlay)
+			picture.drawn.show(onFrame)
 		}
 	}
 	return queue
@@ -407,8 +420,23 @@ internal fun repaintAfter(
 // A picture and the frame it was rendered for; no tick means show it at once.
 private class RenderedPicture(
 	val tick: AssFrameTick?,
-	val overlay: AssOverlay,
+	val drawn: DrawnPicture,
 )
+
+// Shown at most once, by the loop that drew it or by the loop that replaced that one.
+// The desktop surface counts each showing to know which bitmaps it may free.
+internal class DrawnPicture(
+	val renderer: AssRenderer,
+	val overlay: AssOverlay,
+) {
+	private val shown = MutableStateFlow(false)
+
+	fun show(onFrame: (AssOverlay) -> Unit): Boolean {
+		val first: Boolean = shown.compareAndSet(expect = false, update = true)
+		if (first) onFrame(overlay)
+		return first
+	}
+}
 
 private class Geometry {
 	var target: IntSize = IntSize.Zero
@@ -519,6 +547,9 @@ internal class AssDrawing(
 
 	// True while the last picture published is the empty one.
 	var cleared: Boolean = false
+
+	// The last picture a frame loop drew, for the loop that replaces it. Guarded by [turn].
+	var newest: DrawnPicture? = null
 
 	// Held for the whole of one frame, sizing included.
 	//
