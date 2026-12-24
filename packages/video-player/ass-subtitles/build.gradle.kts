@@ -61,7 +61,25 @@ kotlin {
 			implementation(libs.kotlinx.coroutines.core)
 			api(project(":core"))
 		}
-		getByName("androidDeviceTest").dependencies { implementation(libs.androidx.test.runner) }
+		androidMain.dependencies {
+			implementation(libs.androidx.media3.common)
+			// Only apps using AssVideoEffect supply the implementation.
+			compileOnly("androidx.media3:media3-effect:${libs.versions.media3.get()}") { isTransitive = false }
+		}
+		getByName("androidDeviceTest") {
+			kotlin.srcDir("testdata/device-scripts")
+			dependencies {
+				implementation(libs.androidx.test.runner)
+				implementation(libs.androidx.test.core)
+				implementation(libs.androidx.compose.ui.test.manifest)
+				implementation(libs.androidx.media3.exoplayer)
+				implementation("androidx.media3:media3-effect:${libs.versions.media3.get()}")
+			}
+		}
+		getByName("androidHostTest").dependencies {
+			implementation(libs.robolectric)
+			implementation("androidx.media3:media3-effect:${libs.versions.media3.get()}")
+		}
 		commonTest.dependencies {
 			implementation(libs.okio.fakefilesystem)
 			implementation(kotlin("test"))

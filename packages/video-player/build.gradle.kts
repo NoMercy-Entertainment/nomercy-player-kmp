@@ -213,6 +213,7 @@ detekt {
 		"ui-compose/src/jvmMain/kotlin",
 		"ui-compose/src/jvmTest/kotlin",
 		"ui-compose/src/androidDeviceTest/kotlin",
+		"ass-subtitles/src/androidMain/kotlin",
 	)
 	config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 	buildUponDefaultConfig = true

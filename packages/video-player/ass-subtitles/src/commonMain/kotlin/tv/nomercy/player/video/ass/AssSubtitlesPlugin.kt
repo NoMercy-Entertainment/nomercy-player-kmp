@@ -92,17 +92,7 @@ public class AssSubtitlesPlugin(
 
 	private fun select(track: SubtitleTrack?) {
 		if (disposed) return
-		val formats = setOf("ass", "ssa")
-		val url =
-			track?.url?.takeIf {
-				val extension =
-					it
-						.substringBefore('?')
-						.substringBefore('#')
-						.substringAfterLast('.')
-						.lowercase()
-				track.format.lowercase() in formats || extension in formats
-			}
+		val url = track?.url?.takeIf { isStyledSubtitle(track.format, it) }
 		if (url != null && url == exhausted) return
 		exhausted = null
 		val entry = if (url == null) null else item() as? VideoPlaylistItem

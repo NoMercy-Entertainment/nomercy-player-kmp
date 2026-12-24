@@ -112,7 +112,9 @@ kotlin {
 			// box and a Linux runner from the same line.
 			implementation(compose.desktop.currentOs)
 		}
+		getByName("androidDeviceTest").kotlin.srcDir("../ass-subtitles/testdata/device-scripts")
 		getByName("androidDeviceTest").dependencies {
+			implementation("tv.nomercy:engine-kmp:0.18.0")
 			implementation(libs.androidx.test.runner)
 			implementation(libs.androidx.compose.ui.test.junit4)
 			implementation(libs.androidx.compose.ui.test.manifest)

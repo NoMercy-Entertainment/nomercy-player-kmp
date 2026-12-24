@@ -45,6 +45,11 @@ Android, JNA to a system library on the desktop, and Kotlin/Native cinterop to a
 prebuilt static framework on Apple. One contract, three implementations
 answering the same gates the same way.
 
+On Android, `AssVideoEffect` draws the subtitles into the decoded video and
+`PlayerFrameSource` (in `:ui-compose`) times `AssSubtitleLayer` from the decoder.
+An app that uses `AssVideoEffect` adds `androidx.media3:media3-effect` to its own
+build.
+
 Where a platform has no libass it says so rather than failing at the point of
 use — ask `AssRenderers.whyUnavailable()` and you get a sentence, not a stack
 trace.

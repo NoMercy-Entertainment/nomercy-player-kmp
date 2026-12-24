@@ -1,0 +1,144 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.video.ass
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import androidx.activity.ComponentActivity
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import tv.nomercy.player.core.ports.ExoPlayerVideoBackend
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+@OptIn(UnstableApi::class)
+class AssPausedRepaintDeviceTest {
+	private val instrumentation = InstrumentationRegistry.getInstrumentation()
+	private val errors = CopyOnWriteArrayList<PlaybackException>()
+	private val releases = CopyOnWriteArrayList<Long>()
+
+	@Test
+	fun replacingSubtitlesOnAPausedVideoRepaintsTheSamePicture() {
+		val context = instrumentation.targetContext
+		val clip = File.createTempFile("paused-", ".mp4", context.cacheDir)
+		val native = checkNotNull(AssRenderers.create(AssPlatformContext(context)))
+		val frames = AssVideoEffect().also { it.renderer = native }
+		var backend: ExoPlayerVideoBackend? = null
+		val scenario = ActivityScenario.launch(ComponentActivity::class.java)
+		lateinit var view: SurfaceView
+		try {
+			instrumentation.context.assets.open("tone10s.mp4").use { input ->
+				clip.outputStream().use { input.copyTo(it) }
+			}
+			val script = AssDeviceScripts.BOUNDARIES.substringBefore("Dialogue: 0,0:00:08.08")
+				.replace("0:00:08.03", "0:00:00.00")
+			native.loadTrack(script)
+			scenario.onActivity { activity ->
+				view = SurfaceView(activity)
+				activity.setContentView(view)
+				backend = playPaused(ExoPlayerVideoBackend(activity, videoEffect = frames), view, clip)
+			}
+			awaitColor(view, red = true)
+			val player = checkNotNull(backend)
+			waitUntil { onMain { player.exoPlayer.playbackState == Player.STATE_READY } }
+			val pausedAt = onMain { player.exoPlayer.currentPosition }
+			val picture = checkNotNull(player.presentedTime())
+			val beforeRedraw = releases.toList()
+			assertTrue(beforeRedraw.isNotEmpty())
+			native.loadTrack(script.replace("H0000FF", "HFF0000"))
+			frames.invalidate()
+			onMain { player.redrawVideoEffect() }
+			awaitColor(view, red = false)
+			onMain {
+				assertEquals(pausedAt, player.exoPlayer.currentPosition)
+				assertEquals(picture, player.presentedTime())
+				assertEquals(beforeRedraw, releases.toList())
+				assertTrue(!player.exoPlayer.playWhenReady && errors.isEmpty())
+			}
+		} finally {
+			onMain { backend?.release() }
+			scenario.close()
+			frames.detach()
+			native.release()
+			clip.delete()
+		}
+	}
+
+	private fun playPaused(
+		backend: ExoPlayerVideoBackend,
+		view: SurfaceView,
+		clip: File,
+	): ExoPlayerVideoBackend {
+		backend.onFrameAnnounced { _, releaseNs -> releases.add(releaseNs) }
+		backend.exoPlayer.apply {
+			addListener(
+				object : Player.Listener {
+					override fun onPlayerError(error: PlaybackException) {
+						errors.add(error)
+					}
+				},
+			)
+			setVideoSurfaceView(view)
+			setMediaItem(MediaItem.fromUri(Uri.fromFile(clip)))
+			prepare()
+		}
+		return backend
+	}
+
+	private fun awaitColor(
+		view: SurfaceView,
+		red: Boolean,
+	) {
+		val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+		val handler = Handler(Looper.getMainLooper())
+		try {
+			waitUntil {
+				if (errors.isNotEmpty()) throw AssertionError("Paused video failed", errors.first())
+				if (!view.holder.surface.isValid) return@waitUntil false
+				val copied = CountDownLatch(1)
+				var status = PixelCopy.ERROR_UNKNOWN
+				PixelCopy.request(view, pixel, { status = it; copied.countDown() }, handler)
+				check(copied.await(2, TimeUnit.SECONDS))
+				val color = pixel.getPixel(0, 0)
+				val difference = Color.red(color) - Color.blue(color)
+				status == PixelCopy.SUCCESS && (if (red) difference > 190 else difference < -190)
+			}
+		} finally {
+			pixel.recycle()
+		}
+	}
+
+	private fun waitUntil(condition: () -> Boolean) {
+		runBlocking { withTimeout(15_000) { while (!condition()) delay(16) } }
+	}
+
+	private fun <T> onMain(block: () -> T): T {
+		var result: Result<T>? = null
+		instrumentation.runOnMainSync { result = runCatching(block) }
+		return checkNotNull(result).getOrThrow()
+	}
+}
