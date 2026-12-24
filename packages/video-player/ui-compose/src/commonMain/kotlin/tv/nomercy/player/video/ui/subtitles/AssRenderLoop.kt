@@ -78,8 +78,13 @@ internal suspend fun AssRenderer.syncGeometry(
 	val box: Stretching = if (stretching == Stretching.None) Stretching.Uniform else stretching
 	val next: IntSize = rasterSize(storageSize(), surface, box)
 	if (next == geometry.target) return
+	// Crop cuts the picture without changing its shape; Stretch changes both the picture and the letters.
+	val letters: Double = if (stretching == Stretching.ExactFit) 1.0 else 0.0
 	withContext(Dispatchers.Default) {
-		drawing.turn.withLock { frameSize(next.width, next.height) }
+		drawing.turn.withLock {
+			pixelAspect(letters)
+			frameSize(next.width, next.height)
+		}
 	}
 	geometry.target = next
 	geometry.repaint = true
