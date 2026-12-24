@@ -39,11 +39,20 @@ Apple gets SwiftUI instead: `apple/NoMercyPlayer` is an SPM package with the
 same view for iOS and tvOS. A Compose surface on iOS would fight the app it was
 embedded in.
 
-`:ass-subtitles` renders styled ASS subtitles through libass, on all three
-platforms and through three different bindings: the published JNI binding on
-Android, JNA to a system library on the desktop, and Kotlin/Native cinterop to a
-prebuilt static framework on Apple. One contract, three implementations
-answering the same gates the same way.
+`:ass-subtitles` is the plugin that draws styled ASS subtitles. It listens to the
+player and hands the chosen file and its fonts to `tv.nomercy:engine-kmp`, from the
+[nomercy-libass][libass] repository. That engine carries its own libass for
+every platform: JNA on Android and the desktop, Kotlin/Native cinterop on Apple.
+
+```kotlin
+val renderer = AssRenderers.create(context) ?: error(AssRenderers.whyUnavailable().orEmpty())
+player.addPlugin(AssSubtitlesPlugin(renderer))
+```
+
+The defaults need no setup. An app that wants other limits passes
+`options = LibassEngineOptions(...)`; the engine's
+[contract][settings] lists them. The text size is `renderer.fontScale(1.25)`: dialogue
+follows it, signs keep the size they were drawn at.
 
 On Android, `AssVideoEffect` draws the subtitles into the decoded video and
 `PlayerFrameSource` (in `:ui-compose`) times `AssSubtitleLayer` from the decoder.
@@ -66,7 +75,7 @@ measures it, and where that command can run.
 | The select key toggles playback with nothing to aim at | `testAndroidHostTest` | `jvmTest` | n/a | `xcodebuild test` |
 | Video paints | `connectedAndroidDeviceTest` | `jvmTest` | device QA | device QA |
 | The control draws over the video | — | `jvmTest` | device QA | device QA |
-| One ASS cue rasterizes visible pixels | `connectedAndroidDeviceTest` | `jvmTest`, where libass is installed | `iosSimulatorArm64Test` | `iosSimulatorArm64Test` |
+| One ASS cue rasterizes visible pixels | `connectedAndroidDeviceTest` | `jvmTest` | `iosSimulatorArm64Test` | `iosSimulatorArm64Test` |
 | Fonts are attached before the track loads | `jvmTest` | `jvmTest` | `jvmTest` | `jvmTest` |
 
 CI runs everything except the device rows. Those need hardware attached, and
@@ -75,25 +84,9 @@ Video painting on Android is proven on a phone and on an Android TV box.
 
 ## What libass needs from the machine
 
-On Apple nothing is needed. libass, freetype, fribidi and harfbuzz are built
-once from upstream and published as a release asset, and the build fetches them.
-Cross compiling them needs an autotools toolchain and a long wait, which is not
-something a Gradle build should ask of a fresh machine. The archive is pinned by
-tag and checked against a digest.
-
-The desktop is moving to the same arrangement. `AssRenderers` on the JVM now
-asks `NativeRuntimes` for a libass payload first and only falls back to a system
-copy underneath it, so the loader is shared with libVLC rather than being a
-second mechanism. That ordering is already live; the payloads themselves are
-not published yet, so today a desktop machine still resolves the system copy.
-
-Until they are, Linux and macOS are a package away, `apt install libass9` and
-`brew install libass`, and the renderer loads whichever is installed including
-from Homebrew's directories, which a JVM does not search by default. Windows has
-no system libass to find at all: the only builds in circulation are statically
-linked inside VLC and mpv and cannot be loaded from outside them, so a Windows
-caller gets a sentence from `AssRenderers.whyUnavailable()` and falls back to
-plain text.
+Nothing. libass, FreeType, FriBidi, HarfBuzz and a fallback font are inside the
+engine package for Android, iOS, tvOS, macOS, Linux and Windows. A libass that the
+machine has installed is not used.
 
 ## What the subtitle gate proves, and where
 
@@ -105,19 +98,17 @@ drifts is a red test rather than a difference nobody looks for.
 
 | surface | binding | where it runs | in CI |
 | --- | --- | --- | --- |
-| Android phone | JNI, `io.github.peerless2012:ass` | hardware | no |
-| Android TV | JNI, same binding | hardware | no |
+| Android phone | JNA | hardware | no |
+| Android TV | JNA | hardware | no |
 | iOS | cinterop, `ios-arm64` slice | simulator | yes |
 | tvOS | cinterop, `tvos-arm64` slice | simulator | yes |
-| Linux desktop | JNA, system `libass9` | runner | yes |
-| macOS desktop | JNA, Homebrew libass | runner | yes |
-| Windows desktop | none | runner | skips, loudly |
+| Linux desktop | JNA | runner | yes |
+| macOS desktop | JNA | runner | yes |
+| Windows desktop | JNA | runner | yes |
 
 Android ships libass for `arm64-v8a`, `armeabi-v7a` and `x86_64`. A 32-bit `x86`
 device or emulator image gets no ASS renderer (`NMAss: renderer=false`), so test
 on an `x86_64` image.
-
-Two of those rows are worth reading twice.
 
 **Android is not in CI and is not pretending to be.** The runners have no
 device, and an emulator running a subtitle renderer under software rendering
@@ -125,22 +116,16 @@ measures the emulator. It runs on a Galaxy A13, a Nokia Streaming Box 8010 and
 an 8000 before anything ships, and the memory tiers exist because of what the
 8000 does to a 128MB libass cache.
 
-**Windows skips, and a skip is not a pass.** A host that installs libass on
-purpose sets `NOMERCY_REQUIRE_LIBASS=1`, and the gate then fails with the reason
-libass gave rather than printing a line nobody reads — because the Linux job had
-installed the package for a while and nothing would have noticed if the install
-stopped working.
+**A desktop that cannot load libass fails in CI.** The jobs set
+`NOMERCY_REQUIRE_LIBASS=1`, so the gate stops with the reason libass gave. Without
+that variable the gate prints the reason and skips.
 
-### What is still open
+### Missing fonts
 
-The font manifest is a single point of failure on the server side. A missing
-`fonts.json` degrades to the system face and reports
-`plugin:subtitle/fonts-manifest-failed`, which is the right behaviour and not a
-substitute for the file being there; there is no client-side fallback that could
-supply a face the track was authored against.
-
-The `nomercy-libass` repository builds Apple frameworks from pinned source archives.
-Its `native/scripts/build-apple.sh` assembles iOS, tvOS and macOS slices.
-The Kotlin engine resolves the resulting framework from the staged native release.
+A font that cannot be downloaded or read is reported (`libass:font/missing`,
+`libass:font/unreadable`, `libass:font/manifest-invalid`) and its lines are drawn in the
+bundled fallback font. The subtitles stay on screen.
 
 [core]: https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp
+[libass]: https://github.com/NoMercy-Entertainment/nomercy-libass
+[settings]: https://github.com/NoMercy-Entertainment/nomercy-libass/blob/master/contract/ENGINE.md#settings

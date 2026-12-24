@@ -119,13 +119,13 @@ jobs:
           fi
           ldconfig -p | grep -c "libGL.so.1"
 
-      - name: Install libass
+      - name: Install the test fonts
         if: matrix.dir == 'video-player'
         run: |
           set -e
-          if ! ldconfig -p | grep libass > /dev/null; then
+          if ! fc-list | grep DejaVuSans.ttf > /dev/null; then
             sudo apt-get update
-            sudo apt-get install -y libass9 fontconfig fonts-liberation fonts-dejavu-core
+            sudo apt-get install -y fontconfig fonts-liberation fonts-dejavu-core
             sudo fc-cache -f
           fi
 
@@ -264,12 +264,8 @@ jobs:
         include:
           - name: macos
             runner: macos-15
-            install: "yes"
-            require: "1"
           - name: windows
             runner: windows-latest
-            install: ""
-            require: "0"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -284,13 +280,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
-      - name: Install libass
-        if: matrix.install != ''
-        run: |
-          brew=/opt/homebrew/bin/brew
-          $brew list libass >/dev/null 2>&1 && $brew list mpv >/dev/null 2>&1 && $brew list gnu-tar >/dev/null 2>&1 || $brew install libass mpv gnu-tar
-
+      # The engine carries its own libass, so a host that cannot load it fails instead of skipping.
       - name: Desktop subtitle gate
         env:
-          NOMERCY_REQUIRE_LIBASS: ${{ matrix.require }}
+          NOMERCY_REQUIRE_LIBASS: "1"
         run: ./gradlew :video-player:ass-subtitles:jvmTest --stacktrace
