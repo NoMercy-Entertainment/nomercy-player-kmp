@@ -46,7 +46,7 @@ class AssPausedRepaintDeviceTest {
 		val context = instrumentation.targetContext
 		val clip = File.createTempFile("paused-", ".mp4", context.cacheDir)
 		val native = nativeRenderer()
-		val frames = AssVideoEffect().also { it.renderer = native }
+		val frames = AssVideoEffect(Long.MAX_VALUE).also { it.renderer = native }
 		var backend: ExoPlayerVideoBackend? = null
 		val scenario = ActivityScenario.launch(ComponentActivity::class.java)
 		lateinit var view: SurfaceView

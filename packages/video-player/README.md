@@ -56,8 +56,10 @@ follows it, signs keep the size they were drawn at.
 
 On Android, `AssVideoEffect` draws the subtitles into the decoded video and
 `PlayerFrameSource` (in `:ui-compose`) times `AssSubtitleLayer` from the decoder.
-An app that uses `AssVideoEffect` adds `androidx.media3:media3-effect` to its own
-build.
+An app that uses `AssVideoEffect(context)` adds `androidx.media3:media3-effect` to
+its own build. Below about 2.5 GB of memory the effect stays off, because the extra
+video frames make such a device stutter; the app then shows `AssSubtitleLayer`
+(`videoEffectActive` on the backend says which one draws).
 
 Where a platform has no libass it says so rather than failing at the point of
 use — ask `AssRenderers.whyUnavailable()` and you get a sentence, not a stack

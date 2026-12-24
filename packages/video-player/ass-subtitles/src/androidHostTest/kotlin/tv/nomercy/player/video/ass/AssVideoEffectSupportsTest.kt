@@ -17,7 +17,7 @@ import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 
 class AssVideoEffectSupportsTest {
-	private val effect = AssVideoEffect()
+	private val effect = AssVideoEffect(deviceMemoryBytes = Long.MAX_VALUE)
 
 	private fun track(
 		format: String,
@@ -53,5 +53,16 @@ class AssVideoEffectSupportsTest {
 	fun thePlaylistSelectsTheVideoEffectIndependentlyForEveryItem() {
 		val playlist = listOf("vtt", "ass", "vtt", "ssa").map { item(track(it)) }
 		assertEquals(listOf(false, true, false, true), playlist.map(effect::supports))
+	}
+
+	@Test
+	fun aDeviceWithLittleMemoryLeavesStyledSubtitlesToTheLayer() {
+		val styled = item(track("ass"))
+		val twoGigabyteBox = 1_982_544L * 1024
+		val fourGigabyteBox = 3_497_480L * 1024
+
+		assertFalse(AssVideoEffect(twoGigabyteBox).supports(styled))
+		assertTrue(AssVideoEffect(fourGigabyteBox).supports(styled))
+		assertTrue(AssVideoEffect(twoGigabyteBox, minimumMemoryBytes = 0).supports(styled))
 	}
 }

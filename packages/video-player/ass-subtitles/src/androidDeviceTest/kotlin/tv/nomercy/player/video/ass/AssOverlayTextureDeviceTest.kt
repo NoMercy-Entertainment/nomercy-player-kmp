@@ -74,7 +74,7 @@ class AssOverlayTextureDeviceTest {
 
 	private fun overlayOf(renderer: AssRenderer): VideoAssOverlay {
 		renderer.loadTrack(SCRIPT)
-		val effect = AssVideoEffect().also { it.renderer = renderer }
+		val effect = AssVideoEffect(Long.MAX_VALUE).also { it.renderer = renderer }
 		return VideoAssOverlay(effect).also { it.configure(Size(WIDTH, HEIGHT)) }
 	}
 

@@ -28,7 +28,7 @@ class VideoAssOverlayHintsTest {
 	private val work = ArrayDeque<Runnable>()
 	private val renders = mutableListOf<Long>()
 	private val source =
-		AssVideoEffect().apply {
+		AssVideoEffect(Long.MAX_VALUE).apply {
 			renderer =
 				object : AssRenderer {
 					override fun addFont(

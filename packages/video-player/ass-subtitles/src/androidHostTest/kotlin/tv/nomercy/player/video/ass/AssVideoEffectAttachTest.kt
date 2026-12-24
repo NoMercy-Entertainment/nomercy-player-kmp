@@ -19,7 +19,7 @@ class AssVideoEffectAttachTest {
 	fun aTrackChangeInvalidatesTheFramesAndRedrawsOnceAndDetachDropsTheRenderer() {
 		val renderer = RecordingRenderer()
 		val plugin = AssSubtitlesPlugin(renderer)
-		val effect = AssVideoEffect()
+		val effect = AssVideoEffect(Long.MAX_VALUE)
 		var redraws = 0
 
 		effect.attach(plugin) { redraws++ }

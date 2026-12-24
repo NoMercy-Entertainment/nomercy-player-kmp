@@ -26,7 +26,7 @@ class VideoAssOverlayDeviceTest {
 	fun videoFramesFollowScriptBoundariesSeeksAndClearWithoutSharingTextures() {
 		val renderer = compositedRenderer()
 		try {
-			val source = AssVideoEffect()
+			val source = AssVideoEffect(Long.MAX_VALUE)
 			val active = VideoAssOverlay(source)
 			val standby = VideoAssOverlay(source)
 			active.configure(Size(320, 180))
@@ -64,7 +64,7 @@ class VideoAssOverlayDeviceTest {
 	fun codecMaySubmitFramesBeforeGlKnowsTheSizeOrWhileAnEarlierHintIsMissing() {
 		val native = nativeRenderer()
 		val times = mutableListOf<Long>()
-		val source = AssVideoEffect()
+		val source = AssVideoEffect(Long.MAX_VALUE)
 		val overlay = VideoAssOverlay(source) { work.addLast(it) }
 		try {
 			native.loadTrack(AssDeviceScripts.BOUNDARIES)
@@ -109,7 +109,7 @@ class VideoAssOverlayDeviceTest {
 	@Test
 	fun busyRendererNeverReusesAnOldCueForTheNextFrame() {
 		val native = nativeRenderer()
-		val frames = AssVideoEffect()
+		val frames = AssVideoEffect(Long.MAX_VALUE)
 		val overlay = VideoAssOverlay(frames) { work.addLast(it) }
 		var busy = false
 		var drops = 0L
@@ -160,7 +160,7 @@ class VideoAssOverlayDeviceTest {
 	@Test
 	fun latePreparationNeverOverwritesASeekOrNewTrack() {
 		val renderer = compositedRenderer()
-		val source = AssVideoEffect().also { it.renderer = renderer }
+		val source = AssVideoEffect(Long.MAX_VALUE).also { it.renderer = renderer }
 		val overlay = VideoAssOverlay(source) { work.addLast(it) }
 
 		fun rgba(us: Long) = overlay.present(us) { it?.first() ?: 0 }
