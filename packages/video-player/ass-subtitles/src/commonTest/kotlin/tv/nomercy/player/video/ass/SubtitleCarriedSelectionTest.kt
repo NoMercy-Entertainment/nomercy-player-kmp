@@ -81,8 +81,18 @@ class SubtitleCarriedSelectionTest {
 			assertNull(rig.plugin.subtitle(), "mediaReady put back captions the viewer had just turned off")
 		}
 
-	private suspend fun TestScope.rig(): Rig {
+	@Test
+	fun aTrackChosenBeforeThePluginArrivesIsDrawn() =
+		runTest {
+			val rig = rig(chosen = TRACKS[1])
+			rig.advanceUntilIdle()
+
+			assertEquals(ASS_URL, rig.plugin.subtitle())
+		}
+
+	private suspend fun TestScope.rig(chosen: SubtitleTrack? = null): Rig {
 		val rig = Rig(this)
+		rig.engineTrack = chosen
 		rig.player.setup(PlayerConfig())
 		rig.start()
 		return rig
