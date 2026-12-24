@@ -15,21 +15,21 @@ runs:
         import tempfile
         import zipfile
 
-        # b7c8975 handles both late fonts and copies with trailing SFNT padding.
+        # The green 0.18.0 rehearsal of nomercy-libass c64c42b.
         directory = Path(tempfile.mkdtemp(dir=os.environ["RUNNER_TEMP"]))
         subprocess.run([
-            "gh", "run", "download", "51193477276",
+            "gh", "run", "download", "51482154946",
             "--repo", "NoMercy-Entertainment/nomercy-libass",
             "--name", "packages", "--dir", str(directory),
         ], check=True)
-        archive = directory / "maven-0.17.5-3.zip"
-        sha256 = "daf04e55b85decf4299dedd8cd4221d5b4ba9d89dfbe571ffaa4be6ad7d04296"
+        archive = directory / "maven-0.18.0.zip"
+        sha256 = "d2fea84a6dc4015de435d170814d723f2dd3cf37a098c0174d06312c8bb651a9"
         if hashlib.sha256(archive.read_bytes()).hexdigest() != sha256:
             raise SystemExit("Engine archive checksum mismatch")
         with zipfile.ZipFile(archive) as source:
             source.extractall(directory)
         repo = directory / "maven"
-        if not (repo / "tv/nomercy/engine-api/0.17.5-3").is_dir():
+        if not (repo / "tv/nomercy/engine-api/0.18.0").is_dir():
             raise SystemExit("Engine API missing from verified archive")
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
             print(f"ORG_GRADLE_PROJECT_subtitleRepository={repo}", file=env)

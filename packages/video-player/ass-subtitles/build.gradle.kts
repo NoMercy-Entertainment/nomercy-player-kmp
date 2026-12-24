@@ -57,7 +57,7 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			api(project(":video-player"))
-			api("tv.nomercy:engine-kmp:0.17.5-3")
+			api("tv.nomercy:engine-kmp:0.18.0")
 			implementation(libs.kotlinx.coroutines.core)
 			api(project(":core"))
 		}

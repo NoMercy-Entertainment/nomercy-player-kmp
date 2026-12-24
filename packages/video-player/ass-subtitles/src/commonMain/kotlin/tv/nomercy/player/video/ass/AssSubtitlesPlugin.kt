@@ -32,7 +32,7 @@ public class AssSubtitlesPlugin(
 	override val manifest: PluginManifest =
 		object : PluginManifest {
 			override val id: String = "ass-subtitles"
-			override val version: String = "0.17.5-3"
+			override val version: String = "0.18.0"
 		}
 
 	/** Called on the subtitle worker after a track or font change, including while paused. */
