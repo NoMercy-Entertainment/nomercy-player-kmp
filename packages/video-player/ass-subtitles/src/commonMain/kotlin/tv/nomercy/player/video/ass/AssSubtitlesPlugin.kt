@@ -1,3 +1,11 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
 package tv.nomercy.player.video.ass
 
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,15 +67,14 @@ public class AssSubtitlesPlugin(
 		}
 
 	@kotlin.concurrent.Volatile
-	private var current: String? = null
+	private var current: Selection? = null
 
 	@kotlin.concurrent.Volatile
 	private var exhausted: String? = null
 	private var available = emptyList<SubtitleTrack>()
-	private var currentFonts = FontSources()
 	public val loadedFonts: List<String> get() = engine.loadedFonts
 
-	public fun subtitle(): String? = current
+	public fun subtitle(): String? = current?.url
 
 	public fun renderer(): AssRenderer = renderer
 
@@ -95,16 +102,19 @@ public class AssSubtitlesPlugin(
 		val url = track?.url?.takeIf { isStyledSubtitle(track.format, it) }
 		if (url != null && url == exhausted) return
 		exhausted = null
-		val entry = if (url == null) null else item() as? VideoPlaylistItem
-		val sources = FontSources(entry?.fontManifestUrl, entry?.fontUrls.orEmpty())
-		if (current == url && currentFonts == sources) return
-		current = url
-		currentFonts = sources
+		val selection = url?.let { Selection(it, itemFonts()) }
+		if (current == selection) return
+		current = selection
 		loading?.cancel()
 		loading =
 			worker.launch {
-				if (url == null) clearRenderer() else install(url, sources)
+				if (selection == null) clearRenderer() else install(selection)
 			}
+	}
+
+	private fun itemFonts(): FontSources {
+		val entry = item() as? VideoPlaylistItem
+		return FontSources(entry?.fontManifestUrl, entry?.fontUrls.orEmpty())
 	}
 
 	public suspend fun subtitle(url: String?) {
@@ -119,7 +129,6 @@ public class AssSubtitlesPlugin(
 	public suspend fun clear() {
 		exhausted = null
 		current = null
-		currentFonts = FontSources()
 		loading?.cancel()
 		withContext(dispatcher) { clearRenderer() }
 	}
@@ -130,30 +139,33 @@ public class AssSubtitlesPlugin(
 	): Boolean {
 		if (disposed || subtitleUrl == exhausted) return false
 		exhausted = null
-		current = subtitleUrl
-		val sources = FontSources(fontManifestUrl)
-		currentFonts = sources
+		val selection = Selection(subtitleUrl, FontSources(fontManifestUrl))
+		current = selection
 		loading?.cancel()
-		return withContext(dispatcher) { install(subtitleUrl, sources) }
+		return withContext(dispatcher) { install(selection) }
 	}
 
-	private suspend fun install(
-		url: String,
-		sources: FontSources,
-	): Boolean {
-		if (current != url || currentFonts != sources || disposed) return false
+	private suspend fun install(selection: Selection): Boolean {
+		if (current != selection || disposed) return false
 		return try {
-			engine.loadTrack(TrackInput(url, TrackSource.Url(url), sources))
+			engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
 			true
 		} catch (error: RendererError) {
-			if (current == url && currentFonts == sources && error.failure != Failure.TRACK_SUPERSEDED) {
-				if (error.failure == Failure.ENGINE_OUT_OF_MEMORY) exhausted = url
-				current = null
-			}
+			if (current == selection) giveUp(selection, error.failure)
 			false
 		} finally {
-			if (!disposed && (current == null || current == url)) onFrameInvalidated?.invoke()
+			val replaced = current?.let { it.url != selection.url } ?: false
+			if (!disposed && !replaced) onFrameInvalidated?.invoke()
 		}
+	}
+
+	private fun giveUp(
+		selection: Selection,
+		failure: Failure,
+	) {
+		if (failure == Failure.TRACK_SUPERSEDED) return
+		if (failure == Failure.ENGINE_OUT_OF_MEMORY) exhausted = selection.url
+		current = null
 	}
 
 	public suspend fun addFontLate(
@@ -182,5 +194,10 @@ public class AssSubtitlesPlugin(
 		}
 	}
 }
+
+private data class Selection(
+	val url: String,
+	val fonts: FontSources,
+)
 
 public class SubtitleOptions

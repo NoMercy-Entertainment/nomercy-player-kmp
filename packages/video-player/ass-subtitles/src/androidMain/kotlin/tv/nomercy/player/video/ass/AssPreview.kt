@@ -126,8 +126,7 @@ internal class AssPreview(
 		schedule(PausedDraw(lastDrawUs, generation, request), retry = false)
 	}
 
-	private fun isCurrent(draw: PausedDraw): Boolean =
-		!playing && generation === draw.epoch && ticket === draw.request
+	private fun isCurrent(draw: PausedDraw): Boolean = !playing && generation === draw.epoch && ticket === draw.request
 
 	// The GL draw can precede decoder input. Allow one retry for film playback
 	// and invalidate both attempts on resume, release, seek or a newer draw.
