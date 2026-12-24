@@ -112,7 +112,6 @@ internal class AssOverlayPicture(
 		if (frames.owner === token) return false
 		renderer?.frameSize(size.width, size.height)
 		renderer?.storageSize(size.width, size.height)
-		renderer?.fontScale(1.0)
 		frames.owner = token
 		return true
 	}

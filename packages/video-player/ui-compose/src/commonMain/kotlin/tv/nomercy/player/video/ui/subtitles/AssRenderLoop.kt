@@ -67,7 +67,7 @@ internal class Geometry {
 }
 
 // Both loops size the surface, then leave the script's Fontsize, inline overrides
-// and transforms to libass. The VTT preference never changes this scale.
+// and transforms to libass. Only the app sets a font scale, on the renderer itself.
 internal suspend fun AssRenderer.syncGeometry(
 	drawing: AssDrawing,
 	surface: IntSize,
@@ -79,10 +79,7 @@ internal suspend fun AssRenderer.syncGeometry(
 	val next: IntSize = rasterSize(storageSize(), surface, box)
 	if (next == geometry.target) return
 	withContext(Dispatchers.Default) {
-		drawing.turn.withLock {
-			frameSize(next.width, next.height)
-			if (geometry.target == IntSize.Zero) fontScale(1.0)
-		}
+		drawing.turn.withLock { frameSize(next.width, next.height) }
 	}
 	geometry.target = next
 	geometry.repaint = true

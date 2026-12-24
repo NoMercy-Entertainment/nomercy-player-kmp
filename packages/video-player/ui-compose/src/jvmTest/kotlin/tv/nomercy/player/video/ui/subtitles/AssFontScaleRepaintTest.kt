@@ -30,6 +30,7 @@ import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AssFontScaleRepaintTest {
@@ -56,7 +57,22 @@ class AssFontScaleRepaintTest {
 			val before = renderer.renders
 			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > before }
 			assertFalse(paintedAtWideEdge())
-			assertEquals(listOf(1.0), synchronized(renderer.scales) { renderer.scales.toList() })
+			assertEquals(emptyList(), synchronized(renderer.scales) { renderer.scales.toList() })
+		}
+
+	@Test
+	fun theTextSizeAnAppSetOnTheRendererSurvivesTheLayer() =
+		runComposeUiTest {
+			val renderer = ScaledRunRenderer().apply { fontScale(2.0) }
+
+			setContent {
+				Box(modifier = Modifier.width(WIDTH.dp).height(HEIGHT.dp)) {
+					AssSubtitleLayer(renderer = renderer, positionMs = { 0L })
+				}
+			}
+
+			waitUntil(timeoutMillis = TIMEOUT_MS) { renderer.renders > 1 }
+			assertTrue(paintedAtWideEdge())
 		}
 
 	private fun ComposeUiTest.paintedAtWideEdge(): Boolean =
