@@ -37,22 +37,22 @@ class AssStretchingTest {
 				}
 			}
 
-			awaitDrawing(renderer, FITTED, WITH_THE_PICTURE)
+			awaitDrawing(renderer, FITTED, WHOLE)
 			mode = Stretching.Fill
-			awaitDrawing(renderer, PANE, WITH_THE_PICTURE)
+			awaitDrawing(renderer, PANE, WHOLE)
 			mode = Stretching.ExactFit
-			awaitDrawing(renderer, PANE, OWN_SHAPE)
+			awaitDrawing(renderer, PANE, CROPPED)
 			mode = Stretching.Uniform
-			awaitDrawing(renderer, FITTED, WITH_THE_PICTURE)
+			awaitDrawing(renderer, FITTED, WHOLE)
 		}
 
 	private fun ComposeUiTest.awaitDrawing(
 		renderer: WidescreenRenderer,
 		size: IntSize,
-		letters: Double,
+		picture: IntSize,
 	) {
-		waitUntil("libass draws at $size with pixel aspect $letters", TIMEOUT_MS) {
-			renderer.drawnAt == size && renderer.letters == letters
+		waitUntil("libass draws at $size with a cropped picture of $picture", TIMEOUT_MS) {
+			renderer.drawnAt == size && renderer.picture == picture
 		}
 	}
 }
@@ -63,13 +63,16 @@ private class WidescreenRenderer : AssRenderer by BurstRenderer() {
 		private set
 
 	@Volatile
-	var letters: Double = WITH_THE_PICTURE
+	var picture: IntSize = WHOLE
 		private set
 
 	override fun storageSize(): AssSize = AssSize(1280, 720)
 
-	override fun pixelAspect(aspect: Double) {
-		letters = aspect
+	override fun pictureSize(
+		width: Int,
+		height: Int,
+	) {
+		picture = IntSize(width, height)
 	}
 
 	override fun frameSize(
@@ -85,7 +88,8 @@ private val PANE = IntSize(320, 640)
 // A 16:9 picture across the width of the pane.
 private val FITTED = IntSize(320, 180)
 
-private const val WITH_THE_PICTURE = 0.0
-private const val OWN_SHAPE = 1.0
+// The same picture zoomed until it covers the height of the pane.
+private val CROPPED = IntSize(1138, 640)
+private val WHOLE = IntSize.Zero
 
 private const val TIMEOUT_MS = 10_000L

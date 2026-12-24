@@ -11,6 +11,7 @@ package tv.nomercy.player.video.ui.subtitles
 import androidx.compose.ui.unit.IntSize
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.subtitles.AssSize
+import kotlin.math.roundToInt
 
 // The pane decides how many pixels are drawn, except at native size. PlayRes is a
 // coordinate space, not a resolution: drawing at it and scaling up came out soft.
@@ -30,6 +31,22 @@ internal fun rasterSize(
 		stretching == Stretching.None -> nativeBox(space, surface)
 		else -> fittedBox(space, surface)
 	}
+}
+
+// How large the whole picture is while Crop cuts off its edges. Zero in every other mode.
+internal fun croppedPicture(
+	source: AssSize?,
+	surface: IntSize,
+	stretching: Stretching,
+): IntSize {
+	val space: AssSize? = source?.takeIf { it.width > 0 && it.height > 0 }
+	if (space == null || stretching != Stretching.ExactFit) return IntSize.Zero
+	val zoom: Double =
+		maxOf(
+			surface.width.toDouble() / space.width.toDouble(),
+			surface.height.toDouble() / space.height.toDouble(),
+		)
+	return IntSize((space.width * zoom).roundToInt(), (space.height * zoom).roundToInt())
 }
 
 private fun nativeBox(

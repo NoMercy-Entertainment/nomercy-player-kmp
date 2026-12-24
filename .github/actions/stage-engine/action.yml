@@ -15,15 +15,15 @@ runs:
         import tempfile
         import zipfile
 
-        # The 0.18.0 rehearsal of nomercy-libass bd40084.
+        # The 0.18.0 rehearsal of nomercy-libass 70904ae.
         directory = Path(tempfile.mkdtemp(dir=os.environ["RUNNER_TEMP"]))
         subprocess.run([
-            "gh", "run", "download", "51569107278",
+            "gh", "run", "download", "51584755370",
             "--repo", "NoMercy-Entertainment/nomercy-libass",
             "--name", "packages", "--dir", str(directory),
         ], check=True)
         archive = directory / "maven-0.18.0.zip"
-        sha256 = "964e1377baed5e513e2ed9a75fa2838391a951ad72278127f5270a0232607487"
+        sha256 = "af93ce026e3099c4b91b9e097b9cf0612d9b6977b4f80726fbdc594054c43432"
         if hashlib.sha256(archive.read_bytes()).hexdigest() != sha256:
             raise SystemExit("Engine archive checksum mismatch")
         with zipfile.ZipFile(archive) as source:

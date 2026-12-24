@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.player.video.subtitles.AssSize
 
 // Runs the loop that fits the feed, after showing the picture a stopped loop left behind.
 internal suspend fun AssRenderer.drive(
@@ -63,6 +64,7 @@ internal fun repaintAfter(
 
 internal class Geometry {
 	var target: IntSize = IntSize.Zero
+	var picture: IntSize = IntSize.Zero
 	var repaint: Boolean = false
 }
 
@@ -76,16 +78,17 @@ internal suspend fun AssRenderer.syncGeometry(
 ) {
 	// Native size needs the video's own pixels; the script's size is not that, so it stays fitted.
 	val box: Stretching = if (stretching == Stretching.None) Stretching.Uniform else stretching
-	val next: IntSize = rasterSize(storageSize(), surface, box)
-	if (next == geometry.target) return
-	// Crop cuts the picture without changing its shape; Stretch changes both the picture and the letters.
-	val letters: Double = if (stretching == Stretching.ExactFit) 1.0 else 0.0
+	val space: AssSize? = storageSize()
+	val next: IntSize = rasterSize(space, surface, box)
+	val picture: IntSize = croppedPicture(space, surface, stretching)
+	if (next == geometry.target && picture == geometry.picture) return
 	withContext(Dispatchers.Default) {
 		drawing.turn.withLock {
-			pixelAspect(letters)
+			pictureSize(picture.width, picture.height)
 			frameSize(next.width, next.height)
 		}
 	}
 	geometry.target = next
+	geometry.picture = picture
 	geometry.repaint = true
 }
