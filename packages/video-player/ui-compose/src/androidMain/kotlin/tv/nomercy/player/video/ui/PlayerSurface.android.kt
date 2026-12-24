@@ -11,17 +11,24 @@ package tv.nomercy.player.video.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.LayoutInflater
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import tv.nomercy.player.core.ports.AndroidScreenWakeLock
@@ -42,9 +49,9 @@ public actual fun PlayerSurface(
 	surface: VideoSurface,
 	modifier: Modifier,
 	stretching: Stretching,
+	capturable: Boolean,
 ) {
-	val activeExoPlayer = surface.activeExoPlayer
-	val player = if (activeExoPlayer != null) activeExoPlayer.collectAsState().value else surface.exoPlayer
+	val player = playerOf(surface)
 	val sink = surface.sink
 
 	if (player == null && sink != null) {
@@ -65,11 +72,44 @@ public actual fun PlayerSurface(
 		return
 	}
 
+	// A view cannot change its surface type, so a new value gets a new view.
+	key(capturable) {
+		EngineView(surface, modifier, stretching, capturable)
+	}
+	FreshDecoderPerSurfaceType(player, capturable)
+}
+
+@Composable
+private fun playerOf(surface: VideoSurface): ExoPlayer? {
+	val activeExoPlayer = surface.activeExoPlayer
+	return if (activeExoPlayer != null) activeExoPlayer.collectAsState().value else surface.exoPlayer
+}
+
+@Composable
+private fun FreshDecoderPerSurfaceType(
+	player: ExoPlayer?,
+	capturable: Boolean,
+) {
+	var decodesFor by remember(player) { mutableStateOf(capturable) }
+	LaunchedEffect(player, capturable) {
+		if (decodesFor != capturable) player?.let(::renewVideoDecoder)
+		decodesFor = capturable
+	}
+}
+
+@Composable
+private fun EngineView(
+	surface: VideoSurface,
+	modifier: Modifier,
+	stretching: Stretching,
+	capturable: Boolean,
+) {
+	val player = playerOf(surface)
 	val binding = remember { HandshakeBinding() }
 	AndroidView(
 		modifier = modifier,
 		factory = { context ->
-			PlayerView(context).apply {
+			playerViewIn(context, capturable).apply {
 				// The library draws the video and nothing else. Media3's own
 				// controller would be a second set of controls fighting the
 				// one above it, and an app replacing this view's chrome would
@@ -86,6 +126,7 @@ public actual fun PlayerSurface(
 				setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
 				this.player = player
 				binding.bind(this, surface.backend)
+				redrawOnceLaidOut()
 			}
 		},
 		// Re-attached rather than rebuilt: a recomposition that dropped the
@@ -100,6 +141,25 @@ public actual fun PlayerSurface(
 			view.player = null
 		},
 	)
+}
+
+private fun playerViewIn(
+	context: Context,
+	capturable: Boolean,
+): PlayerView =
+	if (capturable) {
+		LayoutInflater
+			.from(context)
+			.inflate(R.layout.nomercy_capturable_player_view, null)
+			.findViewById(R.id.nomercy_capturable_player_view)
+	} else {
+		PlayerView(context)
+	}
+
+// A SurfaceView makes its surface in a draw pass after its layout. Compose may lay it out
+// too late for the current pass, and a playing video asks for no other: the screen stays black.
+internal fun View.redrawOnceLaidOut() {
+	post(::invalidate)
 }
 
 // Hands the wake lock the view, and the display handshake the Surface the film is

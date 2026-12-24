@@ -28,6 +28,7 @@ public actual fun PlayerSurface(
 	surface: VideoSurface,
 	modifier: Modifier,
 	stretching: Stretching,
+	capturable: Boolean,
 ) {
 	// The measured size goes to the engine on every layout pass. It is what caps
 	// the ladder: a 3840-wide rendition into a pane 372 device-pixels tall was

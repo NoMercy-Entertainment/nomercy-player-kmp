@@ -23,9 +23,13 @@ import tv.nomercy.player.video.Stretching
 // setAspectRatio recorded a choice, emitted an event and changed nothing anyone
 // could see. The web applies the same four to the video element as object-fit:
 // uniform is contain, fill is fill, exactfit is cover, none is none.
+
+/** [capturable] draws through a texture, so a screen capture gets the video; it may change during playback.
+ *  Leave it false when nobody captures: a texture costs GPU work. Android only, other platforms ignore it. */
 @Composable
 public expect fun PlayerSurface(
 	surface: VideoSurface,
 	modifier: Modifier,
 	stretching: Stretching = Stretching.Uniform,
+	capturable: Boolean = false,
 )

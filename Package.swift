@@ -5,7 +5,7 @@ import PackageDescription
 // One manifest for the whole repository: SwiftPM reads one root Package.swift and resolves
 // semver tags. By default the engines are the release zips; NOMERCY_SPM_LOCAL=1 uses a local build.
 let local = ProcessInfo.processInfo.environment["NOMERCY_SPM_LOCAL"] == "1"
-let releases = "https://github.com/NoMercy-Entertainment/nomercy-player-kmp/releases/download/v0.2.44"
+let releases = "https://github.com/NoMercy-Entertainment/nomercy-player-kmp/releases/download/v0.2.45"
 
 let coreEngine: Target = local
     ? .binaryTarget(
@@ -15,7 +15,7 @@ let coreEngine: Target = local
     : .binaryTarget(
         name: "NoMercyPlayerCore",
         url: "\(releases)/NoMercyPlayerCore.xcframework.zip",
-        checksum: "f411c8d5d3e4f5b80747ed3b71989c8707e18d8455c35a984291a8cadce6f85c"
+        checksum: "7f4b23da8d94e9fe3b8a5d36b3ff63ba6fec9f01a53898d0898c1f08bdf8b308"
     )
 
 let videoEngine: Target = local
@@ -26,7 +26,7 @@ let videoEngine: Target = local
     : .binaryTarget(
         name: "NoMercyVideoPlayer",
         url: "\(releases)/NoMercyVideoPlayer.xcframework.zip",
-        checksum: "ab0e359913f0b4cdb097aa3fbdaf896b626fdf17d452dbb14ddf67e713f7959e"
+        checksum: "076aeafde1a1556bb2fc2828e57fcb12860bea35ad631aa38975d237906f0ad6"
     )
 
 let package = Package(
