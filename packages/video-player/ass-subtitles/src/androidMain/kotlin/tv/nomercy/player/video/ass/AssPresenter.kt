@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ass
 
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.withLock
 
 /**
@@ -31,13 +32,36 @@ internal class AssPresenter(
 	fun <T : Any> present(
 		us: Long,
 		consume: (IntArray?) -> T,
-	): T? = if (keepsVideoMoving()) presentReady(us, consume) else presentExact(us, consume)
+	): T? =
+		when {
+			!playsOn() -> presentExact(us, consume)
+			pace.late -> presentReady(us, consume)
+			else -> presentInTime(us, consume)
+		}
 
 	// A paused, seeked or changed picture always gets the subtitles of its own time.
-	private fun keepsVideoMoving(): Boolean {
-		val playsOn = preview.playing && shownEpoch === preview.generation
-		return pace.late && playsOn && picture.ownsFrames(frames.owner) && hints.waiting()
+	private fun playsOn(): Boolean {
+		val samePlayback = preview.playing && shownEpoch === preview.generation
+		return samePlayback && picture.ownsFrames(frames.owner) && hints.waiting()
 	}
+
+	// The worker can be busy with a sign that takes many frames to draw for the first time.
+	private fun <T : Any> presentInTime(
+		us: Long,
+		consume: (IntArray?) -> T,
+	): T? =
+		pace.whileVideoWaits(us) {
+			if (frames.lock.tryLock(pace.patienceNanos, TimeUnit.NANOSECONDS)) {
+				try {
+					drawExact(us, consume)
+				} finally {
+					frames.lock.unlock()
+				}
+			} else {
+				pace.outOfTime()
+				null
+			}
+		}
 
 	private fun <T : Any> presentReady(
 		us: Long,
@@ -60,17 +84,19 @@ internal class AssPresenter(
 	private fun <T : Any> presentExact(
 		us: Long,
 		consume: (IntArray?) -> T,
-	): T =
-		pace.whileVideoWaits(us) {
-			frames.lock.withLock {
-				val hit = picture.canReuse(us)
-				picture.render(us)
-				val result = consume(picture.pixels)
-				picture.directEpoch(us)?.let { preview.drawn(us, it, hit) }
-				shownUs = picture.preparedUs
-				shownEpoch = preview.generation
-				hints.consume(us)
-				result
-			}
-		}
+	): T = pace.whileVideoWaits(us) { frames.lock.withLock { drawExact(us, consume) } }
+
+	private fun <T : Any> drawExact(
+		us: Long,
+		consume: (IntArray?) -> T,
+	): T {
+		val hit = picture.canReuse(us)
+		picture.render(us)
+		val result = consume(picture.pixels)
+		picture.directEpoch(us)?.let { preview.drawn(us, it, hit) }
+		shownUs = picture.preparedUs
+		shownEpoch = preview.generation
+		hints.consume(us)
+		return result
+	}
 }

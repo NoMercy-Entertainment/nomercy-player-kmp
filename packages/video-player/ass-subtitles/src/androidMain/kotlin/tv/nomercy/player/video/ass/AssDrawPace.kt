@@ -35,6 +35,14 @@ internal class AssDrawPace(
 	private var behindNanos = 0L
 	private var lastUs: Long? = null
 
+	/** How long GL may still wait for the worker, with one frame left to show its picture in time. */
+	val patienceNanos: Long get() = (MAX_BEHIND_NANOS - FRAME_NANOS - behindNanos).coerceAtLeast(0L)
+
+	/** The worker was still drawing when GL had to go on. */
+	fun outOfTime() {
+		late = true
+	}
+
 	/** Counts a draw that the video waits for. */
 	fun <T> whileVideoWaits(
 		us: Long,
