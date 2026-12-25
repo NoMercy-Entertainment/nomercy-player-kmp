@@ -60,7 +60,7 @@ class AssOverlayTextureDeviceTest {
 		try {
 			for (ms in VISITED_MS) {
 				val us = ms * MICROS_PER_MILLI
-				val cpu = expected.present(us) { it?.copyOf() } ?: IntArray(WIDTH * HEIGHT)
+				val cpu = checkNotNull(expected.present(us) { it?.copyOf() ?: IntArray(WIDTH * HEIGHT) })
 				assertEquals(ms in SIGN_MS, cpu.any { it != 0 })
 				assertArrayEquals("Texture at $ms ms", cpu, texturePixels(drawn.getTextureId(us)))
 			}

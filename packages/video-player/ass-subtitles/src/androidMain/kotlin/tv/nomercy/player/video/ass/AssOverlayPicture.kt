@@ -33,6 +33,11 @@ internal class AssOverlayPicture(
 	var spareTexture: Boolean = false
 	var allowMotionCache: Boolean = false
 	val pixels: IntArray? get() = image.pixels
+	val texture: Int get() = image.texture
+
+	/** The time this picture was drawn for, while no seek or track change has outdated it. */
+	val readyUs: Long?
+		get() = preparedUs.takeIf { preparedEpoch === preview.generation && frames.owner === token }
 	val hasPreparedMasks: Boolean get() = direct.surface?.hasPreparedMasks() == true
 
 	fun ownsFrames(owner: Any?): Boolean = owner === token

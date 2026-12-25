@@ -32,7 +32,8 @@ internal fun androidRunColor(color: Int): Int =
 internal class AssOverlayTexture(
 	private val size: Size,
 ) {
-	private var texture = 0
+	var texture: Int = 0
+		private set
 	private var bands: AssTextureBands? = null
 	var pixels: IntArray? = null
 		private set

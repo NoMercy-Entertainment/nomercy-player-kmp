@@ -21,6 +21,10 @@ internal class AssFrameHints(
 	private val times = ArrayDeque<Long>()
 	private var queued = false
 	private var attempted = false
+	private var drawnUs: Long? = null
+
+	@Synchronized
+	fun waiting(): Boolean = times.isNotEmpty()
 
 	@Synchronized
 	fun offer(us: Long) {
@@ -36,6 +40,7 @@ internal class AssFrameHints(
 	fun clear() {
 		times.clear()
 		attempted = false
+		drawnUs = null
 	}
 
 	@Synchronized
@@ -45,10 +50,17 @@ internal class AssFrameHints(
 	}
 
 	@Synchronized
-	fun take(): Long? {
+	fun take(leadUs: Long): Long? {
 		queued = false
+		if (leadUs > 0L) skipPassed(leadUs)
 		attempted = times.isNotEmpty()
 		return times.firstOrNull()
+	}
+
+	// A slow draw skips the pictures that pass the screen before it is done.
+	private fun skipPassed(leadUs: Long) {
+		val readyUs = (drawnUs ?: return) + leadUs
+		while (times.size > 1 && times.first() < readyUs) times.removeFirst()
 	}
 
 	// A missed hint (first frame, format switch, full queue) must never discard
@@ -56,6 +68,7 @@ internal class AssFrameHints(
 	// first hint, do not prepare it again after every earlier frame.
 	@Synchronized
 	fun consume(drawnUs: Long) {
+		this.drawnUs = drawnUs
 		while (times.isNotEmpty() && isDrawn(times.first(), drawnUs)) {
 			times.removeFirst()
 			attempted = false

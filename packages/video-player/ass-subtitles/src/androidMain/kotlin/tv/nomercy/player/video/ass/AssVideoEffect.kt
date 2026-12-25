@@ -18,6 +18,8 @@ import tv.nomercy.player.core.ports.ItemVideoEffect
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.subtitles.AssFrameCompositor
 import tv.nomercy.player.video.subtitles.AssRenderer
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Draws styled subtitles into the decoded video, for items that carry an ASS or SSA track.
@@ -36,16 +38,27 @@ public class AssVideoEffect(
 	/** Reads the memory of the device it runs on. */
 	public constructor(context: Context) : this(deviceMemoryBytes(context))
 
+	/** Held for every draw. GL only tries it once the subtitles hold up the video. */
+	internal val lock: ReentrantLock = ReentrantLock()
+
 	// The two decoder contexts share one native renderer and its reusable masks.
 	// Switching owner always forces a new composite before reading its pixels.
 	@Volatile
 	internal var renderer: AssRenderer? = null
-		@Synchronized set(value) {
-			field = value
-			invalidate()
-		}
+		set(value) =
+			lock.withLock {
+				field = value
+				invalidate()
+			}
 	internal val compositor: AssFrameCompositor = AssFrameCompositor()
+
+	@Volatile
 	internal var owner: Any? = null
+
+	/** Repaints the paused picture. */
+	@Volatile
+	internal var redraw: () -> Unit = {}
+		private set
 	internal var pausedOverlay: AssPreview? = null
 
 	private val hasEnoughMemory: Boolean = deviceMemoryBytes >= minimumMemoryBytes
@@ -59,6 +72,7 @@ public class AssVideoEffect(
 		plugin: AssSubtitlesPlugin,
 		redraw: () -> Unit,
 	) {
+		this.redraw = redraw
 		renderer = plugin.renderer()
 		plugin.onFrameInvalidated = {
 			invalidate()
@@ -68,15 +82,16 @@ public class AssVideoEffect(
 
 	/** Drops the renderer, so it can be released. */
 	public fun detach() {
+		redraw = {}
 		renderer = null
 	}
 
-	@Synchronized
-	internal fun invalidate() {
-		val lost = owner
-		owner = null
-		pausedOverlay?.invalidated(lost)
-	}
+	internal fun invalidate(): Unit =
+		lock.withLock {
+			val lost = owner
+			owner = null
+			pausedOverlay?.invalidated(lost)
+		}
 
 	public companion object {
 		/** Between a 2 GB box, which stutters, and a 3 GB one, which reports about 2.8 GB. */

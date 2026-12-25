@@ -14,6 +14,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import tv.nomercy.player.core.ports.VideoSampleTimes
 import java.util.concurrent.Executor
+import kotlin.concurrent.withLock
 
 private const val ARM_DELAY_MS = 160L
 private const val RETRY_DELAY_MS = 320L
@@ -34,7 +35,8 @@ internal class AssPreview(
 		private set
 
 	@Volatile
-	private var playing = false
+	var playing: Boolean = false
+		private set
 
 	@Volatile
 	private var ticket: Any? = null
@@ -72,12 +74,17 @@ internal class AssPreview(
 		val stopped = playing && !value
 		playing = value
 		if (value) ticket = null
-		if (!stopped || !overlay.allowMotionCache) return
+		if (stopped) stoppedOnAPicture()
+	}
+
+	private fun stoppedOnAPicture() {
+		if (overlay.pace.late) frames.redraw()
+		if (!overlay.allowMotionCache) return
 		val epoch = generation
 		val request = Any()
 		ticket = request
 		worker.execute {
-			synchronized(frames) {
+			frames.lock.withLock {
 				val sameStop = ticket === request && drawnEpoch === epoch
 				if (sameStop && overlay.ownsFrames()) arm()
 			}
@@ -103,7 +110,7 @@ internal class AssPreview(
 		epoch: Any,
 	) {
 		worker.execute {
-			val job = synchronized(frames) { if (generation === epoch) overlay.cachePreview(us) else null }
+			val job = frames.lock.withLock { if (generation === epoch) overlay.cachePreview(us) else null }
 			job?.invoke()
 		}
 	}
@@ -144,7 +151,7 @@ internal class AssPreview(
 		retry: Boolean,
 	) {
 		val fps = rate
-		val work = synchronized(frames) { pausedWork(draw, fps) } ?: return
+		val work = frames.lock.withLock { pausedWork(draw, fps) } ?: return
 		if (!isCurrent(draw)) return
 		work.encode?.invoke()
 		if (!retry && fps in FILM_RATE) retryWithoutMasks(draw)
@@ -159,7 +166,7 @@ internal class AssPreview(
 	}
 
 	private fun retryWithoutMasks(draw: PausedDraw) {
-		synchronized(frames) {
+		frames.lock.withLock {
 			val waiting = isCurrent(draw) && frames.pausedOverlay === this
 			if (waiting && !overlay.hasPreparedMasks) schedule(draw, retry = true)
 		}

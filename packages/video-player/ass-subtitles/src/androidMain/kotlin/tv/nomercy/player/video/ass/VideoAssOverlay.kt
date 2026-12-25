@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import tv.nomercy.player.core.ports.VideoFramePreparation
 import java.util.concurrent.Executor
+import kotlin.concurrent.withLock
 
 // A paused picture is at most one 23.976 fps frame behind the decoder's next input.
 private val PAUSED_STEP_US = 40_000L..43_000L
@@ -25,12 +26,15 @@ private val PAUSED_STEP_US = 40_000L..43_000L
 @OptIn(UnstableApi::class)
 internal class VideoAssOverlay(
 	private val frames: AssVideoEffect,
+	nanoTime: () -> Long = System::nanoTime,
 	private val worker: Executor = Dispatchers.Default.asExecutor(),
 ) : TextureOverlay(),
 	VideoFramePreparation {
+	val pace: AssDrawPace = AssDrawPace(nanoTime)
 	val preview: AssPreview = AssPreview(frames, worker, this)
 	private val picture = AssOverlayPicture(frames, preview)
 	private val hints: AssFrameHints = AssFrameHints { worker.execute(::prepareNext) }
+	private val presenter = AssPresenter(frames, preview, picture, hints, pace)
 	private val flip = GlUtil.create4x4IdentityMatrix().also { Matrix.scaleM(it, 0, 1f, -1f, 1f) }
 
 	var spareTexture: Boolean by picture::spareTexture
@@ -68,15 +72,17 @@ internal class VideoAssOverlay(
 	// while holding the playback queue lock.
 	private fun prepareNext() {
 		val job =
-			synchronized(frames) {
-				val pts = hints.take()
-				if (pts != null && picture.size != Size.UNKNOWN) picture.prepareAhead(pts) else null
+			frames.lock.withLock {
+				val pts = hints.take(pace.leadUs)
+				val drawable = pts != null && picture.size != Size.UNKNOWN
+				if (drawable) pace.onWorker { picture.prepareAhead(pts) } else null
 			}
-		job?.invoke()
+		// Masks for later pictures would keep the renderer from the picture that is late now.
+		if (!pace.late) job?.invoke()
 	}
 
 	override fun configure(videoSize: Size): Unit =
-		synchronized(frames) {
+		frames.lock.withLock {
 			if (picture.size != videoSize) {
 				// The codec can submit several frames before GL knows the size.
 				// Keep those timestamps when replacing the texture.
@@ -90,22 +96,13 @@ internal class VideoAssOverlay(
 
 	override fun getTextureSize(presentationTimeUs: Long): Size = picture.size
 
-	override fun getTextureId(presentationTimeUs: Long): Int = present(presentationTimeUs) { picture.upload() }
+	override fun getTextureId(presentationTimeUs: Long): Int =
+		present(presentationTimeUs) { picture.upload() } ?: picture.texture
 
-	// A flush, seek or track change may invalidate any hint. GL always asks
-	// for the original media PTS and never displays the nearest ready image.
-	internal fun <T> present(
+	internal fun <T : Any> present(
 		us: Long,
 		consume: (IntArray?) -> T,
-	): T =
-		synchronized(frames) {
-			val hit = picture.canReuse(us)
-			picture.render(us)
-			val result = consume(picture.pixels)
-			picture.directEpoch(us)?.let { preview.drawn(us, it, hit) }
-			hints.consume(us)
-			result
-		}
+	): T? = presenter.present(us, consume)
 
 	private fun resetTexture() {
 		picture.releaseImage()
@@ -114,7 +111,7 @@ internal class VideoAssOverlay(
 	}
 
 	override fun release(): Unit =
-		synchronized(frames) {
+		frames.lock.withLock {
 			hints.clear()
 			resetTexture()
 		}
