@@ -18,9 +18,9 @@ Releases attach to the GitHub release and to `repo.nomercy.tv/maven`.
 
 ```kotlin
 dependencies {
-    implementation("tv.nomercy:nomercy-video-player-kmp:0.3.0")
+    implementation("tv.nomercy:nomercy-video-player-kmp:0.3.1")
     // Styled ASS subtitles, only when you need them.
-    implementation("tv.nomercy:nomercy-video-player-ass-subtitles:0.3.0")
+    implementation("tv.nomercy:nomercy-video-player-ass-subtitles:0.3.1")
 }
 ```
 
