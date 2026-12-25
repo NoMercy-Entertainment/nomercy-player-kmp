@@ -23,10 +23,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.awaitCancellation
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssImage
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssImage
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test

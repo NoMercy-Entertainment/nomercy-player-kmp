@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssRenderer
 
 // A real renderer for this target, or null where there cannot be one.
 //

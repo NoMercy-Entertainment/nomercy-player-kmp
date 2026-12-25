@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssImage
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssImage
 import kotlin.test.assertEquals
 
 // The colour a cue is drawn in, on the way out of the compositor.

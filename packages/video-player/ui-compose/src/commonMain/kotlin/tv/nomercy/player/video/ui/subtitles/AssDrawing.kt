@@ -11,11 +11,11 @@ package tv.nomercy.player.video.ui.subtitles
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssImage
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssImage
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSurfaceFrame
 
 // Turns libass images into a bitmap. One per layer: the compositor owns the pixel
 // buffers and the surface owns the toolkit's copy of them.

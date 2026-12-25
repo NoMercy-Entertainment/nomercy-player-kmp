@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.ALIGN_END
 import tv.nomercy.player.core.events.ALIGN_START
@@ -45,7 +46,6 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssSize
 
 /**
  * Plain-text cues — WebVTT, SRT — drawn as Compose text rather than rasterized.

@@ -22,8 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.MutableStateFlow
+import tv.nomercy.libass.AssImage
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssImage
 import kotlin.math.roundToInt
 
 internal class PublishedOverlay(

@@ -8,7 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssPlatformContext
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssRenderers
 
 // The system libass, where the machine has one. Windows does not: the only
 // builds in circulation are statically linked inside VLC and mpv.

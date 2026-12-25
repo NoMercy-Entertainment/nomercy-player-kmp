@@ -15,9 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals

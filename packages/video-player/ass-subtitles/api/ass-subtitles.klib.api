@@ -7,8 +7,6 @@
 
 // Library unique name: <nomercy-video-player-kmp:ass-subtitles>
 final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.core.plugin/Plugin<tv.nomercy.player.video.ass/SubtitleOptions> { // tv.nomercy.player.video.ass/AssSubtitlesPlugin|null[0]
-    constructor <init>(tv.nomercy.player.video.subtitles/AssRenderer, tv.nomercy.player.video.ass.fonts/TwoTierFontCache? = ..., tv.nomercy.libass/LibassEngineOptions = ...) // tv.nomercy.player.video.ass/AssSubtitlesPlugin.<init>|<init>(tv.nomercy.player.video.subtitles.AssRenderer;tv.nomercy.player.video.ass.fonts.TwoTierFontCache?;tv.nomercy.libass.LibassEngineOptions){}[0]
-
     final val loadedFonts // tv.nomercy.player.video.ass/AssSubtitlesPlugin.loadedFonts|{}loadedFonts[0]
         final fun <get-loadedFonts>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.video.ass/AssSubtitlesPlugin.loadedFonts.<get-loadedFonts>|<get-loadedFonts>(){}[0]
     final val manifest // tv.nomercy.player.video.ass/AssSubtitlesPlugin.manifest|{}manifest[0]
@@ -20,13 +18,18 @@ final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.c
 
     final fun dispose() // tv.nomercy.player.video.ass/AssSubtitlesPlugin.dispose|dispose(){}[0]
     final fun fonts(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.video.ass/AssSubtitlesPlugin.fonts|fonts(){}[0]
-    final fun renderer(): tv.nomercy.player.video.subtitles/AssRenderer // tv.nomercy.player.video.ass/AssSubtitlesPlugin.renderer|renderer(){}[0]
+    final fun renderer(): tv.nomercy.libass/AssRenderer // tv.nomercy.player.video.ass/AssSubtitlesPlugin.renderer|renderer(){}[0]
     final fun subtitle(): kotlin/String? // tv.nomercy.player.video.ass/AssSubtitlesPlugin.subtitle|subtitle(){}[0]
     final fun use() // tv.nomercy.player.video.ass/AssSubtitlesPlugin.use|use(){}[0]
     final suspend fun addFontLate(kotlin/String, kotlin/ByteArray) // tv.nomercy.player.video.ass/AssSubtitlesPlugin.addFontLate|addFontLate(kotlin.String;kotlin.ByteArray){}[0]
     final suspend fun clear() // tv.nomercy.player.video.ass/AssSubtitlesPlugin.clear|clear(){}[0]
     final suspend fun load(kotlin/String, kotlin/String?): kotlin/Boolean // tv.nomercy.player.video.ass/AssSubtitlesPlugin.load|load(kotlin.String;kotlin.String?){}[0]
     final suspend fun subtitle(kotlin/String?) // tv.nomercy.player.video.ass/AssSubtitlesPlugin.subtitle|subtitle(kotlin.String?){}[0]
+
+    final object Companion { // tv.nomercy.player.video.ass/AssSubtitlesPlugin.Companion|null[0]
+        final fun create(tv.nomercy.player.core.ports/PlatformContext, tv.nomercy.libass.fonts/TwoTierFontCache? = ..., tv.nomercy.libass/LibassEngineOptions = ...): tv.nomercy.player.video.ass/AssSubtitlesPlugin? // tv.nomercy.player.video.ass/AssSubtitlesPlugin.Companion.create|create(tv.nomercy.player.core.ports.PlatformContext;tv.nomercy.libass.fonts.TwoTierFontCache?;tv.nomercy.libass.LibassEngineOptions){}[0]
+        final fun whyUnavailable(): kotlin/String? // tv.nomercy.player.video.ass/AssSubtitlesPlugin.Companion.whyUnavailable|whyUnavailable(){}[0]
+    }
 }
 
 final class tv.nomercy.player.video.ass/SubtitleOptions { // tv.nomercy.player.video.ass/SubtitleOptions|null[0]

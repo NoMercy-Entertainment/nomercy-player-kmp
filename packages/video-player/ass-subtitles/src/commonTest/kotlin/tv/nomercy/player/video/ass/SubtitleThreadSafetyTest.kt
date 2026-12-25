@@ -14,12 +14,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FetchResponse
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

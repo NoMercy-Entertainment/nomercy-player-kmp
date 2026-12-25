@@ -16,6 +16,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssRenderers
 import tv.nomercy.libass.AssetKind
 import tv.nomercy.libass.Failure
 import tv.nomercy.libass.FontSources
@@ -24,25 +26,37 @@ import tv.nomercy.libass.LibassEngineOptions
 import tv.nomercy.libass.RendererError
 import tv.nomercy.libass.TrackInput
 import tv.nomercy.libass.TrackSource
+import tv.nomercy.libass.fonts.TwoTierFontCache
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.video.ass.fonts.TwoTierFontCache
 import tv.nomercy.player.video.item.VideoPlaylistItem
-import tv.nomercy.player.video.subtitles.AssRenderer
 
 /** The UI uses the same native renderer for its existing frame clock. */
-public class AssSubtitlesPlugin(
+public class AssSubtitlesPlugin internal constructor(
 	private val renderer: AssRenderer,
 	cache: TwoTierFontCache? = null,
 	options: LibassEngineOptions = LibassEngineOptions(),
 ) : Plugin<SubtitleOptions>() {
+	public companion object {
+		/** Loads the engine, so call it off the main thread. Null without libass: see [whyUnavailable]. */
+		public fun create(
+			context: PlatformContext,
+			cache: TwoTierFontCache? = null,
+			options: LibassEngineOptions = LibassEngineOptions(),
+		): AssSubtitlesPlugin? =
+			AssRenderers.create(context.forEngine())?.let { renderer -> AssSubtitlesPlugin(renderer, cache, options) }
+
+		public fun whyUnavailable(): String? = AssRenderers.whyUnavailable()
+	}
+
 	override val manifest: PluginManifest =
 		object : PluginManifest {
 			override val id: String = "ass-subtitles"
-			override val version: String = "0.18.0"
+			override val version: String = "0.19.0"
 		}
 
 	/** Called on the subtitle worker after a track or font change, including while paused. */

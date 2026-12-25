@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssRenderer
 import kotlin.coroutines.CoroutineContext
 
 // Renders once per announced frame, for that frame's own time, and shows the

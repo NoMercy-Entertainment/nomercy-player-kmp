@@ -16,9 +16,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.platform.app.InstrumentationRegistry
-import tv.nomercy.player.video.ass.AssPlatformContext
-import tv.nomercy.player.video.ass.AssRenderers
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssPlatformContext
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssRenderers
 
 internal const val SCREEN_TAG: String = "subtitle-screen"
 internal const val PIXEL_TIMEOUT_MS: Long = 10_000

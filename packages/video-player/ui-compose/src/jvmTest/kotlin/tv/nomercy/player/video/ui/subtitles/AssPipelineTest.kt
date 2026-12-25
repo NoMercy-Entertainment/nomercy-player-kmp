@@ -20,10 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals

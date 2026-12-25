@@ -13,7 +13,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import tv.nomercy.player.video.subtitles.AssFrame
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.DirectAssSurface
 import java.nio.ByteBuffer
 
 private const val MICROS_PER_MILLI = 1000L

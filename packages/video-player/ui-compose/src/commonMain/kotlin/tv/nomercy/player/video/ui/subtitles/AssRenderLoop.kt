@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
 
 // Runs the loop that fits the feed, after showing the picture a stopped loop left behind.
 internal suspend fun AssRenderer.drive(

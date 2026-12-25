@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.video.ui.subtitles
 
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssSurfaceFrame
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

@@ -22,9 +22,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
 import tv.nomercy.player.video.ass.AssDeviceScripts
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
 import java.util.concurrent.CopyOnWriteArrayList
 
 private const val SCRIPT_WIDTH = 320

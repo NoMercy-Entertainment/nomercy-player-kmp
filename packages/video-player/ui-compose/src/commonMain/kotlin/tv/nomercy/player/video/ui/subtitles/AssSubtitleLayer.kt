@@ -25,11 +25,11 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssRenderer
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssRenderer
 import tv.nomercy.player.video.ui.chrome.rememberFirstFrameShown
 
 /**

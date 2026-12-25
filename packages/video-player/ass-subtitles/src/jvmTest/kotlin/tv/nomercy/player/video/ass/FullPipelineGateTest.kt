@@ -9,11 +9,11 @@
 package tv.nomercy.player.video.ass
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FetchResponse
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertNotNull

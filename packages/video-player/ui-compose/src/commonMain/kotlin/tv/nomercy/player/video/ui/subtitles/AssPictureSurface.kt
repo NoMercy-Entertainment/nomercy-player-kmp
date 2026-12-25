@@ -9,7 +9,7 @@
 package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.graphics.ImageBitmap
-import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.libass.AssSurfaceFrame
 
 /**
  * Premultiplied ARGB pixels as the toolkit's own bitmap. A class, because each

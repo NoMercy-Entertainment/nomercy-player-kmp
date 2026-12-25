@@ -13,11 +13,11 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.util.UnstableApi
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssRenderer
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.ItemVideoEffect
 import tv.nomercy.player.video.item.VideoPlaylistItem
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssRenderer
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 

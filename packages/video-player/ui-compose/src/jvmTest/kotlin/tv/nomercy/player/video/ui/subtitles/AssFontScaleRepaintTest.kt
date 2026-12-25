@@ -22,11 +22,11 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssImage
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.core.events.SubtitleStyle
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssImage
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

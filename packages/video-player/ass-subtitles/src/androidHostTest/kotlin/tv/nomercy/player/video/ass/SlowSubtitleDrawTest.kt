@@ -17,8 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
 
 private const val STEP_US = 42_000L
 private const val PICTURES = 24

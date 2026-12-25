@@ -45,14 +45,17 @@ player and hands the chosen file and its fonts to `tv.nomercy:engine-kmp`, from 
 every platform: JNA on Android and the desktop, Kotlin/Native cinterop on Apple.
 
 ```kotlin
-val renderer = AssRenderers.create(context) ?: error(AssRenderers.whyUnavailable().orEmpty())
-player.addPlugin(AssSubtitlesPlugin(renderer))
+val subtitles = AssSubtitlesPlugin.create(context) ?: error(AssSubtitlesPlugin.whyUnavailable().orEmpty())
+player.addPlugin(subtitles)
 ```
+
+`context` is the same `PlatformContext` the player takes. `create` loads libass, so
+call it off the main thread.
 
 The defaults need no setup. An app that wants other limits passes
 `options = LibassEngineOptions(...)`; the engine's
-[contract][settings] lists them. The text size is `renderer.fontScale(1.25)`: dialogue
-follows it, signs keep the size they were drawn at.
+[contract][settings] lists them. The text size is `subtitles.renderer().fontScale(1.25)`:
+dialogue follows it, signs keep the size they were drawn at.
 
 On Android, `AssVideoEffect` draws the subtitles into the decoded video and
 `PlayerFrameSource` (in `:ui-compose`) times `AssSubtitleLayer` from the decoder.
@@ -62,7 +65,7 @@ video frames make such a device stutter; the app then shows `AssSubtitleLayer`
 (`videoEffectActive` on the backend says which one draws).
 
 Where a platform has no libass it says so rather than failing at the point of
-use — ask `AssRenderers.whyUnavailable()` and you get a sentence, not a stack
+use — ask `AssSubtitlesPlugin.whyUnavailable()` and you get a sentence, not a stack
 trace.
 
 ## What is proven, and where

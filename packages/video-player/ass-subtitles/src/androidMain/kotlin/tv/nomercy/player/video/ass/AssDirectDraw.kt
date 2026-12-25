@@ -11,7 +11,8 @@ package tv.nomercy.player.video.ass
 import androidx.annotation.OptIn
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.DirectAssSurface
 
 private const val MAX_DIRECT_WIDTH = 1920
 private const val MAX_DIRECT_HEIGHT = 1080

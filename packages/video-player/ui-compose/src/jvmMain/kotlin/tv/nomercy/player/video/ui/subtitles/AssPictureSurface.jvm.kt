@@ -14,7 +14,7 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
-import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.libass.AssSurfaceFrame
 
 // Skia wants bytes and the compositor holds ints, so the desktop is the one
 // surface that has to convert. Doing it over the whole frame cost 13.9ms a

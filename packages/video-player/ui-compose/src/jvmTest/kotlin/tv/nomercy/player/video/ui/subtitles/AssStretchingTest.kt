@@ -19,9 +19,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)

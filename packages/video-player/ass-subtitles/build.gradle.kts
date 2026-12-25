@@ -14,8 +14,6 @@ kotlin {
 		namespace = "tv.nomercy.player.video.ass"
 		compileSdk = 36
 		minSdk = 29
-		optimization.consumerKeepRules.file(project.file("consumer-rules.pro"))
-		optimization.consumerKeepRules.publish = true
 
 		withHostTestBuilder {}.configure {}
 
@@ -57,7 +55,7 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			api(project(":video-player"))
-			api("tv.nomercy:engine-kmp:0.18.0")
+			api("tv.nomercy:engine-kmp:0.19.0")
 			implementation(libs.kotlinx.coroutines.core)
 			api(project(":core"))
 		}

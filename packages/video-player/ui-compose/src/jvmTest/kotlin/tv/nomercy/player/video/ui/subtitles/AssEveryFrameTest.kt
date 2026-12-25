@@ -19,9 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.junit.Assume
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertTrue

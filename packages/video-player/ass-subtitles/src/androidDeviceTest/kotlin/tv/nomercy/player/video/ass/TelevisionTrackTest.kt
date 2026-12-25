@@ -11,8 +11,9 @@ package tv.nomercy.player.video.ass
 import android.util.Log
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
-import tv.nomercy.player.video.subtitles.AssImage
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssImage
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssRenderers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

@@ -12,11 +12,11 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.fonts.TwoTierFontCache
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FetchResponse
-import tv.nomercy.player.video.ass.fonts.TwoTierFontCache
-import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

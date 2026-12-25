@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssRenderer
 import kotlin.coroutines.coroutineContext
 import kotlin.time.TimeSource
 

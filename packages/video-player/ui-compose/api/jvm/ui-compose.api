@@ -1131,7 +1131,7 @@ public final class tv/nomercy/player/video/ui/subtitles/AssFrameTick {
 }
 
 public final class tv/nomercy/player/video/ui/subtitles/AssSubtitleLayerKt {
-	public static final fun AssSubtitleLayer (Ltv/nomercy/player/video/subtitles/AssRenderer;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ltv/nomercy/player/core/events/SubtitleStyle;Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/ui/subtitles/AssFrameSource;Ltv/nomercy/player/video/Stretching;Landroidx/compose/runtime/Composer;II)V
+	public static final fun AssSubtitleLayer (Ltv/nomercy/libass/AssRenderer;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ltv/nomercy/player/core/events/SubtitleStyle;Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/ui/subtitles/AssFrameSource;Ltv/nomercy/player/video/Stretching;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class tv/nomercy/player/video/ui/subtitles/PlainSubtitleLayerKt {

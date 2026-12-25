@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
-import tv.nomercy.player.video.subtitles.AssSize
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
+import tv.nomercy.libass.AssSize
 
 // A renderer that records the order it was called in.
 //

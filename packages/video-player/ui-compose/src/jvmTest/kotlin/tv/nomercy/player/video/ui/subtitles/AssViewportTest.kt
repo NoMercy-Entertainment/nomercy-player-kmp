@@ -10,8 +10,8 @@ package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import tv.nomercy.player.video.subtitles.AssFrameCompositor
-import tv.nomercy.player.video.subtitles.AssImage
+import tv.nomercy.libass.AssFrameCompositor
+import tv.nomercy.libass.AssImage
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

@@ -11,7 +11,7 @@ package tv.nomercy.player.video.ui.subtitles
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import tv.nomercy.player.video.subtitles.AssSurfaceFrame
+import tv.nomercy.libass.AssSurfaceFrame
 import java.nio.IntBuffer
 
 // Red and blue are swapped on the way in, and that is not a detail.

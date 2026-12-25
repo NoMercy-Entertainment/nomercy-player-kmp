@@ -1,6 +1,5 @@
 public final class tv/nomercy/player/video/ass/AssSubtitlesPlugin : tv/nomercy/player/core/plugin/Plugin {
-	public fun <init> (Ltv/nomercy/player/video/subtitles/AssRenderer;Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;Ltv/nomercy/libass/LibassEngineOptions;)V
-	public synthetic fun <init> (Ltv/nomercy/player/video/subtitles/AssRenderer;Ltv/nomercy/player/video/ass/fonts/TwoTierFontCache;Ltv/nomercy/libass/LibassEngineOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final field Companion Ltv/nomercy/player/video/ass/AssSubtitlesPlugin$Companion;
 	public final fun addFontLate (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun dispose ()V
@@ -9,11 +8,17 @@ public final class tv/nomercy/player/video/ass/AssSubtitlesPlugin : tv/nomercy/p
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
 	public final fun getOnFrameInvalidated ()Lkotlin/jvm/functions/Function0;
 	public final fun load (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun renderer ()Ltv/nomercy/player/video/subtitles/AssRenderer;
+	public final fun renderer ()Ltv/nomercy/libass/AssRenderer;
 	public final fun setOnFrameInvalidated (Lkotlin/jvm/functions/Function0;)V
 	public final fun subtitle ()Ljava/lang/String;
 	public final fun subtitle (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun use ()V
+}
+
+public final class tv/nomercy/player/video/ass/AssSubtitlesPlugin$Companion {
+	public final fun create (Ltv/nomercy/player/core/ports/PlatformContext;Ltv/nomercy/libass/fonts/TwoTierFontCache;Ltv/nomercy/libass/LibassEngineOptions;)Ltv/nomercy/player/video/ass/AssSubtitlesPlugin;
+	public static synthetic fun create$default (Ltv/nomercy/player/video/ass/AssSubtitlesPlugin$Companion;Ltv/nomercy/player/core/ports/PlatformContext;Ltv/nomercy/libass/fonts/TwoTierFontCache;Ltv/nomercy/libass/LibassEngineOptions;ILjava/lang/Object;)Ltv/nomercy/player/video/ass/AssSubtitlesPlugin;
+	public final fun whyUnavailable ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/video/ass/SubtitleOptions {

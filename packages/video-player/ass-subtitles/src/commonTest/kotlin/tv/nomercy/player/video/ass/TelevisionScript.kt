@@ -8,9 +8,9 @@
 
 package tv.nomercy.player.video.ass
 
+import tv.nomercy.libass.AssRenderer
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.ports.FetchResponse
-import tv.nomercy.player.video.subtitles.AssRenderer
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 

@@ -9,8 +9,8 @@
 package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.unit.IntSize
+import tv.nomercy.libass.AssSize
 import tv.nomercy.player.video.Stretching
-import tv.nomercy.player.video.subtitles.AssSize
 import kotlin.math.roundToInt
 
 // The pane decides how many pixels are drawn, except at native size. PlayRes is a

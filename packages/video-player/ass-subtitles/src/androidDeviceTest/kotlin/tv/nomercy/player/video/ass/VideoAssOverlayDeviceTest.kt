@@ -15,8 +15,8 @@ import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tv.nomercy.player.video.subtitles.AssFrame
-import tv.nomercy.player.video.subtitles.AssRenderer
+import tv.nomercy.libass.AssFrame
+import tv.nomercy.libass.AssRenderer
 
 @OptIn(UnstableApi::class)
 class VideoAssOverlayDeviceTest {
