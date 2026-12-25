@@ -299,7 +299,12 @@ public open class NMMusicPlayer(
 		context.loadedItemId = item.id
 		// The incoming track gets its own ending-soon warning: a swap is no load, which is what cleared it.
 		context.itemEndingSoonEmitted = false
-		if (index != null && context.queue.get().getOrNull(index)?.id == item.id) {
+		if (index != null &&
+			context.queue
+				.get()
+				.getOrNull(index)
+				?.id == item.id
+		) {
 			if (context.queue.currentIndex() == index) {
 				emit(CoreEvents.Item, ItemChange(item, index))
 			} else {

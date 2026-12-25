@@ -88,7 +88,12 @@ class GaplessConnectTest {
 
 			session.frame("b")
 
-			assertEquals("b", session.rig.player.item()?.id)
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			assertEquals(0, session.loadsOf("b"))
 			assertEquals(listOf("b"), session.rig.engine.audible())
 		}
@@ -101,10 +106,20 @@ class GaplessConnectTest {
 			session.fadeHalfway()
 
 			session.frame("b")
-			assertEquals("b", session.rig.player.item()?.id)
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			session.rig.pass(TEN_SECONDS)
 
-			assertEquals("b", session.rig.player.item()?.id)
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			assertEquals(0, session.loadsOf("b"))
 			assertEquals(listOf("b"), session.rig.engine.audible())
 		}
@@ -149,7 +164,13 @@ class GaplessConnectTest {
 
 			session.frame("b", serverTimeMs = 1)
 
-			assertEquals("c", session.rig.player.item()?.id, "an old frame moved the cursor off the audio")
+			assertEquals(
+				"c",
+				session.rig.player
+					.item()
+					?.id,
+				"an old frame moved the cursor off the audio",
+			)
 			assertEquals(listOf("c"), session.rig.engine.audible())
 		}
 
@@ -164,7 +185,12 @@ class GaplessConnectTest {
 			session.frame("b")
 			session.rig.pass(TEN_SECONDS)
 
-			assertEquals("b", session.rig.player.item()?.id)
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			assertEquals(listOf("b"), session.rig.engine.audible(), "the cursor says b, the audio is still a")
 		}
 
@@ -178,7 +204,12 @@ class GaplessConnectTest {
 
 			session.rig.end()
 
-			assertEquals("b", session.rig.player.item()?.id)
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			assertEquals(listOf("b"), session.rig.engine.audible())
 		}
 
@@ -193,7 +224,12 @@ class GaplessConnectTest {
 
 			session.rig.end()
 
-			assertEquals("a", session.rig.player.item()?.id)
+			assertEquals(
+				"a",
+				session.rig.player
+					.item()
+					?.id,
+			)
 			assertEquals(loads, session.rig.engine.loads())
 		}
 
