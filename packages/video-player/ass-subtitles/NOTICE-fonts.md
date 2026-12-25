@@ -1,21 +1,7 @@
 # Fonts carried by this module
 
-## Roboto — shipped
-
-`src/jvmAndroidMain/resources/tv/nomercy/player/video/ass/NoMercyFallback.ttf`
-is Roboto Regular (Debian `fonts-roboto-unhinted` package) merged with Noto Sans
-Arabic, Noto Sans Hebrew and Noto Sans Thai Regular. Roboto is licensed under
-the Apache License 2.0, the same licence this library ships under. The Noto
-faces are licensed under the SIL Open Font License 1.1. The merge uses the
-fontTools merger, with the Noto faces scaled to 2048 units per em;
-`tools/build-fallback-font.py` is the script.
-
-It is here because libass resolves a cue's font through a system provider, and a
-machine whose provider answers nothing renders every cue as no glyphs at all:
-the layout is done, the timing is right, the screen is empty and nothing in the
-stack says so. `ass_set_fonts` takes a fallback as a path, so the face is
-unpacked once at runtime and handed over as the default. A viewer on a container
-image with no fonts installed gets subtitles instead of silence.
+This module ships no font. The fallback font is inside `tv.nomercy:engine-kmp`; its
+licenses are in the [engine's font notice](https://github.com/NoMercy-Entertainment/nomercy-libass/blob/master/engine-kmp/NOTICE-fonts.md).
 
 ## DejaVu Sans and DejaVu Serif — tests only
 

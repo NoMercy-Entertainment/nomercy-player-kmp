@@ -15,14 +15,15 @@ about which library owns the declaration.
 
 ## Building it
 
+Run this in the root of the repository:
+
 ```
-./gradlew build
+./gradlew :video-player:build
 ```
 
-The build depends on core by its published coordinate and substitutes a sibling
-`../nomercy-player-core-kmp` checkout when there is one, so a change to core is
-picked up without publishing first. Without that, two libraries that ship
-together would drift apart between releases.
+Core is a project in this repository, so a change to it is picked up without
+publishing first. The subtitle engine comes from `repo.nomercy.tv/maven`. A
+`nomercy-libass` checkout next to this repository replaces it in a local build.
 
 ## What is here
 
@@ -39,8 +40,14 @@ Apple gets SwiftUI instead: `apple/NoMercyPlayer` is an SPM package with the
 same view for iOS and tvOS. A Compose surface on iOS would fight the app it was
 embedded in.
 
-`:ass-subtitles` is the plugin that draws styled ASS subtitles. It listens to the
-player and hands the chosen file and its fonts to `tv.nomercy:engine-kmp`, from the
+A host that draws its own controls shows the player's notices with
+`PlayerMessageOverlay(player, strings)`. To place some notices elsewhere, read the
+message with `rememberChromeMessage` and pass it to `PlayerMessageOverlay(message, modifier)`.
+
+`:ass-subtitles` is the plugin that draws styled ASS subtitles. Its artifact is
+`tv.nomercy:nomercy-video-player-ass-subtitles`; up to 0.2 it was
+`nomercy-video-player-subtitles-libass`, with the class `SubtitlePlugin`. It listens
+to the player and hands the chosen file and its fonts to `tv.nomercy:engine-kmp`, from the
 [nomercy-libass][libass] repository. That engine carries its own libass for
 every platform: JNA on Android and the desktop, Kotlin/Native cinterop on Apple.
 
@@ -112,8 +119,8 @@ drifts is a red test rather than a difference nobody looks for.
 | Windows desktop | JNA | runner | yes |
 
 Android ships libass for `arm64-v8a`, `armeabi-v7a` and `x86_64`. A 32-bit `x86`
-device or emulator image gets no ASS renderer (`NMAss: renderer=false`), so test
-on an `x86_64` image.
+device or emulator image gets no ASS renderer: `create` returns null and
+`whyUnavailable()` gives the reason. Test on an `x86_64` image.
 
 **Android is not in CI and is not pretending to be.** The runners have no
 device, and an emulator running a subtitle renderer under software rendering
@@ -131,6 +138,6 @@ A font that cannot be downloaded or read is reported (`libass:font/missing`,
 `libass:font/unreadable`, `libass:font/manifest-invalid`) and its lines are drawn in the
 bundled fallback font. The subtitles stay on screen.
 
-[core]: https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp
+[core]: ../core
 [libass]: https://github.com/NoMercy-Entertainment/nomercy-libass
 [settings]: https://github.com/NoMercy-Entertainment/nomercy-libass/blob/master/contract/ENGINE.md#settings

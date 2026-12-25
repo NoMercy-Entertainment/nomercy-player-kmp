@@ -13,13 +13,14 @@ and the split is about which library owns the declaration.
 
 ## Building it
 
+Run this in the root of the repository:
+
 ```
-./gradlew build
+./gradlew :music-player:build
 ```
 
-The build depends on core by its published coordinate and substitutes a sibling
-`../nomercy-player-core-kmp` checkout when there is one, so a change to core is
-picked up without publishing first.
+Core is a project in this repository, so a change to it is picked up without
+publishing first.
 
 ## NoMercy Connect
 
@@ -73,4 +74,4 @@ The player, the audio backends, the crossfade engine, the event registry and
 Connect are here and tested. The application wiring that supplies a channel over
 SignalR is not part of this library.
 
-[core]: https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp
+[core]: ../core
