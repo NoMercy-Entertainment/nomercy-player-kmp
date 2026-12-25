@@ -650,6 +650,7 @@ public final class tv/nomercy/player/video/ui/chrome/PlaybackErrorMessage {
 
 public final class tv/nomercy/player/video/ui/chrome/PlayerMessageOverlayKt {
 	public static final fun PlayerMessageOverlay (Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PlayerMessageOverlay (Ltv/nomercy/player/video/ui/chrome/ChromeMessage;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class tv/nomercy/player/video/ui/chrome/PlayerUiPlugin {

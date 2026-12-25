@@ -32,6 +32,15 @@ public fun PlayerMessageOverlay(
 ) {
 	val message: ChromeMessage = rememberChromeMessage(player, strings) ?: return
 
+	PlayerMessageOverlay(message, modifier)
+}
+
+/** The same band, for a host that places some kinds of [ChromeMessage] at another height. */
+@Composable
+public fun PlayerMessageOverlay(
+	message: ChromeMessage,
+	modifier: Modifier = Modifier,
+) {
 	Box(modifier.fillMaxSize()) {
 		PlayerMessageBand(message.text)
 	}
