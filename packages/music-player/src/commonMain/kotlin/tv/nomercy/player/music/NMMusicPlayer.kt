@@ -16,10 +16,13 @@ import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
+import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
 import tv.nomercy.player.core.ports.MediaBackend
@@ -307,6 +310,15 @@ public open class NMMusicPlayer(
 		} else {
 			context.queue.setCurrent(item.id)
 		}
+		playOnAfterFade()
+	}
+
+	// The old track can reach its end inside the fade. The one that faded in plays on, and says so:
+	// without it the system session stays on "stopped".
+	private fun playOnAfterFade() {
+		if (context.phase != PlayerPhase.ENDED || context.playState != PlayState.PLAYING) return
+		context.transitionPhase(PlayerPhase.PLAYING)
+		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}
 
 	private suspend fun loadSecondaryAuthorized(

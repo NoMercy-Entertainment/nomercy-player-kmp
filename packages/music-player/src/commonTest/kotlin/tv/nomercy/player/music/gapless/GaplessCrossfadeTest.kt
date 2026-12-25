@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
@@ -25,8 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Plain gapless, crossfade on, no skip involved: scenario groups B, D, G, H, I and J
- * of C:/Projects/.work/build/plain-gapless/kmp-music/scenarios.md.
+ * Plain gapless, crossfade on, no skip involved: scenario groups B, D, G, H, I and J.
  * The real NMMusicPlayer and AutoAdvancePlugin, a scripted two-slot engine.
  */
 class GaplessCrossfadeTest {
@@ -69,6 +69,26 @@ class GaplessCrossfadeTest {
 
 			assertEquals(2, rig.player.index(), "the end of b played b again")
 			assertEquals("load:c@2", rig.engine.loads().last())
+		}
+
+	@Test
+	fun b3_anEndInsideTheFadeDoesNotLeaveThePlayerEndedWhileTheNextTrackPlays() =
+		runTest {
+			val rig = gaplessRig(opts = fade)
+			rig.engine.fadeGate = CompletableDeferred()
+			rig.tickToRemaining(9.0)
+			rig.tickToRemaining(2.5)
+			val announced = mutableListOf<String>()
+			rig.player.on(CoreEvents.Ended) { announced += "ended" }
+			rig.player.on(CoreEvents.Item) { announced += "item:${it.item?.id}" }
+			rig.player.on(CoreEvents.Play) { announced += "play" }
+
+			rig.end()
+			rig.engine.fadeGate?.complete(Unit)
+			rig.settle()
+
+			assertEquals(listOf("ended", "item:b", "play"), announced, "the system session stays on stopped")
+			assertEquals(PlayerPhase.PLAYING, rig.player.phase())
 		}
 
 	// B7: a second crossfade while one runs is refused.

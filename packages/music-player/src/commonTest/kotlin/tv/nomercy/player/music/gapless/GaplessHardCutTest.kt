@@ -31,11 +31,20 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Plain gapless, no skip involved: scenario groups A (hard cut) and C (queue edges)
- * of C:/Projects/.work/build/plain-gapless/kmp-music/scenarios.md.
+ * Plain gapless, no skip involved: scenario groups A (hard cut) and C (queue edges).
  * The real NMMusicPlayer, the real AutoAdvancePlugin, a scripted engine.
  */
 class GaplessHardCutTest {
+	// A real shuffle can leave the playing track in place or put it last, and then there is nothing to test.
+	private suspend fun GaplessRig<*>.shuffleToAnotherPlaceWithANextTrack() {
+		val before: Int = player.index()
+		do {
+			player.shuffleState(ShuffleState.OFF)
+			player.shuffleState(ShuffleState.ON)
+			settle()
+		} while (player.index() == before || player.peekNext() == null)
+	}
+
 	// A1: the track ends, the next one exists. The cursor moves before the media loads.
 	@Test
 	fun a1_endedMovesTheCursorThenLoadsTheNextTrack() =
@@ -366,8 +375,7 @@ class GaplessHardCutTest {
 					start = "m",
 					opts = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0),
 				)
-			rig.player.shuffleState(ShuffleState.ON)
-			rig.settle()
+			rig.shuffleToAnotherPlaceWithANextTrack()
 			val chosen: String? = rig.player.peekNext()?.id
 
 			rig.tickToRemaining(9.0)
@@ -389,10 +397,8 @@ class GaplessHardCutTest {
 				)
 			rig.tickToRemaining(9.0)
 
-			rig.player.shuffleState(ShuffleState.ON)
-			rig.settle()
+			rig.shuffleToAnotherPlaceWithANextTrack()
 			val now: String? = rig.player.peekNext()?.id
-			assertTrue(rig.player.index() != 12, "precondition: the shuffle moved the playing track")
 			rig.tickToRemaining(2.5)
 
 			assertEquals(listOf("secondary:$now"), rig.engine.secondaries())
