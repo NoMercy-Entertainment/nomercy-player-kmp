@@ -28,13 +28,12 @@ dependencyResolutionManagement {
 		google()
 		mavenCentral()
 
-		// A standalone test checkout can consume the verified engine mirror
-		// without adding the developer's entire mavenLocal() to this build.
-		providers.gradleProperty("subtitleRepository").orNull?.let { staging ->
-			exclusiveContent {
-				forRepository { maven(file(staging)) }
-				filter { includeModuleByRegex("tv\\.nomercy", "engine-(api|kmp)(-.*)?") }
-			}
+		// The subtitle engine comes from our own repository. -PsubtitleRepository=<folder>
+		// tests an engine build that is not released yet.
+		val unreleasedEngines = providers.gradleProperty("subtitleRepository").orNull?.let { folder -> file(folder) }
+		exclusiveContent {
+			forRepository { maven(unreleasedEngines ?: "https://repo.nomercy.tv/maven") }
+			filter { includeModuleByRegex("tv\\.nomercy", "engine-(api|kmp)(-.*)?") }
 		}
 
 		// Node, downloaded by the Kotlin/Wasm plugin to run wasmJsBrowserTest
