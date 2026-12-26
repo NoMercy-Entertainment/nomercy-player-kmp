@@ -51,6 +51,9 @@ internal class FilmOutputWatch(
 		expired = false
 	}
 
+	fun describe(): String =
+		"lastOutput=$lastOutputUs submitted=${submitted.size} from ${submitted.firstOrNull()} to ${submitted.lastOrNull()}"
+
 	fun submit(ptsUs: Long) {
 		val last = submitted.lastOrNull() ?: lastOutputUs
 		if (last == ptsUs) return
