@@ -63,8 +63,6 @@ internal class PendingVideoOutput(
 		active?.watch?.reset()
 	}
 
-	fun describe(): String = "${active?.watch?.describe()} sinkHasPicture=$awaitingDecision flushing=${active?.flushing}"
-
 	fun render(
 		positionUs: Long,
 		playing: Boolean,

@@ -68,7 +68,6 @@ internal class FrameEffectRenderer(
 	private var streamUs = -1L
 	private var loopTimeUs = 0L
 	private val dropTiming = FilmDropTiming()
-	private val holdReport = GraphHoldReport { Log.i(LOG_TAG, it) }
 	private val output =
 		if (sampleTimes == null) {
 			null
@@ -231,7 +230,6 @@ internal class FrameEffectRenderer(
 		waitingForGraph = !isEnded &&
 			output?.waiting(streamUs, state == Renderer.STATE_STARTED, playbackSpeed, clock.elapsedRealtime()) == true
 		if (waitingForGraph && !alreadyWaiting) Log.i(LOG_TAG, "holding at ${streamUs}us for a late effect picture")
-		holdReport.update(waitingForGraph, clock.elapsedRealtime()) { "position=${streamUs}us ${output?.describe()}" }
 	}
 
 	override fun isReady(): Boolean {
