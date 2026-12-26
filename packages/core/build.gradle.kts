@@ -707,6 +707,8 @@ kotlin {
 			// services; a plain JVM run has none to answer.
 			implementation(libs.robolectric)
 			implementation(libs.androidx.test.core)
+			// The effect graph an app supplies, so its threads can be tested here.
+			implementation("androidx.media3:media3-effect:${libs.versions.media3.get()}")
 		}
 		getByName("androidDeviceTest").dependencies {
 			implementation(libs.androidx.test.runner)

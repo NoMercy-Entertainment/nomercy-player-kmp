@@ -11,11 +11,13 @@ package tv.nomercy.player.core.ports
 import android.content.Context
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.DebugViewProvider
+import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.VideoGraph
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.DefaultVideoFrameProcessor
 import androidx.media3.effect.SingleInputVideoGraph
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
 /**
  * Keep a processed frame in the graph until the playback loop is close to
@@ -27,13 +29,15 @@ import java.util.concurrent.Executor
 internal class PendingVideoOutput(
 	private val wakeup: (Boolean) -> Unit,
 ) : VideoGraph.Factory {
-	private val source =
+	private fun sourceOn(effectThread: EffectThread) =
 		SingleInputVideoGraph.Factory(
 			DefaultVideoFrameProcessor.Factory
 				.Builder()
 				.setEnableReplayableCache(true)
+				.setExecutorService(effectThread)
 				.build(),
 		)
+
 	private var active: Output? = null
 	val restart = FilmRestart()
 	val awaitingDecision: Boolean get() = active?.queue?.awaitingDecision == true
@@ -92,8 +96,9 @@ internal class PendingVideoOutput(
 		renderFramesAutomatically: Boolean,
 	): VideoGraph {
 		val output = Output(listener, wakeup)
+		val effectThread = EffectThread()
 		val graph =
-			source.create(
+			sourceOn(effectThread).create(
 				context,
 				outputColorInfo,
 				debugViewProvider,
@@ -137,8 +142,19 @@ internal class PendingVideoOutput(
 				output.queue.reset()
 				output.closed = true
 				graph.release()
+				// The next user of the display surface needs this graph's GL to be gone.
+				effectThread.shutdown()
+				if (!effectThread.awaitTermination(RELEASE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+					val late = VideoFrameProcessingException("the effect graph did not release in time")
+					listenerExecutor.execute { output.onError(late) }
+				}
 			}
 		}
+	}
+
+	private companion object {
+		// What Media3 allows a graph that owns its thread.
+		const val RELEASE_TIMEOUT_MS = 500L
 	}
 
 	private class Output(
