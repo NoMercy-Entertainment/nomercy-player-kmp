@@ -361,6 +361,15 @@ public class ExoPlayerVideoBackend(
 	private var standbyUrl: String? = null
 	private var standbyReady: Boolean = false
 
+	// The next source, held back while the one on screen still fills its buffer.
+	private var waitingPreroll: (() -> Unit)? = null
+
+	// Latches on once preparing a second engine stalled the one on screen: the device
+	// has one strong decoder, and the same preparation would stall every episode.
+	private var secondEngineStarves: Boolean = false
+
+	private val pictureWatch = SwapPictureWatch(main, ::canShowPicture, ::restartSource)
+
 	private var loadedUrl: String? = null
 
 	private class StandbyEngine(
@@ -578,9 +587,13 @@ public class ExoPlayerVideoBackend(
 			) {
 				refreshCache()
 				applyHdrDecision()
+				giveUpStarvingStandby(events)
+				prepareWaitingPreroll()
 			}
 
 			override fun onRenderedFirstFrame() {
+				pictureWatch.settle()
+				Log.i(LOG_TAG, "first picture drawn at ${player.currentPosition}ms")
 				bus.emit(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
 			}
 
@@ -1029,6 +1042,8 @@ public class ExoPlayerVideoBackend(
 		// HLS episode change. The subsequent play(opts) call re-arms it once
 		// the new item is actually ready.
 		player.playWhenReady = false
+		pictureWatch.settle()
+		waitingPreroll = null
 		discardStandby()
 		frames.reset()
 		loadedUrl = url
@@ -1149,7 +1164,10 @@ public class ExoPlayerVideoBackend(
 				player.playWhenReady = true
 				reconnect(0L)
 			} else {
+				// A swapped-in engine plays before this call and reports no change of its own.
+				val alreadyPlaying = player.isPlaying
 				player.play()
+				if (alreadyPlaying) bus.emit(CanonicalBackendEvent.PLAYING)
 			}
 		}
 
@@ -1217,7 +1235,36 @@ public class ExoPlayerVideoBackend(
 	override fun prerollSource(
 		url: String,
 		opts: LoadOptions,
-	): Unit = fireAndForget { prerollNextSource(url, opts) }
+	): Unit =
+		fireAndForget {
+			waitingPreroll = { prerollNextSource(url, opts) }
+			prepareWaitingPreroll()
+		}
+
+	private fun prepareWaitingPreroll() {
+		val prepare = waitingPreroll ?: return
+		if (!StandbySwap.canPrepareBeside(player.playbackState == Player.STATE_READY, player.isLoading)) return
+		waitingPreroll = null
+		prepare()
+	}
+
+	private fun giveUpStarvingStandby(events: Player.Events) {
+		val stalled =
+			events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) &&
+				player.playbackState == Player.STATE_BUFFERING &&
+				player.playWhenReady
+		val starved =
+			StandbySwap.starvesPlayback(
+				preparing = standbyTargetMs != null && !standbyReady,
+				stalled = stalled,
+				sought = events.contains(Player.EVENT_POSITION_DISCONTINUITY),
+				bufferedMs = player.totalBufferedDuration,
+			)
+		if (!starved) return
+		Log.w(LOG_TAG, "the second engine stalled playback, this device loads the next source itself")
+		secondEngineStarves = true
+		discardStandby()
+	}
 
 	private fun prerollNextSource(
 		url: String,
@@ -1249,7 +1296,7 @@ public class ExoPlayerVideoBackend(
 			trackSelectionParameters = player.trackSelectionParameters
 			volume = player.volume
 			setPlaybackSpeed(player.playbackParameters.speed)
-			setVideoSurface(next.output.surface)
+			setVideoSurface(StandbySwap.outputFor(next.engine.usesEffect, next.output.surface))
 			playWhenReady = false
 			setMediaItem(item, targetMs)
 			prepare()
@@ -1274,6 +1321,7 @@ public class ExoPlayerVideoBackend(
 			StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, opts.startPositionMs.coerceAtLeast(0L))
 
 	private fun standbyFor(useEffect: Boolean): StandbyEngine? {
+		if (secondEngineStarves) return null
 		val current = standby
 		if (current != null) {
 			if (current.engine.usesEffect == useEffect) return current
@@ -1360,7 +1408,24 @@ public class ExoPlayerVideoBackend(
 			showNew = { active.value = player },
 			stopOld = { previous.player.stop() },
 		)
+		waitingPreroll = null
+		pictureWatch.swapped()
 		announceCues(emptyList())
+	}
+
+	private fun canShowPicture(): Boolean {
+		val loaded = player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING
+		return loaded && player.surfaceSize.width > 0 && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+	}
+
+	// Stopping releases the codecs and empties the effect graph. The item, the position
+	// and the play intent stay.
+	private fun restartSource() {
+		Log.w(LOG_TAG, "no picture ${SwapPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
+		changeTimeline {
+			player.stop()
+			player.prepare()
+		}
 	}
 
 	private fun discardStandby() {
@@ -1682,6 +1747,8 @@ public class ExoPlayerVideoBackend(
 			releaseNetworkCallback()
 			frames.reset()
 			handshake.stop()
+			pictureWatch.settle()
+			waitingPreroll = null
 			releaseStandby()
 			engine.release()
 			audioCapabilities.stopListening()

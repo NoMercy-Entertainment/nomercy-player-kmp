@@ -53,4 +53,31 @@ internal object StandbySwap {
 		url: String?,
 		requestedMs: Long,
 	): Boolean = url != null && prerolledUrl == url && matches(prerolledMs, requestedMs)
+
+	// Media3 tells an effect graph its surface only together with a size, which an off-screen
+	// surface has not. With none at all it keeps the first picture for the view.
+	fun <T : Any> outputFor(
+		usesEffect: Boolean,
+		output: T,
+	): T? = output.takeUnless { usesEffect }
+
+	// A second decoder takes its share while the first still fills its buffer.
+	fun canPrepareBeside(
+		ready: Boolean,
+		loading: Boolean,
+	): Boolean = ready && !loading
+
+	// Less than this and the stall can be the network's.
+	private const val STARVED_BUFFER_MS = 1_000L
+
+	// Media in the buffer and still a stall, with no seek: the second engine took the decoder.
+	fun starvesPlayback(
+		preparing: Boolean,
+		stalled: Boolean,
+		sought: Boolean,
+		bufferedMs: Long,
+	): Boolean {
+		val unexplained = stalled && !sought && bufferedMs >= STARVED_BUFFER_MS
+		return preparing && unexplained
+	}
 }

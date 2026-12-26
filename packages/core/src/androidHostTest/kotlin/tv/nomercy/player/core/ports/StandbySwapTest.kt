@@ -94,6 +94,33 @@ class StandbySwapTest {
 	fun aStandbyForNoSourceNeverSwaps() {
 		assertFalse(StandbySwap.matchesSource(null, 0L, null, 0L))
 	}
+
+	@Test
+	fun theNextEpisodeWaitsUntilThePlayingOneHasItsBuffer() {
+		assertFalse(StandbySwap.canPrepareBeside(ready = false, loading = false))
+		assertFalse(StandbySwap.canPrepareBeside(ready = true, loading = true))
+		assertTrue(StandbySwap.canPrepareBeside(ready = true, loading = false))
+	}
+
+	@Test
+	fun aStallWithMediaBufferedMeansTheDeviceCannotHoldTwoEngines() {
+		assertTrue(starves())
+	}
+
+	@Test
+	fun aSeekASlowNetworkAndAnIdleStandbyDoNotBlameTheSecondEngine() {
+		assertFalse(starves(sought = true))
+		assertFalse(starves(bufferedMs = 200L))
+		assertFalse(starves(preparing = false))
+		assertFalse(starves(stalled = false))
+	}
+
+	private fun starves(
+		preparing: Boolean = true,
+		stalled: Boolean = true,
+		sought: Boolean = false,
+		bufferedMs: Long = 20_000L,
+	): Boolean = StandbySwap.starvesPlayback(preparing, stalled, sought, bufferedMs)
 }
 
 private const val EPISODE_ONE = "https://media.example.test/show/S01E01/S01E01.m3u8"

@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import android.content.Context
+import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
@@ -23,6 +24,8 @@ import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.PlaybackVideoGraphWrapper
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import androidx.media3.exoplayer.video.VideoFrameReleaseControl
+
+private const val LOG_TAG = "nm-video-backend"
 
 /**
  * Optional hook for effects that can begin CPU work before the codec releases
@@ -222,10 +225,16 @@ internal class FrameEffectRenderer(
 		preroll.reset(joining)
 	}
 
-	override fun isReady(): Boolean {
-		val ready = super.isReady()
+	private fun updateGraphHold() {
+		val alreadyWaiting = waitingForGraph
 		waitingForGraph = !isEnded &&
 			output?.waiting(streamUs, state == Renderer.STATE_STARTED, playbackSpeed, clock.elapsedRealtime()) == true
+		if (waitingForGraph && !alreadyWaiting) Log.i(LOG_TAG, "holding at ${streamUs}us for a late effect picture")
+	}
+
+	override fun isReady(): Boolean {
+		val ready = super.isReady()
+		updateGraphHold()
 		if (waitingForGraph) return false
 		if (state != Renderer.STATE_ENABLED || isEnded) return ready
 		return preroll.ready(ready, clock.elapsedRealtime()) ||
