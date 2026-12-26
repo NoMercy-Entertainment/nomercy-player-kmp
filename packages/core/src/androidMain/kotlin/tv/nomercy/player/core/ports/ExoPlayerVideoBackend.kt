@@ -368,6 +368,8 @@ public class ExoPlayerVideoBackend(
 	// strong decoder does it every time, and then prepares nothing any more.
 	private var secondEngineStalls: Int = 0
 
+	private val standbyStall = StandbyStallWatch(main, ::giveUpStarvingStandby)
+
 	private val pictureWatch = SwapPictureWatch(main, ::canShowPicture, ::restartSource)
 
 	private var loadedUrl: String? = null
@@ -587,7 +589,7 @@ public class ExoPlayerVideoBackend(
 			) {
 				refreshCache()
 				applyHdrDecision()
-				giveUpStarvingStandby(events)
+				watchStandbyStall(events)
 				prepareWaitingPreroll()
 			}
 
@@ -1249,21 +1251,23 @@ public class ExoPlayerVideoBackend(
 		prepare()
 	}
 
-	private fun giveUpStarvingStandby(events: Player.Events) {
-		val stalled =
-			events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) &&
-				player.playbackState == Player.STATE_BUFFERING &&
-				player.playWhenReady
+	private fun watchStandbyStall(events: Player.Events) {
+		val sought = events.contains(Player.EVENT_POSITION_DISCONTINUITY)
+		val waiting = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady
+		if (sought || !waiting) standbyStall.settle()
 		val starved =
 			StandbySwap.starvesPlayback(
 				preparing = standbyTargetMs != null && !standbyReady,
-				stalled = stalled,
-				sought = events.contains(Player.EVENT_POSITION_DISCONTINUITY),
+				stalled = waiting && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED),
+				sought = sought,
 				bufferedMs = player.totalBufferedDuration,
 			)
-		if (!starved) return
+		if (starved) standbyStall.stalled()
+	}
+
+	private fun giveUpStarvingStandby() {
 		secondEngineStalls++
-		Log.w(LOG_TAG, "the second engine stalled playback ($secondEngineStalls), the next source loads itself")
+		Log.w(LOG_TAG, "the second engine kept playback waiting ($secondEngineStalls), the next source loads itself")
 		discardStandby()
 	}
 
@@ -1332,6 +1336,7 @@ public class ExoPlayerVideoBackend(
 	}
 
 	private fun releaseStandby() {
+		standbyStall.settle()
 		val previous = standby ?: return
 		standby = null
 		standbyUrl = null
@@ -1395,6 +1400,7 @@ public class ExoPlayerVideoBackend(
 		playWhenReady: Boolean,
 	) {
 		val previous: ExoEngine = engine
+		standbyStall.settle()
 		detachEngine()
 		next.engine.player.removeListener(standbyListener)
 		previous.player.addListener(standbyListener)
@@ -1429,6 +1435,7 @@ public class ExoPlayerVideoBackend(
 	}
 
 	private fun discardStandby() {
+		standbyStall.settle()
 		if (standbyTargetMs == null) return
 		standbyTargetMs = null
 		standbyUrl = null
