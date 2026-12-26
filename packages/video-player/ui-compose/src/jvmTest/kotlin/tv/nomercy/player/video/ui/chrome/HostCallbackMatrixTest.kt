@@ -54,13 +54,14 @@ class HostCallbackMatrixTest {
 			setContent { chrome = rememberTvChrome(player, onExit = onExit) }
 			waitForIdle()
 
-			for (name in listOf("two", "three", "four")) {
+			val swaps = listOf("two", "three", "four")
+			for (name in swaps) {
 				runOnIdle { onExit = { calls += name } }
 				waitForIdle()
 				runOnIdle { chrome!!.controller.onKey(PlayerKey.Stop) }
 			}
 
-			assertEquals(listOf("two", "three", "four"), calls)
+			assertEquals(swaps, calls)
 		}
 
 	@Test
@@ -96,13 +97,14 @@ class HostCallbackMatrixTest {
 			}
 			waitForIdle()
 
-			for (name in listOf("two", "three")) {
+			val swaps = listOf("two", "three")
+			for (name in swaps) {
 				runOnIdle { onMenu = { calls += name } }
 				waitForIdle()
 				runOnIdle { commands!!.closeMenu() }
 			}
 
-			assertEquals(listOf("two", "three"), calls)
+			assertEquals(swaps, calls)
 		}
 
 	@Test
