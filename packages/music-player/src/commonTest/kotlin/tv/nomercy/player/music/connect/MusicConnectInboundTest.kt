@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.music.NMMusicPlayer
@@ -75,6 +77,70 @@ class MusicConnectInboundTest {
 				),
 			)
 
+			assertEquals(listOf("a", "b", "c"), rig.player.queue().map { it.id })
+		}
+
+	private fun serverFrame(
+		seq: Long,
+		ids: List<String>,
+		shuffle: Boolean = false,
+	): MusicPlayerState =
+		MusicPlayerState(
+			deviceId = "dev-b",
+			seq = seq,
+			item = Track(ids.first()),
+			playlist = ids.drop(1).map { Track(it) },
+			shuffleState = shuffle,
+		)
+
+	@Test
+	fun aNewOrderOfKnownSongsReplacesTheQueue() =
+		runTest {
+			val rig: Rig = rig()
+			send(rig, serverFrame(seq = 1, ids = listOf("a", "b", "c", "d")))
+
+			send(rig, serverFrame(seq = 2, ids = listOf("a", "c", "b")))
+
+			assertEquals(listOf("a", "c", "b"), rig.player.queue().map { it.id })
+		}
+
+	@Test
+	fun aWindowOfALongerQueueLeavesTheQueueWhole() =
+		runTest {
+			val rig: Rig = rig()
+			send(rig, serverFrame(seq = 1, ids = listOf("a", "b", "c", "d")))
+
+			send(rig, serverFrame(seq = 2, ids = listOf("b", "c")))
+
+			assertEquals(listOf("a", "b", "c", "d"), rig.player.queue().map { it.id })
+		}
+
+	@Test
+	fun turningShuffleOnEndsWithTheServersOrder() =
+		runTest {
+			// Long enough that a local shuffle cannot land on the server's order by luck.
+			val before: List<String> = listOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l")
+			val shuffled: List<String> = listOf("a", "h", "c", "l", "e", "j", "b", "g", "d", "k", "f", "i")
+			val rig: Rig = rig()
+			send(rig, serverFrame(seq = 1, ids = before))
+
+			send(rig, serverFrame(seq = 2, ids = shuffled, shuffle = true))
+
+			assertEquals(shuffled, rig.player.queue().map { it.id })
+		}
+
+	@Test
+	fun anAdvanceToTheNextSongDoesNotRewriteTheQueue() =
+		runTest {
+			val rig: Rig = rig()
+			send(rig, serverFrame(seq = 1, ids = listOf("a", "b", "c")))
+			var rewrites = 0
+			val watch: Subscription = rig.player.on(CoreEvents.Queue) { rewrites += 1 }
+
+			send(rig, serverFrame(seq = 2, ids = listOf("b", "c")))
+			watch.dispose()
+
+			assertEquals(0, rewrites)
 			assertEquals(listOf("a", "b", "c"), rig.player.queue().map { it.id })
 		}
 

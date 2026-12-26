@@ -578,37 +578,23 @@ public open class MusicConnectPlugin(
 	protected open suspend fun applyUniversalSettings(frame: MusicPlayerState) {
 		// Only the playing device; a passive engine is paused and keeps its own mute.
 		if (role == DeviceRole.ACTIVE) applyMuteState(frame.mutedState)
-		val upcoming: List<PlaylistItem> = listOfNotNull(frame.item) + frame.playlist
-
-		// Only when it actually changed. This runs on EVERY frame, and a frame
-		// arrives several times a second: rewriting the queue tears down and
-		// rebuilds what the engine is playing from, which for a small album is
-		// survivable and for a genre — the server sends a hundred-entry window —
-		// means the current source is reset faster than it can start. That is
-		// playback that never begins, with no duration, which a chrome draws as
-		// live.
-		val held: List<String> = player.queue().map { it.id }
-		val offered: List<String> = upcoming.map { it.id }
-
-		// The server sends a WINDOW, not the queue: CloneForBroadcast caps the
-		// playlist at a hundred upcoming tracks. Overwriting with it threw away
-		// the rest of a long list on the device that started it — a five hundred
-		// track genre became a hundred and one, and the tracks after that could
-		// not be chosen any more. A window this device already contains tells it
-		// nothing it does not know, so it is dropped rather than applied.
-		val alreadyContained: Boolean =
-			offered.isNotEmpty() &&
-				held.size > offered.size &&
-				held.containsAll(offered)
-
-		if (held != offered && !alreadyContained) {
-			player.queue(upcoming)
-		}
+		// Before the queue: turning shuffle on reorders it, and the server's order has the last word.
 		player.repeatState(frame.repeatState, remote)
 		player.shuffleState(
 			if (frame.shuffleState) ShuffleState.ON else ShuffleState.OFF,
 			remote,
 		)
+
+		// Every frame lands here and a rewrite resets what the engine plays. The server sends at most
+		// 100 upcoming songs, so a longer local list that already holds them as one run stays whole.
+		val upcoming: List<PlaylistItem> = listOfNotNull(frame.item) + frame.playlist
+		val held: List<String> = player.queue().map { it.id }
+		val offered: List<String> = upcoming.map { it.id }
+		val alreadyHeld: Boolean =
+			offered.isNotEmpty() &&
+				(0..held.size - offered.size).any { held.subList(it, it + offered.size) == offered }
+
+		if (!alreadyHeld) player.queue(upcoming)
 	}
 
 	// Marked as the server's doing, which is what stops every one of these
