@@ -66,6 +66,7 @@ public class AssSubtitlesPlugin internal constructor(
 	internal var dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 	private val worker by lazy { CoroutineScope(SupervisorJob() + dispatcher) }
 	private var loading: Job? = null
+	internal val changes: TrackChanges = TrackChanges()
 
 	@kotlin.concurrent.Volatile
 	private var disposed = false
@@ -137,10 +138,11 @@ public class AssSubtitlesPlugin internal constructor(
 		if (url == null) clear() else load(url, null)
 	}
 
-	private suspend fun clearRenderer() {
-		engine.clearTrack()
-		onFrameInvalidated?.invoke()
-	}
+	private suspend fun clearRenderer(): Unit =
+		changes.during {
+			engine.clearTrack()
+			onFrameInvalidated?.invoke()
+		}
 
 	public suspend fun clear() {
 		exhausted = null
@@ -163,15 +165,17 @@ public class AssSubtitlesPlugin internal constructor(
 
 	private suspend fun install(selection: Selection): Boolean {
 		if (current != selection || disposed) return false
-		return try {
-			engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
-			true
-		} catch (error: RendererError) {
-			if (current == selection) giveUp(selection, error.failure)
-			false
-		} finally {
-			val replaced = current?.let { it.url != selection.url } ?: false
-			if (!disposed && !replaced) onFrameInvalidated?.invoke()
+		return changes.during {
+			try {
+				engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
+				true
+			} catch (error: RendererError) {
+				if (current == selection) giveUp(selection, error.failure)
+				false
+			} finally {
+				val replaced = current?.let { it.url != selection.url } ?: false
+				if (!disposed && !replaced) onFrameInvalidated?.invoke()
+			}
 		}
 	}
 
@@ -189,8 +193,10 @@ public class AssSubtitlesPlugin internal constructor(
 		data: ByteArray,
 	) {
 		withContext(dispatcher) {
-			engine.addFontLate(fileName, data)
-			onFrameInvalidated?.invoke()
+			changes.during {
+				engine.addFontLate(fileName, data)
+				onFrameInvalidated?.invoke()
+			}
 		}
 	}
 

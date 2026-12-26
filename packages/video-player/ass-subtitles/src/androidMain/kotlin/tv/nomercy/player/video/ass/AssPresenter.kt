@@ -32,17 +32,21 @@ internal class AssPresenter(
 	fun <T : Any> present(
 		us: Long,
 		consume: (IntArray?) -> T,
-	): T? =
-		when {
-			!playsOn() -> presentExact(us, consume)
-			pace.late -> presentReady(us, consume)
-			else -> presentInTime(us, consume)
+	): T? {
+		if (!playsOn()) return presentExact(us, consume)
+		val changed = frames.changed
+		if (changed) pace.outOfTime()
+		return when {
+			changed || pace.late -> presentReady(us, consume)
+			picture.ownsFrames(frames.owner) -> presentInTime(us, consume)
+			else -> presentExact(us, consume)
 		}
+	}
 
-	// A paused, seeked or changed picture always gets the subtitles of its own time.
+	// A paused or seeked picture always gets the subtitles of its own time.
 	private fun playsOn(): Boolean {
 		val samePlayback = preview.playing && shownEpoch === preview.generation
-		return samePlayback && picture.ownsFrames(frames.owner) && hints.waiting()
+		return samePlayback && hints.waiting()
 	}
 
 	// The worker can be busy with a sign that takes many frames to draw for the first time.

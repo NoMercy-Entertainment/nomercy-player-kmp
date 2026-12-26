@@ -61,6 +61,12 @@ public class AssVideoEffect(
 		private set
 	internal var pausedOverlay: AssPreview? = null
 
+	@Volatile
+	private var changes: TrackChanges? = null
+
+	/** The next draw reads a new track or new fonts, which can take a TV half a second. */
+	internal val changed: Boolean get() = owner == null || changes?.ongoing == true
+
 	private val hasEnoughMemory: Boolean = deviceMemoryBytes >= minimumMemoryBytes
 
 	override fun supports(item: PlaylistItem): Boolean = hasEnoughMemory && hasStyledSubtitle(item)
@@ -73,6 +79,7 @@ public class AssVideoEffect(
 		redraw: () -> Unit,
 	) {
 		this.redraw = redraw
+		changes = plugin.changes
 		renderer = plugin.renderer()
 		plugin.onFrameInvalidated = {
 			invalidate()
@@ -83,6 +90,7 @@ public class AssVideoEffect(
 	/** Drops the renderer, so it can be released. */
 	public fun detach() {
 		redraw = {}
+		changes = null
 		renderer = null
 	}
 

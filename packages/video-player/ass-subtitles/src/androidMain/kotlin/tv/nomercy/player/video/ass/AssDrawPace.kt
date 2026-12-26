@@ -44,7 +44,7 @@ internal class AssDrawPace(
 	/** How long GL may still wait for the worker, with one frame left to show its picture in time. */
 	val patienceNanos: Long get() = (MAX_BEHIND_NANOS - FRAME_NANOS - behindNanos).coerceAtLeast(0L)
 
-	/** The worker was still drawing when GL had to go on. */
+	/** GL has to go on without a draw that is unfinished or can take long. */
 	fun outOfTime() {
 		late = true
 	}
