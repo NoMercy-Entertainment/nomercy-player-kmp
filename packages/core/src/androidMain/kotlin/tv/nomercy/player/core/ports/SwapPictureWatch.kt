@@ -25,9 +25,20 @@ internal class SwapPictureWatch(
 		settle()
 		pending =
 			scope.launch {
-				delay(TIMEOUT_MS)
-				if (canShow()) restart()
+				if (missesPicture()) restart()
 			}
+	}
+
+	// Only time with media in hand counts, so a slow network never restarts its own load.
+	private suspend fun missesPicture(): Boolean {
+		var showableMs = 0L
+		var waitedMs = 0L
+		while (showableMs < TIMEOUT_MS && waitedMs < GIVE_UP_MS) {
+			delay(STEP_MS)
+			waitedMs += STEP_MS
+			showableMs = if (canShow()) showableMs + STEP_MS else 0L
+		}
+		return showableMs >= TIMEOUT_MS
 	}
 
 	fun settle() {
@@ -38,5 +49,10 @@ internal class SwapPictureWatch(
 	companion object {
 		// A normal load on a slow TV box needs 1.9 s to its first picture.
 		const val TIMEOUT_MS = 2_000L
+
+		// Audio only, or no view: nothing will ever be drawn.
+		const val GIVE_UP_MS = 30_000L
+
+		private const val STEP_MS = 250L
 	}
 }

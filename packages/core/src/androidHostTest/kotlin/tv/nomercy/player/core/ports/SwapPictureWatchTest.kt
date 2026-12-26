@@ -59,4 +59,31 @@ class SwapPictureWatchTest {
 			passTimeout()
 			assertEquals(0, restarts)
 		}
+
+	@Test
+	fun aSlowLoadGetsItsFullTimeOnceMediaIsThere() =
+		runTest {
+			canShow = false
+			watch().swapped()
+			passTimeout()
+			canShow = true
+			advanceTimeBy(SwapPictureWatch.TIMEOUT_MS - 1)
+			runCurrent()
+			assertEquals(0, restarts)
+
+			passTimeout()
+			assertEquals(1, restarts)
+		}
+
+	@Test
+	fun aSwapThatNeverGetsMediaStopsWatching() =
+		runTest {
+			canShow = false
+			watch().swapped()
+			advanceTimeBy(SwapPictureWatch.GIVE_UP_MS)
+			runCurrent()
+			canShow = true
+			passTimeout()
+			assertEquals(0, restarts)
+		}
 }

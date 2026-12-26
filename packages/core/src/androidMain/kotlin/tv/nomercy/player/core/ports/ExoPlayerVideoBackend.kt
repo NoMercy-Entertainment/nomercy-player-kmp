@@ -364,9 +364,9 @@ public class ExoPlayerVideoBackend(
 	// The next source, held back while the one on screen still fills its buffer.
 	private var waitingPreroll: (() -> Unit)? = null
 
-	// Latches on once preparing a second engine stalled the one on screen: the device
-	// has one strong decoder, and the same preparation would stall every episode.
-	private var secondEngineStarves: Boolean = false
+	// How often preparing a second engine stalled the one on screen. A device with one
+	// strong decoder does it every time, and then prepares nothing any more.
+	private var secondEngineStalls: Int = 0
 
 	private val pictureWatch = SwapPictureWatch(main, ::canShowPicture, ::restartSource)
 
@@ -1133,6 +1133,7 @@ public class ExoPlayerVideoBackend(
 
 		val ready: Boolean = standbyReady
 		handshake.newItem()
+		waitingPreroll = null
 		exchangeEngines(next, StandbySwap.playsOnLoadSwap(player.playWhenReady, opts.startFresh))
 		loadedUrl = url
 		beginSource(url)
@@ -1261,8 +1262,8 @@ public class ExoPlayerVideoBackend(
 				bufferedMs = player.totalBufferedDuration,
 			)
 		if (!starved) return
-		Log.w(LOG_TAG, "the second engine stalled playback, this device loads the next source itself")
-		secondEngineStarves = true
+		secondEngineStalls++
+		Log.w(LOG_TAG, "the second engine stalled playback ($secondEngineStalls), the next source loads itself")
 		discardStandby()
 	}
 
@@ -1321,7 +1322,7 @@ public class ExoPlayerVideoBackend(
 			StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, opts.startPositionMs.coerceAtLeast(0L))
 
 	private fun standbyFor(useEffect: Boolean): StandbyEngine? {
-		if (secondEngineStarves) return null
+		if (!StandbySwap.holdsTwoEngines(secondEngineStalls)) return null
 		val current = standby
 		if (current != null) {
 			if (current.engine.usesEffect == useEffect) return current
@@ -1408,13 +1409,12 @@ public class ExoPlayerVideoBackend(
 			showNew = { active.value = player },
 			stopOld = { previous.player.stop() },
 		)
-		waitingPreroll = null
 		pictureWatch.swapped()
 		announceCues(emptyList())
 	}
 
 	private fun canShowPicture(): Boolean {
-		val loaded = player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING
+		val loaded = StandbySwap.hasMediaToShow(player.totalBufferedDuration)
 		return loaded && player.surfaceSize.width > 0 && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
 	}
 

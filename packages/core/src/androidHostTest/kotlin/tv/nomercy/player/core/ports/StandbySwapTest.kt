@@ -115,6 +115,19 @@ class StandbySwapTest {
 		assertFalse(starves(stalled = false))
 	}
 
+	@Test
+	fun onlyASecondStallTurnsTheSecondEngineOff() {
+		assertTrue(StandbySwap.holdsTwoEngines(stalls = 0))
+		assertTrue(StandbySwap.holdsTwoEngines(stalls = 1))
+		assertFalse(StandbySwap.holdsTwoEngines(stalls = 2))
+	}
+
+	@Test
+	fun aPictureIsOnlyMissedWithMediaInTheBuffer() {
+		assertFalse(StandbySwap.hasMediaToShow(bufferedMs = 0L))
+		assertTrue(StandbySwap.hasMediaToShow(bufferedMs = 6_000L))
+	}
+
 	private fun starves(
 		preparing: Boolean = true,
 		stalled: Boolean = true,
