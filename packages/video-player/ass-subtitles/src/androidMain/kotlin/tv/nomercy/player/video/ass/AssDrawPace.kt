@@ -8,6 +8,12 @@
 
 package tv.nomercy.player.video.ass
 
+import android.util.Log
+import java.util.concurrent.TimeUnit
+
+// Core logs its holds under this tag, so one filter shows a hold and its cause.
+private const val LOG_TAG = "nm-video-backend"
+
 private const val NANOS_PER_MICRO = 1000L
 
 // One 24 fps frame: a draw this fast can be made for every picture.
@@ -50,10 +56,14 @@ internal class AssDrawPace(
 	): T {
 		val start = nanoTime()
 		val result = draw()
+		val spent = nanoTime() - start
 		val playedUs = lastUs?.let { (us - it).coerceIn(0L, MAX_STEP_US) } ?: 0L
 		lastUs = us
-		behindNanos = (behindNanos + nanoTime() - start - playedUs * NANOS_PER_MICRO).coerceAtLeast(0L)
+		behindNanos = (behindNanos + spent - playedUs * NANOS_PER_MICRO).coerceAtLeast(0L)
 		if (behindNanos > MAX_BEHIND_NANOS) late = true
+		if (spent > MAX_BEHIND_NANOS) {
+			Log.i(LOG_TAG, "the picture at ${us}us waited ${TimeUnit.NANOSECONDS.toMillis(spent)}ms for its subtitles")
+		}
 		return result
 	}
 
