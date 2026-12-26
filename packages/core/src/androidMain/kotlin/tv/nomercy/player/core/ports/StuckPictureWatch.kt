@@ -13,32 +13,31 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A swapped-in engine that draws nothing in time gets the fresh decode a normal load does. */
-internal class SwapPictureWatch(
+/** Recovers once when the picture stays stuck. A short wait starts the count again. */
+internal class StuckPictureWatch(
 	private val scope: CoroutineScope,
-	private val canShow: () -> Boolean,
-	private val restart: () -> Unit,
+	private val isStuck: () -> Boolean,
+	private val recover: () -> Unit,
 ) {
 	private var pending: Job? = null
 
-	fun swapped() {
+	fun start() {
 		settle()
 		pending =
 			scope.launch {
-				if (missesPicture()) restart()
+				if (staysStuck()) recover()
 			}
 	}
 
-	// Only time with media in hand counts, so a slow network never restarts its own load.
-	private suspend fun missesPicture(): Boolean {
-		var showableMs = 0L
-		var waitedMs = 0L
-		while (showableMs < TIMEOUT_MS && waitedMs < GIVE_UP_MS) {
+	private suspend fun staysStuck(): Boolean {
+		var stuckMs = 0L
+		var watchedMs = 0L
+		while (stuckMs < TIMEOUT_MS && watchedMs < GIVE_UP_MS) {
 			delay(STEP_MS)
-			waitedMs += STEP_MS
-			showableMs = if (canShow()) showableMs + STEP_MS else 0L
+			watchedMs += STEP_MS
+			stuckMs = if (isStuck()) stuckMs + STEP_MS else 0L
 		}
-		return showableMs >= TIMEOUT_MS
+		return stuckMs >= TIMEOUT_MS
 	}
 
 	fun settle() {

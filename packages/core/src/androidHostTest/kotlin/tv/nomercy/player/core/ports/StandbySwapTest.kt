@@ -108,11 +108,10 @@ class StandbySwapTest {
 	}
 
 	@Test
-	fun aSeekASlowNetworkAndAnIdleStandbyDoNotBlameTheSecondEngine() {
-		assertFalse(starves(sought = true))
+	fun aSlowNetworkAPauseAndPlaybackDoNotBlameTheSecondEngine() {
 		assertFalse(starves(bufferedMs = 200L))
-		assertFalse(starves(preparing = false))
-		assertFalse(starves(stalled = false))
+		assertFalse(starves(wantsToPlay = false))
+		assertFalse(starves(buffering = false))
 	}
 
 	@Test
@@ -129,11 +128,10 @@ class StandbySwapTest {
 	}
 
 	private fun starves(
-		preparing: Boolean = true,
-		stalled: Boolean = true,
-		sought: Boolean = false,
+		buffering: Boolean = true,
+		wantsToPlay: Boolean = true,
 		bufferedMs: Long = 20_000L,
-	): Boolean = StandbySwap.starvesPlayback(preparing, stalled, sought, bufferedMs)
+	): Boolean = StandbySwap.starvesPlayback(buffering, wantsToPlay, bufferedMs)
 }
 
 private const val EPISODE_ONE = "https://media.example.test/show/S01E01/S01E01.m3u8"

@@ -70,21 +70,17 @@ internal object StandbySwap {
 	// Less than this and the wait can be the network's.
 	private const val STARVED_BUFFER_MS = 1_000L
 
-	// One late effect picture looks the same as a starved decoder; twice is the device.
+	// One long stall can be chance; twice is the device.
 	private const val STALLS_THAT_PROVE_IT = 2
 
 	fun hasMediaToShow(bufferedMs: Long): Boolean = bufferedMs >= STARVED_BUFFER_MS
 
 	fun holdsTwoEngines(stalls: Int): Boolean = stalls < STALLS_THAT_PROVE_IT
 
-	// Media in the buffer and still a stall, with no seek: the second engine took the decoder.
+	// Media in the buffer and still no picture: the second engine may hold the decoder.
 	fun starvesPlayback(
-		preparing: Boolean,
-		stalled: Boolean,
-		sought: Boolean,
+		buffering: Boolean,
+		wantsToPlay: Boolean,
 		bufferedMs: Long,
-	): Boolean {
-		val unexplained = stalled && !sought && hasMediaToShow(bufferedMs)
-		return preparing && unexplained
-	}
+	): Boolean = buffering && wantsToPlay && hasMediaToShow(bufferedMs)
 }

@@ -368,9 +368,9 @@ public class ExoPlayerVideoBackend(
 	// strong decoder does it every time, and then prepares nothing any more.
 	private var secondEngineStalls: Int = 0
 
-	private val standbyStall = StandbyStallWatch(main, ::giveUpStarvingStandby)
+	private val standbyStall = StuckPictureWatch(main, ::isStarvedByStandby, ::giveUpStarvingStandby)
 
-	private val pictureWatch = SwapPictureWatch(main, ::canShowPicture, ::restartSource)
+	private val pictureWatch = StuckPictureWatch(main, ::canShowPicture, ::restartSource)
 
 	private var loadedUrl: String? = null
 
@@ -589,7 +589,6 @@ public class ExoPlayerVideoBackend(
 			) {
 				refreshCache()
 				applyHdrDecision()
-				watchStandbyStall(events)
 				prepareWaitingPreroll()
 			}
 
@@ -1251,19 +1250,12 @@ public class ExoPlayerVideoBackend(
 		prepare()
 	}
 
-	private fun watchStandbyStall(events: Player.Events) {
-		val sought = events.contains(Player.EVENT_POSITION_DISCONTINUITY)
-		val waiting = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady
-		if (sought || !waiting) standbyStall.settle()
-		val starved =
-			StandbySwap.starvesPlayback(
-				preparing = standbyTargetMs != null && !standbyReady,
-				stalled = waiting && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED),
-				sought = sought,
-				bufferedMs = player.totalBufferedDuration,
-			)
-		if (starved) standbyStall.stalled()
-	}
+	private fun isStarvedByStandby(): Boolean =
+		StandbySwap.starvesPlayback(
+			buffering = player.playbackState == Player.STATE_BUFFERING,
+			wantsToPlay = player.playWhenReady,
+			bufferedMs = player.totalBufferedDuration,
+		)
 
 	private fun giveUpStarvingStandby() {
 		secondEngineStalls++
@@ -1308,6 +1300,7 @@ public class ExoPlayerVideoBackend(
 		}
 		standbyTargetMs = targetMs
 		standbyReady = false
+		standbyStall.start()
 	}
 
 	override fun isPrerolled(seconds: Double): Boolean = isPrerolledMs(playbackMillis(seconds))
@@ -1415,10 +1408,11 @@ public class ExoPlayerVideoBackend(
 			showNew = { active.value = player },
 			stopOld = { previous.player.stop() },
 		)
-		pictureWatch.swapped()
+		pictureWatch.start()
 		announceCues(emptyList())
 	}
 
+	// Only with media in hand, so a slow network never restarts its own load.
 	private fun canShowPicture(): Boolean {
 		val loaded = StandbySwap.hasMediaToShow(player.totalBufferedDuration)
 		return loaded && player.surfaceSize.width > 0 && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
@@ -1427,7 +1421,7 @@ public class ExoPlayerVideoBackend(
 	// Stopping releases the codecs and empties the effect graph. The item, the position
 	// and the play intent stay.
 	private fun restartSource() {
-		Log.w(LOG_TAG, "no picture ${SwapPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
+		Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
 		changeTimeline {
 			player.stop()
 			player.prepare()
