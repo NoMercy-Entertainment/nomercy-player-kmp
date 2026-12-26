@@ -9,15 +9,18 @@
 package tv.nomercy.player.music.gapless
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.EqualPowerCrossfader
 import tv.nomercy.player.core.ports.GainSink
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.music.CrossfadeOptions
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
 import tv.nomercy.player.music.queue.AutoAdvancePlugin
@@ -36,6 +39,9 @@ internal open class GaplessEngine : FakeAudioBackend() {
 	var cursorProbe: () -> Int = { -1 }
 
 	var secondaryFailure: Throwable? = null
+
+	/** False while the second track cannot sound yet: still loading, or its file is gone. */
+	var secondaryIsReady: Boolean = true
 
 	/** While set, [crossfade] stays "running" until it is completed. */
 	var fadeGate: CompletableDeferred<Unit>? = null
@@ -70,6 +76,8 @@ internal open class GaplessEngine : FakeAudioBackend() {
 		secondaryFailure?.let { throw it }
 		super.loadSecondary(url)
 	}
+
+	override fun secondaryReady(): Boolean = secondaryIsReady
 
 	override suspend fun crossfade(
 		durationMs: Long,
@@ -112,6 +120,7 @@ internal class SlotEngine : GaplessEngine() {
 	class Slot {
 		var track: String = ""
 		var gain: Float = 1f
+		var rate: Double = 1.0
 		var playing: Boolean = false
 		var released: Boolean = false
 	}
@@ -133,13 +142,25 @@ internal class SlotEngine : GaplessEngine() {
 		url: String,
 		opts: LoadOptions,
 	) {
+		// A real engine stops for a load, and says so.
+		if (current.playing) pause()
 		current.track = url.substringAfterLast('/')
 		super.load(url, opts)
 	}
 
+	// A real engine that already plays reports nothing new.
 	override suspend fun play() {
+		if (current.playing) return
 		current.playing = true
 		super.play()
+	}
+
+	override fun state(): BackendState = if (current.playing) BackendState.PLAYING else BackendState.PAUSED
+
+	override fun playbackRate(): Double = current.rate
+
+	override fun playbackRate(rate: Double) {
+		current.rate = rate
 	}
 
 	override fun pause() {
@@ -170,6 +191,8 @@ internal class SlotEngine : GaplessEngine() {
 		val fade = EqualPowerCrossfader.Fade(outgoing.gain, durationMs, curve)
 		if (!fader.run(SlotGain(outgoing), SlotGain(incoming), fade)) return
 		outgoing.playing = false
+		// Position is per slot: the swapped-in track reports how far its own fade got.
+		currentTimeValue = durationMs / MILLIS_PER_SECOND
 		current = incoming
 		standby = outgoing
 	}
@@ -197,6 +220,10 @@ internal class SlotEngine : GaplessEngine() {
 		}
 
 		override fun releaseAfterFade() = Unit
+	}
+
+	private companion object {
+		const val MILLIS_PER_SECOND = 1000.0
 	}
 }
 
@@ -238,6 +265,15 @@ internal class GaplessRig<E : GaplessEngine>(
 		engine.end()
 		settle()
 	}
+
+	/** Plans the file [name] through the second slot and leaves it waiting for its load. */
+	fun planSource(name: String) {
+		engine.secondaryGate = CompletableDeferred()
+		scope.backgroundScope.launch {
+			player.crossfadeToSource("https://media.example/$name", CrossfadeOptions(duration = 1.0))
+		}
+		settle()
+	}
 }
 
 internal suspend fun TestScope.gaplessRig(
@@ -247,6 +283,13 @@ internal suspend fun TestScope.gaplessRig(
 	crossfadeSeconds: Double = 0.0,
 	autoStart: Boolean = true,
 ): GaplessRig<GaplessEngine> = gaplessRig(GaplessEngine(), ids, opts, start, crossfadeSeconds, autoStart)
+
+/** Crossfade off, with the next track prepared in the second slot. */
+internal suspend fun TestScope.preparingRig(
+	ids: List<String> = listOf("a", "b", "c"),
+	opts: AutoAdvanceOptions = AutoAdvanceOptions(prepareNext = true),
+	start: String = ids.first(),
+): GaplessRig<SlotEngine> = gaplessRig(SlotEngine(), ids, opts, start)
 
 @Suppress("LongParameterList")
 internal suspend fun <E : GaplessEngine> TestScope.gaplessRig(

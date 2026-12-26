@@ -17,6 +17,7 @@ import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.PlaySource
+import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
@@ -24,6 +25,8 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.AudioBackend
+import tv.nomercy.player.core.ports.BackendState
+import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.TransitionBackend
@@ -88,6 +91,10 @@ public open class NMMusicPlayer(
 		on(CoreEvents.Seek) { seek ->
 			if (seek.source != ActionSource.REMOTE && !context.mediaMovedOn()) dropFade()
 		}
+
+		// Any load or stop makes the prepared track the answer to an old question.
+		on(CoreEvents.BeforeLoad) { dropPrepared() }
+		on(CoreEvents.Stop) { dropPrepared() }
 	}
 
 	private fun PlayerContext.mediaMovedOn(): Boolean = queue.current()?.id != loadedItemId
@@ -157,6 +164,108 @@ public open class NMMusicPlayer(
 
 	private var transitioning: Boolean = false
 
+	private fun casting(): Boolean = (backend() as? CastBackend)?.casting() == true
+
+	private class PreparedTrack(
+		val id: String,
+	) {
+		var loaded: Boolean = false
+	}
+
+	// What waits in the second slot for a start without a fade. A failed load stays here,
+	// not loaded, so one track is tried once.
+	private var prepared: PreparedTrack? = null
+
+	// crossfadeToSource() holds the second slot from its load to the end of its fade.
+	private var sourcePlanned: Boolean = false
+
+	/** Loads [next] into the second slot, silent and paused; null empties the slot. */
+	internal suspend fun prepareNext(next: PlaylistItem?) {
+		if (slotIsTaken() || next?.id == prepared?.id) return
+		dropPrepared()
+		val engine: TransitionBackend? = transitions
+		if (next == null || engine == null) return
+		if (canPrepare(engine, next)) loadPrepared(engine, next)
+	}
+
+	// A cursor off the loaded track means a change is under way: the slot is its to use.
+	private fun slotIsTaken(): Boolean = transitioning || sourcePlanned || context.mediaMovedOn()
+
+	private fun canPrepare(
+		engine: TransitionBackend,
+		next: PlaylistItem,
+	): Boolean = next.url.isNotBlank() && !casting() && engine.supportsCrossfade()
+
+	private suspend fun loadPrepared(
+		engine: TransitionBackend,
+		next: PlaylistItem,
+	) {
+		val track = PreparedTrack(next.id)
+		prepared = track
+		loadSecondaryAuthorized(engine, next.url)
+		track.loaded = true
+		// Dropped while it loaded: nothing else releases what arrived late.
+		val unclaimed: Boolean = prepared == null && !transitioning && !sourcePlanned
+		if (unclaimed) engine.disposeSecondary()
+	}
+
+	/** Whether [id] waits in the second slot and would sound at once. */
+	internal fun isPrepared(id: String): Boolean {
+		val track: PreparedTrack = prepared ?: return false
+		return track.id == id && track.loaded && !casting() && transitions?.secondaryReady() == true
+	}
+
+	internal fun dropPrepared() {
+		if (prepared == null) return
+		prepared = null
+		transitions?.disposeSecondary()
+	}
+
+	/** Starts the prepared [item] where a load would have; false when it is not there to start. */
+	internal suspend fun playPrepared(
+		item: PlaylistItem,
+		index: Int,
+		opts: ActionOptions,
+	): Boolean {
+		val engine: TransitionBackend = transitions ?: return false
+		if (!isPrepared(item.id)) return false
+		prepared = null
+		engine.crossfade(0, CrossfadeCurve.EQUAL_POWER)
+		backend()?.playbackRate(context.playbackRate)
+		context.internalCurrentTime = 0.0
+		follow(item, index)
+		announceLength()
+		emit(CoreEvents.MediaReady, Unit)
+		playSwappedIn(opts)
+		return true
+	}
+
+	// The engine reported this length while nobody listened to the second slot.
+	private fun announceLength() {
+		val length: Double = backend()?.duration() ?: return
+		if (!length.isFinite() || length <= 0.0) return
+		context.internalDuration = length
+		emit(CoreEvents.Duration, length)
+	}
+
+	// The swap already started the engine: a refused play has to silence it, and an engine
+	// that plays reports no second start.
+	private suspend fun playSwappedIn(opts: ActionOptions) {
+		var refused = false
+		val refusal: Subscription = on(CoreEvents.PlayPrevented) { refused = true }
+		try {
+			play(opts)
+		} finally {
+			refusal.dispose()
+		}
+		if (refused) {
+			pause(ActionOptions(source = ActionSource.BACKEND_SETTLE))
+		} else if (context.phase == PlayerPhase.STARTING && backend()?.state() == BackendState.PLAYING) {
+			context.transitionPhase(PlayerPhase.PLAYING)
+			emit(CoreEvents.Playing, Unit)
+		}
+	}
+
 	// Fades from what is playing into [next] and reports what happened.
 	//
 	// Returns true when the crossfade ran. A refusal is not a failure — it means
@@ -179,12 +288,13 @@ public open class NMMusicPlayer(
 		val early: String? =
 			when {
 				transitioning -> ALREADY_TRANSITIONING
-				(backend() as? CastBackend)?.casting() == true -> CASTING
+				casting() -> CASTING
 				else -> null
 			}
 		if (early != null) return refuse(early)
 
 		rejectWhatCannotBeCrossfaded(next)
+		dropPrepared()
 		transitioning = true
 		val generation: Int = ++crossfadeGeneration
 		try {
@@ -255,7 +365,21 @@ public open class NMMusicPlayer(
 				)
 		val generation: Int = ++crossfadeGeneration
 		transitioning = false
+		dropPrepared()
+		sourcePlanned = true
+		try {
+			mountSource(engine, url, opts, generation)
+		} finally {
+			if (generation == crossfadeGeneration) sourcePlanned = false
+		}
+	}
 
+	private suspend fun mountSource(
+		engine: TransitionBackend,
+		url: String,
+		opts: CrossfadeOptions,
+		generation: Int,
+	) {
 		loadSecondaryAuthorized(engine, url)
 		engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return
@@ -285,6 +409,8 @@ public open class NMMusicPlayer(
 	public open fun cancelCrossfade() {
 		crossfadeGeneration += 1
 		transitioning = false
+		sourcePlanned = false
+		prepared = null
 		transitions?.disposeSecondary()
 	}
 
@@ -295,6 +421,14 @@ public open class NMMusicPlayer(
 	internal fun adoptCrossfaded(
 		item: PlaylistItem,
 		index: Int? = null,
+	) {
+		follow(item, index)
+		playOnAfterFade()
+	}
+
+	private fun follow(
+		item: PlaylistItem,
+		index: Int?,
 	) {
 		context.loadedItemId = item.id
 		// The incoming track gets its own ending-soon warning: a swap is no load, which is what cleared it.
@@ -315,7 +449,6 @@ public open class NMMusicPlayer(
 		} else {
 			context.queue.setCurrent(item.id)
 		}
-		playOnAfterFade()
 	}
 
 	// The old track can reach its end inside the fade. The one that faded in plays on, and says so:

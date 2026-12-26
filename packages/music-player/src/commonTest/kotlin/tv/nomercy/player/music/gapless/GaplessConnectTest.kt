@@ -57,12 +57,15 @@ class GaplessConnectTest {
 		fun loadsOf(id: String): Int = rig.engine.loads().count { it.startsWith("load:$id@") }
 	}
 
-	private suspend fun TestScope.connected(ids: List<String> = listOf("a", "b", "c", "d")): ConnectedRig {
+	private suspend fun TestScope.connected(
+		ids: List<String> = listOf("a", "b", "c", "d"),
+		opts: AutoAdvanceOptions = fade,
+	): ConnectedRig {
 		val rig = gaplessRig(SlotEngine(), ids = ids, opts = null, autoStart = false)
 		val channel = FakeMusicConnectChannel(deviceId = HERE)
 		val scope = backgroundScope + UnconfinedTestDispatcher(testScheduler)
 		rig.player.addPlugin(MusicConnectPlugin(rig.player, channel, scope))
-		rig.register(fade)
+		rig.register(opts)
 		val connected = ConnectedRig(rig, rig.player.queue().map { TestItem(it.id) }, channel)
 		connected.frame(ids.first())
 		return connected
@@ -231,6 +234,64 @@ class GaplessConnectTest {
 					?.id,
 			)
 			assertEquals(loads, session.rig.engine.loads())
+		}
+
+	private suspend fun TestScope.connectedWithBPrepared(): ConnectedRig {
+		val session = connected(opts = AutoAdvanceOptions(prepareNext = true))
+		session.rig.tickToRemaining(9.0)
+		assertEquals(
+			"b",
+			session.rig.engine.standby
+				?.track,
+			"precondition: prepared",
+		)
+		return session
+	}
+
+	private fun ConnectedRig.assertPlaysBWithoutALoad() {
+		assertEquals("b", rig.player.item()?.id)
+		assertEquals(0, loadsOf("b"))
+		assertEquals(listOf("b"), rig.engine.audible())
+		assertEquals(PlayState.PLAYING, rig.player.playState())
+	}
+
+	@Test
+	fun theFrameAfterACleanAdvanceReloadsNothing() =
+		runTest {
+			val session = connectedWithBPrepared()
+			session.rig.end()
+
+			session.frame("b")
+
+			session.assertPlaysBWithoutALoad()
+		}
+
+	// The server's own clock can call the next track before this engine reports its end.
+	@Test
+	fun aFrameThatNamesThePreparedTrackBeforeTheEndStartsItWithoutALoad() =
+		runTest {
+			val session = connectedWithBPrepared()
+
+			session.frame("b")
+
+			session.assertPlaysBWithoutALoad()
+		}
+
+	@Test
+	fun aPausedFrameThatNamesThePreparedTrackStaysSilent() =
+		runTest {
+			val session = connectedWithBPrepared()
+
+			session.frame("b", isPlaying = false)
+
+			assertEquals(
+				"b",
+				session.rig.player
+					.item()
+					?.id,
+			)
+			assertEquals(emptyList(), session.rig.engine.audible())
+			assertEquals(emptyList(), session.rig.engine.fades(), "the prepared track sounded for a moment")
 		}
 
 	private companion object {

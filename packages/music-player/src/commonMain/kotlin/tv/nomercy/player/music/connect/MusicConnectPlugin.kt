@@ -403,21 +403,40 @@ public open class MusicConnectPlugin(
 		}
 
 		if (justBecameActive || isTrackChange) {
-			// Armed before the load, not after. The load reports readiness the
-			// moment the engine holds the source, and against a fast engine that
-			// is inside this call — a continuation armed afterwards would wait
-			// for a signal that had already gone past.
-			armLoadContinuation(frame, target)
-			// Not the library's own autoplay default: whether this plays is
-			// matchPlaybackTo's call once MediaReady fires, not the load's — a
-			// paused session handed over would otherwise start audibly, if
-			// only for the instant before that correction lands.
-			player.item(item.id, autoplay = false)
+			takeUpTrack(frame, item, target)
 			return
 		}
 
 		if (abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS) player.time(target, remote)
 		matchPlaybackTo(frame)
+	}
+
+	private suspend fun takeUpTrack(
+		frame: MusicPlayerState,
+		item: PlaylistItem,
+		target: Double,
+	) {
+		if (frame.isPlaying && startPrepared(item, target)) return
+
+		// Armed before the load: a fast engine reports ready inside the call below.
+		armLoadContinuation(frame, target)
+		// Whether this plays is matchPlaybackTo's call once MediaReady fires: a paused
+		// session handed over would otherwise sound for an instant.
+		player.item(item.id, autoplay = false)
+	}
+
+	// The track the frame names already waits in the engine. Only from playing to playing:
+	// the start is audible, so a paused device takes the load.
+	private suspend fun startPrepared(
+		item: PlaylistItem,
+		target: Double,
+	): Boolean {
+		val music: NMMusicPlayer? = player as? NMMusicPlayer
+		if (music == null || player.playState() != PlayState.PLAYING) return false
+		val index: Int = player.queue().indexOfFirst { it.id == item.id }
+		if (!music.playPrepared(item, index, remote)) return false
+		if (abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS) player.time(target, remote)
+		return true
 	}
 
 	// What happens once the engine has the track.
