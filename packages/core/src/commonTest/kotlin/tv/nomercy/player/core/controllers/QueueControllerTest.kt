@@ -116,6 +116,28 @@ class QueueControllerTest {
 			assertEquals("b", rig.queue.item()?.id)
 		}
 
+	// Every name heard on the bus, with the index a listener reads at that moment.
+	private fun heardDuring(edit: QueueController.() -> Unit): List<Pair<String, Int>> {
+		val rig = Rig()
+		rig.queue.queue(items("a", "b", "c"))
+		rig.queue.seekToIndex(2)
+		val heard = mutableListOf<Pair<String, Int>>()
+		CoreEvents.all.forEach { key -> rig.ctx.on(key) { heard += key.name to rig.queue.index() } }
+
+		rig.queue.edit()
+
+		assertEquals("b", rig.queue.item()?.id)
+		return heard
+	}
+
+	@Test
+	fun anEditInFrontOfThePlayingItemIsHeardAsAQueueChangeOnly() {
+		assertEquals(listOf("queue:insert" to 3, "queue" to 3), heardDuring { queueInsert(items("x", "y"), 0) })
+		assertEquals(listOf("queue:prepend" to 2, "queue" to 2), heardDuring { queuePrepend(items("x")) })
+		assertEquals(listOf("queue:move" to 0, "queue" to 0), heardDuring { queueMove(0, 2) })
+		assertEquals(listOf("queue:remove" to 0, "queue" to 0), heardDuring { queueRemove("a") })
+	}
+
 	@Test
 	fun removingReportsWhatWentAndFromWhere() =
 		runTest {

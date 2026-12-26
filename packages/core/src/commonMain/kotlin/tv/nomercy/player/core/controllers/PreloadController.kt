@@ -78,6 +78,9 @@ public class PreloadController(
 	// a fetch that lands after the viewer skipped is describing yesterday's item.
 	private var epoch: Long = 0L
 
+	private var knownIndex: Int = -1
+	private var knownNextId: String? = null
+
 	private var fade: Job? = null
 	private var preloadJob: Job? = null
 
@@ -86,7 +89,13 @@ public class PreloadController(
 		leadSeconds = config.crossfadeLeadSeconds
 		tailSeconds = config.crossfadeTailSeconds
 
-		subscriptions += ctx.on(CoreEvents.Item) { resetCycle() }
+		rememberPosition()
+		subscriptions +=
+			ctx.on(CoreEvents.Item) {
+				rememberPosition()
+				resetCycle()
+			}
+		subscriptions += ctx.on(CoreEvents.Queue) { followReorder() }
 		subscriptions += ctx.on(CoreEvents.Time) { update -> orchestrate(update.time) }
 	}
 
@@ -95,6 +104,19 @@ public class PreloadController(
 		subscriptions.clear()
 		cancelFade()
 		cancelPreload()
+	}
+
+	private fun rememberPosition() {
+		knownIndex = queue.index()
+		knownNextId = queue.peekNext()?.id
+	}
+
+	// A playing item that moved to other neighbors announces no new item, so the
+	// work for its old neighbor ends here. Items added in front change no neighbor.
+	private fun followReorder() {
+		val moved: Boolean = queue.index() != knownIndex && queue.peekNext()?.id != knownNextId
+		rememberPosition()
+		if (moved) resetCycle()
 	}
 
 	private fun resetCycle() {

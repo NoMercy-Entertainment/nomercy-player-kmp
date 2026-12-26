@@ -210,6 +210,44 @@ class PreloadOrchestrationTest {
 		}
 
 	@Test
+	fun itemsAddedInFrontLeaveThePreloadOfTheNextItemAlone() =
+		runTest {
+			val (player, backend) = rig()
+			val strategy = NamingPreloadStrategy()
+			player.setPreloadStrategy(strategy)
+			val started: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.PreloadStart) { started += it.item.id }
+
+			backend.tick(position = 95.0)
+			runCurrent()
+			player.queueInsert(listOf(TestItem("x")), 0)
+			player.queuePrepend(listOf(TestItem("y")))
+			backend.tick(position = 96.0)
+			runCurrent()
+
+			assertEquals(2, player.stateFlow.value.index)
+			assertEquals(listOf("b"), started)
+			assertEquals(0, strategy.cancellations)
+		}
+
+	@Test
+	fun movingThePlayingItemPreloadsItsNewNeighbor() =
+		runTest {
+			val (player, backend) = rig()
+			player.queueAppend(listOf(TestItem("c")))
+			val started: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.PreloadStart) { started += it.item.id }
+
+			backend.tick(position = 95.0)
+			runCurrent()
+			player.queueMove(0, 1)
+			backend.tick(position = 96.0)
+			runCurrent()
+
+			assertEquals(listOf("b", "c"), started)
+		}
+
+	@Test
 	fun aStrategyThatNamesNothingStillCompletes() =
 		runTest {
 			// Core's own DefaultPreloadStrategy names no assets, because what is

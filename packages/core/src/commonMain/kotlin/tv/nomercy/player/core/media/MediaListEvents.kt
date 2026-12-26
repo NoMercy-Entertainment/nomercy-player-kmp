@@ -50,8 +50,9 @@ public data class MediaListClear(
 	val previousLength: Int,
 )
 
-// Fired when the cursor moves, whether a caller moved it or a reorder carried
-// it. The index is -1 when there is nothing current.
+// Fired when another item becomes current. A reorder that only shifts the
+// playing item's index is silent here: read currentIndex() on change instead.
+// The index is -1 when there is nothing current.
 public data class MediaListCurrent<T>(
 	val item: T?,
 	val index: Int,

@@ -113,7 +113,7 @@ public class MediaList<T : PlaylistItem>(
 		entries.addAll(0, items)
 		if (cursor >= 0) cursor += items.size
 		bus.emit(key<MediaListPrepend<T>>(EVENT_PREPEND), MediaListPrepend(items))
-		if (cursor < 0) moveCursor(0) else notifyCurrent()
+		if (cursor < 0) moveCursor(0)
 		emitChange()
 	}
 
@@ -124,10 +124,7 @@ public class MediaList<T : PlaylistItem>(
 		if (items.isEmpty()) return
 		val at: Int = index.coerceIn(0, entries.size)
 		entries.addAll(at, items)
-		if (cursor >= at) {
-			cursor += items.size
-			notifyCurrent()
-		}
+		if (cursor >= at) cursor += items.size
 		bus.emit(key<MediaListInsert<T>>(EVENT_INSERT), MediaListInsert(items, at))
 		if (cursor < 0) moveCursor(0)
 		emitChange()
@@ -177,7 +174,7 @@ public class MediaList<T : PlaylistItem>(
 		val ordered: List<T> = shuffleStrategy.order(entries.toList(), cursor)
 		entries.clear()
 		entries.addAll(ordered)
-		moveCursorAfterContentChange(playingId?.let { indexOf(it) } ?: defaultCursor(), previousItemId = playingId)
+		followPlayingItem(playingId)
 		bus.emit(key<MediaListChange<T>>(EVENT_SHUFFLE), MediaListChange(get()))
 		emitChange()
 	}
@@ -186,7 +183,7 @@ public class MediaList<T : PlaylistItem>(
 		if (entries.isEmpty()) return
 		val playingId: String? = current()?.id
 		entries.sortWith(comparator)
-		moveCursorAfterContentChange(playingId?.let { indexOf(it) } ?: defaultCursor(), previousItemId = playingId)
+		followPlayingItem(playingId)
 		bus.emit(key<MediaListChange<T>>(EVENT_SORT), MediaListChange(get()))
 		emitChange()
 	}
@@ -294,19 +291,15 @@ public class MediaList<T : PlaylistItem>(
 		notifyCurrent()
 	}
 
-	// set()/shuffle()/sort() replace or reorder entries before landing the
-	// cursor, so "the index didn't move" is not "nothing changed" the way it
-	// is for setCurrent() — the item AT that index can be a completely
-	// different one. moveCursor's plain index check swallowed the
-	// notification whenever that happened to be true, which for set() is the
-	// COMMON case: a fresh single-item queue (any "play this track now" call)
-	// always resolves to index 0, same as the previous track's. A metadata
-	// consumer only hears about the current item through this notification —
-	// MediaSessionPlugin, and past it the OS media session, a car, a lock
-	// screen — so every second same-position track change was invisible to
-	// anything reading the platform session (confirmed live, real device,
-	// 2026-09-07: Android Auto and dumpsys media_session both kept showing
-	// the FIRST track played after a second, different one started).
+	// A reorder moves the index only. The change event that follows tells a view to read it again.
+	private fun followPlayingItem(playingId: String?) {
+		val next: Int = playingId?.let { indexOf(it) } ?: defaultCursor()
+		if (entries.getOrNull(next)?.id == playingId) cursor = next else moveCursor(next)
+	}
+
+	// The same index can hold a different item after set() or a removal: a fresh
+	// one-item queue always lands on 0, and the system media session hears about
+	// its track only through this notification.
 	private fun moveCursorAfterContentChange(
 		next: Int,
 		previousItemId: String?,
@@ -335,7 +328,7 @@ public class MediaList<T : PlaylistItem>(
 	) {
 		when {
 			entries.isEmpty() -> moveCursor(NO_CURSOR)
-			index < cursor -> moveCursor(cursor - 1)
+			index < cursor -> cursor -= 1
 			index == cursor -> moveCursorAfterContentChange(cursor.coerceAtMost(entries.lastIndex), removedId)
 			else -> Unit
 		}
@@ -346,9 +339,9 @@ public class MediaList<T : PlaylistItem>(
 		to: Int,
 	) {
 		when {
-			cursor == from -> moveCursor(to)
-			from < cursor && to >= cursor -> moveCursor(cursor - 1)
-			from > cursor && to <= cursor -> moveCursor(cursor + 1)
+			cursor == from -> cursor = to
+			from < cursor && to >= cursor -> cursor -= 1
+			from > cursor && to <= cursor -> cursor += 1
 			else -> Unit
 		}
 	}

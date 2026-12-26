@@ -386,17 +386,97 @@ class MediaListTest {
 	}
 
 	@Test
-	fun theCurrentEventFiresWheneverTheCursorMovesHoweverItMoved() {
+	fun theCurrentEventFiresOnceForEachRealChangeOfItem() {
 		val list = listOfItems("a", "b", "c")
 		val seen = mutableListOf<Int>()
 		list.onCurrent { seen += it.index }
 
 		list.setCurrent(2)
 		list.prepend(items("x"))
+		list.removeAt(3)
 		list.clear()
 
-		// Moved by a caller, carried by a reorder, and dropped by a clear.
-		assertEquals(listOf(2, 3, -1), seen)
+		// Moved by a caller, dropped with its item, and dropped by a clear. The prepend is silent.
+		assertEquals(listOf(2, 2, -1), seen)
+	}
+
+	@Test
+	fun theFirstItemsOfAnEmptyListAreAnnouncedOnce() {
+		val fills: List<MediaList<TestItem>.() -> Unit> =
+			listOf(
+				{ append(items("a", "b")) },
+				{ prepend(items("a", "b")) },
+				{ insert(items("a", "b"), 0) },
+			)
+
+		fills.forEach { fill ->
+			val list = MediaList<TestItem>()
+			val seen = mutableListOf<Pair<String?, Int>>()
+			list.onCurrent { seen += it.item?.id to it.index }
+
+			list.fill()
+
+			assertEquals(listOf<Pair<String?, Int>>("a" to 0), seen)
+		}
+	}
+
+	@Test
+	fun reorderingAroundThePlayingItemMovesItsIndexWithoutAnnouncingIt() {
+		val edits: Map<Int, MediaList<TestItem>.() -> Unit> =
+			mapOf(
+				4 to { insert(items("x", "y"), 0) },
+				5 to { prepend(items("x", "y", "z")) },
+				1 to { move(0, 3) },
+				3 to { move(4, 0) },
+				0 to { move(2, 0) },
+			)
+
+		edits.forEach { (index, edit) ->
+			val list = listOfItems("a", "b", "c", "d", "e")
+			list.setCurrent("c")
+			var announced = 0
+			list.onCurrent { announced++ }
+
+			list.edit()
+
+			assertEquals("c", list.current()?.id)
+			assertEquals(index, list.currentIndex())
+			assertEquals(0, announced)
+		}
+	}
+
+	@Test
+	fun removingAnItemAboveThePlayingOneAnnouncesNothing() {
+		val list = listOfItems("a", "b", "c")
+		list.setCurrent("c")
+		var announced = 0
+		list.onCurrent { announced++ }
+
+		list.remove("a")
+
+		assertEquals(1, list.currentIndex())
+		assertEquals(0, announced)
+	}
+
+	@Test
+	fun shufflingAndSortingAnnounceNoNewItem() {
+		val reversing =
+			object : ShuffleStrategy {
+				override fun <T : PlaylistItem> order(
+					items: List<T>,
+					currentIndex: Int,
+				): List<T> = items.reversed()
+			}
+		val list = MediaList<TestItem>(reversing).apply { set(items("a", "b", "c")) }
+		var announced = 0
+		list.onCurrent { announced++ }
+
+		list.shuffle()
+		assertEquals(2, list.currentIndex())
+		list.sort(compareBy { it.id })
+		assertEquals(0, list.currentIndex())
+
+		assertEquals(0, announced)
 	}
 
 	@Test

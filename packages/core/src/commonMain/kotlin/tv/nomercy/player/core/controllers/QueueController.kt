@@ -213,8 +213,8 @@ public open class QueueController(
 		list.onShuffle { ctx.emit(CoreEvents.QueueShuffle, QueueChange(it.items)) }
 		list.onSort { ctx.emit(CoreEvents.QueueSort, QueueChange(it.items)) }
 
-		// The cursor moving is what a chrome renders as "now playing", whether
-		// a caller moved it or a reorder carried it.
+		// Another item became current. A reorder that only shifts the index is
+		// heard as the queue change above, as on the web.
 		list.onCurrent { announceCursorMove(it.item, it.index) }
 	}
 
