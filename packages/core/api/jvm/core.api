@@ -6644,6 +6644,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/lang/Double;
+	public static fun secondaryReady (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun seekableRanges (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/util/List;
 }
 
@@ -7807,6 +7808,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun release ()V
 	public fun secondaryGain ()F
 	public fun secondaryGain (F)V
+	public fun secondaryReady ()Z
 	public fun seekableRanges ()Ljava/util/List;
 	public fun state ()Ltv/nomercy/player/core/ports/BackendState;
 	public fun stop ()V
@@ -8731,6 +8733,7 @@ public abstract interface class tv/nomercy/player/core/ports/TransitionBackend {
 	public static synthetic fun primeSecondary$default (Ltv/nomercy/player/core/ports/TransitionBackend;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun secondaryGain ()F
 	public abstract fun secondaryGain (F)V
+	public fun secondaryReady ()Z
 	public abstract fun supportsCrossfade ()Z
 }
 
@@ -8739,6 +8742,7 @@ public final class tv/nomercy/player/core/ports/TransitionBackend$DefaultImpls {
 	public static fun crossfade (Ltv/nomercy/player/core/ports/TransitionBackend;JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun loadSecondary (Ltv/nomercy/player/core/ports/TransitionBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun primeSecondary$default (Ltv/nomercy/player/core/ports/TransitionBackend;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun secondaryReady (Ltv/nomercy/player/core/ports/TransitionBackend;)Z
 }
 
 public final class tv/nomercy/player/core/ports/TransitionContext {

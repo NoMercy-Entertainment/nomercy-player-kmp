@@ -102,21 +102,12 @@ public class MpvAudioBackend internal constructor(
 	// constraint it is on a phone.
 	override fun supportsCrossfade(): Boolean = true
 
-	// What the playing engine is at, captured before the standby is touched.
-	//
-	// mpv's volume IS per handle, unlike libVLC's, so this is not strictly
-	// required here — it is kept because the fade reads it either way and
-	// because a transition that behaves differently on two desktops for a
-	// reason nobody wrote down is the expensive kind of difference.
-	private var playingGain: Float? = null
-
 	override suspend fun loadSecondary(url: String): Unit = loadSecondary(url, emptyMap())
 
 	override suspend fun loadSecondary(
 		url: String,
 		headers: Map<String, String>,
 	) {
-		playingGain = current.volume()
 		val next: MpvVideoBackend = standby ?: create().also { standby = it }
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
@@ -142,13 +133,15 @@ public class MpvAudioBackend internal constructor(
 		if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
 	}
 
+	override fun secondaryReady(): Boolean = standby?.state() == BackendState.PAUSED
+
 	override suspend fun crossfade(
 		durationMs: Long,
 		curve: CrossfadeCurve,
 	) {
 		val incoming: MpvVideoBackend = standby ?: return
 		val outgoing: MpvVideoBackend = current
-		val startVolume: Float = playingGain ?: outgoing.volume()
+		val startVolume: Float = outgoing.volume()
 
 		val landed: Boolean =
 			crossfader.run(
@@ -165,7 +158,6 @@ public class MpvAudioBackend internal constructor(
 		outgoing.stop()
 		current = incoming
 		standby = outgoing
-		playingGain = null
 	}
 
 	override fun disposeSecondary() {

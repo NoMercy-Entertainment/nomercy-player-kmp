@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import platform.AVFoundation.AVAudioMix
+import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
 
@@ -72,9 +73,20 @@ public class AVPlayerAudioBackend : AudioBackend {
 
 	override fun volume(value: Float): Unit = current.volume(value)
 
-	override fun mute(): Unit = current.mute()
+	// Mute is per AVPlayer, so it follows both players and the next standby.
+	private var muted: Boolean = false
 
-	override fun unmute(): Unit = current.unmute()
+	override fun mute() {
+		muted = true
+		current.mute()
+		standby?.mute()
+	}
+
+	override fun unmute() {
+		muted = false
+		current.unmute()
+		standby?.unmute()
+	}
 
 	override fun buffered(): Double = current.buffered()
 
@@ -113,6 +125,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 	) {
 		val next: AVPlayerVideoBackend = standby ?: withGraph(AVPlayerVideoBackend()).also { standby = it }
 		next.volume(0f)
+		if (muted) next.mute() else next.unmute()
 		next.load(url, LoadOptions(headers = headers))
 	}
 
@@ -134,6 +147,8 @@ public class AVPlayerAudioBackend : AudioBackend {
 		val next: AVPlayerVideoBackend = standby ?: return
 		if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
 	}
+
+	override fun secondaryReady(): Boolean = standby?.avPlayer?.currentItem?.status == AVPlayerItemStatusReadyToPlay
 
 	override suspend fun crossfade(
 		durationMs: Long,

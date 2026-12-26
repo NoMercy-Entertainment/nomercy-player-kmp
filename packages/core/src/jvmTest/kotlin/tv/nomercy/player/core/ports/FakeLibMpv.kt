@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MpvEvent
@@ -17,7 +18,7 @@ import java.lang.reflect.Proxy
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
 
-/** A libmpv that records `mpv_set_property_string` calls per handle and answers every other call with a zero. */
+/** A libmpv that keeps the string properties set on each handle and answers every other call with a zero. */
 internal class FakeLibMpv {
 	data class PropertySet(
 		val handle: MpvHandle,
@@ -41,6 +42,7 @@ internal class FakeLibMpv {
 					properties += PropertySet(args[0] as MpvHandle, args[1] as String, args[2] as String)
 					0
 				}
+				"mpv_get_property_string" -> lastValue(args[0] as MpvHandle, args[1] as String)?.let(::nativeString)
 				else ->
 					when (method.returnType) {
 						Int::class.javaPrimitiveType -> 0
@@ -53,6 +55,17 @@ internal class FakeLibMpv {
 		} as LibMpv
 
 	fun valuesOf(name: String): List<String> = properties.filter { it.name == name }.map { it.value }
+
+	/** The last value of [name] on each handle, by handle address. */
+	fun lastValuePerHandle(name: String): Map<String, String> =
+		properties.filter { it.name == name }.associate { it.handle.pointer.toString() to it.value }
+
+	private fun lastValue(
+		handle: MpvHandle,
+		name: String,
+	): String? = lastValuePerHandle(name)[handle.pointer.toString()]
+
+	private fun nativeString(value: String): Pointer = Memory(value.toByteArray().size + 1L).apply { setString(0, value) }
 
 	private companion object {
 		const val HANDLE_BASE = 0x1000L

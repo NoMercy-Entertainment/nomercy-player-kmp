@@ -31,6 +31,10 @@ public interface TransitionBackend {
 	// crossfade beginning with silence.
 	public suspend fun primeSecondary(seekMs: Long = 0L)
 
+	// Whether the second track would sound at once. An engine that learns late of a failed
+	// load answers false, and the caller loads the track the ordinary way.
+	public fun secondaryReady(): Boolean = true
+
 	public suspend fun crossfade(
 		durationMs: Long,
 		curve: CrossfadeCurve,

@@ -182,6 +182,12 @@ public class ExoPlayerAudioBackend(
 		if (seekMs > 0) next.currentTime(seekMs / MILLIS_PER_SECOND)
 	}
 
+	// Media3 reads as paused while it still opens the file, so data has to be there too.
+	override fun secondaryReady(): Boolean {
+		val next: ExoPlayerVideoBackend = standby ?: return false
+		return next.state() == BackendState.PAUSED && next.buffered() > 0.0
+	}
+
 	override suspend fun crossfade(
 		durationMs: Long,
 		curve: CrossfadeCurve,

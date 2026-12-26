@@ -15,6 +15,7 @@ public class tv/nomercy/player/testing/FakeAudioBackend : tv/nomercy/player/test
 	public fun primeSecondary (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun secondaryGain ()F
 	public fun secondaryGain (F)V
+	public fun secondaryReady ()Z
 	public final fun setCrossfadeSupported (Z)V
 	public fun supportsCrossfade ()Z
 }

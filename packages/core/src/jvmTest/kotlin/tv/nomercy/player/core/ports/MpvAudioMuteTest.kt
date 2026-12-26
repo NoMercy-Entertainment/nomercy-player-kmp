@@ -25,13 +25,26 @@ class MpvAudioMuteTest {
 				backend.crossfade(10, CrossfadeCurve.EQUAL_POWER)
 			}
 
-			val lastMutePerHandle: Map<String, String> =
-				fake.properties
-					.filter { it.name == "mute" }
-					.groupBy { it.handle.pointer.toString() }
-					.mapValues { (_, sets) -> sets.last().value }
-			assertEquals(2, lastMutePerHandle.size, "both handles must have been muted")
-			assertEquals(setOf("yes"), lastMutePerHandle.values.toSet())
+			assertEquals(listOf("yes", "yes"), fake.lastValuePerHandle("mute").values.toList())
+		} finally {
+			backend.release()
+		}
+	}
+
+	@Test
+	fun aVolumeChangeWhileTheNextTrackWaitsIsTheVolumeItStartsAt() {
+		val fake = FakeLibMpv()
+		val backend = MpvAudioBackend { MpvVideoBackend(fake.library) }
+
+		try {
+			runBlocking {
+				backend.volume(1f)
+				backend.loadSecondary("http://192.0.2.1/next.mp3")
+				backend.volume(0.5f)
+				backend.crossfade(0, CrossfadeCurve.EQUAL_POWER)
+			}
+
+			assertEquals(0.5f, backend.volume())
 		} finally {
 			backend.release()
 		}

@@ -1687,6 +1687,7 @@ abstract interface tv.nomercy.player.core.ports/TransitionBackend { // tv.nomerc
     abstract suspend fun loadSecondary(kotlin/String) // tv.nomercy.player.core.ports/TransitionBackend.loadSecondary|loadSecondary(kotlin.String){}[0]
     abstract suspend fun primeSecondary(kotlin/Long = ...) // tv.nomercy.player.core.ports/TransitionBackend.primeSecondary|primeSecondary(kotlin.Long){}[0]
     open fun audioClock(): kotlin/Double? // tv.nomercy.player.core.ports/TransitionBackend.audioClock|audioClock(){}[0]
+    open fun secondaryReady(): kotlin/Boolean // tv.nomercy.player.core.ports/TransitionBackend.secondaryReady|secondaryReady(){}[0]
     open suspend fun crossfade(kotlin/Long, tv.nomercy.player.core.ports/CrossfadeCurve, kotlin/Double?) // tv.nomercy.player.core.ports/TransitionBackend.crossfade|crossfade(kotlin.Long;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
     open suspend fun loadSecondary(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // tv.nomercy.player.core.ports/TransitionBackend.loadSecondary|loadSecondary(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 }
@@ -9793,6 +9794,7 @@ final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.playe
     final fun release() // tv.nomercy.player.core.ports/AVPlayerAudioBackend.release|release(){}[0]
     final fun secondaryGain(): kotlin/Float // tv.nomercy.player.core.ports/AVPlayerAudioBackend.secondaryGain|secondaryGain(){}[0]
     final fun secondaryGain(kotlin/Float) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.secondaryGain|secondaryGain(kotlin.Float){}[0]
+    final fun secondaryReady(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerAudioBackend.secondaryReady|secondaryReady(){}[0]
     final fun state(): tv.nomercy.player.core.ports/BackendState // tv.nomercy.player.core.ports/AVPlayerAudioBackend.state|state(){}[0]
     final fun stop() // tv.nomercy.player.core.ports/AVPlayerAudioBackend.stop|stop(){}[0]
     final fun supportsCrossfade(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerAudioBackend.supportsCrossfade|supportsCrossfade(){}[0]
@@ -9942,6 +9944,7 @@ final class tv.nomercy.player.core.ports/Html5AudioBackend : tv.nomercy.player.c
     final fun release() // tv.nomercy.player.core.ports/Html5AudioBackend.release|release(){}[0]
     final fun secondaryGain(): kotlin/Float // tv.nomercy.player.core.ports/Html5AudioBackend.secondaryGain|secondaryGain(){}[0]
     final fun secondaryGain(kotlin/Float) // tv.nomercy.player.core.ports/Html5AudioBackend.secondaryGain|secondaryGain(kotlin.Float){}[0]
+    final fun secondaryReady(): kotlin/Boolean // tv.nomercy.player.core.ports/Html5AudioBackend.secondaryReady|secondaryReady(){}[0]
     final fun seekableRanges(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.ports/Html5AudioBackend.seekableRanges|seekableRanges(){}[0]
     final fun state(): tv.nomercy.player.core.ports/BackendState // tv.nomercy.player.core.ports/Html5AudioBackend.state|state(){}[0]
     final fun stop() // tv.nomercy.player.core.ports/Html5AudioBackend.stop|stop(){}[0]

@@ -75,9 +75,20 @@ public class Html5AudioBackend internal constructor(
 
 	override fun volume(value: Float): Unit = current.volume(value)
 
-	override fun mute(): Unit = current.mute()
+	// Mute is per element, so it follows both elements and the next standby.
+	private var muted: Boolean = false
 
-	override fun unmute(): Unit = current.unmute()
+	override fun mute() {
+		muted = true
+		current.mute()
+		standby?.mute()
+	}
+
+	override fun unmute() {
+		muted = false
+		current.unmute()
+		standby?.unmute()
+	}
 
 	override fun buffered(): Double = current.buffered()
 
@@ -118,6 +129,7 @@ public class Html5AudioBackend internal constructor(
 	override suspend fun loadSecondary(url: String) {
 		val next: Html5MediaBackend = standby ?: make().also { standby = it }
 		next.volume(0f)
+		if (muted) next.mute() else next.unmute()
 		next.load(url)
 	}
 
@@ -147,6 +159,8 @@ public class Html5AudioBackend internal constructor(
 		if (seekMs > 0) next.currentTime(primedSeconds)
 		next.play()
 	}
+
+	override fun secondaryReady(): Boolean = standby?.state() == BackendState.PAUSED
 
 	override suspend fun crossfade(
 		durationMs: Long,
