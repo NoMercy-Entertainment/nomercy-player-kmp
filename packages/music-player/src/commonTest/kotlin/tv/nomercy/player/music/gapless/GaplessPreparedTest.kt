@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
@@ -30,20 +31,6 @@ class GaplessPreparedTest {
 		assertEquals(PlayState.PLAYING, player.playState())
 		assertEquals(PlayerPhase.PLAYING, player.context.phase)
 		assertEquals(listOf("load:a@0"), engine.loads())
-	}
-
-	/** What a host sees of a track change, with who asked for the play. */
-	private fun GaplessRig<*>.recordAdvance(): List<String> {
-		val seen: MutableList<String> = mutableListOf()
-		player.on(CoreEvents.Ended) { seen += "ended" }
-		player.on(CoreEvents.BeforeNext) { seen += "beforeNext:${it.data.source}" }
-		player.on(CoreEvents.Next) { seen += "next:${it.source}" }
-		player.on(CoreEvents.Item) { seen += "item:${it.item?.id}" }
-		player.on(CoreEvents.MediaReady) { seen += "mediaReady" }
-		player.on(CoreEvents.BeforePlay) { seen += "beforePlay:${it.data.source}" }
-		player.on(CoreEvents.Play) { seen += "play:${it.source}" }
-		player.on(CoreEvents.Playing) { seen += "playing" }
-		return seen
 	}
 
 	@Test
@@ -115,18 +102,73 @@ class GaplessPreparedTest {
 			assertEquals(emptyList(), fades)
 		}
 
+	// The only track of a queue on repeat ALL: the cursor does not move, so no item is announced.
 	@Test
-	fun theNewTrackDoesNotInheritTheOldPosition() =
+	fun aTrackThatWrapsOntoItselfSendsTheSameEventsAsWithALoad() =
+		runTest {
+			val loading = preparingRig(ids = listOf("a"))
+			loading.player.repeatState(RepeatState.ALL)
+			val expected: List<String> = loading.recordAdvance()
+			loading.end()
+			val prepared = preparingRig(ids = listOf("a"))
+			prepared.player.repeatState(RepeatState.ALL)
+			prepared.tickToRemaining(9.0)
+			val seen: List<String> = prepared.recordAdvance()
+
+			prepared.end()
+
+			assertEquals(listOf("load:a@0", "load:a@0"), loading.engine.loads(), "precondition: this one loads")
+			assertEquals(expected, seen)
+			prepared.assertStartedWithoutALoad("a")
+		}
+
+	/** Position and length of the player each time it names a track. */
+	private fun GaplessRig<*>.recordClock(): List<Pair<Double, Double>> {
+		val clock: MutableList<Pair<Double, Double>> = mutableListOf()
+		player.on(CoreEvents.Item) { clock += player.time() to player.duration() }
+		return clock
+	}
+
+	@Test
+	fun theNewTrackDoesNotInheritTheOldPositionOrLength() =
 		runTest {
 			val rig = preparingRig()
 			rig.tickToRemaining(0.5)
-			val times: MutableList<Double> = mutableListOf()
-			rig.player.on(CoreEvents.Item) { times += rig.player.time() }
+			val clock: List<Pair<Double, Double>> = rig.recordClock()
 
 			rig.end()
 
 			rig.assertStartedWithoutALoad("b")
-			assertEquals(listOf(0.0), times)
+			assertEquals(listOf(0.0 to 0.0), clock)
+		}
+
+	@Test
+	fun theNewTrackBringsItsOwnLength() =
+		runTest {
+			val rig = preparingRig()
+			rig.engine.secondaryDuration = 180.0
+			rig.tickToRemaining(9.0)
+			val lengths: MutableList<Double> = mutableListOf()
+			rig.player.on(CoreEvents.Duration) { lengths += it }
+
+			rig.end()
+
+			assertEquals(listOf(180.0), lengths)
+			assertEquals(180.0, rig.player.duration())
+		}
+
+	@Test
+	fun aTrackThatFadedInHasItsOwnPositionAndLength() =
+		runTest {
+			val rig = preparingRig(opts = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0))
+			rig.engine.secondaryDuration = 180.0
+			val clock: List<Pair<Double, Double>> = rig.recordClock()
+
+			rig.tickToRemaining(2.5)
+			rig.pass(TEN_SECONDS)
+
+			assertEquals("b", rig.player.item()?.id)
+			assertEquals(listOf(3.0 to 180.0), clock)
 		}
 
 	@Test
@@ -236,6 +278,8 @@ class GaplessPreparedTest {
 		runTest {
 			val rig = preparingRig()
 			rig.player.on(CoreEvents.BeforePlay) { it.preventDefault() }
+			// A passive Connect device refuses its own pause as well.
+			rig.player.on(CoreEvents.BeforePause) { it.preventDefault() }
 			rig.tickToRemaining(9.0)
 
 			rig.end()
@@ -301,4 +345,8 @@ class GaplessPreparedTest {
 
 			assertEquals(listOf("secondary:file"), rig.engine.secondaries())
 		}
+
+	private companion object {
+		const val TEN_SECONDS = 10_000L
+	}
 }

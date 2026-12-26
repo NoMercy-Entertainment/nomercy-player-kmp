@@ -434,9 +434,10 @@ public open class MusicConnectPlugin(
 		val music: NMMusicPlayer? = player as? NMMusicPlayer
 		if (music == null || player.playState() != PlayState.PLAYING) return false
 		val index: Int = player.queue().indexOfFirst { it.id == item.id }
-		if (!music.playPrepared(item, index, remote)) return false
-		if (abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS) player.time(target, remote)
-		return true
+		val start: NMMusicPlayer.PreparedStart = music.playPrepared(item, index, remote)
+		val drifted: Boolean = abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS
+		if (start == NMMusicPlayer.PreparedStart.STARTED && drifted) player.time(target, remote)
+		return start != NMMusicPlayer.PreparedStart.MISSING
 	}
 
 	// What happens once the engine has the track.

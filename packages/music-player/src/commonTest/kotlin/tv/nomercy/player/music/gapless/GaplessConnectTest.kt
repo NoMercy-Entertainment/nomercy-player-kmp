@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.music.gapless
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -292,6 +293,55 @@ class GaplessConnectTest {
 			)
 			assertEquals(emptyList(), session.rig.engine.audible())
 			assertEquals(emptyList(), session.rig.engine.fades(), "the prepared track sounded for a moment")
+		}
+
+	private fun ConnectedRig.holdTheStart(): CompletableDeferred<Unit> {
+		val gate: CompletableDeferred<Unit> = CompletableDeferred()
+		rig.engine.startGate = gate
+		return gate
+	}
+
+	@Test
+	fun aDeviceThatTurnsPassiveWhileTheTrackStartsStaysSilent() =
+		runTest {
+			val session = connectedWithBPrepared()
+			val gate = session.holdTheStart()
+			session.rig.end()
+
+			session.frame("b", deviceId = "dev-other")
+			session.rig.open(gate)
+
+			assertEquals(emptyList(), session.rig.engine.audible())
+			assertEquals(PlayState.PAUSED, session.rig.player.playState())
+			val rig = session.rig
+			assertEquals("b", rig.player.item()?.id)
+		}
+
+	@Test
+	fun theFrameThatNamesTheStartingTrackReloadsNothing() =
+		runTest {
+			val session = connectedWithBPrepared()
+			val gate = session.holdTheStart()
+			session.rig.end()
+
+			session.frame("b")
+			session.rig.open(gate)
+
+			session.assertPlaysBWithoutALoad()
+		}
+
+	// The server called the next track, and the old one reaches its end before that track sounds.
+	@Test
+	fun anEndWhileTheServersTrackStartsSkipsNothing() =
+		runTest {
+			val session = connectedWithBPrepared()
+			val gate = session.holdTheStart()
+			session.frame("b")
+
+			session.rig.end()
+			session.rig.open(gate)
+
+			session.assertPlaysBWithoutALoad()
 		}
 
 	private companion object {

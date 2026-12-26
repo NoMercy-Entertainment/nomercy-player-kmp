@@ -221,32 +221,65 @@ public open class NMMusicPlayer(
 		transitions?.disposeSecondary()
 	}
 
-	/** Starts the prepared [item] where a load would have; false when it is not there to start. */
+	/** What became of a start from the second slot. */
+	internal enum class PreparedStart {
+		/** The item does not wait there: load it. */
+		MISSING,
+
+		STARTED,
+
+		/** The item is already starting, or a newer action ended the start. */
+		SUPERSEDED,
+	}
+
+	// The prepared track the engine is starting right now; read only while transitioning.
+	private var startingId: String? = null
+
+	internal fun isStartingPrepared(): Boolean = transitioning && startingId != null
+
+	/** Starts the prepared [item] where a load would have. */
 	internal suspend fun playPrepared(
 		item: PlaylistItem,
 		index: Int,
 		opts: ActionOptions,
-	): Boolean {
-		val engine: TransitionBackend = transitions ?: return false
-		if (!isPrepared(item.id)) return false
-		prepared = null
-		engine.crossfade(0, CrossfadeCurve.EQUAL_POWER)
+	): PreparedStart {
+		val engine: TransitionBackend? = transitions
+		if (engine == null || !isPrepared(item.id)) {
+			val startsAlready: Boolean = isStartingPrepared() && startingId == item.id
+			return if (startsAlready) PreparedStart.SUPERSEDED else PreparedStart.MISSING
+		}
+		if (!swapIn(engine, item.id)) return PreparedStart.SUPERSEDED
+
 		backend()?.playbackRate(context.playbackRate)
-		context.internalCurrentTime = 0.0
 		follow(item, index)
-		announceLength()
+		// The engine reported this length while nobody listened to the second slot.
+		if (context.internalDuration > 0.0) emit(CoreEvents.Duration, context.internalDuration)
 		emit(CoreEvents.MediaReady, Unit)
 		playSwappedIn(opts)
-		return true
+		return PreparedStart.STARTED
 	}
 
-	// The engine reported this length while nobody listened to the second slot.
-	private fun announceLength() {
-		val length: Double = backend()?.duration() ?: return
-		if (!length.isFinite() || length <= 0.0) return
-		context.internalDuration = length
-		emit(CoreEvents.Duration, length)
+	// Holds the slot as a fade does, so whatever ends a fade ends this; false when something did.
+	private suspend fun swapIn(
+		engine: TransitionBackend,
+		id: String,
+	): Boolean {
+		prepared = null
+		startingId = id
+		transitioning = true
+		val generation: Int = ++crossfadeGeneration
+		try {
+			engine.crossfade(0, CrossfadeCurve.EQUAL_POWER)
+			return generation == crossfadeGeneration
+		} finally {
+			if (generation == crossfadeGeneration) {
+				transitioning = false
+				startingId = null
+			}
+		}
 	}
+
+	private fun engineLength(): Double = backend()?.duration()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
 
 	// The swap already started the engine: a refused play has to silence it, and an engine
 	// that plays reports no second start.
@@ -259,11 +292,21 @@ public open class NMMusicPlayer(
 			refusal.dispose()
 		}
 		if (refused) {
-			pause(ActionOptions(source = ActionSource.BACKEND_SETTLE))
+			silenceRefused()
 		} else if (context.phase == PlayerPhase.STARTING && backend()?.state() == BackendState.PLAYING) {
 			context.transitionPhase(PlayerPhase.PLAYING)
 			emit(CoreEvents.Playing, Unit)
 		}
+	}
+
+	// Not through pause(): a passive Connect role refuses that, and two devices would sound.
+	private fun silenceRefused() {
+		if (context.playState != PlayState.PAUSED) {
+			context.playState = PlayState.PAUSED
+			context.transitionPhase(PlayerPhase.PAUSED)
+			emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
+		}
+		backend()?.pause()
 	}
 
 	// Fades from what is playing into [next] and reports what happened.
@@ -296,6 +339,7 @@ public open class NMMusicPlayer(
 		rejectWhatCannotBeCrossfaded(next)
 		dropPrepared()
 		transitioning = true
+		startingId = null
 		val generation: Int = ++crossfadeGeneration
 		try {
 			val outcome =
@@ -422,10 +466,14 @@ public open class NMMusicPlayer(
 		item: PlaylistItem,
 		index: Int? = null,
 	) {
+		val before: Int = context.queue.currentIndex()
 		follow(item, index)
+		val stayed: Boolean = context.queue.currentIndex() == before && context.queue.current()?.id == item.id
+		if (stayed) emit(CoreEvents.Item, ItemChange(item, before))
 		playOnAfterFade()
 	}
 
+	// The queue announces a cursor that moves. The clock is the new engine's before anyone reads it.
 	private fun follow(
 		item: PlaylistItem,
 		index: Int?,
@@ -433,21 +481,13 @@ public open class NMMusicPlayer(
 		context.loadedItemId = item.id
 		// The incoming track gets its own ending-soon warning: a swap is no load, which is what cleared it.
 		context.itemEndingSoonEmitted = false
-		if (index != null &&
-			context.queue
-				.get()
-				.getOrNull(index)
-				?.id == item.id
-		) {
-			if (context.queue.currentIndex() == index) {
-				emit(CoreEvents.Item, ItemChange(item, index))
-			} else {
-				context.queue.setCurrent(index)
-			}
-		} else if (context.queue.current()?.id == item.id) {
-			emit(CoreEvents.Item, ItemChange(item, context.queue.currentIndex()))
-		} else {
-			context.queue.setCurrent(item.id)
+		context.internalCurrentTime = backend()?.currentTime() ?: 0.0
+		context.internalDuration = engineLength()
+
+		val queue: List<PlaylistItem> = context.queue.get()
+		when {
+			index != null && queue.getOrNull(index)?.id == item.id -> context.queue.setCurrent(index)
+			context.queue.current()?.id != item.id -> context.queue.setCurrent(item.id)
 		}
 	}
 

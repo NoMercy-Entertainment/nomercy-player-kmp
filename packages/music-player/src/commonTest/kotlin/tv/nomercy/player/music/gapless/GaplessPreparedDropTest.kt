@@ -8,8 +8,10 @@
 
 package tv.nomercy.player.music.gapless
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.music.queue.AutoAdvanceOptions
@@ -296,15 +298,87 @@ class GaplessPreparedDropTest {
 		}
 
 	@Test
-	fun aPausedPlayerNeverStartsThePreparedTrack() =
+	fun aPausedPlayerThatIsSeekedToItsEndLoadsAndPlaysTheNextTrack() =
 		runTest {
 			val rig = preparedRig()
 			assertEquals("b", rig.preparedSlot().track)
 			rig.player.pause()
+			rig.player.time(200.0)
 
 			rig.end()
 
 			assertEquals(emptyList(), rig.engine.fades(), "the second slot started on a paused player")
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
+			assertEquals(listOf("b"), rig.engine.audible())
+			assertEquals(PlayState.PLAYING, rig.player.playState())
+		}
+
+	// The option is off, so an edit of the options inside the window arms nothing.
+	@Test
+	fun withoutPreparingCrossfadeSwitchedOnInsideTheWindowWaitsForTheNextTrack() =
+		runTest {
+			val rig = preparingRig(opts = AutoAdvanceOptions())
+			rig.tickToRemaining(9.0)
+
+			rig.plugin?.configure(AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0))
+			rig.tickToRemaining(2.5)
+			rig.pass(TEN_SECONDS)
+			assertEquals(emptyList(), rig.engine.fades())
+			rig.end()
+
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
+			assertEquals(listOf("b"), rig.engine.audible())
+		}
+
+	@Test
+	fun withoutPreparingCrossfadeSwitchedOffInsideTheWindowLoadsAtTheEnd() =
+		runTest {
+			val on = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0)
+			val rig = preparingRig(opts = on)
+			rig.tickToRemaining(9.0)
+
+			rig.plugin?.configure(AutoAdvanceOptions())
+			rig.tickToRemaining(2.5)
+			rig.end()
+
+			assertEquals(emptyList(), rig.engine.secondaries())
+			assertEquals(listOf("load:a@0", "load:b@1"), rig.engine.loads())
+		}
+
+	@Test
+	fun withoutPreparingRepeatOneEndsTheWindowForGood() =
+		runTest {
+			val on = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0)
+			val rig = preparingRig(opts = on)
+			rig.tickToRemaining(9.0)
+			rig.plugin?.configure(AutoAdvanceOptions())
+			rig.player.repeatState(RepeatState.ONE)
+			rig.player.repeatState(RepeatState.OFF)
+
+			rig.plugin?.configure(on)
+			rig.tickToRemaining(2.5)
+			rig.pass(TEN_SECONDS)
+
+			assertEquals(emptyList(), rig.engine.fades())
+		}
+
+	// The second track of two edits waits for the load of the first: the slot ends on the latest answer.
+	@Test
+	fun anEditWhileThePreparationLoadsStartsTheNextLoadAfterIt() =
+		runTest {
+			val rig = preparingRig()
+			val gate: CompletableDeferred<Unit> = CompletableDeferred()
+			rig.engine.secondaryGate = gate
+			rig.tickToRemaining(9.0)
+
+			rig.player.queueInsert(listOf(TestItem("x")), 1)
+			rig.settle()
+			assertEquals(listOf("secondary:b"), rig.engine.secondaries(), "two loads ran in one slot")
+			rig.open(gate)
+
+			assertEquals(listOf("secondary:b", "secondary:x"), rig.engine.secondaries())
+			rig.assertPrepared("x")
+			rig.assertEndsInto("x")
 		}
 
 	@Test

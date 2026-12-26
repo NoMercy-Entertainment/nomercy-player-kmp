@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -127,6 +128,12 @@ internal class SlotEngine : GaplessEngine() {
 
 	private val fader = EqualPowerCrossfader()
 
+	/** While set, the second slot starts only once it is completed, as a hop to another thread does. */
+	var startGate: CompletableDeferred<Unit>? = null
+
+	/** The length the second slot reports once it is the current one; 0 while it is unknown. */
+	var secondaryDuration: Double = 0.0
+
 	var current: Slot = Slot()
 		private set
 
@@ -193,6 +200,7 @@ internal class SlotEngine : GaplessEngine() {
 		outgoing.playing = false
 		// Position is per slot: the swapped-in track reports how far its own fade got.
 		currentTimeValue = durationMs / MILLIS_PER_SECOND
+		durationValue = secondaryDuration
 		current = incoming
 		standby = outgoing
 	}
@@ -206,7 +214,7 @@ internal class SlotEngine : GaplessEngine() {
 		next.released = true
 	}
 
-	private class SlotGain(
+	private inner class SlotGain(
 		private val slot: Slot,
 	) : GainSink {
 		override fun gain(): Float = slot.gain
@@ -216,6 +224,7 @@ internal class SlotEngine : GaplessEngine() {
 		}
 
 		override suspend fun play() {
+			startGate?.await()
 			slot.playing = true
 		}
 
@@ -264,6 +273,26 @@ internal class GaplessRig<E : GaplessEngine>(
 	fun end() {
 		engine.end()
 		settle()
+	}
+
+	/** Lets the second slot start that waited at [gate]. */
+	fun open(gate: CompletableDeferred<Unit>?) {
+		gate?.complete(Unit)
+		settle()
+	}
+
+	/** What a host sees of a track change, with who asked for the play. */
+	fun recordAdvance(): List<String> {
+		val seen: MutableList<String> = mutableListOf()
+		player.on(CoreEvents.Ended) { seen += "ended" }
+		player.on(CoreEvents.BeforeNext) { seen += "beforeNext:${it.data.source}" }
+		player.on(CoreEvents.Next) { seen += "next:${it.source}" }
+		player.on(CoreEvents.Item) { seen += "item:${it.item?.id}" }
+		player.on(CoreEvents.MediaReady) { seen += "mediaReady" }
+		player.on(CoreEvents.BeforePlay) { seen += "beforePlay:${it.data.source}" }
+		player.on(CoreEvents.Play) { seen += "play:${it.source}" }
+		player.on(CoreEvents.Playing) { seen += "playing" }
+		return seen
 	}
 
 	/** Plans the file [name] through the second slot and leaves it waiting for its load. */

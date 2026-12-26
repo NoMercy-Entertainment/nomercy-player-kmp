@@ -10,6 +10,8 @@ package tv.nomercy.player.music.queue
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.PlayerError
@@ -27,6 +29,7 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.NMMusicPlayer
+import tv.nomercy.player.music.NMMusicPlayer.PreparedStart
 
 /** What the plugin is allowed to do at the end of a track. */
 public data class AutoAdvanceOptions(
@@ -109,7 +112,8 @@ public open class AutoAdvancePlugin(
 		when {
 			// The fade is already carrying playback to the next track: the end is not a second move.
 			fading -> endedDuringFade = true
-			advancing -> Unit
+			// A server frame can start the next track just before this one ends.
+			advancing || music?.isStartingPrepared() == true -> Unit
 			else -> {
 				advancing = true
 				launch { advanceAfterEnd() }
@@ -140,13 +144,44 @@ public open class AutoAdvancePlugin(
 
 	// Asks again what comes: a listener of the announcement may have edited the queue.
 	private suspend fun playComingTrack(music: NMMusicPlayer) {
-		val next: PlaylistItem = comingTrack() ?: return
-		var started = false
-		runHandlers {
-			// A plugin removal must not leave the audio on one track and the cursor on another.
-			withContext(NonCancellable) { started = music.playPrepared(next, targetIndexOf(next), autoAdvance) }
+		val next: PlaylistItem = comingTrack() ?: return loadComingTrack(autoplay = true)
+		var start = PreparedStart.MISSING
+		fading = true
+		fadeTo = next.id
+		startDropped = false
+		try {
+			runHandlers {
+				// A plugin removal must not leave the audio on one track and the cursor on another.
+				withContext(NonCancellable) { start = music.playPrepared(next, targetIndexOf(next), autoAdvance) }
+			}
+		} finally {
+			fading = false
+			fadeTo = null
+			endedDuringFade = false
 		}
-		if (!started) player.item(next.id)
+		when (start) {
+			PreparedStart.MISSING -> player.item(next.id)
+			PreparedStart.SUPERSEDED -> answerDroppedStart()
+			PreparedStart.STARTED -> Unit
+		}
+	}
+
+	// A stop, a seek or a pick ended the start and answers the end itself. A pause or an edit does not.
+	private suspend fun answerDroppedStart() {
+		if (player.item()?.id != armedId) return
+		val paused: Boolean = player.playState() == PlayState.PAUSED
+		val edited: Boolean = startDropped && player.playState() == PlayState.PLAYING
+		if (paused || edited) loadComingTrack(autoplay = edited)
+	}
+
+	// For a move that is announced already: next() would announce it twice.
+	private suspend fun loadComingTrack(autoplay: Boolean) {
+		val repeats: Boolean = player.repeatState() == RepeatState.ONE
+		val coming: PlaylistItem? = if (repeats) player.item() else resolveNextCached()
+		when {
+			coming != null -> player.item(coming.id, autoplay)
+			opts.generator == null -> player.emit(CoreEvents.QueueExhausted, Unit)
+		}
 	}
 
 	// The events of player.next(), for a move that loads nothing.
@@ -160,14 +195,16 @@ public open class AutoAdvancePlugin(
 		return !outcome.prevented
 	}
 
+	// One at a time, and each asks for the latest answer: two loads in one slot can land in either order.
 	private suspend fun prepareNext() {
-		runHandlers { music?.prepareNext(comingTrack()) }
+		preparing.withLock { runHandlers { music?.prepareNext(comingTrack()) } }
 	}
 
+	private fun prepares(): Boolean = opts.enabled && opts.prepareNext && !opts.crossfade
+
 	private fun refreshPrepared() {
-		val prepares: Boolean = opts.enabled && opts.prepareNext && !opts.crossfade
 		when {
-			!prepares -> music?.dropPrepared()
+			!prepares() -> music?.dropPrepared()
 			armed -> {
 				// The player's own order follows the repeat mode; a generator's pick does not.
 				if (opts.generator == null) pendingNext = null
@@ -209,8 +246,11 @@ public open class AutoAdvancePlugin(
 
 	// Kept when a hub frame already moved the cursor onto the track that is fading in.
 	private fun dropFade() {
-		if (opts.crossfade) armed = false
-		if (fading && player.item()?.id == armedId) music?.cancelCrossfade()
+		if (!prepares()) armed = false
+		if (fading && player.item()?.id == armedId) {
+			startDropped = true
+			music?.cancelCrossfade()
+		}
 	}
 
 	private fun listenForQueueChanges() {
@@ -245,7 +285,11 @@ public open class AutoAdvancePlugin(
 	private var armed: Boolean = false
 	private var armedId: String? = null
 	private var fadeTo: String? = null
+	private val preparing: Mutex = Mutex()
+
+	// True while a fade or the start of the prepared track runs.
 	private var fading: Boolean = false
+	private var startDropped: Boolean = false
 	private var advancing: Boolean = false
 	private var endedDuringFade: Boolean = false
 	private var ownFade: Boolean = false
@@ -407,8 +451,10 @@ public open class AutoAdvancePlugin(
 
 	public suspend fun onItemEndingSoon() {
 		if (!opts.crossfade) {
-			armNow()
-			if (opts.prepareNext) prepareNext()
+			if (opts.prepareNext) {
+				armNow()
+				prepareNext()
+			}
 			if (opts.preloadNextOnEnding) preloadNext()
 			return
 		}
