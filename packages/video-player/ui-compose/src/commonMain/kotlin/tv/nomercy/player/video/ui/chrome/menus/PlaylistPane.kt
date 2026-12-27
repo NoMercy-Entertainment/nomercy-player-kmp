@@ -189,7 +189,7 @@ internal fun episodeRows(
 // The left rail. Season buttons, the current one marked, and choosing one filters
 // the right rail rather than navigating anywhere — the web keeps both panes up.
 @Composable
-private fun SeasonsRail(
+internal fun SeasonsRail(
 	picks: PlaylistPicks,
 	seasons: List<Int>,
 	chosen: Int,

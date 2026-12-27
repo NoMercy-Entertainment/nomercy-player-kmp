@@ -14,10 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -44,12 +49,13 @@ abstract class PortraitPlaylistGate {
 		height: Int,
 		start: MenuState,
 		queue: List<TvChromeItem>,
+		playing: Int = 0,
 	) {
 		menu = start
 		setContent {
 			Box(modifier = Modifier.width(width.dp).height(height.dp)) {
 				SettingsMenu(
-					ChromeState(queue = queue),
+					ChromeState(queue = queue, queueIndex = playing),
 					commands,
 					menu,
 					onMenuChange = { menu = it },
@@ -74,8 +80,28 @@ abstract class PortraitPlaylistGate {
 			val episodes: DpRect = onNodeWithTag(EPISODES_RAIL_TAG).getBoundsInRoot()
 			assertTrue(episodes.height >= card.height * HALF, "the episodes keep only ${episodes.height}")
 
-			onNodeWithTag("${ROW_SEASON}20").performScrollTo().assertIsDisplayed()
+			onNode(seasonList).performScrollToNode(hasTestTag("${ROW_SEASON}20"))
+			onNodeWithTag("${ROW_SEASON}20").assertIsDisplayed()
 		}
+
+	@Test
+	fun theSeasonListOpensAtTheSeasonThatIsPlaying() =
+		runComposeUiTest {
+			open(PORTRAIT_W, PORTRAIT_H, MenuState.Playlist, TWENTY_SEASONS, playing = PLAYING_SEASON - 1)
+
+			onNodeWithTag("$ROW_SEASON$PLAYING_SEASON").assertIsDisplayed()
+			onNode(
+				hasTestTag(SCROLL_SIGN_TAG) and hasAnyAncestor(hasTestTag(SEASONS_RAIL_TAG)),
+				useUnmergedTree = true,
+			).assertExists()
+
+			// The viewer's own scrolling stays where they put it.
+			onNode(seasonList).performScrollToIndex(0)
+			waitForIdle()
+			onNodeWithTag("${ROW_SEASON}1").assertIsDisplayed()
+		}
+
+	private val seasonList: SemanticsMatcher = hasScrollAction() and hasAnyAncestor(hasTestTag(SEASONS_RAIL_TAG))
 
 	private fun assertPortraitCard(queue: List<TvChromeItem>) =
 		runComposeUiTest {
@@ -196,6 +222,7 @@ private const val RAIL_SIDES = 12
 private const val CARD_SIDES = 16
 private const val THIRTY_EIGHT = 0.38f
 private const val THUMB_CAP = 180
+private const val PLAYING_SEASON = 15
 private const val TOLERANCE = 1.5f
 
 private val TWO_SEASONS: List<TvChromeItem> =

@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -47,9 +43,9 @@ import kotlin.math.roundToInt
  *                      height: auto; overflow: visible; width: 100% }
  *     .episode-menu  { min-width: 0; flex: 1; overflow-y: auto; width: 100% }
  *
- * The seasons list takes the height it needs and does not scroll on its own —
- * `height: auto; overflow: visible` — and the episode rail scrolls in whatever
- * is left, which is `weight(1f)` under a wrap-height column here. The landscape
+ * The seasons list takes the height it needs up to its share, then scrolls (the
+ * same rail as landscape, so it opens at the playing season), and the episode
+ * rail scrolls in whatever is left, which is `weight(1f)` here. The landscape
  * hairline between the rails turns under the seasons list: same two pixels,
  * same grey, `border-bottom` instead of `border-right`.
  */
@@ -73,7 +69,7 @@ internal fun PortraitPlaylist(
 		val seasonsHeight: Dp = maxHeight * SEASONS_SHARE
 
 		Column(modifier = Modifier.fillMaxSize()) {
-			PortraitSeasons(picks, seasons, chosen, Modifier.heightIn(max = seasonsHeight)) { chosen = it }
+			SeasonsRail(picks, seasons, chosen, Modifier.fillMaxWidth().heightIn(max = seasonsHeight)) { chosen = it }
 
 			Box(Modifier.fillMaxWidth().height(RAIL_BORDER).background(RAIL_BORDER_COLOR))
 
@@ -84,31 +80,6 @@ internal fun PortraitPlaylist(
 
 // A long season list scrolls in its own share, so it never pushes the episodes off the card.
 private const val SEASONS_SHARE = 0.4f
-
-// Same tag as the landscape rail: it is the same rail, laid the other way.
-@Composable
-private fun PortraitSeasons(
-	picks: PlaylistPicks,
-	seasons: List<Int>,
-	chosen: Int,
-	modifier: Modifier,
-	onChoose: (Int) -> Unit,
-) {
-	Column(
-		modifier =
-			modifier
-				.fillMaxWidth()
-				.testTag(SEASONS_RAIL_TAG)
-				.verticalScroll(rememberScrollState())
-				.padding(RAIL_PADDING),
-	) {
-		seasons.forEach { season ->
-			MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
-				onChoose(season)
-			}
-		}
-	}
-}
 
 /** Which card rule applies: the base one, or the portrait override. */
 internal fun playlistCards(portrait: Boolean): CardLayout = if (portrait) PORTRAIT_CARDS else LANDSCAPE_CARDS

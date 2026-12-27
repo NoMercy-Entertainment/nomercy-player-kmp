@@ -503,6 +503,7 @@ internal const val EPISODES_RAIL_TAG = "nm-episodes-rail"
 internal const val ROW_SEASON = "nm-season-"
 internal const val ROW_EPISODE = "nm-episode-"
 internal const val EPISODE_THUMB_TAG = "nm-episode-thumb-"
+internal const val SCROLL_SIGN_TAG = "nm-scroll-sign"
 
 // `.scroll-container { padding: 8px 0 8px 8px; gap: 4px }`.
 //
