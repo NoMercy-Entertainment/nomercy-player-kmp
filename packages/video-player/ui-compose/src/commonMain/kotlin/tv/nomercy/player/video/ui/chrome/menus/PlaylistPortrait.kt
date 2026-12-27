@@ -10,12 +10,16 @@ package tv.nomercy.player.video.ui.chrome.menus
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,26 +69,39 @@ internal fun PortraitPlaylist(
 		mutableStateOf(openingSeason(state, seasons))
 	}
 
-	Column(modifier = Modifier.fillMaxSize()) {
-		PortraitSeasons(picks, seasons, chosen) { chosen = it }
+	BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+		val seasonsHeight: Dp = maxHeight * SEASONS_SHARE
 
-		Box(Modifier.fillMaxWidth().height(RAIL_BORDER).background(RAIL_BORDER_COLOR))
+		Column(modifier = Modifier.fillMaxSize()) {
+			PortraitSeasons(picks, seasons, chosen, Modifier.heightIn(max = seasonsHeight)) { chosen = it }
 
-		EpisodeRail(picks, episodeRows(picks.queue, chosen), Modifier.weight(1f).fillMaxWidth())
+			Box(Modifier.fillMaxWidth().height(RAIL_BORDER).background(RAIL_BORDER_COLOR))
+
+			EpisodeRail(picks, episodeRows(picks.queue, chosen), Modifier.weight(1f).fillMaxWidth())
+		}
 	}
 }
 
-// The seasons list, full width and only as tall as its rows — `height: auto;
-// overflow: visible`, so it is a plain Column rather than a rail of its own.
+// A long season list scrolls in its own share, so it never pushes the episodes off the card.
+private const val SEASONS_SHARE = 0.4f
+
 // Same tag as the landscape rail: it is the same rail, laid the other way.
 @Composable
 private fun PortraitSeasons(
 	picks: PlaylistPicks,
 	seasons: List<Int>,
 	chosen: Int,
+	modifier: Modifier,
 	onChoose: (Int) -> Unit,
 ) {
-	Column(modifier = Modifier.fillMaxWidth().padding(RAIL_PADDING).testTag(SEASONS_RAIL_TAG)) {
+	Column(
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.testTag(SEASONS_RAIL_TAG)
+				.verticalScroll(rememberScrollState())
+				.padding(RAIL_PADDING),
+	) {
 		seasons.forEach { season ->
 			MenuRow(seasonLabel(picks.strings, season), isCurrent = season == chosen, tag = "$ROW_SEASON$season") {
 				onChoose(season)

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import tv.nomercy.player.core.i18n.languageDisplayName
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
@@ -84,6 +85,8 @@ public fun SettingsMenu(
 	strings: MenuStrings = MenuStrings(),
 	buttons: ChromeButtons = ChromeButtons(),
 	slots: ChromeSlots = LocalChromeSlots.current,
+	/** How tall the host's own button bar is; the portrait playlist card stays above it. */
+	barHeight: Dp = FRAME_BOTTOM_INSET,
 ) {
 	if (menu == MenuState.Hidden) return
 
@@ -120,7 +123,7 @@ public fun SettingsMenu(
 		// onto the container as `data-orientation`; the player's own box is the
 		// nearest thing this composable can measure.
 		val portrait: Boolean = isPortrait(maxWidth, maxHeight)
-		val panel: PanelBox = panelBoxOf(menu, state.queue, maxWidth, maxHeight, portrait)
+		val panel: PanelBox = panelBoxOf(menu, state.queue, maxWidth, maxHeight, portrait, barHeight)
 
 		Box(
 			modifier = Modifier.fillMaxSize().padding(panelInsets(panel)),
@@ -206,7 +209,7 @@ private fun SettingsPanel(
 				// pane's content and the player's room, and applied — see panelBoxOf.
 				.width(panel.width)
 				.then(panelHeight(panel))
-				.clip(RoundedCornerShape(panel.radius))
+				.clip(RoundedCornerShape(PANEL_RADIUS))
 				.background(PANEL_BACKGROUND)
 				// Preview rather than bubble, so an open menu answers Up, Down and
 				// Escape before the player's own bindings do — the web stops

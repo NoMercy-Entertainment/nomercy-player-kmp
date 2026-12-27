@@ -9,7 +9,6 @@
 package tv.nomercy.player.video.ui.chrome.menus
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -39,18 +38,8 @@ import tv.nomercy.player.video.tv.sidebarSeasons
  * with an unbounded height: `room * 0.6` on an infinity is an infinity, and a
  * scrolling pane handed one does not degrade, it throws.
  *
- * The portrait playlist is the one pane with a rule of its own:
- *
- *     &[data-orientation='portrait'] .menu-frame:has(.playlist-menu.is-open) {
- *         top: 0; right: 0; left: 0; bottom: 0;
- *         max-width: 100%; width: 100%;
- *         max-height: 100%; height: 100%;
- *         border-radius: 0;
- *     }
- *
- * Full viewport, no insets, no rounding — and ONLY for the playlist. The
- * stylesheet says so in as many words: "Subtitle / audio / quality / speed /
- * aspect sub-menus keep their default popover sizing — they were fine."
+ * In portrait the playlist also stays above [barHeight] and under 60% of the
+ * player: its two rails would otherwise fill a tall window from top to bottom.
  */
 internal fun panelBoxOf(
 	menu: MenuState,
@@ -58,19 +47,18 @@ internal fun panelBoxOf(
 	roomWidth: Dp,
 	roomHeight: Dp,
 	portrait: Boolean = false,
+	barHeight: Dp = FRAME_BOTTOM_INSET,
 ): PanelBox {
+	val widest: Dp = (roomWidth - FRAME_INSET * 2).coerceAtMost(FRAME_MAX_WIDTH)
+	val width: Dp = contentWidthOf(menu, queue).coerceAtMost(widest).coerceAtLeast(PANEL_MIN_WIDTH)
+
 	if (portrait && menu == MenuState.Playlist) {
-		return PanelBox(
-			width = roomWidth,
-			maxHeight = roomHeight.takeIf { it.value.isFinite() },
-			fullBleed = true,
-		)
+		val aboveBar: Dp = (roomHeight - FRAME_INSET - barHeight).coerceAtLeast(0.dp)
+		return PanelBox(width, minOf(roomHeight * PORTRAIT_PLAYLIST_SHARE, aboveBar), bottomInset = barHeight)
 	}
 
-	val widest: Dp = (roomWidth - FRAME_INSET * 2).coerceAtMost(FRAME_MAX_WIDTH)
-
 	return PanelBox(
-		width = contentWidthOf(menu, queue).coerceAtMost(widest).coerceAtLeast(PANEL_MIN_WIDTH),
+		width = width,
 		// What `top: 16px` and `bottom: 52px` leave between them.
 		//
 		// `.menu-frame` also carries `max-height: calc(100% - 2rem)`, but that
@@ -90,12 +78,8 @@ internal fun panelBoxOf(
 internal data class PanelBox(
 	val width: Dp,
 	val maxHeight: Dp?,
-	/** The portrait playlist's full-viewport card: inset 0, radius 0, height 100%. */
-	val fullBleed: Boolean = false,
-) {
-	/** `border-radius: 0` on the full-viewport card, 8px on the popover. */
-	val radius: Dp get() = if (fullBleed) 0.dp else PANEL_RADIUS
-}
+	val bottomInset: Dp = FRAME_BOTTOM_INSET,
+)
 
 /**
  * `(orientation: portrait)` — true when the height meets or exceeds the width,
@@ -131,33 +115,20 @@ private fun contentWidthOf(
 	}
 
 /**
- * The frame's insets — 16px on three sides, the bar's 52px below — or none at
- * all: the portrait playlist's `top: 0; right: 0; left: 0; bottom: 0` overlays
- * the bottom bar too, which its own comment calls "full real estate".
+ * The frame's insets: 16px on three sides, the bar's height below.
  */
 internal fun panelInsets(panel: PanelBox): PaddingValues =
-	if (panel.fullBleed) {
-		PaddingValues(0.dp)
-	} else {
-		PaddingValues(
-			start = FRAME_INSET,
-			top = FRAME_INSET,
-			end = FRAME_INSET,
-			bottom = FRAME_BOTTOM_INSET,
-		)
-	}
+	PaddingValues(
+		start = FRAME_INSET,
+		top = FRAME_INSET,
+		end = FRAME_INSET,
+		bottom = panel.bottomInset,
+	)
 
-/**
- * `height: auto; max-height: 60vh` for the popover — a ceiling, not a height —
- * and `height: 100%` for the portrait playlist, which is a height. Unbounded
- * gets neither, for the reason panelBoxOf's ceiling is nullable.
- */
-internal fun panelHeight(panel: PanelBox): Modifier =
-	when {
-		panel.maxHeight == null -> Modifier
-		panel.fullBleed -> Modifier.height(panel.maxHeight)
-		else -> Modifier.heightIn(max = panel.maxHeight)
-	}
+/** A ceiling, not a height. Unbounded gets none, for the reason panelBoxOf's ceiling is nullable. */
+internal fun panelHeight(panel: PanelBox): Modifier = panel.maxHeight?.let { Modifier.heightIn(max = it) } ?: Modifier
+
+private const val PORTRAIT_PLAYLIST_SHARE = 0.6f
 
 // Read off .menu-frame, .main-menu and .menu-header on the running player.
 //

@@ -26,6 +26,7 @@ class PanelBoxTest {
 	private val movie = TvChromeItem(title = "A film", videoType = "movie")
 	private val seasonOne = TvChromeItem(title = "Pilot", season = 1, episode = 1)
 	private val seasonTwo = TvChromeItem(title = "Return", season = 2, episode = 1)
+	private val seasons = listOf(seasonOne, seasonTwo)
 
 	@Test
 	fun anOrdinaryPaneAsksForTheWebsMinimumAndNoMore() {
@@ -121,35 +122,37 @@ class PanelBoxTest {
 	}
 
 	@Test
-	fun thePortraitPlaylistFillsThePlayerEdgeToEdge() {
-		// `[data-orientation='portrait'] .menu-frame:has(.playlist-menu.is-open)`
-		// — inset 0, width 100%, height 100%, border-radius 0.
-		val panel: PanelBox =
-			panelBoxOf(MenuState.Playlist, listOf(seasonOne, seasonTwo), 360.dp, 740.dp, portrait = true)
+	fun thePortraitPlaylistTakesSixtyPercentOfThePlayer() {
+		val panel: PanelBox = panelBoxOf(MenuState.Playlist, seasons, 360.dp, 740.dp, portrait = true)
 
-		assertEquals(360.dp, panel.width)
-		assertEquals(740.dp, panel.maxHeight)
-		assertEquals(true, panel.fullBleed)
-		assertEquals(0.dp, panel.radius)
+		assertEquals(328.dp, panel.width)
+		assertEquals(444f, panel.maxHeight?.value ?: 0f, absoluteTolerance = 0.01f)
+	}
+
+	@Test
+	fun theBarTheHostNamesStaysFreeUnderThePortraitPlaylist() {
+		val panel: PanelBox =
+			panelBoxOf(MenuState.Playlist, seasons, 360.dp, 370.dp, portrait = true, barHeight = 200.dp)
+
+		// 370 minus the 16 above and the 200 of the bar, which is less than 60 percent.
+		assertEquals(154.dp, panel.maxHeight)
+		assertEquals(200.dp, panelInsets(panel).calculateBottomPadding())
 	}
 
 	@Test
 	fun portraitLeavesEveryOtherPaneThePopoverCard() {
-		// The stylesheet's own comment: "Subtitle / audio / quality / speed /
-		// aspect sub-menus keep their default popover sizing — they were fine."
-		val panel: PanelBox = panelBoxOf(MenuState.Main, listOf(movie), 360.dp, 740.dp, portrait = true)
+		val upright: PanelBox = panelBoxOf(MenuState.Main, listOf(movie), 360.dp, 740.dp, portrait = true)
+		val sideways: PanelBox = panelBoxOf(MenuState.Main, listOf(movie), 360.dp, 740.dp, portrait = false)
 
-		assertEquals(256.dp, panel.width)
-		assertEquals(false, panel.fullBleed)
+		assertEquals(256.dp, upright.width)
+		assertEquals(sideways, upright)
 	}
 
 	@Test
-	fun landscapeNeverTakesTheFullBleedBranch() {
-		val panel: PanelBox =
-			panelBoxOf(MenuState.Playlist, listOf(seasonOne, seasonTwo), 1920.dp, 1080.dp, portrait = false)
+	fun landscapeKeepsTheWholeFrameForThePlaylist() {
+		val panel: PanelBox = panelBoxOf(MenuState.Playlist, seasons, 1920.dp, 1080.dp, portrait = false)
 
-		assertEquals(false, panel.fullBleed)
-		assertEquals(832.dp, panel.width)
+		assertEquals(PanelBox(832.dp, 1012.dp), panel)
 	}
 
 	@Test

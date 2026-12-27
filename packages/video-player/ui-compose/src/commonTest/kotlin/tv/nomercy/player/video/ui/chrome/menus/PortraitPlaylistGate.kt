@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -29,13 +31,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The portrait playlist, measured on screen against styles.css 1060-1151.
- *
- * The block's own comments state the two rules a source-reading check gets
- * wrong: the full-viewport frame applies ONLY while the playlist pane is the
- * open one, and only in portrait. So this mounts the real menu at portrait and
- * landscape sizes and asks where things ended up — the card's edges, the order
- * of the rails, the thumbnail's measured share.
+ * The portrait playlist, measured on screen: the card's edges, the order of the
+ * rails and the thumbnail's share, with landscape and the other panes unchanged.
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class PortraitPlaylistGate {
@@ -63,17 +60,32 @@ abstract class PortraitPlaylistGate {
 	}
 
 	@Test
-	fun inPortraitThePlaylistCardFillsTheWholePlayer() =
+	fun inPortraitOneSeasonIsACardAboveTheBar() = assertPortraitCard(ONE_SEASON)
+
+	@Test
+	fun inPortraitTwentySeasonsAreACardAboveTheBar() = assertPortraitCard(TWENTY_SEASONS)
+
+	@Test
+	fun twentySeasonsLeaveTheEpisodesInSight() =
 		runComposeUiTest {
-			// `top: 0; right: 0; left: 0; bottom: 0; width: 100%; height: 100%` —
-			// no 16px insets, no 52px bar clearance.
-			open(PORTRAIT_W, PORTRAIT_H, MenuState.Playlist, TWO_SEASONS)
+			open(PORTRAIT_W, PORTRAIT_H, MenuState.Playlist, TWENTY_SEASONS)
 
 			val card: DpRect = onNodeWithTag(SETTINGS_MENU_TAG).getBoundsInRoot()
-			assertNear(0.dp, card.left, "left inset")
-			assertNear(0.dp, card.top, "top inset")
-			assertNear(PORTRAIT_W.dp, card.width, "card width")
-			assertNear(PORTRAIT_H.dp, card.height, "card height")
+			val episodes: DpRect = onNodeWithTag(EPISODES_RAIL_TAG).getBoundsInRoot()
+			assertTrue(episodes.height >= card.height * HALF, "the episodes keep only ${episodes.height}")
+
+			onNodeWithTag("${ROW_SEASON}20").performScrollTo().assertIsDisplayed()
+		}
+
+	private fun assertPortraitCard(queue: List<TvChromeItem>) =
+		runComposeUiTest {
+			open(PORTRAIT_W, PORTRAIT_H, MenuState.Playlist, queue)
+
+			val card: DpRect = onNodeWithTag(SETTINGS_MENU_TAG).getBoundsInRoot()
+			assertNear(INSET.dp, card.left, "left inset")
+			assertNear((PORTRAIT_W - INSET).dp, card.right, "right edge")
+			assertNear((PORTRAIT_H - BAR).dp, card.bottom, "bottom edge")
+			assertTrue(card.height <= (PORTRAIT_H * SIXTY_PERCENT + TOLERANCE).dp, "card height ${card.height}")
 		}
 
 	@Test
@@ -87,7 +99,7 @@ abstract class PortraitPlaylistGate {
 			val episodes: DpRect = onNodeWithTag(EPISODES_RAIL_TAG).getBoundsInRoot()
 
 			assertTrue(seasons.bottom <= episodes.top, "seasons rail must sit above the episode rail")
-			assertNear(PORTRAIT_W.dp, episodes.width, "episode rail width")
+			assertNear(CARD_W.dp, episodes.width, "episode rail width")
 		}
 
 	@Test
@@ -127,7 +139,7 @@ abstract class PortraitPlaylistGate {
 			// measured 126 — the browser's own number is the one without it.
 			open(PORTRAIT_W, PORTRAIT_H, MenuState.Playlist, ONE_SEASON)
 
-			val content: Int = PORTRAIT_W - RAIL_SIDES - CARD_SIDES
+			val content: Int = CARD_W - RAIL_SIDES - CARD_SIDES
 			// Unmerged, because the card is clickable and therefore a merged
 			// semantics node — its children are not separate nodes in the merged
 			// tree, which is where the thumbnail lives.
@@ -164,6 +176,11 @@ abstract class PortraitPlaylistGate {
 // the thumbnail cap.
 private const val PORTRAIT_W = 360
 private const val PORTRAIT_H = 740
+private const val INSET = 16
+private const val BAR = 52
+private const val CARD_W = PORTRAIT_W - 2 * INSET
+private const val SIXTY_PERCENT = 0.6f
+private const val HALF = 0.5f
 private const val WIDE_PORTRAIT_W = 600
 private const val WIDE_PORTRAIT_H = 900
 private const val LANDSCAPE_W = 1280
@@ -187,6 +204,9 @@ private val TWO_SEASONS: List<TvChromeItem> =
 		TvChromeItem(id = "s1e2", title = "Second", season = 1, episode = 2, description = "More of it."),
 		TvChromeItem(id = "s2e1", title = "Return", season = 2, episode = 1),
 	)
+
+private val TWENTY_SEASONS: List<TvChromeItem> =
+	(1..20).map { season -> TvChromeItem(id = "s$season", title = "Episode $season", season = season, episode = 1) }
 
 private val ONE_SEASON: List<TvChromeItem> =
 	listOf(
