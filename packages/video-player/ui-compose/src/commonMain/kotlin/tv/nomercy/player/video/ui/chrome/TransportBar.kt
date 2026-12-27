@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -58,10 +59,13 @@ private fun rememberFittingControls(
 	drop: DropOrder,
 ): Set<ChromeControl> {
 	val noHover: Boolean = rememberDeviceCapabilities().hasTouch
+	// The window, not the bar: the web asks the same with `(orientation: portrait)`.
+	val portrait: Boolean = LocalWindowInfo.current.containerSize.let { it.height >= it.width }
 
-	return remember(widthDp, buttons, state, drop, noHover) {
+	return remember(widthDp, buttons, state, drop, noHover, portrait) {
 		visibleControls(
 			widthDp = widthDp,
+			portrait = portrait,
 			noHover = noHover,
 			contentHidden = { state.lacksContentFor(it) },
 			enabled = { buttons.allows(it) },

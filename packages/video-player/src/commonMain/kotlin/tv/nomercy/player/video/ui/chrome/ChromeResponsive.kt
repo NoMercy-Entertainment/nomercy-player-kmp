@@ -29,13 +29,8 @@ package tv.nomercy.player.video.ui.chrome
 // Three rules, and they compose. A control the item cannot offer is not on the
 // bar; portrait drops a fixed set regardless of width, because a tall thin
 // window has room across but no room for a thumb to be precise; and everything
-// else is decided by whether it still FITS, walking the priority list widest
-// need first and adding footprints as it goes.
-//
-// That last one is not what this file did first. It cut the priority list at
-// the breakpoint's hideAfterRank, which is what those two constants look like
-// they mean sitting next to each other, and is not what the web does with
-// either. See isControlVisible.
+// else has to be inside the band's hideAfterRank AND still fit, walking the
+// priority list and adding footprints as it goes.
 
 /** A control, by the name the web's priority list uses. */
 public enum class ChromeControl {
@@ -135,16 +130,8 @@ public val CHROME_PORTRAIT_HIDDEN: Set<ChromeControl> =
 	)
 
 /**
- * A width band, for reporting only.
- *
- * The web writes the band's name onto the container as `data-breakpoint` and
- * emits it as `layout:breakpoint` for older subscribers. That is ALL a band
- * does there.
- *
- * [hideAfterRank] is carried because the web's constant carries it, and it is
- * deliberately not consulted by [isControlVisible]. Reading `hideAfterRank: 8`
- * and concluding it decides what is drawn is the mistake this port made: the
- * ranks and the bands both exist, they look like they meet, and they never do.
+ * A width band. A control ranked past [hideAfterRank] in the priority list is
+ * not drawn in it, however much room is left.
  */
 public data class ChromeBreakpoint(
 	val name: String,
@@ -152,7 +139,7 @@ public data class ChromeBreakpoint(
 	val hideAfterRank: Int,
 )
 
-/** DEFAULT_BREAKPOINTS from responsive.ts. Names and widths, for reporting. */
+/** DEFAULT_BREAKPOINTS from responsive.ts. */
 public val CHROME_BREAKPOINTS: List<ChromeBreakpoint> =
 	listOf(
 		ChromeBreakpoint("xs", maxWidth = 320, hideAfterRank = 1),
@@ -185,24 +172,11 @@ public fun controlFootprint(
 	}
 
 /**
- * Whether a control is drawn, by whether it still fits.
+ * Whether a control is drawn: inside the band's rank, and it still fits.
  *
- * This is `shouldShowButton` and the accumulation loop in
- * `applyAllVisibilityRules`, and it is NOT what this file did before. The
- * previous version cut the priority list at the band's `hideAfterRank`, which
- * reads as the obvious meaning of two constants that sit next to each other and
- * is not what the web does with either of them.
- *
- * The web walks the priority list most-essential first, adds each control's
- * footprint as it goes, and hides the first one that no longer fits in the
- * container minus [CHROME_RESERVED_WIDTH]. So visibility is continuous in
- * width, not stepped: a control appears the pixel it fits rather than at the
- * next band, and two widths inside one band show different numbers of controls.
- *
- * The rank cut and the accumulation agree often enough to look identical in a
- * screenshot at a round width, which is why this survived a review and a gate.
- * The browser export caught it: at 720 — the top of md, `hideAfterRank = 8` —
- * the web draws four controls, not nine.
+ * The web's `applyAllVisibilityRules`: walk the priority list, stop at the
+ * band's [ChromeBreakpoint.hideAfterRank], add each footprint and hide what no
+ * longer fits in the container minus [CHROME_RESERVED_WIDTH].
  *
  * [contentHidden] is the caller's answer to rule 2: a control the item cannot
  * offer, such as subtitles on a file with no subtitle track. The web checks it
@@ -252,7 +226,13 @@ public fun visibleControls(
 	var accumulated = 0
 	val visible = mutableListOf<ChromeControl>()
 
-	for (control in priority) {
+	val lastRank: Int = breakpointFor(widthDp).hideAfterRank
+
+	// The rank counts the controls that are not drawn too, as the web counts them.
+	for (control in priority.take(lastRank + 1)) {
+		// The level is drawn inside mute, so it is no control of its own and costs no room.
+		if (control == ChromeControl.VOLUME) continue
+
 		// Both reasons are "this control is not on the bar at all", and
 		// neither charges any width — which is the part that matters: a
 		// control that is not drawn must not push a later one off the end.
