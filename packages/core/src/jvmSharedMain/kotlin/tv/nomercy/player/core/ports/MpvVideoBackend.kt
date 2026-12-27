@@ -79,6 +79,9 @@ public class MpvVideoBackend internal constructor(
 	private var lastWaiting: Boolean = false
 	private var lastDuration: Double = 0.0
 	private var announcedMetadata: Boolean = false
+
+	@Volatile
+	private var announcedVideoSize: Boolean = false
 	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
 	private var released: Boolean = false
 
@@ -131,6 +134,7 @@ public class MpvVideoBackend internal constructor(
 		mpv.mpv_set_property_string(handle, "start", (opts.startPositionMs / MILLIS_PER_SECOND).toString())
 
 		announcedMetadata = false
+		announcedVideoSize = false
 		lastEnded = false
 		lastSubtitleTracks = emptyList()
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
@@ -530,15 +534,24 @@ public class MpvVideoBackend internal constructor(
 		}
 	}
 
+	// dw and dh carry the pixel aspect; w and h are the stored pixels.
+	override fun videoSize(): VideoSize? =
+		VideoSize.of(
+			width = number("video-params/dw")?.toInt() ?: 0,
+			height = number("video-params/dh")?.toInt() ?: 0,
+		)
+
 	private fun drawInto(
 		context: Pointer,
 		target: VideoFrameSink,
 	) {
-		val width: Int = number("video-params/w")?.toInt() ?: 0
-		val height: Int = number("video-params/h")?.toInt() ?: 0
-		if (width <= 0 || height <= 0) return report("no picture yet: video-params is ${width}x$height")
+		val (width: Int, height: Int) = videoSize() ?: return report("no picture yet: mpv has no display size")
 
 		val buffer: Memory = bufferFor(width, height, target)
+		if (!announcedVideoSize) {
+			announcedVideoSize = true
+			bus.emit(CanonicalBackendEvent.VIDEO_SIZE)
+		}
 		val stride: Long = width.toLong() * BYTES_PER_PIXEL
 		val params =
 			MpvRenderParams()
@@ -587,6 +600,7 @@ public class MpvVideoBackend internal constructor(
 		pixelWidth = width
 		pixelHeight = height
 		target.format(width, height)
+		announcedVideoSize = false
 		return Memory(width.toLong() * height * BYTES_PER_PIXEL).also { fresh -> pixels = fresh }
 	}
 

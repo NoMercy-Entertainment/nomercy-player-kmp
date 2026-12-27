@@ -19,6 +19,7 @@ import tv.nomercy.player.core.ports.StringEventBus
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.VideoBackend
+import tv.nomercy.player.core.ports.VideoSize
 
 @JsFun("(parent, child) => { parent.appendChild(child); }")
 private external fun jsAppendChild(
@@ -323,6 +324,8 @@ public class Html5VideoBackend internal constructor(
 	 */
 	override fun qualityLevels(): List<QualityLevel> = emptyList()
 
+	override fun videoSize(): VideoSize? = VideoSize.of(element.videoWidth, element.videoHeight)
+
 	override fun quality(): QualityLevel? = null
 
 	// Auto is the only state a source-less engine has, so pinning a specific
@@ -371,6 +374,7 @@ public class Html5VideoBackend internal constructor(
 			null
 		}
 		track(CanonicalBackendEvent.CAN_PLAY)
+		track("resize", emit = CanonicalBackendEvent.VIDEO_SIZE)
 		track(CanonicalBackendEvent.PLAY)
 		track(CanonicalBackendEvent.PLAYING)
 		track(CanonicalBackendEvent.TIME_UPDATE) { currentTime() }

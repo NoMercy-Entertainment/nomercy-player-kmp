@@ -411,6 +411,9 @@ public class AVPlayerVideoBackend : VideoBackend {
 		)
 	}
 
+	override fun videoSize(): VideoSize? =
+		player.currentItem?.presentationSize?.useContents { VideoSize.of(width.toInt(), height.toInt()) }
+
 	private fun currentRendition(): QualityLevel? {
 		val item: AVPlayerItem = player.currentItem ?: return null
 		val size: CValue<CGSize> = item.presentationSize

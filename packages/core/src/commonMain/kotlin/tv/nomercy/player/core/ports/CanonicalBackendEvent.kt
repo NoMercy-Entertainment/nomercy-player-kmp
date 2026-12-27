@@ -28,6 +28,9 @@ public object CanonicalBackendEvent {
 	// reportsRenderedFirstFrame emits it; PLAYING comes before any picture.
 	public const val FIRST_FRAME_RENDERED: String = "firstframerendered"
 
+	// The picture's size changed. VideoBackend.videoSize() answers the new one.
+	public const val VIDEO_SIZE: String = "videosize"
+
 	// The length, once an engine knows it.
 	//
 	// A browser knows it by loadedmetadata, which is why the reference never

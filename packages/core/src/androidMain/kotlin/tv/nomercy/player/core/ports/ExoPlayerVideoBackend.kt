@@ -452,6 +452,8 @@ public class ExoPlayerVideoBackend(
 
 	@Volatile private var cachedQuality: QualityLevel? = null
 
+	@Volatile private var cachedVideoSize: VideoSize? = null
+
 	@Volatile private var cachedAudioTracks: List<AudioTrack> = emptyList()
 
 	@Volatile private var cachedSubtitleTracks: List<SubtitleTrack> = emptyList()
@@ -590,6 +592,11 @@ public class ExoPlayerVideoBackend(
 				refreshCache()
 				applyHdrDecision()
 				prepareWaitingPreroll()
+			}
+
+			override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+				refreshCache()
+				bus.emit(CanonicalBackendEvent.VIDEO_SIZE)
 			}
 
 			override fun onRenderedFirstFrame() {
@@ -1505,6 +1512,9 @@ public class ExoPlayerVideoBackend(
 		cachedBuffered = player.bufferedPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 		cachedVolume = pendingVolume ?: player.volume
 		cachedRate = player.playbackParameters.speed.toDouble()
+		// Asked of the engine on screen: a pre-rolled one told its size before it was swapped in.
+		cachedVideoSize =
+			player.videoSize.let { size -> VideoSize.of(size.width, size.height, size.pixelWidthHeightRatio) }
 		val tracks: Tracks = player.currentTracks
 		cachedQualityLevels = ExoTrackMapper.qualityLevels(tracks).map(::withDeclaredRange)
 		cachedQuality = ExoTrackMapper.selectedQuality(tracks)
@@ -1540,6 +1550,8 @@ public class ExoPlayerVideoBackend(
 	}
 
 	override fun qualityLevels(): List<QualityLevel> = cachedQualityLevels
+
+	override fun videoSize(): VideoSize? = cachedVideoSize
 
 	override fun quality(): QualityLevel? = cachedQuality
 

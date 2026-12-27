@@ -86,6 +86,9 @@ public interface VideoBackend : MediaBackend {
 		widthPx: Int,
 		heightPx: Int,
 	) {}
+
+	/** The size of the picture on screen. Null while unknown, and from an engine that never tells. */
+	public fun videoSize(): VideoSize? = null
 }
 
 // An audio engine is a media engine that can also play two things at once,

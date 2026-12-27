@@ -10,10 +10,14 @@ package tv.nomercy.player.video.ui.subtitles
 
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.nomercy.libass.AssRenderer
 import tv.nomercy.libass.AssSize
+import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.video.Stretching
 
 // Runs the loop that fits the feed, after showing the picture a stopped loop left behind.
@@ -39,6 +43,7 @@ internal class AssFeed(
 	val itemKey: () -> Any? = { null },
 	val awaitPainted: (suspend () -> Unit)? = null,
 	val stretching: Stretching = Stretching.Uniform,
+	val videoSize: () -> VideoSize? = { null },
 )
 
 // True once per change of the item key the loop is watching.
@@ -68,19 +73,35 @@ internal class Geometry {
 	var repaint: Boolean = false
 }
 
+// Android's video view has no native size and fits the picture, so the cues do too.
+internal fun Stretching.forCues(): Stretching = if (this == Stretching.None) Stretching.Uniform else this
+
+internal fun VideoSize.toAssSize(): AssSize = AssSize(width, height)
+
+// The borders and blur of a script are scaled by the video's own size. Zero hands
+// that back to the script, so it is only said after a size was set.
+internal suspend fun AssRenderer.followVideoSize(
+	drawing: AssDrawing,
+	sizes: Flow<VideoSize?>,
+) {
+	sizes.dropWhile { it == null }.collect { size ->
+		withContext(NonCancellable + Dispatchers.Default) {
+			drawing.turn.withLock { storageSize(size?.width ?: 0, size?.height ?: 0) }
+		}
+	}
+}
+
 // Both loops size the surface, then leave the script's Fontsize, inline overrides
 // and transforms to libass. Only the app sets a font scale, on the renderer itself.
 internal suspend fun AssRenderer.syncGeometry(
 	drawing: AssDrawing,
 	surface: IntSize,
-	stretching: Stretching,
+	feed: AssFeed,
 	geometry: Geometry,
 ) {
-	// Native size needs the video's own pixels; the script's size is not that, so it stays fitted.
-	val box: Stretching = if (stretching == Stretching.None) Stretching.Uniform else stretching
-	val space: AssSize? = storageSize()
-	val next: IntSize = rasterSize(space, surface, box)
-	val picture: IntSize = croppedPicture(space, surface, stretching)
+	val space: AssSize? = feed.videoSize()?.toAssSize() ?: storageSize()
+	val next: IntSize = rasterSize(space, surface, feed.stretching.forCues())
+	val picture: IntSize = croppedPicture(space, surface, feed.stretching)
 	if (next == geometry.target && picture == geometry.picture) return
 	withContext(Dispatchers.Default) {
 		drawing.turn.withLock {

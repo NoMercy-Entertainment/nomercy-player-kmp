@@ -131,6 +131,7 @@ import tv.nomercy.player.core.ports.UrlResolution
 import tv.nomercy.player.core.ports.UrlResolver
 import tv.nomercy.player.core.ports.UrlResolverContext
 import tv.nomercy.player.core.ports.VideoBackend
+import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.core.ports.currentDevice
 import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.core.ports.defaultStorage
@@ -435,6 +436,7 @@ public open class ComposedPlayer(
 		// queue would answer "how long has this been playing" with how long the
 		// app has been open.
 		context.on(CoreEvents.Item) { metrics.startSession() }
+		context.on(CoreEvents.Item) { bridge.forgetVideoSize() }
 
 		// The counters, connected to the events that move them.
 		//
@@ -1557,6 +1559,9 @@ public open class ComposedPlayer(
 	public open fun playState(): PlayState = state.state().playState
 
 	public open val stateFlow: StateFlow<PlayerState> get() = state.stateFlow
+
+	/** The size of the current item's picture. Null until the engine knows it. */
+	public open val videoSize: StateFlow<VideoSize?> get() = bridge.videoSize
 
 	// The state fields a chrome binds individually rather than through the
 	// whole snapshot. Each is the same value state() carries; having both is the

@@ -9,6 +9,9 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
@@ -36,6 +39,7 @@ import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
+import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.core.ports.defaultClock
 
 private const val PERCENT = 100.0
@@ -46,6 +50,14 @@ private const val PERCENT = 100.0
 private const val UNCLASSIFIED_ENGINE_FAILURE = "media/decode-fatal-all"
 
 private const val UNKNOWN_ENGINE = "unknown"
+
+private val VIDEO_SIZE_MOMENTS: List<String> =
+	listOf(
+		CanonicalBackendEvent.VIDEO_SIZE,
+		CanonicalBackendEvent.CAN_PLAY,
+		CanonicalBackendEvent.FIRST_FRAME_RENDERED,
+		CanonicalBackendEvent.PLAYING,
+	)
 
 // What the engine says, turned into what the player says.
 //
@@ -79,6 +91,25 @@ public class BackendBridge(
 
 	private var announcedFirstFrame: Boolean = false
 
+	private val pictureSize: MutableStateFlow<VideoSize?> = MutableStateFlow(null)
+
+	/** The size of the current item's picture. Null until the engine knows it. */
+	public val videoSize: StateFlow<VideoSize?> = pictureSize.asStateFlow()
+
+	internal fun forgetVideoSize() {
+		pictureSize.value = null
+	}
+
+	// Read again when an item starts: two items of one size are no change to an engine.
+	// An engine that answers nothing for a moment keeps the size it gave this item.
+	private fun attachVideoSize(backend: MediaBackend) {
+		val video = backend as? VideoBackend ?: return
+		listen(backend, CanonicalBackendEvent.LOAD_START) { forgetVideoSize() }
+		VIDEO_SIZE_MOMENTS.forEach { moment ->
+			listen(backend, moment) { video.videoSize()?.let { size -> pictureSize.value = size } }
+		}
+	}
+
 	/** The connection returned. Handed on to recovery, which owns the reload. */
 	public fun onNetworkRestored() {
 		recovery.networkRestored()
@@ -87,6 +118,7 @@ public class BackendBridge(
 	@Suppress("LongMethod")
 	public fun attach(backend: MediaBackend) {
 		attachTrackSelections(backend)
+		attachVideoSize(backend)
 		// An engine that learns its length late says so here.
 		listen(backend, CanonicalBackendEvent.DURATION_CHANGE) {
 			val duration: Double = backend.duration()

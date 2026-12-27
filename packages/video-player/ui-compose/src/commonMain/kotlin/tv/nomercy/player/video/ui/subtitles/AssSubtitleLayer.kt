@@ -81,11 +81,14 @@ public fun AssSubtitleLayer(
 
 	val hasSurface: Boolean = surface.width > 0 && surface.height > 0
 
+	LaunchedEffect(renderer, player) { player?.let { renderer.followVideoSize(drawing, it.videoSize) } }
+
 	LaunchedEffect(renderer, surface, stretching, ready, frames, player) {
 		if (ready && hasSurface) {
 			val waitForDraw: (suspend () -> Unit)? =
 				if (drawing.picture.reusesBitmaps) suspend { painted.awaitSerial(shown) } else null
-			val feed = AssFeed(positionMs, frames, { player?.itemId() }, waitForDraw, stretching)
+			val feed =
+				AssFeed(positionMs, frames, { player?.itemId() }, waitForDraw, stretching, { player?.videoSize?.value })
 			renderer.drive(drawing, surface, feed) { drawn ->
 				Snapshot.withMutableSnapshot {
 					shown += 1

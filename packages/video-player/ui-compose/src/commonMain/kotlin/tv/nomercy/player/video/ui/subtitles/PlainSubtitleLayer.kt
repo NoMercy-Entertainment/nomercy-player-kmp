@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import tv.nomercy.player.core.events.ALIGN_START
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.video.Stretching
 
 /**
@@ -73,9 +75,10 @@ public fun PlainSubtitleLayer(
 	fontResolver: (String) -> FontFamily? = { null },
 	/** How the picture is painted in the pane; the cues sit inside the painted picture. */
 	stretching: Stretching = Stretching.Uniform,
-	/** The picture's own size when known; without it the cues use the whole pane. */
+	/** The picture's own size. Without it the player's video size counts, and then the whole pane. */
 	picture: IntSize? = null,
 ) {
+	val videoSize: VideoSize? by player.videoSize.collectAsState()
 	var cues: List<SubtitleCue> by remember { mutableStateOf(emptyList()) }
 
 	DisposableEffect(player) {
@@ -91,7 +94,13 @@ public fun PlainSubtitleLayer(
 	if (cues.isEmpty()) return
 
 	BoxWithConstraints(modifier.fillMaxSize().testTag(PLAIN_SUBTITLE_TAG), contentAlignment = Alignment.Center) {
-		val box: DpSize = cueBox(picture, IntSize(constraints.maxWidth, constraints.maxHeight), stretching)
+		val pane = IntSize(constraints.maxWidth, constraints.maxHeight)
+		val box: DpSize =
+			if (picture != null) {
+				cueBox(AssSize(picture.width, picture.height), pane, stretching)
+			} else {
+				cueBox(videoSize?.toAssSize(), pane, stretching.forCues())
+			}
 		BoxWithConstraints(Modifier.size(box)) {
 			val fill: TextStyle = subtitleStyle.toTextStyle(maxWidth.value, fontResolver)
 			val outlineWidthPx: Float = with(LocalDensity.current) { fill.fontSize.toPx() } * SUBTITLE_OUTLINE_RATIO
@@ -125,11 +134,11 @@ public fun PlainSubtitleLayer(
 // The painted picture clipped to the pane, the same box the styled layer draws in.
 @Composable
 private fun cueBox(
-	picture: IntSize?,
+	picture: AssSize?,
 	pane: IntSize,
 	stretching: Stretching,
 ): DpSize {
-	val box: IntSize = rasterSize(picture?.let { AssSize(it.width, it.height) }, pane, stretching)
+	val box: IntSize = rasterSize(picture, pane, stretching)
 	return with(LocalDensity.current) { DpSize(box.width.toDp(), box.height.toDp()) }
 }
 
