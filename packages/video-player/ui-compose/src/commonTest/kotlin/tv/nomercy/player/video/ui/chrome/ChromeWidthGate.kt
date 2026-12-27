@@ -26,16 +26,9 @@ import kotlin.test.Test
 
 // That the bar OBEYS the responsive rule, rather than that the rule is correct.
 //
-// ChromeResponsiveTest and WebRenderParityTest already grade the rule against
-// the browser at nine widths, and both passed for a rule the bar never called:
-// visibleControls was ported, corrected from a rank cut to a width accumulation,
-// asserted against a real export and gated in CI, and `grep -rl visibleControls`
-// returned one file — its own. A tested rule with no caller is a phone bar that
-// overflows and drops the fullscreen button off the right edge while every gate
-// stays green.
-//
-// So these two cases go through the assembled chrome at a real width and ask the
-// screen. There is no way to satisfy them except by the bar consulting the rule.
+// A tested rule with no caller is a phone bar that drops the fullscreen button off
+// the right edge while every gate stays green. So these two cases go through the
+// assembled chrome at a real width and ask the screen.
 @OptIn(ExperimentalTestApi::class)
 abstract class ChromeWidthGate {
 	private fun ComposeUiTest.mountAt(widthDp: Int) {

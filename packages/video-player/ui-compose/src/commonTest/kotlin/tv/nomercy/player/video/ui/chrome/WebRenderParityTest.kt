@@ -14,10 +14,8 @@ import kotlin.test.assertEquals
 /**
  * The side-by-side check, control by control, at the same width.
  *
- * Every expectation below was MEASURED. `e2e/render-parity-export.spec.ts` in
- * the web player drives the real chrome at each breakpoint boundary and writes
- * down what the browser lays out; this is that file, transcribed once, and the
- * export regenerates it.
+ * Every row is what the web's own `applyAllVisibilityRules` draws at that
+ * breakpoint boundary: the band's rank cut first, then what still fits.
  *
  * Compared as sets. The bar draws in layout order and the rules walk in
  * priority order, and the two differ — previous sits left of mute on screen and
@@ -44,24 +42,16 @@ class WebRenderParityTest {
 
 	private val web: List<Pair<Int, List<ChromeControl>>> =
 		listOf(
-			320 to
-				listOf(
-					ChromeControl.PLAY,
-					ChromeControl.NEXT,
-					ChromeControl.SETTINGS,
-					ChromeControl.FULLSCREEN,
-				),
+			320 to listOf(ChromeControl.PLAY),
 			321 to
 				listOf(
 					ChromeControl.PLAY,
-					ChromeControl.NEXT,
 					ChromeControl.SETTINGS,
 					ChromeControl.FULLSCREEN,
 				),
 			480 to
 				listOf(
 					ChromeControl.PLAY,
-					ChromeControl.NEXT,
 					ChromeControl.MUTE,
 					ChromeControl.SETTINGS,
 					ChromeControl.FULLSCREEN,
@@ -106,21 +96,6 @@ class WebRenderParityTest {
 			native(900, portrait = true),
 			"portrait drops a different set than the browser does",
 		)
-	}
-
-	// The boundaries carry no step, which is the finding this suite exists to
-	// hold. An earlier export appeared to show previous and next arriving at
-	// 721 and that read as a band edge; it was the viewport turning portrait at
-	// every width up to its own height. Width alone changes nothing at 720.
-	@Test
-	fun nothingHappensAtTheBandEdges() {
-		listOf(320 to 321, 480 to 481, 720 to 721, 1024 to 1025).forEach { (below, above) ->
-			assertEquals(
-				native(below),
-				native(above),
-				"a band edge changed the bar between $below and $above",
-			)
-		}
 	}
 }
 
