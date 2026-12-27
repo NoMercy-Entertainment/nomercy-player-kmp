@@ -229,15 +229,14 @@ public fun visibleControls(
 	val lastRank: Int = breakpointFor(widthDp).hideAfterRank
 
 	// The rank counts the controls that are not drawn too, as the web counts them.
-	for (control in priority.take(lastRank + 1)) {
-		// The level is drawn inside mute, so it is no control of its own and costs no room.
-		if (control == ChromeControl.VOLUME) continue
+	// An absent control charges no width, so it never pushes a later one off the end.
+	// The volume level is drawn inside mute, so it is no control of its own.
+	val drawn: List<ChromeControl> =
+		priority.take(lastRank + 1).filterNot {
+			it == ChromeControl.VOLUME || isAbsent(it, portraitHidden.takeIf { portrait }, contentHidden, enabled)
+		}
 
-		// Both reasons are "this control is not on the bar at all", and
-		// neither charges any width — which is the part that matters: a
-		// control that is not drawn must not push a later one off the end.
-		if (isAbsent(control, portraitHidden.takeIf { portrait }, contentHidden, enabled)) continue
-
+	for (control in drawn) {
 		val footprint: Int = controlFootprint(control, noHover)
 
 		// Not a break. The web keeps walking, so a narrow control ranked below
