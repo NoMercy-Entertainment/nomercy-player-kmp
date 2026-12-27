@@ -2602,6 +2602,7 @@ final class tv.nomercy.player.video.backend/Html5VideoBackend : tv.nomercy.playe
     final fun subtitleTracks(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video.backend/Html5VideoBackend.subtitleTracks|subtitleTracks(){}[0]
     final fun surfaceSize(kotlin/Int, kotlin/Int) // tv.nomercy.player.video.backend/Html5VideoBackend.surfaceSize|surfaceSize(kotlin.Int;kotlin.Int){}[0]
     final fun unmute() // tv.nomercy.player.video.backend/Html5VideoBackend.unmute|unmute(){}[0]
+    final fun videoSize(): tv.nomercy.player.core.ports/VideoSize? // tv.nomercy.player.video.backend/Html5VideoBackend.videoSize|videoSize(){}[0]
     final fun volume(): kotlin/Float // tv.nomercy.player.video.backend/Html5VideoBackend.volume|volume(){}[0]
     final fun volume(kotlin/Float) // tv.nomercy.player.video.backend/Html5VideoBackend.volume|volume(kotlin.Float){}[0]
     final suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.video.backend/Html5VideoBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]

@@ -1726,6 +1726,7 @@ abstract interface tv.nomercy.player.core.ports/VideoBackend : tv.nomercy.player
     abstract fun subtitleTracks(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.core.ports/VideoBackend.subtitleTracks|subtitleTracks(){}[0]
     open fun hdrOnSdrFallback(tv.nomercy.player.core.ports/HdrOnSdrFallback) // tv.nomercy.player.core.ports/VideoBackend.hdrOnSdrFallback|hdrOnSdrFallback(tv.nomercy.player.core.ports.HdrOnSdrFallback){}[0]
     open fun surfaceSize(kotlin/Int, kotlin/Int) // tv.nomercy.player.core.ports/VideoBackend.surfaceSize|surfaceSize(kotlin.Int;kotlin.Int){}[0]
+    open fun videoSize(): tv.nomercy.player.core.ports/VideoSize? // tv.nomercy.player.core.ports/VideoBackend.videoSize|videoSize(){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/VisibilityMonitor { // tv.nomercy.player.core.ports/VisibilityMonitor|null[0]
@@ -3023,6 +3024,9 @@ final class tv.nomercy.player.core.controllers/ActivityController { // tv.nomerc
 
 final class tv.nomercy.player.core.controllers/BackendBridge { // tv.nomercy.player.core.controllers/BackendBridge|null[0]
     constructor <init>(tv.nomercy.player.core.controllers/PlayerContext, kotlinx.coroutines/CoroutineScope? = ..., tv.nomercy.player.core.ports/Clock = ...) // tv.nomercy.player.core.controllers/BackendBridge.<init>|<init>(tv.nomercy.player.core.controllers.PlayerContext;kotlinx.coroutines.CoroutineScope?;tv.nomercy.player.core.ports.Clock){}[0]
+
+    final val videoSize // tv.nomercy.player.core.controllers/BackendBridge.videoSize|{}videoSize[0]
+        final fun <get-videoSize>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.ports/VideoSize?> // tv.nomercy.player.core.controllers/BackendBridge.videoSize.<get-videoSize>|<get-videoSize>(){}[0]
 
     final fun attach(tv.nomercy.player.core.ports/MediaBackend) // tv.nomercy.player.core.controllers/BackendBridge.attach|attach(tv.nomercy.player.core.ports.MediaBackend){}[0]
     final fun detach(tv.nomercy.player.core.ports/MediaBackend) // tv.nomercy.player.core.controllers/BackendBridge.detach|detach(tv.nomercy.player.core.ports.MediaBackend){}[0]
@@ -7778,6 +7782,26 @@ final class tv.nomercy.player.core.ports/UrlResolverContext { // tv.nomercy.play
         final fun <get-defaultResolve>(): kotlin.coroutines/SuspendFunction1<kotlin/String, tv.nomercy.player.core.ports/ResolvedUrl> // tv.nomercy.player.core.ports/UrlResolverContext.defaultResolve.<get-defaultResolve>|<get-defaultResolve>(){}[0]
 }
 
+final class tv.nomercy.player.core.ports/VideoSize { // tv.nomercy.player.core.ports/VideoSize|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // tv.nomercy.player.core.ports/VideoSize.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val height // tv.nomercy.player.core.ports/VideoSize.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // tv.nomercy.player.core.ports/VideoSize.height.<get-height>|<get-height>(){}[0]
+    final val width // tv.nomercy.player.core.ports/VideoSize.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // tv.nomercy.player.core.ports/VideoSize.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/Int // tv.nomercy.player.core.ports/VideoSize.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // tv.nomercy.player.core.ports/VideoSize.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): tv.nomercy.player.core.ports/VideoSize // tv.nomercy.player.core.ports/VideoSize.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.ports/VideoSize.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.ports/VideoSize.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.ports/VideoSize.toString|toString(){}[0]
+
+    final object Companion { // tv.nomercy.player.core.ports/VideoSize.Companion|null[0]
+        final fun of(kotlin/Int, kotlin/Int, kotlin/Float = ...): tv.nomercy.player.core.ports/VideoSize? // tv.nomercy.player.core.ports/VideoSize.Companion.of|of(kotlin.Int;kotlin.Int;kotlin.Float){}[0]
+    }
+}
+
 final value class tv.nomercy.player.core.player/PlayerConstructorId { // tv.nomercy.player.core.player/PlayerConstructorId|null[0]
     constructor <init>(kotlin/String) // tv.nomercy.player.core.player/PlayerConstructorId.<init>|<init>(kotlin.String){}[0]
 
@@ -7885,6 +7909,8 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
         open fun <get-rootStorage>(): tv.nomercy.player.core.ports/Storage // tv.nomercy.player.core.controllers/ComposedPlayer.rootStorage.<get-rootStorage>|<get-rootStorage>(){}[0]
     open val stateFlow // tv.nomercy.player.core.controllers/ComposedPlayer.stateFlow|{}stateFlow[0]
         open fun <get-stateFlow>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.player/PlayerState> // tv.nomercy.player.core.controllers/ComposedPlayer.stateFlow.<get-stateFlow>|<get-stateFlow>(){}[0]
+    open val videoSize // tv.nomercy.player.core.controllers/ComposedPlayer.videoSize|{}videoSize[0]
+        open fun <get-videoSize>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.ports/VideoSize?> // tv.nomercy.player.core.controllers/ComposedPlayer.videoSize.<get-videoSize>|<get-videoSize>(){}[0]
 
     final var activity // tv.nomercy.player.core.controllers/ComposedPlayer.activity|{}activity[0]
         final fun <get-activity>(): tv.nomercy.player.core.controllers/ActivityController // tv.nomercy.player.core.controllers/ComposedPlayer.activity.<get-activity>|<get-activity>(){}[0]
@@ -9561,6 +9587,8 @@ final object tv.nomercy.player.core.ports/CanonicalBackendEvent { // tv.nomercy.
         final fun <get-SUBTITLE_TRACKS>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.SUBTITLE_TRACKS.<get-SUBTITLE_TRACKS>|<get-SUBTITLE_TRACKS>(){}[0]
     final const val TIME_UPDATE // tv.nomercy.player.core.ports/CanonicalBackendEvent.TIME_UPDATE|{}TIME_UPDATE[0]
         final fun <get-TIME_UPDATE>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.TIME_UPDATE.<get-TIME_UPDATE>|<get-TIME_UPDATE>(){}[0]
+    final const val VIDEO_SIZE // tv.nomercy.player.core.ports/CanonicalBackendEvent.VIDEO_SIZE|{}VIDEO_SIZE[0]
+        final fun <get-VIDEO_SIZE>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.VIDEO_SIZE.<get-VIDEO_SIZE>|<get-VIDEO_SIZE>(){}[0]
     final const val WAITING // tv.nomercy.player.core.ports/CanonicalBackendEvent.WAITING|{}WAITING[0]
         final fun <get-WAITING>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.WAITING.<get-WAITING>|<get-WAITING>(){}[0]
 
@@ -9849,6 +9877,7 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
     final fun subtitleTrack(tv.nomercy.player.core.ports/SubtitleTrack?) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.subtitleTrack|subtitleTrack(tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
     final fun subtitleTracks(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.subtitleTracks|subtitleTracks(){}[0]
     final fun unmute() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.unmute|unmute(){}[0]
+    final fun videoSize(): tv.nomercy.player.core.ports/VideoSize? // tv.nomercy.player.core.ports/AVPlayerVideoBackend.videoSize|videoSize(){}[0]
     final fun volume(): kotlin/Float // tv.nomercy.player.core.ports/AVPlayerVideoBackend.volume|volume(){}[0]
     final fun volume(kotlin/Float) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.volume|volume(kotlin.Float){}[0]
     final suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]

@@ -259,6 +259,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun surfaceSize (II)V
 	public final fun tick (D)V
 	public fun unmute ()V
+	public fun videoSize ()Ltv/nomercy/player/core/ports/VideoSize;
 	public fun volume ()F
 	public fun volume (F)V
 }

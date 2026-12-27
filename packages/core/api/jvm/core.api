@@ -77,6 +77,7 @@ public final class tv/nomercy/player/core/controllers/BackendBridge {
 	public synthetic fun <init> (Ltv/nomercy/player/core/controllers/PlayerContext;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/ports/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun attach (Ltv/nomercy/player/core/ports/MediaBackend;)V
 	public final fun detach (Ltv/nomercy/player/core/ports/MediaBackend;)V
+	public final fun getVideoSize ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun onNetworkRestored ()V
 }
 
@@ -167,6 +168,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun getStreamFactory (Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
 	public final fun getTime ()Ltv/nomercy/player/core/controllers/TimeController;
 	public final fun getTransport ()Ltv/nomercy/player/core/controllers/TransportController;
+	public fun getVideoSize ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getVolume ()Ltv/nomercy/player/core/controllers/VolumeController;
 	public fun index ()I
 	public fun isDesktop ()Z
@@ -6996,6 +6998,7 @@ public final class tv/nomercy/player/core/ports/CanonicalBackendEvent {
 	public static final field SUBTITLE_CUE Ljava/lang/String;
 	public static final field SUBTITLE_TRACKS Ljava/lang/String;
 	public static final field TIME_UPDATE Ljava/lang/String;
+	public static final field VIDEO_SIZE Ljava/lang/String;
 	public static final field WAITING Ljava/lang/String;
 	public final fun getALL ()Ljava/util/List;
 	public final fun getFULL_ORDER ()Ljava/util/List;
@@ -7896,6 +7899,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun surfaceSize (II)V
 	public fun unmute ()V
 	public fun videoFrameSink (Ltv/nomercy/player/core/ports/VideoFrameSink;)V
+	public fun videoSize ()Ltv/nomercy/player/core/ports/VideoSize;
 	public fun volume ()F
 	public fun volume (F)V
 }
@@ -8907,6 +8911,7 @@ public abstract interface class tv/nomercy/player/core/ports/VideoBackend : tv/n
 	public abstract fun subtitleTrack (Ltv/nomercy/player/core/ports/SubtitleTrack;)V
 	public abstract fun subtitleTracks ()Ljava/util/List;
 	public fun surfaceSize (II)V
+	public fun videoSize ()Ltv/nomercy/player/core/ports/VideoSize;
 }
 
 public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
@@ -8926,6 +8931,7 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/lang/Double;
 	public static fun seekableRanges (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;
 	public static fun surfaceSize (Ltv/nomercy/player/core/ports/VideoBackend;II)V
+	public static fun videoSize (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/VideoSize;
 }
 
 public abstract interface class tv/nomercy/player/core/ports/VideoFrameSink {
@@ -8938,6 +8944,25 @@ public abstract interface class tv/nomercy/player/core/ports/VideoFrameSink {
 public final class tv/nomercy/player/core/ports/VideoFrameSink$DefaultImpls {
 	public static fun clear (Ltv/nomercy/player/core/ports/VideoFrameSink;)V
 	public static fun getPixelOrder (Ltv/nomercy/player/core/ports/VideoFrameSink;)Ltv/nomercy/player/core/ports/PixelOrder;
+}
+
+public final class tv/nomercy/player/core/ports/VideoSize {
+	public static final field Companion Ltv/nomercy/player/core/ports/VideoSize$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ltv/nomercy/player/core/ports/VideoSize;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/VideoSize;IIILjava/lang/Object;)Ltv/nomercy/player/core/ports/VideoSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/ports/VideoSize$Companion {
+	public final fun of (IIF)Ltv/nomercy/player/core/ports/VideoSize;
+	public static synthetic fun of$default (Ltv/nomercy/player/core/ports/VideoSize$Companion;IIFILjava/lang/Object;)Ltv/nomercy/player/core/ports/VideoSize;
 }
 
 public abstract interface class tv/nomercy/player/core/ports/VisibilityMonitor {
