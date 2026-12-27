@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
@@ -47,9 +48,10 @@ abstract class MenuTriggerGate {
 	private fun ComposeUiTest.mount(
 		state: ChromeState,
 		buttons: ChromeButtons = ChromeButtons(),
+		barWidth: Modifier = Modifier.width(BAR_WIDTH.dp),
 	) {
 		setContent {
-			Box(modifier = Modifier.width(BAR_WIDTH.dp).height(BAR_HEIGHT.dp)) {
+			Box(modifier = barWidth.height(BAR_HEIGHT.dp)) {
 				TransportBar(state = state, commands = commands, strings = TvChromeStrings(), buttons = buttons)
 			}
 		}
@@ -134,6 +136,9 @@ abstract class MenuTriggerGate {
 				// Off the default bar — the consumer asks for it, as the web's
 				// button map has it.
 				buttons = ChromeButtons(playlist = true),
+				// The test window is narrower than the bar this needs, and the rank rule reads the
+				// bar's width. Only here: nothing is clicked, so a node outside the window is fine.
+				barWidth = Modifier.requiredWidth(BAR_WIDTH.dp),
 			)
 
 			onNodeWithTag(PLAYLIST_TAG).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
