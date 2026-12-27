@@ -213,6 +213,9 @@ class MusicSurfaceConformanceTest {
 				// pause first, where a CastSender transfer must, so it cannot
 				// share transferTo's guard.
 				"transferToExternal",
+				// A web page reads the size from its <video> element; a native app
+				// has no element.
+				"videoSize",
 			)
 	}
 }

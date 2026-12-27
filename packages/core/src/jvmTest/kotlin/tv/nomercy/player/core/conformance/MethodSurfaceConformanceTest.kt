@@ -220,6 +220,9 @@ class MethodSurfaceConformanceTest {
 				// transfer must. Two behaviours that must not share a guard get
 				// two methods instead.
 				"transferToExternal",
+				// A web page reads the size from its <video> element; a native app
+				// has no element.
+				"videoSize",
 			)
 	}
 }
