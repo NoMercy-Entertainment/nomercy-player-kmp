@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.OptIn
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
@@ -83,6 +84,55 @@ class AndroidOutputTest {
 		)
 		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, reasonsFor(SoundCodec.AC3, channels = 6).second)
 		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, reasonsFor(SoundCodec.TRUEHD, channels = 2).second)
+	}
+
+	@Test
+	@Config(sdk = [34])
+	fun stereoWithObjectsPassesOnWhenTheReceiverTakesObjects() {
+		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
+		val receiver = SurroundReceiver(setOf(MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC))
+		val output: SoundOutputFacts = AndroidSoundOutput(manager, receiver, isTv = true).facts()
+		val judge = SoundJudge(AndroidSoundDecoders(), output, wantsBitPerfect = false)
+
+		val objects = SoundFacts(SoundCodec.EAC3, channels = 2, version = "joc")
+		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, judge.judge(objects).output.reason)
+		assertEquals(
+			ReasonCode.SOUND_COMBINATION_UNSUPPORTED,
+			judge.judge(objects.copy(version = null)).output.reason,
+		)
+	}
+
+	private fun reasonWithSurroundOff(
+		track: SoundFacts,
+		type: SoundOutputType,
+	): ReasonCode? {
+		Settings.Global.putInt(context.contentResolver, "encoded_surround_output", 1)
+		val device: DeviceHost = AndroidDeviceHost(context, newSink = { SurroundReceiver(emptySet()) })
+		val host: DeviceHost =
+			object : DeviceHost by device {
+				override fun soundOutput(): SoundOutputFacts = device.soundOutput().copy(type = type)
+			}
+		return SourceJudge(host).judge(askedSource(sound = track))[Part.SOUND_OUTPUT]?.reason
+	}
+
+	@Test
+	@Config(sdk = [31])
+	fun surroundTurnedOffIsOnlyTheReasonWhenTurningItOnHelps() {
+		val surround = SoundFacts(SoundCodec.EAC3, channels = 6)
+		val stereo = SoundFacts(SoundCodec.EAC3, channels = 2)
+		val hdmi = SoundOutputType.HDMI
+
+		assertEquals(ReasonCode.TURNED_OFF_BY_USER, reasonWithSurroundOff(surround, hdmi))
+		assertEquals(ReasonCode.TURNED_OFF_BY_USER, reasonWithSurroundOff(stereo.copy(version = "joc"), hdmi))
+		assertEquals(
+			ReasonCode.TURNED_OFF_BY_USER,
+			reasonWithSurroundOff(stereo.copy(codec = SoundCodec.TRUEHD), hdmi),
+		)
+		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH_UNSUPPORTED, reasonWithSurroundOff(stereo, hdmi))
+		assertEquals(
+			ReasonCode.OUTPUT_PASSTHROUGH_UNSUPPORTED,
+			reasonWithSurroundOff(surround, SoundOutputType.SPEAKER),
+		)
 	}
 
 	@Test

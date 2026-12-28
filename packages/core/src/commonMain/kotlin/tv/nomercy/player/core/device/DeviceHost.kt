@@ -81,13 +81,24 @@ public interface SoundDecoderHost {
 	public fun decoders(codec: SoundCodec): HostAnswer<List<SoundDecoderFacts>>
 }
 
+/** Which tracks of an encoded format the player sends on untouched. It decodes the others itself. */
+public data class UntouchedTracks(
+	val minChannels: Int = 1,
+	/** Versions that are sent on with any number of channels. */
+	val versions: Set<String> = emptySet(),
+) {
+	internal fun passesOn(track: SoundFacts): Boolean {
+		val channels: Int = track.channels ?: return true
+		return channels >= minChannels || track.version in versions
+	}
+}
+
 /** One encoded format the output takes untouched. */
 public data class PassthroughFormat(
 	val codec: SoundCodec,
 	val maxChannels: HostAnswer<Int>,
 	val sampleRatesHz: HostAnswer<Set<Int>>,
-	/** The player never sends sound with fewer channels on untouched: it decodes that itself. */
-	val minChannels: Int = 1,
+	val untouched: UntouchedTracks = UntouchedTracks(),
 )
 
 public enum class SoundOutputType { SPEAKER, HDMI, USB, BLUETOOTH, UNKNOWN }
@@ -122,6 +133,8 @@ public data class Restriction(
 	/** Null: it holds for every codec. */
 	val videoCodec: VideoCodec? = null,
 	val soundCodec: SoundCodec? = null,
+	/** For the surround setting: turning it on changes nothing for the other tracks. */
+	val untouched: UntouchedTracks = UntouchedTracks(),
 )
 
 /** Says when to ask the device again. */

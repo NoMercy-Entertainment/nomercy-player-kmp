@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.device
 
+import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
@@ -48,6 +50,8 @@ class AndroidDeviceChangesTest {
 
 	private fun savePower() = context.sendBroadcast(Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
 
+	private fun fillTheMemory() = (context as Application).onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+
 	private fun changeTheScreen() = ShadowDisplayManager.changeDisplay(0, "w800dp-h600dp")
 
 	private fun changeTheOutput() = shadowOf(audio).addOutputDevice(speaker, true)
@@ -83,8 +87,10 @@ class AndroidDeviceChangesTest {
 			assertTrue(listener.hears(::heatTheDevice), "heat")
 			assertTrue(listener.hears(::savePower), "power saving")
 			assertTrue(listener.hears(::changeTheScreen), "screen")
+			assertTrue(listener.hears(::fillTheMemory), "memory")
 
 			listener.stop()
+			assertEquals(false, listener.hears(::fillTheMemory))
 			assertEquals(false, listener.hears(::savePower))
 			assertEquals(emptySet(), shadowOf(power).thermalStatusListeners.toSet())
 		}

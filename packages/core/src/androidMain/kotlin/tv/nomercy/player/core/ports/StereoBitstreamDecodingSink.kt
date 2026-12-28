@@ -27,7 +27,7 @@ internal class StereoBitstreamDecodingSink(
 		if (isStereoBitstream(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
 
 	internal companion object {
-		private val ENCODED =
+		val ENCODED: Set<String> =
 			setOf(
 				MimeTypes.AUDIO_AC3,
 				MimeTypes.AUDIO_E_AC3,

@@ -125,11 +125,11 @@ internal class SoundJudge(
 		channels: Int,
 		proof: Proof,
 	): Verdict? =
-		if (channels < minChannels) {
+		if (untouched.passesOn(track)) {
+			upTo(maxChannels, channels, ReasonCode.OUTPUT_CHANNELS_UNSUPPORTED, PropertyName.CHANNELS)
+		} else {
 			val scope = RefusalScope.Combination(track.combinedValues())
 			Verdict.Refused(scope, ReasonCode.SOUND_COMBINATION_UNSUPPORTED, proof)
-		} else {
-			upTo(maxChannels, channels, ReasonCode.OUTPUT_CHANNELS_UNSUPPORTED, PropertyName.CHANNELS)
 		}
 
 	private fun PassthroughFormat.untouchedRateVerdict(rate: Int): Verdict? =

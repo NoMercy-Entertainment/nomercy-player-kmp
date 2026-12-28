@@ -27,13 +27,26 @@ internal enum class EncodedSound(
 	val codec: SoundCodec,
 	val mime: String,
 	val encoding: Int,
+	/** The type of the same sound with objects in it. */
+	val objectMime: String? = null,
 ) {
 	AC3(SoundCodec.AC3, MimeTypes.AUDIO_AC3, AudioFormat.ENCODING_AC3),
-	EAC3(SoundCodec.EAC3, MimeTypes.AUDIO_E_AC3, AudioFormat.ENCODING_E_AC3),
+	EAC3(SoundCodec.EAC3, MimeTypes.AUDIO_E_AC3, AudioFormat.ENCODING_E_AC3, MimeTypes.AUDIO_E_AC3_JOC),
 	DTS(SoundCodec.DTS, MimeTypes.AUDIO_DTS, AudioFormat.ENCODING_DTS),
 	TRUEHD(SoundCodec.TRUEHD, MimeTypes.AUDIO_TRUEHD, AudioFormat.ENCODING_DOLBY_TRUEHD),
 	AC4(SoundCodec.AC4, MimeTypes.AUDIO_AC4, AudioFormat.ENCODING_AC4),
+	;
+
+	/** What the sink sends on when the receiver takes it. */
+	val untouched: UntouchedTracks =
+		UntouchedTracks(
+			minChannels = if (mime in StereoBitstreamDecodingSink.ENCODED) SURROUND_CHANNELS else 1,
+			versions = if (objectMime == null) emptySet() else setOf("joc", "atmos"),
+		)
 }
+
+/** One more than stereo. */
+private const val SURROUND_CHANNELS = 3
 
 private val OUTPUT_TYPES: Map<Int, SoundOutputType> =
 	mapOf(
@@ -91,25 +104,30 @@ internal class AndroidSoundOutput(
 		}
 
 	private fun formatOf(sound: EncodedSound): PassthroughFormat? {
-		val channels: List<Int> = (1..MOST_CHANNELS).filter { count -> isPassedOn(sound, count) }
+		val channels: List<Int> = (1..MOST_CHANNELS).filter { count -> isPassedOn(sound.mime, count) }
 		if (channels.isEmpty()) return null
 		val rates: Set<Int> = untouchedRates(sound.encoding)
 		return PassthroughFormat(
 			codec = sound.codec,
 			maxChannels = answerOf("passthrough channels of ${sound.codec.id}", channels.last()),
 			sampleRatesHz = answerOf("passthrough rates of ${sound.codec.id}", rates.takeIf { it.isNotEmpty() }),
-			minChannels = channels.first(),
+			untouched = UntouchedTracks(channels.first(), objectVersionsOf(sound)),
 		)
 	}
 
+	private fun objectVersionsOf(sound: EncodedSound): Set<String> {
+		val isSentOn: Boolean = sound.objectMime?.let { mime -> isPassedOn(mime, channels = 2) } == true
+		return if (isSentOn) sound.untouched.versions else emptySet()
+	}
+
 	private fun isPassedOn(
-		sound: EncodedSound,
+		mime: String,
 		channels: Int,
 	): Boolean {
 		val format: Format =
 			Format
 				.Builder()
-				.setSampleMimeType(sound.mime)
+				.setSampleMimeType(mime)
 				.setChannelCount(channels)
 				.setSampleRate(COMMON_RATE_HZ)
 				.build()

@@ -57,6 +57,7 @@ internal class AndroidRestrictions(
 				source = factOf(SURROUND_CHANNELS),
 				device = factOf(STEREO_CHANNELS),
 				soundCodec = sound.codec,
+				untouched = sound.untouched,
 			)
 		}
 

@@ -98,8 +98,12 @@ public class SourceJudge(
 		verdicts: SoundVerdicts,
 	): Boolean {
 		val isForTrack: Boolean = part == Part.SOUND_OUTPUT && (soundCodec == null || soundCodec == track.codec)
-		val isExplained: Boolean = verdicts.isHeard || (isSurround && soundCodec != null)
-		return isForTrack && isExplained && (!isSurround || verdicts.decoder is Verdict.Refused)
+		return when {
+			!isForTrack -> false
+			!isSurround -> verdicts.isHeard
+			verdicts.decoder !is Verdict.Refused || output.type == SoundOutputType.SPEAKER -> false
+			else -> (verdicts.isHeard || soundCodec != null) && untouched.passesOn(track)
+		}
 	}
 
 	private fun held(

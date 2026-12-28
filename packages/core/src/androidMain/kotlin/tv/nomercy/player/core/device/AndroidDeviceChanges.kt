@@ -9,9 +9,11 @@
 package tv.nomercy.player.core.device
 
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
@@ -36,7 +38,7 @@ internal class AndroidDeviceChanges(
 	private val main = Handler(Looper.getMainLooper())
 
 	override fun changes(): Flow<Unit> =
-		listOfNotNull(outputs(), screen(), heat(), powerSaving(), surround(), calls(), mixer())
+		listOfNotNull(outputs(), screen(), heat(), powerSaving(), memory(), surround(), calls(), mixer())
 			.merge()
 			.conflate()
 
@@ -87,6 +89,25 @@ internal class AndroidDeviceChanges(
 				}
 			context.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
 			awaitClose { context.unregisterReceiver(receiver) }
+		}
+
+	private fun memory(): Flow<Unit> =
+		callbackFlow {
+			val callbacks =
+				object : ComponentCallbacks2 {
+					override fun onTrimMemory(level: Int) {
+						trySend(Unit)
+					}
+
+					@Deprecated("Android calls it on versions before the memory levels.")
+					override fun onLowMemory() {
+						trySend(Unit)
+					}
+
+					override fun onConfigurationChanged(newConfig: Configuration) = Unit
+				}
+			context.registerComponentCallbacks(callbacks)
+			awaitClose { context.unregisterComponentCallbacks(callbacks) }
 		}
 
 	private fun surround(): Flow<Unit> =
