@@ -176,7 +176,7 @@ internal class OfferSession(
 	private val sources: List<PlayableSource> get() = usable.run { versions + targets }
 
 	/** A fresh offer may no longer hold the source that plays. */
-	private fun find(id: String): PlayableSource? = (sources + listOfNotNull(playing)).firstOrNull { it.id == id }
+	fun find(id: String): PlayableSource? = (sources + listOfNotNull(playing)).firstOrNull { it.id == id }
 
 	private fun answer(): OfferAnswer =
 		SourceChooser(device.host, device.wishes(), failures, device.memory).choose(usable, wantedSeconds, failed)

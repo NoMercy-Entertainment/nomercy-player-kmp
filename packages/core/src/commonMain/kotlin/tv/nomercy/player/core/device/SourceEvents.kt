@@ -29,6 +29,8 @@ public data class SourceChosen(
 	val kind: SourceKind,
 	val verdicts: Map<Part, Verdict>,
 	val atSeconds: Double,
+	/** The file the source comes from. Null: the offer names none. */
+	val fileId: String? = null,
 )
 
 public data class SourceRefused(
@@ -44,4 +46,6 @@ public data class SourceSwitched(
 	val to: String,
 	val because: Verdict,
 	val atSeconds: Double,
+	/** The file [to] comes from. Null: the offer names none. */
+	val fileId: String? = null,
 )

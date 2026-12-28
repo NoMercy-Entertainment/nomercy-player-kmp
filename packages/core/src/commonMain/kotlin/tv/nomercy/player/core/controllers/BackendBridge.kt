@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceEvents
+import tv.nomercy.player.core.device.SourceSwitched
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.Severity
@@ -220,7 +221,11 @@ public class BackendBridge(
 		forward(backend, CanonicalBackendEvent.LEVEL_SWITCHED, CoreEvents.StreamLevelSwitched)
 		forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
 		forward(backend, CanonicalBackendEvent.SOURCE_REFUSED, SourceEvents.Refused)
-		forward(backend, CanonicalBackendEvent.SOURCE_SWITCHED, SourceEvents.Switched)
+		listen(backend, CanonicalBackendEvent.SOURCE_SWITCHED) { payload ->
+			(payload as? SourceSwitched)?.let { move ->
+				ctx.emit(SourceEvents.Switched, move.copy(fileId = ctx.offers?.held?.fileIdOf(move.to)))
+			}
+		}
 		listen(backend, CanonicalBackendEvent.SOURCE_CHOSEN) { payload ->
 			(payload as? SourceChosen)?.let { chosen -> ctx.offers?.tell(chosen) ?: ctx.emit(SourceEvents.Chosen, chosen) }
 		}

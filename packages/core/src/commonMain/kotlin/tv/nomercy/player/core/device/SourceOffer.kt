@@ -135,6 +135,9 @@ public sealed interface PlayableSource {
 
 	/** In the order of the file. Empty means there is no sound. */
 	public val sound: List<SoundFacts>
+
+	/** The file it comes from, when that is another file of the same film than the item's own. */
+	public val fileId: String?
 }
 
 /** A file or playlist variant that exists. */
@@ -146,6 +149,7 @@ public data class SourceVersion(
 	override val video: VideoFacts? = null,
 	override val sound: List<SoundFacts> = emptyList(),
 	val variantUri: String? = null,
+	override val fileId: String? = null,
 ) : PlayableSource
 
 public enum class SourceAction(
@@ -166,6 +170,7 @@ public data class RequestableSource(
 	override val sound: List<SoundFacts> = emptyList(),
 	/** The server makes it slower than it plays. */
 	val isSlow: Boolean = false,
+	override val fileId: String? = null,
 ) : PlayableSource
 
 public data class SourceOffer(

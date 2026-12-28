@@ -68,6 +68,8 @@ internal class HeldOffer(
 	/** Nothing is left, and the viewer was told. */
 	var isOver: Boolean = false
 
+	fun fileIdOf(id: String): String? = session.find(id)?.fileId
+
 	fun nothingLeft(): PlayerError =
 		mediaFormatError(
 			CoreErrorCodes.NOTHING_LEFT,
@@ -151,8 +153,11 @@ internal class OfferedSources(
 		val left: Pair<String, Verdict>? = held?.left
 		held?.left = null
 		held?.session?.nowPlaying(chosen.id)
-		if (left == null || left.first == chosen.id) return ctx.emit(SourceEvents.Chosen, chosen)
-		ctx.emit(SourceEvents.Switched, SourceSwitched(left.first, chosen.id, left.second, chosen.atSeconds))
+		if (left == null || left.first == chosen.id) {
+			return ctx.emit(SourceEvents.Chosen, chosen.copy(fileId = held?.fileIdOf(chosen.id)))
+		}
+		val move = SourceSwitched(left.first, chosen.id, left.second, chosen.atSeconds)
+		ctx.emit(SourceEvents.Switched, move.copy(fileId = held?.fileIdOf(chosen.id)))
 	}
 
 	suspend fun seek(seconds: Double) {
