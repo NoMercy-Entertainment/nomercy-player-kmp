@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -54,6 +55,53 @@ class DelayedRecoveryReloadTest {
 			assertEquals("https://example.test/a", backend.loadedUrls.last())
 			assertEquals(42_500L, backend.loadedOptions.last().startPositionMs)
 			assertEquals(true, backend.loadedOptions.last().autoplay)
+		}
+
+	/** Like ExoPlayer: a load stops what plays and waits for play. */
+	private class StoppingBackend : FakeMediaBackend() {
+		override suspend fun load(
+			url: String,
+			opts: LoadOptions,
+		) {
+			fire(CanonicalBackendEvent.LOAD_START, url)
+			super.load(url, opts)
+		}
+	}
+
+	@Test
+	fun aFilmThatPlayedPlaysOnAfterTheReload() =
+		runTest {
+			val backend = StoppingBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+
+			backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+			advanceTimeBy(StreamRecovery.FIRST_RETRY_DELAY_MS + 1)
+
+			assertEquals(2, backend.loadedUrls.size)
+			assertEquals(PlayState.PLAYING, player.playState())
+			assertEquals(2, backend.playCount)
+		}
+
+	@Test
+	fun aFilmPausedBeforeTheReloadStaysPaused() =
+		runTest {
+			val backend = StoppingBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+
+			backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+			player.pause()
+			advanceTimeBy(StreamRecovery.FIRST_RETRY_DELAY_MS + 1)
+
+			assertEquals(2, backend.loadedUrls.size)
+			assertEquals(false, backend.loadedOptions.last().autoplay)
+			assertEquals(PlayState.PAUSED, player.playState())
+			assertEquals(1, backend.playCount)
 		}
 
 	@Test

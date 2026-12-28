@@ -24,6 +24,7 @@ import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.StreamError
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.LoadOptions
 
@@ -260,8 +261,13 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		resumeAtMs: Long,
 	) {
+		// Read before the load: an engine that loads stops first and says so.
+		val shouldPlay: Boolean = ctx.playState == PlayState.PLAYING
 		try {
-			ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = true))
+			val isLoaded: Boolean =
+				ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay))
+			val isStillWanted: Boolean = shouldPlay && ctx.phase != PlayerPhase.PAUSED
+			if (isLoaded && isStillWanted) ctx.backend?.play()
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
