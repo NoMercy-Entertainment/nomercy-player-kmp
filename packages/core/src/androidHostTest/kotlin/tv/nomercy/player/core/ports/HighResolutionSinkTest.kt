@@ -16,6 +16,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
@@ -58,7 +59,7 @@ class HighResolutionSinkTest {
 	private val equalizer = BiquadEqAudioProcessor()
 	private val sound: EngineSound =
 		session.newEngine(equalizer::changesSound).also { equalizer.onChangesSound = it::judgeAgain }
-	private val sink: AudioSink = musicSink(context, DefaultAudioSink.Builder(context), equalizer, sound)
+	private var sink: AudioSink = musicSink(context, DefaultAudioSink.Builder(context), equalizer, sound)
 	private val written = WrittenSound()
 	private var offeredFrames: Long = 0
 
@@ -174,6 +175,26 @@ class HighResolutionSinkTest {
 		repeat(MOST_OFFERS) { sink.playToEndOfStream() }
 
 		assertStudioSamples(first + second, written.tracks.single())
+	}
+
+	@Test
+	@Config(shadows = [NearlyFullAudioTrack::class])
+	fun theSpectrumSeesEachSampleOnceWhenABufferIsTakenInParts() {
+		var watched = 0
+		val outputs =
+			BitPerfectOutputProvider(AudioTrackAudioOutputProvider.Builder(context).build(), sound) { floats, _ ->
+				watched += floats.remaining() / Float.SIZE_BYTES
+			}
+		sink = DefaultAudioSink.Builder(context).setEnableFloatOutput(true).setAudioOutputProvider(outputs).build()
+		val samples: IntArray = studioSamples(FRAMES)
+		open(fileBitDepth = 24)
+
+		play(samples)
+		// The sink says yes when it holds the last part, before the output took that.
+		repeat(MOST_OFFERS) { sink.playToEndOfStream() }
+
+		assertEquals(samples.size * PCM_24_BYTES, written.tracks.single().bytes.size)
+		assertEquals(samples.size, watched)
 	}
 
 	@Test

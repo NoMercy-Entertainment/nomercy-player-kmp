@@ -84,6 +84,28 @@ class BitPerfectSessionTest {
 	}
 
 	@Test
+	fun aChangeOfTheSystemsMixerIsAnsweredAtOnceUntilThePlayerIsGone() {
+		playStudioFile()
+		system.takeBack()
+		assertEquals(1, system.requests)
+
+		tellMixerChanged()
+		assertEquals(BitPerfectReason.ACTIVE to 2, reason to system.requests)
+
+		system.takeBack()
+		tellMixerChanged()
+		assertEquals(false to 2, session.state.value.isActive to system.requests)
+
+		session.release()
+		assertEquals(0, system.mixerListeners.size)
+	}
+
+	private fun tellMixerChanged() {
+		system.tellMixerChanged()
+		shadowOf(Looper.getMainLooper()).idle()
+	}
+
+	@Test
 	fun aValueNoFileHoldsEndsIt() {
 		playStudioFile()
 		sound.foundInexactValue()

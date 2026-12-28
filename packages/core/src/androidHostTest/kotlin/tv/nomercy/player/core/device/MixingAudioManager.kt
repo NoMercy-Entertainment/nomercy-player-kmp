@@ -17,6 +17,7 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.shadows.ShadowAudioManager
+import java.util.concurrent.Executor
 
 /** Mixes at 48 kHz and has a surround setting; the stock shadow tells neither. */
 @Implements(AudioManager::class)
@@ -88,6 +89,29 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 	/** Another app asked for the output. */
 	fun takeBack() {
 		granted = null
+	}
+
+	val mixerListeners: MutableList<AudioManager.OnPreferredMixerAttributesChangedListener> = mutableListOf()
+
+	@Implementation
+	fun addOnPreferredMixerAttributesChangedListener(
+		executor: Executor,
+		listener: AudioManager.OnPreferredMixerAttributesChangedListener,
+	) {
+		mixerListeners += listener
+	}
+
+	@Implementation
+	fun removeOnPreferredMixerAttributesChangedListener(
+		listener: AudioManager.OnPreferredMixerAttributesChangedListener,
+	) {
+		mixerListeners -= listener
+	}
+
+	/** The system says that the request no longer holds. */
+	fun tellMixerChanged() {
+		val attributes: AudioAttributes = checkNotNull(askedWith)
+		mixerListeners.toList().forEach { it.onPreferredMixerAttributesChanged(attributes, output, null) }
 	}
 
 	@Implementation

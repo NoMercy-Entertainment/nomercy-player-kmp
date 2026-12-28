@@ -9,14 +9,18 @@
 package tv.nomercy.player.core.ports
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -86,6 +90,24 @@ class AudioCapabilitiesRefreshTest {
 			AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
 			selector.parameters.audioOffloadPreferences.audioOffloadMode,
 		)
+	}
+
+	@Test
+	fun theEngineOfMusicNeverHandsDecodingToTheOutput() {
+		shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+		val source = FakeSource(setOf(C.ENCODING_AC3))
+		val selector: LineTrackSelector = trackSelector(DefaultBandwidthMeter.Builder(context).build())
+		val engine: ExoEngine =
+			buildEngine(context, AuthHeaders(), selector, source, processor = BiquadEqAudioProcessor())
+
+		source.routeChanged()
+		shadowOf(Looper.getMainLooper()).idle()
+
+		assertEquals(
+			AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
+			selector.parameters.audioOffloadPreferences.audioOffloadMode,
+		)
+		engine.player.release()
 	}
 
 	@Test
