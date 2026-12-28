@@ -11,6 +11,7 @@ package tv.nomercy.player.core.device
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.os.Build
 import kotlinx.coroutines.flow.Flow
 import tv.nomercy.player.core.ports.AudioCapabilitiesSource
 import tv.nomercy.player.core.ports.SystemAudioCapabilitiesSource
@@ -26,6 +27,7 @@ internal class AndroidDeviceHost(
 	private val restrictions = AndroidRestrictions(context)
 	private val isTv: Boolean = AndroidCapabilities(context).formFactor == FormFactor.Tv
 
+	override val name: String = Build.FINGERPRINT
 	override val needsDecoderChip: Boolean = true
 	override val videoDecoders: VideoDecoderHost = AndroidVideoDecoders()
 	override val soundDecoders: SoundDecoderHost = AndroidSoundDecoders()

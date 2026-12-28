@@ -55,10 +55,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.AndroidDeviceHost
+import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.reasonOf
 import tv.nomercy.player.core.device.toVideoRange
 import tv.nomercy.player.core.errors.CoreErrorCodes
@@ -125,6 +128,12 @@ public class ExoPlayerVideoBackend(
 
 	override fun startBitrateLimit(bitsPerSecond: Int) {
 		startBitrateLimit = bitsPerSecond
+	}
+
+	@Volatile private var measuredMemory: MeasuredMemory? = null
+
+	override fun measuredMemory(memory: MeasuredMemory) {
+		measuredMemory = memory
 	}
 
 	// Bound to the actual main looper rather than to Dispatchers.Main.
@@ -495,6 +504,7 @@ public class ExoPlayerVideoBackend(
 			) {
 				rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
 				sourceEvents.formatChanged(shownPicture(format))
+				playbackWatch.restart()
 			}
 
 			override fun onLoadStarted(
@@ -535,7 +545,20 @@ public class ExoPlayerVideoBackend(
 				declaredVariants.firstOrNull { it.height == format.height }?.dynamicRange?.toVideoRange()
 			},
 			emit = { event, payload -> bus.emit(event, payload) },
+			scope = main,
+			memory = { measuredMemory },
 		)
+
+	private val playbackWatch =
+		ExoPlaybackWatch(
+			scope = main,
+			engine =
+				object : WatchedEngine {
+					override val player: ExoPlayer get() = this@ExoPlayerVideoBackend.player
+					override val isAlone: Boolean get() = standbyTargetMs == null
+					override val countsFrames: Boolean get() = !engine.usesEffect
+				},
+		) { reason, atSeconds -> sourceEvents.measured(reason, player.videoFormat, atSeconds) }
 
 	private fun shownPicture(format: Format) =
 		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)
@@ -659,6 +682,8 @@ public class ExoPlayerVideoBackend(
 				refreshCache()
 				applyHdrDecision()
 				prepareWaitingPreroll()
+				if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_TRACKS_CHANGED)) playbackWatch.restart()
+				playbackWatch.follow()
 			}
 
 			override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -1181,6 +1206,7 @@ public class ExoPlayerVideoBackend(
 		engine.prefetcher.forget()
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
 		sourceEvents.newItem(isPlaylist = HLS_EXT_RE.containsMatchIn(url))
+		playbackWatch.restart()
 		announcedCanPlay = false
 		refusedAsUnplayable = false
 		// A new source is a new session: the rungs the previous one spent say
@@ -1266,6 +1292,7 @@ public class ExoPlayerVideoBackend(
 			positionBeforeNetworkLoss = 0L
 			// The film is over, so the panel is free to go back to its own mode.
 			handshake.clear()
+			playbackWatch.stop()
 			changeTimeline { player.stop() }
 		}
 
@@ -1467,6 +1494,7 @@ public class ExoPlayerVideoBackend(
 		player.addListener(engineListener)
 		player.addAnalyticsListener(rungListener)
 		player.setVideoFrameMetadataListener(frames.listener)
+		playbackWatch.restart()
 	}
 
 	private fun exchangeEngines(
@@ -1836,6 +1864,7 @@ public class ExoPlayerVideoBackend(
 			frames.reset()
 			handshake.stop()
 			pictureWatch.settle()
+			playbackWatch.stop()
 			waitingPreroll = null
 			releaseStandby()
 			engine.release()

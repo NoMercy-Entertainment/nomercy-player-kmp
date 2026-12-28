@@ -699,6 +699,12 @@ kotlin {
 				implementation(libs.jna.platform)
 			}
 		}
+		// The shared cases of the contract, read by the tests of both JVM targets.
+		jvmTest { kotlin.srcDir("src/jvmSharedTest/kotlin") }
+		getByName("androidHostTest") {
+			kotlin.srcDir("src/jvmSharedTest/kotlin")
+			resources.srcDir("src/jvmTest/resources")
+		}
 		getByName("androidHostTest").dependencies {
 			// A real HTTP exchange for the interceptor, because the plumbing it
 			// adds over the rule is exactly what a fake transport cannot check.
@@ -761,6 +767,7 @@ detekt {
 		"src/iosMain/kotlin",
 		"src/tvosMain/kotlin",
 		"src/jvmTest/kotlin",
+		"src/jvmSharedTest/kotlin",
 		"src/jvmMain/kotlin",
 		"src/jvmSharedMain/kotlin",
 		// The testing kit is a separate Gradle module and the same codebase.

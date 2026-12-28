@@ -194,6 +194,7 @@ private val PLAYBACK_CASES: List<ReasonCase> =
 		measured(ReasonCode.MEASURED_DECODE_ERROR, Part.VIDEO_DECODER),
 		measured(ReasonCode.MEASURED_BLACK_PICTURE, Part.VIDEO_DECODER),
 		measured(ReasonCode.MEASURED_NO_SOUND, Part.SOUND_OUTPUT),
+		measured(ReasonCode.MEASURED_DROPPED_FRAMES, Part.VIDEO_DECODER),
 	)
 
 internal val REASON_CASES: List<ReasonCase> =
@@ -204,7 +205,7 @@ internal val REASONS_WITH_THEIR_OWN_DEVICE: Set<ReasonCode> =
 	setOf(ReasonCode.SYSTEM_SAYS_ROUGH, ReasonCode.OUTPUT_BIT_PERFECT)
 
 private const val FROM_A_NEWER_MAKER = "read from a newer server; this host names every property it refuses"
-private const val NO_RECORD = "the player keeps no record of earlier playback"
+private const val NO_RECORD = "the player remembers only what went wrong"
 
 /** The verdicts Android can never give, and why. */
 internal val REASONS_ANDROID_NEVER_GIVES: Map<ReasonCode, String> =
@@ -221,7 +222,6 @@ internal val REASONS_ANDROID_NEVER_GIVES: Map<ReasonCode, String> =
 		ReasonCode.DECODERS_IN_USE to "only making a decoder shows that it is taken; no question before playback does",
 		ReasonCode.SCREEN_HDCP_MISSING to "only a license session tells it, and the player opens none",
 		ReasonCode.MEASURED_SMOOTH to NO_RECORD,
-		ReasonCode.MEASURED_DROPPED_FRAMES to NO_RECORD,
 		ReasonCode.SYSTEM_UNRELIABLE to "the platform does not mark its own answers as wrong",
 	)
 

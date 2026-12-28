@@ -15,6 +15,7 @@ private val NO_ANSWER = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
 
 /** Stands in on a platform without a [DeviceHost]: every answer is not known, so nothing is refused. */
 internal object UnaskedDeviceHost : DeviceHost {
+	override val name: String = "unasked"
 	override val needsDecoderChip: Boolean = false
 
 	override val videoDecoders: VideoDecoderHost =

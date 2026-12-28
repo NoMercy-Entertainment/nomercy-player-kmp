@@ -13,15 +13,18 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.KIT_VERSION
 import tv.nomercy.player.core.cast.AirPlayHandoff
 import tv.nomercy.player.core.cast.HandoffResult
 import tv.nomercy.player.core.chapters.ChapterController
 import tv.nomercy.player.core.cues.registerBuiltIns
+import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.device.PlaybackCapabilities
@@ -538,6 +541,10 @@ public open class ComposedPlayer(
 		// caught mid-load without one.
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
 		video?.startBitrateLimit(config.startBitrateLimit)
+		measuredMemory?.let { memory ->
+			video?.measuredMemory(memory)
+			loadingMemory = playerScope.launch { memory.load() }
+		}
 
 		// Before lifecycle.setup, which is what announces `ready`. A host that
 		// queued an item and pressed play from its ready handler would otherwise
@@ -660,14 +667,25 @@ public open class ComposedPlayer(
 		withContext(Dispatchers.Default) { sourceJudge().playbackCapabilities() }
 
 	/** One verdict per part of [source], against the connection as it is measured now. */
-	public open suspend fun judge(source: PlayableSource): Map<Part, Verdict> =
-		withContext(Dispatchers.Default) { sourceJudge().judge(source) }
+	public open suspend fun judge(source: PlayableSource): Map<Part, Verdict> {
+		loadingMemory?.join()
+		return withContext(Dispatchers.Default) { sourceJudge(measuredMemory).judge(source) }
+	}
 
-	private fun sourceJudge(): SourceJudge =
+	private fun sourceJudge(memory: MeasuredMemory? = null): SourceJudge =
 		SourceJudge(
 			host = platform.deviceHost ?: UnaskedDeviceHost,
 			wishes = PlaybackWishes(lineBitrate = bandwidth().takeIf { it > 0 }),
+			memory = memory,
 		)
+
+	/** A platform that tells nothing about its device has no name to measure under. */
+	private val measuredMemory: MeasuredMemory? by lazy {
+		platform.deviceHost?.let { host -> MeasuredMemory(host.name, rootStorage) }
+	}
+
+	/** Reads what earlier sessions measured; a judge that does not wait for it would miss that. */
+	private var loadingMemory: Job? = null
 
 	// ── Casting ──────────────────────────────────────────────────────────────
 

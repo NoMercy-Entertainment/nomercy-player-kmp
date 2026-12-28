@@ -8,12 +8,17 @@
 
 package tv.nomercy.player.core.device
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.jsonObject
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.controllers.InMemoryStorage
 import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,17 +26,49 @@ import kotlin.test.assertEquals
 class PlaybackCapabilitiesTest {
 	private val devices = checkNotNull(handshakeResource("cases.json")["devices"]).jsonObject
 
-	private fun playerOn(host: DeviceHost?): ComposedPlayer =
+	private fun playerOn(
+		host: DeviceHost?,
+		engine: FakeVideoBackend? = null,
+		storage: Storage = InMemoryStorage(),
+	): ComposedPlayer =
 		ComposedPlayer(
-			backend = FakeMediaBackend(),
+			backend = engine ?: FakeMediaBackend(),
+			video = engine,
+			storage = storage,
 			platform =
 				object : Platform by UnconfiguredPlatform {
 					override val deviceHost: DeviceHost? = host
 				},
 		)
 
-	private val television: ComposedPlayer =
-		playerOn(CaseDevice(checkNotNull(devices["tv_with_receiver"]).jsonObject, now = emptyList()))
+	private val device = CaseDevice(checkNotNull(devices["tv_with_receiver"]).jsonObject, now = emptyList())
+	private val television: ComposedPlayer = playerOn(device)
+
+	/** Still reading when the player is asked its first question. */
+	private class SlowStorage(
+		private val storage: Storage,
+	) : Storage by storage {
+		override suspend fun <Value> getJSON(
+			key: String,
+			deserializer: DeserializationStrategy<Value>,
+		): Value? {
+			delay(READING_MS)
+			return storage.getJSON(key, deserializer)
+		}
+	}
+
+	private companion object {
+		const val READING_MS = 200L
+	}
+
+	/** An engine that measured something and keeps it. */
+	private class MeasuringBackend : FakeVideoBackend() {
+		var memory: MeasuredMemory? = null
+
+		override fun measuredMemory(memory: MeasuredMemory) {
+			this.memory = memory
+		}
+	}
 
 	private val film =
 		SourceVersion(
@@ -78,6 +115,21 @@ class PlaybackCapabilitiesTest {
 			val verdicts: Map<Part, Verdict> = television.judge(film)
 			assertEquals(ReasonCode.LINE_TOO_SLOW, verdicts[Part.LINE]?.reason)
 			assertEquals(ReasonCode.VIDEO_CODEC_MISSING, verdicts[Part.VIDEO_DECODER]?.reason)
+		}
+
+	@Test
+	fun whatTheEngineMeasuredIsTheAnswerInTheNextSession() =
+		runTest {
+			val storage = InMemoryStorage()
+			val engine = MeasuringBackend()
+			playerOn(device, engine, storage).setup()
+			val stutter = MeasuredFailure(film.id, ReasonCode.MEASURED_DROPPED_FRAMES, atSeconds = 10.0)
+			val h265 = film.copy(video = film.video?.copy(codec = VideoCodec.H265))
+			checkNotNull(engine.memory).add(h265, stutter)
+
+			val next: ComposedPlayer = playerOn(device, MeasuringBackend(), SlowStorage(storage))
+			next.setup()
+			assertEquals(ReasonCode.MEASURED_DROPPED_FRAMES, next.judge(h265)[Part.VIDEO_DECODER]?.reason)
 		}
 
 	@Test

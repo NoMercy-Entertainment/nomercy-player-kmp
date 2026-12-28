@@ -19,6 +19,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -56,6 +58,7 @@ class ExoSourceEventsTest {
 				host = AndroidDeviceHost(ApplicationProvider.getApplicationContext()),
 				declaredRange = { VideoRange.SDR },
 				emit = backend::fire,
+				scope = CoroutineScope(Dispatchers.Unconfined),
 			)
 		}
 

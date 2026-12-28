@@ -138,19 +138,8 @@ public data class Restriction(
 	val untouched: UntouchedTracks = UntouchedTracks(),
 )
 
-/** Says when to ask the device again. */
-public interface DeviceChanges {
-	/** Emits when an answer may be different: another output or screen, heat, power saving, a call. */
-	public fun changes(): Flow<Unit>
-}
-
-/** Everything one platform says about the device. Each platform fills it; the judges read only this. */
-public interface DeviceHost : DeviceChanges {
-	/** True on a phone, tablet or TV: playing without a decoder chip counts as rough there. */
-	public val needsDecoderChip: Boolean
-	public val videoDecoders: VideoDecoderHost
-	public val soundDecoders: SoundDecoderHost
-
+/** What the player opens, and what it reads out of it. */
+public interface ContainerHost {
 	public fun containers(): HostAnswer<List<SourceContainer>>
 
 	/** Whether the player reads this video or sound codec out of this container. */
@@ -159,6 +148,25 @@ public interface DeviceHost : DeviceChanges {
 		video: VideoCodec?,
 		sound: SoundCodec?,
 	): HostAnswer<Boolean>
+}
+
+/** Says when to ask the device again. */
+public interface DeviceChanges {
+	/** Emits when an answer may be different: another output or screen, heat, power saving, a call. */
+	public fun changes(): Flow<Unit>
+}
+
+/** Everything one platform says about the device. Each platform fills it; the judges read only this. */
+public interface DeviceHost :
+	ContainerHost,
+	DeviceChanges {
+	/** Names the device, its system and their versions: what was measured holds for this name only. */
+	public val name: String
+
+	/** True on a phone, tablet or TV: playing without a decoder chip counts as rough there. */
+	public val needsDecoderChip: Boolean
+	public val videoDecoders: VideoDecoderHost
+	public val soundDecoders: SoundDecoderHost
 
 	public fun screen(): ScreenFacts
 
