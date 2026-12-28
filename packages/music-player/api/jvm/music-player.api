@@ -97,6 +97,7 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun announceBackend (Ljava/lang/String;)V
 	public fun audioClock ()Ljava/lang/Double;
+	public fun bitPerfect (Z)V
 	public fun cancelCrossfade ()V
 	public fun configureCrossfade (D)V
 	public fun crossfadeEnabled ()Z
@@ -104,6 +105,7 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public fun crossfadeTo (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/CrossfadeOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun crossfadeTo$default (Ltv/nomercy/player/music/NMMusicPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Double;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun crossfadeToSource (Ljava/lang/String;Ltv/nomercy/player/music/CrossfadeOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun isTransitioning ()Z
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun next (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -348,6 +350,7 @@ public final class tv/nomercy/player/music/item/MusicItem : tv/nomercy/player/mu
 	public fun getImage ()Ljava/lang/String;
 	public fun getLink ()Ljava/lang/String;
 	public fun getName ()Ljava/lang/String;
+	public fun getOffer ()Ltv/nomercy/player/core/device/SourceOffer;
 	public fun getThemeColor ()Ljava/lang/String;
 	public fun getTitle ()Ljava/lang/String;
 	public fun getUrl ()Ljava/lang/String;
@@ -373,6 +376,7 @@ public final class tv/nomercy/player/music/item/MusicPlaylistItem$DefaultImpls {
 	public static fun getFavorite (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
 	public static fun getImage (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getLink (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getOffer (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 }
 
@@ -619,6 +623,7 @@ public final class tv/nomercy/player/music/queue/TaggedMusicItem$DefaultImpls {
 	public static fun getBackdrop (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getDecade (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getGenres (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/util/List;
+	public static fun getOffer (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 }
 

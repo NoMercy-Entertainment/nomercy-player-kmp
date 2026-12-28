@@ -903,6 +903,7 @@ public final class tv/nomercy/player/core/device/BitPerfectReason : java/lang/En
 	public static final field ACTIVE Ltv/nomercy/player/core/device/BitPerfectReason;
 	public static final field CROSSFADE Ltv/nomercy/player/core/device/BitPerfectReason;
 	public static final field EFFECTS Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field FADE_IN Ltv/nomercy/player/core/device/BitPerfectReason;
 	public static final field FORMAT_CHANGED Ltv/nomercy/player/core/device/BitPerfectReason;
 	public static final field FORMAT_NOT_COVERED Ltv/nomercy/player/core/device/BitPerfectReason;
 	public static final field FORMAT_NOT_TAKEN Ltv/nomercy/player/core/device/BitPerfectReason;
@@ -1351,22 +1352,24 @@ public final class tv/nomercy/player/core/device/PlaybackWishes {
 	public static final field Companion Ltv/nomercy/player/core/device/PlaybackWishes$Companion;
 	public static final field EASY_LONGEST_SIDE I
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
 	public final fun component3 ()Ljava/lang/Integer;
 	public final fun component4 ()Ljava/lang/Integer;
 	public final fun component5 ()I
 	public final fun component6 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;)Ltv/nomercy/player/core/device/PlaybackWishes;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackWishes;
+	public final fun component7 ()Z
+	public final fun copy (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;Z)Ltv/nomercy/player/core/device/PlaybackWishes;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/util/List;ZILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackWishes;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBoxHeight ()Ljava/lang/Integer;
 	public final fun getEasyLongestSide ()I
 	public final fun getLineBitrate ()Ljava/lang/Integer;
 	public final fun getSoundLanguage ()Ljava/lang/String;
 	public final fun getVideoCodecOrder ()Ljava/util/List;
+	public final fun getWantsBitPerfect ()Z
 	public fun hashCode ()I
 	public final fun isBitPerfect ()Z
 	public fun toString ()Ljava/lang/String;
@@ -6100,8 +6103,8 @@ public final class tv/nomercy/player/core/plugins/audio/AudioFocusArbiter {
 
 public class tv/nomercy/player/core/plugins/audio/AudioFocusPlugin : tv/nomercy/player/core/plugin/Plugin {
 	public static final field Manifest Ltv/nomercy/player/core/plugins/audio/AudioFocusPlugin$Manifest;
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ltv/nomercy/player/core/plugins/audio/AudioFocusArbiter;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ltv/nomercy/player/core/plugins/audio/AudioFocusArbiter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ltv/nomercy/player/core/plugins/audio/AudioFocusArbiter;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ltv/nomercy/player/core/plugins/audio/AudioFocusArbiter;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun dispose ()V
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
 	public final fun handleBecomingNoisy ()V
@@ -7790,12 +7793,15 @@ public abstract interface class tv/nomercy/player/core/ports/AudioBackend : tv/n
 
 public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun audioClock (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/lang/Double;
+	public static fun audioFocusLost (Ltv/nomercy/player/core/ports/AudioBackend;Z)V
 	public static fun audioGraph (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/AudioDspGraph;
 	public static fun bandwidthEstimate (Ltv/nomercy/player/core/ports/AudioBackend;)I
+	public static fun bitPerfect (Ltv/nomercy/player/core/ports/AudioBackend;Z)V
 	public static fun buffered (Ltv/nomercy/player/core/ports/AudioBackend;)D
 	public static fun bufferedRanges (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/util/List;
 	public static fun crossfade (Ltv/nomercy/player/core/ports/AudioBackend;JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/AudioBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/AudioBackend;D)Z
@@ -7902,6 +7908,7 @@ public final class tv/nomercy/player/core/ports/AudioTrack {
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getLanguage ()Ljava/lang/String;
 	public fun hashCode ()I
+	public final fun isLossless ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -8847,13 +8854,16 @@ public final class tv/nomercy/player/core/ports/LoggerOptions {
 }
 
 public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
+	public fun audioFocusLost (Z)V
 	public fun bandwidthEstimate ()I
+	public fun bitPerfect (Z)V
 	public fun buffered ()D
 	public fun bufferedRanges ()Ljava/util/List;
 	public abstract fun currentTime ()D
 	public abstract fun currentTime (D)V
 	public abstract fun duration ()D
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isPrerolled (D)Z
@@ -8882,10 +8892,13 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 }
 
 public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
+	public static fun audioFocusLost (Ltv/nomercy/player/core/ports/MediaBackend;Z)V
 	public static fun bandwidthEstimate (Ltv/nomercy/player/core/ports/MediaBackend;)I
+	public static fun bitPerfect (Ltv/nomercy/player/core/ports/MediaBackend;Z)V
 	public static fun buffered (Ltv/nomercy/player/core/ports/MediaBackend;)D
 	public static fun bufferedRanges (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/util/List;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/MediaBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/MediaBackend;D)Z
@@ -8897,6 +8910,10 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/lang/Double;
 	public static fun seekableRanges (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/util/List;
+}
+
+public final class tv/nomercy/player/core/ports/MediaBackendKt {
+	public static final fun getALWAYS_MIXED ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class tv/nomercy/player/core/ports/MediaListEvent : java/lang/Enum {
@@ -8972,8 +8989,10 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public static final field MILLIS_PER_SECOND D
 	public fun <init> ()V
 	public fun audioClock ()Ljava/lang/Double;
+	public fun audioFocusLost (Z)V
 	public fun audioGraph ()Ltv/nomercy/player/core/ports/AudioDspGraph;
 	public fun bandwidthEstimate ()I
+	public fun bitPerfect (Z)V
 	public fun buffered ()D
 	public fun bufferedRanges ()Ljava/util/List;
 	public fun crossfade (JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -8983,6 +9002,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun disposeSecondary ()V
 	public fun duration ()D
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isPrerolled (D)Z
@@ -9050,10 +9070,12 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public static final field VOLUME_SCALE D
 	public static final field YES Ljava/lang/String;
 	public fun <init> ()V
+	public fun audioFocusLost (Z)V
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public fun audioTrack (Ltv/nomercy/player/core/ports/AudioTrack;)V
 	public fun audioTracks ()Ljava/util/List;
 	public fun bandwidthEstimate ()I
+	public fun bitPerfect (Z)V
 	public fun buffered ()D
 	public fun bufferedRanges ()Ljava/util/List;
 	public fun currentTime ()D
@@ -9061,6 +9083,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public final fun describeRenditions ()Ljava/lang/String;
 	public fun duration ()D
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getCanToneMapHdrToSdr ()Z
 	public final fun getLadder ()Ltv/nomercy/player/core/ports/AdaptiveLadderDriver;
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
@@ -10124,10 +10147,13 @@ public abstract interface class tv/nomercy/player/core/ports/VideoBackend : tv/n
 }
 
 public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
+	public static fun audioFocusLost (Ltv/nomercy/player/core/ports/VideoBackend;Z)V
 	public static fun bandwidthEstimate (Ltv/nomercy/player/core/ports/VideoBackend;)I
+	public static fun bitPerfect (Ltv/nomercy/player/core/ports/VideoBackend;Z)V
 	public static fun buffered (Ltv/nomercy/player/core/ports/VideoBackend;)D
 	public static fun bufferedRanges (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
+	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/VideoBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getCanToneMapHdrToSdr (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getPictureBox (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/VideoSize;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/VideoBackend;)Z

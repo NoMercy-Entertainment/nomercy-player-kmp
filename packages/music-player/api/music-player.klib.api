@@ -817,8 +817,12 @@ open class tv.nomercy.player.music/NMMusicPlayer : tv.nomercy.player.core.contro
     constructor <init>(tv.nomercy.player.core.ports/AudioBackend, kotlin/String = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.AudioBackend;kotlin.String){}[0]
     constructor <init>(tv.nomercy.player.core.ports/MediaBackend? = ..., tv.nomercy.player.core.ports/TransitionBackend? = ..., kotlinx.coroutines/CoroutineScope? = ..., kotlin/String = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.MediaBackend?;tv.nomercy.player.core.ports.TransitionBackend?;kotlinx.coroutines.CoroutineScope?;kotlin.String){}[0]
 
+    open val bitPerfectState // tv.nomercy.player.music/NMMusicPlayer.bitPerfectState|{}bitPerfectState[0]
+        open fun <get-bitPerfectState>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.device/BitPerfectState> // tv.nomercy.player.music/NMMusicPlayer.bitPerfectState.<get-bitPerfectState>|<get-bitPerfectState>(){}[0]
+
     open fun announceBackend(kotlin/String) // tv.nomercy.player.music/NMMusicPlayer.announceBackend|announceBackend(kotlin.String){}[0]
     open fun audioClock(): kotlin/Double? // tv.nomercy.player.music/NMMusicPlayer.audioClock|audioClock(){}[0]
+    open fun bitPerfect(kotlin/Boolean) // tv.nomercy.player.music/NMMusicPlayer.bitPerfect|bitPerfect(kotlin.Boolean){}[0]
     open fun cancelCrossfade() // tv.nomercy.player.music/NMMusicPlayer.cancelCrossfade|cancelCrossfade(){}[0]
     open fun configureCrossfade(kotlin/Double) // tv.nomercy.player.music/NMMusicPlayer.configureCrossfade|configureCrossfade(kotlin.Double){}[0]
     open fun crossfadeEnabled(): kotlin/Boolean // tv.nomercy.player.music/NMMusicPlayer.crossfadeEnabled|crossfadeEnabled(){}[0]

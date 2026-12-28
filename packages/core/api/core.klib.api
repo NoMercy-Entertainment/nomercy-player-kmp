@@ -70,6 +70,7 @@ final enum class tv.nomercy.player.core.device/BitPerfectReason : kotlin/Enum<tv
     enum entry ACTIVE // tv.nomercy.player.core.device/BitPerfectReason.ACTIVE|null[0]
     enum entry CROSSFADE // tv.nomercy.player.core.device/BitPerfectReason.CROSSFADE|null[0]
     enum entry EFFECTS // tv.nomercy.player.core.device/BitPerfectReason.EFFECTS|null[0]
+    enum entry FADE_IN // tv.nomercy.player.core.device/BitPerfectReason.FADE_IN|null[0]
     enum entry FORMAT_CHANGED // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_CHANGED|null[0]
     enum entry FORMAT_NOT_COVERED // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_NOT_COVERED|null[0]
     enum entry FORMAT_NOT_TAKEN // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_NOT_TAKEN|null[0]
@@ -1893,6 +1894,8 @@ abstract interface tv.nomercy.player.core.ports/Logger { // tv.nomercy.player.co
 }
 
 abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.player.core.ports/MediaBackend|null[0]
+    open val bitPerfectState // tv.nomercy.player.core.ports/MediaBackend.bitPerfectState|{}bitPerfectState[0]
+        open fun <get-bitPerfectState>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.device/BitPerfectState> // tv.nomercy.player.core.ports/MediaBackend.bitPerfectState.<get-bitPerfectState>|<get-bitPerfectState>(){}[0]
     open val reportsRenderedFirstFrame // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame|{}reportsRenderedFirstFrame[0]
         open fun <get-reportsRenderedFirstFrame>(): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame.<get-reportsRenderedFirstFrame>|<get-reportsRenderedFirstFrame>(){}[0]
     open val reportsSources // tv.nomercy.player.core.ports/MediaBackend.reportsSources|{}reportsSources[0]
@@ -1915,7 +1918,9 @@ abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.pla
     abstract fun volume(kotlin/Float) // tv.nomercy.player.core.ports/MediaBackend.volume|volume(kotlin.Float){}[0]
     abstract suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.ports/MediaBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     abstract suspend fun play() // tv.nomercy.player.core.ports/MediaBackend.play|play(){}[0]
+    open fun audioFocusLost(kotlin/Boolean) // tv.nomercy.player.core.ports/MediaBackend.audioFocusLost|audioFocusLost(kotlin.Boolean){}[0]
     open fun bandwidthEstimate(): kotlin/Int // tv.nomercy.player.core.ports/MediaBackend.bandwidthEstimate|bandwidthEstimate(){}[0]
+    open fun bitPerfect(kotlin/Boolean) // tv.nomercy.player.core.ports/MediaBackend.bitPerfect|bitPerfect(kotlin.Boolean){}[0]
     open fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/MediaBackend.buffered|buffered(){}[0]
     open fun bufferedRanges(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.ports/MediaBackend.bufferedRanges|bufferedRanges(){}[0]
     open fun externalPlayback(): tv.nomercy.player.core.ports/ExternalPlayback? // tv.nomercy.player.core.ports/MediaBackend.externalPlayback|externalPlayback(){}[0]
@@ -4413,7 +4418,7 @@ final class tv.nomercy.player.core.device/PlaybackWatchLimits { // tv.nomercy.pl
 }
 
 final class tv.nomercy.player.core.device/PlaybackWishes { // tv.nomercy.player.core.device/PlaybackWishes|null[0]
-    constructor <init>(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ...) // tv.nomercy.player.core.device/PlaybackWishes.<init>|<init>(kotlin.String?;kotlin.Boolean;kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>){}[0]
+    constructor <init>(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Boolean = ...) // tv.nomercy.player.core.device/PlaybackWishes.<init>|<init>(kotlin.String?;kotlin.Boolean;kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Boolean){}[0]
 
     final val boxHeight // tv.nomercy.player.core.device/PlaybackWishes.boxHeight|{}boxHeight[0]
         final fun <get-boxHeight>(): kotlin/Int? // tv.nomercy.player.core.device/PlaybackWishes.boxHeight.<get-boxHeight>|<get-boxHeight>(){}[0]
@@ -4427,6 +4432,8 @@ final class tv.nomercy.player.core.device/PlaybackWishes { // tv.nomercy.player.
         final fun <get-soundLanguage>(): kotlin/String? // tv.nomercy.player.core.device/PlaybackWishes.soundLanguage.<get-soundLanguage>|<get-soundLanguage>(){}[0]
     final val videoCodecOrder // tv.nomercy.player.core.device/PlaybackWishes.videoCodecOrder|{}videoCodecOrder[0]
         final fun <get-videoCodecOrder>(): kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> // tv.nomercy.player.core.device/PlaybackWishes.videoCodecOrder.<get-videoCodecOrder>|<get-videoCodecOrder>(){}[0]
+    final val wantsBitPerfect // tv.nomercy.player.core.device/PlaybackWishes.wantsBitPerfect|{}wantsBitPerfect[0]
+        final fun <get-wantsBitPerfect>(): kotlin/Boolean // tv.nomercy.player.core.device/PlaybackWishes.wantsBitPerfect.<get-wantsBitPerfect>|<get-wantsBitPerfect>(){}[0]
 
     final fun component1(): kotlin/String? // tv.nomercy.player.core.device/PlaybackWishes.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.core.device/PlaybackWishes.component2|component2(){}[0]
@@ -4434,7 +4441,8 @@ final class tv.nomercy.player.core.device/PlaybackWishes { // tv.nomercy.player.
     final fun component4(): kotlin/Int? // tv.nomercy.player.core.device/PlaybackWishes.component4|component4(){}[0]
     final fun component5(): kotlin/Int // tv.nomercy.player.core.device/PlaybackWishes.component5|component5(){}[0]
     final fun component6(): kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> // tv.nomercy.player.core.device/PlaybackWishes.component6|component6(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ...): tv.nomercy.player.core.device/PlaybackWishes // tv.nomercy.player.core.device/PlaybackWishes.copy|copy(kotlin.String?;kotlin.Boolean;kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>){}[0]
+    final fun component7(): kotlin/Boolean // tv.nomercy.player.core.device/PlaybackWishes.component7|component7(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Boolean = ...): tv.nomercy.player.core.device/PlaybackWishes // tv.nomercy.player.core.device/PlaybackWishes.copy|copy(kotlin.String?;kotlin.Boolean;kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.device/PlaybackWishes.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.device/PlaybackWishes.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.device/PlaybackWishes.toString|toString(){}[0]
@@ -8124,6 +8132,8 @@ final class tv.nomercy.player.core.ports/AudioTrack { // tv.nomercy.player.core.
         final fun <get-codec>(): kotlin/String? // tv.nomercy.player.core.ports/AudioTrack.codec.<get-codec>|<get-codec>(){}[0]
     final val id // tv.nomercy.player.core.ports/AudioTrack.id|{}id[0]
         final fun <get-id>(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.id.<get-id>|<get-id>(){}[0]
+    final val isLossless // tv.nomercy.player.core.ports/AudioTrack.isLossless|{}isLossless[0]
+        final fun <get-isLossless>(): kotlin/Boolean // tv.nomercy.player.core.ports/AudioTrack.isLossless.<get-isLossless>|<get-isLossless>(){}[0]
     final val label // tv.nomercy.player.core.ports/AudioTrack.label|{}label[0]
         final fun <get-label>(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.label.<get-label>|<get-label>(){}[0]
     final val language // tv.nomercy.player.core.ports/AudioTrack.language|{}language[0]
@@ -9688,7 +9698,7 @@ open class tv.nomercy.player.core.plugin/PlayerVolumeCommands : tv.nomercy.playe
 }
 
 open class tv.nomercy.player.core.plugins.audio/AudioFocusPlugin : tv.nomercy.player.core.plugin/Plugin<kotlin/Unit> { // tv.nomercy.player.core.plugins.audio/AudioFocusPlugin|null[0]
-    constructor <init>(kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function1<kotlin/Float, kotlin/Unit> = ..., kotlin/Function0<tv.nomercy.player.core.ports/AudioFocusPort> = ..., tv.nomercy.player.core.plugins.audio/AudioFocusArbiter = ...) // tv.nomercy.player.core.plugins.audio/AudioFocusPlugin.<init>|<init>(kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function1<kotlin.Float,kotlin.Unit>;kotlin.Function0<tv.nomercy.player.core.ports.AudioFocusPort>;tv.nomercy.player.core.plugins.audio.AudioFocusArbiter){}[0]
+    constructor <init>(kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/Function1<kotlin/Float, kotlin/Unit> = ..., kotlin/Function0<tv.nomercy.player.core.ports/AudioFocusPort> = ..., tv.nomercy.player.core.plugins.audio/AudioFocusArbiter = ..., kotlin/Function1<kotlin/Boolean, kotlin/Unit> = ...) // tv.nomercy.player.core.plugins.audio/AudioFocusPlugin.<init>|<init>(kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function1<kotlin.Float,kotlin.Unit>;kotlin.Function0<tv.nomercy.player.core.ports.AudioFocusPort>;tv.nomercy.player.core.plugins.audio.AudioFocusArbiter;kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
 
     open val manifest // tv.nomercy.player.core.plugins.audio/AudioFocusPlugin.manifest|{}manifest[0]
         open fun <get-manifest>(): tv.nomercy.player.core.plugin/PluginManifest // tv.nomercy.player.core.plugins.audio/AudioFocusPlugin.manifest.<get-manifest>|<get-manifest>(){}[0]
@@ -11212,6 +11222,8 @@ final val tv.nomercy.player.core.player/HOT_MUTATIONS // tv.nomercy.player.core.
     final fun <get-HOT_MUTATIONS>(): kotlin.collections/Set<kotlin/String> // tv.nomercy.player.core.player/HOT_MUTATIONS.<get-HOT_MUTATIONS>|<get-HOT_MUTATIONS>(){}[0]
 final val tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS // tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS|{}DEFAULT_EMBED_EVENTS[0]
     final fun <get-DEFAULT_EMBED_EVENTS>(): kotlin.collections/List<tv.nomercy.player.core.plugins.embed/EmbedEventName> // tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS.<get-DEFAULT_EMBED_EVENTS>|<get-DEFAULT_EMBED_EVENTS>(){}[0]
+final val tv.nomercy.player.core.ports/ALWAYS_MIXED // tv.nomercy.player.core.ports/ALWAYS_MIXED|{}ALWAYS_MIXED[0]
+    final fun <get-ALWAYS_MIXED>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.device/BitPerfectState> // tv.nomercy.player.core.ports/ALWAYS_MIXED.<get-ALWAYS_MIXED>|<get-ALWAYS_MIXED>(){}[0]
 final val tv.nomercy.player.core.ports/DEFAULT_RETRY_POLICY // tv.nomercy.player.core.ports/DEFAULT_RETRY_POLICY|{}DEFAULT_RETRY_POLICY[0]
     final fun <get-DEFAULT_RETRY_POLICY>(): kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig> // tv.nomercy.player.core.ports/DEFAULT_RETRY_POLICY.<get-DEFAULT_RETRY_POLICY>|<get-DEFAULT_RETRY_POLICY>(){}[0]
 
