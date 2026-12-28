@@ -27,15 +27,12 @@ import tv.nomercy.player.core.device.UsbConverterAudioManager
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 private const val FADE_MS = 200L
 private const val WAV_HEADER_BYTES = 44
@@ -83,20 +80,13 @@ class BitPerfectPlaybackTest {
 		return target.toURI().toString()
 	}
 
-	/** The clock of the player runs as fast as the real one: its own threads need that time to load and decode. */
 	private fun waitFor(
 		what: String,
 		isReached: () -> Boolean,
 	) {
-		val started = TimeSource.Monotonic.markNow()
-		var shownMs = 0L
-		while (!isReached() && started.elapsedNow() < 30.seconds) {
-			val passedMs: Long = started.elapsedNow().inWholeMilliseconds
-			shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(passedMs - shownMs))
-			shownMs = passedMs
-		}
+		val isDone: Boolean = inRealTime(shadowOf(Looper.getMainLooper())::idleFor, isReached)
 		val now = listOf(backend.bitPerfectState.value, backend.state(), backend.buffered(), failures, written.tracks.size)
-		assertTrue(isReached(), "$what never came: $now")
+		assertTrue(isDone, "$what never came: $now")
 	}
 
 	private fun waitForReason(reason: BitPerfectReason): Unit =

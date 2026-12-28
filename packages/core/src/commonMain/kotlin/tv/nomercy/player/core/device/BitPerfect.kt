@@ -36,6 +36,9 @@ public enum class BitPerfectReason {
 	OFFLOAD,
 	OTHER_SOUND,
 
+	/** The player fades the first moment in, at the start and after a seek. This passes by itself. */
+	FADE_IN,
+
 	/** The system did not give the output to this player, or took it back. */
 	NOT_GRANTED,
 }

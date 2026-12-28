@@ -37,6 +37,8 @@ internal class EngineSound(
 
 	@Volatile private var isNormalSpeed: Boolean = true
 
+	@Volatile private var isFadingIn: Boolean = false
+
 	/** Null when the file does not tell its depth, or has none, as every lossy one. */
 	fun file(bitDepth: Int?) {
 		fileBitDepth = bitDepth
@@ -73,6 +75,14 @@ internal class EngineSound(
 	fun built(track: AudioTrack) {
 		this.track = track
 		isRunning = true
+		isFadingIn = true
+		session.changed()
+	}
+
+	/** Media3 changed the first samples of the track, and the last of those was played. */
+	fun fadedIn() {
+		if (!isFadingIn) return
+		isFadingIn = false
 		session.changed()
 	}
 
@@ -103,15 +113,15 @@ internal class EngineSound(
 				decoded = decoded?.ofFile(fileBitDepth),
 				delivered = playing.format.toPcmFormat(),
 				fileBitDepth = fileBitDepth,
-				changes = changes + ownChanges(playing),
+				changes =
+					changes +
+						setOfNotNull(
+							BitPerfectReason.SOFTWARE_GAIN.takeIf { !isFullVolume },
+							BitPerfectReason.EFFECTS.takeIf { isEqualized() },
+							BitPerfectReason.SPEED.takeIf { !isNormalSpeed },
+							BitPerfectReason.OFFLOAD.takeIf { playing.isOffloadedPlayback },
+							BitPerfectReason.FADE_IN.takeIf { isFadingIn },
+						),
 			)
 		}
-
-	private fun ownChanges(playing: AudioTrack): Set<BitPerfectReason> =
-		setOfNotNull(
-			BitPerfectReason.SOFTWARE_GAIN.takeIf { !isFullVolume },
-			BitPerfectReason.EFFECTS.takeIf { isEqualized() },
-			BitPerfectReason.SPEED.takeIf { !isNormalSpeed },
-			BitPerfectReason.OFFLOAD.takeIf { playing.isOffloadedPlayback },
-		)
 }

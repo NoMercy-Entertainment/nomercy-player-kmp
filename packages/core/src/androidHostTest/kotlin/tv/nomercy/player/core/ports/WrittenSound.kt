@@ -18,7 +18,10 @@ import tv.nomercy.player.core.device.PcmFormat
 import tv.nomercy.player.core.device.toPcmFormat
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import java.time.Duration
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 internal const val STUDIO_RATE = 96_000
 
@@ -42,6 +45,21 @@ internal fun IntArray.toPcm24(): ByteArray =
 	ByteArray(size * PCM_24_BYTES) { index ->
 		(this[index / PCM_24_BYTES] shr index % PCM_24_BYTES * BYTE_BITS).toByte()
 	}
+
+/** For at most 30 seconds. The threads of the player need real time, and Media3 reads the real clock too. */
+internal fun inRealTime(
+	advance: (Duration) -> Unit,
+	isReached: () -> Boolean,
+): Boolean {
+	val started = TimeSource.Monotonic.markNow()
+	var shownMs = 0L
+	while (!isReached() && started.elapsedNow() < 30.seconds) {
+		val passedMs: Long = started.elapsedNow().inWholeMilliseconds
+		advance(Duration.ofMillis(passedMs - shownMs))
+		shownMs = passedMs
+	}
+	return isReached()
+}
 
 /** What reached the outputs: one entry for each track that got sound. */
 internal class WrittenSound : ShadowAudioTrack.OnAudioDataWrittenListener {

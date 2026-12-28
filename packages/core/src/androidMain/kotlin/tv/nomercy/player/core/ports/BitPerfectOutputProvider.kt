@@ -23,6 +23,9 @@ import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
 import tv.nomercy.player.core.device.EngineSound
 import java.nio.ByteBuffer
 
+/** `DefaultAudioSink` turns the volume of every new track up over this time, and cannot be told not to. */
+private const val FADE_IN_US = 20_000L
+
 /** Builds each track in the exact format of the file, before the system is asked not to mix it. */
 @OptIn(UnstableApi::class)
 internal class BitPerfectOutputProvider(
@@ -62,6 +65,13 @@ private open class WatchedOutput(
 
 	init {
 		track.addOnRoutingChangedListener(routing, Handler(Looper.getMainLooper()))
+	}
+
+	/** The sink asks for this all the time while it plays. */
+	override fun getPositionUs(): Long {
+		val position: Long = super.getPositionUs()
+		if (position >= FADE_IN_US) sound.fadedIn()
+		return position
 	}
 
 	override fun release() {

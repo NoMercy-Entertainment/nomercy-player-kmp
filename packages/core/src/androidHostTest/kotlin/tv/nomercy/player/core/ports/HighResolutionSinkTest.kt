@@ -134,7 +134,32 @@ class HighResolutionSinkTest {
 		play(second)
 
 		assertStudioSamples(first + second, written.tracks.single())
-		assertEquals(BitPerfectReason.ACTIVE, session.state.value.reason)
+		activeAtUs()
+	}
+
+	/** Plays on until the claim is made, and tells the position of that moment. */
+	private fun activeAtUs(): Long {
+		var position = 0L
+		val isActive: Boolean =
+			inRealTime(ShadowSystemClock::advanceBy) {
+				position = sink.getCurrentPositionUs(false)
+				session.state.value.isActive
+			}
+		assertTrue(isActive, "still ${session.state.value} at $position")
+		return position
+	}
+
+	@Test
+	@Config(shadows = [PacedAudioTrack::class])
+	fun theClaimWaitsForTheEndOfTheFadeAtTheStartAndAfterASeek() {
+		open(fileBitDepth = 24)
+		repeat(2) {
+			val startUs: Long = offeredFrames * C.MICROS_PER_SECOND / STUDIO_RATE
+			play(studioSamples(FRAMES))
+			assertEquals(BitPerfectReason.FADE_IN, session.state.value.reason)
+			assertTrue(activeAtUs() - startUs >= 20_000, "20 ms are faded in")
+			sink.flush()
+		}
 	}
 
 	@Test

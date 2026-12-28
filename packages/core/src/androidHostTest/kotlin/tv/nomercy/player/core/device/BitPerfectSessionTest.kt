@@ -53,6 +53,7 @@ class BitPerfectSessionTest {
 		sound.file(bitDepth = 24)
 		sound.decoded(PcmFormat(bitDepth = 32, sampleRateHz = 96_000, channels = 2, isFloat = true))
 		sound.built(track())
+		sound.fadedIn()
 	}
 
 	private val reason: BitPerfectReason get() = session.state.value.reason
@@ -108,7 +109,9 @@ class BitPerfectSessionTest {
 		playStudioFile()
 		sound.released(checkNotNull(sound.track))
 		sound.built(track())
-		assertEquals(0, system.givenBack)
+		assertEquals(BitPerfectReason.FADE_IN to 0, reason to system.givenBack)
+		sound.fadedIn()
+		assertEquals(BitPerfectReason.ACTIVE, reason)
 
 		sound.built(track(AudioFormat.ENCODING_PCM_16BIT))
 		assertEquals(BitPerfectReason.FORMAT_CHANGED to 1, reason to system.givenBack)
@@ -158,6 +161,7 @@ class BitPerfectSessionTest {
 		next.file(bitDepth = 24)
 		next.decoded(PcmFormat(bitDepth = 24, sampleRateHz = 96_000, channels = 2))
 		next.built(track())
+		next.fadedIn()
 		assertEquals(BitPerfectReason.CROSSFADE to 0, reason to system.givenBack)
 
 		session.heard(next)
