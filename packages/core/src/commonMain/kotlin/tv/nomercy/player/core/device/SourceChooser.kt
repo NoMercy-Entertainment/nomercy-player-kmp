@@ -74,7 +74,8 @@ public class SourceChooser(
 private fun Map<Part, Verdict>.firstHindrance(): RefusedBecause? {
 	val soundOutput: Verdict.Refused? = get(Part.SOUND_OUTPUT) as? Verdict.Refused
 	val outputScope: RefusalScope.Property? = soundOutput?.scope as? RefusalScope.Property
-	val isDecoderToBlame: Boolean = soundOutput != null && outputScope?.isTemporary != true
+	val isDecoderMissed: Boolean = soundOutput != null && outputScope?.isTemporary != true
+	val isDecoderToBlame: Boolean = isDecoderMissed || hasStoppedSoundDecoder()
 	val part: Part? =
 		Part.entries.firstOrNull { part ->
 			val verdict: Verdict? = get(part)

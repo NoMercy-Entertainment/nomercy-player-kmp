@@ -30,6 +30,9 @@ internal data class JudgedSource(
 
 	fun isRefused(part: Part): Boolean = verdicts[part] is Verdict.Refused
 
+	/** Nobody hears it: the output refuses the sound, or its decoder stopped before. */
+	val isSilent: Boolean = isRefused(Part.SOUND_OUTPUT) || verdicts.hasStoppedSoundDecoder()
+
 	/** Held back by heat, power saving or low memory only: still tried, but late. */
 	val isTooHeavyNow: Boolean = DeviceStrain.entries.any { it.reason == verdicts[Part.VIDEO_DECODER]?.reason }
 
@@ -38,6 +41,10 @@ internal data class JudgedSource(
 		answer: AcceptedAnswer,
 	): Boolean = verdicts[part]?.isAnswer(answer) == true
 }
+
+/** A decoder that only says no may not be needed; one that stopped was. */
+internal fun Map<Part, Verdict>.hasStoppedSoundDecoder(): Boolean =
+	get(Part.SOUND_DECODER)?.reason == ReasonCode.MEASURED_DECODE_ERROR
 
 /** Lower plays first. The same groups in every player that reads an offer. */
 private enum class OrderGroup {
@@ -85,7 +92,7 @@ internal class SourceOrder(
 			PICTURE_PARTS.none { part ->
 				judged.isRefused(part) && !(part == Part.VIDEO_DECODER && judged.isTooHeavyNow)
 			}
-		val isSilentTarget: Boolean = judged.source is RequestableSource && judged.isRefused(Part.SOUND_OUTPUT)
+		val isSilentTarget: Boolean = judged.source is RequestableSource && judged.isSilent
 		return hasPicture && !isSilentTarget
 	}
 
@@ -94,7 +101,7 @@ internal class SourceOrder(
 		val isOpen: Boolean = JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
 		val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
 		return when {
-			judged.isRefused(Part.SOUND_OUTPUT) -> OrderGroup.VERSION_NOT_HEARD
+			judged.isSilent -> OrderGroup.VERSION_NOT_HEARD
 			judged.isRefused(Part.LINE) || judged.isTooHeavyNow -> OrderGroup.TOO_HEAVY_NOW
 			target?.isSlow == true -> OrderGroup.OTHER_TARGET
 			target != null -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL

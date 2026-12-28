@@ -42,6 +42,8 @@ public class SourceJudge(
 	private val host: DeviceHost,
 	private val wishes: PlaybackWishes = PlaybackWishes(),
 	private val failures: List<MeasuredFailure> = emptyList(),
+	/** What earlier playback showed. Left out, only the device is asked. */
+	private val memory: MeasuredMemory? = null,
 ) {
 	private val containers: HostAnswer<List<SourceContainer>> = host.containers()
 	private val screen: ScreenFacts = host.screen()
@@ -65,8 +67,7 @@ public class SourceJudge(
 			verdicts[Part.SOUND_OUTPUT] = it.verdicts.output
 		}
 		source.bitrate?.let { bitrate -> verdicts[Part.LINE] = lineVerdict(bitrate) }
-		failures
-			.filter { failure -> failure.sourceId == source.id }
+		(memory?.find(source, track?.facts).orEmpty() + failures.filter { failure -> failure.sourceId == source.id })
 			.map { failure -> measuredVerdict(failure, source, track?.facts) }
 			.filter { (part, verdict) -> verdict is Verdict.Refused || verdicts[part] !is Verdict.Refused }
 			.forEach { measured -> verdicts += measured }

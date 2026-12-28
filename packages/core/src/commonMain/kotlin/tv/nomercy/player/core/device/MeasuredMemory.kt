@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import tv.nomercy.player.core.KIT_VERSION
 import tv.nomercy.player.core.ports.Storage
+import kotlin.math.roundToInt
 
 private const val STORAGE_KEY = "nm-measured-sources"
+private const val EIGHT_BITS = 8
 
 /** The answers playback gives. A restriction of this moment is never among them. */
 private val REMEMBERED_REASONS: Map<String, ReasonCode> =
@@ -55,36 +57,74 @@ public class MeasuredMemory(
 		if (stored.measuredOn == measuredOn) results.update { measured -> stored.results + measured }
 	}
 
-	/** A source that is made on request is another encode, so nothing measured holds for it. */
-	public fun find(source: PlayableSource): MeasuredFailure? {
-		if (source !is SourceVersion) return null
-		val measured: Map<String, StoredResult> = results.value
-		val picture: StoredResult? = source.pictureKey()?.let(measured::get)
-		val result: StoredResult = picture ?: source.soundKey()?.let(measured::get) ?: return null
-		val reason: ReasonCode? = REMEMBERED_REASONS[result.reason]
-		val isSoundDecoder: Boolean = picture == null && reason != ReasonCode.MEASURED_NO_SOUND
-		return reason?.let { MeasuredFailure(source.id, it, result.atSeconds, isSoundDecoder) }
+	// A source that is made on request is another encode, so nothing measured holds for it.
+
+	/** What failed before: the picture, the [track] that plays, or both. */
+	public fun find(
+		source: PlayableSource,
+		track: SoundFacts? = source.sound.firstOrNull(),
+	): List<MeasuredFailure> {
+		if (source !is SourceVersion) return emptyList()
+		val picture: MeasuredFailure? = resultFor(source.pictureKey())?.toFailure(source.id, isSound = false)
+		val sound: MeasuredFailure? = resultFor(source.soundKey(track))?.toFailure(source.id, isSound = true)
+		return listOfNotNull(picture, sound)
 	}
 
+	private fun resultFor(key: String?): StoredResult? = key?.let(results.value::get)
+
+	/** The first sound of [source] is the one that played. */
 	public suspend fun add(
 		source: SourceVersion,
 		failure: MeasuredFailure,
 	) {
 		if (failure.reason.id !in REMEMBERED_REASONS) return
-		val key: String = (if (failure.isSound)source.soundKey() else source.pictureKey()) ?: return
+		val key: String =
+			(if (failure.isSound) source.soundKey(source.sound.firstOrNull()) else source.pictureKey()) ?: return
 		results.update { measured -> measured + (key to StoredResult(failure.reason.id, failure.atSeconds)) }
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())
 	}
 }
 
+// The keys leave out what an engine never tells: the codec tag of a file and the bitrate of the picture alone.
+// A value that is in the key and not known counts only for a source where it is not known either.
+// An engine says 23.976 where an offer says 24.
+
 /** Null when nobody knows the picture: such a key would hold for every other file too. */
 private fun SourceVersion.pictureKey(): String? {
 	val picture: VideoFacts = video?.takeIf { it.codec != VideoCodec.OTHER } ?: return null
-	val values: Map<String, FactValue> = picture.combinedValues()
-	return "${container.id}|$values|${picture.codecTag}|${picture.bitrate}"
+	val values: List<Any?> =
+		listOf(
+			picture.codec.id,
+			picture.width,
+			picture.height,
+			picture.frameRate?.roundToInt(),
+			picture.bitDepth,
+			picture.decodedRange()?.id,
+			picture.hdrVersion?.substringBefore('.'),
+			picture.chroma?.id,
+			picture.isInterlaced,
+		)
+	return "${container.id}|$values"
 }
 
-private fun SourceVersion.soundKey(): String? {
-	if (sound.isEmpty()) return null
-	return "${container.id}|${sound.map { track -> track.combinedValues() }}"
-}
+/** The range as a decoder sees it: HDR10+ is HDR10 with extra data, and HDR needs more than 8 bits. */
+private fun VideoFacts.decodedRange(): VideoRange? =
+	when (range) {
+		null -> VideoRange.SDR.takeIf { bitDepth == EIGHT_BITS }
+		VideoRange.HDR10_PLUS -> VideoRange.HDR10
+		else -> range
+	}
+
+/** Null when nobody knows the codec of the sound. */
+private fun SourceVersion.soundKey(track: SoundFacts?): String? =
+	track
+		?.takeIf { it.codec != SoundCodec.OTHER }
+		?.let { sound -> "${container.id}|${listOf(sound.codec.id, sound.version, sound.channels)}" }
+
+private fun StoredResult.toFailure(
+	sourceId: String,
+	isSound: Boolean,
+): MeasuredFailure? =
+	REMEMBERED_REASONS[reason]?.let { known ->
+		MeasuredFailure(sourceId, known, atSeconds, isSoundDecoder = isSound && known != ReasonCode.MEASURED_NO_SOUND)
+	}
