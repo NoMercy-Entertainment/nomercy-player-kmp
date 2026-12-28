@@ -131,7 +131,7 @@ class AndroidDeviceChangesTest {
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingSpatializer::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
 	fun spatialSoundThatIsTurnedOnIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
 			val platform: AnnouncingSpatializer = Shadow.extract(audio.spatializer)
@@ -143,7 +143,7 @@ class AndroidDeviceChangesTest {
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
 	fun aCallIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
 			val listener = Listener(this)
@@ -154,7 +154,7 @@ class AndroidDeviceChangesTest {
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
 	fun anotherMixerIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
 			val platform: AnnouncingAudioManager = Shadow.extract(audio)

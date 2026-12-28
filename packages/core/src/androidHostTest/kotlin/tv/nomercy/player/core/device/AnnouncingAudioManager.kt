@@ -17,6 +17,7 @@ import android.media.Spatializer
 import android.media.Spatializer.OnSpatializerStateChangedListener
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAudioManager
 import java.util.concurrent.Executor
 
@@ -49,7 +50,13 @@ class AnnouncingAudioManager : ShadowAudioManager() {
 	private val modeListeners = mutableSetOf<OnModeChangedListener>()
 	private val mixerListeners = mutableSetOf<OnPreferredMixerAttributesChangedListener>()
 
+	private val onlySpatializer: Spatializer = Shadow.newInstanceOf(Spatializer::class.java)
+
 	val listenerCount: Int get() = modeListeners.size + mixerListeners.size
+
+	/** The platform makes one per call, and then a test cannot find the listeners again. */
+	@Implementation
+	fun getSpatializer(): Spatializer = onlySpatializer
 
 	@Implementation
 	override fun setMode(mode: Int) {
