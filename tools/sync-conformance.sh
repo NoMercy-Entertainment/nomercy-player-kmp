@@ -44,11 +44,14 @@ fi
 # up into the repo. That made them a THIRD copy with nothing syncing it: they
 # sat at 2.0.1 while these two moved to 2.0.2, and the only job that noticed
 # was the Apple one — the slowest in the matrix, so the last to say so.
-swift_resources="$here/apple/NoMercyPlayer/Tests/NoMercyPlayerTests/conformance/Resources"
-if [ -d "$swift_resources" ]; then
+for swift_resources in "$here"/apple/*/Tests/*/conformance/Resources; do
+  [ -d "$swift_resources" ] || continue
   cp "$here/contract/contract.json" "$swift_resources/contract.json"
-  cp "$here/scenarios/scenarios.json" "$swift_resources/scenarios.json"
-fi
+  # Only a test bundle that runs the scenarios carries them.
+  if [ -f "$swift_resources/scenarios.json" ]; then
+    cp "$here/scenarios/scenarios.json" "$swift_resources/scenarios.json"
+  fi
+done
 
 sha256sum "$here/contract/contract.json" | awk '{print $1}' > "$here/contract.lock"
 
