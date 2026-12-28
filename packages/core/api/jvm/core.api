@@ -127,6 +127,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun bufferedRanges ()Ljava/util/List;
 	public fun bumpActivity ()V
 	public fun canPlay (Ltv/nomercy/player/core/ports/DecodeProfile;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun castState ()Ltv/nomercy/player/core/player/CastState;
 	public fun castState (Ltv/nomercy/player/core/player/CastState;)V
 	public fun chapter ()Ltv/nomercy/player/core/media/Chapter;
@@ -177,6 +178,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun judge (Ltv/nomercy/player/core/device/PlayableSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun language ()Ljava/lang/String;
 	public fun language (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun load (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -867,6 +869,16 @@ public final class tv/nomercy/player/core/cues/VttSubtitlePayload : tv/nomercy/p
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/device/AcceptedAnswer : java/lang/Enum {
+	public static final field NOT_KNOWN Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public static final field PLAYS Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public static final field PLAYS_WELL Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public static fun values ()[Ltv/nomercy/player/core/device/AcceptedAnswer;
+}
+
 public final class tv/nomercy/player/core/device/AudioCodecCapability {
 	public fun <init> (Ljava/lang/String;IZZ)V
 	public synthetic fun <init> (Ljava/lang/String;IZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -883,6 +895,16 @@ public final class tv/nomercy/player/core/device/AudioCodecCapability {
 	public final fun getPassthrough ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Chroma : java/lang/Enum {
+	public static final field YUV420 Ltv/nomercy/player/core/device/Chroma;
+	public static final field YUV422 Ltv/nomercy/player/core/device/Chroma;
+	public static final field YUV444 Ltv/nomercy/player/core/device/Chroma;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/Chroma;
+	public static fun values ()[Ltv/nomercy/player/core/device/Chroma;
 }
 
 public final class tv/nomercy/player/core/device/ClientCapabilities_jvmKt {
@@ -923,6 +945,15 @@ public final class tv/nomercy/player/core/device/DecodeResolution {
 	public final fun clamp (I)I
 }
 
+public final class tv/nomercy/player/core/device/DecoderPace : java/lang/Enum {
+	public static final field MAY_STUTTER Ltv/nomercy/player/core/device/DecoderPace;
+	public static final field SMOOTH Ltv/nomercy/player/core/device/DecoderPace;
+	public static final field TOO_MUCH Ltv/nomercy/player/core/device/DecoderPace;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/DecoderPace;
+	public static fun values ()[Ltv/nomercy/player/core/device/DecoderPace;
+}
+
 public final class tv/nomercy/player/core/device/DesktopCapabilitiesKt {
 	public static final fun platformDeviceCapabilities (Ltv/nomercy/player/core/ports/PlatformContext;)Ltv/nomercy/player/core/device/DeviceCapabilities;
 }
@@ -943,6 +974,10 @@ public abstract interface class tv/nomercy/player/core/device/DeviceCapabilities
 
 public final class tv/nomercy/player/core/device/DeviceCapabilities$DefaultImpls {
 	public static fun getPrefersFocusNavigation (Ltv/nomercy/player/core/device/DeviceCapabilities;)Z
+}
+
+public abstract interface class tv/nomercy/player/core/device/DeviceChanges {
+	public abstract fun changes ()Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class tv/nomercy/player/core/device/DeviceDecodeProfile {
@@ -972,6 +1007,65 @@ public final class tv/nomercy/player/core/device/DeviceDecodeProfile {
 public final class tv/nomercy/player/core/device/DeviceDecodeProfile$Companion {
 }
 
+public abstract interface class tv/nomercy/player/core/device/DeviceHost : tv/nomercy/player/core/device/DeviceChanges {
+	public abstract fun containers ()Ltv/nomercy/player/core/device/HostAnswer;
+	public abstract fun getNeedsDecoderChip ()Z
+	public abstract fun getSoundDecoders ()Ltv/nomercy/player/core/device/SoundDecoderHost;
+	public abstract fun getVideoDecoders ()Ltv/nomercy/player/core/device/VideoDecoderHost;
+	public abstract fun reads (Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;)Ltv/nomercy/player/core/device/HostAnswer;
+	public abstract fun restrictions ()Ljava/util/List;
+	public abstract fun screen ()Ltv/nomercy/player/core/device/ScreenFacts;
+	public abstract fun soundOutput ()Ltv/nomercy/player/core/device/SoundOutputFacts;
+	public abstract fun strains ()Ljava/util/Set;
+}
+
+public final class tv/nomercy/player/core/device/DeviceStrain : java/lang/Enum {
+	public static final field HEAT Ltv/nomercy/player/core/device/DeviceStrain;
+	public static final field MEMORY Ltv/nomercy/player/core/device/DeviceStrain;
+	public static final field POWER Ltv/nomercy/player/core/device/DeviceStrain;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getProperty ()Ljava/lang/String;
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/DeviceStrain;
+	public static fun values ()[Ltv/nomercy/player/core/device/DeviceStrain;
+}
+
+public abstract interface class tv/nomercy/player/core/device/FactValue {
+}
+
+public final class tv/nomercy/player/core/device/FactValue$Flag : tv/nomercy/player/core/device/FactValue {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ltv/nomercy/player/core/device/FactValue$Flag;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/FactValue$Flag;ZILjava/lang/Object;)Ltv/nomercy/player/core/device/FactValue$Flag;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun isSet ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/FactValue$Number : tv/nomercy/player/core/device/FactValue {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/core/device/FactValue$Number;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/FactValue$Number;DILjava/lang/Object;)Ltv/nomercy/player/core/device/FactValue$Number;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNumber ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/FactValue$Text : tv/nomercy/player/core/device/FactValue {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltv/nomercy/player/core/device/FactValue$Text;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/FactValue$Text;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/device/FactValue$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/core/device/FormFactor : java/lang/Enum {
 	public static final field Desktop Ltv/nomercy/player/core/device/FormFactor;
 	public static final field Phone Ltv/nomercy/player/core/device/FormFactor;
@@ -988,6 +1082,398 @@ public final class tv/nomercy/player/core/device/HdrFormat {
 	public static final field HDR10_PLUS Ljava/lang/String;
 	public static final field HLG Ljava/lang/String;
 	public static final field INSTANCE Ltv/nomercy/player/core/device/HdrFormat;
+}
+
+public abstract interface class tv/nomercy/player/core/device/HostAnswer {
+}
+
+public final class tv/nomercy/player/core/device/HostAnswer$Known : tv/nomercy/player/core/device/HostAnswer {
+	public fun <init> (Ljava/lang/Object;Ltv/nomercy/player/core/device/Proof;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ltv/nomercy/player/core/device/Proof;
+	public final fun copy (Ljava/lang/Object;Ltv/nomercy/player/core/device/Proof;)Ltv/nomercy/player/core/device/HostAnswer$Known;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/HostAnswer$Known;Ljava/lang/Object;Ltv/nomercy/player/core/device/Proof;ILjava/lang/Object;)Ltv/nomercy/player/core/device/HostAnswer$Known;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProof ()Ltv/nomercy/player/core/device/Proof;
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/HostAnswer$NotKnown : tv/nomercy/player/core/device/HostAnswer {
+	public fun <init> (Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component2 ()Ltv/nomercy/player/core/device/Proof;
+	public final fun copy (Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)Ltv/nomercy/player/core/device/HostAnswer$NotKnown;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/HostAnswer$NotKnown;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;ILjava/lang/Object;)Ltv/nomercy/player/core/device/HostAnswer$NotKnown;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProof ()Ltv/nomercy/player/core/device/Proof;
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/MeasuredFailure {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component3 ()D
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;D)Ltv/nomercy/player/core/device/MeasuredFailure;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/MeasuredFailure;Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DILjava/lang/Object;)Ltv/nomercy/player/core/device/MeasuredFailure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtSeconds ()D
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun getSourceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/OfferAnswer {
+	public fun <init> (Ljava/util/List;Ljava/util/Map;Ltv/nomercy/player/core/device/SourceDecision;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ltv/nomercy/player/core/device/SourceDecision;
+	public final fun copy (Ljava/util/List;Ljava/util/Map;Ltv/nomercy/player/core/device/SourceDecision;)Ltv/nomercy/player/core/device/OfferAnswer;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/OfferAnswer;Ljava/util/List;Ljava/util/Map;Ltv/nomercy/player/core/device/SourceDecision;ILjava/lang/Object;)Ltv/nomercy/player/core/device/OfferAnswer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecision ()Ltv/nomercy/player/core/device/SourceDecision;
+	public final fun getRanked ()Ljava/util/List;
+	public final fun getVerdicts ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Part : java/lang/Enum {
+	public static final field CONTAINER Ltv/nomercy/player/core/device/Part;
+	public static final field LINE Ltv/nomercy/player/core/device/Part;
+	public static final field SCREEN Ltv/nomercy/player/core/device/Part;
+	public static final field SOUND_DECODER Ltv/nomercy/player/core/device/Part;
+	public static final field SOUND_OUTPUT Ltv/nomercy/player/core/device/Part;
+	public static final field VIDEO_DECODER Ltv/nomercy/player/core/device/Part;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/Part;
+	public static fun values ()[Ltv/nomercy/player/core/device/Part;
+}
+
+public final class tv/nomercy/player/core/device/PassthroughFormat {
+	public fun <init> (Ltv/nomercy/player/core/device/SoundCodec;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;I)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/SoundCodec;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun component2 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component3 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component4 ()I
+	public final fun copy (Ltv/nomercy/player/core/device/SoundCodec;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;I)Ltv/nomercy/player/core/device/PassthroughFormat;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PassthroughFormat;Ltv/nomercy/player/core/device/SoundCodec;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;IILjava/lang/Object;)Ltv/nomercy/player/core/device/PassthroughFormat;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCodec ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun getMaxChannels ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getMinChannels ()I
+	public final fun getSampleRatesHz ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/device/PictureLimits {
+	public abstract fun frameRate ()Ltv/nomercy/player/core/device/HostAnswer;
+	public abstract fun longestSide (Z)Ltv/nomercy/player/core/device/HostAnswer;
+	public abstract fun pace (IID)Ltv/nomercy/player/core/device/HostAnswer;
+}
+
+public abstract interface class tv/nomercy/player/core/device/PlayableSource {
+	public abstract fun getBitrate ()Ljava/lang/Integer;
+	public abstract fun getContainer ()Ltv/nomercy/player/core/device/SourceContainer;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getSound ()Ljava/util/List;
+	public abstract fun getVideo ()Ltv/nomercy/player/core/device/VideoFacts;
+}
+
+public final class tv/nomercy/player/core/device/PlaybackCapabilities {
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Ltv/nomercy/player/core/device/PlaybackCapabilities;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackCapabilities;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainers ()Ljava/util/Map;
+	public final fun getOutput ()Ljava/util/Map;
+	public final fun getRanges ()Ljava/util/Map;
+	public final fun getSound ()Ljava/util/Map;
+	public final fun getVideo ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/PlaybackWishes {
+	public static final field Companion Ltv/nomercy/player/core/device/PlaybackWishes$Companion;
+	public static final field EASY_LONGEST_SIDE I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;I)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;I)Ltv/nomercy/player/core/device/PlaybackWishes;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;IILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackWishes;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBoxHeight ()Ljava/lang/Integer;
+	public final fun getEasyLongestSide ()I
+	public final fun getLineBitrate ()Ljava/lang/Integer;
+	public final fun getSoundLanguage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isBitPerfect ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/PlaybackWishes$Companion {
+}
+
+public abstract interface class tv/nomercy/player/core/device/Proof {
+}
+
+public final class tv/nomercy/player/core/device/Proof$Asked : tv/nomercy/player/core/device/Proof {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/device/Proof$Asked;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/Proof$Asked;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/device/Proof$Asked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuestion ()Ljava/lang/String;
+	public final fun getReply ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Proof$Measured : tv/nomercy/player/core/device/Proof {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/core/device/Proof$Measured;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/Proof$Measured;DILjava/lang/Object;)Ltv/nomercy/player/core/device/Proof$Measured;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtSeconds ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Proof$NotKnown : tv/nomercy/player/core/device/Proof {
+	public static final field INSTANCE Ltv/nomercy/player/core/device/Proof$NotKnown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/PropertyName {
+	public static final field BITRATE Ljava/lang/String;
+	public static final field BIT_DEPTH Ljava/lang/String;
+	public static final field CHANNELS Ljava/lang/String;
+	public static final field CHROMA Ljava/lang/String;
+	public static final field CONTAINER Ljava/lang/String;
+	public static final field FRAME_RATE Ljava/lang/String;
+	public static final field FREE_DECODERS Ljava/lang/String;
+	public static final field HDR_SETTING Ljava/lang/String;
+	public static final field HDR_VERSION Ljava/lang/String;
+	public static final field HEAT Ljava/lang/String;
+	public static final field INSTANCE Ltv/nomercy/player/core/device/PropertyName;
+	public static final field INTERLACED Ljava/lang/String;
+	public static final field LEVEL Ljava/lang/String;
+	public static final field MEMORY Ljava/lang/String;
+	public static final field OUTPUT_OWNER Ljava/lang/String;
+	public static final field PASSTHROUGH Ljava/lang/String;
+	public static final field POWER Ljava/lang/String;
+	public static final field PROFILE Ljava/lang/String;
+	public static final field RANGE Ljava/lang/String;
+	public static final field SAMPLE_RATE Ljava/lang/String;
+	public static final field SIZE Ljava/lang/String;
+	public static final field SOUND_BIT_DEPTH Ljava/lang/String;
+	public static final field SURROUND_SETTING Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/ReasonCode : java/lang/Enum {
+	public static final field ACCESS_DENIED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field CONTAINER_CODEC_PAIR_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field CONTAINER_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field DECODERS_IN_USE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field DEVICE_HOT Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field ENGINE_FAILED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field LINE_FITS Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field LINE_NOT_MEASURED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field LINE_TOO_SLOW Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field LOW_MEMORY Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field MEASURED_BLACK_PICTURE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field MEASURED_DECODE_ERROR Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field MEASURED_DROPPED_FRAMES Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field MEASURED_NO_SOUND Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field MEASURED_SMOOTH Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field NETWORK_UNREACHABLE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field NOTHING_LEFT Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field NO_DECODER_CHIP Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OFFER_STALE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_BIT_PERFECT Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_CHANNELS_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_DOWNMIXED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_IN_USE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_PASSTHROUGH Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_PASSTHROUGH_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_PLAYS Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_PROPERTY_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_RESAMPLED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field OUTPUT_SAMPLE_RATE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field POWER_SAVING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_HDCP_MISSING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_HDR_FORMAT_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_NO_HDR Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_PROPERTY_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_RANGE_MAPPED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_SHOWS_BASE_RANGE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SCREEN_SHOWS_RANGE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SERVER_BUSY Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SERVER_CANNOT_MAKE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SERVER_ERROR Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_BIT_DEPTH_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_CHANNELS_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_CODEC_MISSING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_COMBINATION_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_PROPERTY_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_SAMPLE_RATE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOUND_VERSION_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOURCE_CORRUPT Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOURCE_MISSING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOURCE_PROTECTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SOURCE_VALUE_MISSING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field STOPPED_BY_USER Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SYSTEM_NO_ANSWER Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SYSTEM_SAYS_ROUGH Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SYSTEM_SAYS_SMOOTH Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SYSTEM_SAYS_YES Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field SYSTEM_UNRELIABLE Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field TURNED_OFF_BY_USER Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field UNEXPLAINED_ERROR Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_BITRATE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_BIT_DEPTH_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_CHROMA_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_CODEC_MISSING Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_COMBINATION_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_FRAME_RATE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_HDR_FORMAT_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_INTERLACED_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_LEVEL_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_PROFILE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_PROPERTY_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static final field VIDEO_SIZE_UNSUPPORTED Ltv/nomercy/player/core/device/ReasonCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/ReasonCode;
+	public static fun values ()[Ltv/nomercy/player/core/device/ReasonCode;
+}
+
+public abstract interface class tv/nomercy/player/core/device/RefusalScope {
+}
+
+public final class tv/nomercy/player/core/device/RefusalScope$Codec : tv/nomercy/player/core/device/RefusalScope {
+	public static final field INSTANCE Ltv/nomercy/player/core/device/RefusalScope$Codec;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/RefusalScope$Combination : tv/nomercy/player/core/device/RefusalScope {
+	public fun <init> (Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Ltv/nomercy/player/core/device/RefusalScope$Combination;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/RefusalScope$Combination;Ljava/util/Map;ILjava/lang/Object;)Ltv/nomercy/player/core/device/RefusalScope$Combination;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValues ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/RefusalScope$Property : tv/nomercy/player/core/device/RefusalScope {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun component3 ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Z)Ltv/nomercy/player/core/device/RefusalScope$Property;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/RefusalScope$Property;Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;ZILjava/lang/Object;)Ltv/nomercy/player/core/device/RefusalScope$Property;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun getProperty ()Ljava/lang/String;
+	public final fun getSource ()Ltv/nomercy/player/core/device/FactValue;
+	public fun hashCode ()I
+	public final fun isTemporary ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/RefusedBecause {
+	public fun <init> (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/Part;
+	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;)Ltv/nomercy/player/core/device/RefusedBecause;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/RefusedBecause;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/device/RefusedBecause;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPart ()Ltv/nomercy/player/core/device/Part;
+	public final fun getProperty ()Ljava/lang/String;
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/RequestableSource : tv/nomercy/player/core/device/PlayableSource {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/SourceAction;Ltv/nomercy/player/core/device/SourceAction;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/SourceAction;Ltv/nomercy/player/core/device/SourceAction;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/SourceContainer;
+	public final fun component3 ()Ltv/nomercy/player/core/device/SourceAction;
+	public final fun component4 ()Ltv/nomercy/player/core/device/SourceAction;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ltv/nomercy/player/core/device/VideoFacts;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/SourceAction;Ltv/nomercy/player/core/device/SourceAction;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;)Ltv/nomercy/player/core/device/RequestableSource;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/RequestableSource;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/SourceAction;Ltv/nomercy/player/core/device/SourceAction;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/device/RequestableSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBitrate ()Ljava/lang/Integer;
+	public fun getContainer ()Ltv/nomercy/player/core/device/SourceContainer;
+	public fun getId ()Ljava/lang/String;
+	public fun getSound ()Ljava/util/List;
+	public final fun getSoundAction ()Ltv/nomercy/player/core/device/SourceAction;
+	public fun getVideo ()Ltv/nomercy/player/core/device/VideoFacts;
+	public final fun getVideoAction ()Ltv/nomercy/player/core/device/SourceAction;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Restriction {
+	public fun <init> (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/Part;
+	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun component5 ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun component6 ()Ltv/nomercy/player/core/device/VideoCodec;
+	public final fun component7 ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun copy (Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;)Ltv/nomercy/player/core/device/Restriction;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/Restriction;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/ReasonCode;Ljava/lang/String;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/FactValue;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;ILjava/lang/Object;)Ltv/nomercy/player/core/device/Restriction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun getPart ()Ltv/nomercy/player/core/device/Part;
+	public final fun getProperty ()Ljava/lang/String;
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun getSoundCodec ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun getSource ()Ltv/nomercy/player/core/device/FactValue;
+	public final fun getVideoCodec ()Ltv/nomercy/player/core/device/VideoCodec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/device/SafeAreaInsets {
@@ -1013,6 +1499,417 @@ public final class tv/nomercy/player/core/device/SafeAreaInsets {
 
 public final class tv/nomercy/player/core/device/SafeAreaInsetsKt {
 	public static final fun getDEFAULT_TV_OVERSCAN ()Ltv/nomercy/player/core/device/SafeAreaInsets;
+}
+
+public final class tv/nomercy/player/core/device/ScreenFacts {
+	public fun <init> (Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component2 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun copy (Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)Ltv/nomercy/player/core/device/ScreenFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/ScreenFacts;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/ScreenFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMapsRange ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getRanges ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SoundCodec : java/lang/Enum {
+	public static final field AAC Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field AC3 Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field AC4 Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field ALAC Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field DTS Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field EAC3 Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field FLAC Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field IAMF Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field MP2 Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field MP3 Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field MPEGH Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field OPUS Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field OTHER Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field PCM Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field TRUEHD Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field VORBIS Ltv/nomercy/player/core/device/SoundCodec;
+	public static final field WMA Ltv/nomercy/player/core/device/SoundCodec;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/SoundCodec;
+	public static fun values ()[Ltv/nomercy/player/core/device/SoundCodec;
+}
+
+public final class tv/nomercy/player/core/device/SoundDecoderFacts {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component3 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component4 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component5 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)Ltv/nomercy/player/core/device/SoundDecoderFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SoundDecoderFacts;Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SoundDecoderFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxBitDepth ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getMaxChannels ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSampleRatesHz ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getVersions ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/device/SoundDecoderHost {
+	public abstract fun decoders (Ltv/nomercy/player/core/device/SoundCodec;)Ltv/nomercy/player/core/device/HostAnswer;
+}
+
+public final class tv/nomercy/player/core/device/SoundFacts {
+	public fun <init> (Ltv/nomercy/player/core/device/SoundCodec;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/SoundCodec;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ltv/nomercy/player/core/device/SoundCodec;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)Ltv/nomercy/player/core/device/SoundFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SoundFacts;Ltv/nomercy/player/core/device/SoundCodec;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SoundFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitDepth ()Ljava/lang/Integer;
+	public final fun getChannels ()Ljava/lang/Integer;
+	public final fun getCodec ()Ltv/nomercy/player/core/device/SoundCodec;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getSampleRateHz ()Ljava/lang/Integer;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SoundOutputFacts {
+	public fun <init> (Ltv/nomercy/player/core/device/SoundOutputType;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/SoundOutputType;
+	public final fun component2 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component3 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component4 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component5 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component6 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun copy (Ltv/nomercy/player/core/device/SoundOutputType;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;)Ltv/nomercy/player/core/device/SoundOutputFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SoundOutputFacts;Ltv/nomercy/player/core/device/SoundOutputType;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SoundOutputFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitPerfectRatesHz ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getMaxChannels ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getMixerRateHz ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getPassthrough ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getSampleRatesHz ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getType ()Ltv/nomercy/player/core/device/SoundOutputType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SoundOutputType : java/lang/Enum {
+	public static final field BLUETOOTH Ltv/nomercy/player/core/device/SoundOutputType;
+	public static final field HDMI Ltv/nomercy/player/core/device/SoundOutputType;
+	public static final field SPEAKER Ltv/nomercy/player/core/device/SoundOutputType;
+	public static final field UNKNOWN Ltv/nomercy/player/core/device/SoundOutputType;
+	public static final field USB Ltv/nomercy/player/core/device/SoundOutputType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/SoundOutputType;
+	public static fun values ()[Ltv/nomercy/player/core/device/SoundOutputType;
+}
+
+public final class tv/nomercy/player/core/device/SourceAction : java/lang/Enum {
+	public static final field COPY Ltv/nomercy/player/core/device/SourceAction;
+	public static final field ENCODE Ltv/nomercy/player/core/device/SourceAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/SourceAction;
+	public static fun values ()[Ltv/nomercy/player/core/device/SourceAction;
+}
+
+public abstract interface class tv/nomercy/player/core/device/SourceAnswer {
+}
+
+public final class tv/nomercy/player/core/device/SourceAnswer$Ready : tv/nomercy/player/core/device/SourceAnswer {
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function2;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/device/SourceAnswer$Ready;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceAnswer$Ready;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceAnswer$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRelease ()Lkotlin/jvm/functions/Function1;
+	public final fun getSeek ()Lkotlin/jvm/functions/Function2;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceAnswer$Refused : tv/nomercy/player/core/device/SourceAnswer {
+	public fun <init> (Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/SourceOffer;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component2 ()Ltv/nomercy/player/core/device/SourceOffer;
+	public final fun copy (Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/SourceOffer;)Ltv/nomercy/player/core/device/SourceAnswer$Refused;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceAnswer$Refused;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/SourceOffer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceAnswer$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffer ()Ltv/nomercy/player/core/device/SourceOffer;
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceChooser {
+	public fun <init> (Ltv/nomercy/player/core/device/DeviceHost;Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/util/List;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/DeviceHost;Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun choose (Ltv/nomercy/player/core/device/SourceOffer;D)Ltv/nomercy/player/core/device/OfferAnswer;
+	public static synthetic fun choose$default (Ltv/nomercy/player/core/device/SourceChooser;Ltv/nomercy/player/core/device/SourceOffer;DILjava/lang/Object;)Ltv/nomercy/player/core/device/OfferAnswer;
+}
+
+public final class tv/nomercy/player/core/device/SourceChosen {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/SourceKind;Ljava/util/Map;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/SourceKind;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()D
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/SourceKind;Ljava/util/Map;D)Ltv/nomercy/player/core/device/SourceChosen;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceChosen;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceKind;Ljava/util/Map;DILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceChosen;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtSeconds ()D
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ltv/nomercy/player/core/device/SourceKind;
+	public final fun getVerdicts ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceContainer : java/lang/Enum {
+	public static final field ASF Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field AVI Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field DASH Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field FLAC Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field FLV Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field HLS_FMP4 Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field HLS_TS Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field M2TS Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field M4A Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MKA Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MKV Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MOV Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MP3 Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MP4 Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field MPEG_PS Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field OGG Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field OTHER Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field TS Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field WAV Ltv/nomercy/player/core/device/SourceContainer;
+	public static final field WEBM Ltv/nomercy/player/core/device/SourceContainer;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/SourceContainer;
+	public static fun values ()[Ltv/nomercy/player/core/device/SourceContainer;
+}
+
+public abstract interface class tv/nomercy/player/core/device/SourceDecision {
+}
+
+public final class tv/nomercy/player/core/device/SourceDecision$NothingLeft : tv/nomercy/player/core/device/SourceDecision {
+	public static final field INSTANCE Ltv/nomercy/player/core/device/SourceDecision$NothingLeft;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceDecision$Play : tv/nomercy/player/core/device/SourceDecision {
+	public fun <init> (Ltv/nomercy/player/core/device/SourceVersion;D)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/SourceVersion;
+	public final fun component2 ()D
+	public final fun copy (Ltv/nomercy/player/core/device/SourceVersion;D)Ltv/nomercy/player/core/device/SourceDecision$Play;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceDecision$Play;Ltv/nomercy/player/core/device/SourceVersion;DILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceDecision$Play;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStartSeconds ()D
+	public final fun getVersion ()Ltv/nomercy/player/core/device/SourceVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceDecision$Request : tv/nomercy/player/core/device/SourceDecision {
+	public fun <init> (Ltv/nomercy/player/core/device/SourceRequest;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/SourceRequest;
+	public final fun copy (Ltv/nomercy/player/core/device/SourceRequest;)Ltv/nomercy/player/core/device/SourceDecision$Request;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceDecision$Request;Ltv/nomercy/player/core/device/SourceRequest;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceDecision$Request;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Ltv/nomercy/player/core/device/SourceRequest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceEvents {
+	public static final field INSTANCE Ltv/nomercy/player/core/device/SourceEvents;
+	public final fun getChosen ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getRefused ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSwitched ()Ltv/nomercy/player/core/events/EventKey;
+}
+
+public final class tv/nomercy/player/core/device/SourceJudge {
+	public fun <init> (Ltv/nomercy/player/core/device/DeviceHost;Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/util/List;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/DeviceHost;Ltv/nomercy/player/core/device/PlaybackWishes;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun judge (Ltv/nomercy/player/core/device/PlayableSource;)Ljava/util/Map;
+}
+
+public final class tv/nomercy/player/core/device/SourceKind : java/lang/Enum {
+	public static final field TARGET Ltv/nomercy/player/core/device/SourceKind;
+	public static final field VERSION Ltv/nomercy/player/core/device/SourceKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/SourceKind;
+	public static fun values ()[Ltv/nomercy/player/core/device/SourceKind;
+}
+
+public final class tv/nomercy/player/core/device/SourceOffer {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ltv/nomercy/player/core/device/SourceOffer;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceOffer;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceOffer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getTargets ()Ljava/util/List;
+	public final fun getVersions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceRefused {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/Verdict;Ljava/lang/Double;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/Verdict;Ljava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/Part;
+	public final fun component3 ()Ltv/nomercy/player/core/device/Verdict;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/Verdict;Ljava/lang/Double;)Ltv/nomercy/player/core/device/SourceRefused;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceRefused;Ljava/lang/String;Ltv/nomercy/player/core/device/Part;Ltv/nomercy/player/core/device/Verdict;Ljava/lang/Double;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceRefused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtSeconds ()Ljava/lang/Double;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPart ()Ltv/nomercy/player/core/device/Part;
+	public final fun getVerdict ()Ltv/nomercy/player/core/device/Verdict;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceRequest {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/RequestableSource;DLtv/nomercy/player/core/device/RefusedBecause;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/RequestableSource;DLtv/nomercy/player/core/device/RefusedBecause;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltv/nomercy/player/core/device/RequestableSource;
+	public final fun component3 ()D
+	public final fun component4 ()Ltv/nomercy/player/core/device/RefusedBecause;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/RequestableSource;DLtv/nomercy/player/core/device/RefusedBecause;)Ltv/nomercy/player/core/device/SourceRequest;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceRequest;Ljava/lang/String;Ltv/nomercy/player/core/device/RequestableSource;DLtv/nomercy/player/core/device/RefusedBecause;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBecause ()Ltv/nomercy/player/core/device/RefusedBecause;
+	public final fun getOfferId ()Ljava/lang/String;
+	public final fun getStartSeconds ()D
+	public final fun getTarget ()Ltv/nomercy/player/core/device/RequestableSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/device/SourceRequester {
+	public abstract fun request (Ltv/nomercy/player/core/device/SourceRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/core/device/SourceSwitched {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/Verdict;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ltv/nomercy/player/core/device/Verdict;
+	public final fun component4 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/Verdict;D)Ltv/nomercy/player/core/device/SourceSwitched;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceSwitched;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/Verdict;DILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceSwitched;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAtSeconds ()D
+	public final fun getBecause ()Ltv/nomercy/player/core/device/Verdict;
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/SourceVersion : tv/nomercy/player/core/device/PlayableSource {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ltv/nomercy/player/core/device/SourceContainer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ltv/nomercy/player/core/device/VideoFacts;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;Ljava/lang/String;)Ltv/nomercy/player/core/device/SourceVersion;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/SourceVersion;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/device/SourceContainer;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoFacts;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/device/SourceVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBitrate ()Ljava/lang/Integer;
+	public fun getContainer ()Ltv/nomercy/player/core/device/SourceContainer;
+	public fun getId ()Ljava/lang/String;
+	public fun getSound ()Ljava/util/List;
+	public final fun getUrl ()Ljava/lang/String;
+	public final fun getVariantUri ()Ljava/lang/String;
+	public fun getVideo ()Ltv/nomercy/player/core/device/VideoFacts;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/device/Verdict {
+	public abstract fun getProof ()Ltv/nomercy/player/core/device/Proof;
+	public abstract fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+}
+
+public final class tv/nomercy/player/core/device/Verdict$Accepted : tv/nomercy/player/core/device/Verdict {
+	public fun <init> (Ltv/nomercy/player/core/device/AcceptedAnswer;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component3 ()Ltv/nomercy/player/core/device/Proof;
+	public final fun copy (Ltv/nomercy/player/core/device/AcceptedAnswer;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)Ltv/nomercy/player/core/device/Verdict$Accepted;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/Verdict$Accepted;Ltv/nomercy/player/core/device/AcceptedAnswer;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;ILjava/lang/Object;)Ltv/nomercy/player/core/device/Verdict$Accepted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswer ()Ltv/nomercy/player/core/device/AcceptedAnswer;
+	public fun getProof ()Ltv/nomercy/player/core/device/Proof;
+	public fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/Verdict$Refused : tv/nomercy/player/core/device/Verdict {
+	public fun <init> (Ltv/nomercy/player/core/device/RefusalScope;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/RefusalScope;
+	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun component3 ()Ltv/nomercy/player/core/device/Proof;
+	public final fun copy (Ltv/nomercy/player/core/device/RefusalScope;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;)Ltv/nomercy/player/core/device/Verdict$Refused;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/Verdict$Refused;Ltv/nomercy/player/core/device/RefusalScope;Ltv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Proof;ILjava/lang/Object;)Ltv/nomercy/player/core/device/Verdict$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProof ()Ltv/nomercy/player/core/device/Proof;
+	public fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun getScope ()Ltv/nomercy/player/core/device/RefusalScope;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/VideoCodec : java/lang/Enum {
+	public static final field AV1 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field H263 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field H264 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field H265 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field MPEG2 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field MPEG4 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field OTHER Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field PRORES Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field VC1 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field VP8 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field VP9 Ltv/nomercy/player/core/device/VideoCodec;
+	public static final field VVC Ltv/nomercy/player/core/device/VideoCodec;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/VideoCodec;
+	public static fun values ()[Ltv/nomercy/player/core/device/VideoCodec;
 }
 
 public final class tv/nomercy/player/core/device/VideoCodecCapability {
@@ -1041,6 +1938,75 @@ public final class tv/nomercy/player/core/device/VideoCodecCapability {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/device/VideoDecoderFacts {
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/PictureLimits;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ltv/nomercy/player/core/device/PictureLimits;
+	public final fun component2 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component3 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component4 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component5 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component6 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component7 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component8 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun component9 ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/PictureLimits;)Ltv/nomercy/player/core/device/VideoDecoderFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/VideoDecoderFacts;Ljava/lang/String;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/HostAnswer;Ltv/nomercy/player/core/device/PictureLimits;ILjava/lang/Object;)Ltv/nomercy/player/core/device/VideoDecoderFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitDepths ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getChroma ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getHdrVersions ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getLimits ()Ltv/nomercy/player/core/device/PictureLimits;
+	public final fun getMaxBitrate ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getMaxLevel ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPlaysInterlaced ()Ltv/nomercy/player/core/device/HostAnswer;
+	public final fun getProfiles ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun hashCode ()I
+	public final fun isChip ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/device/VideoDecoderHost {
+	public abstract fun decoders (Ltv/nomercy/player/core/device/VideoCodec;)Ltv/nomercy/player/core/device/HostAnswer;
+}
+
+public final class tv/nomercy/player/core/device/VideoFacts {
+	public fun <init> (Ltv/nomercy/player/core/device/VideoCodec;IILjava/lang/Double;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoRange;Ltv/nomercy/player/core/device/Chroma;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/VideoCodec;IILjava/lang/Double;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoRange;Ltv/nomercy/player/core/device/Chroma;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltv/nomercy/player/core/device/VideoCodec;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/Integer;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ltv/nomercy/player/core/device/VideoRange;
+	public final fun component7 ()Ltv/nomercy/player/core/device/Chroma;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ltv/nomercy/player/core/device/VideoCodec;IILjava/lang/Double;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoRange;Ltv/nomercy/player/core/device/Chroma;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Ltv/nomercy/player/core/device/VideoFacts;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/VideoFacts;Ltv/nomercy/player/core/device/VideoCodec;IILjava/lang/Double;Ljava/lang/Integer;Ltv/nomercy/player/core/device/VideoRange;Ltv/nomercy/player/core/device/Chroma;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/VideoFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitDepth ()Ljava/lang/Integer;
+	public final fun getBitrate ()Ljava/lang/Integer;
+	public final fun getChroma ()Ltv/nomercy/player/core/device/Chroma;
+	public final fun getCodec ()Ltv/nomercy/player/core/device/VideoCodec;
+	public final fun getCodecTag ()Ljava/lang/String;
+	public final fun getFrameRate ()Ljava/lang/Double;
+	public final fun getHdrVersion ()Ljava/lang/String;
+	public final fun getHeight ()I
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getProfile ()Ljava/lang/String;
+	public final fun getRange ()Ltv/nomercy/player/core/device/VideoRange;
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public final fun isInterlaced ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/core/device/VideoProfileName {
 	public static final field BASELINE Ljava/lang/String;
 	public static final field HIGH Ljava/lang/String;
@@ -1048,6 +2014,18 @@ public final class tv/nomercy/player/core/device/VideoProfileName {
 	public static final field INSTANCE Ltv/nomercy/player/core/device/VideoProfileName;
 	public static final field MAIN Ljava/lang/String;
 	public static final field MAIN10 Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/device/VideoRange : java/lang/Enum {
+	public static final field DOLBY_VISION Ltv/nomercy/player/core/device/VideoRange;
+	public static final field HDR10 Ltv/nomercy/player/core/device/VideoRange;
+	public static final field HDR10_PLUS Ltv/nomercy/player/core/device/VideoRange;
+	public static final field HLG Ltv/nomercy/player/core/device/VideoRange;
+	public static final field SDR Ltv/nomercy/player/core/device/VideoRange;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/VideoRange;
+	public static fun values ()[Ltv/nomercy/player/core/device/VideoRange;
 }
 
 public abstract interface class tv/nomercy/player/core/devtools/EventFirehose {
@@ -8057,6 +9035,7 @@ public final class tv/nomercy/player/core/ports/PixelOrder : java/lang/Enum {
 public abstract interface class tv/nomercy/player/core/ports/Platform {
 	public fun getAudioOutput ()Ltv/nomercy/player/core/ports/AudioOutputRouter;
 	public abstract fun getCapabilities ()Ltv/nomercy/player/core/ports/CapabilitiesProbe;
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getFullscreen ()Ltv/nomercy/player/core/ports/FullscreenController;
 	public abstract fun getNetwork ()Ltv/nomercy/player/core/ports/NetworkMonitor;
 	public fun getPip ()Ltv/nomercy/player/core/ports/PipController;
@@ -8066,6 +9045,7 @@ public abstract interface class tv/nomercy/player/core/ports/Platform {
 
 public final class tv/nomercy/player/core/ports/Platform$DefaultImpls {
 	public static fun getAudioOutput (Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/core/ports/AudioOutputRouter;
+	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getFullscreen (Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/core/ports/FullscreenController;
 	public static fun getPip (Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/core/ports/PipController;
 }
@@ -8844,6 +9824,7 @@ public final class tv/nomercy/player/core/ports/UnconfiguredPlatform : tv/nomerc
 	public static final field INSTANCE Ltv/nomercy/player/core/ports/UnconfiguredPlatform;
 	public fun getAudioOutput ()Ltv/nomercy/player/core/ports/AudioOutputRouter;
 	public fun getCapabilities ()Ltv/nomercy/player/core/ports/CapabilitiesProbe;
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getFullscreen ()Ltv/nomercy/player/core/ports/FullscreenController;
 	public fun getNetwork ()Ltv/nomercy/player/core/ports/NetworkMonitor;
 	public fun getPip ()Ltv/nomercy/player/core/ports/PipController;
