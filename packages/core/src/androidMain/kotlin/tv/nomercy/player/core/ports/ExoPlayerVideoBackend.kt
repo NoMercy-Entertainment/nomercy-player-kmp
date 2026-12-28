@@ -37,6 +37,7 @@ import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -114,6 +115,15 @@ public class ExoPlayerVideoBackend(
 
 	private val bus = StringEventBus()
 
+	@Volatile private var startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT
+
+	// One for every engine of this player: a pre-rolled engine starts with what is already measured.
+	private val lineMeter = LineMeter(DefaultBandwidthMeter.Builder(context).build(), { startBitrateLimit })
+
+	override fun startBitrateLimit(bitsPerSecond: Int) {
+		startBitrateLimit = bitsPerSecond
+	}
+
 	// Bound to the actual main looper rather than to Dispatchers.Main.
 	//
 	// Dispatchers.Main is whatever the coroutines runtime currently believes it
@@ -145,10 +155,10 @@ public class ExoPlayerVideoBackend(
 	// Held rather than reached for through the player, because the tunneling
 	// decision is re-applied per item and the engine's own accessor gives back
 	// parameters rather than the selector that owns them.
-	private var trackSelector: DefaultTrackSelector = newTrackSelector(context)
+	private var trackSelector: LineTrackSelector = newTrackSelector(context)
 
-	private fun newTrackSelector(context: Context): DefaultTrackSelector =
-		DefaultTrackSelector(context).apply {
+	private fun newTrackSelector(context: Context): LineTrackSelector =
+		LineTrackSelector(context, lineMeter).apply {
 			// A rung the decoder cannot play is not a rung.
 			//
 			// ExoPlayer's default is to select a format that EXCEEDS the renderer's
@@ -310,7 +320,7 @@ public class ExoPlayerVideoBackend(
 	private var engine: ExoEngine = newEngine(trackSelector, videoEffect.enabledFor(null))
 
 	private fun newEngine(
-		selector: DefaultTrackSelector,
+		selector: LineTrackSelector,
 		useEffect: Boolean,
 	): ExoEngine =
 		buildEngine(
@@ -383,7 +393,7 @@ public class ExoPlayerVideoBackend(
 
 	private class StandbyEngine(
 		val engine: ExoEngine,
-		val selector: DefaultTrackSelector,
+		val selector: LineTrackSelector,
 		val output: ImageReader,
 	)
 
@@ -1405,7 +1415,7 @@ public class ExoPlayerVideoBackend(
 
 	private fun buildStandby(useEffect: Boolean): StandbyEngine? =
 		runCatching {
-			val selector: DefaultTrackSelector = newTrackSelector(androidContext)
+			val selector: LineTrackSelector = newTrackSelector(androidContext)
 			val output: ImageReader =
 				ImageReader.newInstance(
 					STANDBY_OUTPUT_SIZE,
@@ -1441,7 +1451,7 @@ public class ExoPlayerVideoBackend(
 
 	private fun attachEngine(
 		next: ExoEngine,
-		selector: DefaultTrackSelector,
+		selector: LineTrackSelector,
 	) {
 		engine = next
 		trackSelector = selector

@@ -122,7 +122,7 @@ private fun applySelectorParameters(
 internal fun buildEngine(
 	context: Context,
 	auth: AuthHeaders,
-	selector: DefaultTrackSelector,
+	selector: LineTrackSelector,
 	// What the audio route can take. One per backend, so the engine on screen and
 	// its standby ask the same source and the owner unregisters it once.
 	audioCapabilities: AudioCapabilitiesSource,
@@ -185,10 +185,11 @@ private fun mediaSourceFactory(
 private fun playerBuilder(
 	context: Context,
 	renderers: AudioPassthroughRenderersFactory,
-	selector: DefaultTrackSelector,
+	selector: LineTrackSelector,
 ): ExoPlayer.Builder =
 	ExoPlayer
 		.Builder(context)
+		.setBandwidthMeter(selector.meter)
 		.setLooper(Looper.getMainLooper())
 		.setRenderersFactory(renderers)
 		.experimentalSetDynamicSchedulingEnabled(renderers.frameEffect is VideoSampleTimes)

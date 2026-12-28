@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.player
 
+import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
 // What to do about the screen blanking during playback.
@@ -81,6 +82,8 @@ public data class PlayerConfig(
 	// library that refused by default would turn a colour problem into a black
 	// screen for consumers who never thought about dynamic range at all.
 	val hdrOnSdr: HdrOnSdrFallback = HdrOnSdrFallback.Play,
+	/** In bits per second. Before the line is measured, playback starts with a variant this small. */
+	val startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT,
 	/**
 	 * Which mutations announce themselves before they happen.
 	 *

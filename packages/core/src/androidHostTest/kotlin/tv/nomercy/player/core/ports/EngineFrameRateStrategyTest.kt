@@ -12,7 +12,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.media3.common.C
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,7 +36,7 @@ class EngineFrameRateStrategyTest {
 			buildEngine(
 				context = context,
 				auth = AuthHeaders(),
-				selector = DefaultTrackSelector(context),
+				selector = LineTrackSelector(context, LineMeter(DefaultBandwidthMeter.Builder(context).build(), { 0 })),
 				audioCapabilities = capabilities,
 			)
 		shadowOf(Looper.getMainLooper()).idle()

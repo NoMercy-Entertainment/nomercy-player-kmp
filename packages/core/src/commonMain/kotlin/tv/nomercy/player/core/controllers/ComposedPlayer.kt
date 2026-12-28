@@ -537,6 +537,7 @@ public open class ComposedPlayer(
 		// would have thought to ask, and a backend holding the answer cannot be
 		// caught mid-load without one.
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
+		video?.startBitrateLimit(config.startBitrateLimit)
 
 		// Before lifecycle.setup, which is what announces `ready`. A host that
 		// queued an item and pressed play from its ready handler would otherwise

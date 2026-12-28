@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.ports
 
+/** In bits per second. */
+public const val DEFAULT_START_BITRATE_LIMIT: Int = 5_000_000
+
 // What a video engine can do that an audio one cannot.
 //
 // Every selector takes the thing itself, never its position in a list. The
@@ -66,6 +69,9 @@ public interface VideoBackend : MediaBackend {
 	 * is not the one who has to explain either to a viewer.
 	 */
 	public fun hdrOnSdrFallback(fallback: HdrOnSdrFallback) {}
+
+	/** The largest variant to start with while the line is not measured. An engine without variants ignores it. */
+	public fun startBitrateLimit(bitsPerSecond: Int) {}
 
 	/**
 	 * How big the space the picture is drawn in is, in device pixels.
