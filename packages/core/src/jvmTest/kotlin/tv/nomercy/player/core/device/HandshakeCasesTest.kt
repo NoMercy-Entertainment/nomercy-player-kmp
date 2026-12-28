@@ -64,17 +64,18 @@ class HandshakeCasesTest {
 
 	private fun expectedOf(case: JsonObject): Map<String, Any?> {
 		val expect: JsonObject = checkNotNull(case["expect"]).jsonObject
-		val named: JsonObject = checkNotNull(expect["verdicts"]).jsonObject
+		val named: JsonObject = checkNotNull(expect[CaseField.VERDICTS]).jsonObject
 		val offer: SourceOffer? = offerOf(case)?.let(::offerFrom)
 		val sources: List<PlayableSource> = offer?.let { it.versions + it.targets }.orEmpty()
+		val action: String? = expect.text(CaseField.ACTION)
+		val startSeconds: Any = expect[CaseField.START_SECONDS]?.plain() ?: 0.0
 		return mapOf(
-			"ranked" to expect["ranked"]?.plain(),
-			"action" to expect.text("action"),
-			"id" to expect.text("id"),
-			"start_seconds" to
-				(expect["start_seconds"]?.plain() ?: 0.0).takeIf { expect.text("action") in PLAYING_ACTIONS },
-			"choice" to expect["choice"]?.plain(),
-			"verdicts" to
+			CaseField.RANKED to expect[CaseField.RANKED]?.plain(),
+			CaseField.ACTION to action,
+			CaseField.ID to expect.text(CaseField.ID),
+			CaseField.START_SECONDS to startSeconds.takeIf { action in PLAYING_ACTIONS },
+			CaseField.CHOICE to expect[CaseField.CHOICE]?.plain(),
+			CaseField.VERDICTS to
 				sources.associate { source ->
 					val stated: Map<*, *> = named[source.id]?.plain() as? Map<*, *> ?: emptyMap<String, Any?>()
 					source.id to plainVerdicts(source, "line_kbps" in case) + stated
@@ -104,7 +105,8 @@ class HandshakeCasesTest {
 		val offer: SourceOffer =
 			offerOf(case)?.let(::offerFrom)
 				?: return resultOf("server_decides", OfferAnswer(emptyList(), emptyMap(), SourceDecision.NothingLeft))
-		val answer: OfferAnswer = chooserFor(case).choose(offer, case["start_seconds"]?.jsonPrimitive?.double ?: 0.0)
+		val startSeconds: Double = case[CaseField.START_SECONDS]?.jsonPrimitive?.double ?: 0.0
+		val answer: OfferAnswer = chooserFor(case).choose(offer, startSeconds)
 		val action: String =
 			when (answer.decision) {
 				is SourceDecision.Play -> "direct"
@@ -117,7 +119,7 @@ class HandshakeCasesTest {
 	private fun chooserFor(case: JsonObject): SourceChooser {
 		val device: JsonObject = checkNotNull(checkNotNull(file["devices"]).jsonObject[case.text("device")]).jsonObject
 		return SourceChooser(
-			host = CaseDevice(device, case.objects("now")),
+			host = CaseDevice(device, case.objects(CaseField.NOW)),
 			wishes =
 				PlaybackWishes(
 					soundLanguage = case.text("sound_language"),
@@ -127,8 +129,8 @@ class HandshakeCasesTest {
 			failures =
 				case.objects("measured").map { failure ->
 					MeasuredFailure(
-						sourceId = checkNotNull(failure.text("id")),
-						reason = ReasonCode.entries.single { it.id == failure.text("reason") },
+						sourceId = checkNotNull(failure.text(CaseField.ID)),
+						reason = ReasonCode.entries.single { it.id == failure.text(CaseField.REASON) },
 						atSeconds = checkNotNull(failure["at_seconds"]).jsonPrimitive.double,
 					)
 				},
@@ -142,12 +144,12 @@ class HandshakeCasesTest {
 		val request: SourceRequest? = (answer.decision as? SourceDecision.Request)?.request
 		val play: SourceDecision.Play? = answer.decision as? SourceDecision.Play
 		return mapOf(
-			"ranked" to answer.ranked.map(PlayableSource::id),
-			"action" to action,
-			"id" to (request?.target?.id ?: play?.version?.id),
-			"start_seconds" to (request?.startSeconds ?: play?.startSeconds),
-			"choice" to request?.let(::choiceOf),
-			"verdicts" to
+			CaseField.RANKED to answer.ranked.map(PlayableSource::id),
+			CaseField.ACTION to action,
+			CaseField.ID to (request?.target?.id ?: play?.version?.id),
+			CaseField.START_SECONDS to (request?.startSeconds ?: play?.startSeconds),
+			CaseField.CHOICE to request?.let(::choiceOf),
+			CaseField.VERDICTS to
 				answer.verdicts.mapValues { (_, parts) ->
 					parts.entries.associate { (part, verdict) -> part.id to plainOf(verdict) }
 				},
@@ -162,27 +164,31 @@ class HandshakeCasesTest {
 				request.because?.let { because ->
 					mapOf(
 						"part" to because.part.id,
-						"reason" to because.reason.id,
-						"property" to because.property,
+						CaseField.REASON to because.reason.id,
+						CaseField.PROPERTY to because.property,
 					).filterValues { it != null }
 				},
 		)
 
 	private fun plainOf(verdict: Verdict): Map<String, Any?> =
 		when (verdict) {
-			is Verdict.Accepted -> mapOf("answer" to verdict.answer.id, "reason" to verdict.reason.id)
-			is Verdict.Refused -> mapOf("answer" to "no", "reason" to verdict.reason.id) + plainOf(verdict.scope)
+			is Verdict.Accepted -> mapOf("answer" to verdict.answer.id, CaseField.REASON to verdict.reason.id)
+			is Verdict.Refused ->
+				mapOf("answer" to "no", CaseField.REASON to verdict.reason.id) + plainOf(verdict.scope)
 		}
 
 	private fun plainOf(scope: RefusalScope): Map<String, Any?> =
 		when (scope) {
-			RefusalScope.Codec -> mapOf("scope" to "codec")
+			RefusalScope.Codec -> mapOf(CaseField.SCOPE to "codec")
 			is RefusalScope.Combination ->
-				mapOf("scope" to "combination", "values" to scope.values.mapValues { (_, value) -> plainOf(value) })
+				mapOf(
+					CaseField.SCOPE to "combination",
+					"values" to scope.values.mapValues { (_, value) -> plainOf(value) },
+				)
 			is RefusalScope.Property ->
 				mapOf(
-					"scope" to "property",
-					"property" to scope.property,
+					CaseField.SCOPE to "property",
+					CaseField.PROPERTY to scope.property,
 					"source" to plainOf(scope.source),
 					"device" to plainOf(scope.device),
 				) + if (scope.isTemporary) mapOf("lasts" to "now") else emptyMap()

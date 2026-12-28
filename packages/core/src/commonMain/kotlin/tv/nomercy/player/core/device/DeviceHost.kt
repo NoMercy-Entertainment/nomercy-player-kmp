@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.device
 
+import kotlinx.coroutines.flow.Flow
+
 /** What a platform said. No answer stays "not known": the judges never read it as a yes or a no. */
 public sealed interface HostAnswer<out Value> {
 	public data class Known<out Value>(
@@ -120,8 +122,14 @@ public data class Restriction(
 	val soundCodec: SoundCodec? = null,
 )
 
+/** Says when to ask the device again. */
+public interface DeviceChanges {
+	/** Emits when an answer may be different: another output or screen, heat, power saving, a call. */
+	public fun changes(): Flow<Unit>
+}
+
 /** Everything one platform says about the device. Each platform fills it; the judges read only this. */
-public interface DeviceHost {
+public interface DeviceHost : DeviceChanges {
 	/** True on a phone, tablet or TV: playing without a decoder chip counts as rough there. */
 	public val needsDecoderChip: Boolean
 	public val videoDecoders: VideoDecoderHost

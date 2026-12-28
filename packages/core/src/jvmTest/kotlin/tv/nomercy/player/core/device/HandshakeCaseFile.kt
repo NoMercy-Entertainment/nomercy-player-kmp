@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.device
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -62,25 +64,25 @@ internal fun offerFrom(offer: JsonObject): SourceOffer =
 		versions =
 			offer.objects("versions").map { version ->
 				SourceVersion(
-					id = checkNotNull(version.text("id")),
+					id = checkNotNull(version.text(CaseField.ID)),
 					url = checkNotNull(version.text("url")),
 					container = container(checkNotNull(version.text("container"))),
 					bitrate = version.number("bitrate_kbps")?.times(BITS_PER_KILOBIT),
-					video = version["video"]?.let { videoFrom(it.jsonObject) },
-					sound = version.objects("sound").map(::soundFrom),
+					video = version[CaseField.VIDEO]?.let { videoFrom(it.jsonObject) },
+					sound = version.objects(CaseField.SOUND).map(::soundFrom),
 					variantUri = version.text("variant_uri"),
 				)
 			},
 		targets =
 			offer.objects("targets").map { target ->
 				RequestableSource(
-					id = checkNotNull(target.text("id")),
+					id = checkNotNull(target.text(CaseField.ID)),
 					container = container(checkNotNull(target.text("container"))),
 					videoAction = SourceAction.entries.single { it.id == target.text("video_action") },
 					soundAction = SourceAction.entries.single { it.id == target.text("sound_action") },
 					bitrate = target.number("bitrate_kbps")?.times(BITS_PER_KILOBIT),
-					video = target["video"]?.let { videoFrom(it.jsonObject) },
-					sound = target.objects("sound").map(::soundFrom),
+					video = target[CaseField.VIDEO]?.let { videoFrom(it.jsonObject) },
+					sound = target.objects(CaseField.SOUND).map(::soundFrom),
 				)
 			},
 	)
@@ -89,7 +91,7 @@ private fun videoFrom(video: JsonObject): VideoFacts {
 	val unknown: List<String> = video.texts("unknown")
 	val chroma: Chroma = Chroma.entries.single { it.id == (video.text("chroma") ?: "420") }
 	return VideoFacts(
-		codec = videoCodec(checkNotNull(video.text("codec"))),
+		codec = videoCodec(checkNotNull(video.text(CaseField.CODEC))),
 		width = checkNotNull(video.number("width")),
 		height = checkNotNull(video.number("height")),
 		frameRate = video["frame_rate"]?.jsonPrimitive?.double,
@@ -104,7 +106,7 @@ private fun videoFrom(video: JsonObject): VideoFacts {
 
 private fun soundFrom(sound: JsonObject): SoundFacts =
 	SoundFacts(
-		codec = soundCodec(checkNotNull(sound.text("codec"))),
+		codec = soundCodec(checkNotNull(sound.text(CaseField.CODEC))),
 		channels = sound.number("channels"),
 		version = sound.text("version"),
 		sampleRateHz = sound.number("sample_rate_hz"),
@@ -122,7 +124,7 @@ private fun limit(value: Int?): HostAnswer<Int> = known(value ?: Int.MAX_VALUE)
 /** Deeper than any picture of the case file. */
 private const val DEEPEST: Int = 16
 
-private val SILENT =HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
+private val SILENT = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
 
 /** A device of the case file. */
 internal class CaseDevice(
@@ -134,14 +136,14 @@ internal class CaseDevice(
 	override val videoDecoders: VideoDecoderHost =
 		object : VideoDecoderHost {
 			override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> =
-				known(device.objects("video").filter { it.text("codec") == codec.id }.map(::decoderFrom))
+				known(decodersOf(CaseField.VIDEO, codec.id).map(::decoderFrom))
 		}
 
 	override val soundDecoders: SoundDecoderHost =
 		object : SoundDecoderHost {
 			override fun decoders(codec: SoundCodec): HostAnswer<List<SoundDecoderFacts>> =
 				known(
-					device.objects("sound").filter { it.text("codec") == codec.id }.map { decoder ->
+					decodersOf(CaseField.SOUND, codec.id).map { decoder ->
 						SoundDecoderFacts(
 							name = codec.id,
 							versions = known(decoder.texts("versions").toSet()),
@@ -152,6 +154,11 @@ internal class CaseDevice(
 					},
 				)
 		}
+
+	private fun decodersOf(
+		kind: String,
+		codec: String,
+	): List<JsonObject> = device.objects(kind).filter { it.text(CaseField.CODEC) == codec }
 
 	override fun containers(): HostAnswer<List<SourceContainer>> = known(device.texts("containers").map(::container))
 
@@ -188,6 +195,8 @@ internal class CaseDevice(
 
 	private fun JsonObject.rates(name: String): Set<Int> = list(name).mapTo(mutableSetOf()) { it.jsonPrimitive.int }
 
+	override fun changes(): Flow<Unit> = emptyFlow()
+
 	private fun strainOf(entry: JsonObject): DeviceStrain? =
 		DeviceStrain.entries.firstOrNull { it.reason.id == entry.text("reason") }
 
@@ -202,14 +211,14 @@ internal class CaseDevice(
 				property = checkNotNull(restriction.text("property")),
 				source = factOf(checkNotNull(restriction.number("source"))),
 				device = factOf(checkNotNull(restriction.number("device"))),
-				videoCodec = restriction.text("codec")?.let(::videoCodec),
+				videoCodec = restriction.text(CaseField.CODEC)?.let(::videoCodec),
 			)
 		}
 }
 
 private fun decoderFrom(decoder: JsonObject): VideoDecoderFacts =
 	VideoDecoderFacts(
-		name = checkNotNull(decoder.text("codec")),
+		name = checkNotNull(decoder.text(CaseField.CODEC)),
 		isChip = decoder["chip"]?.let { known(it.jsonPrimitive.boolean) } ?: SILENT,
 		profiles = SILENT,
 		bitDepths = known((1..(decoder.number("max_bit_depth") ?: DEEPEST)).toSet()),
