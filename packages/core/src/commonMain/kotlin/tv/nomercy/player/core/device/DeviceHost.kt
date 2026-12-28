@@ -113,6 +113,8 @@ public data class SoundOutputFacts(
 	val bitPerfectRatesHz: HostAnswer<Set<Int>>,
 	/** The rate everything is mixed at when playback is not bit-perfect. */
 	val mixerRateHz: HostAnswer<Int>,
+	/** The most channels the system turns into spatial sound here, on headphones for example. */
+	val spatialChannels: HostAnswer<Int> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 )
 
 /** The device has it hard now. A large picture is then tried last; it is never taken away. */

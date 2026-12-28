@@ -61,6 +61,11 @@ class AndroidDeviceChangesTest {
 		context.contentResolver.notifyChange(Settings.Global.getUriFor(SURROUND_KEY), null)
 	}
 
+	private fun turnMonoOn() {
+		Settings.System.putInt(context.contentResolver, MONO_KEY, 1)
+		context.contentResolver.notifyChange(Settings.System.getUriFor(MONO_KEY), null)
+	}
+
 	private inner class Listener(
 		scope: CoroutineScope,
 	) {
@@ -113,6 +118,28 @@ class AndroidDeviceChangesTest {
 
 			listener.stop()
 			assertEquals(false, listener.hears(::turnSurroundOff))
+		}
+
+	@Test
+	fun theMonoSettingIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val listener = Listener(this)
+			assertTrue(listener.hears(::turnMonoOn))
+
+			listener.stop()
+			assertEquals(false, listener.hears(::turnMonoOn))
+		}
+
+	@Test
+	@Config(sdk = [34], shadows = [AnnouncingSpatializer::class])
+	fun spatialSoundThatIsTurnedOnIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val platform: AnnouncingSpatializer = Shadow.extract(audio.spatializer)
+			val listener = Listener(this)
+			assertTrue(listener.hears { platform.turnOn(audio.spatializer) })
+
+			listener.stop()
+			assertEquals(0, platform.listenerCount)
 		}
 
 	@Test

@@ -13,10 +13,35 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioManager.OnModeChangedListener
 import android.media.AudioManager.OnPreferredMixerAttributesChangedListener
+import android.media.Spatializer
+import android.media.Spatializer.OnSpatializerStateChangedListener
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAudioManager
 import java.util.concurrent.Executor
+
+/** Announces that spatial sound is turned on; the stock class asks a service that a test does not have. */
+@Implements(Spatializer::class, minSdk = 33)
+class AnnouncingSpatializer {
+	private val listeners = mutableSetOf<OnSpatializerStateChangedListener>()
+
+	val listenerCount: Int get() = listeners.size
+
+	@Implementation
+	fun addOnSpatializerStateChangedListener(
+		executor: Executor,
+		listener: OnSpatializerStateChangedListener,
+	) {
+		listeners += listener
+	}
+
+	@Implementation
+	fun removeOnSpatializerStateChangedListener(listener: OnSpatializerStateChangedListener) {
+		listeners -= listener
+	}
+
+	fun turnOn(platform: Spatializer) = listeners.forEach { it.onSpatializerEnabledChanged(platform, true) }
+}
 
 /** Announces a call and another mixer, as Android 14 does; the stock shadow announces neither. */
 @Implements(AudioManager::class)

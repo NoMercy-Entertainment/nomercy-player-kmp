@@ -19,6 +19,9 @@ import android.provider.Settings
 /** The stored form of the surround setting; the platform has a call to read it since Android 12L. */
 internal const val SURROUND_KEY: String = "encoded_surround_output"
 
+/** The stored form of the mono sound setting; the platform has no call to read it. */
+internal const val MONO_KEY: String = "master_mono"
+
 /** What holds this device back at this moment. */
 internal class AndroidRestrictions(
 	private val context: Context,

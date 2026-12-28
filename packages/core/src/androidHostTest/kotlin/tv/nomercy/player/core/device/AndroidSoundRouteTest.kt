@@ -1,0 +1,137 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.MediaRouter
+import android.media.Spatializer
+import android.provider.Settings
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.shadows.ShadowAudioManager
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private fun output(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
+
+/** Media goes to headphones. */
+@Implements(AudioManager::class, minSdk = 33)
+class HeadphonesAudioManager : ShadowAudioManager() {
+	private val headphones: AudioDeviceInfo = output(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+
+	@Implementation
+	override fun getAudioDevicesForAttributes(attributes: AudioAttributes): List<AudioDeviceInfo> = listOf(headphones)
+}
+
+/** Makes six channels spatial, and no more. */
+@Implements(Spatializer::class, minSdk = 33)
+class SixChannelSpatializer {
+	@Implementation
+	fun isAvailable(): Boolean = true
+
+	@Implementation
+	fun isEnabled(): Boolean = true
+
+	@Implementation
+	fun canBeSpatialized(
+		attributes: AudioAttributes,
+		format: AudioFormat,
+	): Boolean = format.channelCount == 6
+}
+
+@RunWith(RobolectricTestRunner::class)
+class AndroidSoundRouteTest {
+	private val context: Context = ApplicationProvider.getApplicationContext()
+	private val manager: AudioManager = context.getSystemService(AudioManager::class.java)
+
+	@BeforeTest
+	fun installADecoder() {
+		InstalledDecoders.forget()
+		InstalledDecoders.sound("audio/flac")
+	}
+
+	@AfterTest
+	fun forgetTheDecoders() = InstalledDecoders.forget()
+
+	private fun reasonFor(channels: Int): ReasonCode? {
+		val host = AndroidDeviceHost(context, newSink = { SurroundReceiver(emptySet()) })
+		return SourceJudge(host).judge(askedSource(sound = SoundFacts(SoundCodec.FLAC, channels)))[Part.SOUND_OUTPUT]?.reason
+	}
+
+	@Test
+	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class, SixChannelSpatializer::class])
+	fun surroundThatTheSystemMakesSpatialIsNotPlayedAsFewerChannels() {
+		assertEquals(ReasonCode.OUTPUT_PLAYS, reasonFor(channels = 6))
+		assertEquals(ReasonCode.OUTPUT_DOWNMIXED, reasonFor(channels = 8))
+	}
+
+	@Test
+	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class, SixChannelSpatializer::class])
+	fun monoSoundOfTheViewerMakesOneChannelOfStereoAndSurround() {
+		assertEquals(ReasonCode.OUTPUT_PLAYS, reasonFor(channels = 2))
+
+		Settings.System.putInt(context.contentResolver, "master_mono", 1)
+		assertEquals(ReasonCode.OUTPUT_DOWNMIXED, reasonFor(channels = 2))
+		assertEquals(ReasonCode.OUTPUT_DOWNMIXED, reasonFor(channels = 6))
+	}
+
+	@Test
+	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class])
+	fun aStereoTvPlaysSurroundAsFewerChannels() {
+		val facts: SoundOutputFacts = AndroidSoundOutput(manager, SurroundReceiver(), isTv = true).facts()
+		assertEquals(2, (facts.maxChannels as HostAnswer.Known).value)
+	}
+
+	private fun typeOf(
+		vararg connected: Int,
+		isBluetoothChosen: Boolean = false,
+	): SoundOutputType {
+		shadowOf(manager).setOutputDevices(connected.map(::output))
+		val sink = SurroundReceiver(emptySet())
+		return AndroidSoundOutput(manager, sink, isTv = false, isBluetoothChosen = isBluetoothChosen).facts().type
+	}
+
+	@Test
+	@Config(sdk = [31], shadows = [StereoOutput::class])
+	fun beforeAndroid13TheOnlyOutputThatCanPlayIsNamed() {
+		val speaker: Int = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+		val earpiece: Int = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+		val headphones: Int = AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+
+		assertEquals(SoundOutputType.SPEAKER, typeOf(speaker, earpiece))
+		assertEquals(SoundOutputType.UNKNOWN, typeOf(speaker, AudioDeviceInfo.TYPE_HDMI))
+		assertEquals(SoundOutputType.SPEAKER, typeOf(speaker, headphones))
+		assertEquals(SoundOutputType.BLUETOOTH, typeOf(speaker, headphones, isBluetoothChosen = true))
+	}
+
+	@Test
+	@Config(sdk = [31], shadows = [StereoOutput::class])
+	fun beforeAndroid13TheHostAsksWhetherBluetoothIsChosen() {
+		val speakerAndHeadphones: List<Int> =
+			listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+		shadowOf(manager).setOutputDevices(speakerAndHeadphones.map(::output))
+		val host = AndroidDeviceHost(context, newSink = { SurroundReceiver(emptySet()) })
+		assertEquals(SoundOutputType.SPEAKER, host.soundOutput().type)
+
+		shadowOf(context.getSystemService(MediaRouter::class.java)).addBluetoothRoute()
+		assertEquals(SoundOutputType.BLUETOOTH, host.soundOutput().type)
+	}
+}

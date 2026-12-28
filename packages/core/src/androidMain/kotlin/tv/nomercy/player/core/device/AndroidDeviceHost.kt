@@ -11,7 +11,9 @@ package tv.nomercy.player.core.device
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.media.MediaRouter
 import android.os.Build
+import android.provider.Settings
 import kotlinx.coroutines.flow.Flow
 import tv.nomercy.player.core.ports.AudioCapabilitiesSource
 import tv.nomercy.player.core.ports.SystemAudioCapabilitiesSource
@@ -43,7 +45,19 @@ internal class AndroidDeviceHost(
 	override fun screen(): ScreenFacts = screen.facts()
 
 	override fun soundOutput(): SoundOutputFacts =
-		AndroidSoundOutput(context.getSystemService(AudioManager::class.java), newSink(), isTv).facts()
+		AndroidSoundOutput(
+			manager = context.getSystemService(AudioManager::class.java),
+			sink = newSink(),
+			isTv = isTv,
+			isMono = Settings.System.getInt(context.contentResolver, MONO_KEY, 0) == 1,
+			isBluetoothChosen = isBluetoothChosen(),
+		).facts()
+
+	private fun isBluetoothChosen(): Boolean =
+		context
+			.getSystemService(MediaRouter::class.java)
+			?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+			?.deviceType == MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH
 
 	override fun strains(): Set<DeviceStrain> = restrictions.strains()
 

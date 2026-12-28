@@ -14,6 +14,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioMixerAttributes
 import android.media.AudioTrack
+import android.media.Spatializer
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.Format
@@ -68,6 +69,9 @@ internal class AndroidSoundOutput(
 	private val sink: AudioCapabilitiesSource,
 	/** On a TV the sink counts the channels of the receiver; on a phone the device in use tells its own. */
 	private val isTv: Boolean,
+	/** The viewer has the system play everything as one channel. */
+	private val isMono: Boolean = false,
+	private val isBluetoothChosen: Boolean = false,
 ) {
 	private val attributes: AudioAttributes =
 		AudioAttributes
@@ -79,7 +83,6 @@ internal class AndroidSoundOutput(
 	fun facts(): SoundOutputFacts {
 		val device: AudioDeviceInfo? = routedDevice()
 		val formats: List<PassthroughFormat> = EncodedSound.entries.mapNotNull(::formatOf)
-		val channels: Int? = if (isTv) sink.maxChannelCount() else device?.channelCounts?.maxOrNull()
 		val mixerRate: Int? = manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
 		return SoundOutputFacts(
 			type = OUTPUT_TYPES[device?.type] ?: SoundOutputType.UNKNOWN,
@@ -88,20 +91,54 @@ internal class AndroidSoundOutput(
 					formats,
 					Proof.Asked("isPassthroughPlaybackSupported", formats.map { it.codec.id }.namesOr(NONE)),
 				),
-			maxChannels = answerOf("output channels", channels),
+			maxChannels = answerOf("output channels", channelsOf(device)),
 			sampleRatesHz = answerOf("output sample rates", device?.sampleRates?.toSet()?.takeIf { it.isNotEmpty() }),
 			bitPerfectRatesHz = answerOf("bit-perfect mixer rates", device?.let(::bitPerfectRates).orEmpty()),
 			mixerRateHz = answerOf("PROPERTY_OUTPUT_SAMPLE_RATE", mixerRate),
+			spatialChannels = answerOf("canBeSpatialized", spatialChannels()),
 		)
 	}
 
-	// Below Android 13 only a playing track knows its device.
+	/** The smallest number counts: a TV without a receiver still names the channels a receiver could have. */
+	private fun channelsOf(device: AudioDeviceInfo?): Int? =
+		listOfNotNull(
+			MONO.takeIf { isMono },
+			sink.maxChannelCount().takeIf { isTv },
+			device?.channelCounts?.maxOrNull(),
+		).minOrNull()
+
+	private fun spatialChannels(): Int? {
+		if (isMono || Build.VERSION.SDK_INT < Build.VERSION_CODES.S_V2) return null
+		val spatializer: Spatializer = manager.spatializer
+		val isOn: Boolean = spatializer.isAvailable && spatializer.isEnabled
+		return SURROUND_MASKS.entries
+			.lastOrNull { (_, mask) -> isOn && spatializer.canBeSpatialized(attributes, decodedFormat(mask)) }
+			?.key
+	}
+
+	private fun decodedFormat(channelMask: Int): AudioFormat =
+		AudioFormat
+			.Builder()
+			.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+			.setSampleRate(COMMON_RATE_HZ)
+			.setChannelMask(channelMask)
+			.build()
+
 	private fun routedDevice(): AudioDeviceInfo? =
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			manager.getAudioDevicesForAttributes(attributes).firstOrNull()
 		} else {
-			null
+			connectedDevice()
 		}
+
+	/** Older versions only say whether Bluetooth is chosen. Of several other outputs nobody tells which one plays. */
+	private fun connectedDevice(): AudioDeviceInfo? {
+		val outputs: List<AudioDeviceInfo> =
+			manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { device -> device.type !in CALL_OUTPUTS }
+		val (bluetooth: List<AudioDeviceInfo>, others: List<AudioDeviceInfo>) =
+			outputs.partition { device -> OUTPUT_TYPES[device.type] == SoundOutputType.BLUETOOTH }
+		return (if (isBluetoothChosen) bluetooth else others).singleOrNull()
+	}
 
 	private fun formatOf(sound: EncodedSound): PassthroughFormat? {
 		val channels: List<Int> = (1..MOST_CHANNELS).filter { count -> isPassedOn(sound.mime, count) }
@@ -170,6 +207,19 @@ internal class AndroidSoundOutput(
 		/** 7.1.2, the largest layout Media3 sends on undecoded. */
 		const val MOST_CHANNELS = 10
 		const val COMMON_RATE_HZ = 48_000
+		const val MONO = 1
+
+		/** Smallest first. */
+		val SURROUND_MASKS: Map<Int, Int> =
+			mapOf(6 to AudioFormat.CHANNEL_OUT_5POINT1, 8 to AudioFormat.CHANNEL_OUT_7POINT1_SURROUND)
+
+		/** Part of every phone, and never used for a film. */
+		val CALL_OUTPUTS: Set<Int> =
+			setOf(
+				AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+				AudioDeviceInfo.TYPE_TELEPHONY,
+				AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+			)
 		val ENCODED_RATES_HZ = listOf(32_000, 44_100, 48_000, 96_000, 192_000)
 	}
 }

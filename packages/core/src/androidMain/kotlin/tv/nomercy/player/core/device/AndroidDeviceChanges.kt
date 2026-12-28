@@ -17,6 +17,8 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.media.Spatializer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -38,9 +40,19 @@ internal class AndroidDeviceChanges(
 	private val main = Handler(Looper.getMainLooper())
 
 	override fun changes(): Flow<Unit> =
-		listOfNotNull(outputs(), screen(), heat(), powerSaving(), memory(), surround(), calls(), mixer())
+		(sound() + listOfNotNull(screen(), heat(), powerSaving(), memory()))
 			.merge()
 			.conflate()
+
+	private fun sound(): List<Flow<Unit>> =
+		listOfNotNull(
+			outputs(),
+			setting(Settings.Global.getUriFor(SURROUND_KEY)),
+			setting(Settings.System.getUriFor(MONO_KEY)),
+			calls(),
+			mixer(),
+			spatialSound(),
+		)
 
 	private fun outputs(): Flow<Unit> =
 		callbackFlow {
@@ -110,7 +122,33 @@ internal class AndroidDeviceChanges(
 			awaitClose { context.unregisterComponentCallbacks(callbacks) }
 		}
 
-	private fun surround(): Flow<Unit> =
+	private fun spatialSound(): Flow<Unit>? {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S_V2) return null
+		return context.getSystemService(AudioManager::class.java)?.spatializer?.let { spatializer ->
+			callbackFlow {
+				val listener =
+					object : Spatializer.OnSpatializerStateChangedListener {
+						override fun onSpatializerEnabledChanged(
+							changed: Spatializer,
+							enabled: Boolean,
+						) {
+							trySend(Unit)
+						}
+
+						override fun onSpatializerAvailableChanged(
+							changed: Spatializer,
+							available: Boolean,
+						) {
+							trySend(Unit)
+						}
+					}
+				spatializer.addOnSpatializerStateChangedListener(context.mainExecutor, listener)
+				awaitClose { spatializer.removeOnSpatializerStateChangedListener(listener) }
+			}
+		}
+	}
+
+	private fun setting(address: Uri): Flow<Unit> =
 		callbackFlow {
 			val observer =
 				object : ContentObserver(main) {
@@ -118,7 +156,7 @@ internal class AndroidDeviceChanges(
 						trySend(Unit)
 					}
 				}
-			context.contentResolver.registerContentObserver(Settings.Global.getUriFor(SURROUND_KEY), false, observer)
+			context.contentResolver.registerContentObserver(address, false, observer)
 			awaitClose { context.contentResolver.unregisterContentObserver(observer) }
 		}
 

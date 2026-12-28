@@ -151,12 +151,14 @@ internal class SoundJudge(
 				}
 		}
 
+	private val spatialChannels: Int = (output.spatialChannels as? HostAnswer.Known)?.value ?: 0
+
 	private fun decodedVerdict(track: SoundFacts): Verdict {
 		val rate: Int? = track.sampleRateHz
 		val channels: HostAnswer<Int> = output.maxChannels
 		return when {
 			track.channels == null -> missingFact()
-			channels is HostAnswer.Known && track.channels > channels.value ->
+			channels is HostAnswer.Known && track.channels > maxOf(channels.value, spatialChannels) ->
 				plays(ReasonCode.OUTPUT_DOWNMIXED, channels.proof)
 			rate == null -> playsWell(ReasonCode.OUTPUT_PLAYS, channels.proofOrNotKnown())
 			else -> rateVerdict(rate)
