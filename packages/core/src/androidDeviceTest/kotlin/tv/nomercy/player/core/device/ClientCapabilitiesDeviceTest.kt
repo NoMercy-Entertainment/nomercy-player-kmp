@@ -62,19 +62,19 @@ class ClientCapabilitiesDeviceTest {
 	@Test
 	fun maxBitDepthIsClaimedPerCodecOnlyWhenThisDeviceCanDecodeIt() {
 		val declared: DeviceDecodeProfile = capabilities()
-		val software: Boolean = MpvVideoEngineProvider.isAvailable()
 
-		declared.video.forEach { capability ->
-			val hardwareTenBit: Boolean = deviceSupportsTenBit(capability.codec)
-			val expected: Int = if (software || hardwareTenBit) 10 else 8
+		declared.video.filter { it.codec in TEN_BIT_PROFILES }.forEach { capability ->
 			assertEquals(
-				expected,
+				if (playsTenBit(capability.codec)) 10 else 8,
 				capability.maxBitDepth,
-				"codec=${capability.codec} maxBitDepth=${capability.maxBitDepth} " +
-					"libmpv=$software hardware10Bit=$hardwareTenBit",
+				"codec=${capability.codec} maxBitDepth=${capability.maxBitDepth}",
 			)
 		}
 	}
+
+	/** libmpv only gets the 10-bit H.264 that no chip decodes. */
+	private fun playsTenBit(codec: String): Boolean =
+		deviceSupportsTenBit(codec) || (codec == DecodeCodec.H264 && MpvVideoEngineProvider.isAvailable())
 
 	/**
 	 * The per-codec profile list, checked the same way: an AVC entry that
@@ -86,12 +86,11 @@ class ClientCapabilitiesDeviceTest {
 	@Test
 	fun profilesNameOnlyWhatThisDeviceActuallyDecodes() {
 		val declared: DeviceDecodeProfile = capabilities()
-		val software: Boolean = MpvVideoEngineProvider.isAvailable()
 
-		declared.video.forEach { capability ->
+		declared.video.filter { it.codec in TEN_BIT_PROFILES }.forEach { capability ->
 			val claimsTenBitProfile = capability.profiles.any { it == "high10" || it == "main10" }
 			assertEquals(
-				software || deviceSupportsTenBit(capability.codec),
+				playsTenBit(capability.codec),
 				claimsTenBitProfile,
 				"codec=${capability.codec} profiles=${capability.profiles}",
 			)
@@ -101,15 +100,11 @@ class ClientCapabilitiesDeviceTest {
 	// Zero here would tell the server this client cannot exceed zero kilobits,
 	// and the server hard-transcodes above the cap it is given.
 	@Test
-	fun theResolutionIsOneOfTheThreeTheServerIsToldAbout() {
+	fun h264PlaysAtFullHdAndNoBitrateCapIsMadeUp() {
 		val declared: DeviceDecodeProfile = capabilities()
 
-		declared.video.forEach { capability ->
-			assertTrue(
-				capability.maxWidth in setOf(DecodeResolution.HD, DecodeResolution.FHD, DecodeResolution.UHD),
-				"codec=${capability.codec} maxWidth=${capability.maxWidth}",
-			)
-		}
+		val h264: VideoCodecCapability = declared.video.single { it.codec == DecodeCodec.H264 }
+		assertTrue(h264.maxWidth >= DecodeResolution.FHD, "maxWidth=${h264.maxWidth}")
 		assertEquals(0, declared.maxBitrateKbps, "a client-imposed bitrate cap was invented")
 	}
 

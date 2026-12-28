@@ -21,6 +21,8 @@ internal fun <Value, Result> HostAnswer<Value>.map(change: (Value) -> Result): H
 		is HostAnswer.NotKnown -> this
 	}
 
+internal fun <Value> HostAnswer<Value>.orNull(): Value? = (this as? HostAnswer.Known)?.value
+
 internal fun HostAnswer<*>.whenNotKnown(): Verdict? =
 	(this as? HostAnswer.NotKnown)?.let { answer -> notKnown(answer.reason, answer.proof) }
 

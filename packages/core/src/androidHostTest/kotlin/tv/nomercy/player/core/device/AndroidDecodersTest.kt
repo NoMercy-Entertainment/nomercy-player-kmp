@@ -8,18 +8,13 @@
 
 package tv.nomercy.player.core.device
 
-import android.media.MediaCodecInfo.CodecCapabilities
 import android.media.MediaCodecInfo.CodecProfileLevel
-import android.media.MediaFormat
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.MediaCodecInfoBuilder
-import org.robolectric.shadows.ShadowMediaCodecList
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -31,46 +26,7 @@ import kotlin.test.assertEquals
 class AndroidDecodersTest {
 	@BeforeTest
 	@AfterTest
-	fun forgetTheDecoders() {
-		ShadowMediaCodecList.reset()
-		MediaCodecUtil.clearDecoderInfoCache()
-	}
-
-	private fun install(
-		format: MediaFormat,
-		profile: Int,
-		level: Int = 0,
-		isChip: Boolean = true,
-	) {
-		val listed = CodecProfileLevel()
-		listed.profile = profile
-		listed.level = level
-		val capabilities =
-			MediaCodecInfoBuilder.CodecCapabilitiesBuilder
-				.newBuilder()
-				.setMediaFormat(format)
-				.setProfileLevels(arrayOf(listed))
-		if (format.containsKey(MediaFormat.KEY_WIDTH)) {
-			capabilities.setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
-		}
-		ShadowMediaCodecList.addCodec(
-			MediaCodecInfoBuilder
-				.newBuilder()
-				.setName("c2.test.${format.getString(MediaFormat.KEY_MIME)}.$profile")
-				.setIsHardwareAccelerated(isChip)
-				.setIsSoftwareOnly(!isChip)
-				.setCapabilities(capabilities.build())
-				.build(),
-		)
-	}
-
-	/** The width and height of the format are the largest picture; the level limits size and speed together. */
-	private fun installVideo(
-		mime: String,
-		profile: Int,
-		level: Int,
-		isChip: Boolean = true,
-	) = install(MediaFormat.createVideoFormat(mime, 1920, 1088), profile, level, isChip)
+	fun forgetTheDecoders() = InstalledDecoders.forget()
 
 	private fun judge(
 		video: VideoFacts,
@@ -85,7 +41,7 @@ class AndroidDecodersTest {
 
 	@Test
 	fun aSizeAndARateThatOnlyFailTogetherNameTheCombination() {
-		installVideo(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
 
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(film).reason)
 		assertEquals(
@@ -97,7 +53,7 @@ class AndroidDecodersTest {
 
 	@Test
 	fun aPictureWiderThanTheDecoderTakesNamesTheSize() {
-		installVideo(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
 
 		val verdict: Verdict = judge(film.copy(width = 3840, height = 2160))
 		assertEquals(ReasonCode.VIDEO_SIZE_UNSUPPORTED, verdict.reason)
@@ -110,7 +66,7 @@ class AndroidDecodersTest {
 	@Test
 	fun aMainDecoderNamesTheBitDepthOfAMain10FileAndNotItsProfile() {
 		val deep = film.copy(codec = VideoCodec.H265, bitDepth = 10, profile = "Main 10")
-		installVideo(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain, CodecProfileLevel.HEVCMainTierLevel51)
 
 		val verdict: Verdict = judge(deep)
 		assertEquals(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, verdict.reason)
@@ -121,13 +77,13 @@ class AndroidDecodersTest {
 
 		// The platform reads its list of decoders once.
 		forgetTheDecoders()
-		installVideo(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(deep).reason)
 	}
 
 	@Test
 	fun aProfileOrLevelIsTheReasonOnlyWhenNoValueExplainsIt() {
-		installVideo(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileMain, CodecProfileLevel.AVCLevel41)
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileMain, CodecProfileLevel.AVCLevel41)
 
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(film.copy(profile = "Main", level = "4.1")).reason)
 		assertEquals(ReasonCode.VIDEO_PROFILE_UNSUPPORTED, judge(film.copy(profile = "High")).reason)
@@ -138,7 +94,7 @@ class AndroidDecodersTest {
 	fun dolbyVision8PlaysThroughThePlainDecoderAnd7NeedsItsOwn() {
 		val dolbyVision =
 			film.copy(codec = VideoCodec.H265, bitDepth = 10, range = VideoRange.DOLBY_VISION, hdrVersion = "8.1")
-		installVideo(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
 
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(dolbyVision).reason)
 		assertEquals(ReasonCode.VIDEO_HDR_FORMAT_UNSUPPORTED, judge(dolbyVision.copy(hdrVersion = "7")).reason)
@@ -146,7 +102,7 @@ class AndroidDecodersTest {
 
 	@Test
 	fun aDecoderWithoutAChipIsRoughAndAMissingCodecIsNamed() {
-		installVideo("video/av01", CodecProfileLevel.AV1ProfileMain8, CodecProfileLevel.AV1Level51, isChip = false)
+		InstalledDecoders.video("video/av01", CodecProfileLevel.AV1ProfileMain8, CodecProfileLevel.AV1Level51, isChip = false)
 
 		assertEquals(ReasonCode.NO_DECODER_CHIP, judge(film.copy(codec = VideoCodec.AV1)).reason)
 		assertEquals(ReasonCode.VIDEO_CODEC_MISSING, judge(film.copy(codec = VideoCodec.VP9)).reason)
@@ -154,7 +110,7 @@ class AndroidDecodersTest {
 
 	@Test
 	fun theSoftwareEngineOnlyTakesTenBitH264() {
-		installVideo(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
 		val deep = film.copy(bitDepth = 10)
 
 		assertEquals(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, judge(deep).reason)
@@ -162,11 +118,6 @@ class AndroidDecodersTest {
 		val fast = film.copy(frameRate = 60.0)
 		assertEquals(ReasonCode.VIDEO_COMBINATION_UNSUPPORTED, judge(fast, hasSoftwareEngine = true).reason)
 	}
-
-	private fun installSound(
-		mime: String,
-		profile: Int = 0,
-	) = install(MediaFormat.createAudioFormat(mime, 48_000, 2), profile)
 
 	private fun versionsOf(codec: SoundCodec): List<HostAnswer<Set<String>>> =
 		when (val answer = AndroidSoundDecoders().decoders(codec)) {
@@ -179,9 +130,9 @@ class AndroidDecodersTest {
 
 	@Test
 	fun aSoundDecoderNamesTheVersionsItOpens() {
-		installSound("audio/vnd.dts")
-		installSound("audio/eac3")
-		installSound("audio/mp4a-latm", CodecProfileLevel.AACObjectLC)
+		InstalledDecoders.sound("audio/vnd.dts")
+		InstalledDecoders.sound("audio/eac3")
+		InstalledDecoders.sound("audio/mp4a-latm", CodecProfileLevel.AACObjectLC)
 
 		assertEquals(listOf<Set<String>?>(setOf("core")), knownVersions(SoundCodec.DTS))
 		assertEquals(listOf<Set<String>?>(setOf("joc", "atmos")), knownVersions(SoundCodec.EAC3))

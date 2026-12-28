@@ -10,9 +10,13 @@ package tv.nomercy.player.core.device
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -22,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.shadows.ShadowDisplayManager
 import tv.nomercy.player.core.ports.SystemAudioCapabilitiesSource
 import kotlin.test.Test
@@ -34,6 +40,9 @@ import kotlin.test.assertTrue
 class AndroidDeviceChangesTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
 	private val power: PowerManager = context.getSystemService(PowerManager::class.java)
+	private val audio: AudioManager = context.getSystemService(AudioManager::class.java)
+	private val speaker: AudioDeviceInfo =
+		AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER).build()
 
 	private fun heatTheDevice() = shadowOf(power).setCurrentThermalStatus(PowerManager.THERMAL_STATUS_SEVERE)
 
@@ -41,26 +50,85 @@ class AndroidDeviceChangesTest {
 
 	private fun changeTheScreen() = ShadowDisplayManager.changeDisplay(0, "w800dp-h600dp")
 
+	private fun changeTheOutput() = shadowOf(audio).addOutputDevice(speaker, true)
+
+	private fun turnSurroundOff() {
+		Settings.Global.putInt(context.contentResolver, SURROUND_KEY, 1)
+		context.contentResolver.notifyChange(Settings.Global.getUriFor(SURROUND_KEY), null)
+	}
+
+	private inner class Listener(
+		scope: CoroutineScope,
+	) {
+		private var announced = 0
+		private val changes = AndroidDeviceChanges(context) { SystemAudioCapabilitiesSource(context) }
+		private val collector: Job = scope.launch { changes.changes().collect { announced++ } }
+
+		fun hears(change: () -> Unit): Boolean {
+			shadowOf(Looper.getMainLooper()).idle()
+			val before: Int = announced
+			change()
+			shadowOf(Looper.getMainLooper()).idle()
+			return announced > before
+		}
+
+		fun stop() = collector.cancel()
+	}
+
 	@Test
 	fun everyChangeOfTheDeviceIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
-			var announced = 0
-			val changes = AndroidDeviceChanges(context) { SystemAudioCapabilitiesSource(context) }
-			val collector: Job = launch { changes.changes().collect { announced++ } }
+			val listener = Listener(this)
 
-			fun isAnnounced(change: () -> Unit): Boolean {
-				val before: Int = announced
-				change()
-				shadowOf(Looper.getMainLooper()).idle()
-				return announced > before
-			}
+			assertTrue(listener.hears(::heatTheDevice), "heat")
+			assertTrue(listener.hears(::savePower), "power saving")
+			assertTrue(listener.hears(::changeTheScreen), "screen")
 
-			assertTrue(isAnnounced(::heatTheDevice), "heat")
-			assertTrue(isAnnounced(::savePower), "power saving")
-			assertTrue(isAnnounced(::changeTheScreen), "screen")
-
-			collector.cancel()
-			assertEquals(false, isAnnounced(::savePower))
+			listener.stop()
+			assertEquals(false, listener.hears(::savePower))
 			assertEquals(emptySet(), shadowOf(power).thermalStatusListeners.toSet())
+		}
+
+	@Test
+	fun anotherOutputIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val listener = Listener(this)
+			assertTrue(listener.hears(::changeTheOutput))
+
+			listener.stop()
+			assertEquals(false, listener.hears(::changeTheOutput))
+		}
+
+	@Test
+	fun theSurroundSettingIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val listener = Listener(this)
+			assertTrue(listener.hears(::turnSurroundOff))
+
+			listener.stop()
+			assertEquals(false, listener.hears(::turnSurroundOff))
+		}
+
+	@Test
+	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class])
+	fun aCallIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val listener = Listener(this)
+			assertTrue(listener.hears { audio.mode = AudioManager.MODE_IN_CALL })
+
+			listener.stop()
+			assertEquals(0, Shadow.extract<AnnouncingAudioManager>(audio).listenerCount)
+		}
+
+	@Test
+	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class])
+	fun anotherMixerIsAnnouncedUntilTheCollectorStops() =
+		runTest(UnconfinedTestDispatcher()) {
+			val platform: AnnouncingAudioManager = Shadow.extract(audio)
+			val listener = Listener(this)
+			assertTrue(listener.hears { platform.changeTheMixer(speaker) })
+
+			listener.stop()
+			assertEquals(0, platform.listenerCount)
 		}
 }
