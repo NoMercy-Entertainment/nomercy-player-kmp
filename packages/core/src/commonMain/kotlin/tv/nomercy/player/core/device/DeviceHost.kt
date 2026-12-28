@@ -55,6 +55,8 @@ public data class VideoDecoderFacts(
 	val maxBitrate: HostAnswer<Int>,
 	val playsInterlaced: HostAnswer<Boolean>,
 	val limits: PictureLimits,
+	/** Whether it can hand its picture straight to the screen. An answer only: no verdict reads it. */
+	val tunnels: HostAnswer<Boolean> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 )
 
 public interface VideoDecoderHost {

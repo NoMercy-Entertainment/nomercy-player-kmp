@@ -150,6 +150,14 @@ class AndroidDecodersTest {
 	}
 
 	@Test
+	fun aVideoDecoderTellsWhetherItTunnels() {
+		InstalledDecoders.video("video/avc", profile = 8, level = 4096)
+
+		val found = AndroidVideoDecoders().decoders(VideoCodec.H264) as HostAnswer.Known
+		assertEquals(false, (found.value.single().tunnels as HostAnswer.Known).value)
+	}
+
+	@Test
 	fun dashIsOnlyOpenedWhenTheAppBringsItsModuleAndM2tsNever() {
 		fun opened(hasDash: Boolean): List<SourceContainer> =
 			(AndroidContainers(hasDash).containers() as HostAnswer.Known).value

@@ -101,6 +101,7 @@ internal class AndroidVideoDecoders : VideoDecoderHost {
 			maxBitrate = answerOf("bitrateRange", video?.bitrateRange?.upper),
 			playsInterlaced = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 			limits = PlatformPictureLimits(decoder, video),
+			tunnels = answerOf("FEATURE_TunneledPlayback", decoder.tunneling),
 		)
 	}
 
