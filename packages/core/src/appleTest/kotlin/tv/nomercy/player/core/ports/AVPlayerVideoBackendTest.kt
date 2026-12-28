@@ -102,6 +102,19 @@ class AVPlayerVideoBackendTest {
 		}
 
 	@Test
+	fun aFileThatDoesNotOpenSaysWhy() =
+		withBackend { backend, _, _ ->
+			val failures: MutableList<Any?> = mutableListOf()
+			backend.on(CanonicalBackendEvent.ERROR) { failures += it }
+			val missing: String = NSURL.fileURLWithPath("${NSTemporaryDirectory()}not-there.mp4").absoluteString.orEmpty()
+
+			kotlinx.coroutines.runBlocking { backend.load(missing, LoadOptions()) }
+			settle(PLAY_SECONDS)
+
+			assertTrue((failures.firstOrNull() as? EngineFailure)?.reason != null, "told: $failures")
+		}
+
+	@Test
 	fun loadingAnnouncesLoadStartFirst() =
 		withBackend { backend, recorder, url ->
 			kotlinx.coroutines.runBlocking { backend.load(url, LoadOptions()) }

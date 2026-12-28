@@ -29,7 +29,11 @@ internal class AppleDeviceHost(
 
 	override fun outputNames(): OutputNames = OutputNames(sound = system.soundRoute().name)
 
-	override fun strains(): Set<DeviceStrain> = emptySet()
+	override fun strains(): Set<DeviceStrain> =
+		setOfNotNull(
+			DeviceStrain.HEAT.takeIf { system.isHot() },
+			DeviceStrain.POWER.takeIf { system.isSavingPower() },
+		)
 
 	override fun restrictions(): List<Restriction> = emptyList()
 

@@ -19,6 +19,14 @@ private const val HEVC_MAIN10 = "hvc1.2.4.L120.B0"
 private const val HEVC_CHIP: UInt = 0x68766331u
 
 class AppleDeviceHostTest {
+	@Test
+	fun aHotDeviceOrOneSavingPowerIsUnderStrain() {
+		val host = AppleDeviceHost(FakeAppleSystem(strained = setOf(DeviceStrain.HEAT, DeviceStrain.POWER)))
+
+		assertEquals(setOf(DeviceStrain.HEAT, DeviceStrain.POWER), host.strains())
+		assertEquals(emptySet(), AppleDeviceHost(FakeAppleSystem()).strains())
+	}
+
 	private val phone =
 		FakeAppleSystem(
 			codecs = setOf(HEVC_MAIN, HEVC_MAIN10),

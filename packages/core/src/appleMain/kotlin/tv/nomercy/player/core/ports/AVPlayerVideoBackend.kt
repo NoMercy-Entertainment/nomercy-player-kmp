@@ -13,6 +13,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import platform.AVFoundation.AVAsset
+import platform.AVFAudio.AVAudioSessionMediaServicesWereResetNotification
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVKeyValueStatusLoaded
 import platform.AVFoundation.AVMediaCharacteristicAudible
@@ -65,16 +66,20 @@ import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.Foundation.NSError
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
 import platform.Foundation.NSValue
 import platform.darwin.dispatch_queue_create
+import tv.nomercy.player.core.device.AppleWatching
+import tv.nomercy.player.core.device.appleFailure
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.QualityDescriptor
 import kotlin.concurrent.Volatile
+import kotlin.time.TimeSource
 
 private const val TIME_OBSERVER_HZ = 4.0
 private const val NANOS_PER_SECOND = 1_000_000_000
@@ -132,6 +137,10 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	// Kept so release() can remove it; the notification is process-wide.
 	private var endObserver: Any? = null
+	private var resetObserver: Any? = null
+
+	private val watching = AppleWatching(emit = bus::emit, pause = { avPlayer.pause() })
+	private val watchingStarted = TimeSource.Monotonic.markNow()
 
 	// The observer runs on its own serial queue rather than the main one.
 	//
@@ -176,8 +185,16 @@ public class AVPlayerVideoBackend : VideoBackend {
 			) { _ ->
 				refreshCache()
 				reportStatusChanges()
+				watching.take(player.look(cachedTime), watchingStarted.elapsedNow().inWholeMilliseconds)
 				bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
 			}
+
+		resetObserver =
+			NSNotificationCenter.defaultCenter.addObserverForName(
+				name = AVAudioSessionMediaServicesWereResetNotification,
+				`object` = null,
+				queue = NSOperationQueue.mainQueue,
+			) { _ -> watching.mediaServicesReset() }
 	}
 
 	override suspend fun load(
@@ -188,6 +205,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		announcedCanPlay = false
 		lastSubtitleTracks = emptyList()
 		refusedAsUnplayable = false
+		watching.newItem()
 		// The previous item's last line, taken off the picture before the next
 		// one's first frame arrives. The web backend does this in unload().
 		announceCues(emptyList())
@@ -336,6 +354,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 		timeObserver = null
 		endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
 		endObserver = null
+		resetObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+		resetObserver = null
 		legible.detach()
 		player.replaceCurrentItemWithPlayerItem(null)
 		externalPlayback.dispose()
@@ -568,9 +588,9 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	private fun onAssetLoaded(asset: AVURLAsset) {
 		if (asset !== requestedAsset) return
-		val loaded: Boolean = asset.statusOfValueForKey(PLAYABLE_KEY, null) == AVKeyValueStatusLoaded
-		if (!loaded || !asset.playable) {
-			bus.emit(CanonicalBackendEvent.ERROR)
+		val (status: Long, error: NSError?) = loadStateOf(asset, PLAYABLE_KEY)
+		if (status != AVKeyValueStatusLoaded || !asset.playable) {
+			watching.failed(appleFailure(appleError(error)))
 			return
 		}
 		loadedAsset = asset
@@ -595,7 +615,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		val item: AVPlayerItem = player.currentItem ?: return
 		when (item.status) {
 			AVPlayerItemStatusReadyToPlay -> announceReadyOnce()
-			AVPlayerItemStatusFailed -> bus.emit(CanonicalBackendEvent.ERROR)
+			AVPlayerItemStatusFailed -> watching.failed(appleFailure(appleError(item.error, item)))
 			else -> Unit
 		}
 		reportSubtitleTrackChanges()

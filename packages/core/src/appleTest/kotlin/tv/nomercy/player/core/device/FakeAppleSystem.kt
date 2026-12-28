@@ -15,8 +15,13 @@ internal class FakeAppleSystem(
 	private val chips: Set<UInt> = emptySet(),
 	private val isHdr: Boolean = false,
 	private val route: AppleRoute = AppleRoute(null, null, false, 0, 0),
+	private val strained: Set<DeviceStrain> = emptySet(),
 ) : AppleSystem {
 	override fun soundRoute(): AppleRoute = route
+
+	override fun isHot(): Boolean = DeviceStrain.HEAT in strained
+
+	override fun isSavingPower(): Boolean = DeviceStrain.POWER in strained
 
 	override fun identity(): String = "a phone, version 1"
 

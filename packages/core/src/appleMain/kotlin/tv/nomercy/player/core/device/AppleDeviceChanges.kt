@@ -17,6 +17,8 @@ import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.AVFAudio.AVAudioSessionSpatialPlaybackCapabilitiesChangedNotification
 import platform.AVFoundation.AVPlayerEligibleForHDRPlaybackDidChangeNotification
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSProcessInfoPowerStateDidChangeNotification
+import platform.Foundation.NSProcessInfoThermalStateDidChangeNotification
 import platform.darwin.NSObjectProtocol
 
 /** The system says one of these when an answer of the host changed. */
@@ -26,6 +28,8 @@ private val CHANGE_NOTIFICATIONS: List<String> =
 		AVAudioSessionRouteChangeNotification,
 		AVAudioSessionSpatialPlaybackCapabilitiesChangedNotification,
 		AVAudioSessionMediaServicesWereResetNotification,
+		NSProcessInfoThermalStateDidChangeNotification,
+		NSProcessInfoPowerStateDidChangeNotification,
 	)
 
 internal fun appleDeviceChanges(): Flow<Unit> =

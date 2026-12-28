@@ -23,6 +23,9 @@ import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.eligibleForHDRPlayback
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSProcessInfoThermalState
+import platform.Foundation.lowPowerModeEnabled
+import platform.Foundation.thermalState
 import platform.VideoToolbox.VTIsHardwareDecodeSupported
 import platform.posix.uname
 import platform.posix.utsname
@@ -41,6 +44,10 @@ internal interface AppleSystem {
 	fun isEligibleForHdr(): Boolean
 
 	fun soundRoute(): AppleRoute
+
+	fun isHot(): Boolean
+
+	fun isSavingPower(): Boolean
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -63,6 +70,11 @@ internal object AppleSystemCalls : AppleSystem {
 	// The system gives a stereo output until the app says that it has more.
 	private val multichannel: Lazy<Boolean> =
 		lazy { AVAudioSession.sharedInstance().setSupportsMultichannelContent(true, null) }
+
+	override fun isHot(): Boolean =
+		NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalState.NSProcessInfoThermalStateSerious
+
+	override fun isSavingPower(): Boolean = NSProcessInfo.processInfo.lowPowerModeEnabled
 
 	override fun soundRoute(): AppleRoute {
 		multichannel.value
