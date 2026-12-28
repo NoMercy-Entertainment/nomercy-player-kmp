@@ -899,6 +899,42 @@ public final class tv/nomercy/player/core/device/AudioCodecCapability {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/device/BitPerfectReason : java/lang/Enum {
+	public static final field ACTIVE Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field CROSSFADE Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field EFFECTS Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field FORMAT_CHANGED Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field FORMAT_NOT_COVERED Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field FORMAT_NOT_TAKEN Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field NOTHING_PLAYS Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field NOT_GRANTED Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field OFFLOAD Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field OTHER_SOUND Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field OUTPUT_NOT_KNOWN Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field OUTPUT_NOT_USB Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field PLATFORM_CANNOT Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field SOFTWARE_GAIN Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field SPEED Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static final field TURNED_OFF Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/device/BitPerfectReason;
+	public static fun values ()[Ltv/nomercy/player/core/device/BitPerfectReason;
+}
+
+public final class tv/nomercy/player/core/device/BitPerfectState {
+	public fun <init> (ZLtv/nomercy/player/core/device/BitPerfectReason;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ltv/nomercy/player/core/device/BitPerfectReason;
+	public final fun copy (ZLtv/nomercy/player/core/device/BitPerfectReason;)Ltv/nomercy/player/core/device/BitPerfectState;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/BitPerfectState;ZLtv/nomercy/player/core/device/BitPerfectReason;ILjava/lang/Object;)Ltv/nomercy/player/core/device/BitPerfectState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ltv/nomercy/player/core/device/BitPerfectReason;
+	public fun hashCode ()I
+	public final fun isActive ()Z
+	public final fun isWished ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/core/device/Chroma : java/lang/Enum {
 	public static final field YUV420 Ltv/nomercy/player/core/device/Chroma;
 	public static final field YUV422 Ltv/nomercy/player/core/device/Chroma;

@@ -66,6 +66,31 @@ final enum class tv.nomercy.player.core.device/AcceptedAnswer : kotlin/Enum<tv.n
     final fun values(): kotlin/Array<tv.nomercy.player.core.device/AcceptedAnswer> // tv.nomercy.player.core.device/AcceptedAnswer.values|values#static(){}[0]
 }
 
+final enum class tv.nomercy.player.core.device/BitPerfectReason : kotlin/Enum<tv.nomercy.player.core.device/BitPerfectReason> { // tv.nomercy.player.core.device/BitPerfectReason|null[0]
+    enum entry ACTIVE // tv.nomercy.player.core.device/BitPerfectReason.ACTIVE|null[0]
+    enum entry CROSSFADE // tv.nomercy.player.core.device/BitPerfectReason.CROSSFADE|null[0]
+    enum entry EFFECTS // tv.nomercy.player.core.device/BitPerfectReason.EFFECTS|null[0]
+    enum entry FORMAT_CHANGED // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_CHANGED|null[0]
+    enum entry FORMAT_NOT_COVERED // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_NOT_COVERED|null[0]
+    enum entry FORMAT_NOT_TAKEN // tv.nomercy.player.core.device/BitPerfectReason.FORMAT_NOT_TAKEN|null[0]
+    enum entry NOTHING_PLAYS // tv.nomercy.player.core.device/BitPerfectReason.NOTHING_PLAYS|null[0]
+    enum entry NOT_GRANTED // tv.nomercy.player.core.device/BitPerfectReason.NOT_GRANTED|null[0]
+    enum entry OFFLOAD // tv.nomercy.player.core.device/BitPerfectReason.OFFLOAD|null[0]
+    enum entry OTHER_SOUND // tv.nomercy.player.core.device/BitPerfectReason.OTHER_SOUND|null[0]
+    enum entry OUTPUT_NOT_KNOWN // tv.nomercy.player.core.device/BitPerfectReason.OUTPUT_NOT_KNOWN|null[0]
+    enum entry OUTPUT_NOT_USB // tv.nomercy.player.core.device/BitPerfectReason.OUTPUT_NOT_USB|null[0]
+    enum entry PLATFORM_CANNOT // tv.nomercy.player.core.device/BitPerfectReason.PLATFORM_CANNOT|null[0]
+    enum entry SOFTWARE_GAIN // tv.nomercy.player.core.device/BitPerfectReason.SOFTWARE_GAIN|null[0]
+    enum entry SPEED // tv.nomercy.player.core.device/BitPerfectReason.SPEED|null[0]
+    enum entry TURNED_OFF // tv.nomercy.player.core.device/BitPerfectReason.TURNED_OFF|null[0]
+
+    final val entries // tv.nomercy.player.core.device/BitPerfectReason.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.core.device/BitPerfectReason> // tv.nomercy.player.core.device/BitPerfectReason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.core.device/BitPerfectReason // tv.nomercy.player.core.device/BitPerfectReason.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.core.device/BitPerfectReason> // tv.nomercy.player.core.device/BitPerfectReason.values|values#static(){}[0]
+}
+
 final enum class tv.nomercy.player.core.device/Chroma : kotlin/Enum<tv.nomercy.player.core.device/Chroma> { // tv.nomercy.player.core.device/Chroma|null[0]
     enum entry YUV420 // tv.nomercy.player.core.device/Chroma.YUV420|null[0]
     enum entry YUV422 // tv.nomercy.player.core.device/Chroma.YUV422|null[0]
@@ -4147,6 +4172,24 @@ final class tv.nomercy.player.core.device/AudioCodecCapability { // tv.nomercy.p
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.device/AudioCodecCapability.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.device/AudioCodecCapability.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.device/AudioCodecCapability.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.device/BitPerfectState { // tv.nomercy.player.core.device/BitPerfectState|null[0]
+    constructor <init>(kotlin/Boolean, tv.nomercy.player.core.device/BitPerfectReason) // tv.nomercy.player.core.device/BitPerfectState.<init>|<init>(kotlin.Boolean;tv.nomercy.player.core.device.BitPerfectReason){}[0]
+
+    final val isActive // tv.nomercy.player.core.device/BitPerfectState.isActive|{}isActive[0]
+        final fun <get-isActive>(): kotlin/Boolean // tv.nomercy.player.core.device/BitPerfectState.isActive.<get-isActive>|<get-isActive>(){}[0]
+    final val isWished // tv.nomercy.player.core.device/BitPerfectState.isWished|{}isWished[0]
+        final fun <get-isWished>(): kotlin/Boolean // tv.nomercy.player.core.device/BitPerfectState.isWished.<get-isWished>|<get-isWished>(){}[0]
+    final val reason // tv.nomercy.player.core.device/BitPerfectState.reason|{}reason[0]
+        final fun <get-reason>(): tv.nomercy.player.core.device/BitPerfectReason // tv.nomercy.player.core.device/BitPerfectState.reason.<get-reason>|<get-reason>(){}[0]
+
+    final fun component1(): kotlin/Boolean // tv.nomercy.player.core.device/BitPerfectState.component1|component1(){}[0]
+    final fun component2(): tv.nomercy.player.core.device/BitPerfectReason // tv.nomercy.player.core.device/BitPerfectState.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., tv.nomercy.player.core.device/BitPerfectReason = ...): tv.nomercy.player.core.device/BitPerfectState // tv.nomercy.player.core.device/BitPerfectState.copy|copy(kotlin.Boolean;tv.nomercy.player.core.device.BitPerfectReason){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.device/BitPerfectState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.device/BitPerfectState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.device/BitPerfectState.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.core.device/DeviceDecodeProfile { // tv.nomercy.player.core.device/DeviceDecodeProfile|null[0]
