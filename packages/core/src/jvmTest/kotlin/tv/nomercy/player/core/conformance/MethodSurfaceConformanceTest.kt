@@ -223,6 +223,9 @@ class MethodSurfaceConformanceTest {
 				// A web page reads the size from its <video> element; a native app
 				// has no element.
 				"videoSize",
+				// On both sides since the handshake contract; the vendored contract is older.
+				"capabilities",
+				"judge",
 			)
 	}
 }

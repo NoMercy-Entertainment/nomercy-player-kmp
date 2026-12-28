@@ -79,7 +79,10 @@ public class SourceJudge(
 	}
 
 	private fun soundVerdicts(track: SoundFacts): SoundVerdicts {
-		val verdicts: SoundVerdicts = soundJudge.judge(track)
+		val judged: SoundVerdicts = soundJudge.judge(track)
+		// The shared rule lets a silent output play. Here nobody asked the output, so nothing is known.
+		val verdicts: SoundVerdicts =
+			if (host === UnaskedDeviceHost) judged.copy(output = notKnown(ReasonCode.SYSTEM_NO_ANSWER)) else judged
 		val held: Restriction = restrictions.firstOrNull { it.holdsBack(track, verdicts) } ?: return verdicts
 		val source: FactValue = track.channels?.let { factOf(it) } ?: held.source
 		return verdicts.copy(output = held.copy(source = if (held.isSurround) source else held.source).toVerdict())

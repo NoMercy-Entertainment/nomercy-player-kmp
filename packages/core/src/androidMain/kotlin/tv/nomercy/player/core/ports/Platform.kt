@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.AndroidDeviceHost
+import tv.nomercy.player.core.device.DeviceHost
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = AndroidScreenWakeLock.shared
@@ -15,4 +18,7 @@ public actual fun defaultPlatform(): Platform =
 			AndroidNetworkMonitor(PlatformEnvironment.requireContext().androidContext)
 		override val visibility: VisibilityMonitor = AlwaysVisible
 		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
+		override val deviceHost: DeviceHost by lazy {
+			AndroidDeviceHost(PlatformEnvironment.requireContext().androidContext)
+		}
 	}

@@ -12,14 +12,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.KIT_VERSION
 import tv.nomercy.player.core.cast.AirPlayHandoff
 import tv.nomercy.player.core.cast.HandoffResult
 import tv.nomercy.player.core.chapters.ChapterController
 import tv.nomercy.player.core.cues.registerBuiltIns
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackCapabilities
+import tv.nomercy.player.core.device.PlaybackWishes
+import tv.nomercy.player.core.device.SourceJudge
+import tv.nomercy.player.core.device.UnaskedDeviceHost
+import tv.nomercy.player.core.device.Verdict
+import tv.nomercy.player.core.device.playbackCapabilities
 import tv.nomercy.player.core.devtools.EventFirehose
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
@@ -643,6 +653,20 @@ public open class ComposedPlayer(
 	// supported and still be the wrong choice on a battery, and a ladder
 	// filtered on supported alone puts a phone on a rung that drains it.
 	public open suspend fun canPlay(profile: DecodeProfile): DecodeCapability = platform.capabilities.canDecode(profile)
+
+	/** What this device plays: a verdict with its reason per container, codec, range and output. */
+	public open suspend fun capabilities(): PlaybackCapabilities =
+		withContext(Dispatchers.Default) { sourceJudge().playbackCapabilities() }
+
+	/** One verdict per part of [source], against the connection as it is measured now. */
+	public open suspend fun judge(source: PlayableSource): Map<Part, Verdict> =
+		withContext(Dispatchers.Default) { sourceJudge().judge(source) }
+
+	private fun sourceJudge(): SourceJudge =
+		SourceJudge(
+			host = platform.deviceHost ?: UnaskedDeviceHost,
+			wishes = PlaybackWishes(lineBitrate = bandwidth().takeIf { it > 0 }),
+		)
 
 	// ── Casting ──────────────────────────────────────────────────────────────
 

@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.DeviceHost
+
 // The host platform, as far as the player needs to know it.
 //
 // Four things every platform has and two only some do. Fullscreen and
@@ -28,6 +30,9 @@ public interface Platform {
 	// me ask", and a no-op returning an empty list would say the first when it
 	// meant the second.
 	public val audioOutput: AudioOutputRouter? get() = null
+
+	// Null where nobody asks the hardware yet: every verdict is then "not known".
+	public val deviceHost: DeviceHost? get() = null
 }
 
 public expect fun defaultPlatform(): Platform
