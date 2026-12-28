@@ -39,33 +39,75 @@
     "property_code": {
       "enum": [
         "container_unsupported",
-        "video_profile_unsupported", "video_chroma_unsupported", "video_bit_depth_unsupported", "video_hdr_format_unsupported",
-        "video_size_unsupported", "video_frame_rate_unsupported", "video_level_unsupported", "video_bitrate_unsupported", "video_interlaced_unsupported",
-        "screen_no_hdr", "screen_hdr_format_unsupported",
-        "sound_version_unsupported", "sound_channels_unsupported", "sound_sample_rate_unsupported", "sound_bit_depth_unsupported",
-        "output_passthrough_unsupported", "output_channels_unsupported", "output_sample_rate_unsupported",
-        "video_property_unsupported", "screen_property_unsupported", "sound_property_unsupported", "output_property_unsupported"
+        "video_profile_unsupported",
+        "video_chroma_unsupported",
+        "video_bit_depth_unsupported",
+        "video_hdr_format_unsupported",
+        "video_size_unsupported",
+        "video_frame_rate_unsupported",
+        "video_level_unsupported",
+        "video_bitrate_unsupported",
+        "video_interlaced_unsupported",
+        "screen_no_hdr",
+        "screen_hdr_format_unsupported",
+        "sound_version_unsupported",
+        "sound_channels_unsupported",
+        "sound_sample_rate_unsupported",
+        "sound_bit_depth_unsupported",
+        "output_passthrough_unsupported",
+        "output_channels_unsupported",
+        "output_sample_rate_unsupported",
+        "video_property_unsupported",
+        "screen_property_unsupported",
+        "sound_property_unsupported",
+        "output_property_unsupported"
       ]
     },
     "combination_code": {
       "enum": [
-        "container_codec_pair_unsupported", "video_combination_unsupported", "sound_combination_unsupported",
-        "measured_decode_error", "measured_black_picture", "measured_no_sound"
+        "container_codec_pair_unsupported",
+        "video_combination_unsupported",
+        "sound_combination_unsupported",
+        "measured_decode_error",
+        "measured_black_picture",
+        "measured_no_sound"
       ]
     },
     "accept_code": {
       "enum": [
-        "system_says_smooth", "system_says_yes", "system_says_rough", "no_decoder_chip", "measured_smooth", "measured_dropped_frames",
-        "screen_shows_range", "screen_shows_base_range", "screen_range_mapped",
-        "output_plays", "output_passthrough", "output_bit_perfect", "output_resampled", "output_downmixed",
+        "system_says_smooth",
+        "system_says_yes",
+        "system_says_rough",
+        "no_decoder_chip",
+        "measured_smooth",
+        "measured_dropped_frames",
+        "screen_shows_range",
+        "screen_shows_base_range",
+        "screen_range_mapped",
+        "output_plays",
+        "output_passthrough",
+        "output_bit_perfect",
+        "output_resampled",
+        "output_downmixed",
         "line_fits"
       ]
     },
     "unknown_code": { "enum": ["system_no_answer", "system_unreliable", "source_value_missing", "line_not_measured"] },
     "fault_code": {
       "enum": [
-        "network_unreachable", "source_missing", "source_corrupt", "source_protected", "access_denied", "server_error", "server_busy",
-        "server_cannot_make", "offer_stale", "stopped_by_user", "engine_failed", "unexplained_error", "nothing_left"
+        "network_unreachable",
+        "source_missing",
+        "source_corrupt",
+        "source_protected",
+        "access_denied",
+        "server_error",
+        "server_busy",
+        "server_cannot_make",
+        "offer_stale",
+        "stopped_by_user",
+        "engine_failed",
+        "unexplained_error",
+        "nothing_left"
       ]
     },
     "reason_code": {
@@ -91,7 +133,9 @@
       ],
       "properties": {
         "unknown": {
-          "type": "array", "minItems": 1, "uniqueItems": true,
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": { "enum": ["bit_depth", "range", "frame_rate", "chroma", "interlaced"] },
           "description": "Facts the server does not know. A value is never filled in for them."
         },
@@ -117,7 +161,9 @@
       "anyOf": [{ "required": ["channels"] }, { "required": ["unknown"], "properties": { "unknown": { "contains": { "const": "channels" } } } }],
       "properties": {
         "unknown": {
-          "type": "array", "minItems": 1, "uniqueItems": true,
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": { "enum": ["channels", "version", "sample_rate_hz", "bit_depth", "language"] },
           "description": "Facts the server does not know. A value is never filled in for them."
         },
