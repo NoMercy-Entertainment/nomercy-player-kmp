@@ -184,7 +184,10 @@ internal class AndroidSoundOutput(
 
 	private fun bitPerfectRates(device: AudioDeviceInfo): Set<Int> {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return emptySet()
-		return manager.bitPerfectWays(device).mapTo(sortedSetOf()) { way -> way.format.sampleRate }
+		return manager
+			.bitPerfectWays(device)
+			.mapNotNull { way -> way.format.toPcmFormat()?.takeIf(PcmFormat::isCovered) }
+			.mapTo(sortedSetOf(), PcmFormat::sampleRateHz)
 	}
 
 	private companion object {

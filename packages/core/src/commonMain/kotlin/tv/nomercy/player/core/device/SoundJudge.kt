@@ -20,7 +20,7 @@ internal data class SoundVerdicts(
 internal class SoundJudge(
 	private val host: SoundDecoderHost,
 	private val output: SoundOutputFacts,
-	private val wantsBitPerfect: Boolean,
+	private val wishes: PlaybackWishes,
 ) {
 	fun judge(track: SoundFacts): SoundVerdicts {
 		val decoder: Verdict = decoderVerdict(track)
@@ -161,19 +161,29 @@ internal class SoundJudge(
 			channels is HostAnswer.Known && track.channels > maxOf(channels.value, spatialChannels) ->
 				plays(ReasonCode.OUTPUT_DOWNMIXED, channels.proof)
 			rate == null -> playsWell(ReasonCode.OUTPUT_PLAYS, channels.proofOrNotKnown())
-			else -> rateVerdict(rate)
+			else -> rateVerdict(track, rate)
 		}
 	}
 
-	private fun rateVerdict(rate: Int): Verdict {
+	// A wish is no proof: before the output is asked the track only plays, it is not yet untouched.
+	private fun rateVerdict(
+		track: SoundFacts,
+		rate: Int,
+	): Verdict {
 		val bitPerfect: HostAnswer<Set<Int>> = output.bitPerfectRatesHz
-		val canBeUntouched: Boolean = bitPerfect is HostAnswer.Known && rate in bitPerfect.value
+		val canBeUntouched: Boolean =
+			bitPerfect is HostAnswer.Known && rate in bitPerfect.value && track.isSentUnmixed()
 		return when {
-			canBeUntouched && wantsBitPerfect ->
+			canBeUntouched && wishes.isBitPerfect ->
 				playsWell(ReasonCode.OUTPUT_BIT_PERFECT, bitPerfect.proofOrNotKnown())
+			canBeUntouched && wishes.wantsBitPerfect ->
+				playsWell(ReasonCode.OUTPUT_PLAYS, bitPerfect.proofOrNotKnown())
 			else -> mixedVerdict(rate)
 		}
 	}
+
+	private fun SoundFacts.isSentUnmixed(): Boolean =
+		PcmFormat(bitDepth ?: HIGH_RESOLUTION_DEPTH, sampleRateHz ?: 0, channels ?: 0).isCovered
 
 	// The rate of the system mixer decides, not the rates the output could take.
 	private fun mixedVerdict(rate: Int): Verdict {

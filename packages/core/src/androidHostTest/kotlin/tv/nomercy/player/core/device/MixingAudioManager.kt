@@ -51,18 +51,30 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 	@Implementation
 	override fun getAudioDevicesForAttributes(attributes: AudioAttributes): List<AudioDeviceInfo> = listOf(output)
 
+	/** Also offers 192 kHz as floats, which the player never sends. */
+	var hasFloatWay: Boolean = false
+
 	@Implementation
 	fun getSupportedMixerAttributes(device: AudioDeviceInfo): List<AudioMixerAttributes> {
 		if (device.type != AudioDeviceInfo.TYPE_USB_DEVICE) return emptyList()
+		val packed: AudioMixerAttributes = untouched(AudioFormat.ENCODING_PCM_24BIT_PACKED, 96_000)
+		val floats: AudioMixerAttributes = untouched(AudioFormat.ENCODING_PCM_FLOAT, 192_000)
+		return listOfNotNull(packed, floats.takeIf { hasFloatWay })
+	}
+
+	private fun untouched(
+		encoding: Int,
+		rateHz: Int,
+	): AudioMixerAttributes {
 		val format: AudioFormat =
 			AudioFormat
 				.Builder()
-				.setEncoding(AudioFormat.ENCODING_PCM_24BIT_PACKED)
-				.setSampleRate(96_000)
+				.setEncoding(encoding)
+				.setSampleRate(rateHz)
 				.setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
 				.build()
-		val untouched: Int = AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
-		return listOf(AudioMixerAttributes.Builder(format).setMixerBehavior(untouched).build())
+		val behavior: Int = AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
+		return AudioMixerAttributes.Builder(format).setMixerBehavior(behavior).build()
 	}
 
 	/** The attributes of the last request that was made. */

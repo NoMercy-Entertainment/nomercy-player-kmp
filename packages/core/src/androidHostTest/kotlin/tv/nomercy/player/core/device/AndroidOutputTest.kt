@@ -57,7 +57,7 @@ class AndroidOutputTest {
 		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
 		val takesAll = SurroundReceiver(EncodedSound.entries.mapTo(mutableSetOf(), EncodedSound::mime))
 		val output: SoundOutputFacts = AndroidSoundOutput(manager, takesAll, isTv = true).facts()
-		val verdicts = SoundJudge(AndroidSoundDecoders(), output, wantsBitPerfect = false).judge(SoundFacts(codec, channels))
+		val verdicts = SoundJudge(AndroidSoundDecoders(), output, PlaybackWishes()).judge(SoundFacts(codec, channels))
 		return verdicts.decoder.reason to verdicts.output.reason
 	}
 
@@ -92,7 +92,7 @@ class AndroidOutputTest {
 		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
 		val receiver = SurroundReceiver(setOf(MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC))
 		val output: SoundOutputFacts = AndroidSoundOutput(manager, receiver, isTv = true).facts()
-		val judge = SoundJudge(AndroidSoundDecoders(), output, wantsBitPerfect = false)
+		val judge = SoundJudge(AndroidSoundDecoders(), output, PlaybackWishes())
 
 		val objects = SoundFacts(SoundCodec.EAC3, channels = 2, version = "joc")
 		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, judge.judge(objects).output.reason)
@@ -165,5 +165,16 @@ class AndroidOutputTest {
 
 		val reasons: List<ReasonCode> = AndroidRestrictions(context).restrictions().map(Restriction::reason)
 		assertEquals(listOf(ReasonCode.OUTPUT_IN_USE), reasons)
+	}
+
+	@Test
+	@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+	fun onlyRatesOfAFormatThatIsSentUnmixedAreNamed() {
+		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
+		(shadowOf(manager) as UsbConverterAudioManager).hasFloatWay = true
+
+		val output: SoundOutputFacts = AndroidSoundOutput(manager, SurroundReceiver(), isTv = false).facts()
+
+		assertEquals(setOf(96_000), (output.bitPerfectRatesHz as HostAnswer.Known).value)
 	}
 }

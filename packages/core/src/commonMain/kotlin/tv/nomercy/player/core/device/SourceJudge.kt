@@ -14,6 +14,7 @@ import tv.nomercy.player.core.media.normalizeLanguage
 public data class PlaybackWishes(
 	/** ISO 639-2. Null: the first track the device can make heard. */
 	val soundLanguage: String? = null,
+	/** Sound goes out unmixed right now; only then a track is called bit-perfect. */
 	val isBitPerfect: Boolean = false,
 	/** In bits per second. Null: the line is not measured. */
 	val lineBitrate: Int? = null,
@@ -23,6 +24,8 @@ public data class PlaybackWishes(
 	val easyLongestSide: Int = EASY_LONGEST_SIDE,
 	/** The video codecs to take first between two pictures that play equally well. */
 	val videoCodecOrder: List<VideoCodec> = emptyList(),
+	/** The viewer asked for unmixed sound and this engine can ask the output for it. */
+	val wantsBitPerfect: Boolean = false,
 ) {
 	public companion object {
 		public const val EASY_LONGEST_SIDE: Int = 1920
@@ -55,7 +58,7 @@ public class SourceJudge(
 	private val strain: DeviceStrain? = host.strains().minOrNull()
 	private val restrictions: List<Restriction> = host.restrictions()
 	private val videoJudge = VideoDecoderJudge(host.videoDecoders, host.needsDecoderChip)
-	private val soundJudge = SoundJudge(host.soundDecoders, output, wishes.isBitPerfect)
+	private val soundJudge = SoundJudge(host.soundDecoders, output, wishes)
 
 	/** One verdict for each part this source has. */
 	public fun judge(source: PlayableSource): Map<Part, Verdict> {

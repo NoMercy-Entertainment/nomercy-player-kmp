@@ -24,6 +24,8 @@ import tv.nomercy.player.core.cast.AirPlayHandoff
 import tv.nomercy.player.core.cast.HandoffResult
 import tv.nomercy.player.core.chapters.ChapterController
 import tv.nomercy.player.core.cues.registerBuiltIns
+import tv.nomercy.player.core.device.BitPerfectReason
+import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
@@ -690,14 +692,18 @@ public open class ComposedPlayer(
 			memory = memory,
 		)
 
-	private fun wishes(soundLanguage: String? = null): PlaybackWishes =
-		PlaybackWishes(
+	private fun wishes(soundLanguage: String? = null): PlaybackWishes {
+		val unmixed: BitPerfectState? = backend()?.bitPerfectState?.value
+		return PlaybackWishes(
 			soundLanguage = soundLanguage,
+			isBitPerfect = unmixed?.isActive == true,
 			lineBitrate = bandwidth().takeIf { it > 0 },
 			// The shorter side, because a phone held upright is turned for a film.
 			boxHeight = video?.pictureBox?.let { box -> minOf(box.width, box.height) },
 			videoCodecOrder = configuration.videoCodecOrder,
+			wantsBitPerfect = unmixed?.isWished == true && unmixed.reason != BitPerfectReason.PLATFORM_CANNOT,
 		)
+	}
 
 	private fun offerDevice(soundLanguage: String?): OfferDevice =
 		OfferDevice(platform.deviceHost ?: UnaskedDeviceHost, measuredMemory) { wishes(soundLanguage) }
