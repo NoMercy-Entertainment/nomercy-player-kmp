@@ -14,9 +14,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.REASON_CODES
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.device.SourceSwitched
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.Severity
@@ -52,6 +55,14 @@ private const val PERCENT = 100.0
 // and already a key in DEFAULT_RETRY_POLICY here — where it is not retried,
 // because an engine that could not decode a source will not decode it twice.
 private const val UNCLASSIFIED_ENGINE_FAILURE = "media/decode-fatal-all"
+
+private val CANNOT_PLAY_HERE: Set<ReasonCode> =
+	listOf("codec", "property", "combination").flatMap { REASON_CODES.getValue(it) }.toSet() -
+		ReasonCode.MEASURED_NO_SOUND
+
+// A source this device cannot play carries the web's code for it.
+private fun unnamedFailureCode(reason: ReasonCode?): String =
+	if (reason in CANNOT_PLAY_HERE) CoreErrorCodes.DECODE_FATAL_ALL else UNCLASSIFIED_ENGINE_FAILURE
 
 private const val UNKNOWN_ENGINE = "unknown"
 
@@ -445,7 +456,7 @@ public class BackendBridge(
 		val code: String =
 			engineWord
 				?.takeIf { ErrorCode.parseOrNull(it) != null }
-				?: UNCLASSIFIED_ENGINE_FAILURE
+				?: unnamedFailureCode((reported as? EngineFailure)?.reason)
 
 		// The reference derives this from the engine's state, where an engine in
 		// error is not an engine that is buffering. It is stored here, so without

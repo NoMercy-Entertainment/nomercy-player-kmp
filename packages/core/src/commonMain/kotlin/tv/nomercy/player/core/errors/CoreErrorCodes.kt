@@ -118,10 +118,14 @@ public object CoreErrorCodes {
 	public const val PLAYLIST_FETCH_ERROR: String = "core:playlist/fetch-error"
 	public const val PLAYLIST_PARSE_ERROR: String = "core:playlist/parse-error"
 
+	// No source of the item plays on this device. Public when the contract pin names it.
+	internal const val DECODE_FATAL_ALL: String = "core:media/decode-fatal-all"
+
 	// What the conformance gate measures against the contract, and what a
 	// consumer can ask to know whether a code came from core or from a plugin.
 	public val all: Set<String> =
 		setOf(
+			DECODE_FATAL_ALL,
 			DISPOSED,
 			NOT_READY,
 			ALREADY_SETUP,

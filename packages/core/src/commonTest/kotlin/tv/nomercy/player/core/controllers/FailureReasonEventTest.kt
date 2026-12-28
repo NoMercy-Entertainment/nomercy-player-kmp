@@ -59,6 +59,19 @@ class FailureReasonEventTest {
 		}
 
 	@Test
+	fun aSourceThatCannotPlayHereIsNamedAsTheWebNamesIt() =
+		runTest {
+			val player = playing()
+			val codes: MutableList<String> = mutableListOf()
+			player.on(CoreEvents.Error) { codes += it.code }
+
+			failToDecode()
+			failToDecode()
+
+			assertEquals(listOf("core:media/decode-fatal-all"), codes)
+		}
+
+	@Test
 	fun aDecodeErrorAfterNextIsNoAnswerOfTheServer() =
 		runTest {
 			val player = playing()
