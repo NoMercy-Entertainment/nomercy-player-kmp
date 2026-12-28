@@ -86,6 +86,8 @@ public data class PassthroughFormat(
 	val codec: SoundCodec,
 	val maxChannels: HostAnswer<Int>,
 	val sampleRatesHz: HostAnswer<Set<Int>>,
+	/** The player never sends sound with fewer channels on untouched: it decodes that itself. */
+	val minChannels: Int = 1,
 )
 
 public enum class SoundOutputType { SPEAKER, HDMI, USB, BLUETOOTH, UNKNOWN }

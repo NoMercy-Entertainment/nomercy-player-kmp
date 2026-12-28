@@ -111,16 +111,26 @@ internal class SoundJudge(
 		track: SoundFacts,
 		proof: Proof,
 	): Verdict {
-		val channels: Verdict? =
-			track.channels?.let { count ->
-				upTo(maxChannels, count, ReasonCode.OUTPUT_CHANNELS_UNSUPPORTED, PropertyName.CHANNELS)
-			}
+		val channels: Verdict? = track.channels?.let { count -> untouchedChannelsVerdict(track, count, proof) }
 		val rate: Verdict? = track.sampleRateHz?.let { rate -> untouchedRateVerdict(rate) }
 		val checks: List<Verdict> = listOfNotNull(channels, rate)
 		return checks.firstOrNull { it is Verdict.Refused }
 			?: checks.firstOrNull()
 			?: playsWell(ReasonCode.OUTPUT_PASSTHROUGH, proof)
 	}
+
+	// The codec passes on and so does another count: only the two together do not.
+	private fun PassthroughFormat.untouchedChannelsVerdict(
+		track: SoundFacts,
+		channels: Int,
+		proof: Proof,
+	): Verdict? =
+		if (channels < minChannels) {
+			val scope = RefusalScope.Combination(track.combinedValues())
+			Verdict.Refused(scope, ReasonCode.SOUND_COMBINATION_UNSUPPORTED, proof)
+		} else {
+			upTo(maxChannels, channels, ReasonCode.OUTPUT_CHANNELS_UNSUPPORTED, PropertyName.CHANNELS)
+		}
 
 	private fun PassthroughFormat.untouchedRateVerdict(rate: Int): Verdict? =
 		when (val rates = sampleRatesHz) {

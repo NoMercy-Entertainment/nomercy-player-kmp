@@ -13,40 +13,29 @@ import android.media.AudioManager
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.OptIn
-import androidx.media3.common.Format
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import tv.nomercy.player.core.ports.AudioCapabilitiesSource
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AndroidOutputTest {
-	/** A receiver that takes E-AC-3 up to 5.1. */
-	private class Receiver : AudioCapabilitiesSource {
-		override fun supportsEncoding(encoding: Int): Boolean = false
-
-		override fun maxChannelCount(): Int = 6
-
-		override fun takesUntouched(format: Format): Boolean =
-			format.sampleMimeType == MimeTypes.AUDIO_E_AC3 && format.channelCount <= 6
-
-		override fun listen(onChanged: () -> Unit) = Unit
-
-		override fun stopListening() = Unit
-	}
-
 	private val context: Context = ApplicationProvider.getApplicationContext()
+
+	@BeforeTest
+	@AfterTest
+	fun forgetTheDecoders() = InstalledDecoders.forget()
 
 	private fun passthroughOf(isTv: Boolean): Map<SoundCodec, HostAnswer<Int>> {
 		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
-		val formats = AndroidSoundOutput(manager, Receiver(), isTv).facts().passthrough
+		val formats = AndroidSoundOutput(manager, SurroundReceiver(), isTv).facts().passthrough
 		return (formats as HostAnswer.Known).value.associate { format -> format.codec to format.maxChannels }
 	}
 
@@ -58,6 +47,42 @@ class AndroidOutputTest {
 		assertEquals(setOf(SoundCodec.EAC3), onTv.keys)
 		assertEquals(6, (onTv[SoundCodec.EAC3] as HostAnswer.Known).value)
 		assertEquals(onTv, passthroughOf(isTv = false))
+	}
+
+	private fun reasonsFor(
+		codec: SoundCodec,
+		channels: Int,
+	): Pair<ReasonCode, ReasonCode> {
+		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
+		val takesAll = SurroundReceiver(EncodedSound.entries.mapTo(mutableSetOf(), EncodedSound::mime))
+		val output: SoundOutputFacts = AndroidSoundOutput(manager, takesAll, isTv = true).facts()
+		val verdicts = SoundJudge(AndroidSoundDecoders(), output, wantsBitPerfect = false).judge(SoundFacts(codec, channels))
+		return verdicts.decoder.reason to verdicts.output.reason
+	}
+
+	@Test
+	@Config(sdk = [34])
+	fun monoAndStereoAreDecodedAlsoWhenTheReceiverTakesThem() {
+		val decodedInStereo = listOf(EncodedSound.AC3, EncodedSound.EAC3, EncodedSound.DTS, EncodedSound.AC4)
+		decodedInStereo.forEach { sound -> InstalledDecoders.sound(sound.mime) }
+
+		val decoded = ReasonCode.SYSTEM_SAYS_SMOOTH to ReasonCode.OUTPUT_PLAYS
+		decodedInStereo.forEach { sound ->
+			assertEquals(decoded, reasonsFor(sound.codec, channels = 1), sound.name)
+			assertEquals(decoded, reasonsFor(sound.codec, channels = 2), sound.name)
+			assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, reasonsFor(sound.codec, channels = 6).second, sound.name)
+		}
+	}
+
+	@Test
+	@Config(sdk = [34])
+	fun stereoWithoutADecoderIsRefusedWhileSurroundStillPassesOn() {
+		assertEquals(
+			ReasonCode.SOUND_CODEC_MISSING to ReasonCode.SOUND_COMBINATION_UNSUPPORTED,
+			reasonsFor(SoundCodec.AC3, channels = 2),
+		)
+		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, reasonsFor(SoundCodec.AC3, channels = 6).second)
+		assertEquals(ReasonCode.OUTPUT_PASSTHROUGH, reasonsFor(SoundCodec.TRUEHD, channels = 2).second)
 	}
 
 	@Test

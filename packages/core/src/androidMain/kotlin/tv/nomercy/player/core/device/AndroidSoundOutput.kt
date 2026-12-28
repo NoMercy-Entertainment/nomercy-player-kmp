@@ -20,6 +20,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import tv.nomercy.player.core.ports.AudioCapabilitiesSource
+import tv.nomercy.player.core.ports.StereoBitstreamDecodingSink
 
 /** One encoded sound a receiver may take, as the player and as the platform call it. */
 internal enum class EncodedSound(
@@ -90,23 +91,29 @@ internal class AndroidSoundOutput(
 		}
 
 	private fun formatOf(sound: EncodedSound): PassthroughFormat? {
-		val channels: Int =
-			(MOST_CHANNELS downTo 1).firstOrNull { count ->
-				sink.takesUntouched(
-					Format
-						.Builder()
-						.setSampleMimeType(sound.mime)
-						.setChannelCount(count)
-						.setSampleRate(COMMON_RATE_HZ)
-						.build(),
-				)
-			} ?: return null
+		val channels: List<Int> = (1..MOST_CHANNELS).filter { count -> isPassedOn(sound, count) }
+		if (channels.isEmpty()) return null
 		val rates: Set<Int> = untouchedRates(sound.encoding)
 		return PassthroughFormat(
 			codec = sound.codec,
-			maxChannels = answerOf("passthrough channels of ${sound.codec.id}", channels),
+			maxChannels = answerOf("passthrough channels of ${sound.codec.id}", channels.last()),
 			sampleRatesHz = answerOf("passthrough rates of ${sound.codec.id}", rates.takeIf { it.isNotEmpty() }),
+			minChannels = channels.first(),
 		)
+	}
+
+	private fun isPassedOn(
+		sound: EncodedSound,
+		channels: Int,
+	): Boolean {
+		val format: Format =
+			Format
+				.Builder()
+				.setSampleMimeType(sound.mime)
+				.setChannelCount(channels)
+				.setSampleRate(COMMON_RATE_HZ)
+				.build()
+		return !StereoBitstreamDecodingSink.isStereoBitstream(format) && sink.takesUntouched(format)
 	}
 
 	private fun untouchedRates(encoding: Int): Set<Int> =
