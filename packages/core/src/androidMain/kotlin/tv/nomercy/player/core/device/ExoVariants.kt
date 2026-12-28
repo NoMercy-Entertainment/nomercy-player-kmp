@@ -14,6 +14,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import tv.nomercy.player.core.ports.OfferedVariants
 
 internal data class ExoVariant(
 	val format: Format,
@@ -25,6 +26,7 @@ internal data class ExoVariant(
 @OptIn(UnstableApi::class)
 internal class ExoVariants(
 	private val declaredRange: (Format) -> VideoRange?,
+	private val offered: () -> OfferedVariants?,
 ) {
 	var listed: List<ExoVariant> = emptyList()
 		private set
@@ -81,5 +83,18 @@ internal class ExoVariants(
 		index: Int,
 		judge: SourceJudge,
 		format: Format = listed[index].format,
-	): JudgedSource? = source(index, format)?.let { source -> JudgedSource(source, judge.judge(source)) }
+	): JudgedSource? =
+		(offeredAt(index) ?: source(index, format))?.let { source -> JudgedSource(source, judge.judge(source)) }
+
+	fun judged(
+		id: String,
+		judge: SourceJudge,
+	): JudgedSource? = listed.indices.firstOrNull { index -> idAt(index) == id }?.let { index -> judged(index, judge) }
+
+	/** Null without an offer, and when several versions are open and nothing names this one. */
+	fun offeredAt(index: Int): PlayableSource? = offered()?.sourceOf(listed[index].format.id)
+
+	/** The id of the offer. A variant that nothing names counts as the version that was chosen. */
+	fun idAt(index: Int): String =
+		offeredAt(index)?.id ?: offered()?.sources?.firstOrNull()?.id ?: index.toString()
 }

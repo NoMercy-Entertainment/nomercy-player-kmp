@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
 
 /**
@@ -27,6 +28,9 @@ public data class EngineFailure(
 ) {
 	/** Called when no reload repairs it: only then is the source to blame. */
 	internal var givenUp: (() -> Unit)? = null
+
+	/** What failed, with the id of the offer. Null when the engine cannot tell which version it was. */
+	internal var measured: MeasuredFailure? = null
 
 	override fun toString(): String = code
 }

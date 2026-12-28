@@ -19,18 +19,25 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import androidx.media3.exoplayer.RendererCapabilities
+import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.source.chunk.Chunk
 import androidx.media3.exoplayer.source.chunk.MediaChunk
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.BandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.google.common.collect.ImmutableList
+import tv.nomercy.player.core.device.PlayableSource
 
 private const val USABLE_SHARE = AdaptiveTrackSelection.DEFAULT_BANDWIDTH_FRACTION
 
 /** With this much ready ExoPlayer keeps the same variant, so stopping a piece would only repeat it. */
 private const val KEEPS_VARIANT_US = AdaptiveTrackSelection.DEFAULT_MAX_DURATION_FOR_QUALITY_DECREASE_MS * 1_000L
+
+@OptIn(UnstableApi::class)
+private val REFUSED: Int = RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBTYPE)
 
 /** Starts at [startBitrateLimit], and follows a line that drops while a piece is still loading. */
 @OptIn(UnstableApi::class)
@@ -106,7 +113,50 @@ internal class LineMeter(
 internal class LineTrackSelector(
 	context: Context,
 	val meter: LineMeter,
-) : DefaultTrackSelector(context, LineTrackSelectionFactory(meter))
+) : DefaultTrackSelector(context, LineTrackSelectionFactory(meter)) {
+	/** One per engine: an engine that prepares the next url reads another playlist. */
+	val offered = OfferedVariants()
+
+	/** The engine holds the url already, and the device may have changed since: other variants may play now. */
+	fun chooseAgain(sources: List<PlayableSource>) {
+		if (offered.sources == sources) return
+		offered.choose(sources)
+		invalidate()
+	}
+
+	// A copy: the menu of the viewer reads the first one, and a pick is applied after this.
+	override fun selectAllTracks(
+		mappedTrackInfo: MappedTrackInfo,
+		rendererFormatSupports: Array<Array<IntArray>>,
+		rendererMixedMimeTypeAdaptationSupports: IntArray,
+		params: Parameters,
+	): Array<ExoTrackSelection.Definition?> =
+		super.selectAllTracks(
+			mappedTrackInfo,
+			withoutRefused(mappedTrackInfo, rendererFormatSupports),
+			rendererMixedMimeTypeAdaptationSupports,
+			params,
+		)
+
+	private fun withoutRefused(
+		tracks: MappedTrackInfo,
+		supports: Array<Array<IntArray>>,
+	): Array<Array<IntArray>> =
+		Array(supports.size) { renderer ->
+			val isVideo: Boolean = renderer < tracks.rendererCount && tracks.getRendererType(renderer) == C.TRACK_TYPE_VIDEO
+			if (isVideo) withoutRefused(tracks.getTrackGroups(renderer), supports[renderer]) else supports[renderer]
+		}
+
+	private fun withoutRefused(
+		groups: TrackGroupArray,
+		supports: Array<IntArray>,
+	): Array<IntArray> =
+		Array(supports.size) { group ->
+			IntArray(supports[group].size) { track ->
+				if (offered.isRefused(groups[group].getFormat(track).id)) REFUSED else supports[group][track]
+			}
+		}
+}
 
 /** Lets go of a piece that would come in too late, so a smaller variant fills the buffer in time. */
 @OptIn(UnstableApi::class)

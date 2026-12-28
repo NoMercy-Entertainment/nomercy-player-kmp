@@ -57,6 +57,7 @@ import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.AndroidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.ShownPicture
@@ -520,7 +521,9 @@ public class ExoPlayerVideoBackend(
 				eventTime: AnalyticsListener.EventTime,
 				loadEventInfo: LoadEventInfo,
 				mediaLoadData: MediaLoadData,
-			): Unit = sourceEvents.loadEnded(hasFailed = false)
+			) {
+				sourceEvents.hasFailedLoad = false
+			}
 
 			override fun onLoadError(
 				eventTime: AnalyticsListener.EventTime,
@@ -528,7 +531,9 @@ public class ExoPlayerVideoBackend(
 				mediaLoadData: MediaLoadData,
 				error: IOException,
 				wasCanceled: Boolean,
-			): Unit = sourceEvents.loadEnded(hasFailed = true)
+			) {
+				sourceEvents.hasFailedLoad = true
+			}
 
 			override fun onBandwidthEstimate(
 				eventTime: AnalyticsListener.EventTime,
@@ -547,6 +552,7 @@ public class ExoPlayerVideoBackend(
 			emit = { event, payload -> bus.emit(event, payload) },
 			scope = main,
 			memory = { measuredMemory },
+			offered = { trackSelector.offered },
 		)
 
 	private val playbackWatch =
@@ -928,9 +934,14 @@ public class ExoPlayerVideoBackend(
 		status: Int,
 	): EngineFailure {
 		val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
+		val code: String = terminalCodeFor(error, status)
+		if (trackSelector.offered.hasOffer) {
+			val measured: MeasuredFailure? = sourceEvents.offeredFailure(error, player.videoFormat, seconds)
+			return EngineFailure(code, status, reasonOf(error)).also { failure -> failure.measured = measured }
+		}
 		val refusal: SourceRefused? = sourceEvents.refusalAfter(error, player.videoFormat, seconds)
 		val reason: ReasonCode = refusal?.verdict?.reason ?: reasonOf(error)
-		return EngineFailure(terminalCodeFor(error, status), status, reason).also { failure ->
+		return EngineFailure(code, status, reason).also { failure ->
 			failure.givenUp = { refusal?.let(sourceEvents::refuse) }
 		}
 	}
@@ -1160,6 +1171,7 @@ public class ExoPlayerVideoBackend(
 		discardStandby()
 		frames.reset()
 		loadedUrl = url
+		trackSelector.offered.newItem(opts.sources)
 		beginSource(url)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
 		// when it is configured and the ladder is not known until after. Arming it
@@ -1251,6 +1263,7 @@ public class ExoPlayerVideoBackend(
 		waitingPreroll = null
 		exchangeEngines(next, StandbySwap.playsOnLoadSwap(player.playWhenReady, opts.startFresh))
 		loadedUrl = url
+		trackSelector.chooseAgain(opts.sources)
 		beginSource(url)
 		carryHeaders(opts)
 		refreshCache()
@@ -1344,6 +1357,7 @@ public class ExoPlayerVideoBackend(
 		if (next == null || StandbySwap.matchesSource(standbyUrl, standbyTargetMs, url, targetMs)) return
 
 		next.selector.parameters = trackSelector.parameters
+		next.selector.offered.newItem(trackSelector.offered.sources)
 		next.engine.renderers.requestSdrToneMap = engine.renderers.requestSdrToneMap
 		prepareStandby(next, item, targetMs)
 		standbyUrl = url
@@ -1393,6 +1407,7 @@ public class ExoPlayerVideoBackend(
 			withPreferredAudio(trackSelector.buildUponParameters(), opts)
 				.setTunnelingEnabled(false)
 				.build()
+		next.selector.offered.newItem(opts.sources)
 		next.engine.renderers.requestSdrToneMap = toneMap
 		prepareStandby(next, MediaItem.fromUri(url), startMs)
 		standbyUrl = url
@@ -1703,7 +1718,8 @@ public class ExoPlayerVideoBackend(
 			// A rung the viewer chose themselves outranks the ceiling: a cap is a
 			// constraint on automatic behaviour, and overriding an explicit choice
 			// would be the player arguing with them.
-			is HdrDecision.CapTo -> if (!pinnedByCaller) pinQuality(decision.level)
+			// An offer was judged against this screen already, and pinning could take a variant it refused.
+			is HdrDecision.CapTo -> if (!pinnedByCaller && !trackSelector.offered.hasOffer) pinQuality(decision.level)
 
 			// Idempotent — load already armed it. Re-armed here because a live
 			// manifest can lose its last SDR rung mid-playback, and the request

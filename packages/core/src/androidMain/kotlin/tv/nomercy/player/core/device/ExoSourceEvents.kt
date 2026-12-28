@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.OfferedVariants
 
 /** A picture that reached the screen, and when. */
 internal data class ShownPicture(
@@ -36,19 +37,28 @@ internal class ExoSourceEvents(
 	private val emit: (event: String, payload: Any) -> Unit,
 	private val scope: CoroutineScope,
 	private val memory: () -> MeasuredMemory? = { null },
+	/** Of the engine on screen. With an offer the player tells the refusals and remembers what was measured. */
+	private val offered: () -> OfferedVariants? = { null },
 ) {
-	private val variants = ExoVariants(declaredRange)
+	private val variants = ExoVariants(declaredRange, offered)
+	private val hasOffer: Boolean get() = offered()?.hasOffer == true
+
+	/** The variant of the last piece that was asked for. */
+	private var loadingIndex: Int? = null
 	private val sources = PlayingSources()
 	private val told: MutableSet<Pair<String, ReasonCode>> = mutableSetOf()
 	private val seen: MutableSet<Pair<Int, ReasonCode>> = mutableSetOf()
 	private var hasToldRefusals: Boolean = false
-	private var hasFailedLoad: Boolean = false
+
+	/** After a failed load another variant is no answer to the line or the screen. */
+	var hasFailedLoad: Boolean = false
 	private var measuredBitrate: Long? = null
 
 	fun newItem(isPlaylist: Boolean) {
 		variants.newItem(isPlaylist)
 		hasToldRefusals = false
 		hasFailedLoad = false
+		loadingIndex = null
 		told.clear()
 		seen.clear()
 		sources.reset()
@@ -61,7 +71,8 @@ internal class ExoSourceEvents(
 	// ExoPlayer keeps a variant it calls supported, unless the screen cannot show it.
 	fun tracksChanged(tracks: Tracks) {
 		variants.tracksChanged(tracks)
-		if (variants.listed.isEmpty() || hasToldRefusals) return
+		val isTold: Boolean = hasToldRefusals || hasOffer
+		if (isTold || variants.listed.isEmpty()) return
 		hasToldRefusals = true
 		val judge: SourceJudge = judgeNow(memory = null)
 		variants.listed.forEachIndexed { index, variant ->
@@ -75,29 +86,26 @@ internal class ExoSourceEvents(
 
 	fun loadStarted(format: Format) {
 		val index: Int = variants.indexOf(format) ?: return
+		loadingIndex = index
 		val hasFailed: Boolean = hasFailedLoad
-		sources.loading(index.toString()) { id -> if (hasFailed) null else variants.judged(id.toInt(), judgeNow()) }
-	}
-
-	/** After a failed load another variant is no answer to the line or the screen. */
-	fun loadEnded(hasFailed: Boolean) {
-		hasFailedLoad = hasFailed
+		sources.loading(variants.idAt(index)) { id -> if (hasFailed) null else variants.judged(id, judgeNow()) }
 	}
 
 	fun firstPicture(picture: ShownPicture) {
 		if (sources.hasChosen) return formatChanged(picture)
 		val index: Int = variants.indexOf(picture.format) ?: return
 		val verdicts: Map<Part, Verdict> = variants.judged(index, judgeNow(), picture.format)?.verdicts ?: return
-		val id: String = index.toString()
+		val id: String = variants.idAt(index)
+		val kind: SourceKind = if (variants.offeredAt(index) is RequestableSource) SourceKind.TARGET else SourceKind.VERSION
 		sources.playing(id, picture.atSeconds, picture.isPicked)
-		emit(CanonicalBackendEvent.SOURCE_CHOSEN, SourceChosen(id, SourceKind.VERSION, verdicts, picture.atSeconds))
+		emit(CanonicalBackendEvent.SOURCE_CHOSEN, SourceChosen(id, kind, verdicts, picture.atSeconds))
 	}
 
 	fun formatChanged(picture: ShownPicture) {
 		if (!sources.hasChosen) return
 		val index: Int = variants.indexOf(picture.format) ?: return
 		sources
-			.playing(index.toString(), picture.atSeconds, picture.isPicked)
+			.playing(variants.idAt(index), picture.atSeconds, picture.isPicked)
 			?.let { switched -> emit(CanonicalBackendEvent.SOURCE_SWITCHED, switched) }
 	}
 
@@ -114,6 +122,21 @@ internal class ExoSourceEvents(
 		return refusalOf(index, MeasuredFailure(index.toString(), reasonOf(error), atSeconds, isSound))
 	}
 
+	/** [error] with the id of the offer. Null when nothing tells which of its versions stopped. */
+	fun offeredFailure(
+		error: PlaybackException,
+		shown: Format?,
+		atSeconds: Double,
+	): MeasuredFailure? {
+		val renderer: ExoPlaybackException? = error as? ExoPlaybackException
+		val isSound: Boolean = isAboutSound(error)
+		val isSource: Boolean = renderer?.type == ExoPlaybackException.TYPE_SOURCE
+		val failed: Format? = renderer?.rendererFormat?.takeUnless { isSound } ?: shown
+		val index: Int? = loadingIndex.takeIf { isSource } ?: variants.indexOf(failed)
+		val source: PlayableSource? = index?.let(variants::offeredAt)
+		return source?.let { MeasuredFailure(it.id, reasonOf(error), atSeconds, isSound) }
+	}
+
 	/** What the watching saw while [shown] played, one time per item. Stutter plays on, so it is only remembered. */
 	fun measured(
 		reason: ReasonCode,
@@ -122,6 +145,10 @@ internal class ExoSourceEvents(
 	) {
 		val index: Int = variants.indexOf(shown) ?: return
 		if (!seen.add(index to reason)) return
+		if (hasOffer) {
+			val id: String = variants.offeredAt(index)?.id.orEmpty()
+			return emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure(id, reason, atSeconds))
+		}
 		val failure = MeasuredFailure(index.toString(), reason, atSeconds)
 		if (reason == ReasonCode.MEASURED_DROPPED_FRAMES) remember(failure) else refusalOf(index, failure)?.let(::refuse)
 	}

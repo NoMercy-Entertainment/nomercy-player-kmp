@@ -198,7 +198,7 @@ class ExoSourceEventsTest {
 		assertEquals(emptyList(), switched)
 
 		events.bandwidthMeasured(SLOW)
-		events.loadEnded(hasFailed = true)
+		events.hasFailedLoad = true
 		switchTo(small)
 		assertEquals(emptyList(), switched)
 	}

@@ -8,6 +8,12 @@
 
 package tv.nomercy.player.core.ports
 
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.ParserException
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
 import okhttp3.Interceptor
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -48,6 +54,9 @@ public class BandwidthSanitizingInterceptor(
 	private val onVariants: (List<QualityDescriptor>) -> Unit = {},
 	private val onAdjusted: (BandwidthSanitizer.Adjustment) -> Unit = {},
 ) : Interceptor {
+	/** Told for every master playlist, as ExoPlayer is going to read it. */
+	internal var onAddresses: ((VariantAddresses) -> Unit)? = null
+
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val response: Response = chain.proceed(chain.request())
 		val body = response.body ?: return response
@@ -69,12 +78,29 @@ public class BandwidthSanitizingInterceptor(
 		val narrowed: String = keep?.let { MasterPlaylistRewriter.rewrite(original, it) } ?: original
 		val result = BandwidthSanitizer.sanitize(narrowed, ceiling, floor)
 		result.adjustments.forEach(onAdjusted)
+		onAddresses?.let { tell -> addressesOf(result.playlist, response.request.url.toString())?.let(tell) }
 
 		return response
 			.newBuilder()
 			.body(result.playlist.toResponseBody(body.contentType()))
 			.build()
 	}
+
+	/** Media3's own parser, so the ids are the ones its formats get. Null for a playlist without variants. */
+	@OptIn(UnstableApi::class)
+	private fun addressesOf(
+		playlist: String,
+		url: String,
+	): VariantAddresses? =
+		try {
+			(HlsPlaylistParser().parse(Uri.parse(url), playlist.byteInputStream()) as? HlsMultivariantPlaylist)
+				?.variants
+				?.associate { variant -> variant.format.id.orEmpty() to variant.url.toString() }
+				?.let { addresses -> VariantAddresses(url, addresses) }
+		} catch (_: ParserException) {
+			// ExoPlayer reads the same text next, and reports the error with its reason.
+			null
+		}
 
 	private fun isPlaylist(response: Response): Boolean {
 		val declared: String = response.header("Content-Type").orEmpty()
