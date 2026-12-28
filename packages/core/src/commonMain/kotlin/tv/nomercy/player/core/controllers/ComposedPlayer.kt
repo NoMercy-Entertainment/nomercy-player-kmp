@@ -448,6 +448,7 @@ public open class ComposedPlayer(
 				awaitMemory = { loadingMemory?.join() },
 				deviceFor = ::offerDevice,
 			)
+		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
 		queue.wireQueue()
 		backend?.let { bridge.attach(it) }
 
@@ -1996,7 +1997,7 @@ public open class ComposedPlayer(
 // One error, one payload. Written out twice — once for a playlist failure and
 // once for the fatal channel — is two places for a field to be forgotten in, and
 // the second copy is how a `suggestion` reaches one listener and not the other.
-private fun PlayerError.asEvent(): PlayerErrorEvent =
+internal fun PlayerError.asEvent(): PlayerErrorEvent =
 	PlayerErrorEvent(
 		code = code,
 		message = message.orEmpty(),

@@ -261,36 +261,7 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		resumeAtMs: Long,
 	) {
-		// Read before the load: an engine that loads stops first and says so.
-		val shouldPlay: Boolean = ctx.playState == PlayState.PLAYING
-		try {
-			val isLoaded: Boolean =
-				ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay), isReload = true)
-			val isStillWanted: Boolean = shouldPlay && ctx.phase != PlayerPhase.PAUSED
-			if (isLoaded && isStillWanted) ctx.backend?.play()
-		} catch (cause: CancellationException) {
-			throw cause
-		} catch (
-			@Suppress("TooGenericExceptionCaught") cause: Throwable,
-		) {
-			announceReloadFailure(cause)
-		}
-	}
-
-	private fun announceReloadFailure(cause: Throwable) {
-		val kind: String = ctx.backend?.let { it::class.simpleName } ?: "unknown"
-		val code: String = (cause as? PlayerError)?.code ?: CoreErrorCodes.LOAD_FAILED
-		ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = cause.message, kind = kind))
-		ctx.emit(
-			CoreEvents.Error,
-			PlayerErrorEvent(
-				code = code,
-				message = cause.message ?: "the reload after a stream failure did not load",
-				severity = Severity.ERROR,
-				scope = ErrorScope.backend(kind),
-				context = mapOf("engine" to kind),
-			),
-		)
+		ctx.loadAgain(item, LoadOptions(startPositionMs = resumeAtMs))
 	}
 
 	// A word that parses as one of our own codes is a DECISION, not a hiccup: the
@@ -306,6 +277,44 @@ internal class FailureRecovery(
 }
 
 private const val MS_PER_SECOND = 1_000.0
+
+/** Loads the item that plays again and plays on when it did. False: a newer load came, or it failed and was told. */
+internal suspend fun PlayerContext.loadAgain(
+	item: PlaylistItem,
+	opts: LoadOptions,
+): Boolean {
+	// Read before the load: an engine that loads stops first and says so.
+	val shouldPlay: Boolean = playState == PlayState.PLAYING
+	return try {
+		val isLoaded: Boolean = loadQuietly(item, opts.copy(autoplay = shouldPlay), isReload = true)
+		val isStillWanted: Boolean = shouldPlay && phase != PlayerPhase.PAUSED
+		if (isLoaded && isStillWanted) backend?.play()
+		isLoaded
+	} catch (cause: CancellationException) {
+		throw cause
+	} catch (
+		@Suppress("TooGenericExceptionCaught") cause: Throwable,
+	) {
+		announceReloadFailure(cause)
+		false
+	}
+}
+
+private fun PlayerContext.announceReloadFailure(cause: Throwable) {
+	val kind: String = backend?.let { it::class.simpleName } ?: "unknown"
+	val code: String = (cause as? PlayerError)?.code ?: CoreErrorCodes.LOAD_FAILED
+	emit(CoreEvents.BackendError, BackendErrorPayload(error = cause.message, kind = kind))
+	emit(
+		CoreEvents.Error,
+		PlayerErrorEvent(
+			code = code,
+			message = cause.message ?: "the reload after a stream failure did not load",
+			severity = Severity.ERROR,
+			scope = ErrorScope.backend(kind),
+			context = mapOf("engine" to kind),
+		),
+	)
+}
 
 // Which of the three a reported failure is.
 //

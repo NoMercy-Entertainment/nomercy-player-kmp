@@ -17,6 +17,8 @@ import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.device.SourceKind
 import tv.nomercy.player.core.device.SourceOffer
 import tv.nomercy.player.core.device.SourceRequester
+import tv.nomercy.player.core.device.SourceSwitched
+import tv.nomercy.player.core.device.Verdict
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -24,9 +26,13 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.LoadOptions
 
 /** The next item does not wait longer than this for the server to let go of the last one. */
 private const val RELEASE_TIMEOUT_MS = 5_000L
+
+internal val LoadOptions.startSeconds: Double get() = startPositionMs / 1_000.0
 
 /** One call of the player to load an item. */
 internal data class LoadTurn(
@@ -36,6 +42,37 @@ internal data class LoadTurn(
 	val isReload: Boolean = false,
 )
 
+/** The offer of one item, from its load until the next one. */
+internal class HeldOffer(
+	val item: PlaylistItem,
+	val offer: SourceOffer,
+	val session: OfferSession,
+) {
+	/** What the engine holds, or holds next. */
+	var start: SourceStart? = null
+
+	/** The id of the source that failed and why, until the next one plays. */
+	var left: Pair<String, Verdict>? = null
+
+	/** What the viewer had, until the next source is ready for it. */
+	var viewer: ViewerChoice? = null
+
+	/** Nothing is left, and the viewer was told. */
+	var isOver: Boolean = false
+
+	fun nothingLeft(): PlayerError =
+		mediaFormatError(
+			CoreErrorCodes.NOTHING_LEFT,
+			"This device plays no source of the offer.",
+			mapOf(
+				"id" to item.id,
+				"reason" to ReasonCode.NOTHING_LEFT.id,
+				"because" to session.firstReason?.id,
+				"verdicts" to session.verdicts(),
+			),
+		)
+}
+
 /** Joins the offer of the item that plays to the engine and to the events of the player. */
 internal class OfferedSources(
 	private val ctx: PlayerContext,
@@ -44,35 +81,36 @@ internal class OfferedSources(
 	private val awaitMemory: suspend () -> Unit,
 	private val deviceFor: (soundLanguage: String?) -> OfferDevice,
 ) {
-	private var offered: SourceOffer? = null
-	private var session: OfferSession? = null
-	private var start: SourceStart? = null
+	/** Null while an item without an offer plays, or nothing. */
+	var held: HeldOffer? = null
+		private set
 
 	/** A newer load comes: nobody waits for the open request. */
 	fun stopAsking() {
-		session?.targets?.stopAsking()
+		held?.session?.targets?.stopAsking()
 	}
 
 	/** Null: a newer load came. A reload asks the server nothing. */
 	suspend fun startOf(
+		item: PlaylistItem,
 		offer: SourceOffer,
-		atSeconds: Double,
-		soundLanguage: String?,
+		opts: LoadOptions,
 		turn: LoadTurn,
 	): SourceStart? {
-		val playing: SourceStart? = start.takeIf { turn.isReload && offered == offer }
+		val atSeconds: Double = opts.startSeconds
+		val soundLanguage: String? = opts.preferredAudioLanguage
+		val playing: SourceStart? = held?.takeIf { turn.isReload && it.offer == offer }?.start
 		if (playing != null) return playing.copy(atSeconds = atSeconds)
 		leaveItem()
 		awaitMemory()
-		val opened = OfferSession(offer, deviceFor(soundLanguage), requester())
-		offered = offer
-		session = opened
-		val found: SourceStart? = if (isWanted(turn)) opened.openAndTell(atSeconds) else null
-		if (session !== opened || !isWanted(turn)) {
-			release(opened)
+		val opened = HeldOffer(item, offer, OfferSession(offer, deviceFor(soundLanguage), requester()))
+		held = opened
+		val found: SourceStart? = if (isWanted(turn)) opened.session.openAndTell(atSeconds) else null
+		if (held !== opened || !isWanted(turn)) {
+			release(opened.session)
 			return null
 		}
-		start = found ?: throw nothingLeft(offer, opened)
+		opened.start = found ?: throw opened.nothingLeft()
 		return found
 	}
 
@@ -85,25 +123,32 @@ internal class OfferedSources(
 
 	/** The engine holds the source. An engine that watches its own playback tells this itself. */
 	fun loaded() {
-		val playing: SourceStart = start ?: return
+		val playing: SourceStart = held?.start ?: return
 		if (ctx.backend?.reportsSources == true) return
 		val kind: SourceKind = if (playing.source is RequestableSource) SourceKind.TARGET else SourceKind.VERSION
 		val id: String = playing.source.id
-		val verdicts = session?.verdicts()?.get(id).orEmpty()
-		ctx.emit(SourceEvents.Chosen, SourceChosen(id, kind, verdicts, playing.atSeconds))
+		val verdicts = held?.session?.verdicts()?.get(id).orEmpty()
+		tell(SourceChosen(id, kind, verdicts, playing.atSeconds))
+	}
+
+	/** A source is on screen. After another one of this item with a known fault it is a switch. */
+	fun tell(chosen: SourceChosen) {
+		val left: Pair<String, Verdict>? = held?.left
+		held?.left = null
+		held?.session?.nowPlaying(chosen.id)
+		if (left == null || left.first == chosen.id) return ctx.emit(SourceEvents.Chosen, chosen)
+		ctx.emit(SourceEvents.Switched, SourceSwitched(left.first, chosen.id, left.second, chosen.atSeconds))
 	}
 
 	suspend fun seek(seconds: Double) {
-		session?.seek(seconds)
+		held?.session?.seek(seconds)
 	}
 
 	/** Another item loads, or nothing plays any more. */
 	suspend fun leaveItem() {
-		val old: OfferSession = session ?: return
+		val old: OfferSession = held?.session ?: return
 		old.targets.stopAsking()
-		offered = null
-		session = null
-		start = null
+		held = null
 		// The outgoing item would ask for pieces that are gone.
 		if (old.targets.isHeld) ctx.backend?.stop()
 		release(old)
@@ -136,14 +181,4 @@ internal class OfferedSources(
 			)
 		}
 	}
-
-	private fun nothingLeft(
-		offer: SourceOffer,
-		opened: OfferSession,
-	): PlayerError =
-		mediaFormatError(
-			CoreErrorCodes.NOTHING_LEFT,
-			"This device plays no source of the offer.",
-			mapOf("id" to offer.id, "reason" to ReasonCode.NOTHING_LEFT.id, "verdicts" to opened.verdicts()),
-		)
 }

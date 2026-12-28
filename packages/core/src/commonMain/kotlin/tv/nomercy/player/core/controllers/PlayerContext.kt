@@ -222,6 +222,7 @@ public class PlayerContext(
 
 	/** Chooses from the offer of an item. A context without a player around it plays the url of an item. */
 	internal var offers: OfferedSources? = null
+	internal var nextSource: NextSource? = null
 
 	// Set while next() has a load in flight; claims an engine failure that carries a status.
 	internal var loadFailureHandler: (suspend (tv.nomercy.player.core.ports.EngineFailure) -> Boolean)? = null
@@ -400,7 +401,7 @@ public class PlayerContext(
 			return signedSource(item, item.url, effective)
 		}
 		return offers
-			.startOf(offer, effective.startSeconds, effective.preferredAudioLanguage, turn)
+			.startOf(item, offer, effective, turn)
 			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
 	}
 
@@ -416,8 +417,6 @@ public class PlayerContext(
 			?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
 			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
 	}
-
-	private val LoadOptions.startSeconds: Double get() = startPositionMs / MILLIS_PER_SECOND
 
 	private fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
 		copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)

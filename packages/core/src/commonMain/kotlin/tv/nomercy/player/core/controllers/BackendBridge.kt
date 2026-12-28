@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
@@ -217,9 +219,14 @@ public class BackendBridge(
 		forward(backend, CanonicalBackendEvent.LEVEL_CONSIDERED, CoreEvents.StreamLevelConsidered)
 		forward(backend, CanonicalBackendEvent.LEVEL_SWITCHED, CoreEvents.StreamLevelSwitched)
 		forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
-		forward(backend, CanonicalBackendEvent.SOURCE_CHOSEN, SourceEvents.Chosen)
 		forward(backend, CanonicalBackendEvent.SOURCE_REFUSED, SourceEvents.Refused)
 		forward(backend, CanonicalBackendEvent.SOURCE_SWITCHED, SourceEvents.Switched)
+		listen(backend, CanonicalBackendEvent.SOURCE_CHOSEN) { payload ->
+			(payload as? SourceChosen)?.let { chosen -> ctx.offers?.tell(chosen) ?: ctx.emit(SourceEvents.Chosen, chosen) }
+		}
+		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
+			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
+		}
 	}
 
 	private inline fun <reified T : Any> forward(
@@ -356,6 +363,7 @@ public class BackendBridge(
 			// patches would otherwise die at the third having survived the first
 			// two, which is the failure mode that looks least like a bug.
 			recovery.progressed()
+			ctx.nextSource?.ready()
 			// Announced, like every other handler here: nothing recomputed the
 			// chrome's own feedback overlay for a bufferState flip nobody emitted,
 			// so a pre-screen preview that finished loading while paused (never
@@ -399,6 +407,7 @@ public class BackendBridge(
 		backend: MediaBackend,
 		reported: Any?,
 	) {
+		if (ctx.nextSource?.takeOver(reported) == true) return
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.
 		val isServerAnswer: Boolean = reported is EngineFailure && reported.httpStatus != 0

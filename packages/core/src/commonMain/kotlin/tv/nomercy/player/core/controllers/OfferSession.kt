@@ -37,7 +37,7 @@ import tv.nomercy.player.core.device.refusalIn
 private const val REFUSALS_IN_A_ROW = 2
 
 /** The picture plays on, so only a better source is worth a move. */
-private val PLAYS_ON: Set<ReasonCode> = setOf(ReasonCode.MEASURED_DROPPED_FRAMES, ReasonCode.MEASURED_NO_SOUND)
+internal val PLAYS_ON: Set<ReasonCode> = setOf(ReasonCode.MEASURED_DROPPED_FRAMES, ReasonCode.MEASURED_NO_SOUND)
 
 /** What the engine has to load. */
 internal data class SourceStart(
@@ -96,16 +96,23 @@ internal class OfferSession(
 	var playing: PlayableSource? = null
 		private set
 
+	/** Why the first source that was refused or failed did not play. */
+	var firstReason: ReasonCode? = null
+		private set
+
 	/** Every verdict behind the last choice, by source. */
 	fun verdicts(): Map<String, Map<Part, Verdict>> = answer().verdicts
 
 	/** What does not play here, before anything was tried. */
 	fun refused(): List<SourceRefused> {
 		val answer: OfferAnswer = answer()
-		return sources.filter { it !in answer.ranked }.mapNotNull { source ->
-			val judged = JudgedSource(source, answer.verdicts.getValue(source.id))
-			judged.pictureRefusal() ?: judged.refusalIn(SOUND_PARTS)
-		}
+		val refusals: List<SourceRefused> =
+			sources.filter { it !in answer.ranked }.mapNotNull { source ->
+				val judged = JudgedSource(source, answer.verdicts.getValue(source.id))
+				judged.pictureRefusal() ?: judged.refusalIn(SOUND_PARTS)
+			}
+		firstReason = firstReason ?: refusals.firstOrNull()?.verdict?.reason
+		return refusals
 	}
 
 	/** The best source, or null when this device plays none of them. */
@@ -133,9 +140,15 @@ internal class OfferSession(
 	}
 
 	/** The source after the one that failed, or null: nothing is left, or nothing is better than playing on. */
-	suspend fun next(failure: MeasuredFailure): SourceStart? {
+	suspend fun next(
+		failure: MeasuredFailure,
+		/** One of these failed and the engine cannot tell which, so none is tried again. */
+		suspects: List<PlayableSource> = emptyList(),
+	): SourceStart? {
 		val from: PlayableSource = find(failure.sourceId) ?: return null
+		failed += suspects.map { source -> source.id }
 		wantedSeconds = failure.atSeconds
+		if (failure.reason != ReasonCode.MEASURED_DROPPED_FRAMES) firstReason = firstReason ?: failure.reason
 		if (reasonFor(failure) != null) failures += failure
 		(from as? SourceVersion)?.let { version -> device.memory?.add(version, failure) }
 		if (failure.reason in PLAYS_ON) return nextBetterThan(from, failure.reason)
