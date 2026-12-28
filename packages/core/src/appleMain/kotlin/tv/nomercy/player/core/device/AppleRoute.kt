@@ -18,4 +18,6 @@ internal data class AppleRoute(
 	/** Zero: the system names no number. */
 	val maxChannels: Int,
 	val sampleRateHz: Int,
+	/** The channels mixed now. Zero: the system names no number. */
+	val mixChannels: Int = 0,
 )

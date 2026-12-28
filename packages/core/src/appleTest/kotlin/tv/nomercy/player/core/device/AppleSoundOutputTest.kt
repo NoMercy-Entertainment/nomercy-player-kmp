@@ -44,6 +44,14 @@ class AppleSoundOutputTest {
 	}
 
 	@Test
+	fun aStereoMixOnASurroundOutputIsToldApart() {
+		val output: SoundOutputFacts = hostOn(route(AVAudioSessionPortHDMI).copy(mixChannels = 2)).soundOutput()
+
+		assertEquals(2, assertIs<HostAnswer.Known<Int>>(output.mixChannels).value)
+		assertEquals(8, assertIs<HostAnswer.Known<Int>>(output.maxChannels).value)
+	}
+
+	@Test
 	fun everyPortHasItsKind() {
 		val kinds: List<SoundOutputType> =
 			listOf(

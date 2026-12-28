@@ -43,6 +43,7 @@ internal fun appleSoundOutput(route: AppleRoute): SoundOutputFacts {
 		sampleRatesHz = notTold,
 		bitPerfectRatesHz = notTold,
 		mixerRateHz = soundAnswer("AVAudioSession.sampleRate", route.sampleRateHz.takeIf { it > 0 }),
+		mixChannels = soundAnswer("outputNumberOfChannels", route.mixChannels.takeIf { it > 0 }),
 	)
 }
 

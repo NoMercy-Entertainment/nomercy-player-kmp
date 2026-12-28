@@ -17,6 +17,7 @@ import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionPortDescription
 import platform.AVFAudio.currentRoute
 import platform.AVFAudio.maximumOutputNumberOfChannels
+import platform.AVFAudio.outputNumberOfChannels
 import platform.AVFAudio.sampleRate
 import platform.AVFAudio.setSupportsMultichannelContent
 import platform.AVFoundation.AVPlayer
@@ -89,6 +90,7 @@ internal object AppleSystemCalls : AppleSystem {
 			isSpatial = port?.spatialAudioEnabled == true,
 			maxChannels = session.maximumOutputNumberOfChannels.toInt(),
 			sampleRateHz = session.sampleRate.toInt(),
+			mixChannels = session.outputNumberOfChannels.toInt(),
 		)
 	}
 }
