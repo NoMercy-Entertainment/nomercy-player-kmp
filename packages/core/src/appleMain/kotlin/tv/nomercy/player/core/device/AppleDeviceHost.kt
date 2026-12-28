@@ -25,7 +25,9 @@ internal class AppleDeviceHost(
 
 	override fun screen(): ScreenFacts = appleScreen(system.isEligibleForHdr())
 
-	override fun soundOutput(): SoundOutputFacts = UnaskedDeviceHost.soundOutput()
+	override fun soundOutput(): SoundOutputFacts = appleSoundOutput(system.soundRoute())
+
+	override fun outputNames(): OutputNames = OutputNames(sound = system.soundRoute().name)
 
 	override fun strains(): Set<DeviceStrain> = emptySet()
 

@@ -13,6 +13,12 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
+import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionPortDescription
+import platform.AVFAudio.currentRoute
+import platform.AVFAudio.maximumOutputNumberOfChannels
+import platform.AVFAudio.sampleRate
+import platform.AVFAudio.setSupportsMultichannelContent
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.eligibleForHDRPlayback
@@ -33,6 +39,8 @@ internal interface AppleSystem {
 	fun decodesInHardware(codecType: UInt): Boolean
 
 	fun isEligibleForHdr(): Boolean
+
+	fun soundRoute(): AppleRoute
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -51,4 +59,24 @@ internal object AppleSystemCalls : AppleSystem {
 	override fun decodesInHardware(codecType: UInt): Boolean = VTIsHardwareDecodeSupported(codecType)
 
 	override fun isEligibleForHdr(): Boolean = AVPlayer.eligibleForHDRPlayback
+
+	// The system gives a stereo output until the app says that it has more.
+	private val multichannel: Lazy<Boolean> =
+		lazy { AVAudioSession.sharedInstance().setSupportsMultichannelContent(true, null) }
+
+	override fun soundRoute(): AppleRoute {
+		multichannel.value
+		val session: AVAudioSession = AVAudioSession.sharedInstance()
+		val port: AVAudioSessionPortDescription? =
+			session.currentRoute.outputs
+				.filterIsInstance<AVAudioSessionPortDescription>()
+				.firstOrNull()
+		return AppleRoute(
+			port = port?.portType,
+			name = port?.portName,
+			isSpatial = port?.spatialAudioEnabled == true,
+			maxChannels = session.maximumOutputNumberOfChannels.toInt(),
+			sampleRateHz = session.sampleRate.toInt(),
+		)
+	}
 }

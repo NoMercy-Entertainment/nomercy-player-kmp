@@ -12,13 +12,21 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import platform.AVFAudio.AVAudioSessionMediaServicesWereResetNotification
+import platform.AVFAudio.AVAudioSessionRouteChangeNotification
+import platform.AVFAudio.AVAudioSessionSpatialPlaybackCapabilitiesChangedNotification
 import platform.AVFoundation.AVPlayerEligibleForHDRPlaybackDidChangeNotification
 import platform.Foundation.NSNotificationCenter
 import platform.darwin.NSObjectProtocol
 
 /** The system says one of these when an answer of the host changed. */
 private val CHANGE_NOTIFICATIONS: List<String> =
-	listOfNotNull(AVPlayerEligibleForHDRPlaybackDidChangeNotification)
+	listOfNotNull(
+		AVPlayerEligibleForHDRPlaybackDidChangeNotification,
+		AVAudioSessionRouteChangeNotification,
+		AVAudioSessionSpatialPlaybackCapabilitiesChangedNotification,
+		AVAudioSessionMediaServicesWereResetNotification,
+	)
 
 internal fun appleDeviceChanges(): Flow<Unit> =
 	callbackFlow {

@@ -14,7 +14,10 @@ internal class FakeAppleSystem(
 	private val types: List<String> = emptyList(),
 	private val chips: Set<UInt> = emptySet(),
 	private val isHdr: Boolean = false,
+	private val route: AppleRoute = AppleRoute(null, null, false, 0, 0),
 ) : AppleSystem {
+	override fun soundRoute(): AppleRoute = route
+
 	override fun identity(): String = "a phone, version 1"
 
 	override fun plays(mimeType: String): Boolean =
