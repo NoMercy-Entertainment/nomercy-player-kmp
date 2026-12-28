@@ -57,6 +57,8 @@ public class ExoPlayerAudioBackend(
 
 	override fun bitPerfect(wished: Boolean): Unit = bitPerfect.wish(wished)
 
+	override fun audioFocusLost(isLost: Boolean): Unit = bitPerfect.focusLost(isLost)
+
 	override val bitPerfectState: StateFlow<BitPerfectState> get() = bitPerfect.state
 
 	private var standby: ExoPlayerVideoBackend? = null

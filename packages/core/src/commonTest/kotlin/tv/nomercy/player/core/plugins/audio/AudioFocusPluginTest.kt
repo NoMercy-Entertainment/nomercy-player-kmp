@@ -18,6 +18,7 @@ import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FocusChange
 import tv.nomercy.player.core.ports.FocusLossKind
+import tv.nomercy.player.core.ports.FocusRequestResult
 import tv.nomercy.player.core.ports.fakes.FakeAudioFocusPort
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
@@ -58,12 +59,22 @@ class AudioFocusPluginTest {
 		val pauseCount: MutableList<Unit>,
 	)
 
-	private suspend fun TestScope.wire(): Wiring {
-		val port = FakeAudioFocusPort()
+	private class FocusRecordingBackend : FakeMediaBackend() {
+		val told: MutableList<Boolean> = mutableListOf()
+
+		override fun audioFocusLost(isLost: Boolean) {
+			told += isLost
+		}
+	}
+
+	private suspend fun TestScope.wire(
+		backend: FakeMediaBackend = FakeMediaBackend(),
+		port: FakeAudioFocusPort = FakeAudioFocusPort(),
+	): Wiring {
 		val duckGains = mutableListOf<Float>()
 		val playCount = mutableListOf<Unit>()
 		val pauseCount = mutableListOf<Unit>()
-		val player = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
+		val player = ComposedPlayer(backend = backend, scope = backgroundScope)
 		player.setup(PlayerConfig())
 		player.queue(listOf(TestItem("a")))
 		player.on(CoreEvents.Play) { playCount += Unit }
@@ -153,6 +164,57 @@ class AudioFocusPluginTest {
 			wiring.player.emit(CoreEvents.Stop, PlaySource())
 
 			assertTrue(wiring.port.abandoned, "a deliberate stop left the focus request open")
+		}
+
+	@Test
+	fun everyLossIsToldToTheEngineAndSoIsTheGrant() =
+		runTest {
+			val backend = FocusRecordingBackend()
+			val wiring: Wiring = wire(backend)
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+			backend.told.clear()
+
+			wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK))
+			wiring.port.simulate(FocusChange.Gained)
+
+			assertEquals(listOf(true, false), backend.told)
+		}
+
+	@Test
+	fun playingDuringAShortLossDoesNotClaimTheFocusBack() =
+		runTest {
+			val backend = FocusRecordingBackend()
+			val wiring: Wiring = wire(backend)
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+			wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT))
+
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+
+			assertEquals(true, backend.told.lastOrNull())
+		}
+
+	@Test
+	fun playingAfterAPermanentLossAsksAgainAndTellsTheAnswer() =
+		runTest {
+			val backend = FocusRecordingBackend()
+			val wiring: Wiring = wire(backend)
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+			wiring.port.simulate(FocusChange.Lost(FocusLossKind.PERMANENT))
+
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+
+			assertEquals(false, backend.told.lastOrNull())
+		}
+
+	@Test
+	fun aRefusedRequestIsToldAsALoss() =
+		runTest {
+			val backend = FocusRecordingBackend()
+			val wiring: Wiring = wire(backend, FakeAudioFocusPort(grant = FocusRequestResult.DENIED))
+
+			wiring.player.emit(CoreEvents.Play, PlaySource(source = "user"))
+
+			assertEquals(true, backend.told.lastOrNull())
 		}
 
 	@Test

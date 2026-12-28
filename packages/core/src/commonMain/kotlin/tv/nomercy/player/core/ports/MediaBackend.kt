@@ -188,6 +188,9 @@ public interface MediaBackend {
 
 	/** Whether that happens now, or what keeps it from happening. */
 	public val bitPerfectState: StateFlow<BitPerfectState> get() = ALWAYS_MIXED
+
+	/** Sound of another app has, or no longer has, the right to play over this engine. */
+	public fun audioFocusLost(isLost: Boolean): Unit = Unit
 }
 
 /** The state of an engine or a platform that has no way past the mixer. */

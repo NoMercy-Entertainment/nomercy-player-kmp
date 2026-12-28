@@ -20,6 +20,7 @@ import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.AudioFocusPort
 import tv.nomercy.player.core.ports.FocusChange
 import tv.nomercy.player.core.ports.FocusLossKind
+import tv.nomercy.player.core.ports.FocusRequestResult
 import tv.nomercy.player.core.ports.defaultAudioFocusPort
 
 // Where [AudioFocusArbiter]'s decisions meet a real transport and a real OS.
@@ -46,6 +47,8 @@ public open class AudioFocusPlugin(
 	private val duck: (Float) -> Unit = {},
 	private val openPort: () -> AudioFocusPort = ::defaultAudioFocusPort,
 	private val arbiter: AudioFocusArbiter = AudioFocusArbiter(),
+	// Told on every loss and return, the ducked ones too: the engine may then not claim unmixed sound.
+	private val focusLost: (Boolean) -> Unit = {},
 ) : Plugin<Unit>() {
 	public companion object Manifest : PluginManifest {
 		override val id: String = "audio-focus"
@@ -55,6 +58,9 @@ public open class AudioFocusPlugin(
 	override val manifest: PluginManifest get() = Manifest
 
 	private var port: AudioFocusPort? = null
+
+	// A port may answer "granted" from its standing request while another app still holds a short turn.
+	private var isAwaitingGain: Boolean = false
 
 	override fun use() {
 		val opened: AudioFocusPort = openPort()
@@ -86,7 +92,8 @@ public open class AudioFocusPlugin(
 			// the offline policy. See BACKEND_SETTLE's own doc.
 			if (isUserDriven(source)) {
 				arbiter.onUserResumed()
-				opened.request(::onFocusChange)
+				val answer: FocusRequestResult = opened.request(::onFocusChange)
+				focusLost(answer != FocusRequestResult.GRANTED || isAwaitingGain)
 			}
 		}
 
@@ -101,16 +108,22 @@ public open class AudioFocusPlugin(
 		// about to ask for either if this app is the only thing that was using
 		// the speaker.
 		on(CoreEvents.Stop) {
-			opened.abandon()
+			abandon()
 			ProcessPlaybackOwner.release(pause)
 		}
-		on(CoreEvents.Ended) { opened.abandon() }
+		on(CoreEvents.Ended) { abandon() }
 	}
 
 	override fun dispose() {
-		port?.abandon()
+		abandon()
+		focusLost(false)
 		port = null
 		ProcessPlaybackOwner.release(pause)
+	}
+
+	private fun abandon() {
+		port?.abandon()
+		isAwaitingGain = false
 	}
 
 	// Called by whichever platform component detected a headphone or
@@ -129,6 +142,8 @@ public open class AudioFocusPlugin(
 		source.source != ActionSource.AUDIO_FOCUS && source.source != ActionSource.BACKEND_SETTLE
 
 	private fun onFocusChange(change: FocusChange) {
+		focusLost(change is FocusChange.Lost)
+		isAwaitingGain = change is FocusChange.Lost && change.kind != FocusLossKind.PERMANENT
 		val action: FocusAction =
 			when (change) {
 				is FocusChange.Lost ->
@@ -175,5 +190,6 @@ public fun audioFocusPlugin(
 		duck = duck,
 		openPort = openPort,
 		arbiter = arbiter,
+		focusLost = { isLost -> player.backend()?.audioFocusLost(isLost) },
 	)
 }
