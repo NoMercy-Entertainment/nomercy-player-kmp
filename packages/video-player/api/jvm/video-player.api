@@ -97,6 +97,8 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun prerollAt (D)V
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
 	public fun removeSubtitleTrack (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun replaceSidecarTracks (Ltv/nomercy/player/video/item/SidecarTracksInput;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun restoreSubtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setDescriptionTrack (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -115,6 +117,17 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 
 public final class tv/nomercy/player/video/NMVideoPlayer$Companion {
 	public final fun instances ()Ljava/util/List;
+}
+
+public final class tv/nomercy/player/video/PreviewsChange {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltv/nomercy/player/video/PreviewsChange;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/PreviewsChange;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/PreviewsChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/video/QualityRequest {
@@ -208,6 +221,7 @@ public final class tv/nomercy/player/video/VideoEvents {
 	public final fun getFullscreen ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getLevels ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPip ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getPreviews ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQualityRequested ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getRemoveMessage ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getSegmentBoundary ()Ltv/nomercy/player/core/events/EventKey;
@@ -1315,6 +1329,29 @@ public final class tv/nomercy/player/video/input/WebKeyBindingsKt {
 	public static final fun getWEB_KEY_COMBOS ()Ljava/util/Set;
 }
 
+public final class tv/nomercy/player/video/item/SidecarTracksInput {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ltv/nomercy/player/video/item/SidecarTracksInput;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/item/SidecarTracksInput;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/item/SidecarTracksInput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChapterFile ()Ljava/lang/String;
+	public final fun getChapters ()Ljava/util/List;
+	public final fun getFontManifestUrl ()Ljava/lang/String;
+	public final fun getFontUrls ()Ljava/util/List;
+	public final fun getPreviewSpriteUrl ()Ljava/lang/String;
+	public final fun getSubtitles ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/video/item/StartSelection {
 	public fun <init> (ILjava/lang/Double;)V
 	public synthetic fun <init> (ILjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1344,6 +1381,7 @@ public abstract interface class tv/nomercy/player/video/item/VideoPlaylistItem :
 	public fun getImage ()Ljava/lang/String;
 	public fun getPlaylistType ()Ljava/lang/String;
 	public fun getPoster ()Ljava/lang/String;
+	public fun getPreviewSpriteUrl ()Ljava/lang/String;
 	public abstract fun getProgress ()Ltv/nomercy/player/video/item/WatchProgress;
 	public fun getSeason ()Ljava/lang/Integer;
 	public fun getShow ()Ljava/lang/String;
@@ -1351,6 +1389,7 @@ public abstract interface class tv/nomercy/player/video/item/VideoPlaylistItem :
 	public fun getThumbnail ()Ljava/lang/String;
 	public fun getVideoFileId ()Ljava/lang/String;
 	public fun getVideoType ()Ljava/lang/String;
+	public fun withSidecarTracks (Ltv/nomercy/player/video/item/SidecarTracksInput;)Ltv/nomercy/player/video/item/VideoPlaylistItem;
 }
 
 public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
@@ -1365,6 +1404,7 @@ public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
 	public static fun getOffer (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getPlaylistType (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getPoster (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
+	public static fun getPreviewSpriteUrl (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getSeason (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/Integer;
 	public static fun getShow (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getSubtitles (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/util/List;
@@ -1372,6 +1412,7 @@ public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
 	public static fun getThumbnail (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getVideoFileId (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getVideoType (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
+	public static fun withSidecarTracks (Ltv/nomercy/player/video/item/VideoPlaylistItem;Ltv/nomercy/player/video/item/SidecarTracksInput;)Ltv/nomercy/player/video/item/VideoPlaylistItem;
 }
 
 public final class tv/nomercy/player/video/item/WatchProgress {

@@ -130,6 +130,11 @@ public enum class SegmentEndBehaviour(
 	}
 }
 
+/** Null: the item has no preview images now. */
+public data class PreviewsChange(
+	val url: String?,
+)
+
 // Fullscreen, picture-in-picture and theater all answer the same question, so
 // they share a payload rather than each having a one-field class.
 public data class ViewModeChange(

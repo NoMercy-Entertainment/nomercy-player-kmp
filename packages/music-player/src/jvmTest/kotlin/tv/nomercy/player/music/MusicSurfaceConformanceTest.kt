@@ -219,6 +219,8 @@ class MusicSurfaceConformanceTest {
 				// On both sides since the handshake contract; the vendored contract is older.
 				"capabilities",
 				"judge",
+				// PluginHost's answer for a plugin that hands a url to another device.
+				"sourceUrl",
 				// Sound past the mixer of the system. A browser has no way to ask for it.
 				"bitPerfect",
 				"bitPerfectState",

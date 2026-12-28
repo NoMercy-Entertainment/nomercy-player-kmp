@@ -30,6 +30,7 @@ class VideoEventsTest {
 				"fullscreen",
 				"levels",
 				"pip",
+				"previews",
 				"quality:requested",
 				"remove-message",
 				"segmentBoundary",

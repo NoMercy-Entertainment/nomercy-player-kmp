@@ -226,6 +226,8 @@ class MethodSurfaceConformanceTest {
 				// On both sides since the handshake contract; the vendored contract is older.
 				"capabilities",
 				"judge",
+				// PluginHost's answer for a plugin that hands a url to another device.
+				"sourceUrl",
 			)
 	}
 }

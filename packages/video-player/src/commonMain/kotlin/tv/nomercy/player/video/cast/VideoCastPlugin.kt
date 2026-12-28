@@ -117,7 +117,7 @@ public open class VideoCastPlugin(
 		item: PlaylistItem?,
 		position: Double,
 	): Boolean {
-		val url: String = item?.url ?: return false
+		val url: String = item?.let { sourceUrl(it) } ?: return false
 
 		if (waker.wake(target.id) == WakeOutcome.NO_ROUTE) return false
 

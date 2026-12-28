@@ -359,6 +359,10 @@ public abstract class Plugin<O : Any> {
 	// nothing is, or when the host has no queue at all — see PluginHost.item.
 	protected fun item(): PlaylistItem? = wired.host.item()
 
+	// A port method may be called before a player registered the plugin: the item's own url is left then.
+	protected fun sourceUrl(item: PlaylistItem): String? =
+		wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }
+
 	// The items either side of it — see PluginHost.peekNext. One call with a
 	// name of its own: a plugin is free to have a peekNext that means
 	// something else, and the music player's auto-advance already does.

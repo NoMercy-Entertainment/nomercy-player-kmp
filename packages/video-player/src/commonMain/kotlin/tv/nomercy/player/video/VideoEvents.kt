@@ -31,6 +31,10 @@ public object VideoEvents {
 	public val Fullscreen: EventKey<ViewModeChange> = EventKey("fullscreen")
 	public val Levels: EventKey<LevelsChange> = EventKey("levels")
 	public val Pip: EventKey<ViewModeChange> = EventKey("pip")
+
+	/** The preview images of the item that plays are other ones now. */
+	public val Previews: EventKey<PreviewsChange> = EventKey("previews")
+
 	public val QualityRequested: EventKey<QualityRequest> = EventKey("quality:requested")
 	public val RemoveMessage: EventKey<Unit> = EventKey("remove-message")
 	public val SegmentBoundary: EventKey<tv.nomercy.player.video.SegmentBoundary> = EventKey("segmentBoundary")
@@ -55,6 +59,7 @@ public object VideoEvents {
 			Fullscreen,
 			Levels,
 			Pip,
+			Previews,
 			QualityRequested,
 			RemoveMessage,
 			SegmentBoundary,

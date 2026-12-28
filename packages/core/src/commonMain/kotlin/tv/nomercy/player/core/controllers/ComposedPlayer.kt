@@ -27,13 +27,12 @@ import tv.nomercy.player.core.cues.registerBuiltIns
 import tv.nomercy.player.core.device.BitPerfectReason
 import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.device.MeasuredMemory
-import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.device.PlaybackCapabilities
 import tv.nomercy.player.core.device.PlaybackWishes
 import tv.nomercy.player.core.device.SourceJudge
 import tv.nomercy.player.core.device.UnaskedDeviceHost
-import tv.nomercy.player.core.device.Verdict
+import tv.nomercy.player.core.device.Verdicts
 import tv.nomercy.player.core.device.playbackCapabilities
 import tv.nomercy.player.core.devtools.EventFirehose
 import tv.nomercy.player.core.errors.CoreErrorCodes
@@ -680,7 +679,7 @@ public open class ComposedPlayer(
 		withContext(Dispatchers.Default) { sourceJudge().playbackCapabilities() }
 
 	/** One verdict per part of [source], against the connection as it is measured now. */
-	public open suspend fun judge(source: PlayableSource): Map<Part, Verdict> {
+	public open suspend fun judge(source: PlayableSource): Verdicts {
 		loadingMemory?.join()
 		return withContext(Dispatchers.Default) { sourceJudge(measuredMemory).judge(source) }
 	}
@@ -1235,6 +1234,11 @@ public open class ComposedPlayer(
 	// out what it missed. Same answer to both callers by construction.
 	override fun item(): PlaylistItem? = queue.item()
 
+	override fun sourceUrl(item: PlaylistItem): String? = context.sourceUrl(item)
+
+	/** Puts [item] in the place of the queued item with its id, without announcing or loading another item. */
+	protected fun refreshItem(item: PlaylistItem): Unit = context.refreshItem(item)
+
 	public open fun index(): Int = queue.index()
 
 	// What plays next and what played before, without moving to either. A
@@ -1570,6 +1574,11 @@ public open class ComposedPlayer(
 	// Also the PluginHost seam — same answer to both callers, same reasoning
 	// as item() above.
 	override fun subtitle(): SubtitleTrack? = video?.subtitleTrack()
+
+	/** Puts a subtitle back after the player changed source by itself. Not a choice of the viewer. */
+	protected open suspend fun restoreSubtitle(track: SubtitleTrack?): Unit = subtitle(track)
+
+	internal suspend fun putSubtitleBack(track: SubtitleTrack?): Unit = restoreSubtitle(track)
 
 	// Null turns captions off, which is a selection a viewer makes rather than
 	// an error — and it is the one every engine spells differently underneath.

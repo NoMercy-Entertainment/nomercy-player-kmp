@@ -216,6 +216,10 @@ class VideoSurfaceConformanceTest {
 				// On both sides since the handshake contract; the vendored contract is older.
 				"capabilities",
 				"judge",
+				// The web player's own, newer than the vendored contract.
+				"replaceSidecarTracks",
+				// PluginHost's answer for a plugin that hands a url to another device.
+				"sourceUrl",
 			)
 	}
 }

@@ -38,7 +38,8 @@ class EventSurfaceConformanceTest {
 		// in any compiler will mention it.
 		assertEquals(
 			emptySet(),
-			declared - documented,
+			// The web player's `previews` is newer than the vendored contract.
+			declared - documented - "previews",
 			"this library declares events the contract does not carry",
 		)
 	}

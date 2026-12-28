@@ -34,7 +34,7 @@ internal class ViewerChoice(
 		val sameSubtitle: SubtitleTrack? =
 			texts.firstOrNull { it.language == subtitle?.language && it.label == subtitle.label }
 				?: texts.firstOrNull { isSameLanguage(it.language, subtitle?.language) }
-		if (sameSubtitle != player.subtitle()) player.subtitle(sameSubtitle)
+		if (sameSubtitle != player.subtitle()) player.putSubtitleBack(sameSubtitle)
 	}
 }
 

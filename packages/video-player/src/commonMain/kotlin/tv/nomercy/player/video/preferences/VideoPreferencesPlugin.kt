@@ -10,6 +10,7 @@ package tv.nomercy.player.video.preferences
 
 import kotlinx.coroutines.Job
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
@@ -107,10 +108,7 @@ public open class VideoPreferencesPlugin(
 		// Save only viewer choices. The event index identifies the requested
 		// track even if the backend is still reporting the previous one.
 		on(CoreEvents.Subtitle) { payload ->
-			val automatic = applying || player.selectingDefaults
-			if (!automatic && !player.queue.isItemSubtitleAnnouncement(payload)) {
-				rememberSubtitlePick(payload.track)
-			}
+			if (isViewerPick(payload)) rememberSubtitlePick(payload.track)
 		}
 		on(CoreEvents.AudioTrack) { payload ->
 			if (!applying) {
@@ -136,6 +134,12 @@ public open class VideoPreferencesPlugin(
 		}
 
 		installRestores()
+	}
+
+	private fun isViewerPick(payload: SubtitlePayload): Boolean {
+		val named: SubtitleTrack? = payload.track?.let { trackAt(player.subtitles(), it) }
+		if (applying || !player.isViewerSubtitle(named)) return false
+		return !player.queue.isItemSubtitleAnnouncement(payload)
 	}
 
 	// What a new item owes, and where each debt is paid. Its own function

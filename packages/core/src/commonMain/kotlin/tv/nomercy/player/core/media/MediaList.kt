@@ -199,6 +199,14 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
+	/** [replaceItem] for other files of the same item: the item that plays is not announced again. */
+	internal fun refresh(item: T) {
+		val index: Int = indexOf(item.id)
+		if (index < 0) return
+		entries[index] = item
+		emitChange()
+	}
+
 	// A selection made before there is anything to select, kept until there is.
 	//
 	// Both setCurrent overloads returned silently on an empty list, so "start on

@@ -153,4 +153,10 @@ public interface VideoPlaylistItem : PlaylistItem {
 
 	/** @see playlistType */
 	public val videoType: String? get() = null
+
+	/** The WebVTT file of the preview images. */
+	public val previewSpriteUrl: String? get() = null
+
+	/** This item with the files of another file. A host that reads its own item class returns a copy of it. */
+	public fun withSidecarTracks(tracks: SidecarTracksInput): VideoPlaylistItem = SidecarTrackedItem(this, tracks)
 }

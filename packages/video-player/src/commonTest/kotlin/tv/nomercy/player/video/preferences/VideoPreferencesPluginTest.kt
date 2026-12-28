@@ -597,9 +597,10 @@ class VideoPreferencesPluginTest {
 	@Test
 	fun theSubtitleSavedIsTheOneChosenAndNotTheOneStillShowing() =
 		runTest {
-			val rig: Rig = rig()
+			val rig: Rig = rig(backend = LaggingSubtitleBackend())
 			rig.backend.subtitleTracks = listOf(english, dutch)
 			rig.backend.chosenSubtitle = english
+			rig.player.subtitle(dutch)
 			rig.plugin.awaitWrites()
 
 			rig.player.emit(CoreEvents.Subtitle, SubtitlePayload(track = 1.0))
@@ -704,6 +705,11 @@ private val sidecarEnglish =
 		format = "vtt",
 		url = "https://media.example.test/b/eng.full.vtt",
 	)
+
+// An engine that has not switched yet: it goes on reporting the track it showed.
+private class LaggingSubtitleBackend : FakeVideoBackend() {
+	override fun subtitleTrack(track: SubtitleTrack?) = Unit
+}
 
 private class SidecarItem(
 	override val id: String = "b",

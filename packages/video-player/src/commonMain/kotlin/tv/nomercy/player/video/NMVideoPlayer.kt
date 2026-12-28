@@ -39,6 +39,7 @@ import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.subtitleKindOf
+import tv.nomercy.player.video.item.SidecarTracksInput
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 
@@ -355,7 +356,7 @@ public open class NMVideoPlayer(
 					ChapterCues.parse(fetch(file, FetchOptions()).body)
 				}.getOrElse { emptyList() }
 
-			if (parsed.isNotEmpty() && (item() as? VideoPlaylistItem)?.id == current.id) {
+			if (parsed.isNotEmpty() && item() === current) {
 				chapters(parsed)
 			}
 		}
@@ -376,6 +377,22 @@ public open class NMVideoPlayer(
 		// The epoch moves first: a selection that began before this point
 		// sees it change and drops itself instead of announcing.
 		val carried = sidecarCues.active
+		viewerAsk = null
+		val next: List<SubtitleTrack> = takeItemSubtitles()
+		// Match the incoming file before core announces the active index.
+		if (carried != null) {
+			val candidates = next.filter { it.kind == carried.kind && it.format == carried.format }
+			val replacement =
+				candidates.firstOrNull { it.id == carried.id && it.language == carried.language }
+					?: candidates.firstOrNull { it.language == carried.language && it.label == carried.label }
+			if (replacement != null) sidecarCues.select(replacement)
+		}
+
+		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
+	}
+
+	// The files of the item that plays take the place of those before it.
+	private fun takeItemSubtitles(): List<SubtitleTrack> {
 		itemEpoch += 1
 		sidecarCues.dispose()
 		descriptionCues.dispose()
@@ -388,16 +405,7 @@ public open class NMVideoPlayer(
 				.distinctBy { it.url }
 		outgoingSidecarUrls = externalSubtitles.mapNotNull { it.url }.toSet() - next.mapNotNull { it.url }.toSet()
 		externalSubtitles = next
-		// Match the incoming file before core announces the active index.
-		if (carried != null) {
-			val candidates = next.filter { it.kind == carried.kind && it.format == carried.format }
-			val replacement =
-				candidates.firstOrNull { it.id == carried.id && it.language == carried.language }
-					?: candidates.firstOrNull { it.language == carried.language && it.label == carried.label }
-			if (replacement != null) sidecarCues.select(replacement)
-		}
-
-		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
+		return next
 	}
 
 	// Select the subtitle and audio tracks the host named a language for.
@@ -492,10 +500,11 @@ public open class NMVideoPlayer(
 		)
 	}
 
-	// True while the host's default caption language is being applied. The pick
-	// goes through the same setter as a viewer's tap, so a listener that remembers
-	// taps (the preferences plugin) reads this to tell the two apart.
-	internal var selectingDefaults: Boolean = false
+	// Written by the public selector only, so a choice of the player itself never reads as one of the viewer.
+	private var viewerAsk: SubtitleAsk? = null
+
+	/** True when [track], or off for null, is what the viewer asked for. An engine may still report another one. */
+	internal fun isViewerSubtitle(track: SubtitleTrack?): Boolean = viewerAsk?.let { it.track?.id == track?.id } ?: false
 
 	private suspend fun applyDefaultTracks() {
 		val config: PlayerConfig = options()
@@ -514,12 +523,7 @@ public open class NMVideoPlayer(
 	private suspend fun applyDefaultSubtitle(wanted: String) {
 		val tracks: List<SubtitleTrack> = subtitles()
 		val index: Int = matchLanguage(tracks.map { it.language }, wanted) ?: return
-		selectingDefaults = true
-		try {
-			subtitle(tracks[preferFullVariant(tracks, index)])
-		} finally {
-			selectingDefaults = false
-		}
+		ownSubtitle(tracks[preferFullVariant(tracks, index)])
 	}
 
 	public open fun fullscreen(): Boolean = fullscreenActive
@@ -724,6 +728,41 @@ public open class NMVideoPlayer(
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
 	}
 
+	/**
+	 * Sidecar files of another file of this film, without a load. What [input] leaves out is gone; off stays off.
+	 */
+	public open suspend fun replaceSidecarTracks(input: SidecarTracksInput) {
+		val current: VideoPlaylistItem =
+			item() as? VideoPlaylistItem
+				?: throw stateError(
+					CoreErrorCodes.NO_ACTIVE_ITEM,
+					"replaceSidecarTracks() called with no active item.",
+				)
+		val chosen: SubtitleTrack? = subtitle()
+		val description: String? = descriptionTrack()?.language
+		val next: VideoPlaylistItem = current.withSidecarTracks(input)
+
+		refreshItem(next)
+		takeItemSubtitles()
+		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
+		if (next.chapters.isEmpty()) chapters(emptyList())
+		adoptItemChapters()
+		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
+		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
+		chooseSubtitleAgain(chosen)
+	}
+
+	private suspend fun chooseSubtitleAgain(chosen: SubtitleTrack?) {
+		val isTurnedOff: Boolean = viewerAsk?.let { it.track == null } ?: false
+		if (chosen == null && isTurnedOff) return
+
+		val again: SubtitleTrack? = chosen?.let { sameSubtitleIn(subtitles(), it) }
+		if (again != null) return ownSubtitle(again)
+
+		if (chosen != null) ownSubtitle(null)
+		options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+	}
+
 	public open suspend fun removeSubtitleTrack(id: String) {
 		val without: List<SubtitleTrack> = externalSubtitles.filterNot { it.id == id }
 		if (without.size == externalSubtitles.size) return
@@ -732,7 +771,7 @@ public open class NMVideoPlayer(
 		// Showing a track that has just been removed is the failure this
 		// prevents: the renderer keeps drawing cues from a file nobody can
 		// select any more.
-		if (subtitle()?.id == id) subtitle(null)
+		if (subtitle()?.id == id) ownSubtitle(null)
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
 	}
 
@@ -779,6 +818,14 @@ public open class NMVideoPlayer(
 	// picture, so choosing a file turns the engine's own text off, and choosing
 	// an engine track stops the file.
 	override suspend fun subtitle(track: SubtitleTrack?) {
+		viewerAsk = SubtitleAsk(track)
+		ownSubtitle(track)
+	}
+
+	override suspend fun restoreSubtitle(track: SubtitleTrack?): Unit = ownSubtitle(track)
+
+	// The selection the player makes by itself.
+	private suspend fun ownSubtitle(track: SubtitleTrack?) {
 		// A file of the outgoing item, chosen after the list moved on, would
 		// start a tracker and announce index -1 over the next item. A
 		// descriptions track has its own selector and is never a subtitle.

@@ -116,6 +116,9 @@ public interface PluginHost {
 	// treat both the same way.
 	public fun item(): PlaylistItem? = null
 
+	// The address [item] plays from, or would: an item with an offer names it in the offer. Null: none.
+	public fun sourceUrl(item: PlaylistItem): String? = item.url.ifBlank { null }
+
 	// What plays after and what played before the current item, without
 	// moving to either. Same default-null pattern as item(): only a real host
 	// has a queue, and null also means "nothing on that side".

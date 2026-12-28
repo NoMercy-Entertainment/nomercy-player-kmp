@@ -27,6 +27,9 @@ than any other during this campaign, and it is not covered below.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
+- Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.
+- A subtitle the player picks by itself is no longer saved as the choice of the viewer.
 - `next()` skips an item that answers 404 or 410 (`itemSkipped` with `{ item, status }`), refreshes auth once on a 401, and raises a fatal error on a live-server 5xx. Android only for now.
 - `TabLeaderPlugin`, as in web core 2.14.1: option `takeOverOnPlay` (a `play()` in a player that does not lead takes the lock; a `remote` play never does), option `scope` (players with the same scope and lock key lead and lose together), and `takeOver()`.
 - `LeaderLock.steal`, `LeaderLockRequest.onStolen` and `TransportCommands.pause(source)`, each with a default, so an existing implementation still compiles.

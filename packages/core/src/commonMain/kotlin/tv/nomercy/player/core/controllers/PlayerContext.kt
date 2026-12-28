@@ -291,6 +291,11 @@ public class PlayerContext(
 	public var loadedItem: PlaylistItem? = null
 		private set
 
+	internal fun refreshItem(item: PlaylistItem) {
+		queue.refresh(item)
+		if (loadedItemId == item.id) loadedItem = item
+	}
+
 	// Whether the engine is holding an item the cursor has already moved off.
 	//
 	// advanceTo() moves the cursor before the media, so for the length of a
@@ -448,6 +453,14 @@ public class PlayerContext(
 	public fun secondaryUrl(item: PlaylistItem): String? {
 		val offer: SourceOffer = item.offer ?: return item.url.ifBlank { null }
 		return offers?.prepare(item, offer)
+	}
+
+	// What plays now from the item's offer, else the version a load would ask for.
+	internal fun sourceUrl(item: PlaylistItem): String? {
+		val offer: SourceOffer = item.offer ?: return item.url.ifBlank { null }
+		return offers?.held?.takeIf { it.offer == offer }?.start?.url
+			?: offers?.versionOf(offer, 0.0, null)?.url
+			?: item.url.ifBlank { null }
 	}
 
 	/** The second engine took over with [item], without a load. */
