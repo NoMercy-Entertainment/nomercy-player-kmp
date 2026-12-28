@@ -10,15 +10,15 @@ package tv.nomercy.player.core.device
 
 /** What this device plays: a verdict with its reason for each name. The names are those of an offer. */
 public data class PlaybackCapabilities(
-	val containers: Map<String, Verdict>,
+	val containers: NamedVerdicts,
 	/** Per video codec, asked with a small picture. */
-	val video: Map<String, Verdict>,
+	val video: NamedVerdicts,
 	/** Per range, SDR included: does the screen show it. */
-	val ranges: Map<String, Verdict>,
+	val ranges: NamedVerdicts,
 	/** Per sound codec: can it be decoded. */
-	val sound: Map<String, Verdict>,
+	val sound: NamedVerdicts,
 	/** Per sound codec: does it come out of the current output. */
-	val output: Map<String, Verdict>,
+	val output: NamedVerdicts,
 )
 
 /** The Dolby Vision version most files have. */

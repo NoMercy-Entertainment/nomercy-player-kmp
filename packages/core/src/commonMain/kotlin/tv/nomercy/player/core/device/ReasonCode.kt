@@ -92,6 +92,40 @@ public enum class ReasonCode(
 	NOTHING_LEFT("nothing_left"),
 }
 
+private fun between(
+	first: ReasonCode,
+	last: ReasonCode,
+): List<ReasonCode> = ReasonCode.entries.subList(first.ordinal, last.ordinal + 1)
+
+/** All reasons, by the kind of verdict that may carry them. */
+public val REASON_CODES: Map<String, List<ReasonCode>> =
+	mapOf(
+		"codec" to between(ReasonCode.VIDEO_CODEC_MISSING, ReasonCode.SOUND_CODEC_MISSING),
+		"property" to between(ReasonCode.CONTAINER_UNSUPPORTED, ReasonCode.OUTPUT_PROPERTY_UNSUPPORTED),
+		"combination" to between(ReasonCode.CONTAINER_CODEC_PAIR_UNSUPPORTED, ReasonCode.MEASURED_NO_SOUND),
+		"now" to between(ReasonCode.DEVICE_HOT, ReasonCode.LINE_TOO_SLOW),
+		"accepted" to between(ReasonCode.SYSTEM_SAYS_SMOOTH, ReasonCode.LINE_FITS),
+		"unknown" to between(ReasonCode.SYSTEM_NO_ANSWER, ReasonCode.LINE_NOT_MEASURED),
+		"fault" to between(ReasonCode.NETWORK_UNREACHABLE, ReasonCode.NOTHING_LEFT),
+	)
+
+/** The translation key of the text for a viewer. */
+public fun reasonTextKey(reason: ReasonCode): String = "core.reason.${reason.id}"
+
+private val NO_ACCESS: Set<Int> = setOf(401, 403)
+private val GONE: Set<Int> = setOf(404, 410)
+private const val FIRST_SERVER_FAULT = 500
+
+/** What an HTTP status says went wrong; 0 when no server answered. */
+public fun reasonOfStatus(status: Int): ReasonCode =
+	when {
+		status == 0 -> ReasonCode.NETWORK_UNREACHABLE
+		status in NO_ACCESS -> ReasonCode.ACCESS_DENIED
+		status in GONE -> ReasonCode.SOURCE_MISSING
+		status >= FIRST_SERVER_FAULT -> ReasonCode.SERVER_ERROR
+		else -> ReasonCode.UNEXPLAINED_ERROR
+	}
+
 /** The registered property names. The list is open: a reader keeps a name it does not know. */
 public object PropertyName {
 	public const val CONTAINER: String = "container"

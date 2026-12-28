@@ -39,10 +39,6 @@ private val REASONS: Map<Int, ReasonCode> =
 /** Media3 keeps all its codes about protected files in this range. */
 private val PROTECTION_CODES: IntRange = 6000..6999
 
-private val NO_ACCESS: Set<Int> = setOf(401, 403)
-private val GONE: Set<Int> = setOf(404, 410)
-private val SERVER_FAULTS: IntRange = 500..599
-
 private val NO_FREE_DECODER: Set<Int> =
 	setOf(MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE, MediaCodec.CodecException.ERROR_RECLAIMED)
 
@@ -60,7 +56,7 @@ internal fun reasonOf(error: PlaybackException): ReasonCode {
 			// Asked first: a codec that works on its own thread gives this error without a code of Media3.
 			isRefusedByScreen(error) -> ReasonCode.SCREEN_HDCP_MISSING
 			error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
-				statusReason(SourceOutage.httpStatusOf(error))
+				reasonOfStatus(SourceOutage.httpStatusOf(error))
 			error.errorCode in PROTECTION_CODES -> ReasonCode.SOURCE_PROTECTED
 			isWithoutFreeDecoder(error) -> ReasonCode.DECODERS_IN_USE
 			else -> REASONS[error.errorCode] ?: ReasonCode.UNEXPLAINED_ERROR
@@ -80,14 +76,6 @@ internal fun reasonOfSupport(support: Int?): ReasonCode =
 @OptIn(UnstableApi::class)
 internal fun isAboutSound(error: PlaybackException): Boolean =
 	MimeTypes.isAudio((error as? ExoPlaybackException)?.rendererFormat?.sampleMimeType)
-
-private fun statusReason(status: Int): ReasonCode =
-	when (status) {
-		in NO_ACCESS -> ReasonCode.ACCESS_DENIED
-		in GONE -> ReasonCode.SOURCE_MISSING
-		in SERVER_FAULTS -> ReasonCode.SERVER_ERROR
-		else -> ReasonCode.UNEXPLAINED_ERROR
-	}
 
 private fun causesOf(error: PlaybackException): Sequence<Throwable> = generateSequence<Throwable>(error) { it.cause }
 

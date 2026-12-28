@@ -20,6 +20,12 @@ public enum class Part(
 	LINE("line"),
 }
 
+/** A verdict per part of one source. A part that the source does not have is left out. */
+public typealias Verdicts = Map<Part, Verdict>
+
+/** A verdict per name. A name without an answer is left out. */
+public typealias NamedVerdicts = Map<String, Verdict>
+
 public enum class AcceptedAnswer(
 	public val id: String,
 ) {
