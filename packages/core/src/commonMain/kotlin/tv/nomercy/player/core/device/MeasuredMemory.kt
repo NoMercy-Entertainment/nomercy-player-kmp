@@ -82,8 +82,10 @@ public class MeasuredMemory(
 	) {
 		if (failure.reason.id !in REMEMBERED_REASONS) return
 		val names: OutputNames = outputNames()
+		// Without a picture only the sound can have failed, also when the engine did not say so.
+		val isSound: Boolean = failure.isSound || source.video == null
 		val key: String =
-			(if (failure.isSound) source.soundKey(names, source.sound.firstOrNull()) else source.pictureKey(names))
+			(if (isSound) source.soundKey(names, source.sound.firstOrNull()) else source.pictureKey(names))
 				?: return
 		results.update { measured -> measured + (key to StoredResult(failure.reason.id, failure.atSeconds)) }
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())

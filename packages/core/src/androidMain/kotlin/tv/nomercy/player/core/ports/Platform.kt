@@ -8,8 +8,10 @@
 
 package tv.nomercy.player.core.ports
 
-import tv.nomercy.player.core.device.AndroidDeviceHost
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.androidDeviceHost
+
+internal actual val mpvDeviceHost: DeviceHost? = null
 
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
@@ -19,6 +21,6 @@ public actual fun defaultPlatform(): Platform =
 		override val visibility: VisibilityMonitor = AlwaysVisible
 		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
 		override val deviceHost: DeviceHost by lazy {
-			AndroidDeviceHost(PlatformEnvironment.requireContext().androidContext)
+			androidDeviceHost(PlatformEnvironment.requireContext().androidContext)
 		}
 	}

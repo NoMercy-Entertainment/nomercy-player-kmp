@@ -73,6 +73,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSValue
 import platform.darwin.dispatch_queue_create
 import tv.nomercy.player.core.device.AppleWatching
+import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.appleFailure
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
@@ -129,6 +130,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 	public val avPlayer: AVPlayer = AVPlayer()
 
 	private val player: AVPlayer = avPlayer
+
+	override val deviceHost: DeviceHost get() = appleDeviceHost
 
 	// AVPlayer reports position through a periodic observer rather than a
 	// property change, at whatever rate is asked for. Four times a second is

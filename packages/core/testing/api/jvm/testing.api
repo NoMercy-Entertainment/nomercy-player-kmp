@@ -20,6 +20,24 @@ public class tv/nomercy/player/testing/FakeAudioBackend : tv/nomercy/player/test
 	public fun supportsCrossfade ()Z
 }
 
+public final class tv/nomercy/player/testing/FakeDeviceHost : tv/nomercy/player/core/device/DeviceHost {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun changes ()Lkotlinx/coroutines/flow/Flow;
+	public fun containers ()Ltv/nomercy/player/core/device/HostAnswer;
+	public fun getName ()Ljava/lang/String;
+	public fun getNeedsDecoderChip ()Z
+	public fun getSoundDecoders ()Ltv/nomercy/player/core/device/SoundDecoderHost;
+	public fun getVideoDecoders ()Ltv/nomercy/player/core/device/VideoDecoderHost;
+	public fun outputNames ()Ltv/nomercy/player/core/device/OutputNames;
+	public fun reads (Ltv/nomercy/player/core/device/SourceContainer;Ltv/nomercy/player/core/device/VideoCodec;Ltv/nomercy/player/core/device/SoundCodec;)Ltv/nomercy/player/core/device/HostAnswer;
+	public fun restrictions ()Ljava/util/List;
+	public fun screen ()Ltv/nomercy/player/core/device/ScreenFacts;
+	public fun soundOutput ()Ltv/nomercy/player/core/device/SoundOutputFacts;
+	public fun strains ()Ljava/util/Set;
+}
+
 public final class tv/nomercy/player/testing/FakeFetchCall {
 	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -74,6 +92,7 @@ public class tv/nomercy/player/testing/FakeMediaBackend : tv/nomercy/player/core
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getBufferedValue ()D
 	public final fun getCurrentTimeValue ()D
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getDurationValue ()D
 	public final fun getLoadedOptions ()Ljava/util/List;
 	public final fun getLoadedUrls ()Ljava/util/List;
@@ -226,6 +245,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun getCanToneMapHdrToSdr ()Z
 	public final fun getChosenAudio ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public final fun getChosenSubtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getLevels ()Ljava/util/List;
 	public final fun getPauseCount ()I
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;

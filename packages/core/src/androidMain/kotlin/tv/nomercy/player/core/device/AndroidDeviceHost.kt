@@ -18,6 +18,18 @@ import kotlinx.coroutines.flow.Flow
 import tv.nomercy.player.core.ports.AudioCapabilitiesSource
 import tv.nomercy.player.core.ports.SystemAudioCapabilitiesSource
 
+private var shared: Pair<Context, AndroidDeviceHost>? = null
+
+/** One host per app, for the platform and for every engine. */
+@Synchronized
+internal fun androidDeviceHost(context: Context): AndroidDeviceHost {
+	val app: Context = context.applicationContext
+	shared?.takeIf { it.first === app }?.let { return it.second }
+	val host = AndroidDeviceHost(app)
+	shared = app to host
+	return host
+}
+
 /** Everything Android says about this device. */
 internal class AndroidDeviceHost(
 	private val context: Context,

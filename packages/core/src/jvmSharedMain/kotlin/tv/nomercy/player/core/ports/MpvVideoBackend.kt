@@ -11,6 +11,7 @@ package tv.nomercy.player.core.ports
 import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
+import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
@@ -22,6 +23,9 @@ import tv.nomercy.player.core.natives.libmpv.property
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+
+// Null on Android: only a desktop host answers for what mpv decodes.
+internal expect val mpvDeviceHost: DeviceHost?
 
 /**
  * libmpv as a [VideoBackend].
@@ -51,6 +55,8 @@ public class MpvVideoBackend internal constructor(
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
+
+	override val deviceHost: DeviceHost? get() = mpvDeviceHost
 
 	// Created eagerly, because a backend that cannot start is a backend the
 	// caller must hear about at construction rather than at the first play.

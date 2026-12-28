@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.device.BitPerfectSession
 import tv.nomercy.player.core.device.BitPerfectState
+import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.EngineSound
 
 private const val LOG_TAG = "nm-audio-backend"
@@ -60,6 +61,8 @@ public class ExoPlayerAudioBackend(
 	override fun audioFocusLost(isLost: Boolean): Unit = bitPerfect.focusLost(isLost)
 
 	override val bitPerfectState: StateFlow<BitPerfectState> get() = bitPerfect.state
+
+	override val deviceHost: DeviceHost? get() = current.deviceHost
 
 	private var standby: ExoPlayerVideoBackend? = null
 

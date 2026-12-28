@@ -6,6 +6,27 @@
 // - Show declarations: true
 
 // Library unique name: <nomercy-player-core-kmp:testing>
+final class tv.nomercy.player.testing/FakeDeviceHost : tv.nomercy.player.core.device/DeviceHost { // tv.nomercy.player.testing/FakeDeviceHost|null[0]
+    constructor <init>(kotlin/String = ..., kotlin.collections/Set<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin.collections/Set<tv.nomercy.player.core.device/SoundCodec> = ...) // tv.nomercy.player.testing/FakeDeviceHost.<init>|<init>(kotlin.String;kotlin.collections.Set<tv.nomercy.player.core.device.VideoCodec>;kotlin.collections.Set<tv.nomercy.player.core.device.SoundCodec>){}[0]
+
+    final val name // tv.nomercy.player.testing/FakeDeviceHost.name|{}name[0]
+        final fun <get-name>(): kotlin/String // tv.nomercy.player.testing/FakeDeviceHost.name.<get-name>|<get-name>(){}[0]
+    final val needsDecoderChip // tv.nomercy.player.testing/FakeDeviceHost.needsDecoderChip|{}needsDecoderChip[0]
+        final fun <get-needsDecoderChip>(): kotlin/Boolean // tv.nomercy.player.testing/FakeDeviceHost.needsDecoderChip.<get-needsDecoderChip>|<get-needsDecoderChip>(){}[0]
+    final val soundDecoders // tv.nomercy.player.testing/FakeDeviceHost.soundDecoders|{}soundDecoders[0]
+        final fun <get-soundDecoders>(): tv.nomercy.player.core.device/SoundDecoderHost // tv.nomercy.player.testing/FakeDeviceHost.soundDecoders.<get-soundDecoders>|<get-soundDecoders>(){}[0]
+    final val videoDecoders // tv.nomercy.player.testing/FakeDeviceHost.videoDecoders|{}videoDecoders[0]
+        final fun <get-videoDecoders>(): tv.nomercy.player.core.device/VideoDecoderHost // tv.nomercy.player.testing/FakeDeviceHost.videoDecoders.<get-videoDecoders>|<get-videoDecoders>(){}[0]
+
+    final fun changes(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // tv.nomercy.player.testing/FakeDeviceHost.changes|changes(){}[0]
+    final fun containers(): tv.nomercy.player.core.device/HostAnswer<kotlin.collections/List<tv.nomercy.player.core.device/SourceContainer>> // tv.nomercy.player.testing/FakeDeviceHost.containers|containers(){}[0]
+    final fun reads(tv.nomercy.player.core.device/SourceContainer, tv.nomercy.player.core.device/VideoCodec?, tv.nomercy.player.core.device/SoundCodec?): tv.nomercy.player.core.device/HostAnswer<kotlin/Boolean> // tv.nomercy.player.testing/FakeDeviceHost.reads|reads(tv.nomercy.player.core.device.SourceContainer;tv.nomercy.player.core.device.VideoCodec?;tv.nomercy.player.core.device.SoundCodec?){}[0]
+    final fun restrictions(): kotlin.collections/List<tv.nomercy.player.core.device/Restriction> // tv.nomercy.player.testing/FakeDeviceHost.restrictions|restrictions(){}[0]
+    final fun screen(): tv.nomercy.player.core.device/ScreenFacts // tv.nomercy.player.testing/FakeDeviceHost.screen|screen(){}[0]
+    final fun soundOutput(): tv.nomercy.player.core.device/SoundOutputFacts // tv.nomercy.player.testing/FakeDeviceHost.soundOutput|soundOutput(){}[0]
+    final fun strains(): kotlin.collections/Set<tv.nomercy.player.core.device/DeviceStrain> // tv.nomercy.player.testing/FakeDeviceHost.strains|strains(){}[0]
+}
+
 final class tv.nomercy.player.testing/FakeFetchCall { // tv.nomercy.player.testing/FakeFetchCall|null[0]
     constructor <init>(kotlin/String, tv.nomercy.player.core.ports/FetchOptions) // tv.nomercy.player.testing/FakeFetchCall.<init>|<init>(kotlin.String;tv.nomercy.player.core.ports.FetchOptions){}[0]
 

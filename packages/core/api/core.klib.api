@@ -1897,6 +1897,8 @@ abstract interface tv.nomercy.player.core.ports/Logger { // tv.nomercy.player.co
 abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.player.core.ports/MediaBackend|null[0]
     open val bitPerfectState // tv.nomercy.player.core.ports/MediaBackend.bitPerfectState|{}bitPerfectState[0]
         open fun <get-bitPerfectState>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.device/BitPerfectState> // tv.nomercy.player.core.ports/MediaBackend.bitPerfectState.<get-bitPerfectState>|<get-bitPerfectState>(){}[0]
+    open val deviceHost // tv.nomercy.player.core.ports/MediaBackend.deviceHost|{}deviceHost[0]
+        open fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost? // tv.nomercy.player.core.ports/MediaBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
     open val reportsRenderedFirstFrame // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame|{}reportsRenderedFirstFrame[0]
         open fun <get-reportsRenderedFirstFrame>(): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame.<get-reportsRenderedFirstFrame>|<get-reportsRenderedFirstFrame>(){}[0]
     open val reportsSources // tv.nomercy.player.core.ports/MediaBackend.reportsSources|{}reportsSources[0]
@@ -11324,6 +11326,9 @@ final class tv.nomercy.player.core.ports/AVAudioSessionFocusPort : tv.nomercy.pl
 final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.player.core.ports/AudioBackend { // tv.nomercy.player.core.ports/AVPlayerAudioBackend|null[0]
     constructor <init>() // tv.nomercy.player.core.ports/AVPlayerAudioBackend.<init>|<init>(){}[0]
 
+    final val deviceHost // tv.nomercy.player.core.ports/AVPlayerAudioBackend.deviceHost|{}deviceHost[0]
+        final fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost // tv.nomercy.player.core.ports/AVPlayerAudioBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
+
     final fun audioClock(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioClock|audioClock(){}[0]
     final fun audioGraph(): tv.nomercy.player.core.ports/AudioDspGraph // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioGraph|audioGraph(){}[0]
     final fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.buffered|buffered(){}[0]
@@ -11364,6 +11369,8 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
         final fun <get-avPlayer>(): platform.AVFoundation/AVPlayer // tv.nomercy.player.core.ports/AVPlayerVideoBackend.avPlayer.<get-avPlayer>|<get-avPlayer>(){}[0]
     final val canToneMapHdrToSdr // tv.nomercy.player.core.ports/AVPlayerVideoBackend.canToneMapHdrToSdr|{}canToneMapHdrToSdr[0]
         final fun <get-canToneMapHdrToSdr>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.canToneMapHdrToSdr.<get-canToneMapHdrToSdr>|<get-canToneMapHdrToSdr>(){}[0]
+    final val deviceHost // tv.nomercy.player.core.ports/AVPlayerVideoBackend.deviceHost|{}deviceHost[0]
+        final fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost // tv.nomercy.player.core.ports/AVPlayerVideoBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
 
     final var playableLadder // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder|{}playableLadder[0]
         final fun <get-playableLadder>(): kotlin.collections/Collection<tv.nomercy.player.core.media/QualityDescriptor> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder.<get-playableLadder>|<get-playableLadder>(){}[0]

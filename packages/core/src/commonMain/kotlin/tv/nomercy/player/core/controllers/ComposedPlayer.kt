@@ -26,6 +26,7 @@ import tv.nomercy.player.core.chapters.ChapterController
 import tv.nomercy.player.core.cues.registerBuiltIns
 import tv.nomercy.player.core.device.BitPerfectReason
 import tv.nomercy.player.core.device.BitPerfectState
+import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.device.PlaybackCapabilities
@@ -552,10 +553,7 @@ public open class ComposedPlayer(
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
 		video?.startBitrateLimit(config.startBitrateLimit)
 		video?.videoCodecOrder = config.videoCodecOrder
-		measuredMemory?.let { memory ->
-			video?.measuredMemory(memory)
-			loadingMemory = playerScope.launch { memory.load() }
-		}
+		measuredMemory()
 
 		// Before lifecycle.setup, which is what announces `ready`. A host that
 		// queued an item and pressed play from its ready handler would otherwise
@@ -680,13 +678,14 @@ public open class ComposedPlayer(
 
 	/** One verdict per part of [source], against the connection as it is measured now. */
 	public open suspend fun judge(source: PlayableSource): Verdicts {
+		val memory: MeasuredMemory? = measuredMemory()
 		loadingMemory?.join()
-		return withContext(Dispatchers.Default) { sourceJudge(measuredMemory).judge(source) }
+		return withContext(Dispatchers.Default) { sourceJudge(memory).judge(source) }
 	}
 
 	private fun sourceJudge(memory: MeasuredMemory? = null): SourceJudge =
 		SourceJudge(
-			host = platform.deviceHost ?: UnaskedDeviceHost,
+			host = deviceHost() ?: UnaskedDeviceHost,
 			wishes = wishes(),
 			memory = memory,
 		)
@@ -705,11 +704,22 @@ public open class ComposedPlayer(
 	}
 
 	private fun offerDevice(soundLanguage: String?): OfferDevice =
-		OfferDevice(platform.deviceHost ?: UnaskedDeviceHost, measuredMemory) { wishes(soundLanguage) }
+		OfferDevice(deviceHost() ?: UnaskedDeviceHost, measuredMemory()) { wishes(soundLanguage) }
+
+	/** The app's host, else the one of the engine that plays now. */
+	private fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
+
+	private var remembered: Pair<String, MeasuredMemory>? = null
 
 	/** A platform that tells nothing about its device has no name to measure under. */
-	private val measuredMemory: MeasuredMemory? by lazy {
-		platform.deviceHost?.let { host -> MeasuredMemory(host.name, rootStorage, outputNames = host::outputNames) }
+	private fun measuredMemory(): MeasuredMemory? {
+		val host: DeviceHost = deviceHost() ?: return null
+		remembered?.takeIf { it.first == host.name }?.let { return it.second }
+		val memory = MeasuredMemory(host.name, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
+		remembered = host.name to memory
+		video?.measuredMemory(memory)
+		loadingMemory = playerScope.launch { memory.load() }
+		return memory
 	}
 
 	/** Reads what earlier sessions measured; a judge that does not wait for it would miss that. */

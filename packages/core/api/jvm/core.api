@@ -7834,6 +7834,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun crossfade (Ltv/nomercy/player/core/ports/AudioBackend;JLtv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/AudioBackend;)Lkotlinx/coroutines/flow/StateFlow;
+	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/AudioBackend;D)Z
@@ -8896,6 +8897,7 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 	public abstract fun duration ()D
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isPrerolled (D)Z
@@ -8931,6 +8933,7 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static fun bufferedRanges (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/util/List;
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/MediaBackend;)Lkotlinx/coroutines/flow/StateFlow;
+	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/MediaBackend;D)Z
@@ -9035,6 +9038,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun duration ()D
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isPrerolled (D)Z
@@ -9117,6 +9121,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getCanToneMapHdrToSdr ()Z
+	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getLadder ()Ltv/nomercy/player/core/ports/AdaptiveLadderDriver;
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
 	public fun getReportsRenderedFirstFrame ()Z
@@ -10187,6 +10192,7 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/VideoBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getCanToneMapHdrToSdr (Ltv/nomercy/player/core/ports/VideoBackend;)Z
+	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getPictureBox (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/VideoSize;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/VideoBackend;)Z

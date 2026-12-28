@@ -12,6 +12,7 @@ import platform.AVFoundation.AVAudioMix
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
+import tv.nomercy.player.core.device.DeviceHost
 
 // Two AVPlayers, swapped rather than promoted.
 //
@@ -40,6 +41,8 @@ public class AVPlayerAudioBackend : AudioBackend {
 
 	private var current: AVPlayerVideoBackend = withGraph(AVPlayerVideoBackend())
 	private var standby: AVPlayerVideoBackend? = null
+
+	override val deviceHost: DeviceHost get() = current.deviceHost
 
 	private fun withGraph(backend: AVPlayerVideoBackend): AVPlayerVideoBackend =
 		backend.also { it.audioMixSource = dsp::audioMix }

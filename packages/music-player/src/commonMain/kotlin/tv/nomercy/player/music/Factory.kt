@@ -9,6 +9,10 @@
 package tv.nomercy.player.music
 
 import tv.nomercy.player.core.ports.AudioBackend
+import tv.nomercy.player.core.ports.Fetcher
+import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.UnconfiguredPlatform
 
 // The music player for [id], built once.
 //
@@ -24,9 +28,15 @@ import tv.nomercy.player.core.ports.AudioBackend
 public fun nmMusicPlayer(
 	id: String = "nmmusic",
 	backend: AudioBackend? = null,
+	storage: Storage? = null,
+	fetcher: Fetcher? = null,
+	platform: Platform = UnconfiguredPlatform,
 ): NMMusicPlayer =
 	NMMusicPlayer.byId(id) ?: NMMusicPlayer(
 		backend = backend,
 		transitions = backend,
 		id = id,
+		storage = storage,
+		fetcher = fetcher,
+		platform = platform,
 	).also(NMMusicPlayer::register)

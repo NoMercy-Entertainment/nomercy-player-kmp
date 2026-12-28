@@ -33,10 +33,12 @@ import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.item.SidecarTracksInput
@@ -199,6 +201,8 @@ public open class NMVideoPlayer(
 	 * `NMVideoPlayer(backend, castSender = plugin).addPlugin(plugin)`.
 	 */
 	castSender: CastSender? = null,
+	// The app's monitors. A device host in here goes before the engine's own.
+	platform: Platform = UnconfiguredPlatform,
 ) : ComposedPlayer(
 		backend,
 		video = video,
@@ -206,6 +210,7 @@ public open class NMVideoPlayer(
 		fetcher = fetcher,
 		storage = storage,
 		castSender = castSender,
+		platform = platform,
 	) {
 	// A video backend is both, so a caller with one says so once.
 	public constructor(video: VideoBackend) : this(video, video)

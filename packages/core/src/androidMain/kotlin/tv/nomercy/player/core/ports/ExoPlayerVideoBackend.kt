@@ -54,7 +54,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import tv.nomercy.player.core.device.AndroidDeviceHost
+import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
 import tv.nomercy.player.core.device.EngineSound
@@ -145,7 +146,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	@Volatile override var videoCodecOrder: List<VideoCodec> = emptyList()
 
-	private val deviceHost = AndroidDeviceHost(context)
+	override val deviceHost: DeviceHost = androidDeviceHost(context)
 
 	private val variantCodecs =
 		VariantCodecs(deviceHost, { format -> declaredVariants.rangeOf(format) }, { videoCodecOrder })

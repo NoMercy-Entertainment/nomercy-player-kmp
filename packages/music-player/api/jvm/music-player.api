@@ -73,8 +73,8 @@ public final class tv/nomercy/player/music/DefaultAudioBackend_jvmKt {
 }
 
 public final class tv/nomercy/player/music/FactoryKt {
-	public static final fun nmMusicPlayer (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/music/NMMusicPlayer;
-	public static synthetic fun nmMusicPlayer$default (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;ILjava/lang/Object;)Ltv/nomercy/player/music/NMMusicPlayer;
+	public static final fun nmMusicPlayer (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/music/NMMusicPlayer;
+	public static synthetic fun nmMusicPlayer$default (Ljava/lang/String;Ltv/nomercy/player/core/ports/AudioBackend;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;ILjava/lang/Object;)Ltv/nomercy/player/music/NMMusicPlayer;
 }
 
 public final class tv/nomercy/player/music/MusicEvents {
@@ -91,10 +91,10 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public static final field Companion Ltv/nomercy/player/music/NMMusicPlayer$Companion;
 	public static final field SOURCE_LATE Ljava/lang/String;
 	public fun <init> ()V
-	public fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;)V
-	public synthetic fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)V
-	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/TransitionBackend;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Platform;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun announceBackend (Ljava/lang/String;)V
 	public fun audioClock ()Ljava/lang/Double;
 	public fun bitPerfect (Z)V

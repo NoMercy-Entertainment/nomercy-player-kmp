@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.device.BitPerfectReason
 import tv.nomercy.player.core.device.BitPerfectState
+import tv.nomercy.player.core.device.DeviceHost
 
 // The engine that actually plays something. ExoPlayer, AVPlayer, VLCJ — one
 // interface over all of them, and the adaptive-bitrate path runs through here
@@ -191,12 +192,15 @@ public interface MediaBackend {
 
 	/** Sound of another app has, or no longer has, the right to play over this engine. */
 	public fun audioFocusLost(isLost: Boolean): Unit = Unit
-}
 
-/** The state of an engine or a platform that has no way past the mixer. */
+	/** The device this engine plays on, for a player whose app hands it no platform. */
+	public val deviceHost: DeviceHost? get() = null
 public val ALWAYS_MIXED: StateFlow<BitPerfectState> =
 	MutableStateFlow(BitPerfectState(isWished = true, BitPerfectReason.PLATFORM_CANNOT))
 
+}
+
+/** The state of an engine or a platform that has no way past the mixer. */
 // The event names every backend emits, whatever engine is underneath.
 //
 // Taken from the web media element verbatim rather than invented, because the

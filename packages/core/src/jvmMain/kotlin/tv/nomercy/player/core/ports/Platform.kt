@@ -11,6 +11,8 @@ package tv.nomercy.player.core.ports
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.desktopDeviceHost
 
+internal actual val mpvDeviceHost: DeviceHost? get() = desktopDeviceHost
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = NoopWakeLock

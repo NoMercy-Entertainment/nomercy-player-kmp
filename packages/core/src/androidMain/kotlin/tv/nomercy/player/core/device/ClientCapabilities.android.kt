@@ -11,4 +11,4 @@ package tv.nomercy.player.core.device
 import tv.nomercy.player.core.ports.PlatformEnvironment
 
 public actual fun platformDecodeProfile(): DeviceDecodeProfile =
-	DecodeProfileReader(AndroidDeviceHost(PlatformEnvironment.requireContext().androidContext)).read()
+	DecodeProfileReader(androidDeviceHost(PlatformEnvironment.requireContext().androidContext)).read()

@@ -31,9 +31,13 @@ import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
+import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionStrategy
+import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.music.cast.CastBackend
 
 // A music player.
@@ -62,9 +66,28 @@ public open class NMMusicPlayer(
 	scope: CoroutineScope? = null,
 	// Names this player, and is what the factory looks it up by.
 	id: String = "nmmusic",
-) : ComposedPlayer(backend, scope = scope, playerId = id) {
+	// Null keeps the platform's own store.
+	storage: Storage? = null,
+	// How the player reads a file that is not the music itself.
+	fetcher: Fetcher? = null,
+	// The app's monitors. A device host in here goes before the engine's own.
+	platform: Platform = UnconfiguredPlatform,
+) : ComposedPlayer(
+		backend,
+		storage = storage,
+		fetcher = fetcher,
+		platform = platform,
+		scope = scope,
+		playerId = id,
+	) {
 	// An audio backend is both, so a caller with one says so once.
-	public constructor(audio: AudioBackend, id: String = "nmmusic") : this(audio, audio, id = id)
+	public constructor(
+		audio: AudioBackend,
+		id: String = "nmmusic",
+		storage: Storage? = null,
+		fetcher: Fetcher? = null,
+		platform: Platform = UnconfiguredPlatform,
+	) : this(audio, audio, id = id, storage = storage, fetcher = fetcher, platform = platform)
 
 	init {
 		// Unconditional, unlike the factory's own [register] — a player this

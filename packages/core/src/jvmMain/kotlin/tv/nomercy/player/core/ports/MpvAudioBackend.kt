@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.DeviceHost
+
 /**
  * Two libmpv handles and a fade between them.
  *
@@ -29,6 +31,8 @@ public class MpvAudioBackend internal constructor(
 
 	private var current: MpvVideoBackend = create()
 	private var standby: MpvVideoBackend? = null
+
+	override val deviceHost: DeviceHost? get() = current.deviceHost
 
 	private val crossfader = EqualPowerCrossfader()
 
