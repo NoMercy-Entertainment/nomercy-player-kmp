@@ -16,12 +16,16 @@ import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Effect
+import androidx.media3.common.Format
+import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -29,6 +33,11 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.extractor.DefaultExtractorsFactory
 import okhttp3.OkHttpClient
+import tv.nomercy.player.core.device.EngineSound
+import tv.nomercy.player.core.device.HIGH_RESOLUTION_DEPTH
+import tv.nomercy.player.core.device.PcmFormat
+import tv.nomercy.player.core.device.bitDepthOf
+import tv.nomercy.player.core.device.pcmFormatOf
 import tv.nomercy.player.core.media.QualityDescriptor
 
 // How the engine is actually configured, as opposed to merely constructed.
@@ -125,6 +134,7 @@ internal fun buildEngine(
 	// inserting a processor into a video sink to change nothing would cost a
 	// pass over every sample for no reason.
 	processor: BiquadEqAudioProcessor? = null,
+	musicSound: EngineSound? = null,
 	frameEffect: Effect? = null,
 	// What the master playlist declared, handed back as it is read.
 	//
@@ -142,7 +152,7 @@ internal fun buildEngine(
 		if (processor == null) {
 			AudioPassthroughRenderersFactory.create(context, budget.isTvDevice, audioCapabilities)
 		} else {
-			EqualiserRenderersFactory(context, budget.isTvDevice, audioCapabilities, processor)
+			EqualiserRenderersFactory(context, budget.isTvDevice, audioCapabilities, processor, musicSound)
 		}
 
 	renderers.frameEffect = frameEffect
@@ -161,6 +171,7 @@ internal fun buildEngine(
 	// Every engine, the standby too: a swap hands the screen to the standby, and
 	// its own seamless-only request would be back in force.
 	if (budget.isTvDevice) turnOffMedia3FrameRateRequest(player)
+	musicSound?.let { sound -> player.addAnalyticsListener(EngineSoundEvents(sound)) }
 
 	return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher)
 }
@@ -216,7 +227,7 @@ private fun playerBuilder(
 			AudioAttributes
 				.Builder()
 				.setUsage(C.USAGE_MEDIA)
-				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+				.setContentType(renderers.contentType)
 				.build(),
 			false,
 		)
@@ -242,20 +253,61 @@ private class EqualiserRenderersFactory(
 	isTvForm: Boolean,
 	capabilities: AudioCapabilitiesSource,
 	private val processor: BiquadEqAudioProcessor,
+	private val musicSound: EngineSound?,
 ) : AudioPassthroughRenderersFactory(context, isTvForm, capabilities) {
+	/** The request for sound that is not mixed is found by these attributes. */
+	override val contentType: Int get() = C.AUDIO_CONTENT_TYPE_MUSIC
+
+	/** The filter and the request for the exact format both need samples that are decoded here. */
+	override val isOffloadWanted: Boolean get() = false
+
+	init {
+		musicSound?.let { sound -> codecAdapters.needsFloats = { format -> sound.needsFloats(format) } }
+	}
+
+	private fun EngineSound.needsFloats(format: Format): Boolean {
+		file(bitDepthOf(format.pcmEncoding))
+		val samples: PcmFormat? = pcmFormatOf(format.pcmEncoding, format.sampleRate, format.channelCount)
+		return samples?.bitDepth == HIGH_RESOLUTION_DEPTH && takesHighResolution(samples)
+	}
+
 	override fun buildAudioSink(
 		context: Context,
 		enableFloatOutput: Boolean,
 		enableAudioTrackPlaybackParams: Boolean,
-	): AudioSink =
-		StereoBitstreamDecodingSink(
+	): AudioSink {
+		val builder: DefaultAudioSink.Builder =
 			DefaultAudioSink
 				.Builder(context)
 				.setEnableFloatOutput(false)
 				.setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
 				.setAudioProcessors(arrayOf(processor))
-				.build(),
-		)
+		val sink: AudioSink = musicSound?.let { sound -> musicSink(context, builder, processor, sound) } ?: builder.build()
+		return StereoBitstreamDecodingSink(sink)
+	}
+}
+
+/** Tells when the engine starts, ends or stops, and what file it reads. */
+internal class EngineSoundEvents(
+	private val sound: EngineSound,
+) : AnalyticsListener {
+	override fun onPlaybackStateChanged(
+		eventTime: AnalyticsListener.EventTime,
+		state: Int,
+	): Unit = sound.running(state == Player.STATE_BUFFERING || state == Player.STATE_READY)
+
+	override fun onIsPlayingChanged(
+		eventTime: AnalyticsListener.EventTime,
+		isPlaying: Boolean,
+	) {
+		if (isPlaying) sound.playing()
+	}
+
+	override fun onAudioInputFormatChanged(
+		eventTime: AnalyticsListener.EventTime,
+		format: Format,
+		decoderReuseEvaluation: DecoderReuseEvaluation?,
+	): Unit = sound.file(bitDepthOf(format.pcmEncoding))
 }
 
 // ENABLED, never REQUIRED.
@@ -277,7 +329,7 @@ internal fun applyAudioOffload(
 }
 
 private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloadPreferences =
-	if (!renderers.deviceSupportsSurround) {
+	if (!renderers.isOffloadWanted) {
 		AudioOffloadPreferences.DEFAULT
 	} else {
 		AudioOffloadPreferences

@@ -8,7 +8,14 @@
 
 package tv.nomercy.player.core.ports
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import tv.nomercy.player.core.device.BitPerfectSession
+import tv.nomercy.player.core.device.BitPerfectState
+import tv.nomercy.player.core.device.EngineSound
+
+private const val LOG_TAG = "nm-audio-backend"
 
 // Two engines, swapped rather than promoted.
 //
@@ -31,7 +38,27 @@ public class ExoPlayerAudioBackend(
 	private var currentEqualiser = BiquadEqAudioProcessor()
 	private var standbyEqualiser: BiquadEqAudioProcessor? = null
 
-	private var current: ExoPlayerVideoBackend = ExoPlayerVideoBackend(context, scope, currentEqualiser)
+	private val bitPerfect =
+		BitPerfectSession(context) { refused -> Log.w(LOG_TAG, "The system refused sound that is not mixed", refused) }
+	private var currentSound: EngineSound = soundOf(currentEqualiser)
+	private var standbySound: EngineSound? = null
+
+	private fun soundOf(equaliser: BiquadEqAudioProcessor): EngineSound =
+		bitPerfect.newEngine(equaliser::changesSound).also { sound ->
+			equaliser.onChangesSound = sound::judgeAgain
+		}
+
+	private var current: ExoPlayerVideoBackend =
+		ExoPlayerVideoBackend(context, scope, currentEqualiser, videoEffect = null, currentSound)
+
+	init {
+		bitPerfect.heard(currentSound)
+	}
+
+	override fun bitPerfect(wished: Boolean): Unit = bitPerfect.wish(wished)
+
+	override val bitPerfectState: StateFlow<BitPerfectState> get() = bitPerfect.state
+
 	private var standby: ExoPlayerVideoBackend? = null
 
 	// Forwarded to every underlying [ExoPlayerVideoBackend] this class owns —
@@ -96,6 +123,7 @@ public class ExoPlayerAudioBackend(
 		current.release()
 		standby?.release()
 		standby = null
+		bitPerfect.release()
 	}
 
 	override fun currentTime(): Double = current.currentTime()
@@ -147,20 +175,21 @@ public class ExoPlayerAudioBackend(
 		url: String,
 		headers: Map<String, String>,
 	) {
-		val next: ExoPlayerVideoBackend =
-			standby ?: ExoPlayerVideoBackend(
-				context,
-				scope,
-				BiquadEqAudioProcessor().also {
-					standbyEqualiser = it
-					equaliserGraph.adopt(it.graph())
-				},
-			).also {
-				it.authHeaders.provider = authHeaderProvider
-				standby = it
-			}
+		val next: ExoPlayerVideoBackend = standby ?: newStandby()
 		next.volume(0f)
 		next.load(url, LoadOptions(headers = headers))
+	}
+
+	private fun newStandby(): ExoPlayerVideoBackend {
+		val equaliser = BiquadEqAudioProcessor()
+		val sound: EngineSound = soundOf(equaliser)
+		equaliserGraph.adopt(equaliser.graph())
+		val engine = ExoPlayerVideoBackend(context, scope, equaliser, videoEffect = null, sound)
+		engine.authHeaders.provider = authHeaderProvider
+		standbyEqualiser = equaliser
+		standbySound = sound
+		standby = engine
+		return engine
 	}
 
 	override fun audioClock(): Double = plannedStart.now()
@@ -196,14 +225,19 @@ public class ExoPlayerAudioBackend(
 		val outgoing: ExoPlayerVideoBackend = current
 		val startVolume: Float = outgoing.volume()
 
-		val landed: Boolean =
-			crossfader.run(
-				outgoing = BackendGain(outgoing),
-				incoming = BackendGain(incoming),
-				fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
-			)
+		bitPerfect.fading(true)
+		try {
+			val landed: Boolean =
+				crossfader.run(
+					outgoing = BackendGain(outgoing),
+					incoming = BackendGain(incoming),
+					fade = EqualPowerCrossfader.Fade(startVolume, durationMs, curve),
+				)
 
-		if (landed) swapTo(incoming, retiring = outgoing)
+			if (landed) swapTo(incoming, retiring = outgoing)
+		} finally {
+			bitPerfect.fading(false)
+		}
 	}
 
 	// The faded-in engine becomes the current one and the faded-out one becomes
@@ -217,6 +251,12 @@ public class ExoPlayerAudioBackend(
 		subscriptions.forEach { (event, fn) ->
 			retiring.off(event, fn)
 			incoming.on(event, fn)
+		}
+		// Before the stop, or the end of the retiring engine reads as the end of the music.
+		standbySound?.let { incomingSound ->
+			standbySound = currentSound
+			currentSound = incomingSound
+			bitPerfect.heard(incomingSound)
 		}
 		retiring.stop()
 		current = incoming
@@ -234,6 +274,8 @@ public class ExoPlayerAudioBackend(
 		val next: ExoPlayerVideoBackend = standby ?: return
 		standby = null
 		standbyEqualiser = null
+		standbySound?.let(bitPerfect::dropped)
+		standbySound = null
 		next.release()
 	}
 

@@ -8,6 +8,11 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import tv.nomercy.player.core.device.BitPerfectReason
+import tv.nomercy.player.core.device.BitPerfectState
+
 // The engine that actually plays something. ExoPlayer, AVPlayer, VLCJ — one
 // interface over all of them, and the adaptive-bitrate path runs through here
 // rather than through StreamSource.
@@ -177,7 +182,17 @@ public interface MediaBackend {
 	// request and shows nothing. Only the engine that owns the native player
 	// instance the platform can route can answer this — AVPlayer on Apple today.
 	public fun externalPlayback(): ExternalPlayback? = null
+
+	/** Asks for sound that reaches the output unmixed, for this track and the next ones. On from the start. */
+	public fun bitPerfect(wished: Boolean): Unit = Unit
+
+	/** Whether that happens now, or what keeps it from happening. */
+	public val bitPerfectState: StateFlow<BitPerfectState> get() = ALWAYS_MIXED
 }
+
+/** The state of an engine or a platform that has no way past the mixer. */
+public val ALWAYS_MIXED: StateFlow<BitPerfectState> =
+	MutableStateFlow(BitPerfectState(isWished = true, BitPerfectReason.PLATFORM_CANNOT))
 
 // The event names every backend emits, whatever engine is underneath.
 //

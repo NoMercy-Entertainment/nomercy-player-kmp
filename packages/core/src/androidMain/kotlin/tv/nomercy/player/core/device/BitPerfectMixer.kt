@@ -23,10 +23,20 @@ internal fun AudioManager.bitPerfectWays(device: AudioDeviceInfo): List<AudioMix
 		.filter { way -> way.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT }
 
 /** Null for encoded sound. */
-internal fun AudioFormat.toPcmFormat(): PcmFormat? =
+internal fun AudioFormat.toPcmFormat(): PcmFormat? = pcmFormatOf(encoding, sampleRate, channelCount)
+
+/** Media3 numbers the encodings as the platform does. */
+internal fun pcmFormatOf(
+	encoding: Int,
+	sampleRate: Int,
+	channels: Int,
+): PcmFormat? =
 	PCM_DEPTHS[encoding]?.let { depth ->
-		PcmFormat(depth, sampleRate, channelCount, isFloat = encoding == AudioFormat.ENCODING_PCM_FLOAT)
+		PcmFormat(depth, sampleRate, channels, isFloat = encoding == AudioFormat.ENCODING_PCM_FLOAT)
 	}
+
+/** Null when the encoding tells no depth, as for every lossy file. */
+internal fun bitDepthOf(encoding: Int): Int? = PCM_DEPTHS[encoding]
 
 private val PCM_DEPTHS: Map<Int, Int> =
 	mapOf(
@@ -44,7 +54,36 @@ internal class BitPerfectMixer(
 	private val attributes: AudioAttributes,
 	private val onFailure: (RuntimeException) -> Unit,
 ) {
+	private data class Asked(
+		val device: AudioDeviceInfo,
+		val format: AudioFormat,
+	)
+
 	private var held: AudioDeviceInfo? = null
+
+	/** Also set when the system said no, so that every event does not ask again. */
+	private var asked: Asked? = null
+	private var isAskedAgain: Boolean = false
+
+	fun isHeldElsewhere(device: AudioDeviceInfo?): Boolean = held != null && held != device
+
+	/** Asks for a new format or device, and once more when the system took back what it gave. */
+	fun keep(
+		device: AudioDeviceInfo,
+		format: AudioFormat,
+	) {
+		val wanted = Asked(device, format)
+		val isRepeated: Boolean = wanted == asked
+		val isSettled: Boolean = isAskedAgain || granted(device) != null
+		if (isRepeated && isSettled) return
+		request(device, format)
+		asked = wanted
+		isAskedAgain = isRepeated
+	}
+
+	fun askAgain() {
+		isAskedAgain = false
+	}
 
 	fun route(device: AudioDeviceInfo?): BitPerfectRoute =
 		BitPerfectRoute(
@@ -81,6 +120,7 @@ internal class BitPerfectMixer(
 
 	/** Leaves nothing behind for the next sound of this app. Safe to call twice. */
 	fun giveBack() {
+		asked = null
 		val device: AudioDeviceInfo = held ?: return
 		held = null
 		reporting { manager.clearPreferredMixerAttributes(attributes, device) }

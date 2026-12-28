@@ -46,11 +46,10 @@ class StereoOutput {
 /** Media goes to a USB converter that plays 96 kHz without mixing. */
 @Implements(AudioManager::class, minSdk = 34)
 class UsbConverterAudioManager : ShadowAudioManager() {
-	private val converter: AudioDeviceInfo =
-		AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_USB_DEVICE).build()
+	var output: AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_USB_DEVICE).build()
 
 	@Implementation
-	override fun getAudioDevicesForAttributes(attributes: AudioAttributes): List<AudioDeviceInfo> = listOf(converter)
+	override fun getAudioDevicesForAttributes(attributes: AudioAttributes): List<AudioDeviceInfo> = listOf(output)
 
 	@Implementation
 	fun getSupportedMixerAttributes(device: AudioDeviceInfo): List<AudioMixerAttributes> {
@@ -68,10 +67,16 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 
 	/** The attributes of the last request that was made. */
 	var askedWith: AudioAttributes? = null
+	var requests: Int = 0
 	var givenBack: Int = 0
 	var isRefusing: Boolean = false
 	var failure: RuntimeException? = null
 	private var granted: AudioMixerAttributes? = null
+
+	/** Another app asked for the output. */
+	fun takeBack() {
+		granted = null
+	}
 
 	@Implementation
 	fun setPreferredMixerAttributes(
@@ -80,6 +85,7 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 		mixerAttributes: AudioMixerAttributes,
 	): Boolean {
 		askedWith = attributes
+		requests++
 		failure?.let { throw it }
 		if (!isRefusing) granted = mixerAttributes
 		return !isRefusing

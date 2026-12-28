@@ -12,7 +12,10 @@ import android.content.Context
 import android.media.MediaFormat
 import android.os.Build
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import kotlin.concurrent.Volatile
@@ -42,7 +45,13 @@ internal class ToneMappingCodecAdapterFactory(
 	@Volatile
 	var toneMapToSdr: Boolean = false
 
+	/** Told the format of each sound file; answers whether its decoder must keep more than 16 bits. */
+	var needsFloats: (Format) -> Boolean = { false }
+
 	override fun createAdapter(configuration: MediaCodecAdapter.Configuration): MediaCodecAdapter {
+		if (MimeTypes.isAudio(configuration.format.sampleMimeType) && needsFloats(configuration.format)) {
+			configuration.mediaFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, C.ENCODING_PCM_FLOAT)
+		}
 		if (shouldRequestSdr(configuration)) {
 			configuration.mediaFormat.setInteger(
 				MediaFormat.KEY_COLOR_TRANSFER_REQUEST,

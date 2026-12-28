@@ -48,6 +48,8 @@ public data class BitPerfectState(
 	val isActive: Boolean get() = reason == BitPerfectReason.ACTIVE
 }
 
+internal const val HIGH_RESOLUTION_DEPTH = 24
+
 /** Sound that is not encoded, as a decoder gives it and an output takes it. */
 internal data class PcmFormat(
 	val bitDepth: Int,
@@ -56,6 +58,10 @@ internal data class PcmFormat(
 	val isFloat: Boolean = false,
 ) {
 	val isCovered: Boolean get() = !isFloat && bitDepth in COVERED_DEPTHS && channels in COVERED_CHANNELS
+
+	/** A float holds every 24-bit sample exactly, so floats from such a file still are its own samples. */
+	fun ofFile(fileBitDepth: Int?): PcmFormat =
+		if (isFloat && fileBitDepth == HIGH_RESOLUTION_DEPTH) copy(bitDepth = fileBitDepth, isFloat = false) else this
 
 	private companion object {
 		val COVERED_DEPTHS = setOf(16, 24)

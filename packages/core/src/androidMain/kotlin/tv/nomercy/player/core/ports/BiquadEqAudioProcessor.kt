@@ -158,6 +158,32 @@ public class BiquadEqAudioProcessor(
 	internal val changesSound: Boolean
 		get() = enabled && (preGain != 1.0 || bands.any { band -> band.gainDb != 0.0 })
 
+	/** Called when [changesSound] turns, and not for every move of a slider. */
+	internal var onChangesSound: () -> Unit = {}
+
+	private var didChangeSound: Boolean = false
+
+	private fun announceChange() {
+		if (changesSound == didChangeSound) return
+		didChangeSound = changesSound
+		onChangesSound()
+	}
+
+	/** Feeds the spectrum with floats that go to the output past this filter. */
+	internal fun watch(
+		floats: ByteBuffer,
+		sampleRate: Int,
+		channels: Int,
+	) {
+		this.sampleRate = sampleRate
+		val frameBytes: Int = channels * Float.SIZE_BYTES
+		for (frame in floats.position()..floats.limit() - frameBytes step frameBytes) {
+			var monoSum = 0.0
+			for (channel in 0 until channels) monoSum += floats.getFloat(frame + channel * Float.SIZE_BYTES)
+			accumulate(monoSum / channels)
+		}
+	}
+
 	// Every band in series, then the headroom. In that order because the bands
 	// are what can push the signal past full scale, and applying headroom first
 	// would leave the clipping it exists to prevent.
@@ -288,6 +314,7 @@ public class BiquadEqAudioProcessor(
 		override fun setEqBands(bands: List<EqBand>) {
 			this@BiquadEqAudioProcessor.bands = bands
 			rebuild()
+			announceChange()
 		}
 
 		override fun bandGain(
@@ -298,10 +325,12 @@ public class BiquadEqAudioProcessor(
 			if (index < 0) return
 
 			retune(index, gainDb)
+			announceChange()
 		}
 
 		override fun preGain(linear: Double) {
 			preGain = linear
+			announceChange()
 		}
 
 		override fun installFrameTap(onFrame: (VisualizationFrame) -> Unit): Subscription {
@@ -315,6 +344,7 @@ public class BiquadEqAudioProcessor(
 
 		override fun eqEnabled(enabled: Boolean) {
 			this@BiquadEqAudioProcessor.enabled = enabled
+			announceChange()
 		}
 	}
 }

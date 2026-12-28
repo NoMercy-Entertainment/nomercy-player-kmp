@@ -57,6 +57,7 @@ import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.AndroidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.SourceRefused
@@ -105,15 +106,24 @@ internal val HLS_EXT_RE = Regex("""\.m3u8(?:[?#]|$)""", RegexOption.IGNORE_CASE)
 // each other on the same main thread, and the split that would satisfy the
 // count is the delegate the paragraph above rules out.
 @Suppress("TooManyFunctions", "LargeClass")
-public class ExoPlayerVideoBackend(
+public class ExoPlayerVideoBackend internal constructor(
 	context: Context,
-	scope: CoroutineScope? = null,
+	scope: CoroutineScope?,
 	// Only the audio backend passes one. Video has no equaliser today, and a
 	// processor in a video sink would cost a pass over every sample to change
 	// nothing.
-	private val equaliser: BiquadEqAudioProcessor? = null,
+	private val equaliser: BiquadEqAudioProcessor?,
 	private val videoEffect: (() -> Effect)?,
+	/** Only for an engine that plays music. */
+	private val musicSound: EngineSound?,
 ) : VideoBackend {
+	public constructor(
+		context: Context,
+		scope: CoroutineScope? = null,
+		equaliser: BiquadEqAudioProcessor? = null,
+		videoEffect: (() -> Effect)?,
+	) : this(context, scope, equaliser, videoEffect, musicSound = null)
+
 	// Preserve the original constructor (including its default-argument bridge)
 	// for clients already compiled against the published Android library.
 	public constructor(
@@ -351,6 +361,7 @@ public class ExoPlayerVideoBackend(
 			selector = selector,
 			audioCapabilities = audioCapabilities,
 			processor = equaliser,
+			musicSound = musicSound,
 			frameEffect = videoEffect.createIfEnabled(useEffect),
 		) { declared -> declaredVariants = declared }
 

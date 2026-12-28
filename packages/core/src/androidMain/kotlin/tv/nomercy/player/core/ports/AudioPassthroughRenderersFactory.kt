@@ -119,7 +119,11 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 	internal val maxOutputChannels: Int
 		get() = capabilities.maxChannelCount()
 
-	private val codecAdapters: ToneMappingCodecAdapterFactory = ToneMappingCodecAdapterFactory(context)
+	internal open val contentType: Int get() = C.AUDIO_CONTENT_TYPE_MOVIE
+
+	internal open val isOffloadWanted: Boolean get() = deviceSupportsSurround
+
+	internal val codecAdapters: ToneMappingCodecAdapterFactory = ToneMappingCodecAdapterFactory(context)
 
 	// Whether the video decoder is being asked to hand back SDR frames.
 	//
