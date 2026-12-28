@@ -1,0 +1,64 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioMixerAttributes
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.shadows.ShadowAudioManager
+
+/** Mixes at 48 kHz and has a surround setting; the stock shadow tells neither. */
+@Implements(AudioManager::class)
+class MixingAudioManager : ShadowAudioManager() {
+	var surroundMode: Int = AudioManager.ENCODED_SURROUND_OUTPUT_AUTO
+
+	@Implementation
+	fun getProperty(key: String): String? = "48000".takeIf { key == AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE }
+
+	@Implementation(minSdk = 32)
+	fun getEncodedSurroundMode(): Int = surroundMode
+}
+
+/** The stock builder leaves both lists out, which no real output does. */
+@Implements(AudioDeviceInfo::class)
+class StereoOutput {
+	@Implementation
+	fun getChannelCounts(): IntArray = intArrayOf(2)
+
+	@Implementation
+	fun getSampleRates(): IntArray = intArrayOf(48_000, 96_000)
+}
+
+/** Media goes to a USB converter that plays 96 kHz without mixing. */
+@Implements(AudioManager::class, minSdk = 34)
+class UsbConverterAudioManager : ShadowAudioManager() {
+	private val converter: AudioDeviceInfo =
+		AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_USB_DEVICE).build()
+
+	@Implementation
+	override fun getAudioDevicesForAttributes(attributes: AudioAttributes): List<AudioDeviceInfo> = listOf(converter)
+
+	@Implementation
+	fun getSupportedMixerAttributes(device: AudioDeviceInfo): List<AudioMixerAttributes> {
+		val format: AudioFormat =
+			AudioFormat
+				.Builder()
+				.setEncoding(AudioFormat.ENCODING_PCM_24BIT_PACKED)
+				.setSampleRate(96_000)
+				.setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+				.build()
+		val untouched: Int = AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
+		return listOf(AudioMixerAttributes.Builder(format).setMixerBehavior(untouched).build())
+	}
+}
