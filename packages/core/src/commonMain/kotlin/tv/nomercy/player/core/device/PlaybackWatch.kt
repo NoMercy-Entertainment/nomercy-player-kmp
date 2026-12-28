@@ -72,8 +72,7 @@ public class PlaybackWatch(
 			return null
 		}
 		val start: PlaybackSample = first ?: sample.also { first = it }
-		val lastMove: PlaybackSample =
-			moved?.takeIf { it.seconds == sample.seconds } ?: sample.also { moved = it }
+		val lastMove: PlaybackSample = lastMoveAt(sample)
 		val isEmptyLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
 		return when {
 			isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
@@ -84,13 +83,16 @@ public class PlaybackWatch(
 		}
 	}
 
+	/** Waiting for data is not standing still. */
+	private fun lastMoveAt(sample: PlaybackSample): PlaybackSample {
+		val isWaitingForData: Boolean = sample.bufferedAheadSeconds < DATA_AHEAD_SECONDS
+		return moved?.takeIf { it.seconds == sample.seconds && !isWaitingForData } ?: sample.also { moved = it }
+	}
+
 	private fun isFrozen(
 		sample: PlaybackSample,
 		lastMove: PlaybackSample,
-	): Boolean {
-		val stillMs: Long = sample.nowMs - lastMove.nowMs
-		return sample.bufferedAheadSeconds >= DATA_AHEAD_SECONDS && stillMs >= limits.frozenSeconds * MILLIS_PER_SECOND
-	}
+	): Boolean = sample.nowMs - lastMove.nowMs >= limits.frozenSeconds * MILLIS_PER_SECOND
 
 	private fun isStuttering(sample: PlaybackSample): Boolean {
 		val start: PlaybackSample = window ?: sample.also { window = it }

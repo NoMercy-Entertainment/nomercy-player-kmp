@@ -60,6 +60,15 @@ class PlaybackWatchTest {
 	}
 
 	@Test
+	fun waitingForDataIsNoTimeStandingStill() {
+		val seen = play(0..14) { second, sample ->
+			val ahead = if (second < 12) 0.5 else 20.0
+			sample.copy(seconds = minOf(second, 3).toDouble(), bufferedAheadSeconds = ahead)
+		}
+		assertNull(seen)
+	}
+
+	@Test
 	fun droppedFramesCountOnlyWhenTheyStayTooMany() {
 		val oneBadMoment = play(0..60) { second, sample ->
 			sample.copy(frames = FrameCount(second * 24, dropped = if (second >= 5) 40 else 0))
