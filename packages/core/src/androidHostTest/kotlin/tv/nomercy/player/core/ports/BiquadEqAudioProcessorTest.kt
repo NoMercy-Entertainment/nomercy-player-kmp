@@ -22,6 +22,7 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sin
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -75,6 +76,25 @@ class BiquadEqAudioProcessorTest {
 		val bin: Int = (hz * FFT_SIZE / SAMPLE_RATE).toInt()
 		val peak: Double = (bin - 1..bin + 1).maxOf { magnitudes[it] }
 		return 20.0 * log10(peak)
+	}
+
+	@Test
+	fun aFlatEqualizerGivesEverySampleBackUnchanged() {
+		val processor: BiquadEqAudioProcessor = configured()
+		processor.queueInput(sine(TONE))
+		assertEquals(sine(TONE), processor.output)
+		assertFalse(processor.changesSound)
+	}
+
+	@Test
+	fun aRaisedBandOrPreGainChangesTheSoundUntilTheEqualizerIsOff() {
+		val raised: BiquadEqAudioProcessor = configured().also { it.graph().bandGain(TONE.toInt(), BOOST_DB) }
+		val quieter: BiquadEqAudioProcessor = configured().also { it.graph().preGain(0.5) }
+		listOf(raised, quieter).forEach { processor ->
+			assertTrue(processor.changesSound)
+			processor.graph().eqEnabled(false)
+			assertFalse(processor.changesSound)
+		}
 	}
 
 	@Test

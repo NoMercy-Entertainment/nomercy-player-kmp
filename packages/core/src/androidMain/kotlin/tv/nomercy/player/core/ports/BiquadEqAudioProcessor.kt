@@ -136,11 +136,14 @@ public class BiquadEqAudioProcessor(
 		val input: ByteBuffer = inputBuffer.order(ByteOrder.LITTLE_ENDIAN)
 		output.order(ByteOrder.LITTLE_ENDIAN)
 
+		val shapes: Boolean = changesSound
 		repeat(frames) {
 			var monoSum = 0.0
 			for (channel in 0 until channels) {
 				val raw: Double = input.short.toDouble() / PCM16_SCALE
-				val shaped: Double = if (enabled) filter(raw, channel) else raw
+				// A flat filter still runs, so the first move of a slider does not click. Its rounding stays out.
+				val filtered: Double = if (enabled) filter(raw, channel) else raw
+				val shaped: Double = if (shapes) filtered else raw
 				monoSum += shaped
 				output.putShort(toPcm16(shaped))
 			}
@@ -150,6 +153,10 @@ public class BiquadEqAudioProcessor(
 		input.position(input.limit())
 		output.flip()
 	}
+
+	/** False when every sample leaves as it came in. */
+	internal val changesSound: Boolean
+		get() = enabled && (preGain != 1.0 || bands.any { band -> band.gainDb != 0.0 })
 
 	// Every band in series, then the headroom. In that order because the bands
 	// are what can push the signal past full scale, and applying headroom first
