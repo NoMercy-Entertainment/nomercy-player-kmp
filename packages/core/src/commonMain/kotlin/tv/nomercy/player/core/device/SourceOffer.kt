@@ -164,6 +164,8 @@ public data class RequestableSource(
 	override val bitrate: Int? = null,
 	override val video: VideoFacts? = null,
 	override val sound: List<SoundFacts> = emptyList(),
+	/** The server makes it slower than it plays. */
+	val isSlow: Boolean = false,
 ) : PlayableSource
 
 public data class SourceOffer(

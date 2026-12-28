@@ -90,13 +90,14 @@ internal class SourceOrder(
 	}
 
 	private fun groupOf(judged: JudgedSource): OrderGroup {
-		val isTarget: Boolean = judged.source is RequestableSource
+		val target: RequestableSource? = judged.source as? RequestableSource
 		val isOpen: Boolean = JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
 		val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
 		return when {
 			judged.isRefused(Part.SOUND_OUTPUT) -> OrderGroup.VERSION_NOT_HEARD
 			judged.isRefused(Part.LINE) || judged.isTooHeavyNow -> OrderGroup.TOO_HEAVY_NOW
-			isTarget -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL
+			target?.isSlow == true -> OrderGroup.OTHER_TARGET
+			target != null -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL
 			isOpen -> OrderGroup.VERSION_NOT_KNOWN
 			isRough -> OrderGroup.VERSION_PLAYS_ROUGH
 			else -> OrderGroup.VERSION_PLAYS_WELL

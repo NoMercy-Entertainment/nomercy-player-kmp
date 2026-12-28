@@ -83,6 +83,7 @@ internal fun offerFrom(offer: JsonObject): SourceOffer =
 					bitrate = target.number("bitrate_kbps")?.times(BITS_PER_KILOBIT),
 					video = target[CaseField.VIDEO]?.let { videoFrom(it.jsonObject) },
 					sound = target.objects(CaseField.SOUND).map(::soundFrom),
+					isSlow = target["slow"]?.jsonPrimitive?.boolean ?: false,
 				)
 			},
 	)
