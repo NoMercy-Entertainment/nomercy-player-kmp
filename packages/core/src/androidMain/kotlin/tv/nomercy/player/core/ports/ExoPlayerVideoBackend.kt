@@ -1804,16 +1804,10 @@ public class ExoPlayerVideoBackend internal constructor(
 	// the engine no longer has clears the override rather than picking a
 	// neighbour: silently playing something else is worse than playing auto.
 	private fun overrideFor(level: QualityLevel): TrackSelectionOverride? {
-		val groups: List<Tracks.Group> =
-			player.currentTracks.groups
-				.filter { it.type == C.TRACK_TYPE_VIDEO }
-		val flattened: List<Pair<Tracks.Group, Int>> =
-			groups
-				.flatMap { group -> (0 until group.length).map { group to it } }
 		val levels: List<QualityLevel> = ExoTrackMapper.qualityLevels(player.currentTracks)
 
 		val index: Int = QualityMatcher.match(level, levels) ?: return null
-		val (group, track) = flattened.getOrNull(index) ?: return null
+		val (group, track) = ExoTrackMapper.qualitySlots(player.currentTracks).getOrNull(index) ?: return null
 		return TrackSelectionOverride(group.mediaTrackGroup, track)
 	}
 

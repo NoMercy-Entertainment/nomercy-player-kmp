@@ -24,7 +24,19 @@ import tv.nomercy.player.core.device.DecodeCodec
 // way to see it before a device does.
 public object ExoTrackMapper {
 	public fun qualityLevels(tracks: Tracks): List<QualityLevel> =
-		formatsOf(tracks, C.TRACK_TYPE_VIDEO).mapNotNull(::qualityOf)
+		qualitySlots(tracks).mapNotNull { (group, index) -> qualityOf(group.getTrackFormat(index)) }
+
+	// The quality list and the override that picks a row from it count the same tracks.
+	internal fun qualitySlots(tracks: Tracks): List<Pair<Tracks.Group, Int>> =
+		tracks.groups
+			.filter { it.type == C.TRACK_TYPE_VIDEO }
+			.flatMap { group -> (0 until group.length).map { index -> group to index } }
+			.filter { (group, index) -> isQuality(group.getTrackFormat(index)) }
+
+	private fun isQuality(format: Format): Boolean = format.height != Format.NO_VALUE && !isKeyFrameOnly(format)
+
+	// A key-frame-only track is there for scrubbing and cannot be watched.
+	internal fun isKeyFrameOnly(format: Format): Boolean = format.roleFlags and C.ROLE_FLAG_TRICK_PLAY != 0
 
 	public fun audioTracks(tracks: Tracks): List<AudioTrack> =
 		formatsOf(tracks, C.TRACK_TYPE_AUDIO).mapIndexed { index, format ->

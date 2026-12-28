@@ -14,6 +14,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import tv.nomercy.player.core.ports.ExoTrackMapper
 import tv.nomercy.player.core.ports.OfferedVariants
 
 internal data class ExoVariant(
@@ -47,7 +48,9 @@ internal class ExoVariants(
 	fun tracksChanged(tracks: Tracks) {
 		listed =
 			tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
-				(0 until group.length).map { index -> ExoVariant(group.getTrackFormat(index), group.getTrackSupport(index)) }
+				(0 until group.length)
+					.filterNot { index -> ExoTrackMapper.isKeyFrameOnly(group.getTrackFormat(index)) }
+					.map{ index -> ExoVariant(group.getTrackFormat(index), group.getTrackSupport(index)) }
 			}
 		sound = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.getTrackFormat(0)
 	}
