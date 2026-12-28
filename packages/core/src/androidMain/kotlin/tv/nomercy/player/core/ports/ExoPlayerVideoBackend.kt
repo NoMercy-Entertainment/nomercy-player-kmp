@@ -32,9 +32,12 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -50,6 +53,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tv.nomercy.player.core.device.AndroidDeviceHost
+import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.ShownPicture
+import tv.nomercy.player.core.device.toVideoRange
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
@@ -474,8 +481,51 @@ public class ExoPlayerVideoBackend(
 				decoderReuseEvaluation: DecoderReuseEvaluation?,
 			) {
 				rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
+				sourceEvents.formatChanged(shownPicture(format))
 			}
+
+			override fun onLoadStarted(
+				eventTime: AnalyticsListener.EventTime,
+				loadEventInfo: LoadEventInfo,
+				mediaLoadData: MediaLoadData,
+				retryCount: Int,
+			) {
+				mediaLoadData.trackFormat?.let(sourceEvents::loadStarted)
+			}
+
+			override fun onLoadCompleted(
+				eventTime: AnalyticsListener.EventTime,
+				loadEventInfo: LoadEventInfo,
+				mediaLoadData: MediaLoadData,
+			): Unit = sourceEvents.loadEnded(hasFailed = false)
+
+			override fun onLoadError(
+				eventTime: AnalyticsListener.EventTime,
+				loadEventInfo: LoadEventInfo,
+				mediaLoadData: MediaLoadData,
+				error: IOException,
+				wasCanceled: Boolean,
+			): Unit = sourceEvents.loadEnded(hasFailed = true)
+
+			override fun onBandwidthEstimate(
+				eventTime: AnalyticsListener.EventTime,
+				totalLoadTimeMs: Int,
+				totalBytesLoaded: Long,
+				bitrateEstimate: Long,
+			): Unit = sourceEvents.bandwidthMeasured(bitrateEstimate)
 		}
+
+	private val sourceEvents =
+		ExoSourceEvents(
+			host = AndroidDeviceHost(context),
+			declaredRange = { format ->
+				declaredVariants.firstOrNull { it.height == format.height }?.dynamicRange?.toVideoRange()
+			},
+			emit = { event, payload -> bus.emit(event, payload) },
+		)
+
+	private fun shownPicture(format: Format) =
+		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)
 
 	private val engineListener: Player.Listener =
 		object : Player.Listener {
@@ -488,14 +538,7 @@ public class ExoPlayerVideoBackend(
 			// whole diagnosis, and neither is visible from the failure.
 			override fun onTracksChanged(tracks: Tracks) {
 				pickMainAudio(player)
-				val chosen: Format? =
-					tracks.groups
-						.filter { group -> group.type == C.TRACK_TYPE_VIDEO }
-						.flatMap { group ->
-							(0 until group.length).mapNotNull { index ->
-								if (group.isTrackSelected(index)) group.getTrackFormat(index) else null
-							}
-						}.firstOrNull()
+				val chosen: Format? = chosenVideoFormat(tracks)
 				chosen?.let { handshake.onTrackFrameRate(it.frameRate) }
 				val overrides: Int =
 					player.trackSelectionParameters
@@ -528,8 +571,18 @@ public class ExoPlayerVideoBackend(
 				if (cachedSubtitleTrack != previousSubtitle) {
 					bus.emit(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED, null)
 				}
+				sourceEvents.tracksChanged(tracks)
 				reportUnsupportedVideo(tracks)
 			}
+
+			private fun chosenVideoFormat(tracks: Tracks): Format? =
+				tracks.groups
+					.filter { group -> group.type == C.TRACK_TYPE_VIDEO }
+					.flatMap { group ->
+						(0 until group.length).mapNotNull { index ->
+							if (group.isTrackSelected(index)) group.getTrackFormat(index) else null
+						}
+					}.firstOrNull()
 
 			// A stream this device cannot decode is SILENT in Media3: the
 			// renderer is dropped, the audio plays on, and nothing is thrown.
@@ -603,6 +656,8 @@ public class ExoPlayerVideoBackend(
 				pictureWatch.settle()
 				Log.i(LOG_TAG, "first picture drawn at ${player.currentPosition}ms")
 				bus.emit(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
+				// Asked of the engine: a pre-rolled one told its format before this listener was there.
+				player.videoFormat?.let { format -> sourceEvents.firstPicture(shownPicture(format)) }
 			}
 
 			override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -1107,6 +1162,7 @@ public class ExoPlayerVideoBackend(
 	private fun beginSource(url: String) {
 		engine.prefetcher.forget()
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
+		sourceEvents.newItem(isPlaylist = HLS_EXT_RE.containsMatchIn(url))
 		announcedCanPlay = false
 		refusedAsUnplayable = false
 		// A new source is a new session: the rungs the previous one spent say

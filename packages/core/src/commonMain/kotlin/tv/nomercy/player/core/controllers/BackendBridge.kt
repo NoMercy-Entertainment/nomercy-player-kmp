@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.Severity
@@ -216,6 +217,9 @@ public class BackendBridge(
 		forward(backend, CanonicalBackendEvent.LEVEL_CONSIDERED, CoreEvents.StreamLevelConsidered)
 		forward(backend, CanonicalBackendEvent.LEVEL_SWITCHED, CoreEvents.StreamLevelSwitched)
 		forward(backend, CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED, CoreEvents.LevelSwitched)
+		forward(backend, CanonicalBackendEvent.SOURCE_CHOSEN, SourceEvents.Chosen)
+		forward(backend, CanonicalBackendEvent.SOURCE_REFUSED, SourceEvents.Refused)
+		forward(backend, CanonicalBackendEvent.SOURCE_SWITCHED, SourceEvents.Switched)
 	}
 
 	private inline fun <reified T : Any> forward(

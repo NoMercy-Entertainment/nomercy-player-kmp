@@ -46,6 +46,9 @@ private val SOUND_TYPES: Map<SoundCodec, List<SoundType>> =
 		SoundCodec.WMA to listOf(SoundType("audio/x-ms-wma")),
 	)
 
+internal fun soundCodecOf(mime: String?): SoundCodec =
+	SOUND_TYPES.entries.firstOrNull { (_, types) -> types.any { it.mime == mime } }?.key ?: SoundCodec.OTHER
+
 private val AAC_VERSIONS: Map<Int, String> =
 	mapOf(
 		CodecProfileLevel.AACObjectLC to "lc",

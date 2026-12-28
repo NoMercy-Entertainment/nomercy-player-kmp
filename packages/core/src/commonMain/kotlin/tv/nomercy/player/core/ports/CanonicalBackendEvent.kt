@@ -94,6 +94,11 @@ public object CanonicalBackendEvent {
 	// anything. A chrome showing "Auto (720p)" had nothing to bind to.
 	public const val ADAPTIVE_LEVEL_SWITCHED: String = "level-switched"
 
+	// Which source plays, which ones do not, and why. The player forwards them as SourceEvents.
+	internal const val SOURCE_CHOSEN: String = "source:chosen"
+	internal const val SOURCE_REFUSED: String = "source:refused"
+	internal const val SOURCE_SWITCHED: String = "source:switched"
+
 	// The relative order every engine must produce. Not everything an engine
 	// emits — just the five points that have to happen in this sequence for the
 	// controllers above to make sense. An engine that reports play before

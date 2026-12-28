@@ -10,6 +10,9 @@ package tv.nomercy.player.core.device
 
 private val RANGES_WITH_EXTRA_DATA: Set<VideoRange?> = setOf(VideoRange.HDR10_PLUS, VideoRange.DOLBY_VISION)
 
+/** Without one of these there is no picture. */
+internal val PICTURE_PARTS: List<Part> = listOf(Part.CONTAINER, Part.VIDEO_DECODER, Part.SCREEN)
+
 /** What the screen does with the extra data of HDR10+ and Dolby Vision. The best one first. */
 internal enum class ExtraHdrUse { USED, NONE, SKIPPED }
 
@@ -101,7 +104,6 @@ internal class SourceOrder(
 	}
 
 	private companion object {
-		val PICTURE_PARTS: List<Part> = listOf(Part.CONTAINER, Part.VIDEO_DECODER, Part.SCREEN)
 		val JUDGED_PARTS: List<Part> = PICTURE_PARTS + Part.SOUND_OUTPUT
 	}
 }
