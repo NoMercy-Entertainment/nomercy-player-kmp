@@ -1,0 +1,229 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+/** What the viewer and the connection ask for at this moment. */
+public data class PlaybackWishes(
+	/** ISO 639-2. Null: the first track the device can make heard. */
+	val soundLanguage: String? = null,
+	val isBitPerfect: Boolean = false,
+	/** In bits per second. Null: the line is not measured. */
+	val lineBitrate: Int? = null,
+	/** The height of the box the picture is drawn in, in pixels. Null: as tall as the tallest version. */
+	val boxHeight: Int? = null,
+	/** While the device is hot, saves power or lacks memory, a picture with a longer side is tried last. */
+	val easyLongestSide: Int = EASY_LONGEST_SIDE,
+) {
+	public companion object {
+		public const val EASY_LONGEST_SIDE: Int = 1920
+	}
+}
+
+/** A failure seen while playing. */
+public data class MeasuredFailure(
+	val sourceId: String,
+	val reason: ReasonCode,
+	val atSeconds: Double,
+)
+
+/** Asks the device about a source, part by part. The host is read once, so one judge gives one moment. */
+public class SourceJudge(
+	private val host: DeviceHost,
+	private val wishes: PlaybackWishes = PlaybackWishes(),
+	private val failures: List<MeasuredFailure> = emptyList(),
+) {
+	private val containers: HostAnswer<List<SourceContainer>> = host.containers()
+	private val screen: ScreenFacts = host.screen()
+	private val output: SoundOutputFacts = host.soundOutput()
+	private val strain: DeviceStrain? = host.strains().minOrNull()
+	private val restrictions: List<Restriction> = host.restrictions()
+	private val videoJudge = VideoDecoderJudge(host.videoDecoders, host.needsDecoderChip)
+	private val soundJudge = SoundJudge(host.soundDecoders, output, wishes.isBitPerfect)
+
+	/** One verdict for each part this source has. */
+	public fun judge(source: PlayableSource): Map<Part, Verdict> {
+		val track: JudgedTrack? = wantedTrack(source.sound)
+		val verdicts: MutableMap<Part, Verdict> = mutableMapOf(Part.CONTAINER to containerVerdict(source, track?.facts))
+		source.video?.let { video ->
+			val decoder: Verdict = held(Part.VIDEO_DECODER, videoJudge.judge(video), video)
+			verdicts[Part.VIDEO_DECODER] = if (decoder is Verdict.Refused) decoder else strainVerdict(video) ?: decoder
+			verdicts[Part.SCREEN] = held(Part.SCREEN, screenVerdict(video.range), video)
+		}
+		track?.let {
+			verdicts[Part.SOUND_DECODER] = it.verdicts.decoder
+			verdicts[Part.SOUND_OUTPUT] = it.verdicts.output
+		}
+		source.bitrate?.let { bitrate -> verdicts[Part.LINE] = lineVerdict(bitrate) }
+		failures
+			.filter { failure -> failure.sourceId == source.id }
+			.forEach { failure -> verdicts += measuredVerdict(failure, source, track?.facts) }
+		return verdicts
+	}
+
+	private data class JudgedTrack(
+		val facts: SoundFacts,
+		val verdicts: SoundVerdicts,
+	)
+
+	private fun wantedTrack(tracks: List<SoundFacts>): JudgedTrack? {
+		val judged: List<JudgedTrack> = tracks.map { track -> JudgedTrack(track, soundVerdicts(track)) }
+		return judged.firstOrNull { it.facts.language != null && it.facts.language == wishes.soundLanguage }
+			?: judged.firstOrNull { it.verdicts.isHeard }
+			?: judged.firstOrNull()
+	}
+
+	private fun soundVerdicts(track: SoundFacts): SoundVerdicts {
+		val verdicts: SoundVerdicts = soundJudge.judge(track)
+		val held: Restriction = restrictions.firstOrNull { it.holdsBack(track, verdicts) } ?: return verdicts
+		val source: FactValue = track.channels?.let { factOf(it) } ?: held.source
+		return verdicts.copy(output = held.copy(source = if (held.isSurround) source else held.source).toVerdict())
+	}
+
+	private val Restriction.isSurround: Boolean
+		get() = property == PropertyName.SURROUND_SETTING
+
+	// Surround turned off only holds back sound that goes to the output untouched. A system then hides the
+	// format from its answer, so a restriction that names the codec also explains sound that is not heard.
+	private fun Restriction.holdsBack(
+		track: SoundFacts,
+		verdicts: SoundVerdicts,
+	): Boolean {
+		val isForTrack: Boolean = part == Part.SOUND_OUTPUT && (soundCodec == null || soundCodec == track.codec)
+		val isExplained: Boolean = verdicts.isHeard || (isSurround && soundCodec != null)
+		return isForTrack && isExplained && (!isSurround || verdicts.decoder is Verdict.Refused)
+	}
+
+	private fun held(
+		part: Part,
+		verdict: Verdict,
+		video: VideoFacts,
+	): Verdict {
+		val restriction: Restriction? = restrictions.firstOrNull { it.part == part && it.holdsBack(video) }
+		return if (verdict is Verdict.Refused) verdict else restriction?.toVerdict() ?: verdict
+	}
+
+	private fun Restriction.holdsBack(video: VideoFacts): Boolean {
+		val isForCodec: Boolean = videoCodec == null || videoCodec == video.codec
+		val isForRange: Boolean = property != PropertyName.HDR_SETTING || video.range != VideoRange.SDR
+		return isForCodec && isForRange
+	}
+
+	private fun strainVerdict(video: VideoFacts): Verdict? {
+		val longestSide: Int = maxOf(video.width, video.height)
+		val easySide: Int = wishes.easyLongestSide
+		return strain?.takeIf { longestSide > easySide }?.let { held ->
+			val scope = RefusalScope.Property(held.property, factOf(longestSide), factOf(easySide), isTemporary = true)
+			refusedValue(held.reason, scope, Proof.Asked(held.property, held.reason.id))
+		}
+	}
+
+	private fun Restriction.toVerdict(): Verdict =
+		Verdict.Refused(
+			RefusalScope.Property(property, source, device, isTemporary = true),
+			reason,
+			Proof.Asked(property, device.toString()),
+		)
+
+	private fun containerVerdict(
+		source: PlayableSource,
+		track: SoundFacts?,
+	): Verdict {
+		if (source.container == SourceContainer.OTHER) return notKnown(ReasonCode.SYSTEM_NO_ANSWER)
+		val names: HostAnswer<Set<String>> = containers.map { known -> known.mapTo(linkedSetOf(), SourceContainer::id) }
+		return oneOf(names, source.container.id, ReasonCode.CONTAINER_UNSUPPORTED, PropertyName.CONTAINER)
+			?: pairVerdict(source, track)
+	}
+
+	private fun pairVerdict(
+		source: PlayableSource,
+		track: SoundFacts?,
+	): Verdict {
+		val container: SourceContainer = source.container
+		val reads: HostAnswer<Boolean> = host.reads(container, source.video?.codec, track?.codec)
+		val values: Map<String, FactValue> =
+			listOfNotNull(
+				PropertyName.CONTAINER to factOf(container.id),
+				source.video?.let { "video_codec" to factOf(it.codec.id) },
+				track?.let { "sound_codec" to factOf(it.codec.id) },
+			).toMap()
+		return when {
+			reads is HostAnswer.NotKnown -> notKnown(reads.reason, reads.proof)
+			reads is HostAnswer.Known && !reads.value ->
+				Verdict.Refused(
+					RefusalScope.Combination(values),
+					ReasonCode.CONTAINER_CODEC_PAIR_UNSUPPORTED,
+					reads.proof,
+				)
+			else -> playsWell(ReasonCode.SYSTEM_SAYS_YES, Proof.Asked("container", container.id))
+		}
+	}
+
+	private fun screenVerdict(range: VideoRange?): Verdict {
+		val shown: HostAnswer<Set<VideoRange>> = screen.ranges
+		return when {
+			range == null -> missingFact()
+			range == VideoRange.SDR -> playsWell(ReasonCode.SCREEN_SHOWS_RANGE, Proof.NotKnown)
+			shown is HostAnswer.Known -> hdrVerdict(range, shown)
+			else -> shown.whenNotKnown() ?: missingFact()
+		}
+	}
+
+	private fun hdrVerdict(
+		range: VideoRange,
+		shown: HostAnswer.Known<Set<VideoRange>>,
+	): Verdict {
+		val maps: HostAnswer<Boolean> = screen.mapsRange
+		// HDR10+ is an HDR10 picture with extra data that an HDR10 screen skips.
+		val base: VideoRange = if (range == VideoRange.HDR10_PLUS) VideoRange.HDR10 else range
+		return when {
+			range in shown.value || base in shown.value -> playsWell(ReasonCode.SCREEN_SHOWS_RANGE, shown.proof)
+			maps is HostAnswer.NotKnown -> notKnown(maps.reason, maps.proof)
+			maps is HostAnswer.Known && maps.value -> plays(ReasonCode.SCREEN_RANGE_MAPPED, maps.proof)
+			else -> {
+				val reason: ReasonCode =
+					if (shown.value.isEmpty()) ReasonCode.SCREEN_NO_HDR else ReasonCode.SCREEN_HDR_FORMAT_UNSUPPORTED
+				val device: FactValue = factOf(shown.value.map(VideoRange::id).namesOr(VideoRange.SDR.id))
+				refusedValue(reason, RefusalScope.Property(PropertyName.RANGE, factOf(range.id), device), shown.proof)
+			}
+		}
+	}
+
+	private fun lineVerdict(bitrate: Int): Verdict {
+		val line: Int = wishes.lineBitrate ?: return notKnown(ReasonCode.LINE_NOT_MEASURED)
+		val proof = Proof.Asked("line in kbit/s", "${line / BITS_PER_KILOBIT}")
+		if (bitrate <= line) return playsWell(ReasonCode.LINE_FITS, proof)
+		return refusedValue(
+			ReasonCode.LINE_TOO_SLOW,
+			RefusalScope.Property(
+				PropertyName.BITRATE,
+				factOf(bitrate / BITS_PER_KILOBIT),
+				factOf(line / BITS_PER_KILOBIT),
+				isTemporary = true,
+			),
+			proof,
+		)
+	}
+}
+
+private fun measuredVerdict(
+	failure: MeasuredFailure,
+	source: PlayableSource,
+	track: SoundFacts?,
+): Pair<Part, Verdict> {
+	val video: VideoFacts? = source.video.takeIf { failure.reason != ReasonCode.MEASURED_NO_SOUND }
+	val part: Part =
+		when {
+			failure.reason == ReasonCode.MEASURED_NO_SOUND -> Part.SOUND_OUTPUT
+			video == null -> Part.SOUND_DECODER
+			else -> Part.VIDEO_DECODER
+		}
+	val values: Map<String, FactValue> = video?.combinedValues() ?: track?.combinedValues().orEmpty()
+	val scope = RefusalScope.Combination(values)
+	return part to Verdict.Refused(scope, failure.reason, Proof.Measured(failure.atSeconds))
+}

@@ -1,0 +1,93 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+internal data class JudgedSource(
+	val source: PlayableSource,
+	val verdicts: Map<Part, Verdict>,
+) {
+	fun isRefused(part: Part): Boolean = verdicts[part] is Verdict.Refused
+
+	/** Held back by heat, power saving or low memory only: still tried, but late. */
+	val isTooHeavyNow: Boolean = DeviceStrain.entries.any { it.reason == verdicts[Part.VIDEO_DECODER]?.reason }
+
+	fun isAnswer(
+		part: Part,
+		answer: AcceptedAnswer,
+	): Boolean = verdicts[part]?.isAnswer(answer) == true
+}
+
+/** Lower plays first. The same groups in every player that reads an offer. */
+private enum class OrderGroup {
+	VERSION_PLAYS_WELL,
+	VERSION_NOT_KNOWN,
+	TARGET_PLAYS_WELL,
+	VERSION_PLAYS_ROUGH,
+	OTHER_TARGET,
+	TOO_HEAVY_NOW,
+	VERSION_NOT_HEARD,
+}
+
+/** The order in which sources are tried, for a picture drawn [boxHeight] pixels high. */
+internal class SourceOrder(
+	private val boxHeight: Int,
+) {
+	// As it is before HDR turned into SDR, HDR before SDR, then the picture itself.
+	private val byPicture: Comparator<JudgedSource> =
+		compareBy<JudgedSource> { it.verdicts[Part.SCREEN]?.reason == ReasonCode.SCREEN_RANGE_MAPPED }
+			.thenBy { it.source.video?.range == VideoRange.SDR }
+			.thenBy { heightMisfit(it.source.video?.height ?: 0) }
+			.thenByDescending { it.source.video?.frameRate ?: 0.0 }
+			.thenBy { (it.source as? RequestableSource)?.videoAction == SourceAction.ENCODE }
+			.thenBy { it.source.video?.codec }
+			.thenByDescending { it.source.bitrate ?: 0 }
+
+	fun rank(judged: List<JudgedSource>): List<JudgedSource> {
+		val groups: Map<OrderGroup, List<JudgedSource>> =
+			judged.filter(::canBeTried).groupBy(::groupOf)
+		return OrderGroup.entries.flatMap { group ->
+			val order: Comparator<JudgedSource> =
+				if (group == OrderGroup.TOO_HEAVY_NOW) compareBy { it.source.bitrate ?: 0 } else byPicture
+			groups[group].orEmpty().sortedWith(order)
+		}
+	}
+
+	fun bestPicture(judged: List<JudgedSource>): JudgedSource? = judged.minWithOrNull(byPicture)
+
+	/** Tall enough comes first, the smallest of those best; then the tallest that is too small. */
+	private fun heightMisfit(height: Int): Int = if (height >= boxHeight) height - boxHeight else Int.MAX_VALUE - height
+
+	private fun canBeTried(judged: JudgedSource): Boolean {
+		val hasPicture: Boolean =
+			PICTURE_PARTS.none { part ->
+				judged.isRefused(part) && !(part == Part.VIDEO_DECODER && judged.isTooHeavyNow)
+			}
+		val isSilentTarget: Boolean = judged.source is RequestableSource && judged.isRefused(Part.SOUND_OUTPUT)
+		return hasPicture && !isSilentTarget
+	}
+
+	private fun groupOf(judged: JudgedSource): OrderGroup {
+		val isTarget: Boolean = judged.source is RequestableSource
+		val isOpen: Boolean = JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
+		val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
+		return when {
+			judged.isRefused(Part.SOUND_OUTPUT) -> OrderGroup.VERSION_NOT_HEARD
+			judged.isRefused(Part.LINE) || judged.isTooHeavyNow -> OrderGroup.TOO_HEAVY_NOW
+			isTarget -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL
+			isOpen -> OrderGroup.VERSION_NOT_KNOWN
+			isRough -> OrderGroup.VERSION_PLAYS_ROUGH
+			else -> OrderGroup.VERSION_PLAYS_WELL
+		}
+	}
+
+	private companion object {
+		val PICTURE_PARTS: List<Part> = listOf(Part.CONTAINER, Part.VIDEO_DECODER, Part.SCREEN)
+		val JUDGED_PARTS: List<Part> = PICTURE_PARTS + Part.SOUND_OUTPUT
+	}
+}
