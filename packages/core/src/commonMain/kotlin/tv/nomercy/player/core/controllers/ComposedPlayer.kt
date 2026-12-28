@@ -694,6 +694,7 @@ public open class ComposedPlayer(
 			lineBitrate = bandwidth().takeIf { it > 0 },
 			// The shorter side, because a phone held upright is turned for a film.
 			boxHeight = video?.pictureBox?.let { box -> minOf(box.width, box.height) },
+			videoCodecOrder = configuration.videoCodecOrder,
 		)
 
 	private fun offerDevice(soundLanguage: String?): OfferDevice =

@@ -51,7 +51,7 @@ public class SourceChooser(
 		val sources: List<PlayableSource> = offer.versions + offer.targets
 		val judged: List<JudgedSource> = sources.map { source -> JudgedSource(source, judge.judge(source)) }
 		val boxHeight: Int = wishes.boxHeight ?: offer.versions.maxOfOrNull { it.video?.height ?: 0 } ?: 0
-		val order = SourceOrder(boxHeight)
+		val order = SourceOrder(boxHeight, wishes.videoCodecOrder)
 		val ranked: List<JudgedSource> = order.rank(judged.filter { it.source.id !in without })
 		return OfferAnswer(
 			ranked = ranked.map(JudgedSource::source),

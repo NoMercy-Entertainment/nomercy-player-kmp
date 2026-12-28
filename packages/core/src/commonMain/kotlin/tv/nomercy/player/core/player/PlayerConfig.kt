@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.player
 
 import tv.nomercy.player.core.device.SourceRequester
+import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
@@ -97,4 +98,6 @@ public data class PlayerConfig(
 	val mutationGuards: MutationGuards = MutationGuards.Default,
 	/** Asks the server for a source it can make now. Null: only the versions of an offer play. */
 	val sourceRequester: SourceRequester? = null,
+	/** The codecs to take first between equal pictures. One left out follows in the default order: AV1, H.265, VP9, H.264. */
+	val videoCodecOrder: List<VideoCodec> = emptyList(),
 )

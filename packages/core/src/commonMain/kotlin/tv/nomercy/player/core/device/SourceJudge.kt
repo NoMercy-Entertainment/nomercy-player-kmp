@@ -21,6 +21,8 @@ public data class PlaybackWishes(
 	val boxHeight: Int? = null,
 	/** While the device is hot, saves power or lacks memory, a picture with a longer side is tried last. */
 	val easyLongestSide: Int = EASY_LONGEST_SIDE,
+	/** The video codecs to take first between two pictures that play equally well. */
+	val videoCodecOrder: List<VideoCodec> = emptyList(),
 ) {
 	public companion object {
 		public const val EASY_LONGEST_SIDE: Int = 1920

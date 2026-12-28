@@ -60,7 +60,11 @@ private enum class OrderGroup {
 /** The order in which sources are tried, for a picture drawn [boxHeight] pixels high. */
 internal class SourceOrder(
 	private val boxHeight: Int,
+	/** The codecs the app wants first; the others follow in the default order. */
+	codecOrder: List<VideoCodec> = emptyList(),
 ) {
+	private val codecs: List<VideoCodec> = codecOrder + VideoCodec.entries
+
 	// As it is before HDR turned into SDR, HDR before SDR, then the picture itself.
 	private val byPicture: Comparator<JudgedSource> =
 		compareBy<JudgedSource> { it.verdicts[Part.SCREEN]?.reason == ReasonCode.SCREEN_RANGE_MAPPED }
@@ -69,7 +73,7 @@ internal class SourceOrder(
 			.thenByDescending { it.source.video?.frameRate ?: 0.0 }
 			.thenBy { it.extraHdrUse }
 			.thenBy { (it.source as? RequestableSource)?.videoAction == SourceAction.ENCODE }
-			.thenBy { it.source.video?.codec }
+			.thenBy { codecs.indexOf(it.source.video?.codec) }
 			.thenByDescending { it.source.bitrate ?: 0 }
 
 	fun rank(judged: List<JudgedSource>): List<JudgedSource> {
