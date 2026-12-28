@@ -57,6 +57,8 @@ import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.AndroidDeviceHost
 import tv.nomercy.player.core.device.ExoSourceEvents
 import tv.nomercy.player.core.device.ShownPicture
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.device.reasonOf
 import tv.nomercy.player.core.device.toVideoRange
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
@@ -890,10 +892,7 @@ public class ExoPlayerVideoBackend(
 	private fun terminalFailureFor(
 		error: PlaybackException,
 		status: Int,
-	): Any {
-		val code: String = terminalCodeFor(error, status)
-		return if (status == 0) code else EngineFailure(code, status)
-	}
+	): EngineFailure = EngineFailure(terminalCodeFor(error, status), status, reasonOf(error))
 
 	/**
 	 * A server that went away is an outage to ride out, not a dead file.
@@ -1677,7 +1676,8 @@ public class ExoPlayerVideoBackend(
 		if (refusedAsUnplayable) return
 		refusedAsUnplayable = true
 		player.stop()
-		bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.HDR_UNPLAYABLE)
+		val failure = EngineFailure(CoreErrorCodes.HDR_UNPLAYABLE, httpStatus = 0, ReasonCode.SCREEN_NO_HDR)
+		bus.emit(CanonicalBackendEvent.ERROR, failure)
 	}
 
 	override fun quality(level: QualityLevel?): Unit =

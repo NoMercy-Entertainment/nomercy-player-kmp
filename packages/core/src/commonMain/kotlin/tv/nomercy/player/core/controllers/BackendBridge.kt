@@ -401,7 +401,8 @@ public class BackendBridge(
 	) {
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.
-		if (reported is EngineFailure && handOver(backend, reported)) return
+		val isServerAnswer: Boolean = reported is EngineFailure && reported.httpStatus != 0
+		if (isServerAnswer && handOver(backend, reported)) return
 		announceUnclaimed(backend, reported)
 	}
 
@@ -442,6 +443,9 @@ public class BackendBridge(
 		// as fatal, so a phone that walked past a wall ended the film.
 		if (recovery.tryRecover(engineWord)) return
 
+		val failure: EngineFailure? = reported as? EngineFailure
+		failure?.givenUp?.invoke()
+
 		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
 		ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = engineWord, kind = kind))
 		ctx.emit(
@@ -452,6 +456,7 @@ public class BackendBridge(
 				severity = Severity.ERROR,
 				scope = ErrorScope.backend(kind),
 				context = mapOf("engine" to kind, "reported" to engineWord),
+				reason = failure?.reason,
 			),
 		)
 	}

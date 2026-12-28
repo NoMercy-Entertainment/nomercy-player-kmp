@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.Severity
 
@@ -31,6 +32,8 @@ public data class PlayerErrorEvent(
 	val scope: ErrorScope,
 	val suggestion: String? = null,
 	val context: Map<String, Any?> = emptyMap(),
+	/** Why playback failed. Null when the engine does not know it, or when no source failed. */
+	val reason: ReasonCode? = null,
 )
 
 // A subtitle or chapter cue crossing the playhead.

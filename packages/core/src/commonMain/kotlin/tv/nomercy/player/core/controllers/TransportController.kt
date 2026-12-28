@@ -190,7 +190,7 @@ public class TransportController(
 				code = failure.code,
 				scope = ErrorScope.core(),
 				message = "The server answered ${failure.httpStatus} for the item.",
-				context = mapOf("httpStatus" to failure.httpStatus, "id" to item.id),
+				context = mapOf("httpStatus" to failure.httpStatus, "id" to item.id, "reason" to failure.reason?.id),
 			),
 		)
 	}
@@ -239,6 +239,7 @@ public class TransportController(
 				severity = Severity.FATAL,
 				scope = ErrorScope.core(),
 				context = mapOf("httpStatus" to failure.httpStatus),
+				reason = failure.reason,
 			),
 		)
 		return true
