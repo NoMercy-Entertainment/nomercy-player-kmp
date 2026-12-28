@@ -38,9 +38,19 @@ internal val LoadOptions.startSeconds: Double get() = startPositionMs / 1_000.0
 internal data class LoadTurn(
 	/** The value of [PlayerContext.loadsRequested] that this load has. */
 	val number: Int,
-	/** The same source again after a lost connection. */
-	val isReload: Boolean = false,
+	val kind: LoadKind,
 )
+
+/** What a load starts. */
+internal enum class LoadKind {
+	ITEM,
+
+	/** The item that plays, after a lost connection. */
+	SAME_SOURCE,
+
+	/** The item that plays, after its source failed. When this one fails too, another one may follow. */
+	NEXT_SOURCE,
+}
 
 /** The offer of one item, from its load until the next one. */
 internal class HeldOffer(
@@ -99,7 +109,7 @@ internal class OfferedSources(
 	): SourceStart? {
 		val atSeconds: Double = opts.startSeconds
 		val soundLanguage: String? = opts.preferredAudioLanguage
-		val playing: SourceStart? = held?.takeIf { turn.isReload && it.offer == offer }?.start
+		val playing: SourceStart? = held?.takeIf { turn.kind != LoadKind.ITEM && it.offer == offer }?.start
 		if (playing != null) return playing.copy(atSeconds = atSeconds)
 		leaveItem()
 		awaitMemory()

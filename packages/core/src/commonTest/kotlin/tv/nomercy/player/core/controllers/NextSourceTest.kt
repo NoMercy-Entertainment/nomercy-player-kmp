@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
+import tv.nomercy.player.core.device.SoundCodec
+import tv.nomercy.player.core.device.SoundFacts
 import tv.nomercy.player.core.device.SourceAction
 import tv.nomercy.player.core.device.SourceAnswer
 import tv.nomercy.player.core.device.SourceContainer
@@ -49,13 +51,19 @@ private class FilmEngine(
 	private val steps: MutableList<String>,
 ) : FakeVideoBackend() {
 	val loads: MutableList<LoadOptions> = mutableListOf()
+	var brokenFile: String? = null
 
 	override suspend fun load(
 		url: String,
 		opts: LoadOptions,
 	) {
-		steps += "load ${url.substringAfterLast('/')} at ${opts.startPositionMs}"
+		val name: String = url.substringAfterLast('/')
+		steps += "load $name at ${opts.startPositionMs}"
 		loads += opts
+		if (name == brokenFile) {
+			fire(CanonicalBackendEvent.PAUSE)
+			error("$name does not open")
+		}
 		val file: Int = loads.size
 		audio = listOf("eng", "jpn").map { language -> AudioTrack("$file-$language", language, language) }
 		subtitleTracks = listOf("eng", "nld").map { language -> SubtitleTrack("$file-$language", language, language) }
@@ -82,6 +90,9 @@ class NextSourceTest {
 		id: String,
 		height: Int,
 	) = SourceVersion(id, "https://example.com/$height.mp4", SourceContainer.MP4, video = picture(height))
+
+	private fun inOnePlaylist(version: SourceVersion) =
+		version.copy(url = "https://example.com/master.m3u8", variantUri = "${version.id}.m3u8")
 
 	private suspend fun TestScope.playing(vararg versions: SourceVersion): ComposedPlayer {
 		val player = ComposedPlayer(backend = engine, video = engine, scope = backgroundScope)
@@ -199,11 +210,47 @@ class NextSourceTest {
 	@Test
 	fun anEngineThatCannotNameTheVariantLeavesTheWholePlaylist() =
 		runTest {
-			val master = "https://example.com/master.m3u8"
-			val variants = listOf(large, small).map { it.copy(url = master, variantUri = "${it.id}.m3u8") }
-			playing(*variants.toTypedArray())
+			playing(inOnePlaylist(large), inOnePlaylist(small))
 			fail(ReasonCode.MEASURED_DECODE_ERROR)
 
 			assertEquals("load live1 at 61500", steps.single { it.startsWith("load") })
+		}
+
+	@Test
+	fun aSilentVariantOpensItsPlaylistAgainWithoutIt() =
+		runTest {
+			val surround = large.copy(sound = listOf(SoundFacts(SoundCodec.EAC3, channels = 6)))
+			val stereo = small.copy(sound = listOf(SoundFacts(SoundCodec.AAC, channels = 2)))
+			playing(inOnePlaylist(surround), inOnePlaylist(stereo))
+			measure(ReasonCode.MEASURED_NO_SOUND, "v:0")
+
+			assertEquals(listOf("refused v:0", "load master.m3u8 at 61500", "switched v:0 to v:1"), steps)
+			assertEquals(listOf("v:1"), engine.loads.last().sources.map { it.id })
+		}
+
+	@Test
+	fun aSourceThatDoesNotLoadDuringAMoveMakesRoomForTheOneAfterIt() =
+		runTest {
+			val player = playing(large, small)
+			player.on(CoreEvents.ItemFailed) { steps += "item failed" }
+			engine.brokenFile = "1080.mp4"
+			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
+
+			val moves = listOf("load 1080.mp4 at 61500", "ask", "load live1 at 61500", "switched v:0 to t:0")
+			assertEquals(listOf("refused v:0") + moves, steps)
+			assertEquals(emptyList(), errors)
+			assertEquals(2, engine.playCount, "the pause of the engine is no wish of the viewer")
+		}
+
+	@Test
+	fun nothingIsLeftWhenTheLastSourceDoesNotLoadEither() =
+		runTest {
+			val player = playing(large)
+			player.on(CoreEvents.ItemFailed) { steps += "item failed" }
+			engine.brokenFile = "live1"
+			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
+
+			assertEquals(listOf("refused v:0", "ask", "load live1 at 61500", "release 1"), steps)
+			assertEquals(listOf("core:media/nothing-left"), errors.map { it.code })
 		}
 }

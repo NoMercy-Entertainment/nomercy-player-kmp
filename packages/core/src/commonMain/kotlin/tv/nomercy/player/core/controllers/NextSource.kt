@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -21,6 +22,8 @@ import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.Verdict
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.BufferState
+import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 import kotlin.math.roundToLong
@@ -37,6 +40,17 @@ private val STAYING_REASONS: Set<ReasonCode> =
 		ReasonCode.STOPPED_BY_USER,
 		ReasonCode.ENGINE_FAILED,
 	)
+
+/** From the failure of one source until another one plays, or nothing is left. */
+private class Move(
+	val offer: HeldOffer,
+	val viewer: ViewerChoice,
+	/** What the engine reported, when it stopped. */
+	val engine: EngineFailure?,
+) {
+	/** Read once, before the first load: an engine that loads stops first and says so. */
+	var shouldPlay: Boolean? = null
+}
 
 /** Goes on in the next source of the offer when the one that plays fails, stutters or is silent. */
 internal class NextSource(
@@ -84,10 +98,10 @@ internal class NextSource(
 		engine: EngineFailure? = null,
 	) {
 		val failed: SourceStart? = offer.start
-		val viewer: ViewerChoice = offer.viewer ?: ViewerChoice(player)
+		val move = Move(offer, offer.viewer ?: ViewerChoice(player), engine)
 		scope.launch {
 			turn.withLock {
-				if (isPlaying(offer, failed) && !offer.isOver) leave(offer, failure, engine, viewer)
+				if (isPlaying(offer, failed) && !offer.isOver) leave(move, failure)
 			}
 		}
 	}
@@ -98,11 +112,10 @@ internal class NextSource(
 	): Boolean = held() === offer && offer.start === start
 
 	private suspend fun leave(
-		offer: HeldOffer,
+		move: Move,
 		failure: MeasuredFailure,
-		engine: EngineFailure?,
-		viewer: ViewerChoice,
 	) {
+		val offer: HeldOffer = move.offer
 		val failed: SourceStart = offer.start ?: return
 		val loads: Int = ctx.loadsRequested
 		val isNamed: Boolean = failed.sources.any { source -> source.id == failure.sourceId }
@@ -113,8 +126,8 @@ internal class NextSource(
 		val isStillWanted: Boolean = isPlaying(offer, failed) && ctx.loadsRequested == loads
 		when {
 			!isStillWanted -> Unit
-			next != null -> start(offer, next, failure, viewer)
-			failure.reason !in PLAYS_ON -> endWithoutSource(offer, engine)
+			next != null -> start(move, next, failure)
+			failure.reason !in PLAYS_ON -> endWithoutSource(offer, move.engine)
 		}
 	}
 
@@ -129,29 +142,58 @@ internal class NextSource(
 		(because?.second as? Verdict.Refused)?.let { verdict ->
 			ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
 		}
-		val suspects: List<PlayableSource> = if (isNamed) emptyList() else start?.sources.orEmpty()
+		// The engine leaves a size that stutters by itself, so its playlist stays.
+		val isKept: Boolean = isNamed || failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES
+		val suspects: List<PlayableSource> = if (isKept) emptyList() else start?.sources.orEmpty()
 		val next: SourceStart? = session.next(found, suspects)
 		if (next == null) left = null
 		return next
 	}
 
 	private suspend fun start(
-		offer: HeldOffer,
+		move: Move,
 		next: SourceStart,
 		failure: MeasuredFailure,
-		viewer: ViewerChoice,
 	) {
+		val offer: HeldOffer = move.offer
 		// The old source played on while the next one was made.
 		val isPlayingOn: Boolean = failure.reason in PLAYS_ON && next.atSeconds == failure.atSeconds
 		val seconds: Double = if (isPlayingOn) currentSeconds() else next.atSeconds
 		if (player.hasPickedQuality) player.quality(null)
 		offer.start = next
-		offer.viewer = viewer
+		offer.viewer = move.viewer
+		val shouldPlay: Boolean = move.shouldPlay ?: (ctx.playState == PlayState.PLAYING)
+		move.shouldPlay = shouldPlay
 		val startMs: Long = (seconds * MILLIS_PER_SECOND).roundToLong()
 		val options =
-			LoadOptions(startPositionMs = startMs, preferredAudioLanguage = viewer.soundLanguage, startFresh = startMs == 0L)
-		if (!ctx.loadAgain(offer.item, options)) return
-		offer.session.targets.left()
+			LoadOptions(
+				startPositionMs = startMs,
+				autoplay = shouldPlay && ctx.phase != PlayerPhase.PAUSED,
+				preferredAudioLanguage = move.viewer.soundLanguage,
+				startFresh = startMs == 0L,
+			)
+		load(move, options)
+	}
+
+	private suspend fun load(
+		move: Move,
+		options: LoadOptions,
+	) {
+		val loadsBefore: Int = ctx.loadsRequested
+		val isLoaded: Boolean =
+			try {
+				ctx.loadAgain(move.offer.item, options, LoadKind.NEXT_SOURCE)
+			} catch (cause: CancellationException) {
+				throw cause
+			} catch (
+				@Suppress("TooGenericExceptionCaught") _: Throwable,
+			) {
+				// One more is this load itself. After a newer one this item is no longer wanted.
+				if (ctx.loadsRequested > loadsBefore + 1) return
+				return leave(move, MeasuredFailure(sourceId = "", ReasonCode.UNEXPLAINED_ERROR, options.startSeconds))
+			}
+		if (!isLoaded) return
+		move.offer.session.targets.left()
 		ctx.offers?.loaded()
 	}
 

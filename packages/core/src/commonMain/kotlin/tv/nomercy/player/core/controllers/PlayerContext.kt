@@ -362,13 +362,13 @@ public class PlayerContext(
 		)
 	}
 
-	// A load a newer one replaced is no failed start of its item.
+	// A load a newer one replaced is no failed start of its item, and after a source of an offer another one may follow.
 	private fun reportItemFailed(
 		item: PlaylistItem,
 		cause: Throwable,
-		epoch: Int,
+		turn: LoadTurn,
 	) {
-		if (epoch != loadEpoch) return
+		if (turn.number != loadEpoch || turn.kind == LoadKind.NEXT_SOURCE) return
 		emitItemFailed(item, cause)
 	}
 
@@ -466,9 +466,9 @@ public class PlayerContext(
 	internal suspend fun loadQuietly(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
-		isReload: Boolean = false,
+		kind: LoadKind = LoadKind.ITEM,
 	): Boolean {
-		val turn = LoadTurn(++loadEpoch, isReload)
+		val turn = LoadTurn(++loadEpoch, kind)
 		offers?.stopAsking()
 		return loadTurn.withLock {
 			if (turn.number != loadEpoch) false else loadNow(item, opts, turn)
@@ -530,7 +530,7 @@ public class PlayerContext(
 		loadedItemId = item.id
 		loadedItem = item
 		itemEndingSoonEmitted = false
-		if (!turn.isReload) offers?.loaded()
+		if (turn.kind == LoadKind.ITEM) offers?.loaded()
 		return true
 	}
 
@@ -550,10 +550,10 @@ public class PlayerContext(
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
-			reportItemFailed(item, cause, turn.number)
+			reportItemFailed(item, cause, turn)
 			throw cause
 		}
-		loadOnEngine(engine, source, item, turn.number)
+		loadOnEngine(engine, source, item, turn)
 		return true
 	}
 
@@ -561,7 +561,7 @@ public class PlayerContext(
 		engine: MediaBackend,
 		source: Pair<String, LoadOptions>,
 		item: PlaylistItem,
-		epoch: Int,
+		turn: LoadTurn,
 	) {
 		val url: String = source.first
 		try {
@@ -573,7 +573,7 @@ public class PlayerContext(
 		) {
 			// Any failure loading is the load failing; the shape of it is the
 			// engine's business, not this bridge's.
-			reportItemFailed(item, cause, epoch)
+			reportItemFailed(item, cause, turn)
 			// What the engine refused, said in the ecosystem's words. A raw
 			// engine exception names a decoder nobody outside this platform has
 			// heard of.

@@ -261,7 +261,17 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		resumeAtMs: Long,
 	) {
-		ctx.loadAgain(item, LoadOptions(startPositionMs = resumeAtMs))
+		// Read before the load: an engine that loads stops first and says so.
+		val shouldPlay: Boolean = ctx.playState == PlayState.PLAYING
+		try {
+			ctx.loadAgain(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay), LoadKind.SAME_SOURCE)
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			ctx.announceReloadFailure(cause)
+		}
 	}
 
 	// A word that parses as one of our own codes is a DECISION, not a hiccup: the
@@ -278,26 +288,16 @@ internal class FailureRecovery(
 
 private const val MS_PER_SECOND = 1_000.0
 
-/** Loads the item that plays again and plays on when it did. False: a newer load came, or it failed and was told. */
+/** Loads the item that plays again, and plays on when [opts] says autoplay. False: a newer load came. */
 internal suspend fun PlayerContext.loadAgain(
 	item: PlaylistItem,
 	opts: LoadOptions,
+	kind: LoadKind,
 ): Boolean {
-	// Read before the load: an engine that loads stops first and says so.
-	val shouldPlay: Boolean = playState == PlayState.PLAYING
-	return try {
-		val isLoaded: Boolean = loadQuietly(item, opts.copy(autoplay = shouldPlay), isReload = true)
-		val isStillWanted: Boolean = shouldPlay && phase != PlayerPhase.PAUSED
-		if (isLoaded && isStillWanted) backend?.play()
-		isLoaded
-	} catch (cause: CancellationException) {
-		throw cause
-	} catch (
-		@Suppress("TooGenericExceptionCaught") cause: Throwable,
-	) {
-		announceReloadFailure(cause)
-		false
-	}
+	val isLoaded: Boolean = loadQuietly(item, opts, kind)
+	val isStillWanted: Boolean = opts.autoplay && phase != PlayerPhase.PAUSED
+	if (isLoaded && isStillWanted) backend?.play()
+	return isLoaded
 }
 
 private fun PlayerContext.announceReloadFailure(cause: Throwable) {

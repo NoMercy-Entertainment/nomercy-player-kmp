@@ -62,10 +62,11 @@ private fun OfferAnswer.isBestBetter(
 	stuttered: Set<String>,
 ): Boolean {
 	val best: PlayableSource = ranked.firstOrNull() ?: return false
-	// Inside one playlist the engine steps by itself.
 	val isSamePlaylist: Boolean = best is SourceVersion && than is SourceVersion && best.url == than.url
+	// Inside one playlist the engine steps by itself, but it never leaves a silent version; that one is not ranked.
+	val isEngineStep: Boolean = isSamePlaylist && than in ranked
 	val isTried: Boolean = best.id == than.id || best.id in stuttered
-	return !isSamePlaylist && !isTried && !JudgedSource(best, verdicts.getValue(best.id)).isSilent
+	return !isEngineStep && !isTried && !JudgedSource(best, verdicts.getValue(best.id)).isSilent
 }
 
 private fun OfferAnswer.startOf(
@@ -182,12 +183,14 @@ internal class OfferSession(
 		from: PlayableSource,
 		reason: ReasonCode,
 	): SourceStart? {
-		if (reason == ReasonCode.MEASURED_DROPPED_FRAMES) stuttered += from.id
+		val isSilent: Boolean = reason == ReasonCode.MEASURED_NO_SOUND
+		if (isSilent) failed += from.id else stuttered += from.id
 		targets.leave()
 		val start: SourceStart? = startBest(from)
-		when {
-			start == null -> targets.stay()
-			reason == ReasonCode.MEASURED_NO_SOUND -> failed += from.id
+		if (start == null) {
+			targets.stay()
+			// It plays on without sound, and it may still be the only picture.
+			if (isSilent) failed -= from.id
 		}
 		return start
 	}
