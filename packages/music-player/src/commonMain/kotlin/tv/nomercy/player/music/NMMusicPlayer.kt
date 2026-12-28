@@ -9,8 +9,10 @@
 package tv.nomercy.player.music
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
+import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
 import tv.nomercy.player.core.errors.stateError
@@ -24,6 +26,7 @@ import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.ALWAYS_MIXED
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CrossfadeCurve
@@ -96,6 +99,17 @@ public open class NMMusicPlayer(
 		on(CoreEvents.BeforeLoad) { dropPrepared() }
 		on(CoreEvents.Stop) { dropPrepared() }
 	}
+
+	/** The engine of this device. While a cast runs, [backend] answers with the remote one. */
+	private val localEngine: MediaBackend? = backend
+
+	/** Asks for music that reaches the output unmixed, now and after each transition. On from the start. */
+	public open fun bitPerfect(wished: Boolean) {
+		localEngine?.bitPerfect(wished)
+	}
+
+	/** Whether that happens now, or what keeps it from happening. The wish alone is no proof. */
+	public open val bitPerfectState: StateFlow<BitPerfectState> get() = localEngine?.bitPerfectState ?: ALWAYS_MIXED
 
 	private fun PlayerContext.mediaMovedOn(): Boolean = queue.current()?.id != loadedItemId
 
