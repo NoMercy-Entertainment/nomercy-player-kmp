@@ -11,7 +11,6 @@ package tv.nomercy.player.core.device
 import androidx.test.platform.app.InstrumentationRegistry
 import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.PlatformEnvironment
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,8 +51,7 @@ class ClientCapabilitiesDeviceTest {
 	 * The per-codec bit depth, checked against the same thing a person checks
 	 * with `adb shell dumpsys media.player`.
 	 *
-	 * Without a libmpv payload the honest answer on every Android device
-	 * measured so far is codec-dependent, never a single flag ANDed across
+	 * The honest answer on every Android device measured so far is codec-dependent, never a single flag ANDed across
 	 * every codec listed at all: this phone decodes HEVC Main 10 and does NOT
 	 * decode AVC High 10 (`profile/levels: [ 8/32768 (High/5.1) ]`, measured),
 	 * so H264's entry must claim 8-bit even while H265's claims 10, or a Hi10P
@@ -65,16 +63,12 @@ class ClientCapabilitiesDeviceTest {
 
 		declared.video.filter { it.codec in TEN_BIT_PROFILES }.forEach { capability ->
 			assertEquals(
-				if (playsTenBit(capability.codec)) 10 else 8,
+				if (deviceSupportsTenBit(capability.codec)) 10 else 8,
 				capability.maxBitDepth,
 				"codec=${capability.codec} maxBitDepth=${capability.maxBitDepth}",
 			)
 		}
 	}
-
-	/** libmpv only gets the 10-bit H.264 that no chip decodes. */
-	private fun playsTenBit(codec: String): Boolean =
-		deviceSupportsTenBit(codec) || (codec == DecodeCodec.H264 && MpvVideoEngineProvider.isAvailable())
 
 	/**
 	 * The per-codec profile list, checked the same way: an AVC entry that
@@ -90,7 +84,7 @@ class ClientCapabilitiesDeviceTest {
 		declared.video.filter { it.codec in TEN_BIT_PROFILES }.forEach { capability ->
 			val claimsTenBitProfile = capability.profiles.any { it == "high10" || it == "main10" }
 			assertEquals(
-				playsTenBit(capability.codec),
+				deviceSupportsTenBit(capability.codec),
 				claimsTenBitProfile,
 				"codec=${capability.codec} profiles=${capability.profiles}",
 			)

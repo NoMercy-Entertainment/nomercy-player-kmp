@@ -52,12 +52,12 @@ class AndroidOutputTest {
 
 	@Test
 	@Config(sdk = [34])
-	fun aTvPassesOnOnlyWhatTheReceiverTakesAndAPhoneNothing() {
+	fun aTvAndAPhonePassOnOnlyWhatTheReceiverTakes() {
 		val onTv: Map<SoundCodec, HostAnswer<Int>> = passthroughOf(isTv = true)
 
 		assertEquals(setOf(SoundCodec.EAC3), onTv.keys)
 		assertEquals(6, (onTv[SoundCodec.EAC3] as HostAnswer.Known).value)
-		assertEquals(emptyMap(), passthroughOf(isTv = false))
+		assertEquals(onTv, passthroughOf(isTv = false))
 	}
 
 	@Test

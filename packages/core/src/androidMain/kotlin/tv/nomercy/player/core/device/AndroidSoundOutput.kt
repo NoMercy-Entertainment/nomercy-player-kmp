@@ -52,7 +52,7 @@ private val OUTPUT_TYPES: Map<Int, SoundOutputType> =
 internal class AndroidSoundOutput(
 	private val manager: AudioManager,
 	private val sink: AudioCapabilitiesSource,
-	/** The player only sends encoded sound on from a TV. */
+	/** On a TV the sink counts the channels of the receiver; on a phone the device in use tells its own. */
 	private val isTv: Boolean,
 ) {
 	private val attributes: AudioAttributes =
@@ -64,7 +64,7 @@ internal class AndroidSoundOutput(
 
 	fun facts(): SoundOutputFacts {
 		val device: AudioDeviceInfo? = routedDevice()
-		val formats: List<PassthroughFormat> = if (isTv) EncodedSound.entries.mapNotNull(::formatOf) else emptyList()
+		val formats: List<PassthroughFormat> = EncodedSound.entries.mapNotNull(::formatOf)
 		val channels: Int? = if (isTv) sink.maxChannelCount() else device?.channelCounts?.maxOrNull()
 		val mixerRate: Int? = manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
 		return SoundOutputFacts(

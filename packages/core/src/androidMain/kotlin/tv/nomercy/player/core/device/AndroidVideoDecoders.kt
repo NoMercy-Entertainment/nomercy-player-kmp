@@ -16,7 +16,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import kotlin.math.floor
 
 /** The decoders ExoPlayer picks from for this type, in its own order. */
@@ -55,23 +54,17 @@ private val VIDEO_MIME_TYPES: Map<VideoCodec, String> =
 		VideoCodec.PRORES to "video/prores",
 	)
 
-/** The video decoders of this device, and libmpv for the one kind of file that is sent to it. */
+internal fun videoCodecOf(mime: String?): VideoCodec =
+	VIDEO_MIME_TYPES.entries.firstOrNull { it.value == mime }?.key ?: VideoCodec.OTHER
+
+/** The video decoders ExoPlayer has here. libmpv is left out: an app has to pick that engine itself. */
 @OptIn(UnstableApi::class)
-internal class AndroidVideoDecoders(
-	private val hasSoftwareEngine: () -> Boolean = MpvVideoEngineProvider::isAvailable,
-) : VideoDecoderHost {
+internal class AndroidVideoDecoders : VideoDecoderHost {
 	override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> {
 		val mime: String = VIDEO_MIME_TYPES[codec] ?: return HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
 		val dolbyVision: HostAnswer<Set<String>> = dolbyVisionVersions(codec)
-		return platformDecoders(mime).map { found ->
-			val decoders: List<VideoDecoderFacts> = found.map { decoder -> factsOf(codec, decoder, dolbyVision) }
-			val lacksTenBits: Boolean = codec == VideoCodec.H264 && decoders.none(::opensTenBits)
-			if (lacksTenBits && hasSoftwareEngine()) decoders + SOFTWARE_HIGH_10 else decoders
-		}
+		return platformDecoders(mime).map { found -> found.map { decoder -> factsOf(codec, decoder, dolbyVision) } }
 	}
-
-	private fun opensTenBits(decoder: VideoDecoderFacts): Boolean =
-		decoder.bitDepths.let { depths -> depths is HostAnswer.Known && TEN_BITS in depths.value }
 
 	private fun dolbyVisionVersions(codec: VideoCodec): HostAnswer<Set<String>> {
 		val versions: Map<Int, Set<String>> = DOLBY_VISION_VERSIONS[codec].orEmpty()
@@ -113,7 +106,6 @@ internal class AndroidVideoDecoders(
 
 	private companion object {
 		const val PROFILE_QUESTION = "profileLevels"
-		const val TEN_BITS = 10
 		val BY_DEFINITION = Proof.Asked("the codec itself", "8 bits, 4:2:0")
 		val FIXED_BIT_DEPTH: HostAnswer<Set<Int>> = HostAnswer.Known(setOf(8), BY_DEFINITION)
 		val FIXED_CHROMA: HostAnswer<Set<Chroma>> = HostAnswer.Known(setOf(Chroma.YUV420), BY_DEFINITION)
@@ -175,31 +167,3 @@ private class PlatformPictureLimits(
 		return capabilities.areSizeAndRateSupported(aligned.x, aligned.y, floor(frameRate))
 	}
 }
-
-private val FFMPEG = Proof.Asked("libmpv", "installed; gets H.264 High 10 only")
-
-/** ffmpeg has no size limit of its own; how fast it is on this chip is not known. */
-private val SOFTWARE_HIGH_10 =
-	VideoDecoderFacts(
-		name = "libmpv",
-		isChip = HostAnswer.Known(false, FFMPEG),
-		profiles = HostAnswer.Known(setOf("high10"), FFMPEG),
-		bitDepths = HostAnswer.Known(setOf(10), FFMPEG),
-		chroma = HostAnswer.Known(setOf(Chroma.YUV420), FFMPEG),
-		hdrVersions = HostAnswer.Known(emptySet(), FFMPEG),
-		maxLevel = HostAnswer.Known(Double.MAX_VALUE, FFMPEG),
-		maxBitrate = HostAnswer.Known(Int.MAX_VALUE, FFMPEG),
-		playsInterlaced = HostAnswer.Known(true, FFMPEG),
-		limits =
-			object : PictureLimits {
-				override fun longestSide(isPortrait: Boolean): HostAnswer<Int> = HostAnswer.Known(Int.MAX_VALUE, FFMPEG)
-
-				override fun frameRate(): HostAnswer<Double> = HostAnswer.Known(Double.MAX_VALUE, FFMPEG)
-
-				override fun pace(
-					width: Int,
-					height: Int,
-					frameRate: Double,
-				): HostAnswer<DecoderPace> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER, FFMPEG)
-			},
-	)

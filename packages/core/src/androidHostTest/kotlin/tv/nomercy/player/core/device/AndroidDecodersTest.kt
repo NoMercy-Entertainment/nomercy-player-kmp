@@ -28,10 +28,8 @@ class AndroidDecodersTest {
 	@AfterTest
 	fun forgetTheDecoders() = InstalledDecoders.forget()
 
-	private fun judge(
-		video: VideoFacts,
-		hasSoftwareEngine: Boolean = false,
-	): Verdict = VideoDecoderJudge(AndroidVideoDecoders { hasSoftwareEngine }, needsDecoderChip = true).judge(video)
+	private fun judge(video: VideoFacts): Verdict =
+		VideoDecoderJudge(AndroidVideoDecoders(), needsDecoderChip = true).judge(video)
 
 	private fun refusedProperty(verdict: Verdict): RefusalScope.Property? =
 		(verdict as? Verdict.Refused)?.scope as? RefusalScope.Property
@@ -109,14 +107,11 @@ class AndroidDecodersTest {
 	}
 
 	@Test
-	fun theSoftwareEngineOnlyTakesTenBitH264() {
+	fun tenBitH264AndATooFastPictureAreRefusedByAnEightBitDecoder() {
 		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
-		val deep = film.copy(bitDepth = 10)
 
-		assertEquals(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, judge(deep).reason)
-		assertEquals(ReasonCode.NO_DECODER_CHIP, judge(deep, hasSoftwareEngine = true).reason)
-		val fast = film.copy(frameRate = 60.0)
-		assertEquals(ReasonCode.VIDEO_COMBINATION_UNSUPPORTED, judge(fast, hasSoftwareEngine = true).reason)
+		assertEquals(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, judge(film.copy(bitDepth = 10)).reason)
+		assertEquals(ReasonCode.VIDEO_COMBINATION_UNSUPPORTED, judge(film.copy(frameRate = 60.0)).reason)
 	}
 
 	private fun versionsOf(codec: SoundCodec): List<HostAnswer<Set<String>>> =

@@ -87,18 +87,11 @@ class PlatformDecodeProfileTest {
 	}
 
 	@Test
-	fun theSoftwareEngineAddsTenBitH264AndLeavesTheLimitsOfTheChip() {
+	fun eightBitChipsClaimEightBits() {
 		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
 		installHevc(CodecProfileLevel.HEVCProfileMain)
-		val device = AndroidDeviceHost(ApplicationProvider.getApplicationContext())
-		val withSoftware =
-			object : DeviceHost by device {
-				override val videoDecoders: VideoDecoderHost = AndroidVideoDecoders { true }
-			}
 
-		val (h264, hevc) = DecodeProfileReader(withSoftware).read().video
-		assertEquals(10 to 1920, h264.maxBitDepth to h264.maxWidth)
-		assertEquals(8, hevc.maxBitDepth)
+		assertEquals(listOf(8, 8), platformDecodeProfile().video.map { it.maxBitDepth })
 	}
 
 	@Test
