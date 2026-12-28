@@ -8,10 +8,14 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.AppleDeviceHost
+import tv.nomercy.player.core.device.DeviceHost
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = NoopWakeLock
 		override val network: NetworkMonitor = StaticNetworkMonitor()
 		override val visibility: VisibilityMonitor = AlwaysVisible
 		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
+		override val deviceHost: DeviceHost by lazy { AppleDeviceHost() }
 	}
