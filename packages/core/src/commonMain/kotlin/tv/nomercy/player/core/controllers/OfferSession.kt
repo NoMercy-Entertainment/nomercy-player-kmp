@@ -128,8 +128,13 @@ internal class OfferSession(
 		private set
 
 	/** Why the first source that was refused or failed did not play. */
-	var firstReason: ReasonCode? = null
-		private set
+	private var firstReason: ReasonCode? = null
+
+	/** The server's "no" to the last target, until a target plays. */
+	private var serverReason: ReasonCode? = null
+
+	/** Why nothing plays: while the server can make another version, its "no" is what stops the viewer. */
+	val because: ReasonCode? get() = serverReason ?: firstReason
 
 	/** Every verdict behind the last choice, by source. */
 	val verdicts: Map<String, Map<Part, Verdict>> get() = judged.verdicts
@@ -266,11 +271,12 @@ internal class OfferSession(
 		return when (val reply: SourceAnswer? = targets.ask(request.copy(startSeconds = startSeconds))) {
 			null -> null
 			is SourceAnswer.Refused -> {
-				targetRefused(request.target.id, reply.offer)
+				targetRefused(request.target.id, reply)
 				startBest(isWorthIt)
 			}
 			is SourceAnswer.Ready -> {
 				refusals = 0
+				serverReason = null
 				if (wantedSeconds != startSeconds) reply.seek(wantedSeconds)
 				answer.startOf(request.target, reply.url, wantedSeconds)
 			}
@@ -279,8 +285,11 @@ internal class OfferSession(
 
 	private fun targetRefused(
 		id: String,
-		fresh: SourceOffer?,
+		refusal: SourceAnswer.Refused,
 	) {
+		val fresh: SourceOffer? = refusal.offer
+		// A stale offer is asked for again, so it is no "no".
+		if (refusal.reason != ReasonCode.OFFER_STALE) serverReason = refusal.reason
 		refusals += 1
 		if (fresh == null) failed += id
 		// An id only has a meaning inside its offer, so what failed in another one says nothing here.

@@ -77,7 +77,7 @@ internal class HeldOffer(
 			mapOf(
 				"id" to item.id,
 				"reason" to ReasonCode.NOTHING_LEFT.id,
-				"because" to session.firstReason?.id,
+				"because" to session.because?.id,
 				"verdicts" to session.verdicts,
 			),
 		)

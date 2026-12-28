@@ -247,6 +247,69 @@ class OfferSessionTest {
 			assertEquals(MASTER to listOf("v:1080", "v:720"), next?.let { start -> start.url to start.sources.map { it.id } })
 		}
 
+	private val busy: SourceAnswer = SourceAnswer.Refused(ReasonCode.SERVER_BUSY, offer = null)
+	private val onlyTargets = offer.copy(versions = emptyList())
+
+	/** The large version is the only file, and this device could not decode it before. */
+	private suspend fun originalRefused(): SourceOffer {
+		memory.add(large, MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 5.0))
+		return offer.copy(versions = listOf(large))
+	}
+
+	private suspend fun OfferSession.endReason(): ReasonCode? {
+		refused()
+		assertNull(open(0.0))
+		return because
+	}
+
+	@Test
+	fun aBusyServerIsWhyATargetOnlyItemDoesNotPlay() =
+		runTest {
+			val session = session(onlyTargets) { busy }
+
+			assertEquals(ReasonCode.SERVER_BUSY, session.endReason())
+		}
+
+	@Test
+	fun aBusyServerIsNamedOverTheOriginalThatTheDeviceRefuses() =
+		runTest {
+			val session = session(originalRefused()) { busy }
+
+			assertEquals(ReasonCode.SERVER_BUSY, session.endReason())
+		}
+
+	@Test
+	fun aStaleOfferKeepsTheReasonOfTheDevice() =
+		runTest {
+			val empty = SourceOffer("offer-2", emptyList(), emptyList())
+			val session = session(originalRefused()) { SourceAnswer.Refused(ReasonCode.OFFER_STALE, empty) }
+
+			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, session.endReason())
+		}
+
+	@Test
+	fun aTargetThatPlaysForgetsTheRefusalBeforeIt() =
+		runTest {
+			val answers = ArrayDeque(listOf(busy, made))
+			val targets = listOf(target, target.copy(id = "t:1"))
+			val session = session(onlyTargets.copy(targets = targets)) { answers.removeAt(0) }
+			session.open(0.0)
+
+			assertNull(session.next(ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 9.0))
+			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, session.because)
+		}
+
+	@Test
+	fun withoutATargetTheFirstFailureIsWhy() =
+		runTest {
+			val session = session(offer.copy(targets = emptyList()))
+			session.open(0.0)
+			session.next(ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 9.0)
+
+			assertNull(session.next(ReasonCode.MEASURED_BLACK_PICTURE, atSeconds = 12.0))
+			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, session.because)
+		}
+
 	@Test
 	fun aSlowLineStillPlaysTheSmallestVersion() =
 		runTest {
