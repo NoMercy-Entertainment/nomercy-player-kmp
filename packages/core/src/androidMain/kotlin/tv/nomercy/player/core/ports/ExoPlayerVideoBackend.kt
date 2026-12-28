@@ -686,6 +686,13 @@ public class ExoPlayerVideoBackend(
 				playbackWatch.follow()
 			}
 
+			override fun onSurfaceSizeChanged(
+				width: Int,
+				height: Int,
+			) {
+				viewSize = VideoSize(width, height).takeIf { width > 0 && height > 0 }
+			}
+
 			override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
 				refreshCache()
 				bus.emit(CanonicalBackendEvent.VIDEO_SIZE)
@@ -1654,6 +1661,13 @@ public class ExoPlayerVideoBackend(
 	override fun qualityLevels(): List<QualityLevel> = cachedQualityLevels
 
 	override fun videoSize(): VideoSize? = cachedVideoSize
+
+	/** Null until a view is there. */
+	@Volatile private var viewSize: VideoSize? = null
+
+	override val pictureBox: VideoSize get() = pictureBoxOf(androidContext, viewSize)
+
+	override val reportsSources: Boolean = true
 
 	override fun quality(): QualityLevel? = cachedQuality
 

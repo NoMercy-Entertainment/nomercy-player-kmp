@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.device
 
+import tv.nomercy.player.core.media.normalizeLanguage
+
 /** What the viewer and the connection ask for at this moment. */
 public data class PlaybackWishes(
 	/** ISO 639-2. Null: the first track the device can make heard. */
@@ -81,7 +83,8 @@ public class SourceJudge(
 
 	private fun wantedTrack(tracks: List<SoundFacts>): JudgedTrack? {
 		val judged: List<JudgedTrack> = tracks.map { track -> JudgedTrack(track, soundVerdicts(track)) }
-		return judged.firstOrNull { it.facts.language != null && it.facts.language == wishes.soundLanguage }
+		val wanted: String? = normalizeLanguage(wishes.soundLanguage)
+		return judged.firstOrNull { it.facts.language != null && normalizeLanguage(it.facts.language) == wanted }
 			?: judged.firstOrNull { it.verdicts.isHeard }
 			?: judged.firstOrNull()
 	}

@@ -139,6 +139,9 @@ public interface MediaBackend {
 	// CoreEvents.FirstFrame for it; false keeps the PLAYING fallback.
 	public val reportsRenderedFirstFrame: Boolean get() = false
 
+	/** True when this engine tells which source is on screen. The player tells it for the others. */
+	public val reportsSources: Boolean get() = false
+
 	public fun on(
 		event: String,
 		fn: (Any?) -> Unit,

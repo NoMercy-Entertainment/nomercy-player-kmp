@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tv.nomercy.player.core.device.SourceOffer
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.MediaFormatError
@@ -219,6 +220,9 @@ public class PlayerContext(
 
 	public var auth: AuthController? = null
 
+	/** Chooses from the offer of an item. A context without a player around it plays the url of an item. */
+	internal var offers: OfferedSources? = null
+
 	// Set while next() has a load in flight; claims an engine failure that carries a status.
 	internal var loadFailureHandler: (suspend (tv.nomercy.player.core.ports.EngineFailure) -> Boolean)? = null
 
@@ -342,7 +346,8 @@ public class PlayerContext(
 	 * ready either way.
 	 */
 	private fun engineFor(item: PlaylistItem): MediaBackend {
-		if (item.url.isBlank()) {
+		val hasOffer: Boolean = offers != null && item.offer != null
+		if (item.url.isBlank() && !hasOffer) {
 			throw mediaFormatError(
 				CoreErrorCodes.MISSING_URL,
 				"load(item) requires item.url to be present.",
@@ -381,14 +386,50 @@ public class PlayerContext(
 		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
 	}
 
-	private fun sourceFor(
+	/** Null: a newer load came while the server was asked for a source. */
+	private suspend fun sourceFor(
 		item: PlaylistItem,
 		opts: LoadOptions,
-	): Pair<String, LoadOptions> {
+		turn: LoadTurn,
+	): Pair<String, LoadOptions>? {
 		val effective: LoadOptions = effectiveLoadOptions(item, opts)
-		val url: String = auth?.transformUrl(item.url) ?: item.url
+		val offer: SourceOffer? = item.offer
+		val offers: OfferedSources? = offers
+		if (offers == null || offer == null) {
+			offers?.leaveItem()
+			return signedSource(item, item.url, effective)
+		}
+		return offers
+			.startOf(offer, effective.startSeconds, effective.preferredAudioLanguage, turn)
+			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
+	}
 
-		// The engine's own requests, authorised.
+	/** What a later load of [item] will ask for. Null when that is not known before the load. */
+	private fun prerollSourceFor(
+		item: PlaylistItem,
+		opts: LoadOptions,
+	): Pair<String, LoadOptions>? {
+		val effective: LoadOptions = effectiveLoadOptions(item, opts)
+		val offer: SourceOffer =
+			item.offer ?: return item.url.ifBlank { null }?.let { url -> signedSource(item, url, effective) }
+		return offers
+			?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
+			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
+	}
+
+	private val LoadOptions.startSeconds: Double get() = startPositionMs / MILLIS_PER_SECOND
+
+	private fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
+		copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)
+
+	private fun signedSource(
+		item: PlaylistItem,
+		address: String,
+		effective: LoadOptions,
+	): Pair<String, LoadOptions> {
+		val url: String = auth?.transformUrl(address) ?: address
+
+		// The engine's own requests, signed as well.
 		//
 		// The url is signed above and that covers exactly one request: an HLS
 		// engine resolves the child playlists and segments named inside the
@@ -409,18 +450,16 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	) {
-		if (item.url.isBlank()) return
-		val (url: String, authorised: LoadOptions) = sourceFor(item, opts)
-		backend?.prerollSource(url, authorised)
+		val (url: String, options: LoadOptions) = prerollSourceFor(item, opts) ?: return
+		backend?.prerollSource(url, options)
 	}
 
 	public fun isItemPrerolled(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	): Boolean {
-		if (item.url.isBlank()) return false
-		val (url: String, authorised: LoadOptions) = sourceFor(item, opts)
-		return backend?.isSourcePrerolled(url, authorised) ?: false
+		val (url: String, options: LoadOptions) = prerollSourceFor(item, opts) ?: return false
+		return backend?.isSourcePrerolled(url, options) ?: false
 	}
 
 	// False when the engine holds nothing new: a newer load replaced this one,
@@ -428,10 +467,12 @@ public class PlayerContext(
 	internal suspend fun loadQuietly(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
+		isReload: Boolean = false,
 	): Boolean {
-		val epoch: Int = ++loadEpoch
+		val turn = LoadTurn(++loadEpoch, isReload)
+		offers?.stopAsking()
 		return loadTurn.withLock {
-			if (epoch != loadEpoch) false else loadNow(item, opts, epoch)
+			if (turn.number != loadEpoch) false else loadNow(item, opts, turn)
 		}
 	}
 
@@ -450,7 +491,7 @@ public class PlayerContext(
 	private suspend fun loadNow(
 		item: PlaylistItem,
 		opts: LoadOptions,
-		epoch: Int,
+		turn: LoadTurn,
 	): Boolean {
 		// Announced before the engine sees anything, and refusable.
 		//
@@ -485,34 +526,36 @@ public class PlayerContext(
 		@Suppress("NAME_SHADOWING")
 		val item: PlaylistItem = decision.data.item
 
-		startEngine(item, startingAt(opts, decision.data.startAt), epoch)
+		if (!startEngine(item, startingAt(opts, decision.data.startAt), turn)) return false
 
 		loadedItemId = item.id
 		loadedItem = item
 		itemEndingSoonEmitted = false
+		if (!turn.isReload) offers?.loaded()
 		return true
 	}
 
-	// Every way an item can fail to start is announced here, once.
+	// Every way an item can fail to start is announced here, once. False: a newer load came.
 	private suspend fun startEngine(
 		item: PlaylistItem,
 		opts: LoadOptions,
-		epoch: Int,
-	) {
+		turn: LoadTurn,
+	): Boolean {
 		val engine: MediaBackend
 		val source: Pair<String, LoadOptions>
 		try {
 			engine = engineFor(item)
-			source = sourceFor(item, opts)
+			source = sourceFor(item, opts, turn) ?: return false
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
-			reportItemFailed(item, cause, epoch)
+			reportItemFailed(item, cause, turn.number)
 			throw cause
 		}
-		loadOnEngine(engine, source, item, epoch)
+		loadOnEngine(engine, source, item, turn.number)
+		return true
 	}
 
 	private suspend fun loadOnEngine(

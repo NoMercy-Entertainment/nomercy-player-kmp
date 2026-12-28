@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.player
 
+import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
@@ -94,4 +95,6 @@ public data class PlayerConfig(
 	 * [MutationGuards.All].
 	 */
 	val mutationGuards: MutationGuards = MutationGuards.Default,
+	/** Asks the server for a source it can make now. Null: only the versions of an offer play. */
+	val sourceRequester: SourceRequester? = null,
 )

@@ -9,7 +9,6 @@
 package tv.nomercy.player.core.ports
 
 import android.content.Context
-import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
@@ -61,11 +60,7 @@ import tv.nomercy.player.core.media.QualityDescriptor
 // turned. Taking the larger edge for both is what Media3's own helper does.
 private fun physicalDisplaySize(context: Context): Pair<Int, Int> {
 	val metrics: DisplayMetrics = context.resources.displayMetrics
-	val mode: Display.Mode? =
-		context
-			.getSystemService(DisplayManager::class.java)
-			?.getDisplay(Display.DEFAULT_DISPLAY)
-			?.mode
+	val mode: Display.Mode? = displayModeOf(context)
 	val edge: Int =
 		panelEdgePx(
 			uiWidth = metrics.widthPixels,

@@ -33,6 +33,9 @@ internal class RequestedTargets(
 	/** Without a requester nobody can make a target. */
 	val canAsk: Boolean get() = requester != null
 
+	/** The server keeps something alive for this item. */
+	val isHeld: Boolean get() = current != null || leaving != null
+
 	/** Null when another item was wanted meanwhile. */
 	suspend fun ask(request: SourceRequest): SourceAnswer? {
 		var reply: SourceAnswer? = null

@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.media
 
+import tv.nomercy.player.core.device.SourceOffer
+
 // A queue item. Kotlin mirror of the web BasePlaylistItem.
 //
 // Three fields, and each one is here because the core genuinely needs it: the
@@ -24,4 +26,7 @@ public interface PlaylistItem {
 
 	/** CSS color for the cast receiver's accent. */
 	public val themeColor: String? get() = null
+
+	/** Every source of this item the player may choose from. Null: [url] plays as it is. */
+	public val offer: SourceOffer? get() = null
 }

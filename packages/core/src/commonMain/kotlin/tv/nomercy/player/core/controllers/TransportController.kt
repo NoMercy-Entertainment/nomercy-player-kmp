@@ -127,6 +127,7 @@ public class TransportController(
 		ctx.transitionPhase(PlayerPhase.STOPPED)
 		ctx.internalCurrentTime = 0.0
 		ctx.backend?.stop()
+		ctx.offers?.leaveItem()
 		queue.queueClear()
 		queue.backlogClear()
 		ctx.emit(CoreEvents.Stop, PlaySource(opts.source))
@@ -293,6 +294,7 @@ public class TransportController(
 		seekingTransition {
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
+			ctx.offers?.seek(resolved)
 			ctx.backend?.currentTime(resolved)
 		}
 		ctx.emit(CoreEvents.Seeked, SeekPosition(resolved, opts.source))

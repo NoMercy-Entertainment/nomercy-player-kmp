@@ -87,6 +87,9 @@ public object CoreErrorCodes {
 	public const val BACKEND_MISSING: String = "core:player/backend-missing"
 	public const val LOAD_FAILED: String = "core:media/load-failed"
 
+	/** Every source of the offer was refused or failed; the context says why. */
+	public const val NOTHING_LEFT: String = "core:media/nothing-left"
+
 	// A dual-playback request against an engine that holds one track.
 	public const val CROSSFADE_UNSUPPORTED: String = "core:player/crossfade-unsupported"
 
@@ -146,6 +149,7 @@ public object CoreErrorCodes {
 			MISSING_URL,
 			BACKEND_MISSING,
 			LOAD_FAILED,
+			NOTHING_LEFT,
 			CROSSFADE_UNSUPPORTED,
 			PLAYLIST_FETCH_FAILED,
 			NO_ACTIVE_ITEM,

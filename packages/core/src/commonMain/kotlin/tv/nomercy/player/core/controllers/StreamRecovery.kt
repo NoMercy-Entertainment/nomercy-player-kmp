@@ -265,7 +265,7 @@ internal class FailureRecovery(
 		val shouldPlay: Boolean = ctx.playState == PlayState.PLAYING
 		try {
 			val isLoaded: Boolean =
-				ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay))
+				ctx.loadQuietly(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay), isReload = true)
 			val isStillWanted: Boolean = shouldPlay && ctx.phase != PlayerPhase.PAUSED
 			if (isLoaded && isStillWanted) ctx.backend?.play()
 		} catch (cause: CancellationException) {

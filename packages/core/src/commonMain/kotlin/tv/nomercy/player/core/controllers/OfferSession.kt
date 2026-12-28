@@ -68,6 +68,16 @@ private fun OfferAnswer.isBestBetter(
 	return !isSamePlaylist && !isTried && !JudgedSource(best, verdicts.getValue(best.id)).isSilent
 }
 
+private fun OfferAnswer.startOf(
+	source: PlayableSource,
+	url: String,
+	atSeconds: Double,
+): SourceStart {
+	val variants: List<PlayableSource> =
+		ranked.filter { it is SourceVersion && it.url == url && it.variantUri != null }
+	return SourceStart(source, url, atSeconds, variants.ifEmpty { listOf(source) })
+}
+
 /** The sources of one item: which one plays, which ones failed, and which one is next. */
 internal class OfferSession(
 	private var offer: SourceOffer,
@@ -102,6 +112,14 @@ internal class OfferSession(
 	suspend fun open(atSeconds: Double): SourceStart? {
 		wantedSeconds = atSeconds
 		return startBest()
+	}
+
+	/** The version [open] would start, without starting it. Null when a server has to make the source. */
+	fun versionFor(atSeconds: Double): SourceStart? {
+		val answer: OfferAnswer = answer()
+		return (answer.decision as? SourceDecision.Play)?.version?.let { version ->
+			answer.startOf(version, version.url, atSeconds)
+		}
 	}
 
 	/** Why [failure] happened: the part to blame, or the stutter. Null when no part of the device is to blame. */
@@ -167,20 +185,9 @@ internal class OfferSession(
 		if (than != null && !answer.isBestBetter(than, stuttered)) return null
 		return when (val decision = answer.decision) {
 			SourceDecision.NothingLeft -> null
-			is SourceDecision.Play -> started(decision.version, decision.version.url, answer)
+			is SourceDecision.Play -> answer.startOf(decision.version, decision.version.url, wantedSeconds)
 			is SourceDecision.Request -> request(decision.request, answer, than)
-		}
-	}
-
-	private fun started(
-		source: PlayableSource,
-		url: String,
-		answer: OfferAnswer,
-	): SourceStart {
-		playing = source
-		val variants: List<PlayableSource> =
-			answer.ranked.filter { it is SourceVersion && it.url == url && it.variantUri != null }
-		return SourceStart(source, url, wantedSeconds, variants.ifEmpty { listOf(source) })
+		}?.also { start -> playing = start.source }
 	}
 
 	private suspend fun request(
@@ -198,7 +205,7 @@ internal class OfferSession(
 			is SourceAnswer.Ready -> {
 				refusals = 0
 				if (wantedSeconds != startSeconds) reply.seek(wantedSeconds)
-				started(request.target, reply.url, answer)
+				answer.startOf(request.target, reply.url, wantedSeconds)
 			}
 		}
 	}

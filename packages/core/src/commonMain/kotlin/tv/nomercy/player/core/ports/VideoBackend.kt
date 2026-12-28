@@ -98,6 +98,9 @@ public interface VideoBackend : MediaBackend {
 		heightPx: Int,
 	) {}
 
+	/** The space the picture is drawn in, in pixels of the screen. Null from an engine that does not know it. */
+	public val pictureBox: VideoSize? get() = null
+
 	/** The size of the picture on screen. Null while unknown, and from an engine that never tells. */
 	public fun videoSize(): VideoSize? = null
 }

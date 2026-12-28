@@ -441,6 +441,13 @@ public open class ComposedPlayer(
 			SubtitlePayload(selected?.let { indexIn(subtitles(), it) })
 		}
 		context.authRefresher = { refreshAuth() }
+		context.offers =
+			OfferedSources(
+				ctx = context,
+				requester = { configuration.sourceRequester },
+				awaitMemory = { loadingMemory?.join() },
+				deviceFor = ::offerDevice,
+			)
 		queue.wireQueue()
 		backend?.let { bridge.attach(it) }
 
@@ -572,6 +579,7 @@ public open class ComposedPlayer(
 
 	public open suspend fun dispose(opts: ActionOptions = ActionOptions()) {
 		lifecycle.dispose(opts)
+		if (context.phase == PlayerPhase.DISPOSED) context.offers?.leaveItem()
 
 		// The scope dies with the player, and nothing was cancelling it.
 		//
@@ -675,9 +683,20 @@ public open class ComposedPlayer(
 	private fun sourceJudge(memory: MeasuredMemory? = null): SourceJudge =
 		SourceJudge(
 			host = platform.deviceHost ?: UnaskedDeviceHost,
-			wishes = PlaybackWishes(lineBitrate = bandwidth().takeIf { it > 0 }),
+			wishes = wishes(),
 			memory = memory,
 		)
+
+	private fun wishes(soundLanguage: String? = null): PlaybackWishes =
+		PlaybackWishes(
+			soundLanguage = soundLanguage,
+			lineBitrate = bandwidth().takeIf { it > 0 },
+			// The shorter side, because a phone held upright is turned for a film.
+			boxHeight = video?.pictureBox?.let { box -> minOf(box.width, box.height) },
+		)
+
+	private fun offerDevice(soundLanguage: String?): OfferDevice =
+		OfferDevice(platform.deviceHost ?: UnaskedDeviceHost, measuredMemory) { wishes(soundLanguage) }
 
 	/** A platform that tells nothing about its device has no name to measure under. */
 	private val measuredMemory: MeasuredMemory? by lazy {

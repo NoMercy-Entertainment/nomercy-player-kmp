@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.media.PlaylistItem
 
 // How to start a piece of media. Everything defaults, so loading something and
@@ -26,6 +27,8 @@ public data class LoadOptions(
 	// next or previous, so its saved progress is not wanted. Without it a 0 means
 	// "nothing asked" and PlayerContext puts the saved progress in its place.
 	val startFresh: Boolean = false,
+	/** What the url may play, chosen from the offer of the item. Empty: everything the url holds. */
+	val sources: List<PlayableSource> = emptyList(),
 ) {
 	// Bind only the final, authorised request. Never mutate options supplied by
 	// the caller, which can be shared by the playing item and a pre-roll.
