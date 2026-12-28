@@ -11,9 +11,6 @@ package tv.nomercy.player.core.device
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
 
-/** A larger step than this between two looks is a seek, so no picture was due in it. */
-private const val LARGEST_STEP_SECONDS = 2.0
-
 /** What an error of the Apple player says of itself. */
 internal data class AppleError(
 	val domain: String?,
@@ -42,15 +39,13 @@ internal class AppleWatching(
 	private val watch = PlaybackWatch()
 	private val told: MutableSet<ReasonCode> = mutableSetOf()
 	private var hasFailed: Boolean = false
-	private var playedSeconds: Double = 0.0
-	private var lastSeconds: Double? = null
+	private val picture = PlayedPicture()
 
 	fun newItem() {
 		watch.restart()
+		picture.restart()
 		told.clear()
 		hasFailed = false
-		playedSeconds = 0.0
-		lastSeconds = null
 	}
 
 	fun take(
@@ -86,18 +81,12 @@ internal class AppleWatching(
 	private fun sampleOf(
 		look: ApplePlaybackLook,
 		nowMs: Long,
-	): PlaybackSample {
-		val step: Double = look.seconds - (lastSeconds ?: look.seconds)
-		if (step > 0 && step <= LARGEST_STEP_SECONDS) playedSeconds += step
-		lastSeconds = look.seconds
-		return PlaybackSample(look.seconds, nowMs, look.isPlaying, look.bufferedAheadSeconds, framesOf(look))
-	}
-
-	// Apple counts the dropped frames only; the shown ones follow from the rate and the time that played.
-	private fun framesOf(look: ApplePlaybackLook): FrameCount? {
-		val dropped: Int = look.droppedFrames ?: return null
-		if (look.framesPerSecond <= 0) return null
-		val due: Int = (playedSeconds * look.framesPerSecond).toInt()
-		return FrameCount(maxOf(due - dropped, 1), dropped)
-	}
+	): PlaybackSample =
+		PlaybackSample(
+			seconds = look.seconds,
+			nowMs = nowMs,
+			isWatchable = look.isPlaying,
+			bufferedAheadSeconds = look.bufferedAheadSeconds,
+			frames = picture.frames(look.seconds, look.droppedFrames, look.framesPerSecond),
+		)
 }

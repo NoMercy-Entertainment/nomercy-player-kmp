@@ -8,9 +8,15 @@
 
 package tv.nomercy.player.core.device
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class DesktopSystemTest {
@@ -84,6 +90,17 @@ class DesktopSystemTest {
 	}
 
 	@Test
+	fun aChipAnswerThatComesLateIsNotLost() {
+		val system = FakeSystem()
+		val host = hostOn(system)
+		assertNull(chipOnBoard(host).orNull())
+
+		system.chipAnswer = mapOf(VideoCodec.H265 to true)
+
+		assertEquals(true, chipOnBoard(host).orNull())
+	}
+
+	@Test
 	fun theMixOfTheOutputDecidesWhatIsHeardAndPassthroughStaysOff() {
 		val host = hostOn(FakeSystem(soundAnswer = speakers))
 
@@ -100,6 +117,19 @@ class DesktopSystemTest {
 		assertEquals(OutputNames("screen-one 3840x2160 60 Hz HDR", "speakers-one"), host.outputNames())
 		assertEquals(emptySet(), host.screen().ranges.orNull())
 	}
+
+	@Test
+	fun anotherOutputWhileItPlaysIsAChange() =
+		runBlocking {
+			val system = FakeSystem(soundAnswer = speakers)
+			val host = DesktopDeviceHost(system, changePollMs = 10) { mpvFacts }
+			val changed = async { withTimeoutOrNull(5_000) { host.changes().first() } }
+			delay(100)
+
+			system.soundAnswer = speakers.copy(name = "headphones-one")
+
+			assertNotNull(changed.await())
+		}
 
 	@Test
 	fun aQuestionThatHangsIsNotKnownWithinItsLimit() {

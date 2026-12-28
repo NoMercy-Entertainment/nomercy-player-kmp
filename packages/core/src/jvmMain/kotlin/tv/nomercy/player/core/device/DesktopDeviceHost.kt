@@ -8,6 +8,12 @@
 
 package tv.nomercy.player.core.device
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+
 /** The pixels of the main screen. */
 internal data class DesktopScreenSize(
 	val width: Int,
@@ -20,10 +26,13 @@ internal val desktopDeviceHost: DesktopDeviceHost by lazy { DesktopDeviceHost() 
 /** What a computer with mpv says about itself. */
 internal class DesktopDeviceHost(
 	private val system: DesktopSystem = machineSystem(),
+	private val changePollMs: Long = 3_000,
 	facts: () -> MpvFacts? = ::machineMpvFacts,
 ) : DeviceHost by UnaskedDeviceHost {
 	private val mpv: MpvFacts? by lazy(facts)
-	private val chip: Map<VideoCodec, Boolean>? by lazy { system.chip() }
+
+	// Only an answer is kept: the first question can outlast its limit while the driver loads.
+	@Volatile private var chipAnswer: Map<VideoCodec, Boolean>? = null
 
 	override val name: String by lazy {
 		"desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
@@ -35,7 +44,7 @@ internal class DesktopDeviceHost(
 				val facts: MpvFacts = mpv ?: return noAnswer()
 				val wanted: String = VIDEO_CODEC_NAMES[codec] ?: return noAnswer()
 				val found: List<MpvDecoder> = facts.decoders.filter { it.codec == wanted }
-				val onBoard: HostAnswer<Boolean> = chipOnBoard(chip?.get(codec))
+				val onBoard: HostAnswer<Boolean> = chipOnBoard(chip()?.get(codec))
 				return HostAnswer.Known(found.map { videoDecoder(it, facts, onBoard) }, decoderProof(wanted))
 			}
 		}
@@ -65,6 +74,22 @@ internal class DesktopDeviceHost(
 			screen = system.screen()?.let(::screenNameOf),
 			sound = system.soundOutput()?.name,
 		)
+
+	// A desktop sends no message to a player without a window, so the outputs are asked again.
+	override fun changes(): Flow<Unit> =
+		flow {
+			var seen = outputs()
+			while (true) {
+				delay(changePollMs)
+				val now = outputs()
+				if (now != seen) emit(Unit)
+				seen = now
+			}
+		}.flowOn(Dispatchers.IO)
+
+	private fun outputs(): Pair<DesktopScreen?, DesktopSoundOutput?> = system.screen() to system.soundOutput()
+
+	private fun chip(): Map<VideoCodec, Boolean>? = chipAnswer ?: system.chip()?.also { chipAnswer = it }
 
 	override fun containers(): HostAnswer<List<SourceContainer>> {
 		val facts: MpvFacts = mpv ?: return noAnswer()

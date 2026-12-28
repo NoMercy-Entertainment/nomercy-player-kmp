@@ -99,6 +99,8 @@ public class MpvVideoBackend internal constructor(
 	// through END_FILE and nowhere else.
 	private val events = MpvEventPump(mpv, handle, ::announceEndFile)
 
+	private val watching = MpvWatching(::property) { event, payload -> bus.emit(event, payload) }
+
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
 		events.start()
@@ -113,7 +115,9 @@ public class MpvVideoBackend internal constructor(
 		error: Int,
 	) {
 		if (released || reason != MpvEndFileReason.ERROR) return
-		bus.emit(BackendEvents.STREAM_ERROR, mpv.mpv_error_string(error))
+		val message: String = mpv.mpv_error_string(error)
+		bus.emit(BackendEvents.STREAM_ERROR, message)
+		bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(message, 0, reasonOfMpvError(error)))
 	}
 
 	// ---- loading -----------------------------------------------------------
@@ -123,6 +127,7 @@ public class MpvVideoBackend internal constructor(
 		opts: LoadOptions,
 	) {
 		bus.emit(BackendEvents.LOAD_START)
+		watching.newSource()
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
@@ -449,6 +454,7 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
+			watching.look(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
 			announceSubtitleTracks()
 			announceAudioTrack()
 			announceTime()

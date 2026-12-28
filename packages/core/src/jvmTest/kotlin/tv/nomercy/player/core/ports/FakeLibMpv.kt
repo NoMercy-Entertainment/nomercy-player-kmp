@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicLong
 internal class FakeLibMpv(
 	/** What every handle answers before anything is set on it. */
 	private val builtIn: Map<String, String> = emptyMap(),
+	/** Null: mpv has shut down. Otherwise the next event, or null when none is waiting. */
+	private val nextEvent: (() -> MpvEvent.ByReference?)? = null,
 ) {
 	data class PropertySet(
 		val handle: MpvHandle,
@@ -40,7 +42,7 @@ internal class FakeLibMpv(
 		) { _, method, args ->
 			when (method.name) {
 				"mpv_create" -> MpvHandle(Pointer(nextHandle.incrementAndGet()))
-				"mpv_wait_event" -> MpvEvent.ByReference().apply { eventId = MpvEventId.SHUTDOWN }
+				"mpv_wait_event" -> waitEvent()
 				"mpv_set_property_string" -> {
 					properties += PropertySet(args[0] as MpvHandle, args[1] as String, args[2] as String)
 					0
@@ -59,6 +61,11 @@ internal class FakeLibMpv(
 					}
 			}
 		} as LibMpv
+
+	private fun waitEvent(): MpvEvent.ByReference {
+		val none = if (nextEvent == null) MpvEventId.SHUTDOWN else MpvEventId.NONE
+		return nextEvent?.invoke() ?: MpvEvent.ByReference().apply { eventId = none }
+	}
 
 	fun valuesOf(name: String): List<String> = properties.filter { it.name == name }.map { it.value }
 
