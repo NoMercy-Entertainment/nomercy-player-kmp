@@ -10,19 +10,14 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import androidx.annotation.OptIn
-import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
-import androidx.media3.exoplayer.RendererCapabilities
-import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
-import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.TrackSelectorResult
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.test.core.app.ApplicationProvider
@@ -75,7 +70,7 @@ class OfferedVariantsTest {
 	private val server = MockWebServer()
 	private val average: DefaultBandwidthMeter =
 		DefaultBandwidthMeter.Builder(context).setInitialBitrateEstimate(100_000_000L).build()
-	private val selector = LineTrackSelector(context, LineMeter(average, startBitrateLimit = { 100_000_000 }))
+	private val selector = trackSelector(average)
 
 	private val small = format("0", 1280 to 720, 3_000_000)
 	private val middle = format("1", 1920 to 1080, 8_000_000)
@@ -136,27 +131,11 @@ class OfferedVariantsTest {
 		events.tracksChanged(tracksOf(select()))
 	}
 
-	private fun select(): TrackSelectorResult {
-		val video =
-			object : RendererCapabilities {
-				override fun getName(): String = "video"
-
-				override fun getTrackType(): Int = C.TRACK_TYPE_VIDEO
-
-				override fun supportsFormat(format: Format): Int =
-					RendererCapabilities.create(C.FORMAT_HANDLED, RendererCapabilities.ADAPTIVE_SEAMLESS, 0)
-
-				override fun supportsMixedMimeTypeAdaptation(): Int = RendererCapabilities.ADAPTIVE_SEAMLESS
-			}
-		return selector.selectTracks(arrayOf(video), TrackGroupArray(group), MediaPeriodId("film"), Timeline.EMPTY)
-	}
+	private fun select(): TrackSelectorResult = selector.selectFrom(group)
 
 	private fun tracksOf(result: TrackSelectorResult): Tracks = result.tracks
 
-	private fun openIds(): List<String?> =
-		select().selections.filterNotNull().flatMap { selection ->
-			(0 until selection.length()).map { index -> selection.getFormat(index).id }
-		}
+	private fun openIds(): List<String?> = select().openIds()
 
 	@Test
 	fun automaticQualityStaysInsideTheVariantsOfTheOffer() {

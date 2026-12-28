@@ -53,6 +53,7 @@ private class ListeningEngine(
 ) : FakeVideoBackend() {
 	val loads: MutableList<Pair<String, LoadOptions>> = mutableListOf()
 	override var pictureBox: VideoSize? = null
+	override var videoCodecOrder: List<VideoCodec> = emptyList()
 
 	override suspend fun load(
 		url: String,
@@ -94,7 +95,7 @@ class OfferedSourcesTest {
 		height: Int,
 	) = SourceVersion(id, "https://example.com/$height.mp4", SourceContainer.MP4, video = picture(height))
 
-	private suspend fun TestScope.player(): ComposedPlayer {
+	private suspend fun TestScope.player(videoCodecOrder: List<VideoCodec> = emptyList()): ComposedPlayer {
 		val player = ComposedPlayer(backend = engine, video = engine, scope = backgroundScope)
 		player.on(SourceEvents.Chosen) { chosen += it }
 		val requester =
@@ -102,7 +103,7 @@ class OfferedSourcesTest {
 				steps += "ask ${request.startSeconds}"
 				answer()
 			}
-		player.setup(PlayerConfig(sourceRequester = requester))
+		player.setup(PlayerConfig(sourceRequester = requester, videoCodecOrder = videoCodecOrder))
 		return player
 	}
 
@@ -115,6 +116,14 @@ class OfferedSourcesTest {
 			assertEquals(large.url to listOf<Any>(large), url to opts.sources)
 			assertEquals(90_000, opts.startPositionMs)
 			assertEquals(listOf(Triple("v:0", SourceKind.VERSION, 90.0)), chosen.map { Triple(it.id, it.kind, it.atSeconds) })
+		}
+
+	@Test
+	fun theEngineGetsTheCodecOrderOfTheAppForItsPlaylists() =
+		runTest {
+			player(videoCodecOrder = listOf(VideoCodec.H264))
+
+			assertEquals(listOf(VideoCodec.H264), engine.videoCodecOrder)
 		}
 
 	@Test

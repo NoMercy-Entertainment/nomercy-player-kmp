@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.VideoCodec
 
 /** In bits per second. */
 public const val DEFAULT_START_BITRATE_LIMIT: Int = 5_000_000
@@ -74,6 +75,11 @@ public interface VideoBackend : MediaBackend {
 
 	/** The largest variant to start with while the line is not measured. An engine without variants ignores it. */
 	public fun startBitrateLimit(bitsPerSecond: Int) {}
+
+	/** The codecs to take first between variants with an equal picture. An engine without variants ignores it. */
+	public var videoCodecOrder: List<VideoCodec>
+		get() = emptyList()
+		set(_) {}
 
 	/** Where an engine that watches its own playback keeps what failed. Another engine ignores it. */
 	public fun measuredMemory(memory: MeasuredMemory) {}

@@ -36,7 +36,7 @@ class EngineFrameRateStrategyTest {
 			buildEngine(
 				context = context,
 				auth = AuthHeaders(),
-				selector = LineTrackSelector(context, LineMeter(DefaultBandwidthMeter.Builder(context).build(), { 0 })),
+				selector = trackSelector(DefaultBandwidthMeter.Builder(context).build()),
 				audioCapabilities = capabilities,
 			)
 		shadowOf(Looper.getMainLooper()).idle()

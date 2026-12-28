@@ -64,7 +64,9 @@ import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.reasonOf
-import tv.nomercy.player.core.device.toVideoRange
+import tv.nomercy.player.core.device.VariantCodecs
+import tv.nomercy.player.core.device.VideoCodec
+import tv.nomercy.player.core.device.rangeOf
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
@@ -131,6 +133,13 @@ public class ExoPlayerVideoBackend(
 		startBitrateLimit = bitsPerSecond
 	}
 
+	@Volatile override var videoCodecOrder: List<VideoCodec> = emptyList()
+
+	private val deviceHost = AndroidDeviceHost(context)
+
+	private val variantCodecs =
+		VariantCodecs(deviceHost, { format -> declaredVariants.rangeOf(format) }, { videoCodecOrder })
+
 	@Volatile private var measuredMemory: MeasuredMemory? = null
 
 	override fun measuredMemory(memory: MeasuredMemory) {
@@ -171,7 +180,7 @@ public class ExoPlayerVideoBackend(
 	private var trackSelector: LineTrackSelector = newTrackSelector(context)
 
 	private fun newTrackSelector(context: Context): LineTrackSelector =
-		LineTrackSelector(context, lineMeter).apply {
+		LineTrackSelector(context, lineMeter, variantCodecs).apply {
 			// A rung the decoder cannot play is not a rung.
 			//
 			// ExoPlayer's default is to select a format that EXCEEDS the renderer's
@@ -545,10 +554,8 @@ public class ExoPlayerVideoBackend(
 
 	private val sourceEvents =
 		ExoSourceEvents(
-			host = AndroidDeviceHost(context),
-			declaredRange = { format ->
-				declaredVariants.firstOrNull { it.height == format.height }?.dynamicRange?.toVideoRange()
-			},
+			host = deviceHost,
+			declaredRange = { format -> declaredVariants.rangeOf(format) },
 			emit = { event, payload -> bus.emit(event, payload) },
 			scope = main,
 			memory = { measuredMemory },

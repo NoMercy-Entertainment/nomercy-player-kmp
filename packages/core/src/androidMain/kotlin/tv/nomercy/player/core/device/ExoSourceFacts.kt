@@ -14,6 +14,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.CodecSpecificDataUtil
 import androidx.media3.common.util.UnstableApi
+import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.media.DynamicRange as MediaDynamicRange
 
 // What ExoPlayer knows about a track, as facts that can be judged. What it leaves out stays unknown.
@@ -45,6 +46,14 @@ internal fun MediaDynamicRange.toVideoRange(): VideoRange =
 		MediaDynamicRange.HlG -> VideoRange.HLG
 		MediaDynamicRange.DolbyVision -> VideoRange.DOLBY_VISION
 	}
+
+/** The range the playlist gives [format]: an HDR and an SDR variant can have the same height. */
+@OptIn(UnstableApi::class)
+internal fun List<QualityDescriptor>.rangeOf(format: Format): VideoRange? {
+	val bitrate: Int = format.averageBitrate.orNull() ?: format.peakBitrate
+	val sameHeight: List<QualityDescriptor> = filter { it.height == format.height }
+	return (sameHeight.firstOrNull { it.bitrate == bitrate } ?: sameHeight.firstOrNull())?.dynamicRange?.toVideoRange()
+}
 
 private data class NamedSound(
 	val codec: SoundCodec,

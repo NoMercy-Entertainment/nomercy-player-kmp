@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.upstream.BandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.google.common.collect.ImmutableList
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.VariantCodecs
 
 private const val USABLE_SHARE = AdaptiveTrackSelection.DEFAULT_BANDWIDTH_FRACTION
 
@@ -111,9 +112,10 @@ internal class LineMeter(
 /** Chooses variants by one [meter], which the engine has to use as well. */
 @OptIn(UnstableApi::class)
 internal class LineTrackSelector(
-	context: Context,
+	private val application: Context,
 	val meter: LineMeter,
-) : DefaultTrackSelector(context, LineTrackSelectionFactory(meter)) {
+	private val codecs: VariantCodecs,
+) : DefaultTrackSelector(application, LineTrackSelectionFactory(meter)) {
 	/** One per engine: an engine that prepares the next url reads another playlist. */
 	val offered = OfferedVariants()
 
@@ -130,13 +132,41 @@ internal class LineTrackSelector(
 		rendererFormatSupports: Array<Array<IntArray>>,
 		rendererMixedMimeTypeAdaptationSupports: IntArray,
 		params: Parameters,
-	): Array<ExoTrackSelection.Definition?> =
-		super.selectAllTracks(
-			mappedTrackInfo,
-			withoutRefused(mappedTrackInfo, rendererFormatSupports),
-			rendererMixedMimeTypeAdaptationSupports,
-			params,
-		)
+	): Array<ExoTrackSelection.Definition?> {
+		val supports: Array<Array<IntArray>> = withoutRefused(mappedTrackInfo, rendererFormatSupports)
+		val wishes: Parameters = withBestCodec(params,playableVideo(mappedTrackInfo, supports))
+		return super.selectAllTracks(mappedTrackInfo, supports, rendererMixedMimeTypeAdaptationSupports, wishes)
+	}
+
+	// Media3 puts the codec before the size of the picture, so it only gets the codec that has the best picture.
+	private fun withBestCodec(
+		params: Parameters,
+		variants: List<Format>,
+	): Parameters =
+		params.buildUpon().setPreferredVideoMimeType(codecs.best(variants, boxHeight(params))).build()
+
+	/** The shorter side, because a phone held upright is turned for a film. */
+	private fun boxHeight(params: Parameters): Int {
+		if (!params.isViewportSizeLimitedByPhysicalDisplaySize) return minOf(params.viewportWidth, params.viewportHeight)
+		return pictureBoxOf(application, view = null).let { screen -> minOf(screen.width, screen.height) }
+	}
+
+	private fun playableVideo(
+		tracks: MappedTrackInfo,
+		supports: Array<Array<IntArray>>,
+	): List<Format> =
+		(0 until tracks.rendererCount).filter { tracks.getRendererType(it) == C.TRACK_TYPE_VIDEO }.flatMap { renderer ->
+			val groups: TrackGroupArray = tracks.getTrackGroups(renderer)
+			(0 until groups.length).flatMap { group -> playable(groups[group], supports[renderer][group]) }
+		}
+
+	private fun playable(
+		group: TrackGroup,
+		supports: IntArray,
+	): List<Format> =
+		(0 until group.length)
+			.filter { track -> RendererCapabilities.isFormatSupported(supports[track], false) }
+			.map(group::getFormat)
 
 	private fun withoutRefused(
 		tracks: MappedTrackInfo,

@@ -549,6 +549,7 @@ public open class ComposedPlayer(
 		// caught mid-load without one.
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
 		video?.startBitrateLimit(config.startBitrateLimit)
+		video?.videoCodecOrder = config.videoCodecOrder
 		measuredMemory?.let { memory ->
 			video?.measuredMemory(memory)
 			loadingMemory = playerScope.launch { memory.load() }
