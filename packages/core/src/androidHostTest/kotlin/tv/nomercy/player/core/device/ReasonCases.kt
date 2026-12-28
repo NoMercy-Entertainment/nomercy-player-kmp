@@ -220,7 +220,7 @@ internal val REASONS_ANDROID_NEVER_GIVES: Map<ReasonCode, String> =
 		ReasonCode.SOUND_PROPERTY_UNSUPPORTED to FROM_A_NEWER_MAKER,
 		ReasonCode.OUTPUT_PROPERTY_UNSUPPORTED to FROM_A_NEWER_MAKER,
 		ReasonCode.DECODERS_IN_USE to "only making a decoder shows that it is taken; no question before playback does",
-		ReasonCode.SCREEN_HDCP_MISSING to "only a license session tells it, and the player opens none",
+		ReasonCode.SCREEN_HDCP_MISSING to "only a protected picture that is refused shows it; no question before playback does",
 		ReasonCode.MEASURED_SMOOTH to NO_RECORD,
 		ReasonCode.SYSTEM_UNRELIABLE to "the platform does not mark its own answers as wrong",
 	)

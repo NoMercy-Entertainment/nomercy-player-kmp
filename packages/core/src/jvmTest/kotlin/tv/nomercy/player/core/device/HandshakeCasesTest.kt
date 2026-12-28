@@ -194,8 +194,9 @@ class HandshakeCasesTest {
 				) + if (scope.isTemporary) mapOf("lasts" to "now") else emptyMap()
 		}
 
-	private fun plainOf(value: FactValue): Any? =
+	private fun plainOf(value: FactValue?): Any? =
 		when (value) {
+			null -> null
 			is FactValue.Text -> value.text
 			is FactValue.Number -> value.number
 			is FactValue.Flag -> value.isSet

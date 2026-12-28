@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlaybackWishes
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
@@ -112,6 +113,17 @@ class OfferSessionTest {
 			assertEquals(70.0, requests.single().startSeconds)
 			assertNull(session.next(ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 80.0), "nothing is left")
 			assertEquals(1, releases)
+		}
+
+	@Test
+	fun aProtectedVersionThatTheScreenRefusesIsTriedAgainNextTime() =
+		runTest {
+			val session = session()
+			session.open(0.0)
+
+			assertEquals("v:1", session.next(ReasonCode.SCREEN_HDCP_MISSING, atSeconds = 5.0)?.source?.id)
+			assertEquals(ReasonCode.SCREEN_HDCP_MISSING, session.verdicts()["v:0"]?.get(Part.SCREEN)?.reason)
+			assertEquals("v:0", session().open(0.0)?.source?.id)
 		}
 
 	@Test

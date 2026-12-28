@@ -249,6 +249,10 @@ internal fun measuredVerdict(
 ): Pair<Part, Verdict> {
 	val proof = Proof.Measured(failure.atSeconds)
 	if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) return Part.VIDEO_DECODER to plays(failure.reason, proof)
+	if (failure.reason == ReasonCode.SCREEN_HDCP_MISSING) {
+		val hdcp = RefusalScope.Property(PropertyName.HDCP, source = null, device = null, isTemporary = true)
+		return Part.SCREEN to Verdict.Refused(hdcp, failure.reason, proof)
+	}
 	val video: VideoFacts? = source.video.takeUnless { failure.isSound }
 	val part: Part =
 		when {

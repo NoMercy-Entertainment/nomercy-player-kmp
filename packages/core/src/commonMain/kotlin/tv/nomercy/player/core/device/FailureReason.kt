@@ -20,7 +20,8 @@ private val COMBINATIONS: Set<ReasonCode> =
 
 /** A part of the device may be the cause. The other reasons are faults of the network, the server or the file. */
 private val FAILURES_OF_A_PART: Set<ReasonCode> =
-	MEASURED_FAILURES + MISSING_CODECS + COMBINATIONS + ReasonCode.DECODERS_IN_USE + ReasonCode.UNEXPLAINED_ERROR
+	MEASURED_FAILURES + MISSING_CODECS + COMBINATIONS +
+		setOf(ReasonCode.DECODERS_IN_USE, ReasonCode.SCREEN_HDCP_MISSING, ReasonCode.UNEXPLAINED_ERROR)
 
 /**
  * The part to blame when this source fails while it plays. A part that already said no is the reason;
@@ -28,7 +29,13 @@ private val FAILURES_OF_A_PART: Set<ReasonCode> =
  */
 internal fun JudgedSource.refusalAfter(failure: MeasuredFailure): SourceRefused? {
 	if (failure.reason !in FAILURES_OF_A_PART) return null
-	val told: SourceRefused? = if (failure.isSound) soundRefusal() else pictureRefusal()
+	val told: SourceRefused? =
+		when {
+			// This error names the screen itself, so no other part explains it better.
+			failure.reason == ReasonCode.SCREEN_HDCP_MISSING -> null
+			failure.isSound -> soundRefusal()
+			else -> pictureRefusal()
+		}
 	return told?.copy(atSeconds = failure.atSeconds) ?: measuredRefusal(failure)
 }
 

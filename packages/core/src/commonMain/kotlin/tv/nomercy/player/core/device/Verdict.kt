@@ -55,8 +55,9 @@ public sealed interface RefusalScope {
 
 	public data class Property(
 		val property: String,
-		val source: FactValue,
-		val device: FactValue,
+		/** Null here and in [device] when an error named the property and gave no value. */
+		val source: FactValue?,
+		val device: FactValue?,
 		/** True for a restriction that comes and goes; such an answer is never remembered. */
 		val isTemporary: Boolean = false,
 	) : RefusalScope

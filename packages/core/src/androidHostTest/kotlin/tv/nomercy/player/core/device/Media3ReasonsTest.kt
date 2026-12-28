@@ -105,6 +105,26 @@ class Media3ReasonsTest {
 		)
 	}
 
+	@Test
+	fun aScreenThatRefusesProtectedVideoIsNamedAndAKeyIsNot() {
+		val refused = MediaCodec.CryptoException(MediaCodec.CryptoException.ERROR_INSUFFICIENT_OUTPUT_PROTECTION, "test")
+		val withoutKey = MediaCodec.CryptoException(MediaCodec.CryptoException.ERROR_NO_KEY, "test")
+
+		assertEquals(
+			ReasonCode.SCREEN_HDCP_MISSING,
+			reasonFor(PlaybackException.ERROR_CODE_DRM_DISALLOWED_OPERATION, refused),
+		)
+		assertEquals(
+			ReasonCode.SCREEN_HDCP_MISSING,
+			reasonFor(PlaybackException.ERROR_CODE_UNSPECIFIED, IllegalStateException(refused)),
+			"a codec that works on its own thread",
+		)
+		assertEquals(
+			ReasonCode.SOURCE_PROTECTED,
+			reasonFor(PlaybackException.ERROR_CODE_DRM_DISALLOWED_OPERATION, withoutKey),
+		)
+	}
+
 	private fun reasonForSound(code: Int): ReasonCode {
 		val sound: Format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_DTS).build()
 		val cause = IllegalStateException("test")

@@ -57,6 +57,8 @@ private val SOUND_REASONS: Map<ReasonCode, ReasonCode> =
 internal fun reasonOf(error: PlaybackException): ReasonCode {
 	val reason: ReasonCode =
 		when {
+			// Asked first: a codec that works on its own thread gives this error without a code of Media3.
+			isRefusedByScreen(error) -> ReasonCode.SCREEN_HDCP_MISSING
 			error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
 				statusReason(SourceOutage.httpStatusOf(error))
 			error.errorCode in PROTECTION_CODES -> ReasonCode.SOURCE_PROTECTED
@@ -87,7 +89,15 @@ private fun statusReason(status: Int): ReasonCode =
 		else -> ReasonCode.UNEXPLAINED_ERROR
 	}
 
+private fun causesOf(error: PlaybackException): Sequence<Throwable> = generateSequence<Throwable>(error) { it.cause }
+
 private fun isWithoutFreeDecoder(error: PlaybackException): Boolean =
-	generateSequence<Throwable>(error) { it.cause }
+	causesOf(error)
 		.filterIsInstance<MediaCodec.CodecException>()
 		.any { it.errorCode in NO_FREE_DECODER }
+
+/** The cable or the screen has no protection, or less than the file asks for. */
+private fun isRefusedByScreen(error: PlaybackException): Boolean =
+	causesOf(error)
+		.filterIsInstance<MediaCodec.CryptoException>()
+		.any { it.errorCode == MediaCodec.CryptoException.ERROR_INSUFFICIENT_OUTPUT_PROTECTION }

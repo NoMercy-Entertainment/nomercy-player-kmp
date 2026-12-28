@@ -116,6 +116,16 @@ class FailureReasonTest {
 	}
 
 	@Test
+	fun aScreenThatRefusesProtectedVideoIsARefusalOfThisMomentWithoutValues() {
+		val decoder = Part.VIDEO_DECODER to no(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, PropertyName.BIT_DEPTH)
+		val refused = refusal(ReasonCode.SCREEN_HDCP_MISSING, decoder)
+
+		val scope = RefusalScope.Property(PropertyName.HDCP, source = null, device = null, isTemporary = true)
+		val verdict = Verdict.Refused(scope, ReasonCode.SCREEN_HDCP_MISSING, Proof.Measured(312.0))
+		assertEquals(SourceRefused(film.id, Part.SCREEN, verdict, atSeconds = 312.0), refused)
+	}
+
+	@Test
 	fun aTakenDecoderIsARefusalOfThisMomentAndAMissingOneIsAboutTheCodec() {
 		val taken: Verdict? = refusal(ReasonCode.DECODERS_IN_USE)?.verdict
 		val free = RefusalScope.Property(PropertyName.FREE_DECODERS, factOf(1), factOf(0), isTemporary = true)

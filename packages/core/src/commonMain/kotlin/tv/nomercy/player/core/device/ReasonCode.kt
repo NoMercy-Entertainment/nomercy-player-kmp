@@ -117,6 +117,7 @@ public object PropertyName {
 	public const val SOUND_BIT_DEPTH: String = "sound_bit_depth"
 	public const val PASSTHROUGH: String = "passthrough"
 	public const val FREE_DECODERS: String = "free_decoders"
+	public const val HDCP: String = "hdcp"
 	public const val HEAT: String = "heat"
 
 	/** Of the processor. */
