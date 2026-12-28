@@ -46,6 +46,9 @@ public data class AudioTrack(
 	val label: String,
 	val channels: Int = 2,
 	val codec: String? = null,
+	/** Null when the engine does not tell. */
+	val sampleRateHz: Int? = null,
+	val bitDepth: Int? = null,
 ) {
 	/** The same question the pick of the main track asks, so a chip never says otherwise. */
 	public val isLossless: Boolean get() = isLosslessCodec(codec)

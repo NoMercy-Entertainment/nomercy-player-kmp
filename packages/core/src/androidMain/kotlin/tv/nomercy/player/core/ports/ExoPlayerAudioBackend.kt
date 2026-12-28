@@ -153,6 +153,8 @@ public class ExoPlayerAudioBackend(
 
 	override fun state(): BackendState = current.state()
 
+	override fun audioTrack(): AudioTrack? = current.audioTrack()
+
 	override fun on(
 		event: String,
 		fn: (Any?) -> Unit,
@@ -271,6 +273,8 @@ public class ExoPlayerAudioBackend(
 			currentEqualiser = incomingEqualiser
 		}
 		equaliserGraph.audibleChanged()
+		// The new engine announced its track before anyone listened to it.
+		subscriptions.filter { it.first == CanonicalBackendEvent.AUDIO_SELECTION_APPLIED }.forEach { it.second(null) }
 	}
 
 	override fun disposeSecondary() {

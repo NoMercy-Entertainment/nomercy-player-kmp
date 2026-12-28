@@ -190,17 +190,20 @@ public interface MediaBackend {
 	/** Whether that happens now, or what keeps it from happening. */
 	public val bitPerfectState: StateFlow<BitPerfectState> get() = ALWAYS_MIXED
 
+	/** The sound that plays now, as the engine reads it. Null when it does not tell. */
+	public fun audioTrack(): AudioTrack? = null
+
 	/** Sound of another app has, or no longer has, the right to play over this engine. */
 	public fun audioFocusLost(isLost: Boolean): Unit = Unit
 
 	/** The device this engine plays on, for a player whose app hands it no platform. */
 	public val deviceHost: DeviceHost? get() = null
-public val ALWAYS_MIXED: StateFlow<BitPerfectState> =
-	MutableStateFlow(BitPerfectState(isWished = true, BitPerfectReason.PLATFORM_CANNOT))
-
 }
 
 /** The state of an engine or a platform that has no way past the mixer. */
+public val ALWAYS_MIXED: StateFlow<BitPerfectState> =
+	MutableStateFlow(BitPerfectState(isWished = true, BitPerfectReason.PLATFORM_CANNOT))
+
 // The event names every backend emits, whatever engine is underneath.
 //
 // Taken from the web media element verbatim rather than invented, because the

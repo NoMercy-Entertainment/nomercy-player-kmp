@@ -89,6 +89,7 @@ public class MpvVideoBackend internal constructor(
 	@Volatile
 	private var announcedVideoSize: Boolean = false
 	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
+	private var lastAudioTrack: AudioTrack? = null
 	private var released: Boolean = false
 
 	// The one thing the poll cannot see. Every property a failed open leaves
@@ -143,6 +144,8 @@ public class MpvVideoBackend internal constructor(
 		announcedVideoSize = false
 		lastEnded = false
 		lastSubtitleTracks = emptyList()
+		// The next song may read the same as this one and is still a change.
+		lastAudioTrack = null
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
 	}
 
@@ -240,14 +243,26 @@ public class MpvVideoBackend internal constructor(
 
 	override fun audioTracks(): List<AudioTrack> =
 		tracksOfType("audio").map { index ->
+			val codec: String? = trackField(index, "codec")
 			AudioTrack(
 				id = trackField(index, "id").orEmpty(),
 				language = trackField(index, "lang") ?: "und",
 				label = trackField(index, "title") ?: trackField(index, "lang") ?: "Audio",
 				channels = trackField(index, "audio-channels")?.toIntOrNull() ?: DEFAULT_CHANNELS,
-				codec = trackField(index, "codec"),
+				codec = codec,
+				sampleRateHz = trackField(index, "demux-samplerate")?.toIntOrNull(),
+				bitDepth = losslessDepth(index, codec),
 			)
 		}
+
+	// Only 16 bits is certain: mpv decodes both 24 and 32 bits into 32-bit samples.
+	private fun losslessDepth(
+		index: Int,
+		codec: String?,
+	): Int? {
+		val isPlaying: Boolean = isLosslessCodec(codec) && trackField(index, "selected") == YES
+		return SHORT_DEPTH.takeIf { isPlaying && property("audio-params/format") in SHORT_SAMPLES }
+	}
 
 	override fun audioTrack(): AudioTrack? {
 		val selected: String = property("aid") ?: return null
@@ -435,6 +450,7 @@ public class MpvVideoBackend internal constructor(
 			val paused: Boolean = announcePlayState()
 			announceStall()
 			announceSubtitleTracks()
+			announceAudioTrack()
 			announceTime()
 
 			// Adaptation, on the same clock as the events. Only while something
@@ -486,6 +502,13 @@ public class MpvVideoBackend internal constructor(
 		if (tracks == lastSubtitleTracks) return
 		lastSubtitleTracks = tracks
 		bus.emit(CanonicalBackendEvent.SUBTITLE_TRACKS)
+	}
+
+	private fun announceAudioTrack() {
+		val playing: AudioTrack? = audioTrack()
+		if (playing == lastAudioTrack) return
+		lastAudioTrack = playing
+		bus.emit(CanonicalBackendEvent.AUDIO_SELECTION_APPLIED)
 	}
 
 	private fun announceTime() {
@@ -638,6 +661,8 @@ public class MpvVideoBackend internal constructor(
 		const val VOLUME_SCALE: Double = 100.0
 		const val BITS_PER_BYTE: Double = 8.0
 		const val DEFAULT_CHANNELS: Int = 2
+		const val SHORT_DEPTH: Int = 16
+		val SHORT_SAMPLES: Set<String> = setOf("s16", "s16p")
 
 		// mpv's booleans are the strings, and its pause property is read and
 		// written in six places.

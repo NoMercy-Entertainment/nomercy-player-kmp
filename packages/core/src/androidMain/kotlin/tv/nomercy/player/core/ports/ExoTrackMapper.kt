@@ -41,6 +41,8 @@ public object ExoTrackMapper {
 				label = ExoFormatMapper.resolveLabel(format.label, format.language),
 				channels = format.channelCount.takeIf { it != Format.NO_VALUE } ?: DEFAULT_CHANNELS,
 				codec = ExoFormatMapper.codecFamily(format.codecs, format.sampleMimeType),
+				sampleRateHz = format.sampleRate.takeIf { it != Format.NO_VALUE },
+				bitDepth = BIT_DEPTHS[format.pcmEncoding],
 			)
 		}
 
@@ -158,6 +160,8 @@ public object ExoTrackMapper {
 	}
 
 	private const val DEFAULT_CHANNELS = 2
+	private val BIT_DEPTHS: Map<Int, Int> =
+		mapOf(C.ENCODING_PCM_16BIT to 16, C.ENCODING_PCM_24BIT to 24, C.ENCODING_PCM_32BIT to 32)
 	private const val UNKNOWN_LANGUAGE = "und"
 	private const val COMMENTARY_ROLES: Int = C.ROLE_FLAG_COMMENTARY or C.ROLE_FLAG_DESCRIBES_VIDEO
 }

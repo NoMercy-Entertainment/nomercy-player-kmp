@@ -1922,6 +1922,7 @@ abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.pla
     abstract suspend fun load(kotlin/String, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.ports/MediaBackend.load|load(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     abstract suspend fun play() // tv.nomercy.player.core.ports/MediaBackend.play|play(){}[0]
     open fun audioFocusLost(kotlin/Boolean) // tv.nomercy.player.core.ports/MediaBackend.audioFocusLost|audioFocusLost(kotlin.Boolean){}[0]
+    open fun audioTrack(): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.core.ports/MediaBackend.audioTrack|audioTrack(){}[0]
     open fun bandwidthEstimate(): kotlin/Int // tv.nomercy.player.core.ports/MediaBackend.bandwidthEstimate|bandwidthEstimate(){}[0]
     open fun bitPerfect(kotlin/Boolean) // tv.nomercy.player.core.ports/MediaBackend.bitPerfect|bitPerfect(kotlin.Boolean){}[0]
     open fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/MediaBackend.buffered|buffered(){}[0]
@@ -8154,8 +8155,10 @@ final class tv.nomercy.player.core.ports/AudioOutput { // tv.nomercy.player.core
 }
 
 final class tv.nomercy.player.core.ports/AudioTrack { // tv.nomercy.player.core.ports/AudioTrack|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Int = ..., kotlin/String? = ...) // tv.nomercy.player.core.ports/AudioTrack.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Int = ..., kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ...) // tv.nomercy.player.core.ports/AudioTrack.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Int?;kotlin.Int?){}[0]
 
+    final val bitDepth // tv.nomercy.player.core.ports/AudioTrack.bitDepth|{}bitDepth[0]
+        final fun <get-bitDepth>(): kotlin/Int? // tv.nomercy.player.core.ports/AudioTrack.bitDepth.<get-bitDepth>|<get-bitDepth>(){}[0]
     final val channels // tv.nomercy.player.core.ports/AudioTrack.channels|{}channels[0]
         final fun <get-channels>(): kotlin/Int // tv.nomercy.player.core.ports/AudioTrack.channels.<get-channels>|<get-channels>(){}[0]
     final val codec // tv.nomercy.player.core.ports/AudioTrack.codec|{}codec[0]
@@ -8168,13 +8171,17 @@ final class tv.nomercy.player.core.ports/AudioTrack { // tv.nomercy.player.core.
         final fun <get-label>(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.label.<get-label>|<get-label>(){}[0]
     final val language // tv.nomercy.player.core.ports/AudioTrack.language|{}language[0]
         final fun <get-language>(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.language.<get-language>|<get-language>(){}[0]
+    final val sampleRateHz // tv.nomercy.player.core.ports/AudioTrack.sampleRateHz|{}sampleRateHz[0]
+        final fun <get-sampleRateHz>(): kotlin/Int? // tv.nomercy.player.core.ports/AudioTrack.sampleRateHz.<get-sampleRateHz>|<get-sampleRateHz>(){}[0]
 
     final fun component1(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.component1|component1(){}[0]
     final fun component2(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.component2|component2(){}[0]
     final fun component3(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.component3|component3(){}[0]
     final fun component4(): kotlin/Int // tv.nomercy.player.core.ports/AudioTrack.component4|component4(){}[0]
     final fun component5(): kotlin/String? // tv.nomercy.player.core.ports/AudioTrack.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ...): tv.nomercy.player.core.ports/AudioTrack // tv.nomercy.player.core.ports/AudioTrack.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?){}[0]
+    final fun component6(): kotlin/Int? // tv.nomercy.player.core.ports/AudioTrack.component6|component6(){}[0]
+    final fun component7(): kotlin/Int? // tv.nomercy.player.core.ports/AudioTrack.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ...): tv.nomercy.player.core.ports/AudioTrack // tv.nomercy.player.core.ports/AudioTrack.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Int?;kotlin.Int?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.ports/AudioTrack.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.ports/AudioTrack.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.ports/AudioTrack.toString|toString(){}[0]
@@ -11331,6 +11338,7 @@ final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.playe
 
     final fun audioClock(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioClock|audioClock(){}[0]
     final fun audioGraph(): tv.nomercy.player.core.ports/AudioDspGraph // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioGraph|audioGraph(){}[0]
+    final fun audioTrack(): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioTrack|audioTrack(){}[0]
     final fun buffered(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.buffered|buffered(){}[0]
     final fun currentTime(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.currentTime|currentTime(){}[0]
     final fun currentTime(kotlin/Double) // tv.nomercy.player.core.ports/AVPlayerAudioBackend.currentTime|currentTime(kotlin.Double){}[0]

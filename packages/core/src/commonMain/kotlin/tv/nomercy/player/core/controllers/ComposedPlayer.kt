@@ -1502,13 +1502,12 @@ public open class ComposedPlayer(
 	}
 
 	// Tracks, by the thing itself rather than by its place in a list. An
-	// audio-only engine reports none rather than throwing, the same as the
-	// ladder does.
-	public open fun audioTracks(): List<AudioTrack> = video?.audioTracks().orEmpty()
+	// audio-only engine reports the one that plays, or none when it does not tell.
+	public open fun audioTracks(): List<AudioTrack> = video?.audioTracks() ?: listOfNotNull(audioTrack())
 
 	// Also the PluginHost seam — same answer to both callers, same reasoning
 	// as item() above.
-	override fun audioTrack(): AudioTrack? = video?.audioTrack()
+	override fun audioTrack(): AudioTrack? = video?.audioTrack() ?: context.backend?.audioTrack()
 
 	// Two events, because they answer different questions and always have on
 	// the web: `audioTrack` says WHICH, `audioTrackState` says whether anybody

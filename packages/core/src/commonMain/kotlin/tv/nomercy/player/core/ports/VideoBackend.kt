@@ -28,7 +28,7 @@ public const val DEFAULT_START_BITRATE_LIMIT: Int = 5_000_000
 public interface VideoBackend : MediaBackend {
 	public fun audioTracks(): List<AudioTrack>
 
-	public fun audioTrack(): AudioTrack?
+	override fun audioTrack(): AudioTrack?
 
 	public fun audioTrack(track: AudioTrack)
 

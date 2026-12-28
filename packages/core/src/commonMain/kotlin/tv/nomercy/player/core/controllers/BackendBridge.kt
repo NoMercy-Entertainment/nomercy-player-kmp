@@ -175,20 +175,18 @@ public class BackendBridge(
 		attachAdaptationTelemetry(backend)
 	}
 
-	private fun attachTrackSelections(backend: MediaBackend) {
-		val video = backend as? VideoBackend ?: return
+	private fun attachSoundSelection(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.AUDIO_SELECTION_APPLIED) {
-			val selected = video.audioTrack()
-			val index =
-				selected?.let {
-					video
-						.audioTracks()
-						.indexOf(it)
-						.takeIf { at -> at >= 0 }
-						?.toDouble()
-				}
+			val selected = backend.audioTrack()
+			val tracks = (backend as? VideoBackend)?.audioTracks() ?: listOfNotNull(selected)
+			val index = selected?.let { tracks.indexOf(it).takeIf { at -> at >= 0 }?.toDouble() }
 			ctx.emit(CoreEvents.AudioTrack, AudioTrackPayload(index))
 		}
+	}
+
+	private fun attachTrackSelections(backend: MediaBackend) {
+		attachSoundSelection(backend)
+		val video = backend as? VideoBackend ?: return
 		listen(backend, CanonicalBackendEvent.SUBTITLE_TRACKS) {
 			ctx.emit(CoreEvents.Subtitles, SubtitlesPayload((subtitleList?.invoke() ?: video.subtitleTracks())))
 		}
