@@ -116,6 +116,8 @@ public data class SoundOutputFacts(
 	val mixerRateHz: HostAnswer<Int>,
 	/** The most channels the system turns into spatial sound here, on headphones for example. */
 	val spatialChannels: HostAnswer<Int> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
+	/** The channels the sound is mixed to now; the output may be able to take more. */
+	val mixChannels: HostAnswer<Int> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 )
 
 /** Tells one screen or receiver from another one. Null: nobody names it, so another one goes unnoticed. */

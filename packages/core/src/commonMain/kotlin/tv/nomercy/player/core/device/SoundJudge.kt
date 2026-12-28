@@ -155,7 +155,7 @@ internal class SoundJudge(
 
 	private fun decodedVerdict(track: SoundFacts): Verdict {
 		val rate: Int? = track.sampleRateHz
-		val channels: HostAnswer<Int> = output.maxChannels
+		val channels: HostAnswer<Int> = heardChannels()
 		return when {
 			track.channels == null -> missingFact()
 			channels is HostAnswer.Known && track.channels > maxOf(channels.value, spatialChannels) ->
@@ -164,6 +164,12 @@ internal class SoundJudge(
 			else -> rateVerdict(track, rate)
 		}
 	}
+
+	/** The smaller of what the output takes and what the sound is mixed to now. */
+	private fun heardChannels(): HostAnswer<Int> =
+		listOf(output.mixChannels, output.maxChannels)
+			.filterIsInstance<HostAnswer.Known<Int>>()
+			.minByOrNull { it.value } ?: output.maxChannels
 
 	// A wish is no proof: before the output is asked the track only plays, it is not yet untouched.
 	private fun rateVerdict(

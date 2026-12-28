@@ -101,13 +101,13 @@ internal class AndroidSoundOutput(
 			bitPerfectRatesHz = answerOf("bit-perfect mixer rates", device?.let(::bitPerfectRates).orEmpty()),
 			mixerRateHz = answerOf("PROPERTY_OUTPUT_SAMPLE_RATE", mixerRate),
 			spatialChannels = answerOf("canBeSpatialized", spatialChannels()),
+			mixChannels = answerOf(MONO_QUESTION, MONO.takeIf { isMono }),
 		)
 	}
 
 	/** The smallest number counts: a TV without a receiver still names the channels a receiver could have. */
 	private fun channelsOf(device: AudioDeviceInfo?): Int? =
 		listOfNotNull(
-			MONO.takeIf { isMono },
 			sink.maxChannelCount().takeIf { isTv },
 			device?.channelCounts?.maxOrNull(),
 		).minOrNull()
@@ -197,6 +197,7 @@ internal class AndroidSoundOutput(
 		const val MOST_CHANNELS = 10
 		const val COMMON_RATE_HZ = 48_000
 		const val MONO = 1
+		const val MONO_QUESTION = "mono sound of the viewer"
 
 		/** Smallest first. */
 		val SURROUND_MASKS: Map<Int, Int> =
