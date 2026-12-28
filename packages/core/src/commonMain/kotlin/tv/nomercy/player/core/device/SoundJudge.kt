@@ -37,7 +37,14 @@ internal class SoundJudge(
 		return when (val answer = host.decoders(track.codec)) {
 			is HostAnswer.NotKnown -> notKnown(answer.reason, answer.proof)
 			is HostAnswer.Known -> {
-				val verdicts: List<Verdict> = answer.value.map { decoder -> decoder.verdictFor(track, answer.proof) }
+				val verdicts: List<Verdict> =
+					answer.value.map { decoder ->
+						if (decoder.takesEveryForm) {
+							playsWell(ReasonCode.SYSTEM_SAYS_YES, answer.proof)
+						} else {
+							decoder.verdictFor(track, answer.proof)
+						}
+					}
 				verdicts.firstOrNull { it.isAnswer(AcceptedAnswer.PLAYS_WELL) }
 					?: verdicts.firstOrNull { it is Verdict.Accepted }
 					?: verdicts.firstOrNull()

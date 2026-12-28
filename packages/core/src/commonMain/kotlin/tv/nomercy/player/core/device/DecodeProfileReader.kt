@@ -55,9 +55,20 @@ private const val EIGHT_BITS = 8
 private const val SURROUND_CHANNELS = 6
 private const val COMMON_FRAME_RATE = 60
 
+/** The older shape has no "not known": these stand where the host tells nothing. */
+internal data class UntoldLimits(
+	val profiles: Map<VideoCodec, List<String>> = emptyMap(),
+	val bitDepth: Int = EIGHT_BITS,
+	val frameRate: Int = COMMON_FRAME_RATE,
+	val soundChannels: Int = SURROUND_CHANNELS,
+	/** Width and height. */
+	val picture: Pair<Int, Int> = DecodeResolution.UHD to DecodeResolution.UHD,
+)
+
 /** Tells what a [DeviceHost] says in the older shape: one limit per codec, and no "not known". */
 internal class DecodeProfileReader(
 	private val host: DeviceHost,
+	private val untold: UntoldLimits = UntoldLimits(),
 ) {
 	private val judge = SourceJudge(host)
 	private val passthrough: List<PassthroughFormat> =
@@ -86,11 +97,15 @@ internal class DecodeProfileReader(
 		val first: VideoDecoderFacts = decoders.firstOrNull() ?: return null
 		return VideoCodecCapability(
 			codec = name,
-			profiles = decoders.flatMap { it.profiles.orNull().orEmpty() }.distinct(),
-			maxBitDepth = decoders.flatMap { it.bitDepths.orNull().orEmpty() }.maxOrNull() ?: EIGHT_BITS,
-			maxWidth = first.limits.longestSide(isPortrait = false).orNull() ?: DecodeResolution.UHD,
-			maxHeight = first.limits.longestSide(isPortrait = true).orNull() ?: DecodeResolution.UHD,
-			maxFramerate = first.limits.frameRate().orNull()?.toInt() ?: COMMON_FRAME_RATE,
+			profiles =
+				decoders
+					.flatMap { it.profiles.orNull().orEmpty() }
+					.distinct()
+					.ifEmpty { untold.profiles[codec].orEmpty() },
+			maxBitDepth = decoders.flatMap { it.bitDepths.orNull().orEmpty() }.maxOrNull() ?: untold.bitDepth,
+			maxWidth = first.limits.longestSide(isPortrait = false).orNull() ?: untold.picture.first,
+			maxHeight = first.limits.longestSide(isPortrait = true).orNull() ?: untold.picture.second,
+			maxFramerate = first.limits.frameRate().orNull()?.toInt() ?: untold.frameRate,
 			hdrFormats = HDR_NAMES.filterKeys { range -> playsHdr(codec, range) }.values.toList(),
 			maxBitrateKbps = first.maxBitrate.orNull()?.div(BITS_PER_KILOBIT) ?: DeviceDecodeProfile.NO_CAP,
 		)
@@ -120,7 +135,7 @@ internal class DecodeProfileReader(
 		val channels: List<HostAnswer<Int>> = decoders.map { it.maxChannels } + listOfNotNull(untouched?.maxChannels)
 		return AudioCodecCapability(
 			codec = name,
-			maxChannels = channels.mapNotNull { it.orNull() }.maxOrNull() ?: SURROUND_CHANNELS,
+			maxChannels = channels.mapNotNull { it.orNull() }.maxOrNull() ?: untold.soundChannels,
 			passthrough = untouched != null,
 			decode = decoders.isNotEmpty(),
 		)

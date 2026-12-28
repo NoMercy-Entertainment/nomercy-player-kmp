@@ -19,7 +19,10 @@ import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
 
 /** A libmpv that keeps the string properties set on each handle and answers every other call with a zero. */
-internal class FakeLibMpv {
+internal class FakeLibMpv(
+	/** What every handle answers before anything is set on it. */
+	private val builtIn: Map<String, String> = emptyMap(),
+) {
 	data class PropertySet(
 		val handle: MpvHandle,
 		val name: String,
@@ -42,7 +45,10 @@ internal class FakeLibMpv {
 					properties += PropertySet(args[0] as MpvHandle, args[1] as String, args[2] as String)
 					0
 				}
-				"mpv_get_property_string" -> lastValue(args[0] as MpvHandle, args[1] as String)?.let(::nativeString)
+				"mpv_get_property_string" -> {
+					val name: String = args[1] as String
+					(lastValue(args[0] as MpvHandle, name) ?: builtIn[name])?.let(::nativeString)
+				}
 				else ->
 					when (method.returnType) {
 						Int::class.javaPrimitiveType -> 0

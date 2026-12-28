@@ -1,0 +1,224 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+/** The pixels of the main screen. */
+internal data class DesktopScreenSize(
+	val width: Int,
+	val height: Int,
+)
+
+/** The one host of this computer: the player and the older profile read the same answers. */
+internal val desktopDeviceHost: DesktopDeviceHost by lazy { DesktopDeviceHost() }
+
+/** What a computer with mpv says about itself. */
+internal class DesktopDeviceHost(
+	facts: () -> MpvFacts? = ::machineMpvFacts,
+) : DeviceHost by UnaskedDeviceHost {
+	private val mpv: MpvFacts? by lazy(facts)
+
+	override val name: String by lazy {
+		"desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
+	}
+
+	override val videoDecoders: VideoDecoderHost =
+		object : VideoDecoderHost {
+			override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> {
+				val facts: MpvFacts = mpv ?: return noAnswer()
+				val wanted: String = VIDEO_CODEC_NAMES[codec] ?: return noAnswer()
+				val found: List<MpvDecoder> = facts.decoders.filter { it.codec == wanted }
+				return HostAnswer.Known(found.map { videoDecoder(it, facts) }, decoderProof(wanted))
+			}
+		}
+
+	override val soundDecoders: SoundDecoderHost =
+		object : SoundDecoderHost {
+			override fun decoders(codec: SoundCodec): HostAnswer<List<SoundDecoderFacts>> {
+				val facts: MpvFacts = mpv ?: return noAnswer()
+				val wanted: String = SOUND_CODEC_NAMES[codec] ?: return noAnswer()
+				val found: List<MpvDecoder> = facts.decoders.filter { it.codec.isSoundCodec(wanted) }
+				return HostAnswer.Known(found.map { soundDecoder(it) }, decoderProof(wanted))
+			}
+		}
+
+	// The picture reaches the app as 8-bit normal color, so no screen shows this player's film in HDR.
+	override fun screen(): ScreenFacts =
+		ScreenFacts(
+			ranges = HostAnswer.Known(emptySet(), Proof.Asked("mpv render", "8-bit normal color")),
+			mapsRange = HostAnswer.Known(true, Proof.Asked("mpv render", "brings HDR to normal color")),
+		)
+
+	override fun containers(): HostAnswer<List<SourceContainer>> {
+		val facts: MpvFacts = mpv ?: return noAnswer()
+		val opened: List<SourceContainer> =
+			CONTAINER_DEMUXERS.filterValues { it in facts.demuxers }.keys.toList()
+		return HostAnswer.Known(opened, Proof.Asked("mpv demuxers", facts.demuxers.joinToString(",")))
+	}
+
+	// ffmpeg hands every stream of a container it opens to the decoders.
+	override fun reads(
+		container: SourceContainer,
+		video: VideoCodec?,
+		sound: SoundCodec?,
+	): HostAnswer<Boolean> {
+		val facts: MpvFacts = mpv ?: return noAnswer()
+		val demuxer: String = CONTAINER_DEMUXERS[container] ?: return noAnswer()
+		return HostAnswer.Known(demuxer in facts.demuxers, Proof.Asked("mpv demuxers", demuxer))
+	}
+}
+
+internal fun desktopDecodeProfile(
+	host: DeviceHost,
+	screen: DesktopScreenSize,
+): DeviceDecodeProfile {
+	// What an older server was always told where mpv names no limit.
+	val untold =
+		UntoldLimits(
+			profiles = OLDER_PROFILES,
+			bitDepth = OLDER_BIT_DEPTH,
+			frameRate = OLDER_FRAME_RATE,
+			soundChannels = OLDER_SOUND_CHANNELS,
+			picture = screen.width to screen.height,
+		)
+	val isHdr: Boolean =
+		host
+			.screen()
+			.ranges
+			.orNull()
+			.orEmpty()
+			.isNotEmpty()
+	return DecodeProfileReader(host, untold).read().copy(supportsHdr = isHdr)
+}
+
+private fun noAnswer(): HostAnswer.NotKnown = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
+
+private fun decoderProof(codec: String): Proof = Proof.Asked("mpv decoder-list", codec)
+
+private fun videoDecoder(
+	decoder: MpvDecoder,
+	facts: MpvFacts,
+): VideoDecoderFacts =
+	VideoDecoderFacts(
+		name = decoder.driver,
+		isChip =
+			if (facts.hardwareDecoding == "no") {
+				HostAnswer.Known(false, Proof.Asked("mpv hwdec", "no: decoded by the processor"))
+			} else {
+				noAnswer()
+			},
+		profiles = noAnswer(),
+		bitDepths = noAnswer(),
+		chroma = noAnswer(),
+		hdrVersions = noAnswer(),
+		maxLevel = noAnswer(),
+		maxBitrate = noAnswer(),
+		playsInterlaced = noAnswer(),
+		limits = UntoldPicture,
+		takesEveryForm = true,
+	)
+
+private object UntoldPicture : PictureLimits {
+	override fun longestSide(isPortrait: Boolean): HostAnswer<Int> = noAnswer()
+
+	override fun frameRate(): HostAnswer<Double> = noAnswer()
+
+	override fun pace(
+		width: Int,
+		height: Int,
+		frameRate: Double,
+	): HostAnswer<DecoderPace> = noAnswer()
+}
+
+private fun soundDecoder(decoder: MpvDecoder): SoundDecoderFacts =
+	SoundDecoderFacts(
+		name = decoder.driver,
+		versions = noAnswer(),
+		maxChannels = noAnswer(),
+		sampleRatesHz = noAnswer(),
+		maxBitDepth = noAnswer(),
+		takesEveryForm = true,
+	)
+
+// ffmpeg has one PCM codec per sample shape: pcm_s16le, pcm_bluray and so on.
+private fun String.isSoundCodec(wanted: String): Boolean =
+	if (wanted == PCM_FAMILY) startsWith(PCM_FAMILY) else this == wanted
+
+private const val PCM_FAMILY: String = "pcm_"
+
+private val VIDEO_CODEC_NAMES: Map<VideoCodec, String> =
+	mapOf(
+		VideoCodec.AV1 to "av1",
+		VideoCodec.H265 to "hevc",
+		VideoCodec.VP9 to "vp9",
+		VideoCodec.H264 to "h264",
+		VideoCodec.VP8 to "vp8",
+		VideoCodec.VVC to "vvc",
+		VideoCodec.MPEG2 to "mpeg2video",
+		VideoCodec.VC1 to "vc1",
+		VideoCodec.MPEG4 to "mpeg4",
+		VideoCodec.H263 to "h263",
+		VideoCodec.PRORES to "prores",
+	)
+
+private val SOUND_CODEC_NAMES: Map<SoundCodec, String> =
+	mapOf(
+		SoundCodec.AAC to "aac",
+		SoundCodec.FLAC to "flac",
+		SoundCodec.OPUS to "opus",
+		SoundCodec.AC3 to "ac3",
+		SoundCodec.EAC3 to "eac3",
+		SoundCodec.MP3 to "mp3",
+		SoundCodec.VORBIS to "vorbis",
+		SoundCodec.TRUEHD to "truehd",
+		SoundCodec.DTS to "dts",
+		SoundCodec.ALAC to "alac",
+		SoundCodec.PCM to PCM_FAMILY,
+		SoundCodec.MP2 to "mp2",
+		SoundCodec.AC4 to "ac4",
+		SoundCodec.MPEGH to "mpegh_3d_audio",
+		SoundCodec.IAMF to "iamf",
+		SoundCodec.WMA to "wmav2",
+	)
+
+private val CONTAINER_DEMUXERS: Map<SourceContainer, String> =
+	mapOf(
+		SourceContainer.HLS_TS to "hls",
+		SourceContainer.HLS_FMP4 to "hls",
+		SourceContainer.DASH to "dash",
+		SourceContainer.MP4 to "mp4",
+		SourceContainer.MOV to "mov",
+		SourceContainer.MKV to "matroska",
+		SourceContainer.WEBM to "webm",
+		SourceContainer.TS to "mpegts",
+		SourceContainer.M2TS to "mpegts",
+		SourceContainer.AVI to "avi",
+		SourceContainer.FLV to "flv",
+		SourceContainer.ASF to "asf",
+		SourceContainer.OGG to "ogg",
+		SourceContainer.MPEG_PS to "mpeg",
+		SourceContainer.MP3 to "mp3",
+		SourceContainer.FLAC to "flac",
+		SourceContainer.M4A to "mp4",
+		SourceContainer.WAV to "wav",
+		SourceContainer.MKA to "matroska",
+	)
+
+private val OLDER_PROFILES: Map<VideoCodec, List<String>> =
+	mapOf(
+		VideoCodec.H264 to
+			listOf(VideoProfileName.BASELINE, VideoProfileName.MAIN, VideoProfileName.HIGH, VideoProfileName.HIGH10),
+		VideoCodec.H265 to listOf(VideoProfileName.MAIN, VideoProfileName.MAIN10),
+		VideoCodec.AV1 to listOf(VideoProfileName.MAIN, VideoProfileName.MAIN10),
+		// VP9 names its profiles by number, not by the words the other codecs share.
+		VideoCodec.VP9 to listOf("profile0", "profile2"),
+	)
+
+private const val OLDER_BIT_DEPTH: Int = 12
+private const val OLDER_FRAME_RATE: Int = 120
+private const val OLDER_SOUND_CHANNELS: Int = 8

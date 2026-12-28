@@ -57,6 +57,10 @@ public data class VideoDecoderFacts(
 	val limits: PictureLimits,
 	/** Whether it can hand its picture straight to the screen. An answer only: no verdict reads it. */
 	val tunnels: HostAnswer<Boolean> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
+	/** A software decoder has no limit of its own on profile, bit depth, color, size or speed. */
+	val takesEveryForm: Boolean = false,
+	/** Whether the device has a chip for this codec, also when the player does not use it. */
+	val hasChipOnBoard: HostAnswer<Boolean> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 )
 
 public interface VideoDecoderHost {
@@ -77,6 +81,8 @@ public data class SoundDecoderFacts(
 	val maxChannels: HostAnswer<Int>,
 	val sampleRatesHz: HostAnswer<List<IntRange>>,
 	val maxBitDepth: HostAnswer<Int>,
+	/** A software decoder takes every version, channel count, rate and depth of its codec. */
+	val takesEveryForm: Boolean = false,
 )
 
 public interface SoundDecoderHost {

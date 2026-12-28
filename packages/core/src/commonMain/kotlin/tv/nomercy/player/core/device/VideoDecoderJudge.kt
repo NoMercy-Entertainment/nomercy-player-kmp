@@ -51,7 +51,9 @@ private class DecoderCheck(
 		video.frameRate?.let { rate -> decoder.limits.pace(video.width, video.height, rate) }
 
 	// What a person understands goes first; profile and level only explain what no value explains.
-	private val checks: List<Verdict?> =
+	private val checks: List<Verdict?> = if (decoder.takesEveryForm) listOf(hdrVersion()) else allChecks()
+
+	private fun allChecks(): List<Verdict?> =
 		listOf(
 			bitDepth(),
 			chroma(),
@@ -174,11 +176,20 @@ private class DecoderCheck(
 		val proof: Proof = (pace as? HostAnswer.Known)?.proof ?: Proof.NotKnown
 		return when {
 			open.isNotEmpty() -> open.firstOrNull { it.reason == ReasonCode.SOURCE_VALUE_MISSING } ?: open.first()
+			decoder.takesEveryForm && !needsDecoderChip -> softwareYes()
 			hasNoChip -> plays(ReasonCode.NO_DECODER_CHIP, proof)
 			pace is HostAnswer.Known && pace.value == DecoderPace.SMOOTH ->
 				playsWell(ReasonCode.SYSTEM_SAYS_SMOOTH, proof)
 			else -> plays(ReasonCode.SYSTEM_SAYS_ROUGH, proof)
 		}
+	}
+
+	// "No chip" is only said when the device has none; a chip the player leaves alone is not that.
+	private fun softwareYes(): Verdict {
+		val path: HostAnswer<Boolean> = decoder.isChip
+		val hasNone: Boolean = path.orNull() == false && decoder.hasChipOnBoard.orNull() == false
+		val reason: ReasonCode = if (hasNone) ReasonCode.NO_DECODER_CHIP else ReasonCode.SYSTEM_SAYS_YES
+		return playsWell(reason, (path as? HostAnswer.Known)?.proof ?: Proof.NotKnown)
 	}
 
 	private companion object {
