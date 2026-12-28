@@ -46,6 +46,20 @@ internal fun MediaDynamicRange.toVideoRange(): VideoRange =
 		MediaDynamicRange.DolbyVision -> VideoRange.DOLBY_VISION
 	}
 
+private data class NamedSound(
+	val codec: SoundCodec,
+	/** Two when ExoPlayer has one type for both. */
+	val versions: Set<String>,
+)
+
+// Plain DTS is not here: ExoPlayer also calls DTS-HD in a TS file and DTS Express in an MKV file that.
+private val NAMED_SOUNDS: Map<String, NamedSound> =
+	mapOf(
+		MimeTypes.AUDIO_DTS_HD to NamedSound(SoundCodec.DTS, setOf("hra", "hd_ma")),
+		MimeTypes.AUDIO_DTS_X to NamedSound(SoundCodec.DTS, setOf("x")),
+		MimeTypes.AUDIO_E_AC3_JOC to NamedSound(SoundCodec.EAC3, setOf("joc")),
+	)
+
 private const val DOLBY_VISION_AV1 = "dav1"
 private const val DEEPEST_COMMON = 10
 
@@ -79,35 +93,53 @@ private fun Format.videoFacts(declaredRange: VideoRange?): VideoFacts? {
 	val shownWidth: Int? = width.orNull()
 	val shownHeight: Int? = height.orNull()
 	if (shownWidth == null || shownHeight == null) return null
+	val profile: ProfileMeaning? = profileMeaning(codec)
 	return VideoFacts(
 		codec = codec,
 		width = shownWidth,
 		height = shownHeight,
 		frameRate = frameRate.takeIf { it != Format.NO_VALUE.toFloat() }?.toDouble(),
-		bitDepth = colorInfo?.lumaBitdepth?.orNull() ?: profileBitDepth(codec),
+		bitDepth = colorInfo?.lumaBitdepth?.orNull() ?: profile?.commonBitDepth(),
 		range = if (isDolbyVision) VideoRange.DOLBY_VISION else declaredRange ?: TRANSFER_RANGES[colorInfo?.colorTransfer],
-		hdrVersion = if (isDolbyVision) codecs?.split('.')?.getOrNull(1)?.toIntOrNull()?.toString() else null,
+		chroma = if (isDolbyVision) Chroma.YUV420 else chromaOf(codec, profile),
+		hdrVersion = dolbyVisionVersion().takeIf { isDolbyVision },
 	)
 }
+
+private fun Format.dolbyVisionVersion(): String? =
+	codecs?.split('.')?.getOrNull(1)?.toIntOrNull()?.toString()
 
 private fun Format.dolbyVisionCodec(): VideoCodec =
 	if (codecs.orEmpty().startsWith(DOLBY_VISION_AV1)) VideoCodec.AV1 else VideoCodec.H265
 
-// A profile that holds 10 and 12 bits does not say which one this is.
 @OptIn(UnstableApi::class)
-private fun Format.profileBitDepth(codec: VideoCodec): Int? {
-	val profile: Int? = CodecSpecificDataUtil.getCodecProfileAndLevel(this)?.first
-	return PROFILE_MEANINGS[codec]
-		?.get(profile)
-		?.bitDepths
-		?.max()
-		?.takeIf { it <= DEEPEST_COMMON }
-}
+private fun Format.profileMeaning(codec: VideoCodec): ProfileMeaning? =
+	PROFILE_MEANINGS[codec]?.get(CodecSpecificDataUtil.getCodecProfileAndLevel(this)?.first)
+
+// A profile that holds 10 and 12 bits does not say which one this is.
+private fun ProfileMeaning.commonBitDepth(): Int? = bitDepths.max().takeIf { it <= DEEPEST_COMMON }
+
+/** Null when the profile holds more than one kind, or when it is not known. */
+private fun chromaOf(
+	codec: VideoCodec,
+	profile: ProfileMeaning?,
+): Chroma? = if (codec in EIGHT_BIT_CODECS) Chroma.YUV420 else profile?.chroma?.singleOrNull()
+
+@OptIn(UnstableApi::class)
+private fun Format.soundMimeTypes(): List<String> =
+	listOfNotNull(sampleMimeType, MimeTypes.getAudioMediaMimeType(codecs))
+
+/** The versions this track can be, as far as ExoPlayer names them. Empty: it names none. */
+internal fun Format.soundVersions(): Set<String> =
+	soundMimeTypes().firstNotNullOfOrNull(NAMED_SOUNDS::get)?.versions.orEmpty()
 
 @OptIn(UnstableApi::class)
 private fun Format.soundFacts(): SoundFacts =
 	SoundFacts(
-		codec = soundCodecOf(MimeTypes.getAudioMediaMimeType(codecs) ?: sampleMimeType),
+		codec =
+			soundMimeTypes().firstNotNullOfOrNull(NAMED_SOUNDS::get)?.codec
+				?: soundCodecOf(MimeTypes.getAudioMediaMimeType(codecs) ?: sampleMimeType),
 		channels = channelCount.orNull(),
+		version = soundVersions().singleOrNull(),
 		sampleRateHz = sampleRate.orNull(),
 	)
