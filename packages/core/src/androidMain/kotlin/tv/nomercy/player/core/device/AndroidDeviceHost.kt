@@ -44,14 +44,18 @@ internal class AndroidDeviceHost(
 
 	override fun screen(): ScreenFacts = screen.facts()
 
-	override fun soundOutput(): SoundOutputFacts =
+	override fun soundOutput(): SoundOutputFacts = currentOutput().facts()
+
+	override fun outputNames(): OutputNames = OutputNames(screen.name(), currentOutput().name())
+
+	private fun currentOutput(): AndroidSoundOutput =
 		AndroidSoundOutput(
 			manager = context.getSystemService(AudioManager::class.java),
 			sink = newSink(),
 			isTv = isTv,
 			isMono = Settings.System.getInt(context.contentResolver, MONO_KEY, 0) == 1,
 			isBluetoothChosen = isBluetoothChosen(),
-		).facts()
+		)
 
 	private fun isBluetoothChosen(): Boolean =
 		context

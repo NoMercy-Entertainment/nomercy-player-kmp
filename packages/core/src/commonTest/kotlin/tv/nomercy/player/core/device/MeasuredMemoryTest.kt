@@ -60,6 +60,24 @@ class MeasuredMemoryTest {
 		}
 
 	@Test
+	fun aFailureCountsOnlyForTheScreenOrTheOutputItWasMeasuredOn() =
+		runTest {
+			val bedroom = OutputNames(screen = "bedroom tv", sound = "tv speakers")
+			var names: OutputNames = bedroom
+			val memory = MeasuredMemory("box|14", storage, outputNames = { names })
+			memory.add(film, blackAt)
+			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
+
+			fun found(): List<ReasonCode> = memory.find(film).map { it.reason }
+			names = bedroom.copy(screen = "living room tv")
+			assertEquals(listOf(ReasonCode.MEASURED_NO_SOUND), found())
+			names = bedroom.copy(sound = "receiver")
+			assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE), found())
+			names = bedroom
+			assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE, ReasonCode.MEASURED_NO_SOUND), found())
+		}
+
+	@Test
 	fun silenceIsKeptForTheSoundAndNotForThePicture() =
 		runTest {
 			val memory = nextSession()

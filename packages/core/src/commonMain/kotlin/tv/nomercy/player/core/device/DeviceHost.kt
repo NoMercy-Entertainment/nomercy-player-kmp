@@ -117,6 +117,12 @@ public data class SoundOutputFacts(
 	val spatialChannels: HostAnswer<Int> = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER),
 )
 
+/** Tells one screen or receiver from another one. Null: nobody names it, so another one goes unnoticed. */
+public data class OutputNames(
+	val screen: String? = null,
+	val sound: String? = null,
+)
+
 /** The device has it hard now. A large picture is then tried last; it is never taken away. */
 public enum class DeviceStrain(
 	public val reason: ReasonCode,
@@ -175,6 +181,9 @@ public interface DeviceHost :
 	public fun screen(): ScreenFacts
 
 	public fun soundOutput(): SoundOutputFacts
+
+	/** What picture and sound go to now: a failure that was measured counts for these only. */
+	public fun outputNames(): OutputNames = OutputNames()
 
 	public fun strains(): Set<DeviceStrain>
 

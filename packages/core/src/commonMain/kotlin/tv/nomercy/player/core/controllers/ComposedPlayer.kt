@@ -702,7 +702,7 @@ public open class ComposedPlayer(
 
 	/** A platform that tells nothing about its device has no name to measure under. */
 	private val measuredMemory: MeasuredMemory? by lazy {
-		platform.deviceHost?.let { host -> MeasuredMemory(host.name, rootStorage) }
+		platform.deviceHost?.let { host -> MeasuredMemory(host.name, rootStorage, outputNames = host::outputNames) }
 	}
 
 	/** Reads what earlier sessions measured; a judge that does not wait for it would miss that. */

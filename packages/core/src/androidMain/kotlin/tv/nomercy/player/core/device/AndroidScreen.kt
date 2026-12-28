@@ -33,6 +33,21 @@ internal class AndroidScreen(
 		return ScreenFacts(ranges, mapsRange(ranges))
 	}
 
+	/** Tells this screen from another one. Below Android 12 its sizes and rates have to do. */
+	fun name(): String? =
+		displays?.getDisplay(Display.DEFAULT_DISPLAY)?.let { display -> display.productName() ?: display.modeNames() }
+
+	private fun Display.productName(): String? {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+		return deviceProductInfo?.run { listOf(name, manufacturerPnpId, productId, modelYear, manufactureYear) }?.toString()
+	}
+
+	private fun Display.modeNames(): String =
+		supportedModes
+			.map { mode -> "${mode.physicalWidth}x${mode.physicalHeight}@${mode.refreshRate}" }
+			.sorted()
+			.toString()
+
 	// Measured: a screen without HDR shows HDR in normal color. A screen with another HDR type was not measured.
 	private fun mapsRange(ranges: HostAnswer<Set<VideoRange>>): HostAnswer<Boolean> =
 		if (ranges is HostAnswer.Known && ranges.value.isEmpty()) {

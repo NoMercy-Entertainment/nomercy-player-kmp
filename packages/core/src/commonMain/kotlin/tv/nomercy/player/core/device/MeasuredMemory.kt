@@ -47,6 +47,8 @@ public class MeasuredMemory(
 	/** Keeps the results after the session; without it they end with the player. */
 	private val storage: Storage? = null,
 	playerVersion: String = KIT_VERSION,
+	/** Asked every time, because a screen or a receiver is changed while the player lives. */
+	private val outputNames: () -> OutputNames = { OutputNames() },
 ) {
 	private val measuredOn: String = "$playerVersion|$device"
 	private val results: MutableStateFlow<Map<String, StoredResult>> = MutableStateFlow(emptyMap())
@@ -65,8 +67,9 @@ public class MeasuredMemory(
 		track: SoundFacts? = source.sound.firstOrNull(),
 	): List<MeasuredFailure> {
 		if (source !is SourceVersion) return emptyList()
-		val picture: MeasuredFailure? = resultFor(source.pictureKey())?.toFailure(source.id, isSound = false)
-		val sound: MeasuredFailure? = resultFor(source.soundKey(track))?.toFailure(source.id, isSound = true)
+		val names: OutputNames = outputNames()
+		val picture: MeasuredFailure? = resultFor(source.pictureKey(names))?.toFailure(source.id, isSound = false)
+		val sound: MeasuredFailure? = resultFor(source.soundKey(names, track))?.toFailure(source.id, isSound = true)
 		return listOfNotNull(picture, sound)
 	}
 
@@ -78,8 +81,10 @@ public class MeasuredMemory(
 		failure: MeasuredFailure,
 	) {
 		if (failure.reason.id !in REMEMBERED_REASONS) return
+		val names: OutputNames = outputNames()
 		val key: String =
-			(if (failure.isSound) source.soundKey(source.sound.firstOrNull()) else source.pictureKey()) ?: return
+			(if (failure.isSound) source.soundKey(names, source.sound.firstOrNull()) else source.pictureKey(names))
+				?: return
 		results.update { measured -> measured + (key to StoredResult(failure.reason.id, failure.atSeconds)) }
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())
 	}
@@ -90,7 +95,7 @@ public class MeasuredMemory(
 // An engine says 23.976 where an offer says 24.
 
 /** Null when nobody knows the picture: such a key would hold for every other file too. */
-private fun SourceVersion.pictureKey(): String? {
+private fun SourceVersion.pictureKey(names: OutputNames): String? {
 	val picture: VideoFacts = video?.takeIf { it.codec != VideoCodec.OTHER } ?: return null
 	val values: List<Any?> =
 		listOf(
@@ -104,7 +109,7 @@ private fun SourceVersion.pictureKey(): String? {
 			picture.chroma?.id,
 			picture.isInterlaced,
 		)
-	return "${container.id}|$values"
+	return "${names.screen}|${container.id}|$values"
 }
 
 /** The range as a decoder sees it: HDR10+ is HDR10 with extra data, and HDR needs more than 8 bits. */
@@ -116,10 +121,13 @@ private fun VideoFacts.decodedRange(): VideoRange? =
 	}
 
 /** Null when nobody knows the codec of the sound. */
-private fun SourceVersion.soundKey(track: SoundFacts?): String? =
+private fun SourceVersion.soundKey(
+	names: OutputNames,
+	track: SoundFacts?,
+): String? =
 	track
 		?.takeIf { it.codec != SoundCodec.OTHER }
-		?.let { sound -> "${container.id}|${listOf(sound.codec.id, sound.version, sound.channels)}" }
+		?.let { sound -> "${names.sound}|${container.id}|${listOf(sound.codec.id, sound.version, sound.channels)}" }
 
 private fun StoredResult.toFailure(
 	sourceId: String,

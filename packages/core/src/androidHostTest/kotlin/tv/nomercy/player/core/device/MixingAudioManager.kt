@@ -30,9 +30,12 @@ class MixingAudioManager : ShadowAudioManager() {
 	fun getEncodedSurroundMode(): Int = surroundMode
 }
 
-/** The stock builder leaves both lists out, which no real output does. */
+/** The stock builder leaves the name and both lists out, which no real output does. */
 @Implements(AudioDeviceInfo::class)
 class StereoOutput {
+	@Implementation
+	fun getProductName(): CharSequence = "Television"
+
 	@Implementation
 	fun getChannelCounts(): IntArray = intArrayOf(2)
 

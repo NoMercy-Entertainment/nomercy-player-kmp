@@ -49,7 +49,7 @@ internal enum class EncodedSound(
 /** One more than stereo. */
 private const val SURROUND_CHANNELS = 3
 
-private val OUTPUT_TYPES: Map<Int, SoundOutputType> =
+internal val OUTPUT_TYPES: Map<Int, SoundOutputType> =
 	mapOf(
 		AudioDeviceInfo.TYPE_BUILTIN_SPEAKER to SoundOutputType.SPEAKER,
 		AudioDeviceInfo.TYPE_HDMI to SoundOutputType.HDMI,
@@ -71,7 +71,7 @@ internal class AndroidSoundOutput(
 	private val isTv: Boolean,
 	/** The viewer has the system play everything as one channel. */
 	private val isMono: Boolean = false,
-	private val isBluetoothChosen: Boolean = false,
+	isBluetoothChosen: Boolean = false,
 ) {
 	private val attributes: AudioAttributes =
 		AudioAttributes
@@ -80,8 +80,12 @@ internal class AndroidSoundOutput(
 			.setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
 			.build()
 
+	private val route = AndroidSoundRoute(manager, attributes, isBluetoothChosen)
+
+	fun name(): String? = route.name()
+
 	fun facts(): SoundOutputFacts {
-		val device: AudioDeviceInfo? = routedDevice()
+		val device: AudioDeviceInfo? = route.device()
 		val formats: List<PassthroughFormat> = EncodedSound.entries.mapNotNull(::formatOf)
 		val mixerRate: Int? = manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
 		return SoundOutputFacts(
@@ -123,22 +127,6 @@ internal class AndroidSoundOutput(
 			.setSampleRate(COMMON_RATE_HZ)
 			.setChannelMask(channelMask)
 			.build()
-
-	private fun routedDevice(): AudioDeviceInfo? =
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			manager.getAudioDevicesForAttributes(attributes).firstOrNull()
-		} else {
-			connectedDevice()
-		}
-
-	/** Older versions only say whether Bluetooth is chosen. Of several other outputs nobody tells which one plays. */
-	private fun connectedDevice(): AudioDeviceInfo? {
-		val outputs: List<AudioDeviceInfo> =
-			manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { device -> device.type !in CALL_OUTPUTS }
-		val (bluetooth: List<AudioDeviceInfo>, others: List<AudioDeviceInfo>) =
-			outputs.partition { device -> OUTPUT_TYPES[device.type] == SoundOutputType.BLUETOOTH }
-		return (if (isBluetoothChosen) bluetooth else others).singleOrNull()
-	}
 
 	private fun formatOf(sound: EncodedSound): PassthroughFormat? {
 		val channels: List<Int> = (1..MOST_CHANNELS).filter { count -> isPassedOn(sound.mime, count) }
@@ -212,14 +200,6 @@ internal class AndroidSoundOutput(
 		/** Smallest first. */
 		val SURROUND_MASKS: Map<Int, Int> =
 			mapOf(6 to AudioFormat.CHANNEL_OUT_5POINT1, 8 to AudioFormat.CHANNEL_OUT_7POINT1_SURROUND)
-
-		/** Part of every phone, and never used for a film. */
-		val CALL_OUTPUTS: Set<Int> =
-			setOf(
-				AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
-				AudioDeviceInfo.TYPE_TELEPHONY,
-				AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-			)
 		val ENCODED_RATES_HZ = listOf(32_000, 44_100, 48_000, 96_000, 192_000)
 	}
 }
