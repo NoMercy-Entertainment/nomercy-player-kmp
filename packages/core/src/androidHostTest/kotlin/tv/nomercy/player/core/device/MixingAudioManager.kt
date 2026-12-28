@@ -54,6 +54,7 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 
 	@Implementation
 	fun getSupportedMixerAttributes(device: AudioDeviceInfo): List<AudioMixerAttributes> {
+		if (device.type != AudioDeviceInfo.TYPE_USB_DEVICE) return emptyList()
 		val format: AudioFormat =
 			AudioFormat
 				.Builder()
@@ -63,5 +64,40 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 				.build()
 		val untouched: Int = AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
 		return listOf(AudioMixerAttributes.Builder(format).setMixerBehavior(untouched).build())
+	}
+
+	/** The attributes of the last request that was made. */
+	var askedWith: AudioAttributes? = null
+	var givenBack: Int = 0
+	var isRefusing: Boolean = false
+	var failure: RuntimeException? = null
+	private var granted: AudioMixerAttributes? = null
+
+	@Implementation
+	fun setPreferredMixerAttributes(
+		attributes: AudioAttributes,
+		device: AudioDeviceInfo,
+		mixerAttributes: AudioMixerAttributes,
+	): Boolean {
+		askedWith = attributes
+		failure?.let { throw it }
+		if (!isRefusing) granted = mixerAttributes
+		return !isRefusing
+	}
+
+	@Implementation
+	fun getPreferredMixerAttributes(
+		attributes: AudioAttributes,
+		device: AudioDeviceInfo,
+	): AudioMixerAttributes? = granted.takeIf { attributes == askedWith }
+
+	@Implementation
+	fun clearPreferredMixerAttributes(
+		attributes: AudioAttributes,
+		device: AudioDeviceInfo,
+	): Boolean {
+		givenBack++
+		granted = null
+		return true
 	}
 }

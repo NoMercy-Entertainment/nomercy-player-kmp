@@ -12,7 +12,6 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.AudioMixerAttributes
 import android.media.AudioTrack
 import android.media.Spatializer
 import android.os.Build
@@ -185,10 +184,7 @@ internal class AndroidSoundOutput(
 
 	private fun bitPerfectRates(device: AudioDeviceInfo): Set<Int> {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return emptySet()
-		return manager
-			.getSupportedMixerAttributes(device)
-			.filter { mixer -> mixer.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT }
-			.mapTo(sortedSetOf()) { mixer -> mixer.format.sampleRate }
+		return manager.bitPerfectWays(device).mapTo(sortedSetOf()) { way -> way.format.sampleRate }
 	}
 
 	private companion object {
