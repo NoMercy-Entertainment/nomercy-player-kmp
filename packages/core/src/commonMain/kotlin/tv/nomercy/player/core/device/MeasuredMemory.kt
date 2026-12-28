@@ -59,9 +59,11 @@ public class MeasuredMemory(
 	public fun find(source: PlayableSource): MeasuredFailure? {
 		if (source !is SourceVersion) return null
 		val measured: Map<String, StoredResult> = results.value
-		val result: StoredResult? = source.pictureKey()?.let(measured::get) ?: source.soundKey()?.let(measured::get)
-		val reason: ReasonCode? = REMEMBERED_REASONS[result?.reason]
-		return if (result == null || reason == null) null else MeasuredFailure(source.id, reason, result.atSeconds)
+		val picture: StoredResult? = source.pictureKey()?.let(measured::get)
+		val result: StoredResult = picture ?: source.soundKey()?.let(measured::get) ?: return null
+		val reason: ReasonCode? = REMEMBERED_REASONS[result.reason]
+		val isSoundDecoder: Boolean = picture == null && reason != ReasonCode.MEASURED_NO_SOUND
+		return reason?.let { MeasuredFailure(source.id, it, result.atSeconds, isSoundDecoder) }
 	}
 
 	public suspend fun add(
@@ -69,8 +71,7 @@ public class MeasuredMemory(
 		failure: MeasuredFailure,
 	) {
 		if (failure.reason.id !in REMEMBERED_REASONS) return
-		val isSound: Boolean = failure.reason == ReasonCode.MEASURED_NO_SOUND
-		val key: String = (if (isSound) source.soundKey() else source.pictureKey()) ?: return
+		val key: String = (if (failure.isSound)source.soundKey() else source.pictureKey()) ?: return
 		results.update { measured -> measured + (key to StoredResult(failure.reason.id, failure.atSeconds)) }
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())
 	}

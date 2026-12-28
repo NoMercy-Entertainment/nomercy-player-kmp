@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.AndroidDeviceHost
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.reasonOf
@@ -615,7 +616,8 @@ public class ExoPlayerVideoBackend(
 				if (anyPlayable || reportedUnsupported) return
 
 				reportedUnsupported = true
-				bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.CODEC_UNSUPPORTED)
+				val reason: ReasonCode = sourceEvents.reasonWithoutPicture()
+				bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, reason))
 			}
 
 			override fun onPlaybackStateChanged(state: Int) {
@@ -892,7 +894,14 @@ public class ExoPlayerVideoBackend(
 	private fun terminalFailureFor(
 		error: PlaybackException,
 		status: Int,
-	): EngineFailure = EngineFailure(terminalCodeFor(error, status), status, reasonOf(error))
+	): EngineFailure {
+		val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
+		val refusal: SourceRefused? = sourceEvents.refusalAfter(error, player.videoFormat, seconds)
+		val reason: ReasonCode = refusal?.verdict?.reason ?: reasonOf(error)
+		return EngineFailure(terminalCodeFor(error, status), status, reason).also { failure ->
+			failure.givenUp = { refusal?.let(sourceEvents::refuse) }
+		}
+	}
 
 	/**
 	 * A server that went away is an outage to ride out, not a dead file.

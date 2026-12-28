@@ -30,7 +30,12 @@ public data class MeasuredFailure(
 	val sourceId: String,
 	val reason: ReasonCode,
 	val atSeconds: Double,
-)
+	/** True when the decoder that failed is the one of the sound. */
+	val isSoundDecoder: Boolean = false,
+) {
+	/** A failure of the sound never blames the picture. */
+	internal val isSound: Boolean get() = isSoundDecoder || reason == ReasonCode.MEASURED_NO_SOUND
+}
 
 /** Asks the device about a source, part by part. The host is read once, so one judge gives one moment. */
 public class SourceJudge(
@@ -231,14 +236,14 @@ private fun VideoFacts.baseRange(): VideoRange? =
 		else -> null
 	}
 
-private fun measuredVerdict(
+internal fun measuredVerdict(
 	failure: MeasuredFailure,
 	source: PlayableSource,
 	track: SoundFacts?,
 ): Pair<Part, Verdict> {
 	val proof = Proof.Measured(failure.atSeconds)
 	if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) return Part.VIDEO_DECODER to plays(failure.reason, proof)
-	val video: VideoFacts? = source.video.takeIf { failure.reason != ReasonCode.MEASURED_NO_SOUND }
+	val video: VideoFacts? = source.video.takeUnless { failure.isSound }
 	val part: Part =
 		when {
 			failure.reason == ReasonCode.MEASURED_NO_SOUND -> Part.SOUND_OUTPUT

@@ -8,11 +8,18 @@
 
 package tv.nomercy.player.core.device
 
-/** The first part that keeps this source from giving a picture. */
-internal fun JudgedSource.pictureRefusal(): SourceRefused? =
-	PICTURE_PARTS.firstNotNullOfOrNull { part ->
-		(verdicts[part] as? Verdict.Refused)?.let { verdict -> SourceRefused(source.id, part, verdict) }
+private val STRAIN_REASONS: Set<ReasonCode> = DeviceStrain.entries.mapTo(mutableSetOf(), DeviceStrain::reason)
+
+/** The first of [parts] that says no. A hot or busy device takes no source away, so it explains nothing. */
+internal fun JudgedSource.refusalIn(parts: List<Part>): SourceRefused? =
+	parts.firstNotNullOfOrNull { part ->
+		(verdicts[part] as? Verdict.Refused)
+			?.takeUnless { verdict -> verdict.reason in STRAIN_REASONS }
+			?.let { verdict -> SourceRefused(source.id, part, verdict) }
 	}
+
+/** The first part that keeps this source from giving a picture. */
+internal fun JudgedSource.pictureRefusal(): SourceRefused? = refusalIn(PICTURE_PARTS)
 
 /**
  * Why automatic quality left [from] for [to]: the line or the screen. Null when neither explains it,

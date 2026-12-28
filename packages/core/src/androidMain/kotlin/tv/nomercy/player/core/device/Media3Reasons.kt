@@ -10,6 +10,7 @@ package tv.nomercy.player.core.device
 
 import android.media.MediaCodec
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
@@ -65,8 +66,17 @@ internal fun reasonOf(error: PlaybackException): ReasonCode {
 	return if (isAboutSound(error)) SOUND_REASONS[reason] ?: reason else reason
 }
 
+/** What ExoPlayer says about a picture it does not play, as one of its `C.FORMAT_` answers. */
+internal fun reasonOfSupport(support: Int?): ReasonCode =
+	when (support) {
+		C.FORMAT_UNSUPPORTED_TYPE, C.FORMAT_UNSUPPORTED_SUBTYPE -> ReasonCode.VIDEO_CODEC_MISSING
+		C.FORMAT_EXCEEDS_CAPABILITIES -> ReasonCode.VIDEO_COMBINATION_UNSUPPORTED
+		C.FORMAT_UNSUPPORTED_DRM -> ReasonCode.SOURCE_PROTECTED
+		else -> ReasonCode.UNEXPLAINED_ERROR
+	}
+
 @OptIn(UnstableApi::class)
-private fun isAboutSound(error: PlaybackException): Boolean =
+internal fun isAboutSound(error: PlaybackException): Boolean =
 	MimeTypes.isAudio((error as? ExoPlaybackException)?.rendererFormat?.sampleMimeType)
 
 private fun statusReason(status: Int): ReasonCode =

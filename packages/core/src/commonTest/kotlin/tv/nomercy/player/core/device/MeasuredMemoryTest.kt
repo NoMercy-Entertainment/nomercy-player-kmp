@@ -71,6 +71,17 @@ class MeasuredMemoryTest {
 		}
 
 	@Test
+	fun aSoundDecoderThatStoppedIsNotKeptForThePicture() =
+		runTest {
+			val memory = nextSession()
+			val stopped = blackAt.copy(reason = ReasonCode.MEASURED_DECODE_ERROR, isSoundDecoder = true)
+			memory.add(film, stopped)
+
+			assertEquals(stopped, memory.find(film))
+			assertNull(memory.find(film.copy(sound = emptyList())))
+		}
+
+	@Test
 	fun aFaultOfThisMomentIsNeverKept() =
 		runTest {
 			val memory = nextSession()

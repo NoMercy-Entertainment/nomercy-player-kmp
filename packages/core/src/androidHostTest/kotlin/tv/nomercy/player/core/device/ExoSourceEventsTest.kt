@@ -13,15 +13,18 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.testing.FakeMediaBackend
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -115,6 +118,40 @@ class ExoSourceEventsTest {
 			listOf(Triple("2", Part.VIDEO_DECODER, ReasonCode.VIDEO_CODEC_MISSING)),
 			refused.map { Triple(it.id, it.part, it.verdict.reason) },
 		)
+	}
+
+	private fun failWith(
+		code: Int,
+		format: Format,
+	): SourceRefused? {
+		val cause = IllegalStateException("test")
+		val error = ExoPlaybackException.createForRenderer(cause, "video", 0, format, C.FORMAT_HANDLED, false, code)
+		return events.refusalAfter(error, shown = small, atSeconds = 312.0)
+	}
+
+	@Test
+	fun aDecoderThatStopsIsNamedWithTheVariantItPlayedAndToldOneTime() {
+		refused.clear()
+		val refusal: SourceRefused = checkNotNull(failWith(PlaybackException.ERROR_CODE_DECODING_FAILED, large))
+		events.refuse(refusal)
+		events.refuse(refusal)
+
+		assertEquals(listOf("1" to 312.0), refused.map { it.id to it.atSeconds })
+		assertEquals(ReasonCode.MEASURED_DECODE_ERROR, refused.single().verdict.reason)
+	}
+
+	@Test
+	fun aVariantThatThisDeviceCannotPlayFailsForThatReason() {
+		val refusal: SourceRefused? = failWith(PlaybackException.ERROR_CODE_DECODING_FAILED, av1)
+
+		assertEquals(ReasonCode.VIDEO_CODEC_MISSING, refusal?.verdict?.reason)
+	}
+
+	@Test
+	fun aRequestThatFailsBlamesNoVariant() {
+		val lost = ExoPlaybackException.createForSource(IOException("test"), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+
+		assertEquals(null, events.refusalAfter(lost, shown = av1, atSeconds = 312.0))
 	}
 
 	@Test
