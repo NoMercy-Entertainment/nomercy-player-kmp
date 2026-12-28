@@ -53,7 +53,7 @@ public class SourceJudge(
 		source.video?.let { video ->
 			val decoder: Verdict = held(Part.VIDEO_DECODER, videoJudge.judge(video), video)
 			verdicts[Part.VIDEO_DECODER] = if (decoder is Verdict.Refused) decoder else strainVerdict(video) ?: decoder
-			verdicts[Part.SCREEN] = held(Part.SCREEN, screenVerdict(video.range), video)
+			verdicts[Part.SCREEN] = held(Part.SCREEN, screenVerdict(video), video)
 		}
 		track?.let {
 			verdicts[Part.SOUND_DECODER] = it.verdicts.decoder
@@ -164,25 +164,26 @@ public class SourceJudge(
 		}
 	}
 
-	private fun screenVerdict(range: VideoRange?): Verdict {
+	private fun screenVerdict(video: VideoFacts): Verdict {
+		val range: VideoRange? = video.range
 		val shown: HostAnswer<Set<VideoRange>> = screen.ranges
 		return when {
 			range == null -> missingFact()
 			range == VideoRange.SDR -> playsWell(ReasonCode.SCREEN_SHOWS_RANGE, Proof.NotKnown)
-			shown is HostAnswer.Known -> hdrVerdict(range, shown)
+			shown is HostAnswer.Known -> hdrVerdict(range, video.baseRange(), shown)
 			else -> shown.whenNotKnown() ?: missingFact()
 		}
 	}
 
 	private fun hdrVerdict(
 		range: VideoRange,
+		baseRange: VideoRange?,
 		shown: HostAnswer.Known<Set<VideoRange>>,
 	): Verdict {
 		val maps: HostAnswer<Boolean> = screen.mapsRange
-		// HDR10+ is an HDR10 picture with extra data that an HDR10 screen skips.
-		val base: VideoRange = if (range == VideoRange.HDR10_PLUS) VideoRange.HDR10 else range
 		return when {
-			range in shown.value || base in shown.value -> playsWell(ReasonCode.SCREEN_SHOWS_RANGE, shown.proof)
+			range in shown.value -> playsWell(ReasonCode.SCREEN_SHOWS_RANGE, shown.proof)
+			baseRange in shown.value -> plays(ReasonCode.SCREEN_SHOWS_BASE_RANGE, shown.proof)
 			maps is HostAnswer.NotKnown -> notKnown(maps.reason, maps.proof)
 			maps is HostAnswer.Known && maps.value -> plays(ReasonCode.SCREEN_RANGE_MAPPED, maps.proof)
 			else -> {
@@ -210,6 +211,16 @@ public class SourceJudge(
 		)
 	}
 }
+
+/** The plain HDR picture inside HDR with extra data; null when there is none, or nobody knows which. */
+private fun VideoFacts.baseRange(): VideoRange? =
+	when {
+		range == VideoRange.HDR10_PLUS -> VideoRange.HDR10
+		range != VideoRange.DOLBY_VISION -> null
+		hdrVersion == "8.1" -> VideoRange.HDR10
+		hdrVersion == "8.4" -> VideoRange.HLG
+		else -> null
+	}
 
 private fun measuredVerdict(
 	failure: MeasuredFailure,

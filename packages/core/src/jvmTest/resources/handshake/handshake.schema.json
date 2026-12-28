@@ -56,7 +56,7 @@
     "accept_code": {
       "enum": [
         "system_says_smooth", "system_says_yes", "system_says_rough", "no_decoder_chip", "measured_smooth", "measured_dropped_frames",
-        "screen_shows_range", "screen_range_mapped",
+        "screen_shows_range", "screen_shows_base_range", "screen_range_mapped",
         "output_plays", "output_passthrough", "output_bit_perfect", "output_resampled", "output_downmixed",
         "line_fits"
       ]

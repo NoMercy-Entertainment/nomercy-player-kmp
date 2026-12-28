@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val CONTRACT: Double = 1.0
-private const val CASE_COUNT: Int = 36
+private const val CASE_COUNT: Int = 41
 
 /** The cases every engine shares: C#, TypeScript and Kotlin give the same answer to the same offer. */
 class HandshakeCasesTest {

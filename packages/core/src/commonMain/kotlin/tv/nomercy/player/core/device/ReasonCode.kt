@@ -62,6 +62,7 @@ public enum class ReasonCode(
 	MEASURED_SMOOTH("measured_smooth"),
 	MEASURED_DROPPED_FRAMES("measured_dropped_frames"),
 	SCREEN_SHOWS_RANGE("screen_shows_range"),
+	SCREEN_SHOWS_BASE_RANGE("screen_shows_base_range"),
 	SCREEN_RANGE_MAPPED("screen_range_mapped"),
 	OUTPUT_PLAYS("output_plays"),
 	OUTPUT_PASSTHROUGH("output_passthrough"),

@@ -119,6 +119,19 @@
       "sound": [{ "codec": "Aac" }, { "codec": "Dts", "versions": ["core"] }],
       "output": { "type": "hdmi", "passthrough": ["Eac3"] }
     },
+    "tv_hdr10_only": {
+      "measured_file": null,
+      "note": "A TV whose decoder takes Dolby Vision 8.1 as plain H.265, on a screen that shows HDR10 only.",
+      "containers": ["hls_ts", "hls_fmp4", "mkv"],
+      "video": [
+        { "codec": "H264", "smooth": true, "chip": true },
+        { "codec": "H265", "max_bit_depth": 10, "hdr_versions": ["8.1"], "smooth": true, "chip": true }
+      ],
+      "needs_chip": true,
+      "screen": { "ranges": ["hdr10"], "maps_range": false },
+      "sound": [{ "codec": "Aac" }],
+      "output": { "type": "hdmi" }
+    },
     "android_usb_dac": {
       "measured_file": null,
       "containers": ["flac", "mp3"],
@@ -272,6 +285,39 @@
         { "id": "t:H264:2160p", "container": "hls_ts", "bitrate_kbps": 20128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H264", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 8, "range": "sdr" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
         { "id": "t:H265:1080p:hdr10", "container": "hls_fmp4", "bitrate_kbps": 8128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
       ]
+    },
+    "hdr10plus_and_hdr10": {
+      "contract": 1, "offer_id": "o20", "file_id": "01JGFILE000000000000000020",
+      "versions": [
+        { "id": "v:hdr10plus", "url": "/share/m/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:hdr10", "url": "/share/m/film.mkv", "container": "mkv", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "hdr10plus_and_small_hdr10": {
+      "contract": 1, "offer_id": "o21", "file_id": "01JGFILE000000000000000021",
+      "versions": [
+        { "id": "v:hdr10:1080p", "url": "/share/n/film.1080p.mkv", "container": "mkv", "bitrate_kbps": 9000, "video": { "codec": "H265", "width": 1920, "height": 1080, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:hdr10plus:2160p", "url": "/share/n/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
+    },
+    "hdr10plus_only": {
+      "contract": 1, "offer_id": "o22", "file_id": "01JGFILE000000000000000022",
+      "versions": [
+        { "id": "v:hdr10plus", "url": "/share/o/film.plus.mkv", "container": "mkv", "bitrate_kbps": 26000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10plus" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": [
+        { "id": "t:H265:2160p:hdr10", "container": "hls_fmp4", "bitrate_kbps": 20128, "video_action": "encode", "sound_action": "encode", "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ]
+    },
+    "dolby_vision_8_and_hdr10": {
+      "contract": 1, "offer_id": "o23", "file_id": "01JGFILE000000000000000023",
+      "versions": [
+        { "id": "v:hdr10", "url": "/share/p/film.mkv", "container": "mkv", "bitrate_kbps": 25000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "hdr10" }, "sound": [{ "codec": "Aac", "channels": 2 }] },
+        { "id": "v:dv81", "url": "/share/p/film.p81.mkv", "container": "mkv", "bitrate_kbps": 24000, "video": { "codec": "H265", "width": 3840, "height": 2160, "frame_rate": 24, "bit_depth": 10, "range": "dolbyvision", "hdr_version": "8.1" }, "sound": [{ "codec": "Aac", "channels": 2 }] }
+      ],
+      "targets": []
     },
     "two_languages": {
       "contract": 1, "offer_id": "o16", "file_id": "01JGFILE000000000000000014",
@@ -618,6 +664,49 @@
         "ranked": ["t:H265:1080p:hdr10", "t:H264:2160p"], "action": "transcode", "id": "t:H265:1080p:hdr10",
         "choice": { "offer_id": "o15", "target_id": "t:H265:1080p:hdr10", "because": { "part": "video_decoder", "reason": "video_hdr_format_unsupported", "property": "hdr_version" } },
         "verdicts": { "v:dv7": { "video_decoder": { "answer": "no", "reason": "video_hdr_format_unsupported", "scope": "property", "property": "hdr_version", "source": "7", "device": "8.1" } } }
+      }
+    },
+    {
+      "name": "HDR10+ and HDR10 of the same size, HDR10 screen: the real HDR10 version goes first",
+      "device": "tv_hdr10_only", "offer": "hdr10plus_and_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10", "v:hdr10plus"], "action": "direct", "id": "v:hdr10",
+        "verdicts": {
+          "v:hdr10": { "screen": { "answer": "plays_well", "reason": "screen_shows_range" } },
+          "v:hdr10plus": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } }
+        }
+      }
+    },
+    {
+      "name": "HDR10+ in 4K and HDR10 in 1080p, HDR10 screen: the larger picture goes first",
+      "device": "tv_hdr10_only", "offer": "hdr10plus_and_small_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10plus:2160p", "v:hdr10:1080p"], "action": "direct", "id": "v:hdr10plus:2160p",
+        "verdicts": { "v:hdr10plus:2160p": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Only HDR10+, HDR10 screen: it plays direct, no transcode",
+      "device": "tv_hdr10_only", "offer": "hdr10plus_only",
+      "expect": {
+        "ranked": ["v:hdr10plus", "t:H265:2160p:hdr10"], "action": "direct", "id": "v:hdr10plus",
+        "verdicts": { "v:hdr10plus": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Dolby Vision 8.1 and HDR10, HDR10 screen: the real HDR10 version goes first",
+      "device": "tv_hdr10_only", "offer": "dolby_vision_8_and_hdr10",
+      "expect": {
+        "ranked": ["v:hdr10", "v:dv81"], "action": "direct", "id": "v:hdr10",
+        "verdicts": { "v:dv81": { "screen": { "answer": "plays", "reason": "screen_shows_base_range" } } }
+      }
+    },
+    {
+      "name": "Dolby Vision 8.1 and HDR10, Dolby Vision screen: Dolby Vision goes first",
+      "device": "tv_with_receiver", "offer": "dolby_vision_8_and_hdr10",
+      "expect": {
+        "ranked": ["v:dv81", "v:hdr10"], "action": "direct", "id": "v:dv81",
+        "verdicts": { "v:dv81": { "screen": { "answer": "plays_well", "reason": "screen_shows_range" } } }
       }
     },
     {

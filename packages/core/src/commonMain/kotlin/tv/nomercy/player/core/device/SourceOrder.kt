@@ -8,10 +8,23 @@
 
 package tv.nomercy.player.core.device
 
+private val RANGES_WITH_EXTRA_DATA: Set<VideoRange?> = setOf(VideoRange.HDR10_PLUS, VideoRange.DOLBY_VISION)
+
+/** What the screen does with the extra data of HDR10+ and Dolby Vision. The best one first. */
+internal enum class ExtraHdrUse { USED, NONE, SKIPPED }
+
 internal data class JudgedSource(
 	val source: PlayableSource,
 	val verdicts: Map<Part, Verdict>,
 ) {
+	val extraHdrUse: ExtraHdrUse =
+		when (verdicts[Part.SCREEN]?.reason) {
+			ReasonCode.SCREEN_SHOWS_BASE_RANGE -> ExtraHdrUse.SKIPPED
+			ReasonCode.SCREEN_SHOWS_RANGE ->
+				if (source.video?.range in RANGES_WITH_EXTRA_DATA) ExtraHdrUse.USED else ExtraHdrUse.NONE
+			else -> ExtraHdrUse.NONE
+		}
+
 	fun isRefused(part: Part): Boolean = verdicts[part] is Verdict.Refused
 
 	/** Held back by heat, power saving or low memory only: still tried, but late. */
@@ -44,6 +57,7 @@ internal class SourceOrder(
 			.thenBy { it.source.video?.range == VideoRange.SDR }
 			.thenBy { heightMisfit(it.source.video?.height ?: 0) }
 			.thenByDescending { it.source.video?.frameRate ?: 0.0 }
+			.thenBy { it.extraHdrUse }
 			.thenBy { (it.source as? RequestableSource)?.videoAction == SourceAction.ENCODE }
 			.thenBy { it.source.video?.codec }
 			.thenByDescending { it.source.bitrate ?: 0 }
