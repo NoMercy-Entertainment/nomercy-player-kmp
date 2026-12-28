@@ -8,8 +8,9 @@
 
 package tv.nomercy.player.core.controllers
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SourceChosen
@@ -28,9 +29,6 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.LoadOptions
-
-/** The next item does not wait longer than this for the server to let go of the last one. */
-private const val RELEASE_TIMEOUT_MS = 5_000L
 
 internal val LoadOptions.startSeconds: Double get() = startPositionMs / 1_000.0
 
@@ -83,6 +81,9 @@ internal class HeldOffer(
 		)
 }
 
+/** False: a newer load came. */
+private fun PlayerContext.isWanted(turn: LoadTurn): Boolean = loadsRequested == turn.number
+
 /** Joins the offer of the item that plays to the engine and to the events of the player. */
 internal class OfferedSources(
 	private val ctx: PlayerContext,
@@ -90,10 +91,14 @@ internal class OfferedSources(
 	/** Returns when what earlier sessions measured is read. */
 	private val awaitMemory: suspend () -> Unit,
 	private val deviceFor: (soundLanguage: String?) -> OfferDevice,
+	private val scope: CoroutineScope,
 ) {
 	/** Null while an item without an offer plays, or nothing. */
 	var held: HeldOffer? = null
 		private set
+
+	/** What a second engine opened, until it takes over. */
+	private var prepared: HeldOffer? = null
 
 	/** A newer load comes: nobody waits for the open request. */
 	fun stopAsking() {
@@ -113,11 +118,11 @@ internal class OfferedSources(
 		if (playing != null) return playing.copy(atSeconds = atSeconds)
 		leaveItem()
 		awaitMemory()
-		val opened = HeldOffer(item, offer, OfferSession(offer, deviceFor(soundLanguage), requester()))
+		val opened = HeldOffer(item, offer, sessionOf(offer, soundLanguage))
 		held = opened
-		val found: SourceStart? = if (isWanted(turn)) opened.session.openAndTell(atSeconds) else null
-		if (held !== opened || !isWanted(turn)) {
-			release(opened.session)
+		val found: SourceStart? = if (ctx.isWanted(turn)) opened.session.openAndTell(atSeconds) else null
+		if (held !== opened || !ctx.isWanted(turn)) {
+			opened.session.targets.release()
 			return null
 		}
 		opened.start = found ?: throw opened.nothingLeft()
@@ -129,7 +134,7 @@ internal class OfferedSources(
 		offer: SourceOffer,
 		atSeconds: Double,
 		soundLanguage: String?,
-	): SourceStart? = OfferSession(offer, deviceFor(soundLanguage), requester()).versionFor(atSeconds)
+	): SourceStart? = sessionOf(offer, soundLanguage).versionFor(atSeconds)
 
 	/** The engine holds the source. An engine that watches its own playback tells this itself. */
 	fun loaded() {
@@ -161,7 +166,50 @@ internal class OfferedSources(
 		held = null
 		// The outgoing item would ask for pieces that are gone.
 		if (old.targets.isHeld) ctx.backend?.stop()
-		release(old)
+		old.targets.release()
+	}
+
+	/** The url for a second engine that opens [item] before it plays. Null: a server has to make the source first. */
+	fun prepare(
+		item: PlaylistItem,
+		offer: SourceOffer,
+	): String? {
+		val session: OfferSession = sessionOf(offer, soundLanguage = null)
+		val start: SourceStart? = session.versionFor(atSeconds = 0.0)
+		start?.let { session.nowPlaying(it.source.id) }
+		prepared = HeldOffer(item, offer, session).also { it.start = start }
+		return start?.url
+	}
+
+	/** The second engine took over with [item], without a load. */
+	fun swappedIn(item: PlaylistItem) {
+		val old: OfferSession? = held?.session
+		held = prepared?.takeIf { it.item.id == item.id }
+		prepared = null
+		old?.let { session -> scope.launch { session.targets.release() } }
+		loaded()
+	}
+
+	/** The offer to go on in after [cause] kept the first source of an item from opening. */
+	fun offerAfter(
+		cause: Throwable,
+		turn: LoadTurn,
+	): HeldOffer? {
+		val isSameForAll: Boolean = failureKindOf(cause.message) == FailureKind.NETWORK
+		return held?.takeIf { turn.kind == LoadKind.ITEM && ctx.isWanted(turn) && !isSameForAll }
+	}
+
+	/** Null: a newer load came. */
+	suspend fun startAfterFailed(
+		opened: HeldOffer,
+		turn: LoadTurn,
+		atSeconds: Double,
+	): SourceStart? {
+		val failure = MeasuredFailure(sourceId = "", ReasonCode.UNEXPLAINED_ERROR, atSeconds)
+		val next: SourceStart? = opened.after(failure, isNamed = false, ctx)
+		if (held !== opened || !ctx.isWanted(turn)) return null
+		opened.start = next ?: throw opened.nothingLeft()
+		return next
 	}
 
 	private suspend fun OfferSession.openAndTell(atSeconds: Double): SourceStart? {
@@ -169,26 +217,20 @@ internal class OfferedSources(
 		return open(atSeconds)
 	}
 
-	private fun isWanted(turn: LoadTurn): Boolean = ctx.loadsRequested == turn.number
+	private fun sessionOf(
+		offer: SourceOffer,
+		soundLanguage: String?,
+	) = OfferSession(offer, deviceFor(soundLanguage), requester(), ::tellReleaseFailed)
 
-	private suspend fun release(left: OfferSession) {
-		try {
-			withTimeoutOrNull(RELEASE_TIMEOUT_MS) { left.targets.release() }
-		} catch (cause: CancellationException) {
-			throw cause
-		} catch (
-			@Suppress("TooGenericExceptionCaught") cause: Throwable,
-		) {
-			// The app's own code: its failure is reported and never stops the next item.
-			ctx.emit(
-				CoreEvents.Error,
-				PlayerErrorEvent(
-					code = CoreErrorCodes.CLEANUP_FAILED,
-					message = "The app could not release a source: ${cause.message}",
-					severity = Severity.WARNING,
-					scope = ErrorScope.core(),
-				),
-			)
-		}
+	private fun tellReleaseFailed(cause: Throwable) {
+		ctx.emit(
+			CoreEvents.Error,
+			PlayerErrorEvent(
+				code = CoreErrorCodes.CLEANUP_FAILED,
+				message = "The app could not release a source: ${cause.message}",
+				severity = Severity.WARNING,
+				scope = ErrorScope.core(),
+			),
+		)
 	}
 }

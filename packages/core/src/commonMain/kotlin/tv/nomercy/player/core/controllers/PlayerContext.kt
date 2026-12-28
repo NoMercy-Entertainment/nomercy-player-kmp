@@ -444,6 +444,21 @@ public class PlayerContext(
 		return url to authorised.forItem(item)
 	}
 
+	/** The url for a second engine that opens [item] before it plays. Null: there is none before its load. */
+	public fun secondaryUrl(item: PlaylistItem): String? {
+		val offer: SourceOffer = item.offer ?: return item.url.ifBlank { null }
+		return offers?.prepare(item, offer)
+	}
+
+	/** The second engine took over with [item], without a load. */
+	public fun itemSwappedIn(item: PlaylistItem) {
+		loadedItemId = item.id
+		loadedItem = item
+		// The incoming item gets its own ending-soon warning: a swap is no load, which is what cleared it.
+		itemEndingSoonEmitted = false
+		offers?.swappedIn(item)
+	}
+
 	/** Prepares the source a later load of [item] will ask for, so that load starts at once. */
 	public fun prerollItem(
 		item: PlaylistItem,
@@ -553,27 +568,55 @@ public class PlayerContext(
 			reportItemFailed(item, cause, turn)
 			throw cause
 		}
-		loadOnEngine(engine, source, item, turn)
-		return true
+		return loadOnEngine(engine, source, WantedItem(item, opts, turn))
 	}
 
+	private class WantedItem(
+		val item: PlaylistItem,
+		val opts: LoadOptions,
+		val turn: LoadTurn,
+	)
+
+	/** The source after the one that did not open. Null: a newer load came. */
+	private suspend fun sourceAfterFailed(
+		opened: HeldOffer,
+		wanted: WantedItem,
+		atSeconds: Double,
+	): Pair<String, LoadOptions>? {
+		val effective: LoadOptions = effectiveLoadOptions(wanted.item, wanted.opts)
+		try {
+			return offers
+				?.startAfterFailed(opened, wanted.turn, atSeconds)
+				?.let { start -> signedSource(wanted.item, start.url, effective.startingWith(start)) }
+		} catch (nothingLeft: PlayerError) {
+			reportItemFailed(wanted.item, nothingLeft, wanted.turn)
+			throw nothingLeft
+		}
+	}
+
+	/** False: a newer load came while the server was asked for another source. */
 	private suspend fun loadOnEngine(
 		engine: MediaBackend,
 		source: Pair<String, LoadOptions>,
-		item: PlaylistItem,
-		turn: LoadTurn,
-	) {
+		wanted: WantedItem,
+	): Boolean {
 		val url: String = source.first
+		val item: PlaylistItem = wanted.item
 		try {
 			engine.load(url, source.second)
+			return true
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
+			offers?.offerAfter(cause, wanted.turn)?.let { opened ->
+				val next = sourceAfterFailed(opened, wanted, source.second.startSeconds)
+				return next != null && loadOnEngine(engine, next, wanted)
+			}
 			// Any failure loading is the load failing; the shape of it is the
 			// engine's business, not this bridge's.
-			reportItemFailed(item, cause, turn)
+			reportItemFailed(item, cause, wanted.turn)
 			// What the engine refused, said in the ecosystem's words. A raw
 			// engine exception names a decoder nobody outside this platform has
 			// heard of.

@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.music
 
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.device.ReasonCode
@@ -70,5 +71,44 @@ class OfferedTrackTest {
 			assertEquals(listOf(lossless.url, small.url), backend.loadedUrls)
 			assertEquals(listOf("chosen flac", "switched flac to mp3"), told)
 			assertEquals(2, backend.playCount)
+		}
+
+	private val first = OfferedTrack(SourceOffer("offer-1", listOf(small), emptyList()), id = "first")
+	private val second = OfferedTrack(SourceOffer("offer-2", listOf(small, lossless), emptyList()), id = "second")
+
+	private suspend fun TestScope.playingFirst(backend: TwoTrackBackend): NMMusicPlayer {
+		val player = NMMusicPlayer(backend, transitions = backend, scope = backgroundScope)
+		player.setup()
+		player.ready().await()
+		player.queue(listOf(first, second))
+		player.play()
+		return player
+	}
+
+	@Test
+	fun aTrackWithOnlyAnOfferWaitsInTheSecondSlot() =
+		runTest {
+			val backend = TwoTrackBackend()
+			playingFirst(backend).prepareNext(second)
+
+			assertEquals(listOf("loadSecondary:${lossless.url}"), backend.calls)
+		}
+
+	@Test
+	fun aTrackThatWasFadedInGoesOnInItsOwnNextFile() =
+		runTest {
+			val told: MutableList<String> = mutableListOf()
+			val backend = TwoTrackBackend()
+			val player = playingFirst(backend)
+			player.on(SourceEvents.Chosen) { told += "chosen ${it.id}" }
+			player.on(SourceEvents.Switched) { told += "switched ${it.from} to ${it.to}" }
+			player.crossfadeTo(second, 2.0)
+			player.adoptCrossfaded(second)
+			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
+			backend.fire(CanonicalBackendEvent.ERROR, failure)
+			runCurrent()
+
+			assertEquals("loadSecondary:${lossless.url}", backend.calls.first())
+			assertEquals(listOf("chosen flac", "switched flac to mp3"), told)
 		}
 }

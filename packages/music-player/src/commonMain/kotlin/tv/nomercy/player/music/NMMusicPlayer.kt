@@ -185,24 +185,21 @@ public open class NMMusicPlayer(
 		dropPrepared()
 		val engine: TransitionBackend? = transitions
 		if (next == null || engine == null) return
-		if (canPrepare(engine, next)) loadPrepared(engine, next)
+		val url: String = context.secondaryUrl(next) ?: return
+		if (!casting() && engine.supportsCrossfade()) loadPrepared(engine, next.id, url)
 	}
 
 	// A cursor off the loaded track means a change is under way: the slot is its to use.
 	private fun slotIsTaken(): Boolean = transitioning || sourcePlanned || context.mediaMovedOn()
 
-	private fun canPrepare(
-		engine: TransitionBackend,
-		next: PlaylistItem,
-	): Boolean = next.url.isNotBlank() && !casting() && engine.supportsCrossfade()
-
 	private suspend fun loadPrepared(
 		engine: TransitionBackend,
-		next: PlaylistItem,
+		id: String,
+		url: String,
 	) {
-		val track = PreparedTrack(next.id)
+		val track = PreparedTrack(id)
 		prepared = track
-		loadSecondaryAuthorized(engine, next.url)
+		loadSecondaryAuthorized(engine, url)
 		track.loaded = true
 		// Dropped while it loaded: nothing else releases what arrived late.
 		val unclaimed: Boolean = prepared == null && !transitioning && !sourcePlanned
@@ -382,7 +379,7 @@ public open class NMMusicPlayer(
 		generation: Int,
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
-		loadSecondaryAuthorized(engine, fade.to.url)
+		loadSecondaryAuthorized(engine, urlToFadeTo(fade.to))
 		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
@@ -478,9 +475,7 @@ public open class NMMusicPlayer(
 		item: PlaylistItem,
 		index: Int?,
 	) {
-		context.loadedItemId = item.id
-		// The incoming track gets its own ending-soon warning: a swap is no load, which is what cleared it.
-		context.itemEndingSoonEmitted = false
+		context.itemSwappedIn(item)
 		context.internalCurrentTime = backend()?.currentTime() ?: 0.0
 		context.internalDuration = engineLength()
 
@@ -518,13 +513,7 @@ public open class NMMusicPlayer(
 	 * refusal.
 	 */
 	private fun rejectWhatCannotBeCrossfaded(next: PlaylistItem) {
-		if (next.url.isBlank()) {
-			throw mediaFormatError(
-				CoreErrorCodes.MISSING_URL,
-				"crossfadeTo(item) requires item.url to be present.",
-				mapOf("id" to next.id),
-			)
-		}
+		urlToFadeTo(next)
 
 		val engine: TransitionBackend = transitions ?: return
 		if (!engine.supportsCrossfade()) {
@@ -535,6 +524,13 @@ public open class NMMusicPlayer(
 			)
 		}
 	}
+
+	private fun urlToFadeTo(next: PlaylistItem): String =
+		context.secondaryUrl(next) ?: throw mediaFormatError(
+			CoreErrorCodes.MISSING_URL,
+			"crossfadeTo(item) requires item.url, or an offer with a version that plays here.",
+			mapOf("id" to next.id),
+		)
 
 	private fun refuse(reason: String?): Boolean {
 		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason))

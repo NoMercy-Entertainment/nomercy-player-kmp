@@ -84,8 +84,10 @@ internal class OfferSession(
 	private var offer: SourceOffer,
 	private val device: OfferDevice,
 	requester: SourceRequester? = null,
+	/** The app could not let go of a source that it made. */
+	onReleaseFailed: (Throwable) -> Unit = {},
 ) {
-	val targets = RequestedTargets(requester)
+	val targets = RequestedTargets(requester, onReleaseFailed)
 	private val failures: MutableList<MeasuredFailure> = mutableListOf()
 
 	/** Ids that are not tried again. */

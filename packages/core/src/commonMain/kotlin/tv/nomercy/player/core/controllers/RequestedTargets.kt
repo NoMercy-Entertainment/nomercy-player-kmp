@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -20,9 +21,13 @@ import tv.nomercy.player.core.device.SourceRequester
 /** A server that has not answered by then is not going to start a source in time for a viewer. */
 private const val REQUEST_TIMEOUT_MS = 30_000L
 
+/** The next source or item does not wait longer than this for the server to let go of the last one. */
+private const val RELEASE_TIMEOUT_MS = 5_000L
+
 /** What the server made for one item, from the request until it may stop. */
 internal class RequestedTargets(
 	private val requester: SourceRequester?,
+	private val onReleaseFailed: (Throwable) -> Unit,
 ) {
 	private var asking: Job? = null
 
@@ -81,7 +86,7 @@ internal class RequestedTargets(
 	suspend fun left() {
 		val old: SourceAnswer.Ready? = leaving
 		leaving = null
-		old?.release?.invoke()
+		old?.let { ready -> letGo(ready) }
 	}
 
 	/** The server may stop everything it made for this item. */
@@ -89,6 +94,19 @@ internal class RequestedTargets(
 		left()
 		val old: SourceAnswer.Ready? = current
 		current = null
-		old?.release?.invoke()
+		old?.let { ready -> letGo(ready) }
+	}
+
+	// The app's own code: its failure is told and never stops the next source or item.
+	private suspend fun letGo(ready: SourceAnswer.Ready) {
+		try {
+			withTimeoutOrNull(RELEASE_TIMEOUT_MS) { ready.release() }
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			onReleaseFailed(cause)
+		}
 	}
 }

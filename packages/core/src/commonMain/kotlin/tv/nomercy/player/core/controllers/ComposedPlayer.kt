@@ -447,6 +447,7 @@ public open class ComposedPlayer(
 				requester = { configuration.sourceRequester },
 				awaitMemory = { loadingMemory?.join() },
 				deviceFor = ::offerDevice,
+				scope = playerScope,
 			)
 		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
 		queue.wireQueue()

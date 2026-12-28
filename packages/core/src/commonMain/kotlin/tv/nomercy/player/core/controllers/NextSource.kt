@@ -52,6 +52,27 @@ private class Move(
 	var shouldPlay: Boolean? = null
 }
 
+/** The source after the one that failed. Not [isNamed]: every source the engine had open is left. */
+internal suspend fun HeldOffer.after(
+	failure: MeasuredFailure,
+	isNamed: Boolean,
+	ctx: PlayerContext,
+): SourceStart? {
+	val id: String = if (isNamed) failure.sourceId else session.playing?.id ?: return null
+	val found: MeasuredFailure = failure.copy(sourceId = id)
+	val because: Pair<Part, Verdict>? = session.reasonFor(found)
+	left = left ?: because?.let { (_, verdict) -> id to verdict }
+	(because?.second as? Verdict.Refused)?.let { verdict ->
+		ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
+	}
+	// The engine leaves a size that stutters by itself, so its playlist stays.
+	val isKept: Boolean = isNamed || failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES
+	val suspects: List<PlayableSource> = if (isKept) emptyList() else start?.sources.orEmpty()
+	val next: SourceStart? = session.next(found, suspects)
+	if (next == null) left = null
+	return next
+}
+
 /** Goes on in the next source of the offer when the one that plays fails, stutters or is silent. */
 internal class NextSource(
 	private val ctx: PlayerContext,
@@ -122,32 +143,13 @@ internal class NextSource(
 		// The picked quality is no source of the offer that was open, so none of those failed.
 		val isOwnPick: Boolean = !isNamed && player.hasPickedQuality
 		val next: SourceStart? =
-			if (isOwnPick) failed.copy(atSeconds = failure.atSeconds) else offer.after(failure, isNamed)
+			if (isOwnPick) failed.copy(atSeconds = failure.atSeconds) else offer.after(failure, isNamed, ctx)
 		val isStillWanted: Boolean = isPlaying(offer, failed) && ctx.loadsRequested == loads
 		when {
 			!isStillWanted -> Unit
 			next != null -> start(move, next, failure)
 			failure.reason !in PLAYS_ON -> endWithoutSource(offer, move.engine)
 		}
-	}
-
-	private suspend fun HeldOffer.after(
-		failure: MeasuredFailure,
-		isNamed: Boolean,
-	): SourceStart? {
-		val id: String = if (isNamed) failure.sourceId else session.playing?.id ?: return null
-		val found: MeasuredFailure = failure.copy(sourceId = id)
-		val because: Pair<Part, Verdict>? = session.reasonFor(found)
-		left = left ?: because?.let { (_, verdict) -> id to verdict }
-		(because?.second as? Verdict.Refused)?.let { verdict ->
-			ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
-		}
-		// The engine leaves a size that stutters by itself, so its playlist stays.
-		val isKept: Boolean = isNamed || failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES
-		val suspects: List<PlayableSource> = if (isKept) emptyList() else start?.sources.orEmpty()
-		val next: SourceStart? = session.next(found, suspects)
-		if (next == null) left = null
-		return next
 	}
 
 	private suspend fun start(

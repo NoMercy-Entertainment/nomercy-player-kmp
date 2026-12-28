@@ -25,6 +25,8 @@ import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
@@ -38,6 +40,7 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 private data class Film(
 	override val offer: SourceOffer?,
@@ -78,6 +81,7 @@ class NextSourceTest {
 	private val steps: MutableList<String> = mutableListOf()
 	private val engine = FilmEngine(steps)
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
+	private var onRelease: (number: Int) -> Unit = { number -> steps += "release $number" }
 
 	private val large = version("v:0", height = 2160)
 	private val small = version("v:1", height = 1080)
@@ -105,7 +109,7 @@ class NextSourceTest {
 			SourceRequester {
 				val number: Int = ++made
 				steps += "ask"
-				SourceAnswer.Ready("https://example.com/live$number", seek = {}, release = { steps += "release $number" })
+				SourceAnswer.Ready("https://example.com/live$number", seek = {}, release = { onRelease(number) })
 			}
 		player.setup(PlayerConfig(sourceRequester = requester))
 		player.load(Film(SourceOffer("offer-1", versions.toList(), listOf(target))))
@@ -252,5 +256,41 @@ class NextSourceTest {
 
 			assertEquals(listOf("refused v:0", "ask", "load live1 at 61500", "release 1"), steps)
 			assertEquals(listOf("core:media/nothing-left"), errors.map { it.code })
+		}
+
+	@Test
+	fun anItemWhoseFirstSourceDoesNotOpenStartsInTheNextOne() =
+		runTest {
+			val player = playing(small)
+			player.on(CoreEvents.ItemFailed) { steps += "item failed" }
+			engine.brokenFile = "2160.mp4"
+			val film = Film(SourceOffer("offer-2", listOf(large, small), emptyList()), id = "film-2")
+			player.load(film, LoadOptions(startPositionMs = 30_000))
+
+			assertEquals(listOf("load 2160.mp4 at 30000", "load 1080.mp4 at 30000", "chosen v:1"), steps)
+			assertEquals("film-2", player.context.loadedItemId)
+		}
+
+	@Test
+	fun anItemOfWhichNoSourceOpensFailsOneTimeWithNothingLeft() =
+		runTest {
+			val failed: MutableList<String> = mutableListOf()
+			val player = playing(small)
+			player.on(CoreEvents.ItemFailed) { failed += it.error.code }
+			engine.brokenFile = "2160.mp4"
+
+			val film = Film(SourceOffer("offer-2", listOf(large), emptyList()), id = "film-2")
+			assertFailsWith<PlayerError> { player.load(film) }
+			assertEquals(listOf("core:media/nothing-left"), failed)
+		}
+
+	@Test
+	fun anAppThatFailsToReleaseIsToldAndStopsNoMove() =
+		runTest {
+			playing()
+			onRelease = { error("the server is gone") }
+			fail(ReasonCode.MEASURED_DECODE_ERROR, "t:0")
+
+			assertEquals(listOf(CoreErrorCodes.CLEANUP_FAILED, CoreErrorCodes.NOTHING_LEFT), errors.map { it.code })
 		}
 }
