@@ -47,6 +47,7 @@ public enum class ReasonCode(
 	MEASURED_NO_SOUND("measured_no_sound"),
 
 	DEVICE_HOT("device_hot"),
+	DEVICE_BUSY("device_busy"),
 	POWER_SAVING("power_saving"),
 	LOW_MEMORY("low_memory"),
 	DECODERS_IN_USE("decoders_in_use"),
@@ -117,6 +118,9 @@ public object PropertyName {
 	public const val PASSTHROUGH: String = "passthrough"
 	public const val FREE_DECODERS: String = "free_decoders"
 	public const val HEAT: String = "heat"
+
+	/** Of the processor. */
+	public const val LOAD: String = "load"
 	public const val POWER: String = "power"
 	public const val MEMORY: String = "memory"
 	public const val SURROUND_SETTING: String = "surround_setting"

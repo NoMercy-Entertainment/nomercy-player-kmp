@@ -119,6 +119,7 @@ public enum class DeviceStrain(
 	public val property: String,
 ) {
 	HEAT(ReasonCode.DEVICE_HOT, PropertyName.HEAT),
+	LOAD(ReasonCode.DEVICE_BUSY, PropertyName.LOAD),
 	POWER(ReasonCode.POWER_SAVING, PropertyName.POWER),
 	MEMORY(ReasonCode.LOW_MEMORY, PropertyName.MEMORY),
 }

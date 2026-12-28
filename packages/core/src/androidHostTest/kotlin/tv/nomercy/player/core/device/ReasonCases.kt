@@ -209,6 +209,7 @@ private const val NO_RECORD = "the player keeps no record of earlier playback"
 /** The verdicts Android can never give, and why. */
 internal val REASONS_ANDROID_NEVER_GIVES: Map<ReasonCode, String> =
 	mapOf(
+		ReasonCode.DEVICE_BUSY to "Android tells no app how busy the processor is",
 		ReasonCode.VIDEO_INTERLACED_UNSUPPORTED to "no decoder tells whether it plays interlaced video",
 		ReasonCode.SOUND_BIT_DEPTH_UNSUPPORTED to "no sound decoder tells its bit depth",
 		ReasonCode.SCREEN_NO_HDR to "a screen without HDR shows HDR in normal color",
