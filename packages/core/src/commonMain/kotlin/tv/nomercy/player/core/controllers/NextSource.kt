@@ -105,6 +105,42 @@ internal class NextSource(
 		if (!isWanted) move(offer, failure)
 	}
 
+	/** The device changed, and another source of the offer fits it now. */
+	fun follow(
+		offer: HeldOffer,
+		change: DeviceMove,
+	) {
+		val playing: SourceStart? = offer.start
+		val move = Move(offer, offer.viewer ?: ViewerChoice(player), engine = null)
+		scope.launch {
+			turn.withLock {
+				if (isPlaying(offer, playing) && !offer.isOver) goOn(move, change)
+			}
+		}
+	}
+
+	private suspend fun goOn(
+		move: Move,
+		change: DeviceMove,
+	) {
+		val offer: HeldOffer = move.offer
+		val playing: SourceStart = offer.start ?: return
+		val loads: Int = ctx.loadsRequested
+		val atSeconds: Double = currentSeconds()
+		val next: SourceStart = offer.session.moveOn(change, atSeconds) ?: return
+		if (!isPlaying(offer, playing) || ctx.loadsRequested != loads) return
+		offer.left = offer.left ?: change.because?.let { change.from.source.id to it }
+		change.refusal?.let { ctx.emit(SourceEvents.Refused, it.copy(atSeconds = atSeconds)) }
+		start(move, next, secondsFor(next, atSeconds, playsOn = true))
+	}
+
+	/** A source that played on while the next one was made has moved; a seek in that time wins. */
+	private fun secondsFor(
+		next: SourceStart,
+		askedAt: Double,
+		playsOn: Boolean,
+	): Double = if (playsOn && next.atSeconds == askedAt) currentSeconds() else next.atSeconds
+
 	/** The next source knows its tracks, so it gets the ones of the viewer. */
 	fun ready() {
 		val offer: HeldOffer = held() ?: return
@@ -147,7 +183,7 @@ internal class NextSource(
 		val isStillWanted: Boolean = isPlaying(offer, failed) && ctx.loadsRequested == loads
 		when {
 			!isStillWanted -> Unit
-			next != null -> start(move, next, failure)
+			next != null -> start(move, next, secondsFor(next, failure.atSeconds, failure.reason in PLAYS_ON))
 			failure.reason !in PLAYS_ON -> endWithoutSource(offer, move.engine)
 		}
 	}
@@ -155,12 +191,9 @@ internal class NextSource(
 	private suspend fun start(
 		move: Move,
 		next: SourceStart,
-		failure: MeasuredFailure,
+		seconds: Double,
 	) {
 		val offer: HeldOffer = move.offer
-		// The old source played on while the next one was made.
-		val isPlayingOn: Boolean = failure.reason in PLAYS_ON && next.atSeconds == failure.atSeconds
-		val seconds: Double = if (isPlayingOn) currentSeconds() else next.atSeconds
 		if (player.hasPickedQuality) player.quality(null)
 		offer.start = next
 		offer.viewer = move.viewer

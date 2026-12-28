@@ -100,4 +100,6 @@ public data class PlayerConfig(
 	val sourceRequester: SourceRequester? = null,
 	/** The codecs to take first between equal pictures. The others follow: AV1, H.265, VP9, H.264. */
 	val videoCodecOrder: List<VideoCodec> = emptyList(),
+	/** After a change of the screen, the sound output or the heat: the least time between two such moves. */
+	val deviceMoveIntervalMs: Long = 30_000,
 )

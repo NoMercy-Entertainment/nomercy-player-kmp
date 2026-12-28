@@ -78,7 +78,7 @@ internal class HeldOffer(
 				"id" to item.id,
 				"reason" to ReasonCode.NOTHING_LEFT.id,
 				"because" to session.firstReason?.id,
-				"verdicts" to session.verdicts(),
+				"verdicts" to session.verdicts,
 			),
 		)
 }
@@ -144,7 +144,7 @@ internal class OfferedSources(
 		if (ctx.backend?.reportsSources == true) return
 		val kind: SourceKind = if (playing.source is RequestableSource) SourceKind.TARGET else SourceKind.VERSION
 		val id: String = playing.source.id
-		val verdicts = held?.session?.verdicts()?.get(id).orEmpty()
+		val verdicts = held?.session?.verdicts?.get(id).orEmpty()
 		tell(SourceChosen(id, kind, verdicts, playing.atSeconds))
 	}
 

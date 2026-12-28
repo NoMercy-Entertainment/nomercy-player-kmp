@@ -91,6 +91,9 @@ public class BackendBridge(
 	// The player's own subtitles(), so a subclass that adds sidecars sends its full list.
 	internal var subtitleList: (() -> List<SubtitleTrack>)? = null
 
+	// Told each engine that takes over, so the player listens to the device host of that one.
+	internal var onAttached: ((MediaBackend) -> Unit)? = null
+
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
 	private var announcedFirstFrame: Boolean = false
@@ -121,6 +124,7 @@ public class BackendBridge(
 
 	@Suppress("LongMethod")
 	public fun attach(backend: MediaBackend) {
+		onAttached?.invoke(backend)
 		attachTrackSelections(backend)
 		attachVideoSize(backend)
 		// An engine that learns its length late says so here.

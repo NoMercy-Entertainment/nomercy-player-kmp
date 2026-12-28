@@ -122,7 +122,7 @@ class OfferSessionTest {
 			session.open(0.0)
 
 			assertEquals("v:1", session.next(ReasonCode.SCREEN_HDCP_MISSING, atSeconds = 5.0)?.source?.id)
-			assertEquals(ReasonCode.SCREEN_HDCP_MISSING, session.verdicts()["v:0"]?.get(Part.SCREEN)?.reason)
+			assertEquals(ReasonCode.SCREEN_HDCP_MISSING, session.verdicts["v:0"]?.get(Part.SCREEN)?.reason)
 			assertEquals("v:0", session().open(0.0)?.source?.id)
 		}
 

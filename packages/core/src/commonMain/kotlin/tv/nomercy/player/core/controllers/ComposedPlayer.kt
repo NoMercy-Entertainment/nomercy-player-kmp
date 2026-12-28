@@ -436,6 +436,23 @@ public open class ComposedPlayer(
 	public var activity: ActivityController = ActivityController(context, playerScope, PlayerConfig().inactivityMs)
 		private set
 
+	private val deviceWatch =
+		DeviceWatch(
+			context,
+			playerScope,
+			DeviceRules(
+				moveIntervalMs = { configuration.deviceMoveIntervalMs },
+				moves = { isRefused -> movesOnDeviceChange(isRefused) },
+				changed = { onDeviceChanged() },
+			),
+		)
+
+	/** May a device change move to another source now? [isRefused]: the one that plays is a "no". */
+	protected open fun movesOnDeviceChange(isRefused: Boolean): Boolean = isRefused || !hasPickedQuality
+
+	/** The device changed and was quiet after it: a player that holds a second source ready asks again. */
+	protected open suspend fun onDeviceChanged() {}
+
 	init {
 		queue.transport = transport
 		queue.itemSubtitle = {
@@ -452,6 +469,7 @@ public open class ComposedPlayer(
 				scope = playerScope,
 			)
 		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
+		bridge.onAttached = { engine -> deviceWatch.watch(platform.deviceHost ?: engine.deviceHost) }
 		queue.wireQueue()
 		backend?.let { bridge.attach(it) }
 
@@ -581,7 +599,10 @@ public open class ComposedPlayer(
 
 	public open suspend fun dispose(opts: ActionOptions = ActionOptions()) {
 		lifecycle.dispose(opts)
-		if (context.phase == PlayerPhase.DISPOSED) context.offers?.leaveItem()
+		if (context.phase == PlayerPhase.DISPOSED) {
+			deviceWatch.stop()
+			context.offers?.leaveItem()
+		}
 
 		// The scope dies with the player, and nothing was cancelling it.
 		//

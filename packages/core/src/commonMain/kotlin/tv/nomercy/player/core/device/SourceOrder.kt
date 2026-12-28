@@ -78,7 +78,7 @@ internal class SourceOrder(
 
 	fun rank(judged: List<JudgedSource>): List<JudgedSource> {
 		val groups: Map<OrderGroup, List<JudgedSource>> =
-			judged.filter(::canBeTried).groupBy(::groupOf)
+			judged.filter { canBeTried(it) }.groupBy { groupOf(it) }
 		return OrderGroup.entries.flatMap { group ->
 			val order: Comparator<JudgedSource> =
 				if (group == OrderGroup.TOO_HEAVY_NOW) compareBy { it.source.bitrate ?: 0 } else byPicture
@@ -91,32 +91,39 @@ internal class SourceOrder(
 	/** Tall enough comes first, the smallest of those best; then the tallest that is too small. */
 	private fun heightMisfit(height: Int): Int = if (height >= boxHeight) height - boxHeight else Int.MAX_VALUE - height
 
-	private fun canBeTried(judged: JudgedSource): Boolean {
-		val hasPicture: Boolean =
-			PICTURE_PARTS.none { part ->
-				judged.isRefused(part) && !(part == Part.VIDEO_DECODER && judged.isTooHeavyNow)
-			}
-		val isSilentTarget: Boolean = judged.source is RequestableSource && judged.isSilent
-		return hasPicture && !isSilentTarget
-	}
+	companion object {
+		private val JUDGED_PARTS: List<Part> = PICTURE_PARTS + Part.SOUND_OUTPUT
 
-	private fun groupOf(judged: JudgedSource): OrderGroup {
-		val target: RequestableSource? = judged.source as? RequestableSource
-		val hasStuttered: Boolean = judged.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.MEASURED_DROPPED_FRAMES
-		val isOpen: Boolean = !hasStuttered && JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
-		val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
-		return when {
-			judged.isSilent -> OrderGroup.VERSION_NOT_HEARD
-			judged.isRefused(Part.LINE) || judged.isTooHeavyNow -> OrderGroup.TOO_HEAVY_NOW
-			target?.isSlow == true -> OrderGroup.OTHER_TARGET
-			target != null -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL
-			isOpen -> OrderGroup.VERSION_NOT_KNOWN
-			isRough -> OrderGroup.VERSION_PLAYS_ROUGH
-			else -> OrderGroup.VERSION_PLAYS_WELL
+		/** Whether [best] is in a better group than [from]; the order inside one group is no reason to move. */
+		fun beats(
+			best: JudgedSource,
+			from: JudgedSource,
+		): Boolean = !canBeTried(from) || groupOf(best) < groupOf(from)
+
+		fun canBeTried(judged: JudgedSource): Boolean {
+			val hasPicture: Boolean =
+				PICTURE_PARTS.none { part ->
+					judged.isRefused(part) && !(part == Part.VIDEO_DECODER && judged.isTooHeavyNow)
+				}
+			val isSilentTarget: Boolean = judged.source is RequestableSource && judged.isSilent
+			return hasPicture && !isSilentTarget
 		}
-	}
 
-	private companion object {
-		val JUDGED_PARTS: List<Part> = PICTURE_PARTS + Part.SOUND_OUTPUT
+		private fun groupOf(judged: JudgedSource): OrderGroup {
+			val target: RequestableSource? = judged.source as? RequestableSource
+			val hasStuttered: Boolean =
+				judged.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.MEASURED_DROPPED_FRAMES
+			val isOpen: Boolean = !hasStuttered && JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
+			val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
+			return when {
+				judged.isSilent -> OrderGroup.VERSION_NOT_HEARD
+				judged.isRefused(Part.LINE) || judged.isTooHeavyNow -> OrderGroup.TOO_HEAVY_NOW
+				target?.isSlow == true -> OrderGroup.OTHER_TARGET
+				target != null -> if (isOpen || isRough) OrderGroup.OTHER_TARGET else OrderGroup.TARGET_PLAYS_WELL
+				isOpen -> OrderGroup.VERSION_NOT_KNOWN
+				isRough -> OrderGroup.VERSION_PLAYS_ROUGH
+				else -> OrderGroup.VERSION_PLAYS_WELL
+			}
+		}
 	}
 }

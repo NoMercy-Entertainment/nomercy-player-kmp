@@ -23,6 +23,7 @@ import tv.nomercy.player.core.device.SourceChooser
 import tv.nomercy.player.core.device.SourceDecision
 import tv.nomercy.player.core.device.SourceJudge
 import tv.nomercy.player.core.device.SourceOffer
+import tv.nomercy.player.core.device.SourceOrder
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.SourceRequest
 import tv.nomercy.player.core.device.SourceRequester
@@ -69,6 +70,33 @@ private fun OfferAnswer.isBestBetter(
 	return !isEngineStep && !isTried && !JudgedSource(best, verdicts.getValue(best.id)).isSilent
 }
 
+/** What a change of the device asks for: [from] plays, and another source may fit better now. */
+internal data class DeviceMove(
+	val from: JudgedSource,
+) {
+	/** The one that plays is a "no" for this moment or this output. */
+	val isRefused: Boolean = !SourceOrder.canBeTried(from) || from.isSilent || from.isTooHeavyNow
+
+	/** The part that says no. Null: nothing says no, or only the heat or the battery holds it back. */
+	val refusal: SourceRefused? = if (isRefused) from.pictureRefusal() ?: from.refusalIn(SOUND_PARTS) else null
+
+	/** Why the player leaves [from], for the event that names the switch. */
+	val because: Verdict? = refusal?.verdict ?: from.verdicts[Part.VIDEO_DECODER]?.takeIf { from.isTooHeavyNow }
+}
+
+/** Whether the first choice is worth leaving the one that plays, after the device changed. */
+private fun OfferAnswer.isWorthIt(
+	move: DeviceMove,
+	stuttered: Set<String>,
+): Boolean {
+	val best: PlayableSource = ranked.firstOrNull() ?: return false
+	val judged = JudgedSource(best, verdicts.getValue(best.id))
+	if (best.id == move.from.source.id || !SourceOrder.beats(judged, move.from)) return false
+	val hasStuttered: Boolean = judged.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.MEASURED_DROPPED_FRAMES
+	// A "no" takes what is left; only a better version has to be one that did not fail here before.
+	return move.isRefused || (!hasStuttered && isBestBetter(move.from.source, stuttered))
+}
+
 private fun OfferAnswer.startOf(
 	source: PlayableSource,
 	url: String,
@@ -104,15 +132,15 @@ internal class OfferSession(
 		private set
 
 	/** Every verdict behind the last choice, by source. */
-	fun verdicts(): Map<String, Map<Part, Verdict>> = answer().verdicts
+	val verdicts: Map<String, Map<Part, Verdict>> get() = judged.verdicts
 
 	/** What does not play here, before anything was tried. */
 	fun refused(): List<SourceRefused> {
-		val answer: OfferAnswer = answer()
+		val answer: OfferAnswer = judged
 		val refusals: List<SourceRefused> =
 			sources.filter { it !in answer.ranked }.mapNotNull { source ->
-				val judged = JudgedSource(source, answer.verdicts.getValue(source.id))
-				judged.pictureRefusal() ?: judged.refusalIn(SOUND_PARTS)
+				val left = JudgedSource(source, answer.verdicts.getValue(source.id))
+				left.pictureRefusal() ?: left.refusalIn(SOUND_PARTS)
 			}
 		firstReason = firstReason ?: refusals.firstOrNull()?.verdict?.reason
 		return refusals
@@ -126,7 +154,7 @@ internal class OfferSession(
 
 	/** The version [open] would start, without starting it. Null when a server has to make the source. */
 	fun versionFor(atSeconds: Double): SourceStart? {
-		val answer: OfferAnswer = answer()
+		val answer: OfferAnswer = judged
 		return (answer.decision as? SourceDecision.Play)?.version?.let { version ->
 			answer.startOf(version, version.url, atSeconds)
 		}
@@ -160,6 +188,26 @@ internal class OfferSession(
 		return startBest()
 	}
 
+	/** Judges the offer again with what the device says now. Null: the source that plays stays. */
+	fun review(): DeviceMove? {
+		val from: PlayableSource = playing ?: return null
+		val judge = SourceJudge(device.host, device.wishes(), failures, device.memory)
+		val move = DeviceMove(JudgedSource(from, judge.judge(from)))
+		return move.takeIf { judged.isWorthIt(move, stuttered) }
+	}
+
+	/** The source [move] leads to. It is no failure, so nothing is written down about the one that plays. */
+	suspend fun moveOn(
+		move: DeviceMove,
+		atSeconds: Double,
+	): SourceStart? {
+		wantedSeconds = atSeconds
+		targets.leave()
+		val start: SourceStart? = startBest { isWorthIt(move, stuttered) }
+		if (start == null) targets.stay()
+		return start
+	}
+
 	/** The engine moved inside its playlist by itself. */
 	fun nowPlaying(id: String) {
 		playing = find(id) ?: playing
@@ -178,8 +226,9 @@ internal class OfferSession(
 	/** A fresh offer may no longer hold the source that plays. */
 	fun find(id: String): PlayableSource? = (sources + listOfNotNull(playing)).firstOrNull { it.id == id }
 
-	private fun answer(): OfferAnswer =
-		SourceChooser(device.host, device.wishes(), failures, device.memory).choose(usable, wantedSeconds, failed)
+	/** The offer, judged with what the device says now. */
+	private val judged: OfferAnswer
+		get() = SourceChooser(device.host, device.wishes(), failures, device.memory).choose(usable, wantedSeconds, failed)
 
 	private suspend fun nextBetterThan(
 		from: PlayableSource,
@@ -188,7 +237,7 @@ internal class OfferSession(
 		val isSilent: Boolean = reason == ReasonCode.MEASURED_NO_SOUND
 		if (isSilent) failed += from.id else stuttered += from.id
 		targets.leave()
-		val start: SourceStart? = startBest(from)
+		val start: SourceStart? = startBest { isBestBetter(from, stuttered) }
 		if (start == null) {
 			targets.stay()
 			// It plays on without sound, and it may still be the only picture.
@@ -197,28 +246,28 @@ internal class OfferSession(
 		return start
 	}
 
-	/** With [than] only a source that beats it starts. */
-	private suspend fun startBest(than: PlayableSource? = null): SourceStart? {
-		val answer: OfferAnswer = answer()
-		if (than != null && !answer.isBestBetter(than, stuttered)) return null
+	/** Starts the first choice, when [isWorthIt] says so; a server that refuses a target asks again. */
+	private suspend fun startBest(isWorthIt: OfferAnswer.() -> Boolean = { true }): SourceStart? {
+		val answer: OfferAnswer = judged
+		if (!answer.isWorthIt()) return null
 		return when (val decision = answer.decision) {
 			SourceDecision.NothingLeft -> null
 			is SourceDecision.Play -> answer.startOf(decision.version, decision.version.url, wantedSeconds)
-			is SourceDecision.Request -> request(decision.request, answer, than)
+			is SourceDecision.Request -> request(decision.request, answer, isWorthIt)
 		}?.also { start -> playing = start.source }
 	}
 
 	private suspend fun request(
 		request: SourceRequest,
 		answer: OfferAnswer,
-		than: PlayableSource?,
+		isWorthIt: OfferAnswer.() -> Boolean,
 	): SourceStart? {
 		val startSeconds: Double = wantedSeconds
 		return when (val reply: SourceAnswer? = targets.ask(request.copy(startSeconds = startSeconds))) {
 			null -> null
 			is SourceAnswer.Refused -> {
 				targetRefused(request.target.id, reply.offer)
-				startBest(than)
+				startBest(isWorthIt)
 			}
 			is SourceAnswer.Ready -> {
 				refusals = 0
