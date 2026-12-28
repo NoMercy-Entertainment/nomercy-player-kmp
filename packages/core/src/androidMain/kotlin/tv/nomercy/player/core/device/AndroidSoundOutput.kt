@@ -51,6 +51,8 @@ private const val SURROUND_CHANNELS = 3
 internal val OUTPUT_TYPES: Map<Int, SoundOutputType> =
 	mapOf(
 		AudioDeviceInfo.TYPE_BUILTIN_SPEAKER to SoundOutputType.SPEAKER,
+		AudioDeviceInfo.TYPE_WIRED_HEADSET to SoundOutputType.SPEAKER,
+		AudioDeviceInfo.TYPE_WIRED_HEADPHONES to SoundOutputType.SPEAKER,
 		AudioDeviceInfo.TYPE_HDMI to SoundOutputType.HDMI,
 		AudioDeviceInfo.TYPE_HDMI_ARC to SoundOutputType.HDMI,
 		AudioDeviceInfo.TYPE_HDMI_EARC to SoundOutputType.HDMI,
