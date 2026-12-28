@@ -266,7 +266,7 @@ internal class WasapiLoopbackCapture(
 		vararg args: Any?,
 	): Int = comApi.invoke(target, vtableIndex, *args)
 
-	private object NativeWasapiCom : WasapiCom {
+	internal object NativeWasapiCom : WasapiCom {
 		override fun initialize(): Boolean =
 			COMUtils.SUCCEEDED(
 				Ole32.INSTANCE.CoInitializeEx(Pointer.NULL, Ole32.COINIT_MULTITHREADED).toInt(),

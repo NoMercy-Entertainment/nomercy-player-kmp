@@ -31,7 +31,7 @@ class DesktopDeviceHostTest {
 			demuxers = setOf("matroska", "webm", "mov", "mp4", "hls", "mpegts"),
 			hardwareDecoding = "no",
 		)
-	private val host = DesktopDeviceHost { mpvFacts }
+	private val host = DesktopDeviceHost(SilentSystem) { mpvFacts }
 
 	private val film =
 		VideoFacts(
@@ -111,7 +111,7 @@ class DesktopDeviceHostTest {
 
 	@Test
 	fun aDeviceWhoseMpvGivesNoAnswerStaysNotKnown() {
-		val silent = DesktopDeviceHost { null }
+		val silent = DesktopDeviceHost(SilentSystem) { null }
 
 		assertNull(silent.videoDecoders.decoders(VideoCodec.H264).orNull())
 		assertNull(silent.containers().orNull())

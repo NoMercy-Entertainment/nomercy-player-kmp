@@ -19,9 +19,11 @@ internal val desktopDeviceHost: DesktopDeviceHost by lazy { DesktopDeviceHost() 
 
 /** What a computer with mpv says about itself. */
 internal class DesktopDeviceHost(
+	private val system: DesktopSystem = machineSystem(),
 	facts: () -> MpvFacts? = ::machineMpvFacts,
 ) : DeviceHost by UnaskedDeviceHost {
 	private val mpv: MpvFacts? by lazy(facts)
+	private val chip: Map<VideoCodec, Boolean>? by lazy { system.chip() }
 
 	override val name: String by lazy {
 		"desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
@@ -33,7 +35,8 @@ internal class DesktopDeviceHost(
 				val facts: MpvFacts = mpv ?: return noAnswer()
 				val wanted: String = VIDEO_CODEC_NAMES[codec] ?: return noAnswer()
 				val found: List<MpvDecoder> = facts.decoders.filter { it.codec == wanted }
-				return HostAnswer.Known(found.map { videoDecoder(it, facts) }, decoderProof(wanted))
+				val onBoard: HostAnswer<Boolean> = chipOnBoard(chip?.get(codec))
+				return HostAnswer.Known(found.map { videoDecoder(it, facts, onBoard) }, decoderProof(wanted))
 			}
 		}
 
@@ -52,6 +55,15 @@ internal class DesktopDeviceHost(
 		ScreenFacts(
 			ranges = HostAnswer.Known(emptySet(), Proof.Asked("mpv render", "8-bit normal color")),
 			mapsRange = HostAnswer.Known(true, Proof.Asked("mpv render", "brings HDR to normal color")),
+		)
+
+	override fun soundOutput(): SoundOutputFacts = soundFactsOf(system.soundOutput())
+
+	// The screen's size and rate are only part of its name here: another mode counts as another screen.
+	override fun outputNames(): OutputNames =
+		OutputNames(
+			screen = system.screen()?.let(::screenNameOf),
+			sound = system.soundOutput()?.name,
 		)
 
 	override fun containers(): HostAnswer<List<SourceContainer>> {
@@ -100,12 +112,43 @@ private fun noAnswer(): HostAnswer.NotKnown = HostAnswer.NotKnown(ReasonCode.SYS
 
 private fun decoderProof(codec: String): Proof = Proof.Asked("mpv decoder-list", codec)
 
+private fun chipOnBoard(isThere: Boolean?): HostAnswer<Boolean> =
+	if (isThere == null) {
+		noAnswer()
+	} else {
+		HostAnswer.Known(isThere, Proof.Asked("system video decoder profiles", isThere.toString()))
+	}
+
+private fun screenNameOf(screen: DesktopScreen): String =
+	listOfNotNull(
+		screen.name,
+		"${screen.width}x${screen.height}",
+		"${screen.refreshHz} Hz".takeIf { screen.refreshHz > 0 },
+		"HDR".takeIf { screen.isHdr },
+	).joinToString(" ")
+
+// The mix is what the system does now. What the output itself could take, nobody asked it.
+private fun soundFactsOf(output: DesktopSoundOutput?): SoundOutputFacts {
+	val asked: Proof = Proof.Asked("system sound output", "mix format")
+	return SoundOutputFacts(
+		type = output?.type ?: SoundOutputType.UNKNOWN,
+		passthrough = noAnswer(),
+		maxChannels = noAnswer(),
+		sampleRatesHz = noAnswer(),
+		bitPerfectRatesHz = noAnswer(),
+		mixerRateHz = if (output == null) noAnswer() else HostAnswer.Known(output.mixRateHz, asked),
+		mixChannels = if (output == null) noAnswer() else HostAnswer.Known(output.mixChannels, asked),
+	)
+}
+
 private fun videoDecoder(
 	decoder: MpvDecoder,
 	facts: MpvFacts,
+	onBoard: HostAnswer<Boolean>,
 ): VideoDecoderFacts =
 	VideoDecoderFacts(
 		name = decoder.driver,
+		hasChipOnBoard = onBoard,
 		isChip =
 			if (facts.hardwareDecoding == "no") {
 				HostAnswer.Known(false, Proof.Asked("mpv hwdec", "no: decoded by the processor"))
