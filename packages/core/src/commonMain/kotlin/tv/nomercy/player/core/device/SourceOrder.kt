@@ -98,7 +98,8 @@ internal class SourceOrder(
 
 	private fun groupOf(judged: JudgedSource): OrderGroup {
 		val target: RequestableSource? = judged.source as? RequestableSource
-		val isOpen: Boolean = JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
+		val hasStuttered: Boolean = judged.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.MEASURED_DROPPED_FRAMES
+		val isOpen: Boolean = !hasStuttered && JUDGED_PARTS.any { judged.isAnswer(it, AcceptedAnswer.NOT_KNOWN) }
 		val isRough: Boolean = judged.isAnswer(Part.VIDEO_DECODER, AcceptedAnswer.PLAYS)
 		return when {
 			judged.isSilent -> OrderGroup.VERSION_NOT_HEARD

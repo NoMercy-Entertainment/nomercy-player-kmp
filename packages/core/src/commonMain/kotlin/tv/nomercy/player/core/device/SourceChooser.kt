@@ -37,18 +37,22 @@ public class SourceChooser(
 	host: DeviceHost,
 	private val wishes: PlaybackWishes = PlaybackWishes(),
 	private val failures: List<MeasuredFailure> = emptyList(),
+	/** What earlier playback showed. Left out, only the device is asked. */
+	memory: MeasuredMemory? = null,
 ) {
-	private val judge = SourceJudge(host, wishes, failures)
+	private val judge = SourceJudge(host, wishes, failures, memory)
 
 	public fun choose(
 		offer: SourceOffer,
 		startSeconds: Double = 0.0,
+		/** Ids that are not tried again. They keep their verdicts. */
+		without: Set<String> = emptySet(),
 	): OfferAnswer {
 		val sources: List<PlayableSource> = offer.versions + offer.targets
 		val judged: List<JudgedSource> = sources.map { source -> JudgedSource(source, judge.judge(source)) }
 		val boxHeight: Int = wishes.boxHeight ?: offer.versions.maxOfOrNull { it.video?.height ?: 0 } ?: 0
 		val order = SourceOrder(boxHeight)
-		val ranked: List<JudgedSource> = order.rank(judged)
+		val ranked: List<JudgedSource> = order.rank(judged.filter { it.source.id !in without })
 		return OfferAnswer(
 			ranked = ranked.map(JudgedSource::source),
 			verdicts = judged.associate { it.source.id to it.verdicts },
