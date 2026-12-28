@@ -62,7 +62,9 @@ public class SourceJudge(
 		source.bitrate?.let { bitrate -> verdicts[Part.LINE] = lineVerdict(bitrate) }
 		failures
 			.filter { failure -> failure.sourceId == source.id }
-			.forEach { failure -> verdicts += measuredVerdict(failure, source, track?.facts) }
+			.map { failure -> measuredVerdict(failure, source, track?.facts) }
+			.filter { (part, verdict) -> verdict is Verdict.Refused || verdicts[part] !is Verdict.Refused }
+			.forEach { measured -> verdicts += measured }
 		return verdicts
 	}
 
@@ -234,6 +236,8 @@ private fun measuredVerdict(
 	source: PlayableSource,
 	track: SoundFacts?,
 ): Pair<Part, Verdict> {
+	val proof = Proof.Measured(failure.atSeconds)
+	if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) return Part.VIDEO_DECODER to plays(failure.reason, proof)
 	val video: VideoFacts? = source.video.takeIf { failure.reason != ReasonCode.MEASURED_NO_SOUND }
 	val part: Part =
 		when {
@@ -243,5 +247,5 @@ private fun measuredVerdict(
 		}
 	val values: Map<String, FactValue> = video?.combinedValues() ?: track?.combinedValues().orEmpty()
 	val scope = RefusalScope.Combination(values)
-	return part to Verdict.Refused(scope, failure.reason, Proof.Measured(failure.atSeconds))
+	return part to Verdict.Refused(scope, failure.reason, proof)
 }

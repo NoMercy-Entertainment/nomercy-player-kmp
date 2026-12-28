@@ -1,0 +1,112 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+/** Data this far ahead of the playhead means that the network is not the cause. */
+private const val DATA_AHEAD_SECONDS = 2.0
+
+private const val MILLIS_PER_SECOND = 1_000L
+
+/** When a source that plays badly counts as a failure. */
+public data class PlaybackWatchLimits(
+	/** Seconds of playback without one frame, or without sound, before it counts. */
+	val emptySeconds: Double = 5.0,
+	/** Seconds the clock stands still while data is there. */
+	val frozenSeconds: Double = 10.0,
+	/** Seconds of playback in one count of dropped frames. */
+	val frameWindowSeconds: Double = 5.0,
+	/** Share of dropped frames that a viewer sees as stutter. */
+	val droppedFrameShare: Double = 0.15,
+	/** Counts in a row above that share; one bad moment is no verdict. */
+	val droppedWindows: Int = 2,
+)
+
+/** Frames since the source started. */
+public data class FrameCount(
+	val presented: Int,
+	val dropped: Int,
+)
+
+/** One look at the player. */
+public data class PlaybackSample(
+	/** Position in the source. */
+	val seconds: Double,
+	/** A clock that only goes forward. */
+	val nowMs: Long,
+	/** False when paused, seeking, hidden or fast: nothing is measured then. */
+	val isWatchable: Boolean,
+	val bufferedAheadSeconds: Double,
+	/** Null: the source has no picture, or nobody counts. */
+	val frames: FrameCount? = null,
+	/** Pieces of sound since the source started. Null: the source has no sound, or nobody counts. */
+	val soundBuffers: Int? = null,
+)
+
+/** Sees from samples of the player when a source does not come out as it should. */
+public class PlaybackWatch(
+	private val limits: PlaybackWatchLimits = PlaybackWatchLimits(),
+) {
+	private var first: PlaybackSample? = null
+	private var moved: PlaybackSample? = null
+	private var window: PlaybackSample? = null
+	private var droppedWindows: Int = 0
+
+	/** Another source plays, or the same one from another place. */
+	public fun restart() {
+		first = null
+		moved = null
+		window = null
+		droppedWindows = 0
+	}
+
+	/** The reason this source fails, or null while nothing is wrong. */
+	public fun take(sample: PlaybackSample): ReasonCode? {
+		if (!sample.isWatchable) {
+			restart()
+			return null
+		}
+		val start: PlaybackSample = first ?: sample.also { first = it }
+		val lastMove: PlaybackSample =
+			moved?.takeIf { it.seconds == sample.seconds } ?: sample.also { moved = it }
+		val isEmptyLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
+		return when {
+			isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
+			isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
+			isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
+			isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
+			else -> null
+		}
+	}
+
+	private fun isFrozen(
+		sample: PlaybackSample,
+		lastMove: PlaybackSample,
+	): Boolean {
+		val stillMs: Long = sample.nowMs - lastMove.nowMs
+		return sample.bufferedAheadSeconds >= DATA_AHEAD_SECONDS && stillMs >= limits.frozenSeconds * MILLIS_PER_SECOND
+	}
+
+	private fun isStuttering(sample: PlaybackSample): Boolean {
+		val start: PlaybackSample = window ?: sample.also { window = it }
+		if (sample.seconds - start.seconds < limits.frameWindowSeconds) return false
+		window = sample
+		droppedWindows = if (droppedShare(start.frames, sample.frames) > limits.droppedFrameShare) droppedWindows + 1 else 0
+		return droppedWindows >= limits.droppedWindows
+	}
+
+	private fun droppedShare(
+		before: FrameCount?,
+		after: FrameCount?,
+	): Double {
+		if (before == null || after == null) return 0.0
+		val dropped: Int = after.dropped - before.dropped
+		val total: Int = dropped + after.presented - before.presented
+		return if (total > 0) dropped.toDouble() / total else 0.0
+	}
+}
