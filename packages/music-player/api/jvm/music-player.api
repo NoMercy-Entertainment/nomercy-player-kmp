@@ -108,7 +108,9 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun isTransitioning ()Z
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun movesOnDeviceChange (Z)Z
 	public fun next (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun onDeviceChanged (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun previous (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V

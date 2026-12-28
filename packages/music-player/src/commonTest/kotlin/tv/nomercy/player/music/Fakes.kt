@@ -9,6 +9,7 @@
 package tv.nomercy.player.music
 
 import kotlinx.coroutines.CompletableDeferred
+import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.CrossfadeCurve
@@ -24,6 +25,8 @@ import tv.nomercy.player.core.ports.TransitionBackend
 // a spinner forever while audio comes out of the speakers — so a fake that never
 // confirmed anything was leaving the most important seam untested.
 internal open class SilentBackend : MediaBackend {
+	override var deviceHost: DeviceHost? = null
+
 	var playCount: Int = 0
 
 	// Counted for the same reason plays are: "did this device stay silent" is

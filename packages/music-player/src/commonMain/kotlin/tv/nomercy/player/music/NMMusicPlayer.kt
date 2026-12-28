@@ -204,7 +204,8 @@ public open class NMMusicPlayer(
 	private fun casting(): Boolean = (backend() as? CastBackend)?.casting() == true
 
 	private class PreparedTrack(
-		val id: String,
+		val item: PlaylistItem,
+		val url: String,
 	) {
 		var loaded: Boolean = false
 	}
@@ -218,12 +219,23 @@ public open class NMMusicPlayer(
 
 	/** Loads [next] into the second slot, silent and paused; null empties the slot. */
 	internal suspend fun prepareNext(next: PlaylistItem?) {
-		if (slotIsTaken() || next?.id == prepared?.id) return
+		if (slotIsTaken() || next?.id == prepared?.item?.id) return
 		dropPrepared()
 		val engine: TransitionBackend? = transitions
 		if (next == null || engine == null) return
 		val url: String = context.secondaryUrl(next) ?: return
-		if (!casting() && engine.supportsCrossfade()) loadPrepared(engine, next.id, url)
+		if (!casting() && engine.supportsCrossfade()) loadPrepared(engine, PreparedTrack(next, url))
+	}
+
+	// Inside a song the file only changes when it may not play on, and never over a fade.
+	override fun movesOnDeviceChange(isRefused: Boolean): Boolean = isRefused && !transitioning
+
+	// Between two songs is always a good moment: the next one is chosen again for the device as it is now.
+	override suspend fun onDeviceChanged() {
+		val track: PreparedTrack = prepared ?: return
+		if (slotIsTaken() || context.secondaryUrl(track.item) == track.url) return
+		dropPrepared()
+		prepareNext(track.item)
 	}
 
 	// A cursor off the loaded track means a change is under way: the slot is its to use.
@@ -231,12 +243,10 @@ public open class NMMusicPlayer(
 
 	private suspend fun loadPrepared(
 		engine: TransitionBackend,
-		id: String,
-		url: String,
+		track: PreparedTrack,
 	) {
-		val track = PreparedTrack(id)
 		prepared = track
-		loadSecondaryAuthorized(engine, url)
+		loadSecondaryAuthorized(engine, track.url)
 		track.loaded = true
 		// Dropped while it loaded: nothing else releases what arrived late.
 		val unclaimed: Boolean = prepared == null && !transitioning && !sourcePlanned
@@ -246,7 +256,7 @@ public open class NMMusicPlayer(
 	/** Whether [id] waits in the second slot and would sound at once. */
 	internal fun isPrepared(id: String): Boolean {
 		val track: PreparedTrack = prepared ?: return false
-		return track.id == id && track.loaded && !casting() && transitions?.secondaryReady() == true
+		return track.item.id == id && track.loaded && !casting() && transitions?.secondaryReady() == true
 	}
 
 	internal fun dropPrepared() {
