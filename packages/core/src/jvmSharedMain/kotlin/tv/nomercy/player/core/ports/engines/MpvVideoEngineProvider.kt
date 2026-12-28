@@ -33,9 +33,9 @@ public object MpvVideoEngineProvider : VideoEngineProvider {
 
 	public override fun isAvailable(): Boolean = whyUnavailable() == null
 
-	public override fun whyUnavailable(): String? = probe
+	public override fun whyUnavailable(): String? = probe.whyNot()
 
-	private val probe: String? by lazy { probeOnce() }
+	private val probe = StartProbe { probeOnce() }
 
 	// LinkageError as well as RuntimeException, for the same reason the libVLC
 	// probe takes both: a missing native library surfaces as
@@ -74,4 +74,18 @@ public object MpvVideoEngineProvider : VideoEngineProvider {
 			?: "The bundled runtime is present, so this is a load failure rather than a missing library."
 
 	public override fun create(): VideoBackend = MpvVideoBackend()
+}
+
+/** Only a start is kept: the library can arrive after the first question. */
+internal class StartProbe(
+	private val start: () -> String?,
+) {
+	@Volatile private var hasStarted: Boolean = false
+
+	fun whyNot(): String? {
+		if (hasStarted) return null
+		val why: String? = start()
+		hasStarted = why == null
+		return why
+	}
 }

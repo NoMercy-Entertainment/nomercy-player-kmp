@@ -27,16 +27,17 @@ internal val desktopDeviceHost: DesktopDeviceHost by lazy { DesktopDeviceHost() 
 internal class DesktopDeviceHost(
 	private val system: DesktopSystem = machineSystem(),
 	private val changePollMs: Long = 3_000,
-	facts: () -> MpvFacts? = ::machineMpvFacts,
+	private val facts: () -> MpvFacts? = ::machineMpvFacts,
 ) : DeviceHost by UnaskedDeviceHost {
-	private val mpv: MpvFacts? by lazy(facts)
+	// Only an answer is kept: the library can arrive, and the driver load, after the first question.
+	@Volatile private var mpvAnswer: MpvFacts? = null
 
-	// Only an answer is kept: the first question can outlast its limit while the driver loads.
+	private val mpv: MpvFacts? get() = mpvAnswer ?: facts()?.also { mpvAnswer = it }
+
 	@Volatile private var chipAnswer: Map<VideoCodec, Boolean>? = null
 
-	override val name: String by lazy {
-		"desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
-	}
+	override val name: String
+		get() = "desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
 
 	override val videoDecoders: VideoDecoderHost =
 		object : VideoDecoderHost {

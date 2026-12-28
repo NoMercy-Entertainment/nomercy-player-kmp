@@ -61,6 +61,19 @@ class DesktopDeviceHostTest {
 		)
 
 	@Test
+	fun aHostAskedBeforeTheLibraryWasThereAsksAgain() {
+		var arrived: MpvFacts? = null
+		val early = DesktopDeviceHost(SilentSystem) { arrived }
+
+		val before: String = early.name
+		arrived = mpvFacts
+
+		assertEquals(true, before.endsWith("no mpv"))
+		assertEquals(true, early.name.endsWith(VERSION))
+		assertEquals(judged(host)[Part.VIDEO_DECODER], judged(early)[Part.VIDEO_DECODER])
+	}
+
+	@Test
 	fun aCodecMpvDecodesOnTheProcessorIsAYes() {
 		val verdict: Verdict = judged(host).getValue(Part.VIDEO_DECODER)
 
