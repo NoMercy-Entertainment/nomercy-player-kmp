@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.DecodeCodec
 import tv.nomercy.player.core.media.DynamicRange as MediaDynamicRange
 
 public enum class DynamicRange(
@@ -45,7 +46,12 @@ public data class AudioTrack(
 	val label: String,
 	val channels: Int = 2,
 	val codec: String? = null,
-)
+) {
+	/** The same question the pick of the main track asks, so a chip never says otherwise. */
+	public val isLossless: Boolean get() = isLosslessCodec(codec)
+}
+
+internal fun isLosslessCodec(codec: String?): Boolean = codec.equals(DecodeCodec.FLAC, ignoreCase = true)
 
 // A subtitle or caption track. Selecting null means captions off.
 public data class SubtitleTrack(

@@ -62,6 +62,12 @@ internal data class PcmFormat(
 ) {
 	val isCovered: Boolean get() = !isFloat && bitDepth in COVERED_DEPTHS && channels in COVERED_CHANNELS
 
+	/** Whether a file of this kind goes out unchanged in this format. A null rate: the rate is not known. */
+	fun holds(
+		channels: Int,
+		sampleRateHz: Int?,
+	): Boolean = isCovered && this.channels == channels && (sampleRateHz == null || this.sampleRateHz == sampleRateHz)
+
 	/** A float holds every 24-bit sample exactly, so floats from such a file still are its own samples. */
 	fun ofFile(fileBitDepth: Int?): PcmFormat =
 		if (isFloat && fileBitDepth == HIGH_RESOLUTION_DEPTH) copy(bitDepth = fileBitDepth, isFloat = false) else this

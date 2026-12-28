@@ -98,7 +98,7 @@ internal class EngineSound(
 
 	fun playing(): Unit = session.playing()
 
-	fun takesHighResolution(format: PcmFormat): Boolean = session.takes(format)
+	fun takes(matches: (PcmFormat) -> Boolean): Boolean = session.takes(matches)
 
 	/** Called by the session, with its lock held. */
 	fun choosePath(takes: (PcmFormat) -> Boolean) {

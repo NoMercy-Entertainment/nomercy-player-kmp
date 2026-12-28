@@ -18,6 +18,8 @@ internal data class AudioPickCandidate(
 	val channels: Int,
 	val decodesNatively: Boolean,
 	val playable: Boolean = true,
+	/** Lossless, wished unmixed, and the output can take it that way. */
+	val isUnmixedLossless: Boolean = false,
 )
 
 // Which track of one language plays when nobody chose one.
@@ -36,6 +38,7 @@ internal object MainAudioPick {
 			.filter { candidates[it].playable && primaryLanguage(candidates[it].language) == language }
 			.sortedWith(
 				compareBy<Int> { isCommentary(candidates[it]) }
+					.thenByDescending { candidates[it].isUnmixedLossless }
 					.thenByDescending { candidates[it].isDefault }
 					.thenByDescending { minOf(candidates[it].channels, maxOutputChannels) }
 					.thenByDescending { candidates[it].decodesNatively },

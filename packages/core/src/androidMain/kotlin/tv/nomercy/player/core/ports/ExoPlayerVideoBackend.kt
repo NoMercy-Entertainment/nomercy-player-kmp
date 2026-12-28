@@ -871,7 +871,8 @@ public class ExoPlayerVideoBackend internal constructor(
 	// once any audio track of this item carries an override: a viewer's choice or
 	// an earlier pick.
 	private fun pickMainAudio(target: Player) {
-		val slots: List<ExoTrackMapper.AudioSlot> = ExoTrackMapper.audioSlots(target.currentTracks, ::decodesNatively)
+		val slots: List<ExoTrackMapper.AudioSlot> =
+			ExoTrackMapper.audioSlots(target.currentTracks, ::decodesNatively, ::takesUnmixed)
 		val overrides = target.trackSelectionParameters.overrides
 		if (slots.isEmpty() || slots.any { overrides.containsKey(it.group.mediaTrackGroup) }) return
 
@@ -891,6 +892,11 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private val maxOutputChannels: Int
 		get() = engine.renderers.maxOutputChannels
+
+	private fun takesUnmixed(format: Format): Boolean {
+		val rate: Int? = format.sampleRate.takeIf { it != Format.NO_VALUE }
+		return musicSound?.takes { taken -> taken.holds(format.channelCount, rate) } == true
+	}
 
 	private fun decodesNatively(format: Format): Boolean =
 		runCatching {

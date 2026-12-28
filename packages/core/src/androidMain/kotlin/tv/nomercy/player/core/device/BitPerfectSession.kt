@@ -118,7 +118,12 @@ internal class BitPerfectSession(
 		}
 	}
 
-	fun takes(format: PcmFormat): Boolean = synchronized(lock) { route(device()).takes(format) }
+	/** Whether the output can take a format that [matches] without mixing it. */
+	fun takes(matches: (PcmFormat) -> Boolean): Boolean =
+		synchronized(lock) {
+			val route: BitPerfectRoute? = route(device())
+			route?.taken.orEmpty().any { format -> route.takes(format) && matches(format) }
+		}
 
 	/** Judges again. The request goes first, because the answer reads it back. */
 	fun changed(): Unit =

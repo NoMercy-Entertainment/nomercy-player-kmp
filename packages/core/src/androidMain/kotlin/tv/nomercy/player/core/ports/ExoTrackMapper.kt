@@ -12,6 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
+import tv.nomercy.player.core.device.DecodeCodec
 
 // Media3's view of a stream, turned into the library's.
 //
@@ -54,6 +55,7 @@ public object ExoTrackMapper {
 	internal fun audioSlots(
 		tracks: Tracks,
 		decodesNatively: (Format) -> Boolean,
+		takesUnmixed: (Format) -> Boolean = { false },
 	): List<AudioSlot> =
 		tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.flatMap { group ->
 			(0 until group.length).map { index ->
@@ -69,6 +71,8 @@ public object ExoTrackMapper {
 						channels = format.channelCount.takeIf { it != Format.NO_VALUE } ?: DEFAULT_CHANNELS,
 						decodesNatively = decodesNatively(format),
 						playable = group.isTrackSupported(index),
+						isUnmixedLossless =
+							isLosslessCodec(ExoFormatMapper.codecFamily(format.codecs, format.sampleMimeType)) && takesUnmixed(format),
 					),
 				)
 			}
@@ -201,6 +205,7 @@ internal object ExoFormatMapper {
 			MimeTypes.AUDIO_OPUS -> "opus"
 			MimeTypes.AUDIO_AC3 -> "ac-3"
 			MimeTypes.AUDIO_E_AC3 -> "ec-3"
+			"audio/x-flac" -> DecodeCodec.FLAC
 			else -> mimeType?.substringAfter('/') ?: UNKNOWN_CODEC
 		}
 

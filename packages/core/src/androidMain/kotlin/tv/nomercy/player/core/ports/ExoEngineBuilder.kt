@@ -268,7 +268,7 @@ private class EqualiserRenderersFactory(
 	private fun EngineSound.needsFloats(format: Format): Boolean {
 		file(bitDepthOf(format.pcmEncoding))
 		val samples: PcmFormat? = pcmFormatOf(format.pcmEncoding, format.sampleRate, format.channelCount)
-		return samples?.bitDepth == HIGH_RESOLUTION_DEPTH && takesHighResolution(samples)
+		return samples?.bitDepth == HIGH_RESOLUTION_DEPTH && takes { taken -> taken == samples }
 	}
 
 	override fun buildAudioSink(
