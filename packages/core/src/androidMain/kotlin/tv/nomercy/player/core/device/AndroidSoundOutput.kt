@@ -1,0 +1,150 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioMixerAttributes
+import android.media.AudioTrack
+import android.os.Build
+import androidx.annotation.OptIn
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import tv.nomercy.player.core.ports.AudioCapabilitiesSource
+
+/** One encoded sound a receiver may take, as the player and as the platform call it. */
+internal enum class EncodedSound(
+	val codec: SoundCodec,
+	val mime: String,
+	val encoding: Int,
+) {
+	AC3(SoundCodec.AC3, MimeTypes.AUDIO_AC3, AudioFormat.ENCODING_AC3),
+	EAC3(SoundCodec.EAC3, MimeTypes.AUDIO_E_AC3, AudioFormat.ENCODING_E_AC3),
+	DTS(SoundCodec.DTS, MimeTypes.AUDIO_DTS, AudioFormat.ENCODING_DTS),
+	TRUEHD(SoundCodec.TRUEHD, MimeTypes.AUDIO_TRUEHD, AudioFormat.ENCODING_DOLBY_TRUEHD),
+	AC4(SoundCodec.AC4, MimeTypes.AUDIO_AC4, AudioFormat.ENCODING_AC4),
+}
+
+private val OUTPUT_TYPES: Map<Int, SoundOutputType> =
+	mapOf(
+		AudioDeviceInfo.TYPE_BUILTIN_SPEAKER to SoundOutputType.SPEAKER,
+		AudioDeviceInfo.TYPE_HDMI to SoundOutputType.HDMI,
+		AudioDeviceInfo.TYPE_HDMI_ARC to SoundOutputType.HDMI,
+		AudioDeviceInfo.TYPE_HDMI_EARC to SoundOutputType.HDMI,
+		AudioDeviceInfo.TYPE_USB_DEVICE to SoundOutputType.USB,
+		AudioDeviceInfo.TYPE_USB_HEADSET to SoundOutputType.USB,
+		AudioDeviceInfo.TYPE_BLUETOOTH_A2DP to SoundOutputType.BLUETOOTH,
+		AudioDeviceInfo.TYPE_BLE_HEADSET to SoundOutputType.BLUETOOTH,
+		AudioDeviceInfo.TYPE_BLE_SPEAKER to SoundOutputType.BLUETOOTH,
+	)
+
+/** What the output takes at this moment. Whether it takes encoded sound is the audio sink's own answer. */
+@OptIn(UnstableApi::class)
+internal class AndroidSoundOutput(
+	private val manager: AudioManager,
+	private val sink: AudioCapabilitiesSource,
+	/** The player only sends encoded sound on from a TV. */
+	private val isTv: Boolean,
+) {
+	private val attributes: AudioAttributes =
+		AudioAttributes
+			.Builder()
+			.setUsage(AudioAttributes.USAGE_MEDIA)
+			.setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+			.build()
+
+	fun facts(): SoundOutputFacts {
+		val device: AudioDeviceInfo? = routedDevice()
+		val formats: List<PassthroughFormat> = if (isTv) EncodedSound.entries.mapNotNull(::formatOf) else emptyList()
+		val channels: Int? = if (isTv) sink.maxChannelCount() else device?.channelCounts?.maxOrNull()
+		val mixerRate: Int? = manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
+		return SoundOutputFacts(
+			type = OUTPUT_TYPES[device?.type] ?: SoundOutputType.UNKNOWN,
+			passthrough =
+				HostAnswer.Known(
+					formats,
+					Proof.Asked("isPassthroughPlaybackSupported", formats.map { it.codec.id }.namesOr(NONE)),
+				),
+			maxChannels = answerOf("output channels", channels),
+			sampleRatesHz = answerOf("output sample rates", device?.sampleRates?.toSet()?.takeIf { it.isNotEmpty() }),
+			bitPerfectRatesHz = answerOf("bit-perfect mixer rates", device?.let(::bitPerfectRates).orEmpty()),
+			mixerRateHz = answerOf("PROPERTY_OUTPUT_SAMPLE_RATE", mixerRate),
+		)
+	}
+
+	// Below Android 13 only a playing track knows its device.
+	private fun routedDevice(): AudioDeviceInfo? =
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			manager.getAudioDevicesForAttributes(attributes).firstOrNull()
+		} else {
+			null
+		}
+
+	private fun formatOf(sound: EncodedSound): PassthroughFormat? {
+		val channels: Int =
+			(MOST_CHANNELS downTo 1).firstOrNull { count ->
+				sink.takesUntouched(
+					Format
+						.Builder()
+						.setSampleMimeType(sound.mime)
+						.setChannelCount(count)
+						.setSampleRate(COMMON_RATE_HZ)
+						.build(),
+				)
+			} ?: return null
+		val rates: Set<Int> = untouchedRates(sound.encoding)
+		return PassthroughFormat(
+			codec = sound.codec,
+			maxChannels = answerOf("passthrough channels of ${sound.codec.id}", channels),
+			sampleRatesHz = answerOf("passthrough rates of ${sound.codec.id}", rates.takeIf { it.isNotEmpty() }),
+		)
+	}
+
+	private fun untouchedRates(encoding: Int): Set<Int> =
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			manager
+				.getDirectProfilesForAttributes(attributes)
+				.filter { profile -> profile.format == encoding }
+				.flatMapTo(sortedSetOf()) { profile -> profile.sampleRates.asList() }
+		} else {
+			ENCODED_RATES_HZ.filterTo(sortedSetOf()) { rate -> takesRate(encoding, rate) }
+		}
+
+	private fun takesRate(
+		encoding: Int,
+		rate: Int,
+	): Boolean {
+		val format: AudioFormat =
+			AudioFormat
+				.Builder()
+				.setEncoding(encoding)
+				.setSampleRate(rate)
+				.setChannelMask(AudioFormat.CHANNEL_OUT_5POINT1)
+				.build()
+		return AudioTrack.isDirectPlaybackSupported(format, attributes)
+	}
+
+	private fun bitPerfectRates(device: AudioDeviceInfo): Set<Int> {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return emptySet()
+		return manager
+			.getSupportedMixerAttributes(device)
+			.filter { mixer -> mixer.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT }
+			.mapTo(sortedSetOf()) { mixer -> mixer.format.sampleRate }
+	}
+
+	private companion object {
+		/** 7.1.2, the largest layout Media3 sends on undecoded. */
+		const val MOST_CHANNELS = 10
+		const val COMMON_RATE_HZ = 48_000
+		val ENCODED_RATES_HZ = listOf(32_000, 44_100, 48_000, 96_000, 192_000)
+	}
+}

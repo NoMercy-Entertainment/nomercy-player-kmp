@@ -10,6 +10,8 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +35,9 @@ class AudioCapabilitiesRefreshTest {
 		override fun supportsEncoding(encoding: Int): Boolean = encoding in encodings
 
 		override fun maxChannelCount(): Int = if (encodings.isEmpty()) 2 else 8
+
+		override fun takesUntouched(format: Format): Boolean =
+			MimeTypes.getEncoding(checkNotNull(format.sampleMimeType), format.codecs) in encodings
 
 		override fun listen(onChanged: () -> Unit) {
 			listeners += onChanged

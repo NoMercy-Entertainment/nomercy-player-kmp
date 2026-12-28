@@ -17,6 +17,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import java.util.concurrent.CopyOnWriteArrayList
@@ -28,6 +29,9 @@ internal interface AudioCapabilitiesSource {
 	fun supportsEncoding(encoding: Int): Boolean
 
 	fun maxChannelCount(): Int
+
+	// The question the audio sink itself asks before it sends a stream on undecoded.
+	fun takesUntouched(format: Format): Boolean
 
 	// Adds a listener. One source serves a backend's engines (the one on screen and
 	// the standby), so several listeners share it.
@@ -63,6 +67,9 @@ internal class SystemAudioCapabilitiesSource(
 	override fun supportsEncoding(encoding: Int): Boolean = capabilities().supportsEncoding(encoding)
 
 	override fun maxChannelCount(): Int = capabilities().maxChannelCount
+
+	override fun takesUntouched(format: Format): Boolean =
+		capabilities().isPassthroughPlaybackSupported(format, attributes)
 
 	override fun listen(onChanged: () -> Unit) {
 		listeners += onChanged
