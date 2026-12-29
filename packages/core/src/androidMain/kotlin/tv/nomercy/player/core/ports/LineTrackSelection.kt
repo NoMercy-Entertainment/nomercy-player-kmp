@@ -338,11 +338,7 @@ internal class LineTrackSelection(
 		mediaChunkIterators: Array<MediaChunkIterator>,
 	) {
 		val last: MediaChunk? = queue.lastOrNull()
-		if (last?.isLoadCompleted == true) {
-			replacements.observe(last.trackFormat.height)
-			start().completed(last.startTimeUs, last.trackFormat.bitrate)
-			meter.completed(last)
-		}
+		if (last?.isLoadCompleted == true) finished(last)
 		onDemand = availableDurationUs == C.TIME_UNSET
 		current = last?.trackFormat ?: current
 		val sample: BufferSample = meter.sample(bufferedDurationUs.seconds() / speed, last?.durationSeconds() ?: 0.0)
@@ -355,6 +351,14 @@ internal class LineTrackSelection(
 			}
 		super.updateSelectedTrack(playbackPositionUs, bufferedDurationUs, availableDurationUs, queue, mediaChunkIterators)
 		current = selectedFormat
+	}
+
+	// Media3 looks at the queue before it picks the next piece. Counted only at the pick, a faster line
+	// gives a better next piece and leaves the low ones before it in the queue.
+	private fun finished(piece: MediaChunk) {
+		replacements.observe(piece.trackFormat.height)
+		start().completed(piece.startTimeUs, piece.trackFormat.bitrate)
+		meter.completed(piece)
 	}
 
 	// Media3 already charged playback speed and first-byte time. Only the current rung may spend the reserve.
@@ -381,7 +385,7 @@ internal class LineTrackSelection(
 	): Int {
 		val last: MediaChunk = queue.lastOrNull() ?: return queue.size
 		if (!onDemand || !last.isLoadCompleted) return queue.size
-		replacements.observe(last.trackFormat.height)
+		finished(last)
 		val seconds: Double = (last.endTimeUs - playbackPositionUs).seconds() / speed
 		val sample: BufferSample = meter.sample(seconds, last.durationSeconds())
 		// Let Media3 find its own eligible target, including exclusions and queue throttling.
