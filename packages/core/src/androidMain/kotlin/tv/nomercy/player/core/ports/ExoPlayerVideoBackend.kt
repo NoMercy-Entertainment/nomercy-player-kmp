@@ -509,6 +509,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 			override fun onPlaybackStateChanged(state: Int) {
 				standbyReady = state == Player.STATE_READY
+				if (standbyReady) standby?.engine?.pieces?.canPlay = true
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
@@ -839,6 +840,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					Player.STATE_READY -> {
 						if (!announcedCanPlay) {
 							announcedCanPlay = true
+							engine.pieces.canPlay = true
 							bus.emit(CanonicalBackendEvent.LOADED_METADATA)
 							bus.emit(CanonicalBackendEvent.CAN_PLAY)
 						}

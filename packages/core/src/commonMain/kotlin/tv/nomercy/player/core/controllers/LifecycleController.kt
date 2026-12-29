@@ -10,6 +10,7 @@ package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.cancel
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -123,6 +124,7 @@ public class LifecycleController(
 			return
 		}
 
+		ctx.endPlayback()
 		ctx.transitionPhase(PlayerPhase.DISPOSING)
 		// Plugins first, while the player is otherwise intact, then everything
 		// setup wired — the reference's order, and it matters: a plugin reading
@@ -134,6 +136,7 @@ public class LifecycleController(
 		cleanUp("engine") { ctx.backend?.release() }
 		ctx.transitionPhase(PlayerPhase.DISPOSED)
 		ctx.emit(CoreEvents.Dispose, Unit)
+		if (ctx.ownedScope.isInitialized()) ctx.ownedScope.value.cancel()
 
 		// A caller still awaiting ready() would otherwise wait forever on a
 		// player that is never going to be ready.

@@ -9,6 +9,13 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.RequestableSource
@@ -70,6 +77,16 @@ public class PlayerContext(
 ) {
 	/** What the report of this player needs from the events that passed. */
 	internal val reportLog: ReportLog = ReportLog().also { log -> emitter.onAll(log::note) }
+
+	internal val ownedScope: Lazy<CoroutineScope> =
+		lazy {
+			CoroutineScope(
+				SupervisorJob() +
+					CoroutineExceptionHandler { _, failure ->
+						emit(CoreEvents.Error, coroutineFailure(failure).asEvent())
+					},
+			)
+		}
 
 	public fun <T> emit(
 		key: EventKey<T>,
@@ -266,26 +283,6 @@ public class PlayerContext(
 	/** Choose before prepare so the first audible frame uses the viewer's language. */
 	public var preferredAudioLanguageFor: (PlaylistItem) -> String? = { chosenAudioLanguage }
 
-	// An explicit value on the incoming LoadOptions wins over the per-item
-	// seams above. A recovery reload knows where it was, and asking the item
-	// again would send it back to its saved progress; a cast handoff naming
-	// what the sender was listening to likewise outranks the viewer's own
-	// stored language preference.
-	private fun startPosition(
-		item: PlaylistItem,
-		opts: LoadOptions,
-	): Long =
-		when {
-			opts.startPositionMs > 0L -> opts.startPositionMs
-			opts.startFresh -> 0L
-			else -> startPositionFor(item)
-		}.takeIf { (it / MILLIS_PER_SECOND).isSafeSeek() } ?: 0L
-
-	private fun withAudioLanguage(
-		item: PlaylistItem,
-		opts: LoadOptions,
-	): LoadOptions = opts.copy(preferredAudioLanguage = opts.preferredAudioLanguage ?: preferredAudioLanguageFor(item))
-
 	// The one path from an item to the engine. Every transport route ends up
 	// here, so authorisation and the ending-soon latch are handled once instead
 	// of at each call site.
@@ -367,6 +364,22 @@ public class PlayerContext(
 	// Loads run one at a time in call order; a call that a newer one replaced
 	// is dropped when its turn comes, so the engine ends on the latest item.
 	private var loadEpoch: Int = 0
+	private var opening: Job? = null
+	internal var halts: Int = 0
+
+	internal fun endPlayback() {
+		playState = PlayState.STOPPED
+		halts++
+		loadEpoch++
+		loadingItem = null
+		isReadyOwed = false
+		isOpening = false
+		loadFailureHandler = null
+		failedOpen = null
+		loadedItemId = null
+		loadedItem = null
+		opening?.cancel()
+	}
 
 	// How many loads were asked for so far; a changed count means someone loaded.
 	internal val loadsRequested: Int get() = loadEpoch
@@ -530,45 +543,33 @@ public class PlayerContext(
 		val turn = LoadTurn(++loadEpoch, kind)
 		offers?.stopAsking()
 		return loadTurn.withLock {
-			if (turn.number != loadEpoch) false else loadNow(item, opts, turn)
+			if (turn.number != loadEpoch) false else openSource(item, opts, turn)
 		}
 	}
 
-	// The start a beforeLoad listener left on the event wins over the caller's,
-	// startFresh included. A 0 is a real start, so it keeps saved progress out.
-	private fun startingAt(
-		opts: LoadOptions,
-		startAt: Double?,
-	): LoadOptions {
-		if (startAt == null || !startAt.isSafeSeek()) return opts
-		val startMs: Long = (startAt * MILLIS_PER_SECOND).roundToLong().coerceAtLeast(0L)
-		return opts.copy(startPositionMs = startMs, startFresh = opts.startFresh || startMs == 0L)
-	}
-
-	private suspend fun loadNow(
+	// Stop owns the open operation, never the caller's coroutine.
+	private suspend fun openSource(
 		item: PlaylistItem,
 		opts: LoadOptions,
 		turn: LoadTurn,
-	): Boolean {
-		isLoadRefused = false
-		val start = startPosition(item, opts)
-		val offered = start.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND }
-		val decision: BeforeDispatchResult<BeforeLoadPayload> =
-			dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item, startAt = offered))
-
-		if (decision.prevented) {
-			isLoadRefused = true
-			emit(
-				CoreEvents.LoadPrevented,
-				LoadPreventedPayload(reason = decision.reason ?: PreventReason.ListenerPrevented),
-			)
-			return false
+	): Boolean =
+		coroutineScope {
+			val load = async(start = CoroutineStart.UNDISPATCHED) { loadNow(item, opts, turn) }
+			opening = load
+			try {
+				load.join()
+				turn.number == loadEpoch && load.await()
+			} finally {
+				opening = null
+			}
 		}
 
-		val selected = decision.data.item
-		val position = if (selected === item) start else startPosition(selected, opts)
-		val change = decision.data.startAt.takeUnless { it == offered }
-		val resolved = startingAt(opts.copy(startPositionMs = position), change)
+	private suspend fun loadNow(
+		requested: PlaylistItem,
+		opts: LoadOptions,
+		turn: LoadTurn,
+	): Boolean {
+		val (selected, resolved) = acceptedLoad(requested, opts, turn) ?: return false
 
 		failedOpen = null
 		if (turn.kind == LoadKind.ITEM) playedItemId = null
@@ -579,7 +580,8 @@ public class PlayerContext(
 			} finally {
 				loadingItem = null
 			}
-		if (!isStarted || gaveUp == turn.number) return false
+		val obsolete: Boolean = gaveUp == turn.number || turn.number != loadEpoch
+		if (!isStarted || obsolete) return false
 
 		loadedItemId = selected.id
 		loadedItem = selected
@@ -664,20 +666,70 @@ public class PlayerContext(
 			throw thrownByLoad(cause, url, item)
 		}
 	}
-
-	// A player error from the engine already has its own code; anything else is a failed load.
-	private fun thrownByLoad(
-		cause: Throwable,
-		url: String,
-		item: PlaylistItem,
-	): PlayerError =
-		cause as? PlayerError ?: MediaFormatError(
-			code = CoreErrorCodes.LOAD_FAILED,
-			message = "${CoreErrorCodes.LOAD_FAILED}: The backend could not load $url.",
-			cause = cause,
-			context = mapOf("id" to item.id),
-		)
 }
+
+private fun PlayerContext.startPosition(
+	item: PlaylistItem,
+	opts: LoadOptions,
+): Long =
+	when {
+		opts.startPositionMs > 0L -> opts.startPositionMs
+		opts.startFresh -> 0L
+		else -> startPositionFor(item)
+	}.takeIf { (it / MILLIS_PER_SECOND).isSafeSeek() } ?: 0L
+
+private fun PlayerContext.withAudioLanguage(
+	item: PlaylistItem,
+	opts: LoadOptions,
+): LoadOptions = opts.copy(preferredAudioLanguage = opts.preferredAudioLanguage ?: preferredAudioLanguageFor(item))
+
+// The start a beforeLoad listener left on the event wins over the caller's,
+// startFresh included. A 0 is a real start, so it keeps saved progress out.
+private fun startingAt(
+	opts: LoadOptions,
+	startAt: Double?,
+): LoadOptions {
+	if (startAt == null || !startAt.isSafeSeek()) return opts
+	val startMs: Long = (startAt * MILLIS_PER_SECOND).roundToLong().coerceAtLeast(0L)
+	return opts.copy(startPositionMs = startMs, startFresh = opts.startFresh || startMs == 0L)
+}
+
+private suspend fun PlayerContext.acceptedLoad(
+	item: PlaylistItem,
+	opts: LoadOptions,
+	turn: LoadTurn,
+): Pair<PlaylistItem, LoadOptions>? {
+	isLoadRefused = false
+	val start = startPosition(item, opts)
+	val offered = start.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND }
+	val decision: BeforeDispatchResult<BeforeLoadPayload> =
+		dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item, startAt = offered))
+	if (turn.number != loadsRequested) return null
+	if (!decision.prevented) {
+		val selected = decision.data.item
+		val position = if (selected === item) start else startPosition(selected, opts)
+		val change = decision.data.startAt.takeUnless { it == offered }
+		return selected to startingAt(opts.copy(startPositionMs = position), change)
+	}
+
+	isLoadRefused = true
+	val reason = decision.reason ?: PreventReason.ListenerPrevented
+	emit(CoreEvents.LoadPrevented, LoadPreventedPayload(reason = reason))
+	return null
+}
+
+// A player error from the engine already has its own code; anything else is a failed load.
+private fun thrownByLoad(
+	cause: Throwable,
+	url: String,
+	item: PlaylistItem,
+): PlayerError =
+	cause as? PlayerError ?: MediaFormatError(
+		code = CoreErrorCodes.LOAD_FAILED,
+		message = "${CoreErrorCodes.LOAD_FAILED}: The backend could not load $url.",
+		cause = cause,
+		context = mapOf("id" to item.id),
+	)
 
 internal val PlayerContext.isLoadOpenWithoutSource: Boolean get() = loadedItemId == null && loadTurn.isLocked
 

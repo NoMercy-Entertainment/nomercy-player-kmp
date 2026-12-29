@@ -9,6 +9,7 @@
 package tv.nomercy.player.video
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
@@ -25,6 +26,7 @@ import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CastSender
@@ -272,6 +274,14 @@ public open class NMVideoPlayer(
 		videoBridge.onLiveChanged = { liveSignal.refresh() }
 		context.onItemLoaded = { liveSignal.refresh() }
 		backend?.let { videoBridge.attach(it) }
+		lifecycle.onCleanup("video events") { backend?.let(videoBridge::detach) }
+		lifecycle.onCleanup("item tracks") {
+			clearSegment()
+			chapterLoad?.cancel()
+			defaultTracks?.cancel()
+			sidecarCues.dispose()
+			descriptionCues.dispose()
+		}
 
 		// Resume where the viewer left off, as a START position rather than a
 		// seek afterwards. [ResumeGuard] was written for exactly this and was
@@ -310,20 +320,24 @@ public open class NMVideoPlayer(
 		// are there. Latched per item, so an engine that reports correctly the
 		// first time does not announce twice.
 		context.on(CoreEvents.Duration) { announceEngineLists() }
-
-		context.on(CoreEvents.Item) {
-			listsAnnounced = false
-			adoptItemSubtitles()
+		context.on(CoreEvents.Subtitle) { change ->
+			if (!queue.isItemSubtitleAnnouncement(change) && isViewerSubtitle(subtitle())) {
+				subtitlePreference = viewerAsk
+			}
 		}
 
-		// The item's own chapter markers, taken the same way its subtitles are.
-		//
-		// Without this an item could not carry chapters by any route: a host had
-		// to call chapters(list) by hand for every item it queued, and one that
-		// did not had a chapter bar with no segments and a next-chapter button
-		// that moved nothing — which is how chapter skip can look broken while
-		// every chapter unit test passes.
-		context.on(CoreEvents.Item) { adoptItemChapters(chapterSource, playerScope) }
+		context.on(CoreEvents.Item) { change ->
+			clearSegment()
+			defaultTracks?.cancel()
+			if (listsAnnounced) {
+				videoBridge.announceLevels(emptyList())
+				emit(VideoEvents.AudioTracks, AudioTracksChange(emptyList()))
+			}
+			listsAnnounced = false
+			adoptItemSubtitles()
+			readChapters()
+			emit(VideoEvents.Previews, PreviewsChange((change.item as? VideoPlaylistItem)?.previewSpriteUrl))
+		}
 
 		// Launched rather than called: next() suspends, and an event listener
 		// that could suspend would make every emitter on this bus suspending.
@@ -334,42 +348,15 @@ public open class NMVideoPlayer(
 		}
 	}
 
-	// The item's own subtitle files, taken as this player's external tracks.
-	//
-	// Replaced rather than appended: the previous film's files have nothing to
-	// do with this one, and leaving them would offer a viewer captions for a
-	// film they are no longer watching.
-	//
-	// De-duplicated by url, not by language. Two files in one language are two
-	// real choices — a full translation and a signs-only track are the everyday
-	// pair — and collapsing them would silently drop every variant after the
-	// first. The web deduplicates the item's own list on exactly this field and
-	// says so.
+	// Match the new file before the queue announces its active index.
 	private fun adoptItemSubtitles() {
-		// The outgoing item's sidecar stops here, before anything reads the new
-		// one. The reference drops it in core's queue seam ahead of emitting
-		// `item`; this is the first Item listener the player registers, so a
-		// plugin sees the same already-dropped state it does.
-		//
-		// Clearing the track LIST is not enough on its own. A sidecar is a
-		// CueTracker subscribed to `time`, and a tracker nobody stopped goes on
-		// matching the outgoing film's cues against the incoming film's
-		// playhead — which draws the previous title's dialogue over an item
-		// that may carry no subtitles at all, straight past the overlay's own
-		// clear-on-item, because the tracker repaints immediately after it.
-		// The epoch moves first: a selection that began before this point
-		// sees it change and drops itself instead of announcing.
-		val carried = sidecarCues.active
+		val carried = subtitlePreference?.track ?: sidecarCues.active
 		viewerAsk = null
 		val next: List<SubtitleTrack> = takeItemSubtitles()
-		// An app that draws its own lines takes the old one down on this.
 		emit(CoreEvents.SubtitleCue, SubtitleCueChange(emptyList(), null))
-		// Match the incoming file before core announces the active index.
+		emit(CoreEvents.DescriptionCue, SubtitleCueChange(emptyList(), null))
 		if (carried != null) {
-			val candidates = next.filter { it.kind == carried.kind && it.format == carried.format }
-			val replacement =
-				candidates.firstOrNull { it.id == carried.id && it.language == carried.language }
-					?: candidates.firstOrNull { it.language == carried.language && it.label == carried.label }
+			val replacement = sameSubtitleIn(next.filter { it.kind == carried.kind }, carried)
 			if (replacement != null) sidecarCues.select(replacement)
 		}
 
@@ -413,6 +400,8 @@ public open class NMVideoPlayer(
 	// Silent on an empty ladder. A progressive file has no rungs, and an empty
 	// `levels` would tell a menu to rebuild itself around nothing.
 	private var listsAnnounced: Boolean = false
+	private var defaultTracks: Job? = null
+	private var requestedHeight: Int? = null
 
 	// Everything built from what the engine reports, once it reports it.
 	private fun announceEngineLists() {
@@ -422,7 +411,9 @@ public open class NMVideoPlayer(
 		listsAnnounced = true
 		announceLevels()
 		announceAudioTracks()
-		playerScope.launch { applyDefaultTracks() }
+		val level = qualityLevels().firstOrNull { it.height == requestedHeight }
+		if (level != null && level != quality()) super.quality(level)
+		defaultTracks = playerScope.launch { applyDefaultTracks() }
 	}
 
 	// Named, because three emptiness checks in one condition is three things a
@@ -432,6 +423,7 @@ public open class NMVideoPlayer(
 
 	// Written by the public selector only, so a choice of the player itself never reads as one of the viewer.
 	private var viewerAsk: SubtitleAsk? = null
+	private var subtitlePreference: SubtitleAsk? = null
 
 	/** True when [track], or off for null, is what the viewer asked for. An engine may still report another one. */
 	internal fun isViewerSubtitle(track: SubtitleTrack?): Boolean = viewerAsk?.let { it.track?.id == track?.id } ?: false
@@ -439,7 +431,13 @@ public open class NMVideoPlayer(
 	private suspend fun applyDefaultTracks() {
 		val config: PlayerConfig = options()
 
-		config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+		val choice = subtitlePreference
+		if (choice == null) {
+			config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+		} else {
+			val matched = choice.track?.let { sameSubtitleIn(subtitles(), it) }
+			if (matched != subtitle()) ownSubtitle(matched)
+		}
 
 		val preferred: String? = context.engineItem?.let(context.preferredAudioLanguageFor)
 		val wanted: String = preferred ?: config.defaultAudioLanguage ?: return
@@ -557,6 +555,12 @@ public open class NMVideoPlayer(
 		private set
 
 	private var chapterSource: ChapterSource? = null
+	private var chapterLoad: Job? = null
+
+	private fun readChapters() {
+		chapterLoad?.cancel()
+		chapterLoad = adoptItemChapters(chapterSource, playerScope)
+	}
 
 	public suspend fun setup(
 		config: PlayerConfig,
@@ -680,18 +684,17 @@ public open class NMVideoPlayer(
 		refreshItem(next)
 		takeItemSubtitles()
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
-		if (next.chapters.isEmpty()) chapters(emptyList())
-		adoptItemChapters(chapterSource, playerScope)
+		readChapters()
 		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
 		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
 		chooseSubtitleAgain(chosen)
 	}
 
 	private suspend fun chooseSubtitleAgain(chosen: SubtitleTrack?) {
-		val isTurnedOff: Boolean = viewerAsk?.let { it.track == null } ?: false
+		val isTurnedOff: Boolean = subtitlePreference?.let { it.track == null } ?: false
 		if (chosen == null && isTurnedOff) return
 
-		val again: SubtitleTrack? = chosen?.let { sameSubtitleIn(subtitles(), it) }
+		val again: SubtitleTrack? = (subtitlePreference?.track ?: chosen)?.let { sameSubtitleIn(subtitles(), it) }
 		if (again != null) return ownSubtitle(again)
 
 		if (chosen != null) ownSubtitle(null)
@@ -742,16 +745,12 @@ public open class NMVideoPlayer(
 	/** Whether a live stream plays. */
 	override fun live(): Boolean = liveSignal.value()
 
-	// The sidecar's fetch and its subscription to the playhead die with the
-	// player. The scope they run on is the player's, so nothing would leak past
-	// a disposal, but a tracker still advancing while the player is being torn
-	// down emits into listeners that are being removed underneath it.
 	override suspend fun dispose(opts: ActionOptions) {
-		sidecarCues.dispose()
-		descriptionCues.dispose()
-		chapterSource?.unload()
-		chapterSource = null
 		super.dispose(opts)
+		if (phase() == PlayerPhase.DISPOSED) {
+			chapterSource?.unload()
+			chapterSource = null
+		}
 	}
 
 	// One selection, whichever kind of track it is.
@@ -761,6 +760,7 @@ public open class NMVideoPlayer(
 	// picture, so choosing a file turns the engine's own text off, and choosing
 	// an engine track stops the file.
 	override suspend fun subtitle(track: SubtitleTrack?) {
+		if (isOutgoingSidecar(track) || track?.kind == SUBTITLE_KIND_DESCRIPTIONS) return
 		viewerAsk = SubtitleAsk(track)
 		ownSubtitle(track)
 	}
@@ -872,6 +872,7 @@ public open class NMVideoPlayer(
 	//
 	// Null is Auto, here as everywhere else in the ladder API.
 	override fun quality(level: QualityLevel?) {
+		requestedHeight = level?.height
 		super.quality(level)
 		val chosen: Int? = level?.let { pick: QualityLevel -> qualityLevels().indexOf(pick).takeIf { it >= 0 } }
 		emit(VideoEvents.QualityRequested, QualityRequest(chosen))

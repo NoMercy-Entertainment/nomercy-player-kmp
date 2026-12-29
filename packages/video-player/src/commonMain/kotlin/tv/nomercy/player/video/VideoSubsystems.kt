@@ -8,7 +8,10 @@
 
 package tv.nomercy.player.video
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.cues.ChapterCues
 import tv.nomercy.player.core.events.CoreEvents
@@ -52,35 +55,23 @@ public data class VideoSubsystems(
 internal fun NMVideoPlayer.adoptItemChapters(
 	source: ChapterSource?,
 	scope: CoroutineScope,
-) {
-	val current: VideoPlaylistItem = item() as? VideoPlaylistItem ?: return
-	when {
-		source != null -> publishChapters(current, scope, keepEmpty = true) { source.load(current) }
-		current.chapters.isNotEmpty() -> chapters(current.chapters)
-		else ->
-			current.chapterFile?.let { file ->
-				publishChapters(current, scope, keepEmpty = false) {
-					ChapterCues.parse(fetch(file, FetchOptions()).body)
-				}
-			}
+): Job? {
+	val current: VideoPlaylistItem = item() as? VideoPlaylistItem ?: return null
+	val file = current.chapterFile
+	if (source == null && (current.chapters.isNotEmpty() || file == null)) {
+		chapters(current.chapters)
+		return null
 	}
-}
-
-// Launched: the item event is synchronous. A viewer can skip on while the load is in
-// flight, so the item is read again before anything is published.
-private fun NMVideoPlayer.publishChapters(
-	current: VideoPlaylistItem,
-	scope: CoroutineScope,
-	keepEmpty: Boolean,
-	load: suspend () -> List<Chapter>,
-) {
-	scope.launch {
+	if (chapters().isNotEmpty()) chapters(emptyList())
+	return scope.launch {
 		val loaded: List<Chapter> =
-			runCatching { load() }
-				.onFailure { rootLogger.warn("chapters did not load (${it::class.simpleName})") }
-				.getOrElse { emptyList() }
-		val publishes: Boolean = keepEmpty || loaded.isNotEmpty()
-		if (publishes && item() === current) chapters(loaded)
+			runCatching {
+				source?.load(current) ?: ChapterCues.parse(fetch(requireNotNull(file), FetchOptions()).body)
+			}.onFailure { cause ->
+				if (cause is CancellationException) throw cause
+				rootLogger.warn("chapters did not load (${cause::class.simpleName})")
+			}.getOrElse { emptyList() }
+		if (isActive && item() === current) chapters(loaded)
 	}
 }
 

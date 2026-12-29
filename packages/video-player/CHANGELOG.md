@@ -7,6 +7,8 @@
 - Resuming a live transcode now waits for the encoder to buffer past the requested start position.
 - Closely spaced time updates no longer trigger the same segment boundary twice.
 - Restoring subtitles or audio on a time update no longer overrides a later track selection.
+- Subtitle choices, including off, and manual quality selections survive titles without a matching track or level.
+- Changing titles clears old chapters, preview images, segment loops, cues, and track menus.
 - A failure shows on one panel; the message band no longer repeats it.
 - Phone, tablet, desktop and TV show the translated playback sentence and support code without the engine message.
 - Subtitle load warnings use the same translations as playback errors.

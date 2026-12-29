@@ -8,17 +8,48 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class LifecycleControllerTest {
+	@Test
+	fun disposalReleasesBothPlayRequestsBeforeTheSourceAnswers() =
+		runTest {
+			val backend = GatedLoadBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup()
+			player.queue(items("a"))
+			val opening = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+			val waiting = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+
+			player.dispose()
+			runCurrent()
+			val finished = opening.isCompleted && waiting.isCompleted
+			val events = mutableListOf<String>()
+			player.onAll { name, _ -> events += name }
+			backend.gate("https://example.test/a").complete(Unit)
+			opening.join()
+			waiting.join()
+			backend.fire(CanonicalBackendEvent.PLAYING)
+
+			assertEquals(PlayState.STOPPED, player.playState())
+			assertTrue(finished)
+			assertEquals(0, backend.playCount)
+			assertEquals(emptyList(), events)
+		}
+
 	private fun rig(): Pair<PlayerContext, LifecycleController> {
 		val ctx = newContext()
 		return ctx to LifecycleController(ctx)

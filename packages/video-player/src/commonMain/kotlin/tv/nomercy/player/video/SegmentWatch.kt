@@ -30,9 +30,9 @@ internal class SegmentWatch(
 		onEnd: SegmentEndBehaviour,
 	) {
 		player.clearSegment()
+		val opened: Long = generation
 		player.time(segment.startTime)
-
-		val opened = generation
+		if (opened != generation) return
 		var closing = false
 		watch =
 			player.on(CoreEvents.Time) { update ->

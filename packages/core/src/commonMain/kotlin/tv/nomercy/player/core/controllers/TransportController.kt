@@ -47,18 +47,18 @@ public class TransportController(
 ) {
 	public suspend fun play(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
+		val asked: Int = ctx.halts
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
-		if (!waitForOpenLoad(opts)) return
+		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
-		val loadedToStart: Boolean =
-			when (loadCurrentItemIfTheEngineHasNothing()) {
-				LoadStart.REFUSED -> return
-				LoadStart.LOADED -> true
-				LoadStart.NOT_NEEDED -> false
-			}
+		val start: LoadStart = loadCurrentItemIfTheEngineHasNothing()
+		if (start == LoadStart.REFUSED || asked != ctx.halts) return
 		// Before the engine is told to play: ready is heard before playing.
-		if (loadedToStart) ctx.announceReady()
+		if (start == LoadStart.LOADED) ctx.announceReady()
+		startPlayback(opts)
+	}
 
+	private suspend fun startPlayback(opts: ActionOptions) {
 		val priorPhase: PlayerPhase = ctx.phase
 		val load = ctx.loadsRequested
 		ctx.playState = PlayState.PLAYING
@@ -89,15 +89,12 @@ public class TransportController(
 		if (wasPlaying && !opts.silent) ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
 	}
 
-	// Counts pause() and stop(), so a play() that waited knows it was taken back.
-	private var halts: Int = 0
-
 	/** False: the load left nothing to play, or a pause or stop came while waiting for it. */
 	private suspend fun waitForOpenLoad(opts: ActionOptions): Boolean {
 		if (!ctx.isLoadOpenWithoutSource) return true
-		val asked: Int = halts
+		val asked: Int = ctx.halts
 		ctx.awaitOpenLoad()
-		val isWanted: Boolean = asked == halts
+		val isWanted: Boolean = asked == ctx.halts
 		if (isWanted && ctx.isLoadRefused) {
 			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(NOTHING_LOADED, opts.source))
 		}
@@ -124,7 +121,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePause, opts, CoreEvents.PausePrevented)) return
 
-		halts++
+		ctx.halts++
 		ctx.playState = PlayState.PAUSED
 		ctx.transitionPhase(PlayerPhase.PAUSED)
 		ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
@@ -144,10 +141,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforeStop, opts, CoreEvents.StopPrevented)) return
 
-		halts++
-		ctx.loadFailureHandler = null
-		ctx.playState = PlayState.STOPPED
-		ctx.failedOpen = null
+		ctx.endPlayback()
 		ctx.transitionPhase(PlayerPhase.STOPPED)
 		ctx.internalCurrentTime = 0.0
 		ctx.backend?.stop()
@@ -347,9 +341,10 @@ public class TransportController(
 	) {
 		run?.tried?.add(item.id)
 		ctx.loadFailureHandler = run?.let { { failure: EngineFailure -> answer(it, failure) } }
+		val asked: Int = ctx.halts
 		if (!ctx.loadQuietly(item, load)) return
 		ctx.announceReady()
-		play(opts)
+		if (asked == ctx.halts) play(opts)
 	}
 
 	// Only a player that was actually going anywhere passes through SEEKING.

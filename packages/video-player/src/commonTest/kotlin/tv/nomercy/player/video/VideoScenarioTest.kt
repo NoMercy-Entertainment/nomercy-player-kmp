@@ -43,15 +43,8 @@ private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
 private val KNOWN_BUGS: Map<String, List<String>> =
 	BUGS_OF_EVERY_PLAYER +
 		mapOf(
-			// MediaList.kt:297 tells no "item" when the current item is picked again.
-			"queue/chapters-told-again" to
-				listOf("""event {"name":"item"} did not come in order; "item" came with []"""),
-			// VideoSubsystems.kt:60 keeps the chapters of the item before when the next one has none.
-			"queue/item-change-resets-place" to listOf("chapters should be 0, is 2"),
 			// QueueController.kt:161, an item picked before ready is never loaded.
 			"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
-			// NMVideoPlayer.kt:361 carries a pick only from the item just before.
-			"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
 			// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
 			"container/empty-playlist AVPLAYER" to
 				listOf("$EMPTY unexplained_error / null, media/decode-fatal-all / unexplained_error / null]", OPENED_TWICE),

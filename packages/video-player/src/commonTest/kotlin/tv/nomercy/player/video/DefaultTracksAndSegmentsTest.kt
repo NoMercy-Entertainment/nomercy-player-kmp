@@ -18,7 +18,9 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.testing.TestItem
@@ -138,6 +140,84 @@ class DefaultTracksAndSegmentsTest {
 		}
 
 	@Test
+	fun anEngineThatAppliesTheSubtitleLaterStillRemembersTheChoice() =
+		runTest {
+			val backend =
+				object : FakeVideoBackend() {
+					var pending: SubtitleTrack? = null
+
+					override fun subtitleTrack(track: SubtitleTrack?) {
+						pending = track
+					}
+				}
+			backend.subtitleTracks = subtitles("nl")
+			val player = NMVideoPlayer(backend, backend, backgroundScope)
+			player.setup()
+			player.queue(listOf(TestItem("first"), TestItem("second")))
+			player.play()
+			runCurrent()
+			player.subtitle(0)
+			backend.chosenSubtitle = backend.pending
+			backend.fire(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED)
+			backend.pending = null
+			backend.chosenSubtitle = null
+			backend.subtitleTracks = subtitles("en", "nl")
+
+			player.next()
+			runCurrent()
+
+			assertEquals("nl", backend.pending?.language)
+		}
+
+	@Test
+	fun explicitSubtitlesAndQualityReturnAfterAnItemWithoutEither() =
+		runTest {
+			val backend = FakeVideoBackend()
+			val player = NMVideoPlayer(backend, backend, backgroundScope)
+			val chosen = QualityLevel(720, 3_000_000, "avc1")
+			val levels = mutableListOf<Int>()
+			player.on(VideoEvents.Levels) { levels += it.levels.size }
+			player.setup()
+			player.queue(listOf(TestItem("first"), TestItem("gap"), TestItem("third")))
+			backend.subtitleTracks = subtitles("nl")
+			backend.levels = listOf(chosen)
+			player.play()
+			runCurrent()
+			player.subtitle(0)
+			player.quality(0)
+
+			backend.chosenSubtitle = null
+			backend.quality(null)
+			backend.subtitleTracks = emptyList()
+			backend.levels = emptyList()
+			player.next()
+			runCurrent()
+			assertEquals(0, levels.last())
+
+			val replacement = chosen.copy(bitrate = 2_500_000)
+			backend.levels = listOf(replacement)
+			backend.subtitleTracks = subtitles("en", "nl")
+			player.next()
+			runCurrent()
+			assertEquals("nl", player.subtitle()?.language)
+			assertEquals(replacement, player.quality())
+		}
+
+	@Test
+	fun explicitOffWinsOverTheDefaultOnTheNextTitle() =
+		runTest {
+			val player = player(PlayerConfig(defaultSubtitleLanguage = "nl"), subtitles("nl"))
+			player.queue(listOf(TestItem("one"), TestItem("two")))
+			player.play()
+			runCurrent()
+			assertEquals("nl", player.subtitle()?.language)
+			player.subtitle(null)
+			player.next()
+			runCurrent()
+			assertNull(player.subtitle())
+		}
+
+	@Test
 	fun theNextTitleStartsInTheChosenLanguageEvenWhenTheTracksMove() =
 		runTest {
 			val languages = mutableListOf<String?>()
@@ -154,16 +234,19 @@ class DefaultTracksAndSegmentsTest {
 				}
 			backend.audio = audio("en", "nl")
 			val subject = NMVideoPlayer(backend, backend, backgroundScope)
-			subject.queue(listOf(TestItem("first"), TestItem("second")))
+			subject.queue(listOf(TestItem("first"), TestItem("gap"), TestItem("second")))
 			subject.setup(PlayerConfig())
 			subject.play()
 			runCurrent()
 			subject.audioTrack(backend.audio[1])
+			backend.audio = audio("en")
+			subject.next()
+			runCurrent()
 			backend.audio = audio("en", "fr", "nl")
 			subject.next()
 			runCurrent()
 
-			assertEquals(listOf(null, "nl"), languages)
+			assertEquals(listOf(null, "nl", "nl"), languages)
 			assertEquals("nl", subject.audioTrack()?.language)
 		}
 
@@ -195,6 +278,19 @@ class DefaultTracksAndSegmentsTest {
 		runCurrent()
 		return subject to backend
 	}
+
+	@Test
+	fun aQueuedLoopCannotSeekTheNextTitle() =
+		runTest {
+			val (subject, backend) = playing()
+			subject.queue(listOf(TestItem("one"), TestItem("two")))
+			subject.playSegment(SegmentBoundary("intro", "intro", 10.0, 20.0), SegmentEndBehaviour.Loop)
+			backend.tick(21.0)
+			subject.next()
+			backend.tick(22.0)
+			runCurrent()
+			assertEquals(22.0, subject.time())
+		}
 
 	@Test
 	fun aLoopingWindowSeeksBackRatherThanRunningOn() =
