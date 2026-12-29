@@ -543,6 +543,10 @@ val generateKitVersion: TaskProvider<Task> =
 		}
 	}
 
+// The scripted engines of the shared scenarios, so a table test beside each backend
+// can hold the real mapping to what they say.
+apply(from = rootProject.file("packages/core/testing/scenarios/scenarios.gradle.kts"))
+
 kotlin {
 	explicitApi()
 	applyDefaultHierarchyTemplate()
@@ -723,6 +727,10 @@ kotlin {
 			implementation(libs.androidx.test.core)
 			implementation(libs.androidx.test.ext.junit)
 		}
+		commonTest {
+			kotlin.srcDir(rootProject.file("packages/core/testing/scenarios/kotlin"))
+			kotlin.srcDir(tasks.named("generateScenarioSources"))
+		}
 		commonTest.dependencies {
 			// The shipped fakes, used by the library's own suite.
 			//
@@ -762,6 +770,7 @@ dependencies {
 detekt {
 	// Hand-written sources only. Generated code is not something a human can fix.
 	source.setFrom(
+		"testing/scenarios/kotlin",
 		"src/commonMain/kotlin",
 		"src/commonTest/kotlin",
 		"src/androidMain/kotlin",

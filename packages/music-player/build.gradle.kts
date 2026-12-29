@@ -13,6 +13,9 @@ plugins {
 	jacoco
 }
 
+// The shared player scenarios, run by the common tests on every target.
+apply(from = rootProject.file("packages/core/testing/scenarios/scenarios.gradle.kts"))
+
 kotlin {
 	explicitApi()
 	applyDefaultHierarchyTemplate()
@@ -108,6 +111,10 @@ kotlin {
 			implementation(libs.kotlinx.coroutines.core)
 			implementation(libs.kotlinx.serialization.json)
 		}
+		commonTest {
+			kotlin.srcDir(rootProject.file("packages/core/testing/scenarios/kotlin"))
+			kotlin.srcDir(tasks.named("generateScenarioSources"))
+		}
 		commonTest.dependencies {
 			implementation(kotlin("test"))
 			implementation(libs.kotlinx.coroutines.test)
@@ -142,6 +149,7 @@ skie {
 
 detekt {
 	source.setFrom(
+		"../core/testing/scenarios/kotlin",
 		"src/commonMain/kotlin",
 		"src/commonTest/kotlin",
 		"src/jvmTest/kotlin",
