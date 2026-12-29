@@ -34,5 +34,10 @@ internal fun MediaLoadRequestData.toLoad(): GoogleCastLoad? {
 		images = info.metadata?.images.orEmpty().map { it.url.toString() },
 		customData = info.customData?.toString(),
 		credentials = credentials?.let { CastCredentials(it, credentialsType) },
+		seriesTitle = info.metadata?.getString(MediaMetadata.KEY_SERIES_TITLE),
+		season = info.metadata.number(MediaMetadata.KEY_SEASON_NUMBER),
+		episode = info.metadata.number(MediaMetadata.KEY_EPISODE_NUMBER),
 	)
 }
+
+private fun MediaMetadata?.number(key: String): Int? = if (this != null && containsKey(key)) getInt(key) else null

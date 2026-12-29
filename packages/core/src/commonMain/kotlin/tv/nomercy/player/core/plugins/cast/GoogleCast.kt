@@ -44,6 +44,10 @@ public data class GoogleCastLoad(
 	/** The `customData` object of the load, as JSON text. */
 	val customData: String? = null,
 	val credentials: CastCredentials? = null,
+	/** An episode's series, season and number, the web receiver's metadata fields. */
+	val seriesTitle: String? = null,
+	val season: Int? = null,
+	val episode: Int? = null,
 )
 
 // Both the message type and the field that carries the data.

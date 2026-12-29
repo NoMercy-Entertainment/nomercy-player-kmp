@@ -993,7 +993,7 @@ public open class ComposedPlayer(
 	// Writable at runtime rather than setup-only: a self-hosted server that
 	// moves — a tunnel coming up, a LAN address replacing a public one — should
 	// not need the player torn down and rebuilt to follow it.
-	public open fun baseUrl(): String? = configuredBaseUrl
+	override fun baseUrl(): String? = configuredBaseUrl
 
 	public open fun baseUrl(url: String?) {
 		configuredBaseUrl = url
@@ -1010,9 +1010,9 @@ public open class ComposedPlayer(
 	// Artwork joins to the image base and everything else to the media base,
 	// because they are usually different hosts: posters come from a CDN and
 	// media from the server the viewer is signed in to.
-	public open suspend fun resolveUrl(
+	override suspend fun resolveUrl(
 		url: String,
-		category: UrlCategory = UrlCategory.MEDIA,
+		category: UrlCategory,
 	): ResolvedUrl {
 		val base: String? = baseFor(category)
 		val fallback: suspend (String) -> ResolvedUrl = { UrlResolution.resolve(it, base) }

@@ -111,6 +111,16 @@ that an app adds itself. Implement `GoogleCastFramework` over it;
 [`examples/GoogleCastIos.swift`](examples/GoogleCastIos.swift) is a start and is
 not compiled here. The session's rules are tested against a fake of the seam.
 
+### What goes with a load
+
+The receiver is another device, so every address goes to it whole: the media
+address is joined to the player's `baseUrl`, the picture to the image base.
+
+The load carries the title, the item's picture (`image`, else `poster`, else
+`thumbnail`; a track's `image`, else `cover`) and, for an episode, the series as
+`subtitle` and `seriesTitle` with `season` and `episode`. A `.m3u8` or `.mpd`
+path gets its streaming content type when the item and the options name none.
+
 ### When a cast fails
 
 Every failure reaches `cast:error` or `cast:unsupported` with a reason. On
@@ -129,7 +139,7 @@ Every failure reaches `cast:error` or `cast:unsupported` with a reason. On
 | `core:media/load-failed` | The receiver cannot load or play the item |
 
 The first two are in `CastErrorCodes` with the other `cast:` codes; the last two
-are in `CoreErrorCodes`. The web library sends the reason without a code today.
+are in `CoreErrorCodes`. The web library's `code` uses the same names.
 
 ### Receiving on Android TV
 

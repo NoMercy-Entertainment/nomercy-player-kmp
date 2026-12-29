@@ -46,6 +46,9 @@ public class GoogleCastSession(
 	private var heldSeek: Double? = null
 	private var renewing: Boolean = false
 
+	// What this sender loaded or was last told, so only another title is news.
+	private var playing: String? = null
+
 	// The answer of an older load changes nothing once a newer one was asked.
 	private var loadNumber: Int = 0
 	private var pendingAnswer: CompletableDeferred<String?>? = null
@@ -89,6 +92,14 @@ public class GoogleCastSession(
 				namespace: String,
 				json: String,
 			) = received(namespace, json)
+
+			// While a load runs the receiver still reports the item that is leaving.
+			override fun onMediaChanged(contentId: String) {
+				val settled: Boolean = connected && !loading
+				if (!settled || contentId == playing) return
+				playing = contentId
+				tell(CastSenderEvents.MediaChanged(contentId))
+			}
 		}
 
 	/** Starts discovery. [observe] calls it, so an app only calls it to show the cast button early. */
@@ -160,6 +171,7 @@ public class GoogleCastSession(
 		val credentials: CastCredentials? = askCredentials()
 		if (number != loadNumber || !connected) return
 		pendingAnswer = answer
+		playing = media.contentId
 		framework.load(media.toLoad(positionSeconds, credentials)) { reason ->
 			answer.complete(reason?.let { scrub(it, secret, "cast-load-failed") })
 		}
@@ -257,6 +269,7 @@ public class GoogleCastSession(
 		if (connected) return
 		connected = true
 		device = deviceName
+		playing = contentId
 		// Before Connected, so a sender that routes playback does not load what already plays.
 		contentId?.let { tell(CastSenderEvents.MediaChanged(it)) }
 		tell(CastSenderEvents.Connected(deviceName.orEmpty()))
@@ -278,6 +291,7 @@ public class GoogleCastSession(
 		duration = null
 		loading = false
 		heldSeek = null
+		playing = null
 		// Nothing answers a load once its session is gone.
 		pendingAnswer?.complete(null)
 		pendingAnswer = null
@@ -359,6 +373,9 @@ private fun CastMediaInfo.toLoad(
 		images = metadata?.extras?.get("images").imageUrls(),
 		customData = (extras["customData"] as? Map<*, *>)?.toJsonElement()?.toString(),
 		credentials = credentials,
+		seriesTitle = metadata?.extras?.get("seriesTitle") as? String,
+		season = metadata?.extras?.get("season") as? Int,
+		episode = metadata?.extras?.get("episode") as? Int,
 	)
 
 private fun Any?.imageUrls(): List<String> =

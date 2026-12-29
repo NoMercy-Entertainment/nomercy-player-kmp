@@ -17,6 +17,8 @@ import tv.nomercy.player.core.plugin.TransportCommands
 import tv.nomercy.player.core.plugin.VolumeCommands
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
+import tv.nomercy.player.core.ports.UrlCategory
+import tv.nomercy.player.core.ports.UrlResolution
 import tv.nomercy.player.core.ports.playbackMillis
 
 /**
@@ -73,6 +75,9 @@ public open class CastSenderPlugin(
 	private var connected: Boolean = false
 
 	private var lastSentContentId: String? = null
+
+	// The current item's url and the address the receiver gets for it.
+	private var currentAddress: Pair<String, String>? = null
 
 	// The item whose load has not been answered yet, so a second tap does not load it again.
 	private var loadingContentId: String? = null
@@ -179,8 +184,9 @@ public open class CastSenderPlugin(
 			override fun isPaused(): Boolean = remotePaused ?: true
 
 			override fun playsCurrentItem(): Boolean {
-				val id: String = currentMediaInfo()?.contentId ?: return false
-				return id == lastSentContentId
+				val url: String = currentMediaInfo()?.contentId ?: return false
+				val address: String = currentAddress?.takeIf { it.first == url }?.second ?: url
+				return address == lastSentContentId
 			}
 
 			override suspend fun play() = forward { it.play() }
@@ -193,7 +199,7 @@ public open class CastSenderPlugin(
 				startTime: Double,
 				autoplay: Boolean,
 			) {
-				val media: CastMediaInfo = currentMediaInfo() ?: return
+				val media: CastMediaInfo = currentMediaInfo()?.addressed() ?: return
 				forward { session ->
 					session.load(media.withDefaults(), startTime)
 					lastSentContentId = media.contentId
@@ -213,6 +219,33 @@ public open class CastSenderPlugin(
 	}
 
 	private fun CastMediaInfo.withDefaults(): CastMediaInfo = withDefaultsFrom(opts, defaultContentType())
+
+	// The receiver fetches from another device: every address goes to it whole.
+	private suspend fun CastMediaInfo.addressed(): CastMediaInfo {
+		val shown: CastMediaMetadata? = metadata?.addressedImages()
+		return copy(contentId = receiverUrl(contentId), metadata = shown)
+	}
+
+	private suspend fun CastMediaMetadata.addressedImages(): CastMediaMetadata {
+		val images: List<*> = extras[IMAGES] as? List<*> ?: return this
+		val whole =
+			images.mapNotNull { image ->
+				val url = (image as? Map<*, *>)?.get("url") as? String
+				url?.let { mapOf("url" to receiverUrl(it, UrlCategory.POSTER)) }
+			}
+		return copy(extras = extras + (IMAGES to whole))
+	}
+
+	// The web sender's receiverUrl: media joins the media base first, the CAST category joins the image base.
+	private suspend fun receiverUrl(
+		url: String,
+		category: UrlCategory = UrlCategory.MEDIA,
+	): String {
+		if (category == UrlCategory.POSTER) return resolveUrl(url, category).href
+		val base: String? = baseUrl()
+		val joined: String = if (base == null) url else UrlResolution.resolve(url, base).href
+		return resolveUrl(joined, UrlCategory.CAST).href
+	}
 
 	private fun notifyRemote(change: CastRemoteChange) {
 		for (listener in remoteListeners.toList()) listener(change)
@@ -260,11 +293,13 @@ public open class CastSenderPlugin(
 	private fun followNowPlaying(meta: MediaSessionMetadata) {
 		val target: CastSession = session ?: return
 		val contentId: String = lastSentContentId ?: return
-		if (!connected || contentId != currentMediaInfo()?.contentId) return
+		val url: String = currentMediaInfo()?.contentId?.takeIf { connected } ?: return
 
 		this.launch {
-			runCatching { target.updateNowPlaying(contentId, nowPlayingMetadata(meta).withCustomData(meta)) }
-				.onFailure(::report)
+			if (receiverUrl(url) == contentId) {
+				val shown: CastMediaMetadata = nowPlayingMetadata(meta).addressedImages().withCustomData(meta)
+				runCatching { target.updateNowPlaying(contentId, shown) }.onFailure(::report)
+			}
 		}
 	}
 
@@ -314,14 +349,15 @@ public open class CastSenderPlugin(
 		positionSeconds: Double,
 	) {
 		val remote: CastSession = session ?: return
-		if (media.contentId == lastSentContentId || media.contentId == loadingContentId) return
+		val whole: CastMediaInfo = media.addressed()
+		if (whole.contentId == lastSentContentId || whole.contentId == loadingContentId) return
 
-		loadingContentId = media.contentId
+		loadingContentId = whole.contentId
 		runCatching {
-			remote.load(media.withDefaults(), positionSeconds)
-			lastSentContentId = media.contentId
+			remote.load(whole.withDefaults(), positionSeconds)
+			lastSentContentId = whole.contentId
 		}.onFailure(::report)
-		if (loadingContentId == media.contentId) loadingContentId = null
+		if (loadingContentId == whole.contentId) loadingContentId = null
 	}
 
 	/**
@@ -373,7 +409,10 @@ public open class CastSenderPlugin(
 			return
 		}
 
-		this.launch { runCatching { attachRemote(receiver) }.onFailure(::report) }
+		this.launch {
+			currentAddress = currentMediaInfo()?.contentId?.let { it to receiverUrl(it) }
+			runCatching { attachRemote(receiver) }.onFailure(::report)
+		}
 	}
 
 	private fun onRemoteState(event: CastSenderEvents.RemoteState) {
@@ -524,7 +563,7 @@ private fun CastMediaInfo.withDefaultsFrom(
 	fallbackType: String,
 ): CastMediaInfo =
 	copy(
-		contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
+		contentType = contentType.ifBlank { opts.defaultContentType ?: streamContentType(contentId) ?: fallbackType },
 		streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
 		extras = withReceiverData(opts.brand),
 	)
@@ -535,4 +574,15 @@ private fun CastMediaInfo.withReceiverData(brand: CastBrand?): Map<String, Any?>
 	return if (data == null) extras else extras + (CUSTOM_DATA to data)
 }
 
+// The streaming type a path names, the web sender's rule.
+private fun streamContentType(url: String): String? {
+	val path: String = url.substringBefore('?').substringBefore('#')
+	return when {
+		path.endsWith(".m3u8", ignoreCase = true) -> "application/x-mpegURL"
+		path.endsWith(".mpd", ignoreCase = true) -> "application/dash+xml"
+		else -> null
+	}
+}
+
 private const val CUSTOM_DATA: String = "customData"
+private const val IMAGES: String = "images"

@@ -36,7 +36,11 @@ import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastMediaInfo
 import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
+import tv.nomercy.player.testing.FakeVideoBackend
+import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.cast.receiver.ReceiverCommand
+import tv.nomercy.player.video.item.VideoPlaylistItem
+import tv.nomercy.player.video.item.WatchProgress
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
@@ -44,6 +48,18 @@ import kotlin.test.assertEquals
 
 // One file, the same bytes in the web library and in this one.
 private val recording = File("../core/scenarios/cast-messages.json")
+
+private data class RecordedEpisode(
+	override val id: String = "2",
+	override val url: String = "https://example.test/episode.m3u8",
+	override val title: String? = "An episode",
+	override val image: String? = "https://example.test/still.jpg",
+	override val show: String? = "A series",
+	override val season: Int? = 1,
+	override val episode: Int? = 2,
+	override val durationSeconds: Double? = null,
+	override val progress: WatchProgress? = null,
+) : VideoPlaylistItem
 
 private val format =
 	Json {
@@ -55,8 +71,12 @@ private const val SENDER = "sender"
 private const val RECEIVER = "receiver"
 private const val MESSAGE = "message"
 private const val SUBTITLE = "subtitle"
+private const val SERIES_TITLE = "seriesTitle"
+private const val SEASON = "season"
+private const val EPISODE = "episode"
 private const val IMAGES = "images"
 private const val CUSTOM_DATA = "customData"
+private const val MEDIA_KEY = "media"
 private const val SECOND_SIGN_IN = "second-sign-in"
 
 private val movie =
@@ -84,7 +104,7 @@ class CastRecordedMessagesTest {
 		val bytes: ByteArray = recording.readText().replace("\r\n", "\n").encodeToByteArray()
 		val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-		assertEquals("43d62c0e36d42cde0ac605fc649d25e55c27b8dbc7f086e06923a6e76af2add3", hash)
+		assertEquals("0ae726850f6a84d0e2096fc6521613b88529f2f81f2173cc37453922bce3a06f", hash)
 	}
 
 	@Test
@@ -155,6 +175,7 @@ class CastRecordedMessagesTest {
 		room.receiver.requestCredentials()
 		runCurrent()
 		room.receiver.reportError("cannot-play", 905)
+		val episodeLoad: GoogleCastLoad = loadOfTheEpisode()
 
 		val file: JsonObject =
 			buildJsonObject {
@@ -165,8 +186,25 @@ class CastRecordedMessagesTest {
 					addMessage(SENDER, MESSAGE, parse(room.cast.senderSent.single().second))
 					addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.last()))
 				}
+				putJsonObject(EPISODE) {
+					put(MEDIA_KEY, episodeLoad.toJson().getValue(MEDIA_KEY))
+				}
 			}
 		return format.encodeToString(JsonObject.serializer(), file) + "\n"
+	}
+
+	// The load a video player makes of an episode, not one written by hand.
+	private suspend fun TestScope.loadOfTheEpisode(): GoogleCastLoad {
+		val room = Room(this)
+		val backend = FakeVideoBackend()
+		val player = NMVideoPlayer(backend, backend, scope = backgroundScope)
+		player.setup()
+		player.queue(listOf(RecordedEpisode()))
+		player.addPlugin(CastSenderPlugin(player, backgroundScope, room.sender))
+		runCurrent()
+		room.cast.join()
+		runCurrent()
+		return room.cast.loads.single()
 	}
 
 	private fun kotlinx.serialization.json.JsonArrayBuilder.addMessage(
@@ -196,17 +234,11 @@ class CastRecordedMessagesTest {
 // The load in the field names of Google's LoadRequestData, which the web library sends.
 private fun GoogleCastLoad.toJson(): JsonObject =
 	buildJsonObject {
-		putJsonObject("media") {
+		putJsonObject(MEDIA_KEY) {
 			put("contentId", contentId)
 			put("contentType", contentType)
 			put("streamType", streamType.name)
-			putJsonObject("metadata") {
-				title?.let { put("title", it) }
-				subtitle?.let { put(SUBTITLE, it) }
-				putJsonArray(IMAGES) {
-					images.forEach { addJsonObject { put("url", it) } }
-				}
-			}
+			put("metadata", metadataJson())
 			customData?.let { put(CUSTOM_DATA, format.parseToJsonElement(it)) }
 		}
 		put("currentTime", positionSeconds)
@@ -217,8 +249,20 @@ private fun GoogleCastLoad.toJson(): JsonObject =
 		}
 	}
 
+private fun GoogleCastLoad.metadataJson(): JsonObject =
+	buildJsonObject {
+		title?.let { put("title", it) }
+		subtitle?.let { put(SUBTITLE, it) }
+		seriesTitle?.let { put(SERIES_TITLE, it) }
+		season?.let { put(SEASON, it) }
+		episode?.let { put(EPISODE, it) }
+		putJsonArray(IMAGES) {
+			images.forEach { addJsonObject { put("url", it) } }
+		}
+	}
+
 private fun JsonObject.toLoad(): GoogleCastLoad {
-	val media: JsonObject = getValue("media").jsonObject
+	val media: JsonObject = getValue(MEDIA_KEY).jsonObject
 	val metadata: JsonObject = media.getValue("metadata").jsonObject
 
 	return GoogleCastLoad(
@@ -231,6 +275,9 @@ private fun JsonObject.toLoad(): GoogleCastLoad {
 		images = (metadata[IMAGES] as? JsonArray).orEmpty().mapNotNull { it.jsonObject.string("url") },
 		customData = media[CUSTOM_DATA]?.toString(),
 		credentials = string("credentials")?.let { CastCredentials(it, string("credentialsType")) },
+		seriesTitle = metadata.string(SERIES_TITLE),
+		season = metadata.string(SEASON)?.toInt(),
+		episode = metadata.string(EPISODE)?.toInt(),
 	)
 }
 
