@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Events web has added since the contract pin. The pin move that brings them takes them off this list. */
-internal val NEWER_THAN_THE_PIN: Set<String> = setOf("queue:mutated")
+internal val NEWER_THAN_THE_PIN: Set<String> = emptySet()
 
 // The base event map, both directions.
 //

@@ -116,6 +116,12 @@ class TypeSurfaceConformanceTest {
 	/** Web type names this port does not declare, each with why that is no gap. */
 	private val knownDifferences: Map<String, String> =
 		mapOf(
+			"ErrorPart" to "Part, the same words",
+			"CastError" to "a cast failure is a PlayerError with a `cast:` code",
+			"CastChoiceMedia" to "Chrome's Cast SDK object; native reads CastReceiverSettings",
+			"CastChoicesHost" to "the wiring inside the web's cast choices",
+			"CastSubtitleTracks" to "built for Chrome's SDK; native writes it into GoogleCastLoad",
+			"HiddenPauseHost" to "the pause of a hidden browser tab",
 			// TypeScript names for the parts of the judging. The shared cases prove equal behavior.
 			"AcceptedReason" to JUDGING_PART,
 			"CombinationReason" to JUDGING_PART,
