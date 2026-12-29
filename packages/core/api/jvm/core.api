@@ -1208,6 +1208,10 @@ public final class tv/nomercy/player/core/device/MeasuredMemory {
 	public final fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class tv/nomercy/player/core/device/MediaElementFailureKt {
+	public static final fun mediaElementFailure (Ljava/lang/Integer;Ljava/lang/String;)Ltv/nomercy/player/core/ports/EngineFailure;
+}
+
 public final class tv/nomercy/player/core/device/OfferAnswer {
 	public fun <init> (Ljava/util/List;Ljava/util/Map;Ltv/nomercy/player/core/device/SourceDecision;)V
 	public final fun component1 ()Ljava/util/List;
@@ -2698,6 +2702,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field PLAYLIST_FETCH_ERROR Ljava/lang/String;
 	public static final field PLAYLIST_FETCH_FAILED Ljava/lang/String;
 	public static final field PLAYLIST_PARSE_ERROR Ljava/lang/String;
+	public static final field PRELOAD_FAILED Ljava/lang/String;
 	public static final field QUEUE_EMPTY Ljava/lang/String;
 	public static final field RATE_LIMITED Ljava/lang/String;
 	public static final field REFRESH_FAILED Ljava/lang/String;
@@ -4139,8 +4144,10 @@ public final class tv/nomercy/player/core/events/StreamError {
 	public final fun copy (Ljava/lang/String;Z)Ltv/nomercy/player/core/events/StreamError;
 	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/StreamError;Ljava/lang/String;ZILjava/lang/Object;)Ltv/nomercy/player/core/events/StreamError;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Ljava/util/Map;
 	public final fun getDetails ()Ljava/lang/String;
 	public final fun getFatal ()Z
+	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -10,6 +10,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.mediaElementFailure
+
 /**
  * One `<audio>` element, driven as a [MediaBackend].
  *
@@ -193,7 +195,7 @@ public class Html5MediaBackend internal constructor(
 		track(CanonicalBackendEvent.PAUSE)
 		track("error", emit = CanonicalBackendEvent.ERROR) {
 			hadError = true
-			element.error?.message?.toString()
+			mediaElementFailure(element.error?.code, element.error?.message?.toString())
 		}
 		track(CanonicalBackendEvent.ENDED)
 	}

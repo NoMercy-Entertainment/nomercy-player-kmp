@@ -82,6 +82,8 @@ private val NATIVE_ONLY_CODES =
 		// The web needs no context to start: a page is its own context. Android does, and
 		// a second process of an app starts without the one androidx.startup captures.
 		"core:state/platform-context-missing",
+		// Web to do: a preload that fails is told there only as `preload:error`.
+		"core:media/preload-failed",
 	)
 
 // In both players, newer than the pinned contract. An entry goes when the pin moves.

@@ -93,6 +93,9 @@ public object CoreErrorCodes {
 	/** A warning: a damaged place was jumped past. */
 	public const val DECODE_SKIP: String = "core:media/decode-skip"
 
+	/** A warning: the next item could not be fetched ahead. */
+	public const val PRELOAD_FAILED: String = "core:media/preload-failed"
+
 	// A dual-playback request against an engine that holds one track.
 	public const val CROSSFADE_UNSUPPORTED: String = "core:player/crossfade-unsupported"
 
@@ -161,6 +164,7 @@ public object CoreErrorCodes {
 			LOAD_FAILED,
 			NOTHING_LEFT,
 			DECODE_SKIP,
+			PRELOAD_FAILED,
 			CROSSFADE_UNSUPPORTED,
 			PLATFORM_CONTEXT_MISSING,
 			PLAYLIST_FETCH_FAILED,

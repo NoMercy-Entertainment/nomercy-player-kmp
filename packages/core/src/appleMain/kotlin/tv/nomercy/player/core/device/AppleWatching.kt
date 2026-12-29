@@ -17,6 +17,9 @@ internal data class AppleError(
 	val code: Long,
 	/** Zero: no server answered. */
 	val httpStatus: Int = 0,
+	val text: String? = null,
+	/** Domain and code of the error under this one. */
+	val underlying: String? = null,
 )
 
 /** One look at the player. */

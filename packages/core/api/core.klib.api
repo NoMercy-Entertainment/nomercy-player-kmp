@@ -6548,6 +6548,11 @@ final class tv.nomercy.player.core.events/StreamError { // tv.nomercy.player.cor
     final val fatal // tv.nomercy.player.core.events/StreamError.fatal|{}fatal[0]
         final fun <get-fatal>(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.fatal.<get-fatal>|<get-fatal>(){}[0]
 
+    final var context // tv.nomercy.player.core.events/StreamError.context|{}context[0]
+        final fun <get-context>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // tv.nomercy.player.core.events/StreamError.context.<get-context>|<get-context>(){}[0]
+    final var reason // tv.nomercy.player.core.events/StreamError.reason|{}reason[0]
+        final fun <get-reason>(): tv.nomercy.player.core.device/ReasonCode? // tv.nomercy.player.core.events/StreamError.reason.<get-reason>|<get-reason>(){}[0]
+
     final fun component1(): kotlin/String // tv.nomercy.player.core.events/StreamError.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.component2|component2(){}[0]
     final fun copy(kotlin/String = ..., kotlin/Boolean = ...): tv.nomercy.player.core.events/StreamError // tv.nomercy.player.core.events/StreamError.copy|copy(kotlin.String;kotlin.Boolean){}[0]
@@ -10662,6 +10667,8 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-PLAYLIST_FETCH_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_FETCH_FAILED.<get-PLAYLIST_FETCH_FAILED>|<get-PLAYLIST_FETCH_FAILED>(){}[0]
     final const val PLAYLIST_PARSE_ERROR // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR|{}PLAYLIST_PARSE_ERROR[0]
         final fun <get-PLAYLIST_PARSE_ERROR>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR.<get-PLAYLIST_PARSE_ERROR>|<get-PLAYLIST_PARSE_ERROR>(){}[0]
+    final const val PRELOAD_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED|{}PRELOAD_FAILED[0]
+        final fun <get-PRELOAD_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED.<get-PRELOAD_FAILED>|<get-PRELOAD_FAILED>(){}[0]
     final const val QUEUE_EMPTY // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY|{}QUEUE_EMPTY[0]
         final fun <get-QUEUE_EMPTY>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY.<get-QUEUE_EMPTY>|<get-QUEUE_EMPTY>(){}[0]
     final const val RATE_LIMITED // tv.nomercy.player.core.errors/CoreErrorCodes.RATE_LIMITED|{}RATE_LIMITED[0]
@@ -11504,6 +11511,7 @@ final fun tv.nomercy.player.core.cues/parseVtt(kotlin/String): kotlin.collection
 final fun tv.nomercy.player.core.cues/parseVttSprite(kotlin/String, kotlin/String? = ...): kotlin.collections/List<tv.nomercy.player.core.cues/SpriteCue> // tv.nomercy.player.core.cues/parseVttSprite|parseVttSprite(kotlin.String;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.cues/parseVttSubtitles(kotlin/String): kotlin.collections/List<tv.nomercy.player.core.cues/VttCue> // tv.nomercy.player.core.cues/parseVttSubtitles|parseVttSubtitles(kotlin.String){}[0]
 final fun tv.nomercy.player.core.cues/parseVttTimestamp(kotlin/String): kotlin/Double? // tv.nomercy.player.core.cues/parseVttTimestamp|parseVttTimestamp(kotlin.String){}[0]
+final fun tv.nomercy.player.core.device/mediaElementFailure(kotlin/Int?, kotlin/String?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.device/mediaElementFailure|mediaElementFailure(kotlin.Int?;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.device/platformDecodeProfile(): tv.nomercy.player.core.device/DeviceDecodeProfile // tv.nomercy.player.core.device/platformDecodeProfile|platformDecodeProfile(){}[0]
 final fun tv.nomercy.player.core.device/platformDeviceCapabilities(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/DeviceCapabilities // tv.nomercy.player.core.device/platformDeviceCapabilities|platformDeviceCapabilities(tv.nomercy.player.core.ports.PlatformContext){}[0]
 final fun tv.nomercy.player.core.device/platformOverscan(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/SafeAreaInsets // tv.nomercy.player.core.device/platformOverscan|platformOverscan(tv.nomercy.player.core.ports.PlatformContext){}[0]

@@ -35,6 +35,7 @@ import platform.AVFoundation.tracks
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.Foundation.NSError
+import platform.Foundation.NSUnderlyingErrorKey
 import platform.Foundation.NSValue
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.ApplePlaybackLook
@@ -69,7 +70,14 @@ internal fun appleError(
 	item: AVPlayerItem? = null,
 ): AppleError {
 	val logged: AVPlayerItemErrorLogEvent? = item?.errorLog()?.events?.lastOrNull() as? AVPlayerItemErrorLogEvent
-	return AppleError(error?.domain, error?.code ?: 0L, logged?.errorStatusCode?.toInt() ?: 0)
+	val under: NSError? = error?.userInfo?.get(NSUnderlyingErrorKey) as? NSError
+	return AppleError(
+		domain = error?.domain,
+		code = error?.code ?: 0L,
+		httpStatus = logged?.errorStatusCode?.toInt() ?: 0,
+		text = error?.localizedDescription,
+		underlying = under?.let { "${it.domain} ${it.code}" },
+	)
 }
 
 private fun bufferedEnd(item: AVPlayerItem): Double =

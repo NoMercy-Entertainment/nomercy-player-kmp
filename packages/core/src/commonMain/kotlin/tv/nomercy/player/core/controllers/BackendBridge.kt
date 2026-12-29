@@ -32,7 +32,6 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.events.PlayerErrorEvent
-import tv.nomercy.player.core.events.StreamError
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.events.TimeUpdate
@@ -44,6 +43,7 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
+import tv.nomercy.player.core.ports.streamError
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
@@ -404,7 +404,7 @@ public class BackendBridge(
 		attachBufferState(backend)
 
 		listen(backend, CanonicalBackendEvent.STREAM_ERROR) {
-			ctx.emit(CoreEvents.StreamError, StreamError(details = it?.toString() ?: "", fatal = true))
+			ctx.emit(CoreEvents.StreamError, streamError(it?.toString() ?: "", true, it as? EngineFailure))
 		}
 
 		listen(backend, CanonicalBackendEvent.ERROR) { announceFailure(backend, it) }

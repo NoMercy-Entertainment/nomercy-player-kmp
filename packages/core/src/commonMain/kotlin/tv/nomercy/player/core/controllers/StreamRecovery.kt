@@ -22,7 +22,6 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
-import tv.nomercy.player.core.events.StreamError
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
@@ -31,6 +30,7 @@ import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.factsContext
+import tv.nomercy.player.core.ports.streamError
 import kotlin.math.roundToLong
 
 // What a player does about a failure before it gives up on the item.
@@ -170,7 +170,10 @@ internal class FailureRecovery(
 	// hls.js has three finer ones — resume the loader, flush and re-append,
 	// destroy and rebuild — and which applies is an hls.js detail; what survives
 	// the port is the schedule and the giving up, and neither existed here.
-	fun tryRecover(engineWord: String?): Boolean {
+	fun tryRecover(
+		engineWord: String?,
+		failure: EngineFailure? = null,
+	): Boolean {
 		val item: PlaylistItem = reloadTarget() ?: return false
 
 		// Asked SECOND, because asking spends an attempt. Ahead of the target it
@@ -189,7 +192,7 @@ internal class FailureRecovery(
 		// Non-fatal, the contract's word for "something went wrong and the stream
 		// is not dead". A chrome can say so; one that says nothing shows the
 		// spinner it was already showing, which is also honest.
-		ctx.emit(CoreEvents.StreamError, StreamError(details = engineWord ?: "", fatal = false))
+		ctx.emit(CoreEvents.StreamError, streamError(engineWord ?: "", false, failure))
 
 		val wait: Long = policy.retryDelayMs(failureKindOf(engineWord))
 
@@ -225,7 +228,7 @@ internal class FailureRecovery(
 		when {
 			failure != null && isExpiredSignIn(failure) -> renewSignIn()
 			failure != null && isDamagedFile(failure) -> skipDamage(failure)
-			else -> tryRecover(engineWord)
+			else -> tryRecover(engineWord, failure)
 		}
 
 	private fun playedItem(): PlaylistItem? = reloadTarget()?.takeIf { it.id == playedItemId }
