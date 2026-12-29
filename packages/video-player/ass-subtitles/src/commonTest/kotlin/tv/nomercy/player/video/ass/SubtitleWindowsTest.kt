@@ -36,6 +36,7 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.SubtitleTrack
 import kotlin.test.Test
@@ -222,6 +223,8 @@ class SubtitleWindowsTest {
 			assertEquals(0, session.renderer.wholeFiles)
 			assertEquals(false, FILE in session.server.asked)
 			assertEquals(listOf("too-large"), session.told)
+			assertEquals(listOf("video:subtitles/windows-failed", "video:subtitles/too-large"), session.codes)
+			assertEquals(1_000L, session.facts.last()["limitBytes"])
 			assertNull(session.plugin.subtitle())
 			session.close()
 		}
@@ -255,8 +258,51 @@ class SubtitleWindowsTest {
 			val session = open(server, limit = 10)
 
 			assertEquals(listOf("whole-file", "too-large"), session.told)
+			assertEquals("video:subtitles/too-large", session.codes.last())
+			assertEquals(SCRIPT.length.toLong(), session.facts.last()["sizeBytes"])
 			assertEquals(0, session.renderer.wholeFiles)
 			assertNull(session.plugin.subtitle())
+			session.close()
+		}
+
+	@Test
+	fun aWholeFileOverTheDeviceBudgetIsNeverAskedForInFull() =
+		runTest {
+			val server = Server()
+			server.ranges = true
+			val session = open(server, windows = null, limit = 10, budget = 20)
+
+			assertEquals(listOf("video:subtitles/too-large"), session.codes)
+			assertEquals(SCRIPT.length.toLong(), session.facts.single()["sizeBytes"])
+			assertEquals(20L, session.facts.single()["limitBytes"])
+			assertEquals(0, server.fullReads)
+			assertEquals(0, session.renderer.wholeFiles)
+			assertNull(session.plugin.subtitle())
+			session.close()
+		}
+
+	@Test
+	fun aServerWithoutRangesIsMeasuredBeforeTheEngineGetsTheFile() =
+		runTest {
+			val server = Server()
+			val session = open(server, windows = null, limit = 10, budget = 20)
+
+			assertEquals(listOf("video:subtitles/too-large"), session.codes)
+			assertEquals(listOf(FILE), server.asked)
+			assertEquals(0, session.renderer.wholeFiles)
+			session.close()
+		}
+
+	@Test
+	fun aFileInsideTheFloorLoadsHoweverSmallTheDeviceIs() =
+		runTest {
+			val server = Server()
+			server.ranges = true
+			val session = open(server, windows = null, budget = 1)
+
+			assertEquals(1, server.fullReads)
+			assertEquals(1, session.renderer.wholeFiles)
+			assertEquals(emptyList(), session.codes)
 			session.close()
 		}
 
@@ -319,17 +365,20 @@ class SubtitleWindowsTest {
 		at: Long = 0,
 		limit: Long? = null,
 		windows: String? = PARTS,
+		budget: Long? = null,
 	): Session {
-		val player = ComposedPlayer(backend = null, fetcher = { url, _ -> server.answer(url) })
+		val player = ComposedPlayer(backend = null, fetcher = { url, opts -> server.answer(url, opts) })
 		val renderer = WindowRenderer()
 		val plugin = AssSubtitlesPlugin(renderer).also { it.dispatcher = StandardTestDispatcher(testScheduler) }
+		budget?.let { plugin.deviceBudgetBytes = it }
 		val session = Session(this, player, plugin, renderer, server)
 		player.setup(PlayerConfig())
 		player.addPlugin(plugin, limit?.let { SubtitleOptions(wholeFileLimitBytes = it) })
 		plugin.onFrameInvalidated = { session.drawn++ }
 		player.on(CoreEvents.Warning) { event ->
 			session.codes += event.code
-			session.told += event.context["fallback"] as String
+			session.facts += event.context
+			event.context["fallback"]?.let { session.told += it as String }
 		}
 		val track =
 			SubtitleTrack(id = "en", language = "en", label = "English", format = "ass", url = FILE, windows = windows)
@@ -349,6 +398,7 @@ class SubtitleWindowsTest {
 		var drawn: Int = 0
 		val told: MutableList<String> = mutableListOf()
 		val codes: MutableList<String> = mutableListOf()
+		val facts: MutableList<Map<String, Any?>> = mutableListOf()
 
 		fun select(index: Int?) {
 			player.emit(CoreEvents.Subtitle, SubtitlePayload(track = index?.toDouble()))
@@ -395,10 +445,20 @@ class SubtitleWindowsTest {
 
 		fun hold(url: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { held[url] = it }
 
-		suspend fun answer(url: String): FetchResponse {
-			asked += url
+		var ranges: Boolean = false
+		var fullReads: Int = 0
+
+		suspend fun answer(
+			url: String,
+			opts: FetchOptions,
+		): FetchResponse {
 			val body = answers[url]
 			held[url]?.await()
+			if (ranges && body != null && "Range" in opts.headers) {
+				return FetchResponse(206, mapOf("content-range" to "bytes 0-0/${body.length}"), body.take(1))
+			}
+			asked += url
+			if (url == FILE) fullReads++
 			return if (body == null) FetchResponse(status = 404, body = "{}") else FetchResponse(status = 200, body = body)
 		}
 	}

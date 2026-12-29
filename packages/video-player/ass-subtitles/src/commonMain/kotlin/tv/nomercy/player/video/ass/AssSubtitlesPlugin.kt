@@ -29,6 +29,7 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.SubtitleTrack
@@ -65,6 +66,7 @@ public class AssSubtitlesPlugin internal constructor(
 	public var onFrameInvalidated: (() -> Unit)? = null
 
 	internal var dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+	internal var deviceBudgetBytes: Long = deviceWholeFileBudgetBytes()
 	private val worker by lazy { CoroutineScope(SupervisorJob() + dispatcher) }
 	private var loading: Job? = null
 	internal val changes: TrackChanges = TrackChanges()
@@ -74,20 +76,31 @@ public class AssSubtitlesPlugin internal constructor(
 	private var unsubscribe: (() -> Unit)? = null
 	private val engine =
 		LibassEngine(renderer, cache, options) { url, kind ->
-			val response = fetch(url).requireOk()
-			val bytes =
-				response.bytes ?: run {
-					if (kind == AssetKind.Font && response.body.trimStart().firstOrNull() !in listOf('[', '{')) {
-						throw RendererError(Failure.FONT_UNREADABLE)
-					}
-					response.body.encodeToByteArray()
-				}
-			if (kind == AssetKind.Subtitle) whole.accept(url, bytes.size.toLong())
-			bytes
+			if (kind == AssetKind.Subtitle) {
+				whole.read(url) { options -> fetch(url, options) }
+			} else {
+				fontBytes(fetch(url).requireOk(), kind)
+			}
 		}
 
 	private val whole =
-		WholeFileFallback({ (resolvedOptions ?: this.options).wholeFileLimitBytes }) { url, fallback, cause ->
+		WholeFileFallback(
+			limit = { (resolvedOptions ?: this.options).wholeFileLimitBytes },
+			budget = { deviceBudgetBytes },
+			tooLarge = { url, bytes, limit, cause ->
+				report(
+					"video:subtitles/too-large",
+					"The subtitle is too large for this device.",
+					Severity.WARNING,
+					cause,
+					buildMap {
+						put("url", url.substringBefore('?'))
+						bytes?.let { put("sizeBytes", it) }
+						limit?.let { put("limitBytes", it) }
+					},
+				)
+			},
+		) { url, fallback, cause ->
 			report(
 				"video:subtitles/windows-failed",
 				"The subtitle could not be read in parts.",
@@ -141,7 +154,7 @@ public class AssSubtitlesPlugin internal constructor(
 		unsubscribe =
 			engine.on { error ->
 				val failure = error.failure
-				val told = error.cause is OverWholeFileLimit
+				val told = whole.hasTold(error.cause)
 				if (!told) report(failure.code, failure.suggestion, Severity.fromToken(failure.severity), error)
 			}
 		// A list update only changes how the next selection index resolves.
@@ -272,7 +285,19 @@ public class AssSubtitlesPlugin internal constructor(
 /** 10 MiB, the web plugin's default. */
 private const val DEFAULT_WHOLE_FILE_LIMIT_BYTES = 10_485_760L
 
+/** A font or font list. A text answer is only a list; a font must arrive as bytes. */
+private fun fontBytes(
+	response: FetchResponse,
+	kind: AssetKind,
+): ByteArray =
+	response.bytes ?: run {
+		if (kind == AssetKind.Font && response.body.trimStart().firstOrNull() !in listOf('[', '{')) {
+			throw RendererError(Failure.FONT_UNREADABLE)
+		}
+		response.body.encodeToByteArray()
+	}
+
 public class SubtitleOptions(
-	/** The largest file that may still be read whole when its time windows fail. */
+	/** The limit when time windows fail. A track without windows may use more, as the device's memory allows. */
 	public val wholeFileLimitBytes: Long = DEFAULT_WHOLE_FILE_LIMIT_BYTES,
 )
