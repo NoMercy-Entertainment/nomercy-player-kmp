@@ -133,11 +133,7 @@ public open class TransitionPlugin(
 		on(CoreEvents.Item) { change ->
 			if (phase == Phase.WAITING && change.item?.id != outgoing?.id) cancel(TransitionCancelReason.ITEM_CHANGED)
 		}
-		on(CoreEvents.Queue) { onQueueChange() }
-		on(CoreEvents.QueueRemove) { onQueueChange() }
-		on(CoreEvents.QueueInsert) { onQueueChange() }
-		on(CoreEvents.QueueMove) { onQueueChange() }
-		on(CoreEvents.QueuePrepend) { onQueueChange() }
+		on(CoreEvents.QueueMutated) { onQueueChange() }
 		on(CoreEvents.Repeat) { change ->
 			if (phase == Phase.WAITING && change.state == RepeatState.ONE) cancel(TransitionCancelReason.REPEAT_ONE)
 		}

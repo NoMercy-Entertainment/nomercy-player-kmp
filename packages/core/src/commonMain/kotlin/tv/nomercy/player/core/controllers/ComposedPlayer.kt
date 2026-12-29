@@ -1305,7 +1305,7 @@ public open class ComposedPlayer(
 	public open fun queue(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queue(items)
+	): Unit = queue.asCalled(opts) { queue.queue(items) }
 
 	// Also the PluginHost seam a plugin installed mid-playback reads to find
 	// out what it missed. Same answer to both callers by construction.
@@ -1345,11 +1345,10 @@ public open class ComposedPlayer(
 
 	public open fun queueIndexOf(id: String): Int = queue.queueIndexOf(id)
 
-	// The queue methods take [ActionOptions] as web's do, and ignore it as web's do.
 	public open fun queueAppend(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueAppend(items)
+	): Unit = queue.asCalled(opts) { queue.queueAppend(items) }
 
 	public open fun queueAppend(
 		item: PlaylistItem,
@@ -1359,7 +1358,7 @@ public open class ComposedPlayer(
 	public open fun queuePrepend(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queuePrepend(items)
+	): Unit = queue.asCalled(opts) { queue.queuePrepend(items) }
 
 	public open fun queuePrepend(
 		item: PlaylistItem,
@@ -1370,7 +1369,7 @@ public open class ComposedPlayer(
 		items: List<PlaylistItem>,
 		index: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueInsert(items, index)
+	): Unit = queue.asCalled(opts) { queue.queueInsert(items, index) }
 
 	public open fun queueInsert(
 		item: PlaylistItem,
@@ -1381,27 +1380,28 @@ public open class ComposedPlayer(
 	public open fun queueRemove(
 		id: String,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueRemove(id)
+	): Unit = queue.asCalled(opts) { queue.queueRemove(id) }
 
 	public open fun queueRemoveAt(
 		index: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueRemoveAt(index)
+	): Unit = queue.asCalled(opts) { queue.queueRemoveAt(index) }
 
 	public open fun queueMove(
 		from: Int,
 		to: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueMove(from, to)
+	): Unit = queue.asCalled(opts) { queue.queueMove(from, to) }
 
-	public open fun queueClear(opts: ActionOptions = ActionOptions()): Unit = queue.queueClear()
+	public open fun queueClear(opts: ActionOptions = ActionOptions()): Unit = queue.asCalled(opts) { queue.queueClear() }
 
-	public open fun queueShuffle(opts: ActionOptions = ActionOptions()): Unit = queue.queueShuffle()
+	public open fun queueShuffle(opts: ActionOptions = ActionOptions()): Unit =
+		queue.asCalled(opts) { queue.queueShuffle() }
 
 	public open fun queueSort(
 		comparator: Comparator<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueSort(comparator)
+	): Unit = queue.asCalled(opts) { queue.queueSort(comparator) }
 
 	// What has already played. It is a history store the host fills, not a
 	// second queue: nothing here moves the cursor, and the player never writes

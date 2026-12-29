@@ -31,8 +31,10 @@ than any other during this campaign, and it is not covered below.
 - A missing last segment lets the buffered picture play up to the gap. Seeking back can play that stretch again.
 - Live streams keep an unbounded length out of time updates. Empty DRM licenses fail with `core:drm/license-empty`.
 - Apple reports audio-only decoder failures against sound.
+- The queue methods obey `source` and `silent`: `source` is on the queue event, `silent` sends none. The new `queue:mutated` event follows every change.
 
 ### Breaking (0.4.0)
+- The seven queue event payloads have a new `source` field. Code compiled against their constructors or `copy` must be rebuilt.
 - `rewind()` and `forward()` without a number skip 5 seconds, as on web, not 10. Write `rewind(10.0)` to keep 10.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
 - `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.

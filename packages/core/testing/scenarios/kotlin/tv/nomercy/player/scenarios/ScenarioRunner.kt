@@ -22,7 +22,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.math.roundToInt
 import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.part
@@ -33,6 +32,7 @@ import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.RepeatState
@@ -41,6 +41,7 @@ import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
+import kotlin.math.roundToInt
 
 private const val SETTLE_TURNS = 10
 private const val SETTLE_MILLIS = 10L
@@ -120,9 +121,15 @@ internal class ScenarioPlayer(
 	val playSegment: suspend (Double) -> Unit = { error("This player has no segments") },
 )
 
-private class Told(val name: String, val data: Any?)
+private class Told(
+	val name: String,
+	val data: Any?,
+)
 
-private data class Words(val words: String, val cues: Int)
+private data class Words(
+	val words: String,
+	val cues: Int,
+)
 
 /** What an expectation can name in an event: a cue is read by its words. */
 private fun heardData(data: Any?): Any? =
@@ -227,14 +234,14 @@ private class Run(
 			"seekToIndex" -> player.seekToIndex(requireNotNull(value).toInt())
 			"item" -> player.item(requireNotNull(step.text(VALUE)))
 			"load" -> player.load(items(step.strings(ITEMS)).first())
-			"queueAppend" -> player.queueAppend(items(step.strings(ITEMS)))
-			"queueInsert" -> player.queueInsert(items(step.strings(ITEMS)), requireNotNull(value).toInt())
-			"queueRemove" -> player.queueRemove(requireNotNull(step.text(VALUE)))
+			"queueAppend" -> player.queueAppend(items(step.strings(ITEMS)), optionsOf(step))
+			"queueInsert" -> player.queueInsert(items(step.strings(ITEMS)), requireNotNull(value).toInt(), optionsOf(step))
+			"queueRemove" -> player.queueRemove(requireNotNull(step.text(VALUE)), optionsOf(step))
 			"repeatState" -> player.repeatState(RepeatState.fromToken(requireNotNull(step.text(VALUE))))
 			"dispose" -> player.dispose()
 			"crossfadeTo" -> built.crossfadeTo(items(step.strings(ITEMS)).first())
 			"playSegment" -> built.playSegment(requireNotNull(value))
-			else ->error("This runner has no call $name")
+			else -> error("This runner has no call $name")
 		}
 	}
 
@@ -274,8 +281,7 @@ private class Run(
 		}
 
 	/** How many cues the player last said are showing. */
-	private fun cuesShowing(): Int =
-		(told.lastOrNull { it.name == "subtitleCue" }?.data as? Words)?.cues ?: 0
+	private fun cuesShowing(): Int = (told.lastOrNull { it.name == "subtitleCue" }?.data as? Words)?.cues ?: 0
 
 	/** The fields of the current item that the app itself put there. */
 	private fun wrongFields(): List<String> {
@@ -288,16 +294,17 @@ private class Run(
 	}
 
 	private fun wrongState(): List<String> =
-		wrongFields() + (scenario.state.keys - "fields").mapNotNull { key ->
-			val expected: String =
-				if (scenario.state[key] is JsonArray) {
-					scenario.state.strings(key).joinToString(",")
-				} else {
-					scenario.state.text(key).orEmpty()
-				}
-			val actual: String = now(key)
-			if (holds(key, expected, actual)) null else "$key should be $expected, is ${shown(key, actual)}"
-		}
+		wrongFields() +
+			(scenario.state.keys - "fields").mapNotNull { key ->
+				val expected: String =
+					if (scenario.state[key] is JsonArray) {
+						scenario.state.strings(key).joinToString(",")
+					} else {
+						scenario.state.text(key).orEmpty()
+					}
+				val actual: String = now(key)
+				if (holds(key, expected, actual)) null else "$key should be $expected, is ${shown(key, actual)}"
+			}
 
 	private fun wrongOpened(): String? {
 		val expected: List<String> = scenario.opened ?: return null
@@ -314,6 +321,9 @@ private class Run(
 	private fun said(requests: List<Pair<String, Boolean>>): List<String> =
 		requests.map { (address, isSignedIn) -> if (isSignedIn) "$address signed in" else address }
 }
+
+private fun optionsOf(step: JsonObject): ActionOptions =
+	ActionOptions(source = step.text("source"), silent = step.text("silent") == "true")
 
 private fun holds(
 	key: String,
@@ -332,15 +342,24 @@ private fun shown(
 ): String = if (key == SECONDS) actual.toDouble().roundToInt().toString() else actual
 
 /** What the player told in one run, held against what a scenario expects. */
-private class Heard(private val told: List<Told>) {
-	private fun fits(expected: JsonObject, one: Told): Boolean {
+private class Heard(
+	private val told: List<Told>,
+) {
+	private fun fits(
+		expected: JsonObject,
+		one: Told,
+	): Boolean {
 		if (expected.text(NAME) != one.name) return false
 		val wanted = expected["with"] as? JsonObject ?: return true
 		return wanted.all { (key, value) -> carries(one.data, key, value.jsonPrimitive.content) }
 	}
 
 	// A payload is a data class, and no platform in common code reads a property by its name.
-	private fun carries(data: Any?, key: String, value: String): Boolean {
+	private fun carries(
+		data: Any?,
+		key: String,
+		value: String,
+	): Boolean {
 		val written: String = Regex("[( ]$key=([^,)]*)").find(data.toString())?.groupValues?.get(1) ?: return false
 		val number: Double = value.toDoubleOrNull() ?: return written == value
 		return written.toDoubleOrNull() == number
@@ -369,9 +388,17 @@ private class Heard(private val told: List<Told>) {
 		return failure(event.code, event.reason?.id, event.context["part"] as? String ?: event.part?.id)
 	}
 
-	private fun failure(code: String?, reason: String?, part: String?): String = "$code / $reason / $part"
+	private fun failure(
+		code: String?,
+		reason: String?,
+		part: String?,
+	): String = "$code / $reason / $part"
 
-	fun wrongFailure(label: String, expected: JsonObject, names: List<String>): String? {
+	fun wrongFailure(
+		label: String,
+		expected: JsonObject,
+		names: List<String>,
+	): String? {
 		val wanted: String = failure(expected.text("code"), expected.text("reason"), expected.text("part"))
 		val found: List<String> = told.filter { it.name in names }.map(::failureOf)
 		return if (wanted in found) null else "$label should be $wanted, got $found"

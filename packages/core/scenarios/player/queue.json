@@ -75,6 +75,29 @@
       }
     },
     {
+      "id": "queue/change-names-its-source",
+      "promise": "A queue change carries the source the caller gave it.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "queueAppend", "items": ["b"], "source": "remote" }],
+      "then": {
+        "events": [{ "name": "queue:append", "with": { "source": "remote" } }, { "name": "queue", "with": { "source": "remote" } }],
+        "state": { "queue": ["a", "b"] }
+      }
+    },
+    {
+      "id": "queue/silent-change-says-nothing",
+      "promise": "A silent queue change happens and tells no one.",
+      "players": ["video", "music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "call": "queueRemove", "value": "b", "silent": true }],
+      "then": {
+        "events": [{ "name": "play" }],
+        "never": ["queue", "queue:remove"],
+        "state": { "playing": true, "item": "a", "queue": ["a"] }
+      }
+    },
+    {
       "id": "queue/chapters-told-again",
       "promise": "Chapters are announced again when the same item is loaded again.",
       "players": ["video"],

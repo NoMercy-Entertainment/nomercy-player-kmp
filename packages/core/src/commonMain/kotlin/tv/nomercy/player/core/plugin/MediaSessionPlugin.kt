@@ -83,7 +83,7 @@ public open class MediaSessionPlugin(
 		on(CoreEvents.Item) { change -> startItem(change.item) }
 		// The rows either side of the playing one change when the queue does,
 		// with no item change to carry them.
-		on(CoreEvents.Queue) { if (announced != null) pushNeighbours() }
+		on(CoreEvents.QueueMutated) { if (announced != null) pushNeighbours() }
 		// Gated: a device passively mirroring another one's session keeps its
 		// OWN engine paused on purpose (see MusicConnectPlugin.applyPassiveFrame
 		// — it pauses the local engine every frame to guarantee it never

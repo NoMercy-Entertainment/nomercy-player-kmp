@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.core.conformance.NEWER_THAN_THE_PIN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,7 +54,7 @@ class CoreEventsRegistryTest {
 		)
 		assertEquals(
 			emptySet(),
-			declared - contract,
+			declared - contract - NEWER_THAN_THE_PIN,
 			"the registry has events the contract does not: nothing on the other ecosystems emits them",
 		)
 	}
@@ -69,7 +70,7 @@ class CoreEventsRegistryTest {
 
 	@Test
 	fun theRegistryIsNotEmptyAndCarriesTheSeamsItIsAboutParityFor() {
-		assertEquals(158, CoreEvents.all.size)
+		assertEquals(159, CoreEvents.all.size)
 
 		val names = CoreEvents.all.map { it.name }.toSet()
 		assertTrue(names.containsAll(listOf("play", "beforePlay", "playPrevented", "stream:error", "phase")))

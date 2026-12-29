@@ -14,6 +14,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** Events web has added since the contract pin. The pin move that brings them takes them off this list. */
+internal val NEWER_THAN_THE_PIN: Set<String> = setOf("queue:mutated")
+
 // The base event map, both directions.
 //
 // The methods and the error codes had this and the events did not, which is the
@@ -44,9 +47,15 @@ class EventSurfaceConformanceTest {
 		// in any compiler will mention it.
 		assertEquals(
 			emptySet(),
-			declared - documented,
+			declared - documented - NEWER_THAN_THE_PIN,
 			"core declares events the contract does not carry",
 		)
+	}
+
+	@Test
+	fun theEventsNewerThanThePinAreDeclaredAndNotYetPinned() {
+		assertEquals(emptySet(), NEWER_THAN_THE_PIN - declared, "listed, but core does not declare it")
+		assertEquals(emptySet(), NEWER_THAN_THE_PIN.intersect(documented), "the pin carries it now")
 	}
 
 	@Test

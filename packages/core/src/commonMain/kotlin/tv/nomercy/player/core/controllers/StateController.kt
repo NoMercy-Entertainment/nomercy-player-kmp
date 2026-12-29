@@ -74,7 +74,7 @@ public class StateController(
 		// has pressed anything, and scrubbing before playing is a thing people do.
 		ctx.on(CoreEvents.Duration) { recompute() }
 		ctx.on(CoreEvents.Item) { recompute() }
-		ctx.on(CoreEvents.Queue) { recompute() }
+		ctx.on(CoreEvents.QueueMutated) { recompute() }
 		ctx.on(CoreEvents.Repeat) { recompute() }
 		ctx.on(CoreEvents.Shuffle) { recompute() }
 		ctx.on(CoreEvents.PlaybackRate) { recompute() }
