@@ -10,7 +10,6 @@ package tv.nomercy.player.core.ports
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.Test
@@ -77,17 +76,15 @@ class MpvFixtureProbeTest {
 
 	@Test
 	fun everyTestbedFixtureDecodesAndSeeks() {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
-
-		val listing: String? = System.getProperty("nomercy.mpv.fixtures")
-		if (listing == null) return println("SKIPPED: no -Dnomercy.mpv.fixtures=<tsv of id and url>")
+		assumeLibMpv()
+		val listing: String = assumedProperty("nomercy.mpv.fixtures")
 
 		val fixtures: List<Pair<String, String>> =
 			File(listing)
 				.readLines()
 				.filter { line -> line.isNotBlank() }
 				.map { line -> line.substringBefore('\t') to line.substringAfter('\t') }
+		assertTrue(fixtures.isNotEmpty(), "no fixture listed in $listing")
 
 		val verdicts: List<Verdict> = fixtures.map { (id, url) -> probe(id, url) }
 		verdicts.forEach(::println)

@@ -369,15 +369,7 @@ public open class ComposedPlayer(
 		scope ?: CoroutineScope(
 			SupervisorJob() +
 				CoroutineExceptionHandler { _, failure ->
-					context.emit(
-						CoreEvents.Error,
-						PlayerError(
-							code = CoreErrorCodes.CLEANUP_FAILED,
-							scope = ErrorScope.core(),
-							message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
-							cause = failure,
-						).asEvent(),
-					)
+					context.emit(CoreEvents.Error, coroutineFailure(failure).asEvent())
 				},
 		)
 
@@ -636,7 +628,7 @@ public open class ComposedPlayer(
 	// the autohide window is before setup gets the answer it will have, and a
 	// caller reading a field does not have to handle "not configured yet" on
 	// every one of them.
-	public open fun options(): PlayerConfig = configuration
+	public open override fun options(): PlayerConfig = configuration
 
 	// Which events are being dispatched around this call, outermost first.
 	//
@@ -738,7 +730,7 @@ public open class ComposedPlayer(
 		OfferDevice(deviceHost() ?: UnaskedDeviceHost, measuredMemory()) { wishes(soundLanguage) }
 
 	/** The app's host, else the one of the engine that plays now. */
-	private fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
+	internal fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
 
 	private var remembered: Pair<String, MeasuredMemory>? = null
 
@@ -1004,7 +996,7 @@ public open class ComposedPlayer(
 	// Writable at runtime rather than setup-only: a self-hosted server that
 	// moves — a tunnel coming up, a LAN address replacing a public one — should
 	// not need the player torn down and rebuilt to follow it.
-	public open fun baseUrl(): String? = configuredBaseUrl
+	override fun baseUrl(): String? = configuredBaseUrl
 
 	public open fun baseUrl(url: String?) {
 		configuredBaseUrl = url
@@ -1021,9 +1013,9 @@ public open class ComposedPlayer(
 	// Artwork joins to the image base and everything else to the media base,
 	// because they are usually different hosts: posters come from a CDN and
 	// media from the server the viewer is signed in to.
-	public open suspend fun resolveUrl(
+	override suspend fun resolveUrl(
 		url: String,
-		category: UrlCategory = UrlCategory.MEDIA,
+		category: UrlCategory,
 	): ResolvedUrl {
 		val base: String? = baseFor(category)
 		val fallback: suspend (String) -> ResolvedUrl = { UrlResolution.resolve(it, base) }
@@ -2177,6 +2169,15 @@ public open class ComposedPlayer(
 // One error, one payload. Written out twice — once for a playlist failure and
 // once for the fatal channel — is two places for a field to be forgotten in, and
 // the second copy is how a `suggestion` reaches one listener and not the other.
+/** The error a failed player coroutine is reported as. A player error keeps its own code. */
+internal fun coroutineFailure(failure: Throwable): PlayerError =
+	failure as? PlayerError ?: PlayerError(
+		code = CoreErrorCodes.CLEANUP_FAILED,
+		scope = ErrorScope.core(),
+		message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
+		cause = failure,
+	)
+
 internal fun PlayerError.asEvent(): PlayerErrorEvent =
 	PlayerErrorEvent(
 		code = code,

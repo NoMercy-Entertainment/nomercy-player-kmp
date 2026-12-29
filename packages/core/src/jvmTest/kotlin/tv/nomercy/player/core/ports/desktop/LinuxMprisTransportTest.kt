@@ -14,6 +14,7 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 // What a Linux desktop reads off the session bus.
@@ -169,9 +170,13 @@ class LinuxMprisTransportTest {
 	fun aMethodWithNoHandlerIsIgnoredRatherThanCrashing() {
 		// The bus can deliver a call for something we said we could not do, and
 		// an exception on its thread takes the export down with it.
-		transport.setActionHandlers(TransportActions(onPlay = {}))
+		var played = 0
+		transport.setActionHandlers(TransportActions(onPlay = { played++ }))
+		val handler: (MprisMethod, Long) -> Unit = assertNotNull(bus.handler, "nothing listens to the bus")
 
-		bus.handler?.invoke(MprisMethod.NEXT, 0)
+		handler(MprisMethod.NEXT, 0)
+
+		assertEquals(0, played, "a call nobody wired ran another control")
 	}
 
 	@Test

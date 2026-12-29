@@ -11,6 +11,7 @@ package tv.nomercy.player.core.natives.libmpv
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Platform
+import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -19,20 +20,20 @@ import kotlin.test.assertTrue
 /**
  * The binding round-trips a real handle against the real library.
  *
- * Skipped, loudly, when no libmpv is on the path - a test that quietly passes
- * without the library is the empty measurement that agrees with everything.
+ * Reported as skipped when no libmpv is on the path.
  * Point it at one with -Djna.library.path=<dir containing libmpv-2.dll>.
  */
 class LibMpvBindingTest {
-	private fun libraryOrNull(): LibMpv? = runCatching { LibMpv.load() }.getOrNull()
+	private fun libraryOrSkip(): LibMpv {
+		val mpv: LibMpv? = runCatching { LibMpv.load() }.getOrNull()
+		assumeTrue("no ${LibMpv.SONAME} on jna.library.path", mpv != null)
+
+		return checkNotNull(mpv)
+	}
 
 	@Test
 	fun aHandleTakesAPropertyAndGivesItBack() {
-		val mpv: LibMpv? = libraryOrNull()
-		if (mpv == null) {
-			println("SKIPPED: no ${LibMpv.SONAME} on jna.library.path")
-			return
-		}
+		val mpv: LibMpv = libraryOrSkip()
 
 		val handle: MpvHandle = assertNotNull(mpv.mpv_create(), "mpv_create returned null")
 		try {
@@ -72,28 +73,19 @@ class LibMpvBindingTest {
 				System.getProperty("os.name").startsWith("Linux", ignoreCase = true) -> 1
 				else -> null
 			}
-		if (category == null) {
-			println("SKIPPED: mpv does not check the numeric locale on ${System.getProperty("os.name")}")
-			return
-		}
+		assumeTrue("mpv does not check the numeric locale on ${System.getProperty("os.name")}", category != null)
+		val numeric: Int = checkNotNull(category)
 		val libc: TestLibC = Native.load(Platform.C_LIBRARY_NAME, TestLibC::class.java)
 		val hostile: String? =
 			listOf("nl_NL.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8")
-				.firstNotNullOfOrNull { name -> libc.setlocale(category, name) }
-		if (hostile == null) {
-			println("SKIPPED: no comma-decimal locale installed")
-			return
-		}
+				.firstNotNullOfOrNull { name -> libc.setlocale(numeric, name) }
+		assumeTrue("no comma-decimal locale installed", hostile != null)
 		try {
-			val mpv: LibMpv? = libraryOrNull()
-			if (mpv == null) {
-				println("SKIPPED: no ${LibMpv.SONAME} on jna.library.path")
-				return
-			}
+			val mpv: LibMpv = libraryOrSkip()
 			val handle: MpvHandle = assertNotNull(mpv.mpv_create(), "mpv_create returned null under $hostile")
 			mpv.mpv_terminate_destroy(handle)
 		} finally {
-			libc.setlocale(category, "C")
+			libc.setlocale(numeric, "C")
 		}
 	}
 

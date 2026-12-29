@@ -79,6 +79,9 @@ private val NATIVE_ONLY_CODES =
 		// and every layer above saw ordinary playback while the screen stayed
 		// black — so the desktop needs a code the reference never had to name.
 		"core:stream/no-video-track",
+		// The web needs no context to start: a page is its own context. Android does, and
+		// a second process of an app starts without the one androidx.startup captures.
+		"core:state/platform-context-missing",
 	)
 
 // `plugin:canvas/not-mounted` used to be waived here, in a set documented as

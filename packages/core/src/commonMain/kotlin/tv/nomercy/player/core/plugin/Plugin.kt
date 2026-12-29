@@ -22,6 +22,7 @@ import tv.nomercy.player.core.events.PluginDisabledPayload
 import tv.nomercy.player.core.events.PluginEnabledPayload
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -30,8 +31,11 @@ import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.RealtimeChannel
 import tv.nomercy.player.core.ports.RealtimeFactoryOptions
 import tv.nomercy.player.core.ports.RealtimeState
+import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.UrlCategory
+import tv.nomercy.player.core.ports.UrlResolution
 
 // What a plugin author writes against.
 //
@@ -362,9 +366,20 @@ public abstract class Plugin<O : Any> {
 	// Null from a player that has no live signal — see LiveReport.
 	protected fun live(): Boolean? = wired.host.live()
 
+	// See PluginHost.options.
+	protected fun playerOptions(): PlayerConfig = wired.host.options()
+
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
 	protected fun sourceUrl(item: PlaylistItem): String? =
 		wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }
+
+	// The web's player.baseUrl() and player.resolveUrl(). Without a host there is no base to join.
+	protected fun baseUrl(): String? = wiring?.host?.baseUrl()
+
+	protected suspend fun resolveUrl(
+		url: String,
+		category: UrlCategory = UrlCategory.MEDIA,
+	): ResolvedUrl = wiring?.host?.resolveUrl(url, category) ?: UrlResolution.resolve(url, null)
 
 	// The items either side of it — see PluginHost.peekNext. One call with a
 	// name of its own: a plugin is free to have a peekNext that means

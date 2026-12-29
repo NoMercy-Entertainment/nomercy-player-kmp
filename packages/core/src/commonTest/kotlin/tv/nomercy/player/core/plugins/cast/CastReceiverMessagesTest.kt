@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
@@ -180,6 +182,7 @@ class CastReceiverMessagesTest {
 			sender.screen(true)
 
 			assertEquals("receiver gone", failures(host).single().error.message)
+			assertEquals(CastErrorCodes.REFUSED, (failures(host).single().error as? PlayerError)?.code)
 		}
 
 	@Test
@@ -301,5 +304,19 @@ class CastReceiverMessagesTest {
 			val failed = failures(host)
 			assertEquals(listOf("MEDIA_SRC_NOT_SUPPORTED", "LOAD_FAILED"), failed.map { it.reason })
 			assertEquals("MEDIA_SRC_NOT_SUPPORTED", failed[0].error.message)
+			assertEquals(CoreErrorCodes.LOAD_FAILED, (failed[0].error as? PlayerError)?.code)
+		}
+
+	// cast-behavior 11
+	@Test
+	fun aPlayerGivenNoCastSessionSaysSoWithACode() =
+		runTest {
+			val host = FakePluginHost()
+			val sender = CastSenderPlugin(RecordingTransport(), RecordingVolume(), null, CastSenderOptions())
+			sender.initialize(host, CastSenderOptions(), LifecycleRegistry(eager()))
+
+			sender.use()
+
+			assertEquals(CastErrorCodes.UNSUPPORTED, (failures(host).single().error as? PlayerError)?.code)
 		}
 }

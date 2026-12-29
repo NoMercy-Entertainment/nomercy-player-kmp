@@ -8,6 +8,12 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ERROR_FACTS
+import tv.nomercy.player.core.errors.ErrorFacts
+import tv.nomercy.player.core.errors.StateError
+import tv.nomercy.player.core.errors.stateError
 import kotlin.concurrent.Volatile
 
 // Where the captured PlatformContext lives, so a port that needs one can ask
@@ -28,19 +34,34 @@ public object PlatformEnvironment {
 		this.context = context
 	}
 
-	// Fails with the fix rather than with a null: the only way to reach this is
-	// to have turned off the automatic capture, so the message says what to
-	// call instead.
-	public fun requireContext(): PlatformContext =
-		context ?: error(
-			"The player's platform context was never installed. On Android it is captured " +
-				"automatically by androidx.startup; if that was disabled, call " +
-				"PlatformEnvironment.install(...) before building a player.",
-		)
+	// Fails with the fix rather than with a null.
+	public fun requireContext(): PlatformContext = context ?: throw contextMissing(secondProcessName())
 
 	public fun isInstalled(): Boolean = context != null
 
 	internal fun reset() {
 		context = null
 	}
+}
+
+/** The name of this process when the platform can tell that it is not the main one. */
+internal expect fun secondProcessName(): String?
+
+// android:process=":name" gives "package:name". A process named in full carries no mark and counts as unknown.
+internal fun secondProcessOf(name: String?): String? = name?.takeIf { ':' in it }
+
+internal fun contextMissing(processName: String?): StateError {
+	val cause: String =
+		if (processName == null) {
+			"Known causes: androidx.startup is disabled, or this is a second process (android:process), " +
+				"where it does not run."
+		} else {
+			"This is the second process $processName. androidx.startup runs only in the main process."
+		}
+	return stateError(
+		CoreErrorCodes.PLATFORM_CONTEXT_MISSING,
+		"The Android application context is missing. $cause " +
+			"Call PlatformEnvironment.install(PlatformContext(applicationContext)) before building a player.",
+		mapOf(ERROR_FACTS to ErrorFacts(part = Part.ENGINE,processName = processName)),
+	)
 }

@@ -47,8 +47,14 @@ junitLauncher = "1.11.4"
 # be first to find out about.
 playServicesCastFramework = "22.2.0"
 androidxMediarouter = "1.8.1"
+# The Cast Connect receiver library has its own release line, and it takes a
+# MediaSessionCompat from androidx.media.
+playServicesCastTv = "21.1.1"
+androidxMedia = "1.7.1"
 
 [libraries]
+gms-play-services-cast-tv = { module = "com.google.android.gms:play-services-cast-tv", version.ref = "playServicesCastTv" }
+androidx-media = { module = "androidx.media:media", version.ref = "androidxMedia" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 # The main-thread dispatcher. Media3 reads and writes its state on the looper

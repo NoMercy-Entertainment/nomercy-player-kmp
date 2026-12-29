@@ -39,7 +39,10 @@ public class ComposedPlayerReceiverPlayback(
 		when (command) {
 			is ReceiverCommand.Launch ->
 				scope.launch {
-					player.load(ReceiverLaunchItem(command.url), LoadOptions(autoplay = command.autoplay))
+					player.load(
+						ReceiverLaunchItem(command.url, command.title),
+						LoadOptions(startPositionMs = command.positionMs, autoplay = command.autoplay),
+					)
 				}
 
 			is ReceiverCommand.Play -> scope.launch { player.play(remote) }
@@ -123,9 +126,9 @@ public class ComposedPlayerReceiverPlayback(
 // the URL back to one (P22b.5's device gate is where that gap would show).
 private class ReceiverLaunchItem(
 	override val url: String,
+	override val title: String?,
 ) : VideoPlaylistItem {
 	override val id: String = url
-	override val title: String? = null
 	override val durationSeconds: Double? = null
 	override val progress: WatchProgress? = null
 }

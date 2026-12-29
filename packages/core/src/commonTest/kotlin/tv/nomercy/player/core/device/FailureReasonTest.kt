@@ -34,7 +34,7 @@ class FailureReasonTest {
 		vararg answers: Pair<Part, Verdict>,
 		isSoundDecoder: Boolean = false,
 	): SourceRefused? =
-		JudgedSource(film, Part.entries.associateWith { good } + answers)
+		JudgedSource(film, SOURCE_PARTS.associateWith { good } + answers)
 			.refusalAfter(MeasuredFailure(film.id, reported, atSeconds = 312.0, isSoundDecoder))
 
 	private fun SourceRefused?.named(): Pair<Part, ReasonCode>? = this?.let { it.part to it.verdict.reason }

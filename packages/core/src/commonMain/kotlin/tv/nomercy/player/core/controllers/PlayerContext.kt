@@ -47,6 +47,7 @@ import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.report.ReportLog
 import kotlin.math.roundToLong
 
 private const val FULL_VOLUME = 100
@@ -66,6 +67,9 @@ public class PlayerContext(
 	public val emitter: EventEmitter<Unit> = EventEmitter(),
 	public var backend: MediaBackend? = null,
 ) {
+	/** What the report of this player needs from the events that passed. */
+	internal val reportLog: ReportLog = ReportLog().also { log -> emitter.onAll(log::note) }
+
 	public fun <T> emit(
 		key: EventKey<T>,
 		data: T,
@@ -660,11 +664,20 @@ public class PlayerContext(
 			// What the engine refused, said in the ecosystem's words. A raw
 			// engine exception names a decoder nobody outside this platform has
 			// heard of.
-			throw mediaFormatError(
-				CoreErrorCodes.LOAD_FAILED,
-				"The backend could not load $url.",
-				mapOf("id" to item.id),
-			).also { it.addSuppressed(cause) }
+			throw thrownByLoad(cause, url, item)
 		}
 	}
+
+	// A player error from the engine already has its own code; anything else is a failed load.
+	private fun thrownByLoad(
+		cause: Throwable,
+		url: String,
+		item: PlaylistItem,
+	): PlayerError =
+		cause as? PlayerError ?: MediaFormatError(
+			code = CoreErrorCodes.LOAD_FAILED,
+			message = "${CoreErrorCodes.LOAD_FAILED}: The backend could not load $url.",
+			cause = cause,
+			context = mapOf("id" to item.id),
+		)
 }

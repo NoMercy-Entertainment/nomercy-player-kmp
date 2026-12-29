@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -32,17 +33,24 @@ class SharedHttpClientTest {
 
 	@Test
 	fun noLibraryCodeBuildsAClientFromScratch() {
-		val offenders =
+		val sources: List<File> =
 			File("src/androidMain/kotlin")
 				.walkTopDown()
-				.filter { it.extension == "kt" && it.name != "SharedHttpClient.kt" }
-				.filter { file -> file.readText().contains("OkHttpClient.Builder()") }
-				.map { it.name }
+				.filter { it.extension == "kt" }
 				.toList()
+		// A walk over the wrong folder finds no offenders either.
+		assertTrue("did not find the library sources", sources.any { it.name == SHARED_CLIENT })
+
+		val fromScratch = Regex("""\bOkHttpClient(\.Builder)?\(\)""")
+		val offenders: List<String> =
+			sources
+				.filter { it.name != SHARED_CLIENT && fromScratch.containsMatchIn(it.readText()) }
+				.map { it.name }
 		assertEquals(emptyList<String>(), offenders)
 	}
 
 	private companion object {
 		const val READ_TIMEOUT_S = 5L
+		const val SHARED_CLIENT = "SharedHttpClient.kt"
 	}
 }

@@ -8,12 +8,17 @@
 
 package tv.nomercy.player.core.plugins.cast
 
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.TransportCommands
 import tv.nomercy.player.core.plugin.VolumeCommands
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
+import tv.nomercy.player.core.ports.UrlCategory
+import tv.nomercy.player.core.ports.UrlResolution
 import tv.nomercy.player.core.ports.playbackMillis
 
 /**
@@ -71,6 +76,15 @@ public open class CastSenderPlugin(
 
 	private var lastSentContentId: String? = null
 
+	// The current item's url and the address the receiver gets for it.
+	private var currentAddress: Pair<String, String>? = null
+
+	// The item whose load has not been answered yet, so a second tap does not load it again.
+	private var loadingContentId: String? = null
+
+	// A receiver repeats its end; only the change into ENDED advances anything.
+	private var remoteEnded: Boolean = false
+
 	private var stopObserving: (() -> Unit)? = null
 
 	/** Whether a receiver is connected. */
@@ -87,6 +101,9 @@ public open class CastSenderPlugin(
 	private var remotePaused: Boolean? = null
 
 	private var routed: Boolean = false
+
+	// Set by disconnect(stopReceiver = false): the receiver plays on, so the hand back stays paused.
+	private var leavingReceiverOn: Boolean = false
 
 	private val remoteListeners: MutableList<(CastRemoteChange) -> Unit> = mutableListOf()
 
@@ -152,7 +169,12 @@ public open class CastSenderPlugin(
 	// A receiver error message on the library namespace becomes cast:error with its reason.
 	private fun onReceiverMessage(raw: String) {
 		val reason: String = receiverErrorReason(raw) ?: return
-		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(IllegalStateException(reason), reason))
+		failed(CastException(CoreErrorCodes.LOAD_FAILED, reason))
+	}
+
+	private fun unsupported(reason: String) {
+		failed(CastException(CastErrorCodes.UNSUPPORTED, reason))
+		emit(CastSenderEventKeys.Unsupported, CastSenderEvents.Unsupported(reason))
 	}
 
 	private val receiver: CastRemoteSession =
@@ -162,8 +184,9 @@ public open class CastSenderPlugin(
 			override fun isPaused(): Boolean = remotePaused ?: true
 
 			override fun playsCurrentItem(): Boolean {
-				val id: String = currentMediaInfo()?.contentId ?: return false
-				return id == lastSentContentId
+				val url: String = currentMediaInfo()?.contentId ?: return false
+				val address: String = currentAddress?.takeIf { it.first == url }?.second ?: url
+				return address == lastSentContentId
 			}
 
 			override suspend fun play() = forward { it.play() }
@@ -176,7 +199,7 @@ public open class CastSenderPlugin(
 				startTime: Double,
 				autoplay: Boolean,
 			) {
-				val media: CastMediaInfo = currentMediaInfo() ?: return
+				val media: CastMediaInfo = currentMediaInfo()?.addressed() ?: return
 				forward { session ->
 					session.load(media.withDefaults(), startTime)
 					lastSentContentId = media.contentId
@@ -197,6 +220,33 @@ public open class CastSenderPlugin(
 
 	private fun CastMediaInfo.withDefaults(): CastMediaInfo = withDefaultsFrom(opts, defaultContentType())
 
+	// The receiver fetches from another device: every address goes to it whole.
+	private suspend fun CastMediaInfo.addressed(): CastMediaInfo {
+		val shown: CastMediaMetadata? = metadata?.addressedImages()
+		return copy(contentId = receiverUrl(contentId), metadata = shown)
+	}
+
+	private suspend fun CastMediaMetadata.addressedImages(): CastMediaMetadata {
+		val images: List<*> = extras[IMAGES] as? List<*> ?: return this
+		val whole =
+			images.mapNotNull { image ->
+				val url = (image as? Map<*, *>)?.get("url") as? String
+				url?.let { mapOf("url" to receiverUrl(it, UrlCategory.POSTER)) }
+			}
+		return copy(extras = extras + (IMAGES to whole))
+	}
+
+	// The web sender's receiverUrl: media joins the media base first, the CAST category joins the image base.
+	private suspend fun receiverUrl(
+		url: String,
+		category: UrlCategory = UrlCategory.MEDIA,
+	): String {
+		if (category == UrlCategory.POSTER) return resolveUrl(url, category).href
+		val base: String? = baseUrl()
+		val joined: String = if (base == null) url else UrlResolution.resolve(url, base).href
+		return resolveUrl(joined, UrlCategory.CAST).href
+	}
+
 	private fun notifyRemote(change: CastRemoteChange) {
 		for (listener in remoteListeners.toList()) listener(change)
 	}
@@ -204,13 +254,13 @@ public open class CastSenderPlugin(
 	override fun use() {
 		val remote: CastSession =
 			session ?: run {
-				emit(
-					CastSenderEventKeys.Unsupported,
-					CastSenderEvents.Unsupported("no cast session was supplied to this player"),
-				)
+				unsupported("no cast session was supplied to this player")
 				return
 			}
 
+		// A plugin added before setup has no settings yet, so they are read again at ready.
+		remote.configure(playerOptions().cast, opts.chromecastAppId)
+		on(CoreEvents.Ready) { remote.configure(playerOptions().cast, opts.chromecastAppId) }
 		val stopEvents: () -> Unit = remote.observe(::onRemote)
 		val stopMessages: () -> Unit =
 			remote.observeMessages(opts.customReceiverNamespace ?: CAST_RECEIVER_NAMESPACE, ::onReceiverMessage)
@@ -218,8 +268,14 @@ public open class CastSenderPlugin(
 			stopEvents()
 			stopMessages()
 		}
-		connected = remote.isConnected()
 		on(MediaSessionEventKeys.MetadataOnPlayer, ::followNowPlaying)
+		takeOverRunningSession(remote)
+	}
+
+	// A session that outlived the page or the screen is taken over like a new one, and only once.
+	private fun takeOverRunningSession(remote: CastSession) {
+		if (connected || !remote.isConnected()) return
+		onConnected(CastSenderEvents.Connected(remote.deviceName().orEmpty()))
 	}
 
 	/** Maps now-playing metadata to what the receiver shows; override per library. */
@@ -237,11 +293,13 @@ public open class CastSenderPlugin(
 	private fun followNowPlaying(meta: MediaSessionMetadata) {
 		val target: CastSession = session ?: return
 		val contentId: String = lastSentContentId ?: return
-		if (!connected || contentId != currentMediaInfo()?.contentId) return
+		val url: String = currentMediaInfo()?.contentId?.takeIf { connected } ?: return
 
 		this.launch {
-			runCatching { target.updateNowPlaying(contentId, nowPlayingMetadata(meta).withCustomData(meta)) }
-				.onFailure(::report)
+			if (receiverUrl(url) == contentId) {
+				val shown: CastMediaMetadata = nowPlayingMetadata(meta).addressedImages().withCustomData(meta)
+				runCatching { target.updateNowPlaying(contentId, shown) }.onFailure(::report)
+			}
 		}
 	}
 
@@ -266,9 +324,17 @@ public open class CastSenderPlugin(
 		runCatching { remote.connect() }.onFailure(::report)
 	}
 
-	public suspend fun disconnect() {
+	public suspend fun disconnect(): Unit = disconnect(stopReceiver = true)
+
+	/** [stopReceiver] false leaves the receiver playing; this player takes its position and stays paused. */
+	public suspend fun disconnect(stopReceiver: Boolean) {
 		val remote: CastSession = session ?: return
-		runCatching { remote.disconnect() }.onFailure(::report)
+		leavingReceiverOn = !stopReceiver && connected
+		runCatching { remote.disconnect(stopReceiver) }
+			.onFailure {
+				leavingReceiverOn = false
+				report(it)
+			}
 	}
 
 	/**
@@ -283,12 +349,15 @@ public open class CastSenderPlugin(
 		positionSeconds: Double,
 	) {
 		val remote: CastSession = session ?: return
-		if (media.contentId == lastSentContentId) return
+		val whole: CastMediaInfo = media.addressed()
+		if (whole.contentId == lastSentContentId || whole.contentId == loadingContentId) return
 
+		loadingContentId = whole.contentId
 		runCatching {
-			remote.load(media.withDefaults(), positionSeconds)
-			lastSentContentId = media.contentId
+			remote.load(whole.withDefaults(), positionSeconds)
+			lastSentContentId = whole.contentId
 		}.onFailure(::report)
+		if (loadingContentId == whole.contentId) loadingContentId = null
 	}
 
 	/**
@@ -340,7 +409,10 @@ public open class CastSenderPlugin(
 			return
 		}
 
-		this.launch { runCatching { attachRemote(receiver) }.onFailure(::report) }
+		this.launch {
+			currentAddress = currentMediaInfo()?.contentId?.let { it to receiverUrl(it) }
+			runCatching { attachRemote(receiver) }.onFailure(::report)
+		}
 	}
 
 	private fun onRemoteState(event: CastSenderEvents.RemoteState) {
@@ -359,7 +431,9 @@ public open class CastSenderPlugin(
 
 		if (moved) notifyRemote(CastRemoteChange.TIME)
 		if (flipped) notifyRemote(CastRemoteChange.PAUSED)
-		if (event.state == CastPlaybackState.ENDED) notifyRemote(CastRemoteChange.ENDED)
+		val ended: Boolean = event.state == CastPlaybackState.ENDED
+		if (ended && !remoteEnded) notifyRemote(CastRemoteChange.ENDED)
+		remoteEnded = ended
 	}
 
 	/**
@@ -374,22 +448,33 @@ public open class CastSenderPlugin(
 		connected = false
 		device = null
 		lastSentContentId = null
+		loadingContentId = null
+		remoteEnded = false
 		val resumePosition = remotePositionSeconds
 		val wasPaused = remotePaused == true
 		remotePositionSeconds = null
 		remotePaused = null
 		val wasRouted = routed
 		routed = false
+		val leftOn = leavingReceiverOn
+		leavingReceiverOn = false
+		val resume = !leftOn && opts.resumeLocalOnDisconnect
 
 		// The routing subclass hands back from its own copy of the receiver state.
-		if (wasRouted) detachRemote(opts.resumeLocalOnDisconnect)
+		if (wasRouted) detachRemote(resume)
 		remoteListeners.clear()
 		emit(CastSenderEventKeys.Disconnected, Unit)
 
-		if (wasRouted || !opts.resumeLocalOnDisconnect) return
+		val handedBackByUs: Boolean = resume && !wasRouted
+		if (leftOn || handedBackByUs) handBack(resumePosition, paused = leftOn || wasPaused)
+	}
 
-		if (resumePosition != null) commands.seekTo(playbackMillis(resumePosition))
-		if (wasPaused) commands.pause() else commands.play()
+	private fun handBack(
+		positionSeconds: Double?,
+		paused: Boolean,
+	) {
+		if (positionSeconds != null) commands.seekTo(playbackMillis(positionSeconds))
+		if (paused) commands.pause() else commands.play()
 	}
 
 	// Forwarded to the receiver while it is connected, and to the local player
@@ -414,7 +499,10 @@ public open class CastSenderPlugin(
 
 	public suspend fun stop() {
 		if (connected) {
-			session?.let { remote -> runCatching { remote.stop() }.onFailure(::report) }
+			session?.let { remote ->
+				// A stopped item is loaded again by the next cast.
+				runCatching { remote.stop() }.onSuccess { lastSentContentId = null }.onFailure(::report)
+			}
 		} else {
 			commands.stop()
 		}
@@ -455,7 +543,11 @@ public open class CastSenderPlugin(
 	// exception out of a forwarded pause would take the chrome down with it.
 	private fun report(cause: Throwable) {
 		logger.warn("cast command failed: ${cause.message}")
-		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(cause))
+		failed(cause as? PlayerError ?: CastException(CastErrorCodes.REFUSED, cause.message ?: "cast-failed", cause))
+	}
+
+	private fun failed(error: PlayerError) {
+		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(error, error.message))
 	}
 }
 
@@ -471,7 +563,7 @@ private fun CastMediaInfo.withDefaultsFrom(
 	fallbackType: String,
 ): CastMediaInfo =
 	copy(
-		contentType = contentType.ifBlank { opts.defaultContentType ?: fallbackType },
+		contentType = contentType.ifBlank { opts.defaultContentType ?: streamContentType(contentId) ?: fallbackType },
 		streamType = streamType ?: if (opts.live) CastStreamType.LIVE else CastStreamType.BUFFERED,
 		extras = withReceiverData(opts.brand),
 	)
@@ -482,4 +574,15 @@ private fun CastMediaInfo.withReceiverData(brand: CastBrand?): Map<String, Any?>
 	return if (data == null) extras else extras + (CUSTOM_DATA to data)
 }
 
+// The streaming type a path names, the web sender's rule.
+private fun streamContentType(url: String): String? {
+	val path: String = url.substringBefore('?').substringBefore('#')
+	return when {
+		path.endsWith(".m3u8", ignoreCase = true) -> "application/x-mpegURL"
+		path.endsWith(".mpd", ignoreCase = true) -> "application/dash+xml"
+		else -> null
+	}
+}
+
 private const val CUSTOM_DATA: String = "customData"
+private const val IMAGES: String = "images"

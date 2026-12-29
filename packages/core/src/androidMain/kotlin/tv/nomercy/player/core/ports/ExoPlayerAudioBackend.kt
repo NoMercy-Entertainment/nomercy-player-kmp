@@ -33,6 +33,10 @@ public class ExoPlayerAudioBackend(
 	private val context: android.content.Context,
 	private val scope: CoroutineScope? = null,
 ) : AudioBackend {
+	init {
+		captureApplicationContext(context)
+	}
+
 	// One processor per engine, because a biquad carries history and two
 	// streams sharing one filter would smear the outgoing track into the
 	// incoming one for the length of a crossfade.

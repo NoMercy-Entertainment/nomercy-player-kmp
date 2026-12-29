@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -21,12 +22,25 @@ import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.RealtimeChannel
 import tv.nomercy.player.core.ports.RealtimeFactoryOptions
+import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.UrlCategory
+import tv.nomercy.player.core.ports.UrlResolution
 
 /** Whether a live stream plays. Null from a player that has no such signal: the length decides then. */
 public interface LiveReport {
 	public fun live(): Boolean? = null
+}
+
+/** The web's `player.baseUrl()` and `player.resolveUrl()`. A host with no base leaves a url as it is. */
+public interface HostUrls {
+	public fun baseUrl(): String? = null
+
+	public suspend fun resolveUrl(
+		url: String,
+		category: UrlCategory = UrlCategory.MEDIA,
+	): ResolvedUrl = UrlResolution.resolve(url, baseUrl())
 }
 
 // The slice of the player a plugin can reach, and nothing else.
@@ -48,7 +62,10 @@ public interface LiveReport {
 // implementing two or three where one contract was the point. The width is the
 // design, documented above; ComplexInterface flags width, not a mistake.
 @Suppress("ComplexInterface")
-public interface PluginHost : LiveReport {
+public interface PluginHost :
+	LiveReport,
+	HostOptions,
+	HostUrls {
 	// Root, unscoped. The Plugin base narrows both to the plugin before a
 	// plugin author ever sees them.
 	public val rootLogger: Logger
@@ -136,4 +153,9 @@ public interface PluginHost : LiveReport {
 	public fun audioTrack(): AudioTrack? = null
 
 	public fun subtitle(): SubtitleTrack? = null
+}
+
+/** What the player was set up with, the web's `player.options`. The defaults for a host with no setup. */
+public interface HostOptions {
+	public fun options(): PlayerConfig = PlayerConfig()
 }

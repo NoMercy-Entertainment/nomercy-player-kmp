@@ -311,7 +311,10 @@ private fun PlayerContext.announceReloadFailure(cause: Throwable) {
 			message = cause.message ?: "the reload after a stream failure did not load",
 			severity = Severity.ERROR,
 			scope = ErrorScope.backend(kind),
-			context = mapOf("engine" to kind),
+			// What the failure already knew, and the type that was thrown: the message alone drops both.
+			context =
+				(cause as? PlayerError)?.context.orEmpty() +
+					mapOf("engine" to kind, "thrown" to cause::class.simpleName),
 		),
 	)
 }

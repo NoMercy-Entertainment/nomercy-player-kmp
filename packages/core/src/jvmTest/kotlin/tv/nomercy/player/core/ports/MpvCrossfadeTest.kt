@@ -9,7 +9,6 @@
 package tv.nomercy.player.core.ports
 
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,8 +35,7 @@ class MpvCrossfadeTest {
 
 	@Test
 	fun bothEnginesCanHoldAGainAtOnce() {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeLibMpv()
 
 		val backend = MpvAudioBackend()
 		val first: File = media("mpv-fade-a")
@@ -73,8 +71,7 @@ class MpvCrossfadeTest {
 
 	@Test
 	fun theFadeLeavesTheIncomingEngineAnswering() {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeLibMpv()
 
 		val backend = MpvAudioBackend()
 		val first: File = media("mpv-fade-a")

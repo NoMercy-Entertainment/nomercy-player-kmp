@@ -251,6 +251,23 @@ internal class SidecarSubtitleCues(
 		)
 	}
 
+	private fun reportParseFailure(
+		url: String,
+		parser: String,
+		cause: Throwable,
+	) {
+		host.report(
+			PlayerError(
+				code = PARSE_FAILED,
+				scope = ErrorScope(ScopeKind.CUE),
+				severity = Severity.WARNING,
+				message = "subtitle file could not be read (${cause.message ?: cause::class.simpleName}): $url",
+				cause = cause,
+				context = mapOf("url" to url, "language" to language, "parser" to parser),
+			),
+		)
+	}
+
 	// Through the host's registry rather than a parser named here, so a consumer
 	// who registered their own format for a url gets it — the same answer
 	// `player.resolveCueParser(url)` gives them.
@@ -261,7 +278,10 @@ internal class SidecarSubtitleCues(
 		if (raw.isNullOrBlank()) return emptyList()
 
 		val parser: CueParser<*> = host.resolveCueParser(url, null) ?: return emptyList()
-		val parsed: List<Cue<*>> = runCatching { parser.parse(raw, url) }.getOrDefault(emptyList())
+		val parsed: List<Cue<*>> =
+			runCatching { parser.parse(raw, url) }
+				.onFailure { failure -> reportParseFailure(url, parser.id, failure) }
+				.getOrDefault(emptyList())
 
 		// Every built-in subtitle payload is a TextPayload; a sprite index is
 		// not, and a parser resolved for a url that turned out to be one has no
@@ -292,5 +312,8 @@ private fun cueOf(payload: TextPayload): SubtitleCue {
 
 /** The code a consumer keys on to tell the viewer a chosen subtitle file never arrived. */
 internal const val LOAD_FAILED: String = "subtitle:sidecar-load-failed"
+
+/** The file arrived and its parser could not read it. */
+internal const val PARSE_FAILED: String = "subtitle:sidecar-parse-failed"
 
 private val HTTP_OK_RANGE: IntRange = 200..299

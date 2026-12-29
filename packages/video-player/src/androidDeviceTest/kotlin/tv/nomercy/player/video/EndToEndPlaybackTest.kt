@@ -120,7 +120,12 @@ class EndToEndPlaybackTest {
 		playing("e2e-cycle-wrap.mp4") { player, _ ->
 			val start: AudioTrack = assertNotNull(player.audioTrack())
 
-			repeat(EXPECTED_DUBS) {
+			player.cycleAudioTracks()
+			Thread.sleep(SETTLE_MS)
+			// A cycle that does nothing ends where it began too.
+			assertTrue(player.audioTrack()?.id != start.id, "the first cycle stayed on the starting track")
+
+			repeat(EXPECTED_DUBS - 1) {
 				player.cycleAudioTracks()
 				Thread.sleep(SETTLE_MS)
 			}

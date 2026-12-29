@@ -1,0 +1,76 @@
+{
+  "contractVersion": "2.0.4",
+  "messages": [
+    {
+      "from": "sender",
+      "channel": "load",
+      "data": {
+        "media": {
+          "contentId": "https://example.test/movie.m3u8",
+          "contentType": "application/x-mpegURL",
+          "streamType": "BUFFERED",
+          "metadata": {
+            "title": "A movie",
+            "subtitle": "2026",
+            "images": [
+              {
+                "url": "https://example.test/poster.jpg"
+              }
+            ]
+          },
+          "customData": {
+            "themeColor": "#112233"
+          }
+        },
+        "currentTime": 90.0,
+        "autoplay": true,
+        "credentials": "first-sign-in",
+        "credentialsType": "bearer"
+      }
+    },
+    {
+      "from": "receiver",
+      "channel": "message",
+      "data": {
+        "type": "credentials"
+      }
+    },
+    {
+      "from": "sender",
+      "channel": "message",
+      "data": {
+        "type": "credentials",
+        "credentials": "second-sign-in",
+        "credentialsType": "bearer"
+      }
+    },
+    {
+      "from": "receiver",
+      "channel": "message",
+      "data": {
+        "type": "error",
+        "reason": "cannot-play",
+        "code": 905
+      }
+    }
+  ],
+  "episode": {
+    "media": {
+      "contentId": "https://example.test/episode.m3u8",
+      "contentType": "application/x-mpegURL",
+      "streamType": "BUFFERED",
+      "metadata": {
+        "title": "An episode",
+        "subtitle": "A series",
+        "seriesTitle": "A series",
+        "season": 1,
+        "episode": 2,
+        "images": [
+          {
+            "url": "https://example.test/still.jpg"
+          }
+        ]
+      }
+    }
+  }
+}

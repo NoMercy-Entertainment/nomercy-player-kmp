@@ -13,6 +13,7 @@ import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 // The Windows flyout and the keyboard's media keys.
@@ -150,9 +151,13 @@ class WindowsSmtcTransportTest {
 		// The controls can deliver a press for a button we did not enable, and
 		// an exception on the thread Windows called us on takes the process with
 		// it.
-		transport.setActionHandlers(TransportActions(onPlay = {}))
+		var played = 0
+		transport.setActionHandlers(TransportActions(onPlay = { played++ }))
+		val handler: (SmtcButton) -> Unit = assertNotNull(controls.handler, "nothing listens for presses")
 
-		controls.handler?.invoke(SmtcButton.STOP)
+		handler(SmtcButton.STOP)
+
+		assertEquals(0, played, "a press nobody wired ran another control")
 	}
 
 	@Test
