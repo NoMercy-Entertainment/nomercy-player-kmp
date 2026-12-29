@@ -13,6 +13,9 @@ import tv.nomercy.player.core.device.desktopDeviceHost
 
 internal actual val mpvDeviceHost: DeviceHost? get() = desktopDeviceHost
 
+// The software renderer draws from memory, so only a decoder that copies the picture back can serve it.
+internal actual val mpvDecodingOptions: Map<String, String> = mapOf("hwdec" to "auto-copy-safe")
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = NoopWakeLock

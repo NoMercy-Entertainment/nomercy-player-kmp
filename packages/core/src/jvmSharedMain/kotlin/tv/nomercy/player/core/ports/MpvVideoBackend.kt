@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit
 // Null on Android: only a desktop host answers for what mpv decodes.
 internal expect val mpvDeviceHost: DeviceHost?
 
+// How mpv decodes here. Empty on Android, where its own default stays.
+internal expect val mpvDecodingOptions: Map<String, String>
+
 /**
  * libmpv as a [VideoBackend].
  *
@@ -66,7 +69,8 @@ public class MpvVideoBackend internal constructor(
 	// window system: the conformance gate runs headless, and a desktop client
 	// attaches its own frame path afterwards.
 	init {
-		for ((name, value) in HEADLESS_OPTIONS) mpv.mpv_set_option_string(handle, name, value)
+		val options: List<Pair<String, String>> = HEADLESS_OPTIONS + mpvDecodingOptions.toList()
+		for ((name, value) in options) mpv.mpv_set_option_string(handle, name, value)
 		val started: Int = mpv.mpv_initialize(handle)
 		require(started >= 0) { "libmpv would not initialise: ${mpv.mpv_error_string(started)}" }
 	}
