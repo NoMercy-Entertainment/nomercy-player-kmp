@@ -63,6 +63,17 @@
       }
     },
     {
+      "id": "lifecycle/media-ready-before-playing",
+      "promise": "The player says that the item is ready before it says that it plays, also when play was asked while the item loaded.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "mediaReady" }, { "name": "playing" }],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
       "id": "lifecycle/dispose-while-loading",
       "promise": "A player that is disposed while it loads stays silent and never starts playing.",
       "players": ["video", "music"],

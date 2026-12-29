@@ -56,6 +56,8 @@ public class TransportController(
 				LoadStart.LOADED -> true
 				LoadStart.NOT_NEEDED -> false
 			}
+		// Before the engine is told to play: ready is heard before playing.
+		if (loadedToStart) ctx.announceReady()
 
 		val priorPhase: PlayerPhase = ctx.phase
 		ctx.playState = PlayState.PLAYING
@@ -78,12 +80,6 @@ public class TransportController(
 			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(BACKEND_REFUSED, opts.source))
 			throw cause
 		}
-
-		// After the engine is kicked, not before it. In the reference the load
-		// is still settling when playback starts, so readiness is the last thing
-		// a viewer's chrome hears rather than the first — and a chrome that
-		// takes its poster down on this would otherwise uncover a black frame.
-		if (loadedToStart) ctx.announceReady()
 	}
 
 	// Counts pause() and stop(), so a play() that waited knows it was taken back.

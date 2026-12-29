@@ -269,7 +269,10 @@ public object CoreEvents {
 	/** A listener refused the load. */
 	public val LoadPrevented: EventKey<LoadPreventedPayload> = EventKey("loadPrevented")
 
-	/** The first media can be loaded. */
+	/**
+	 * The item is ready to play. It always comes before `playing`, also when play was asked while the
+	 * item loaded.
+	 */
 	public val MediaReady: EventKey<Unit> = EventKey("mediaReady")
 
 	/** The media stage of setup failed. */
@@ -523,7 +526,7 @@ public object CoreEvents {
 	/** `itemChange` is set when a new item started, so nobody picked this track. */
 	public val Subtitle: EventKey<SubtitlePayload> = EventKey("subtitle")
 
-	/** The active subtitle lines changed. */
+	/** The active subtitle lines changed. A change of item sends one with no lines. */
 	public val SubtitleCue: EventKey<SubtitleCueChange> = EventKey("subtitleCue")
 
 	/** A listener refused the change of subtitle track. */
