@@ -18,6 +18,7 @@ import tv.nomercy.player.core.device.SourceOffer
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.LiveSyncOptions
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
@@ -78,6 +79,24 @@ class LiveSignalTest {
 
 			assertTrue(player.live())
 			assertEquals(listOf(true), heard)
+		}
+
+	@Test
+	fun theEngineIsToldHowToFollowALiveStreamBeforeTheFirstLoad() =
+		runTest {
+			playing(Watched())
+
+			assertEquals(LiveSyncOptions(targetLatency = 6.0, maxCatchUpRate = 1.05, forwardBuffer = 12.0), engine.liveSyncGiven)
+		}
+
+	@Test
+	fun theAppsOwnLiveSettingsReachTheEngine() =
+		runTest {
+			val chosen = LiveSyncOptions(targetLatency = 3.0, maxCatchUpRate = 1.0, forwardBuffer = 8.0)
+
+			playing(Watched(), PlayerConfig(liveSync = chosen))
+
+			assertEquals(chosen, engine.liveSyncGiven)
 		}
 
 	@Test

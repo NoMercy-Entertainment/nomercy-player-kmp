@@ -12,6 +12,7 @@ import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
+import tv.nomercy.player.core.ports.LiveSyncOptions
 
 // What to do about the screen blanking during playback.
 public enum class WakeLockPolicy(
@@ -86,6 +87,8 @@ public data class PlayerConfig(
 	val hdrOnSdr: HdrOnSdrFallback = HdrOnSdrFallback.Play,
 	/** In bits per second. Before the line is measured, playback starts with a variant this small. */
 	val startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT,
+	/** How a live stream stays near the live edge. Applies to live only. */
+	val liveSync: LiveSyncOptions = LiveSyncOptions(),
 	/**
 	 * Which mutations announce themselves before they happen.
 	 *

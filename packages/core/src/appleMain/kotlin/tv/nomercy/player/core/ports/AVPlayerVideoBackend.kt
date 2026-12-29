@@ -58,6 +58,9 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.seekableTimeRanges
 import platform.AVFoundation.selectMediaOption
+import platform.AVFoundation.setAutomaticallyPreservesTimeOffsetFromLive
+import platform.AVFoundation.setConfiguredTimeOffsetFromLive
+import platform.AVFoundation.setPreferredForwardBufferDuration
 import platform.AVFoundation.setPreferredMaximumResolution
 import platform.AVFoundation.statusOfValueForKey
 import platform.AVFoundation.timeControlStatus
@@ -600,6 +603,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		}
 		loadedAsset = asset
 		val item = AVPlayerItem(asset = asset)
+		followFromLiveEdge(item, liveSync)
 		attachAudioMix(item, asset)
 		// Before the player is given the item, so the first cue of a film that
 		// opens on dialogue is not missed while the output is being attached.
@@ -739,10 +743,27 @@ public class AVPlayerVideoBackend : VideoBackend {
 		if (isOpen == cachedLive) return
 
 		cachedLive = isOpen
+		if (isOpen) item?.setPreferredForwardBufferDuration(liveSync.forwardBuffer)
 		bus.emit(CanonicalBackendEvent.LIVE)
 	}
 
 	override fun isLive(): Boolean = cachedLive
+
+	private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+}
+
+// Read by AVFoundation for a live item only. It has no catch-up speed of its own.
+@OptIn(ExperimentalForeignApi::class)
+private fun followFromLiveEdge(
+	item: AVPlayerItem,
+	liveSync: LiveSyncOptions,
+) {
+	item.setAutomaticallyPreservesTimeOffsetFromLive(true)
+	item.setConfiguredTimeOffsetFromLive(CMTimeMakeWithSeconds(liveSync.targetLatency, NANOS_PER_SECOND))
 }
 
 // Non-null copies of AVFoundation's characteristic constants.

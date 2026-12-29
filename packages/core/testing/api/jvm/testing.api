@@ -250,6 +250,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getLevels ()Ljava/util/List;
 	public final fun getLive ()Z
+	public final fun getLiveSyncGiven ()Ltv/nomercy/player/core/ports/LiveSyncOptions;
 	public final fun getPauseCount ()I
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
 	public final fun getPlayCount ()I
@@ -287,6 +288,8 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public final fun setChosenSubtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;)V
 	public final fun setLevels (Ljava/util/List;)V
 	public final fun setLive (Z)V
+	public fun setLiveSync (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
+	public final fun setLiveSyncGiven (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
 	public final fun setSubtitleTracks (Ljava/util/List;)V
 	public fun setVideoCodecOrder (Ljava/util/List;)V
 	public fun startBitrateLimit (I)V

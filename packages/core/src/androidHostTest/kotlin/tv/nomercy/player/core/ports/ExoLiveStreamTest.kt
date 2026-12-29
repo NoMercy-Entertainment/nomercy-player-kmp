@@ -87,6 +87,29 @@ class ExoLiveStreamTest {
 	}
 
 	@Test
+	fun theItemCarriesWhereToStayOnALiveStream() {
+		load()
+
+		assertTrue(idleUntil { video.isLive() })
+		val follow = checkNotNull(video.exoPlayer.currentMediaItem).liveConfiguration
+		assertEquals(6_000L, follow.targetOffsetMs)
+		assertEquals(1.05f, follow.maxPlaybackSpeed)
+		assertEquals(1.0f, follow.minPlaybackSpeed)
+	}
+
+	@Test
+	fun theAppsOwnLiveSettingsAreOnTheItem() {
+		video.setLiveSync(LiveSyncOptions(targetLatency = 3.0, maxCatchUpRate = 1.0))
+
+		load()
+
+		assertTrue(idleUntil { video.isLive() })
+		val follow = checkNotNull(video.exoPlayer.currentMediaItem).liveConfiguration
+		assertEquals(3_000L, follow.targetOffsetMs)
+		assertEquals(1.0f, follow.maxPlaybackSpeed)
+	}
+
+	@Test
 	fun aFilmIsNeverLive() {
 		type = "VOD"
 		ended = true

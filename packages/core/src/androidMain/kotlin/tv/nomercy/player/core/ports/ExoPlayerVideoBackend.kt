@@ -144,6 +144,12 @@ public class ExoPlayerVideoBackend internal constructor(
 		startBitrateLimit = bitsPerSecond
 	}
 
+	@Volatile private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+
 	@Volatile override var videoCodecOrder: List<VideoCodec> = emptyList()
 
 	override val deviceHost: DeviceHost = androidDeviceHost(context)
@@ -1226,7 +1232,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		if (!opts.preferredAudioLanguage.isNullOrBlank()) {
 			trackSelector.parameters = withPreferredAudio(trackSelector.buildUponParameters(), opts).build()
 		}
-		player.setMediaItem(MediaItem.fromUri(url), opts.startPositionMs.coerceAtLeast(0L))
+		player.setMediaItem(followingItem(url, liveSync), opts.startPositionMs.coerceAtLeast(0L))
 		installFrameListener()
 		// prepare, not play: starting is a separate decision above, and an
 		// engine that started on its own would ignore a refused beforePlay.
@@ -1436,7 +1442,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				.build()
 		next.selector.offered.newItem(opts.sources)
 		next.engine.renderers.requestSdrToneMap = toneMap
-		prepareStandby(next, MediaItem.fromUri(url), startMs)
+		prepareStandby(next, followingItem(url, liveSync), startMs)
 		standbyUrl = url
 		Log.i(LOG_TAG, "pre-rolling the next source at ${startMs}ms")
 	}

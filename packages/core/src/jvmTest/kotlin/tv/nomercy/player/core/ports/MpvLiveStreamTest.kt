@@ -60,6 +60,15 @@ class MpvLiveStreamTest {
 	}
 
 	@Test
+	fun aLiveStreamBuffersAsFarAheadAsAsked() {
+		val film: File = stream() ?: return
+		playlist = cut(film, type = "EVENT", ended = false)
+		val engine: MpvVideoBackend = playing(film)
+
+		assertTrue(within(SECONDS) { engine.property("cache-secs")?.toDoubleOrNull() == 12.0 })
+	}
+
+	@Test
 	fun aFilmIsNeverLive() {
 		val film: File = stream() ?: return
 		playlist = film.resolve("vod.m3u8").readText()
