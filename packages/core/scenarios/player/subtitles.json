@@ -80,7 +80,7 @@
       "id": "subtitles/words-fetched-with-the-sign-in",
       "promise": "A signed-in viewer's subtitle file is asked from the server with the sign-in.",
       "players": ["video"],
-      "history": ["system-setup/sprites-use-auth", "subtitles/font-fetch-uses-player-pipeline"],
+      "history": [],
       "setup": { "signedIn": true },
       "queue": ["subtitled"],
       "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
@@ -89,6 +89,72 @@
         "never": ["error"],
         "state": { "subtitle": "English" },
         "asked": [{ "address": "https://media.example.com/words.vtt", "signedIn": true }]
+      }
+    },
+    {
+      "id": "subtitles/spaced-file-name-asked-encoded",
+      "promise": "A subtitle file whose name holds spaces is asked from the server with the spaces written once.",
+      "players": ["video"],
+      "history": ["subtitles/font-subtitle-urls-encoded"],
+      "queue": ["words-spaced"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }],
+        "never": ["error", "warning"],
+        "state": { "subtitle": "English" },
+        "asked": [{ "address": "https://media.example.com/the%20words.vtt", "signedIn": false }]
+      }
+    },
+    {
+      "id": "subtitles/long-lead-gets-a-chapter",
+      "promise": "When the first chapter starts well after the beginning, the time before it has an entry of its own.",
+      "players": ["video"],
+      "history": ["system-setup/chapter-lead-filled"],
+      "queue": ["chapters-after-lead"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error"],
+        "state": { "chapters": 3 }
+      }
+    },
+    {
+      "id": "subtitles/first-sound-is-on",
+      "promise": "When a title with sound tracks first loads, its first sound track is on.",
+      "players": ["video"],
+      "history": ["line-start/tracks-first-not-selected"],
+      "queue": ["dutch-sound-first"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error"],
+        "state": { "audio": "nl" }
+      }
+    },
+    {
+      "id": "subtitles/default-sound-is-not-a-pick",
+      "promise": "A sound track the viewer never picked is not remembered, so the next title starts with its own first sound.",
+      "players": ["video"],
+      "history": ["sound-queue/lang-engine-default-saved-as-choice"],
+      "queue": ["two-sounds", "dutch-sound-first"],
+      "steps": [{ "call": "play" }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "never": ["error"],
+        "state": { "item": "dutch-sound-first", "audio": "nl" }
+      }
+    },
+    {
+      "id": "subtitles/sound-pick-matches-three-letters",
+      "promise": "A picked sound language is found on the next title, also when that title writes it with three letters.",
+      "players": ["video"],
+      "history": ["sound-queue/lang-two-vs-three-letter"],
+      "queue": ["dutch-sound-first", "three-letter-sounds"],
+      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "audioTrack" }],
+        "never": ["error"],
+        "state": { "item": "three-letter-sounds", "audio": "eng" }
       }
     },
     {

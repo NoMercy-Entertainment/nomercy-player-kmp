@@ -133,7 +133,8 @@
       "history": [
         "controls-1/paused-is-not-buffering",
         "line-start/state-buffering-while-idle",
-        "line-start/state-paused-still-stalled"
+        "line-start/state-paused-still-stalled",
+        "system-setup/spinner-clears"
       ],
       "fault": "line-stops-10s",
       "queue": ["a"],
@@ -146,6 +147,20 @@
       "then": {
         "events": [{ "name": "waiting" }, { "name": "pause" }],
         "state": { "playing": false, "waiting": false }
+      }
+    },
+    {
+      "id": "engine/wait-is-shown",
+      "promise": "While the player waits for data in the middle of playing, its state says that it waits.",
+      "players": ["video", "music"],
+      "history": ["system-setup/spinner-appears"],
+      "fault": "line-stops-10s",
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "playing" }, { "engine": "waiting" }],
+      "then": {
+        "events": [{ "name": "waiting" }],
+        "never": ["error"],
+        "state": { "item": "a", "waiting": true }
       }
     }
   ]

@@ -149,6 +149,35 @@
     "url": "https://media.example.com/three-sounds/master.m3u8",
     "sound": ["en", "de", "nl"]
   },
+  {
+    "id": "dutch-sound-first",
+    "title": "Dutch sound first",
+    "url": "https://media.example.com/dutch-sound-first/master.m3u8",
+    "sound": ["nl", "en"]
+  },
+  {
+    "id": "three-letter-sounds",
+    "title": "Sound languages of three letters",
+    "url": "https://media.example.com/three-letter-sounds/master.m3u8",
+    "sound": ["eng", "nld"]
+  },
+  {
+    "id": "words-spaced",
+    "title": "A subtitle file name with spaces",
+    "url": "https://media.example.com/words-spaced.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/the words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  },
+  {
+    "id": "chapters-after-lead",
+    "title": "The first chapter starts after ten seconds",
+    "url": "https://media.example.com/chapters-after-lead.mp4",
+    "chapters": [
+      { "index": 0, "start": 10, "end": 40, "title": "Intro" },
+      { "index": 1, "start": 40, "end": 100, "title": "Main" }
+    ]
+  },
   { "id": "slow", "title": "Slow", "url": "https://media.example.com/slow.mp4", "slow": true },
   { "id": "1", "title": "A number as id", "url": "https://media.example.com/one.mp4" },
   {

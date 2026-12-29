@@ -29,6 +29,7 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		"engine/dry" to listOf(NO_WAITING),
 		"engine/wait-ends-when-time-moves" to listOf(NO_WAITING),
 		"engine/wait-while-paused" to listOf(NO_WAITING),
+		"engine/wait-is-shown" to listOf(NO_WAITING),
 	)
 
 private class ScenarioTrack(override val source: JsonObject) : MusicPlaylistItem, ScenarioSource {
