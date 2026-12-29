@@ -320,10 +320,10 @@ class GoogleCastBehaviorTest {
 		runTest {
 			val room = Room(this)
 			room.cast.join()
-			room.cast.senderEvents?.onSessionEnded()
+			room.cast.senderEvents?.onSessionEnded(null)
 			val before: Int = room.events.size
 
-			room.cast.senderEvents?.onSessionEnded()
+			room.cast.senderEvents?.onSessionEnded(null)
 			room.cast.senderEvents?.onStatus(12.0, 60.0, CastPlaybackState.PLAYING)
 			room.sender.load(episode, 0.0)
 			room.sender.play()
@@ -394,9 +394,9 @@ class GoogleCastBehaviorTest {
 			val room = Room(this)
 			room.cast.join()
 
-			room.cast.sender.send(FakeGoogleCast.NAMESPACE, """{"type":"navigate","to":"/home"}""")
+			room.cast.sender.send(FakeGoogleCast.NAMESPACE, """{"type":"navigate","to":"/home"}""") {}
 			room.cast.tv.send(null, """{"type":"token","renew":true}""")
-			room.cast.sender.send(FakeGoogleCast.NAMESPACE, "not json")
+			room.cast.sender.send(FakeGoogleCast.NAMESPACE, "not json") {}
 			runCurrent()
 
 			assertTrue(room.playback.commands.isEmpty())

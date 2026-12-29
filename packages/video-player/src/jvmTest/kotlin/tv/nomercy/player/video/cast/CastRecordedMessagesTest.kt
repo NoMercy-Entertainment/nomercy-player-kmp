@@ -38,6 +38,7 @@ import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
 import tv.nomercy.player.video.cast.receiver.ReceiverCommand
 import java.io.File
+import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -77,6 +78,15 @@ private val movie =
  * receiver test plays the same file back into a real receiver.
  */
 class CastRecordedMessagesTest {
+	// The web library holds the same hash, so a change on one side shows on the other.
+	@Test
+	fun theFileIsTheOneTheWebLibraryHolds() {
+		val bytes: ByteArray = recording.readText().replace("\r\n", "\n").encodeToByteArray()
+		val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+		assertEquals("43d62c0e36d42cde0ac605fc649d25e55c27b8dbc7f086e06923a6e76af2add3", hash)
+	}
+
 	@Test
 	fun theSenderWritesTheRecordedMessages() =
 		runTest {

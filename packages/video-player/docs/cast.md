@@ -111,6 +111,26 @@ that an app adds itself. Implement `GoogleCastFramework` over it;
 [`examples/GoogleCastIos.swift`](examples/GoogleCastIos.swift) is a start and is
 not compiled here. The session's rules are tested against a fake of the seam.
 
+### When a cast fails
+
+Every failure reaches `cast:error` or `cast:unsupported` with a reason. On
+`cast:error` the error is a `PlayerError`, and its `code` says what failed.
+
+| Code | When |
+| --- | --- |
+| `cast:discovery/failed` | Google Cast cannot start on this device |
+| `cast:receiver/unsupported` | The sender plugin was given no cast session |
+| `cast:receiver/launch-failed` | The receiver app refuses to start |
+| `cast:receiver/launch-timeout` | A start gets no answer in 30 s |
+| `cast:receiver/no-ack` | A load gets no answer in 30 s |
+| `cast:command/refused` | The receiver refuses a load, a command or a message |
+| `cast:session/lost` | The session ends with an error |
+| `core:auth/refresh-failed` | Your credentials function fails or is slow |
+| `core:media/load-failed` | The receiver cannot load or play the item |
+
+The first two are in `CastErrorCodes` with the other `cast:` codes; the last two
+are in `CoreErrorCodes`. The web library sends the reason without a code today.
+
 ### Receiving on Android TV
 
 ```kotlin

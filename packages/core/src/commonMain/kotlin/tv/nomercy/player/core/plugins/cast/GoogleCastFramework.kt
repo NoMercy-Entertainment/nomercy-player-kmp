@@ -40,11 +40,17 @@ public interface GoogleCastFramework {
 		done: (reason: String?) -> Unit,
 	)
 
-	public fun control(command: GoogleCastControl)
+	/** [done] gets null for a command that worked, or why it did not. */
+	public fun control(
+		command: GoogleCastControl,
+		done: (reason: String?) -> Unit,
+	)
 
+	/** [done] gets null for a message that was sent, or why it was not. */
 	public fun send(
 		namespace: String,
 		json: String,
+		done: (reason: String?) -> Unit,
 	)
 }
 
@@ -80,9 +86,16 @@ public interface GoogleCastEvents {
 		contentId: String?,
 	)
 
+	/** A session is being started; without an answer the sender gives it up. */
+	public fun onSessionStarting()
+
 	public fun onSessionFailed(reason: String)
 
-	public fun onSessionEnded()
+	/** [reason] is null when the session was closed on purpose. */
+	public fun onSessionEnded(reason: String?)
+
+	/** The SDK cannot run on this device. */
+	public fun onUnsupported(reason: String)
 
 	/** [finished] is the item having played to its end. */
 	public fun onStatus(

@@ -39,6 +39,9 @@ enum class LoadAnswer {
 class FakeGoogleCast {
 	var loadAnswer: LoadAnswer = LoadAnswer.NOW
 	var deviceName: String = "Living room"
+
+	/** The SDK's reason for refusing the next commands and messages. */
+	var refusal: String? = null
 	var senderEvents: GoogleCastEvents? = null
 	var tvEvents: GoogleCastTvEvents? = null
 
@@ -98,7 +101,7 @@ class FakeGoogleCast {
 
 			override fun endSession(stopReceiver: Boolean) {
 				if (stopReceiver) tvEvents?.onStopped()
-				senderEvents?.onSessionEnded()
+				senderEvents?.onSessionEnded(null)
 			}
 
 			override fun load(
@@ -116,17 +119,23 @@ class FakeGoogleCast {
 				}
 			}
 
-			override fun control(command: GoogleCastControl) {
+			override fun control(
+				command: GoogleCastControl,
+				done: (reason: String?) -> Unit,
+			) {
 				controls += command
-				tvEvents?.onCommand(command.toReceiverCommand())
+				if (refusal == null) tvEvents?.onCommand(command.toReceiverCommand())
+				done(refusal)
 			}
 
 			override fun send(
 				namespace: String,
 				json: String,
+				done: (reason: String?) -> Unit,
 			) {
 				senderSent += namespace to json
-				tvEvents?.onMessage("sender-1", json)
+				if (refusal == null) tvEvents?.onMessage("sender-1", json)
+				done(refusal)
 			}
 		}
 
