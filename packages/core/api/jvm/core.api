@@ -7230,6 +7230,7 @@ public final class tv/nomercy/player/core/plugins/cast/CastErrorCodes {
 	public static final field NO_ANSWER Ljava/lang/String;
 	public static final field REFUSED Ljava/lang/String;
 	public static final field SESSION_LOST Ljava/lang/String;
+	public static final field UNREADABLE Ljava/lang/String;
 	public static final field UNSUPPORTED Ljava/lang/String;
 }
 

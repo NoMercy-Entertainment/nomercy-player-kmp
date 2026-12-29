@@ -11609,6 +11609,8 @@ final object tv.nomercy.player.core.plugins.cast/CastErrorCodes { // tv.nomercy.
         final fun <get-REFUSED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.REFUSED.<get-REFUSED>|<get-REFUSED>(){}[0]
     final const val SESSION_LOST // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST|{}SESSION_LOST[0]
         final fun <get-SESSION_LOST>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST.<get-SESSION_LOST>|<get-SESSION_LOST>(){}[0]
+    final const val UNREADABLE // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNREADABLE|{}UNREADABLE[0]
+        final fun <get-UNREADABLE>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNREADABLE.<get-UNREADABLE>|<get-UNREADABLE>(){}[0]
     final const val UNSUPPORTED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED|{}UNSUPPORTED[0]
         final fun <get-UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED.<get-UNSUPPORTED>|<get-UNSUPPORTED>(){}[0]
 }

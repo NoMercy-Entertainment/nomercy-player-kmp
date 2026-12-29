@@ -20,6 +20,7 @@ import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -28,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import tv.nomercy.player.core.plugins.cast.CastErrorCodes
+import tv.nomercy.player.core.plugins.cast.CastException
 import kotlin.coroutines.resume
 
 // How long a wake gets before it is called failed.
@@ -90,9 +93,17 @@ public open class ChromecastCastWaker(
 		withContext(Dispatchers.Main) { runCatching { warmScan.start() } }
 	}
 
+	private val failures = CastFailureListeners()
+
+	override fun observeFailures(listener: (CastException) -> Unit): () -> Unit = failures.observe(listener)
+
 	override suspend fun wake(deviceId: String): WakeOutcome =
 		withMulticastLock {
-			runCatching { selectAndAwait() }.getOrDefault(WakeOutcome.NO_ROUTE)
+			runCatching { selectAndAwait() }.getOrElse { failure ->
+				if (failure is CancellationException) throw failure
+				failures.report(CastException(CastErrorCodes.LAUNCH_FAILED, "cast-wake-failed", failure))
+				WakeOutcome.NO_ROUTE
+			}
 		}
 
 	// The wake itself: clear a stale session, scan for the route, select it,

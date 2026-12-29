@@ -19,6 +19,9 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.plugins.cast.CastException
+import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
+import tv.nomercy.player.core.plugins.cast.CastSenderEvents
 import tv.nomercy.player.core.ports.CastSender
 
 // While casting, this phone is a remote control and not a second renderer.
@@ -63,7 +66,11 @@ public open class VideoCastPlugin(
 
 	public open val casting: Boolean get() = controller.status.value == RemoteStatus.CONNECTED
 
+	private var stopListening: List<() -> Unit> = emptyList()
+
 	override fun use() {
+		stopListening = listOf(controller.observeFailures(::surface), waker.observeFailures(::surface))
+
 		on(CoreEvents.BeforePlay) { event -> route(event) { controller.play() } }
 		on(CoreEvents.BeforePause) { event -> route(event) { controller.pause() } }
 		on(CoreEvents.BeforeStop) { event -> route(event) { controller.stop() } }
@@ -170,7 +177,15 @@ public open class VideoCastPlugin(
 	}
 
 	override fun dispose() {
+		stopListening.forEach { it() }
+		stopListening = emptyList()
 		controller.disconnect()
+	}
+
+	// The same "cast:error" event the Google Cast plugin raises, so an app listens once for both.
+	private fun surface(failure: CastException) {
+		logger.warn("${failure.code}: ${failure.message}")
+		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(failure, failure.message))
 	}
 
 	private fun route(
