@@ -25,6 +25,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoFrameProcessor
@@ -66,6 +67,7 @@ import tv.nomercy.player.core.device.factsWithoutPicture
 import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
@@ -86,6 +88,7 @@ private const val MICROS_PER_SECOND = 1_000_000.0
 private const val TIME_UPDATE_INTERVAL_MS = 250L
 private const val STANDBY_OUTPUT_SIZE = 16
 private const val STANDBY_OUTPUT_IMAGES = 2
+private const val EMPTY_PLAYLIST_CODE = "core:media/empty-playlist"
 
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
@@ -858,6 +861,22 @@ public class ExoPlayerVideoBackend internal constructor(
 				val failure: EngineFailure = terminalFailureFor(error, status)
 				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
 				failure.isFinal = isBeyondReload(error, status, networkRetryAttempt)
+				bus.emit(CanonicalBackendEvent.ERROR, failure)
+			}
+
+			// A finished playlist that names no piece: Media3 waits for one for ever
+			// and raises nothing. One without its end mark is still being made.
+			override fun onTimelineChanged(
+				timeline: Timeline,
+				reason: Int,
+			) {
+				val playlist = (player.currentManifest as? HlsManifest)?.mediaPlaylist ?: return
+				val namesNoPiece: Boolean = playlist.segments.isEmpty() && playlist.trailingParts.isEmpty()
+				if (!playlist.hasEndTag || !namesNoPiece) return
+				player.stop()
+				val failure = EngineFailure(EMPTY_PLAYLIST_CODE, httpStatus = 0, ReasonCode.SOURCE_CORRUPT)
+				failure.part = Part.CONTAINER
+				failure.isFinal = true
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 

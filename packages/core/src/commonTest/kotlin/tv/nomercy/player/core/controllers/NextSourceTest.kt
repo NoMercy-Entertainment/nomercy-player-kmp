@@ -31,6 +31,7 @@ import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
@@ -365,10 +366,10 @@ class NextSourceTest {
 					suggestion = "Open $address again.",
 					context = mapOf("url" to address),
 				)
-			sent.where = "load $address"
-			sent.count = 3
+			assertEquals(ErrorScope.core(), sent.where)
+			sent.where = ErrorScope.plugin(address)
 			sent.traceId = "trace-7"
-			player.context.emit(CoreEvents.Error, sent)
+			repeat(3) { player.context.emit(CoreEvents.Error, sent) }
 
 			val report = player.playbackReport()
 
@@ -379,6 +380,24 @@ class NextSourceTest {
 			val kept: PlayerErrorEvent = report.failed.single()
 			assertEquals(3 to "trace-7", kept.count to kept.traceId)
 			assertTrue("trace-7" in report.asText() && "3 times" in report.asText(), report.asText())
+			assertEquals(null, player.playbackReport().failed.single().count, "counting starts again after a report")
+		}
+
+	@Test
+	fun theReportCopiesTheTraceIdAndCountsAnItemFailureOnce() =
+		runTest {
+			val player = playing(small)
+			val context: Map<String, Any?> = mapOf("traceId" to "00-abc-01")
+			val failure = PlayerError("core:network/http-500", ErrorScope.core(), Severity.ERROR, "HTTP 500", context = context)
+			val film = Film(SourceOffer("offer-2", listOf(large), emptyList()), id = "film-2")
+			val told =
+				PlayerErrorEvent(failure.code, "HTTP 500", Severity.ERROR, ErrorScope.core(), context = context)
+
+			player.context.emit(CoreEvents.ItemFailed, ItemFailed(film, failure))
+			player.context.emit(CoreEvents.Error, told)
+
+			val kept: PlayerErrorEvent = player.playbackReport().failed.single()
+			assertEquals(1 to "00-abc-01", kept.count to kept.traceId)
 		}
 
 	@Test

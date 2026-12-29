@@ -3827,11 +3827,11 @@ public final class tv/nomercy/player/core/events/PlayerErrorEvent {
 	public final fun getSeverity ()Ltv/nomercy/player/core/errors/Severity;
 	public final fun getSuggestion ()Ljava/lang/String;
 	public final fun getTraceId ()Ljava/lang/String;
-	public final fun getWhere ()Ljava/lang/String;
+	public final fun getWhere ()Ltv/nomercy/player/core/errors/ErrorScope;
 	public fun hashCode ()I
 	public final fun setCount (Ljava/lang/Integer;)V
 	public final fun setTraceId (Ljava/lang/String;)V
-	public final fun setWhere (Ljava/lang/String;)V
+	public final fun setWhere (Ltv/nomercy/player/core/errors/ErrorScope;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -5741,12 +5741,14 @@ public final class tv/nomercy/player/core/player/RecoveryLimits {
 	public final fun getNoLineSeconds ()I
 	public final fun getSignInSeconds ()I
 	public final fun getSilentPieceSeconds ()I
+	public final fun getSlowLineSeconds ()I
 	public final fun setDamagedSkipSeconds (I)V
 	public final fun setDamagedSkipsInARow (I)V
 	public final fun setMissingPiecesInARow (I)V
 	public final fun setNoLineSeconds (I)V
 	public final fun setSignInSeconds (I)V
 	public final fun setSilentPieceSeconds (I)V
+	public final fun setSlowLineSeconds (I)V
 }
 
 public final class tv/nomercy/player/core/player/RepeatState : java/lang/Enum, tv/nomercy/player/core/player/TokenEnum {

@@ -25,6 +25,9 @@ public class RecoveryLimits {
 	/** This many missing pieces in a row end the source; fewer are skipped. */
 	public var missingPiecesInARow: Int = 3
 
+	/** Waiting this long while bytes still come in says `line_too_slow`. */
+	public var slowLineSeconds: Int = 5
+
 	/** How far a plain file jumps past a damaged place, times the jump count. */
 	public var damagedSkipSeconds: Int = 1
 

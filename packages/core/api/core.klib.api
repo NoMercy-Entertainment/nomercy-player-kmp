@@ -6348,8 +6348,8 @@ final class tv.nomercy.player.core.events/PlayerErrorEvent { // tv.nomercy.playe
         final fun <get-traceId>(): kotlin/String? // tv.nomercy.player.core.events/PlayerErrorEvent.traceId.<get-traceId>|<get-traceId>(){}[0]
         final fun <set-traceId>(kotlin/String?) // tv.nomercy.player.core.events/PlayerErrorEvent.traceId.<set-traceId>|<set-traceId>(kotlin.String?){}[0]
     final var where // tv.nomercy.player.core.events/PlayerErrorEvent.where|{}where[0]
-        final fun <get-where>(): kotlin/String? // tv.nomercy.player.core.events/PlayerErrorEvent.where.<get-where>|<get-where>(){}[0]
-        final fun <set-where>(kotlin/String?) // tv.nomercy.player.core.events/PlayerErrorEvent.where.<set-where>|<set-where>(kotlin.String?){}[0]
+        final fun <get-where>(): tv.nomercy.player.core.errors/ErrorScope? // tv.nomercy.player.core.events/PlayerErrorEvent.where.<get-where>|<get-where>(){}[0]
+        final fun <set-where>(tv.nomercy.player.core.errors/ErrorScope?) // tv.nomercy.player.core.events/PlayerErrorEvent.where.<set-where>|<set-where>(tv.nomercy.player.core.errors.ErrorScope?){}[0]
 
     final fun component1(): kotlin/String // tv.nomercy.player.core.events/PlayerErrorEvent.component1|component1(){}[0]
     final fun component2(): kotlin/String // tv.nomercy.player.core.events/PlayerErrorEvent.component2|component2(){}[0]
@@ -7688,6 +7688,9 @@ final class tv.nomercy.player.core.player/RecoveryLimits { // tv.nomercy.player.
     final var silentPieceSeconds // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds|{}silentPieceSeconds[0]
         final fun <get-silentPieceSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds.<get-silentPieceSeconds>|<get-silentPieceSeconds>(){}[0]
         final fun <set-silentPieceSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds.<set-silentPieceSeconds>|<set-silentPieceSeconds>(kotlin.Int){}[0]
+    final var slowLineSeconds // tv.nomercy.player.core.player/RecoveryLimits.slowLineSeconds|{}slowLineSeconds[0]
+        final fun <get-slowLineSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.slowLineSeconds.<get-slowLineSeconds>|<get-slowLineSeconds>(){}[0]
+        final fun <set-slowLineSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.slowLineSeconds.<set-slowLineSeconds>|<set-slowLineSeconds>(kotlin.Int){}[0]
 }
 
 final class tv.nomercy.player.core.plugin/BrowseNode { // tv.nomercy.player.core.plugin/BrowseNode|null[0]
