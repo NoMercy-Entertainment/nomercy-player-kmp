@@ -55,7 +55,7 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			api(project(":video-player"))
-			api("tv.nomercy:engine-kmp:0.19.2")
+			api("tv.nomercy:engine-kmp:0.20.0")
 			implementation(libs.kotlinx.coroutines.core)
 			implementation(libs.kotlinx.serialization.json)
 			api(project(":core"))

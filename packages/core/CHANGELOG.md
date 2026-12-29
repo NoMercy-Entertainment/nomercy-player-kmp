@@ -37,6 +37,7 @@ than any other during this campaign, and it is not covered below.
 - `PlayerErrorEvent` has a new `reason` constructor parameter. Code compiled against it must be rebuilt.
 
 ### Changed (0.4.0)
+- The subtitle engine is nomercy-libass 0.20.0, from `repo.nomercy.tv`.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.
 - The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.
