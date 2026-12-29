@@ -27,6 +27,19 @@ private val BIPBOP: List<String> =
 
 class MpvEditionTitleTest {
 	@Test
+	fun automaticQualityReadsThePlayingEdition() {
+		val properties: Map<String, String> =
+			mapOf(
+				"edition" to "auto",
+				"current-edition" to "1",
+				"edition-list/count" to "2",
+				"edition-list/0/title" to BIPBOP[0],
+				"edition-list/1/title" to BIPBOP[1],
+			)
+		assertEquals(650_000, MpvTracks(properties::get).rendition()?.bitrate)
+	}
+
+	@Test
 	fun theSampleRateIsNotTheBitrate() {
 		// 22050 Hz appears in every one of these. Read as a bitrate it makes
 		// five renditions cost the same 22 kbit, and adaptation then picks the

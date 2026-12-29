@@ -27,6 +27,7 @@ public class AdaptiveLadderDriver(
 ) {
 	private var paneWidthPx: Int = 0
 	private var paneHeightPx: Int = 0
+	internal var applyQuality: (QualityLevel?) -> Unit = backend::quality
 
 	/** AUTO until a viewer chooses, which is the reference's default. */
 	public var mode: QualityMode = QualityMode.AUTO
@@ -55,35 +56,24 @@ public class AdaptiveLadderDriver(
 	public fun choose(level: QualityLevel?) {
 		mode = if (level == null) QualityMode.AUTO else QualityMode.MANUAL
 		applied = level
-		backend.quality(level)
+		applyQuality(level)
 	}
 
-	/**
-	 * One adaptation step. Returns the rung now playing, or null when there was
-	 * nothing to choose from.
-	 *
-	 * The engine is only touched when the answer CHANGED. Re-selecting the rung
-	 * that is already playing is not free on any engine here — libVLC reopens
-	 * the stream, mpv restarts the demuxer — so an idempotent-looking call
-	 * would stutter the picture once per tick.
-	 */
+	/** Reapplying an edition can interrupt playback. Only switch when the answer changes. */
 	public fun tick(): QualityLevel? {
 		if (mode == QualityMode.MANUAL) return applied
 
-		val wanted: QualityLevel? =
-			AdaptiveLadder.pick(
-				levels = backend.qualityLevels().filter { it.supported },
-				bandwidthBps = backend.bandwidthEstimate(),
-				paneWidthPx = paneWidthPx,
-				paneHeightPx = paneHeightPx,
-				displayHdr = displayHdr(),
-				current = applied ?: backend.quality(),
-			)
-
-		if (wanted != null && wanted != applied) {
-			applied = wanted
-			backend.quality(wanted)
-		}
+		val levels: List<QualityLevel> = backend.qualityLevels().filter { it.supported }
+		if (levels.isEmpty()) return null
+		val allowed: List<QualityLevel> = AdaptiveLadder.allowed(levels, paneWidthPx, paneHeightPx, displayHdr())
+		val current: QualityLevel? = applied ?: backend.quality()
+		val rate: Double = backend.playbackRate().coerceAtLeast(1.0)
+		val seconds: Double = (backend.buffered() - backend.currentTime()).coerceAtLeast(0.0) / rate
+		// mpv reports cache speed, without a completed piece duration or first-byte time.
+		val sample = BufferSample(seconds, duration = 0.0, wait = 0.0, bandwidth = backend.bandwidthEstimate() / rate)
+		val wanted: QualityLevel? = AdaptiveLadder.pick(allowed, sample, current)
+		applied = wanted
+		if (wanted != null && wanted != current) applyQuality(wanted)
 		return applied
 	}
 }
