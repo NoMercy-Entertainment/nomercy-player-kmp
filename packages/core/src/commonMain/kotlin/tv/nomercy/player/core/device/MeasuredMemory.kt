@@ -31,6 +31,8 @@ private val REMEMBERED_REASONS: Map<String, ReasonCode> =
 private data class StoredResult(
 	val reason: String,
 	val atSeconds: Double,
+	/** What the system had said about the source before playback showed otherwise. */
+	val answered: String? = null,
 )
 
 @Serializable
@@ -103,6 +105,12 @@ public class MeasuredMemory(
 	public suspend fun add(
 		source: SourceVersion,
 		failure: MeasuredFailure,
+	): Unit = add(source, failure, answered = null)
+
+	internal suspend fun add(
+		source: SourceVersion,
+		failure: MeasuredFailure,
+		answered: String?,
 	) {
 		if (failure.reason.id !in REMEMBERED_REASONS) return
 		val names: OutputNames = outputNames()
@@ -111,7 +119,8 @@ public class MeasuredMemory(
 		val key: String =
 			(if (isSound) source.soundKey(names, source.sound.firstOrNull()) else source.pictureKey(names))
 				?: return
-		results.update { measured -> measured + (key to StoredResult(failure.reason.id, failure.atSeconds)) }
+		val result = StoredResult(failure.reason.id, failure.atSeconds, answered)
+		results.update { measured -> measured + (key to result) }
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())
 	}
 }

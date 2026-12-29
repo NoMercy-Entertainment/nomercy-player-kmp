@@ -1,0 +1,81 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.ports
+
+import android.media.MediaCodec
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlayerErrorEvent
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** An error of ExoPlayer arrives with what a developer needs to solve it. */
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ExoErrorFactsTest {
+	private fun heardAfter(error: PlaybackException): PlayerErrorEvent {
+		val backend = ExoPlayerVideoBackend(ApplicationProvider.getApplicationContext())
+		val errors: MutableList<PlayerErrorEvent> = mutableListOf()
+		ComposedPlayer(backend = backend).on(CoreEvents.Error) { errors += it }
+		shadowOf(Looper.getMainLooper()).idle()
+
+		backend.engineListener.onPlayerError(error)
+		shadowOf(Looper.getMainLooper()).idle()
+		backend.release()
+		shadowOf(Looper.getMainLooper()).idle()
+		return errors.single()
+	}
+
+	@Test
+	fun aFailedDecodeSaysWhatThePlatformSaidAndOnWhat() {
+		val format: Format =
+			Format
+				.Builder()
+				.setSampleMimeType(MimeTypes.VIDEO_H265)
+				.setCodecs("hvc1.2.4.L150.B0")
+				.setWidth(3840)
+				.setHeight(2160)
+				.build()
+		val failure: PlaybackException =
+			ExoPlaybackException.createForRenderer(
+				MediaCodec.CryptoException(MediaCodec.CryptoException.ERROR_NO_KEY, "output buffer was lost"),
+				"MediaCodecVideoRenderer",
+				0,
+				format,
+				C.FORMAT_HANDLED,
+				false,
+				PlaybackException.ERROR_CODE_DECODING_FAILED,
+			)
+
+		val facts: String = heardAfter(failure).context["facts"].toString()
+
+		listOf(
+			"part=video_decoder",
+			"ERROR_CODE_DECODING_FAILED",
+			"output buffer was lost",
+			"hvc1.2.4.L150.B0",
+			"3840x2160",
+			"Android",
+		).forEach { expected -> assertTrue(expected in facts, "$expected not in $facts") }
+	}
+}

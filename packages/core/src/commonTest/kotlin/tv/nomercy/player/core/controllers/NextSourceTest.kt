@@ -37,10 +37,12 @@ import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.report.playbackReport
 import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 private data class Film(
 	override val offer: SourceOffer?,
@@ -282,6 +284,38 @@ class NextSourceTest {
 			val film = Film(SourceOffer("offer-2", listOf(large), emptyList()), id = "film-2")
 			assertFailsWith<PlayerError> { player.load(film) }
 			assertEquals(listOf("core:media/nothing-left"), failed)
+		}
+
+	@Test
+	fun oneReportSaysWhatWasOfferedRefusedAndSwitchedAndWhereTheSystemWasWrong() =
+		runTest {
+			val player = playing(large, small)
+			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
+
+			val report = player.playbackReport()
+
+			assertEquals(setOf("v:0", "v:1", "t:0"), report.offered.keys)
+			assertEquals(listOf("v:0"), report.refused.map { it.id })
+			assertEquals(listOf("v:0" to "v:1"), report.switched.map { it.from to it.to })
+			assertEquals(
+				listOf("v:0" to ReasonCode.MEASURED_DECODE_ERROR),
+				report.lies.map { it.sourceId to it.happened },
+			)
+			assertTrue("the system said yes, and then:\n  v:0: " in report.asText(), report.asText())
+		}
+
+	@Test
+	fun theReportKeepsTheItemThatFailed() =
+		runTest {
+			val player = playing(small)
+			engine.brokenFile = "2160.mp4"
+			val film = Film(SourceOffer("offer-2", listOf(large), emptyList()), id = "film-2")
+			assertFailsWith<PlayerError> { player.load(film) }
+
+			val report = player.playbackReport()
+
+			assertTrue(CoreErrorCodes.NOTHING_LEFT in report.failed.map { it.code }, report.asText())
+			assertTrue(CoreErrorCodes.NOTHING_LEFT in report.asText(), report.asText())
 		}
 
 	@Test

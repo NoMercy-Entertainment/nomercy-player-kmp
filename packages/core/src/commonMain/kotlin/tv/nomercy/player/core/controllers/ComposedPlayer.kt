@@ -367,15 +367,7 @@ public open class ComposedPlayer(
 		scope ?: CoroutineScope(
 			SupervisorJob() +
 				CoroutineExceptionHandler { _, failure ->
-					context.emit(
-						CoreEvents.Error,
-						PlayerError(
-							code = CoreErrorCodes.CLEANUP_FAILED,
-							scope = ErrorScope.core(),
-							message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
-							cause = failure,
-						).asEvent(),
-					)
+					context.emit(CoreEvents.Error, coroutineFailure(failure).asEvent())
 				},
 		)
 
@@ -735,7 +727,7 @@ public open class ComposedPlayer(
 		OfferDevice(deviceHost() ?: UnaskedDeviceHost, measuredMemory()) { wishes(soundLanguage) }
 
 	/** The app's host, else the one of the engine that plays now. */
-	private fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
+	internal fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
 
 	private var remembered: Pair<String, MeasuredMemory>? = null
 
@@ -2156,6 +2148,15 @@ public open class ComposedPlayer(
 // One error, one payload. Written out twice — once for a playlist failure and
 // once for the fatal channel — is two places for a field to be forgotten in, and
 // the second copy is how a `suggestion` reaches one listener and not the other.
+/** The error a failed player coroutine is reported as. A player error keeps its own code. */
+internal fun coroutineFailure(failure: Throwable): PlayerError =
+	failure as? PlayerError ?: PlayerError(
+		code = CoreErrorCodes.CLEANUP_FAILED,
+		scope = ErrorScope.core(),
+		message = "A player coroutine failed: ${failure.message ?: failure::class.simpleName}",
+		cause = failure,
+	)
+
 internal fun PlayerError.asEvent(): PlayerErrorEvent =
 	PlayerErrorEvent(
 		code = code,

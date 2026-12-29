@@ -103,6 +103,9 @@ public object CoreErrorCodes {
 	// A dual-playback request against an engine that holds one track.
 	public const val CROSSFADE_UNSUPPORTED: String = "core:player/crossfade-unsupported"
 
+	// A port that needs the Android application context was asked before one was captured.
+	public const val PLATFORM_CONTEXT_MISSING: String = "core:state/platform-context-missing"
+
 	// A playlist that could not be fetched at all, as opposed to one the server
 	// answered with a status.
 	public const val PLAYLIST_FETCH_FAILED: String = "core:resource/playlist-fetch-failed"
@@ -165,6 +168,7 @@ public object CoreErrorCodes {
 			LOAD_FAILED,
 			NOTHING_LEFT,
 			CROSSFADE_UNSUPPORTED,
+			PLATFORM_CONTEXT_MISSING,
 			PLAYLIST_FETCH_FAILED,
 			NO_ACTIVE_ITEM,
 			QUEUE_EMPTY,

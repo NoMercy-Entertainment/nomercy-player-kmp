@@ -88,12 +88,12 @@ class HandshakeCasesTest {
 		isLineMeasured: Boolean,
 	): Map<Any?, Any?> {
 		val plain: JsonObject = checkNotNull(file["plain"]).jsonObject
-		return Part.entries
+		return SOURCE_PARTS
 			.filter { part ->
 				when (part) {
 					Part.VIDEO_DECODER, Part.SCREEN -> source.video != null
 					Part.SOUND_DECODER, Part.SOUND_OUTPUT -> source.sound.isNotEmpty()
-					Part.CONTAINER, Part.LINE -> true
+					else -> true
 				}
 			}.associate { part ->
 				val name: String = if (part == Part.LINE && isLineMeasured) "line_measured" else part.id

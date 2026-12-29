@@ -13,6 +13,7 @@ import tv.nomercy.player.core.controllers.InMemoryStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MeasuredMemoryTest {
 	private val storage = InMemoryStorage()
@@ -38,6 +39,16 @@ class MeasuredMemoryTest {
 
 			val sameValues = film.copy(id = "v:other", url = "/other/master.m3u8")
 			assertEquals(listOf(blackAt.copy(sourceId = "v:other")), nextSession().find(sameValues))
+		}
+
+	@Test
+	fun whatTheSystemHadAnsweredIsKeptWithWhatHappened() =
+		runTest {
+			nextSession().add(film, blackAt, answered = "video_decoder=supported")
+
+			val stored: String = storage.get("nm-measured-sources").orEmpty()
+			assertTrue("video_decoder=supported" in stored, stored)
+			assertTrue(ReasonCode.MEASURED_BLACK_PICTURE.id in stored, stored)
 		}
 
 	@Test

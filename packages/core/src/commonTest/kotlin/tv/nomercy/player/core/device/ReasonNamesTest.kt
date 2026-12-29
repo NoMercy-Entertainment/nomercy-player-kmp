@@ -28,7 +28,7 @@ class ReasonNamesTest {
 
 	@Test
 	fun anHttpStatusIsOneReason() {
-		val statuses = listOf(0, 401, 403, 404, 410, 500, 503, 418)
+		val statuses = listOf(0, 401, 403, 404, 410, 500, 503, 418, 429)
 
 		assertEquals(
 			listOf(
@@ -40,6 +40,7 @@ class ReasonNamesTest {
 				ReasonCode.SERVER_ERROR,
 				ReasonCode.SERVER_ERROR,
 				ReasonCode.UNEXPLAINED_ERROR,
+				ReasonCode.SERVER_BUSY,
 			),
 			statuses.map { reasonOfStatus(it) },
 		)
