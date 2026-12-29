@@ -58,7 +58,9 @@
             "call": { "type": "string" },
             "value": { "type": ["number", "boolean", "string"] },
             "items": { "type": "array", "items": { "type": "string" } },
-            "before_ready": { "type": "boolean" }
+            "before_ready": { "type": "boolean" },
+            "source": { "type": "string" },
+            "silent": { "type": "boolean" }
           }
         },
         {

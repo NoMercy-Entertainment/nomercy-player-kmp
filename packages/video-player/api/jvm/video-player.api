@@ -129,6 +129,7 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun prefetchAt (DLjava/lang/Double;)V
 	public static synthetic fun prefetchAt$default (Ltv/nomercy/player/video/NMVideoPlayer;DLjava/lang/Double;ILjava/lang/Object;)V
 	public fun prerollAt (D)V
+	public fun quality (I)V
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
 	public synthetic fun registerStream (Ltv/nomercy/player/core/ports/StreamFactory;Z)Ltv/nomercy/player/core/controllers/ComposedPlayer;
 	public fun registerStream (Ltv/nomercy/player/core/ports/StreamFactory;Z)Ltv/nomercy/player/video/NMVideoPlayer;
@@ -140,6 +141,7 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Ltv/nomercy/player/video/VideoSubsystems;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public fun subtitle (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitleState ()Ltv/nomercy/player/core/player/AudioTrackState;
 	public fun subtitleStyle ()Ltv/nomercy/player/core/events/SubtitleStyle;

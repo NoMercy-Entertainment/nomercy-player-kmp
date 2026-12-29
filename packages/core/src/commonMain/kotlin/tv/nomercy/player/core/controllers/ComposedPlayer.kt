@@ -1310,7 +1310,7 @@ public open class ComposedPlayer(
 	public open fun queue(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queue(items)
+	): Unit = queue.asCalled(opts) { queue.queue(items) }
 
 	// Also the PluginHost seam a plugin installed mid-playback reads to find
 	// out what it missed. Same answer to both callers by construction.
@@ -1350,11 +1350,10 @@ public open class ComposedPlayer(
 
 	public open fun queueIndexOf(id: String): Int = queue.queueIndexOf(id)
 
-	// The queue methods take [ActionOptions] as web's do, and ignore it as web's do.
 	public open fun queueAppend(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueAppend(items)
+	): Unit = queue.asCalled(opts) { queue.queueAppend(items) }
 
 	public open fun queueAppend(
 		item: PlaylistItem,
@@ -1364,7 +1363,7 @@ public open class ComposedPlayer(
 	public open fun queuePrepend(
 		items: List<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queuePrepend(items)
+	): Unit = queue.asCalled(opts) { queue.queuePrepend(items) }
 
 	public open fun queuePrepend(
 		item: PlaylistItem,
@@ -1375,7 +1374,7 @@ public open class ComposedPlayer(
 		items: List<PlaylistItem>,
 		index: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueInsert(items, index)
+	): Unit = queue.asCalled(opts) { queue.queueInsert(items, index) }
 
 	public open fun queueInsert(
 		item: PlaylistItem,
@@ -1386,27 +1385,28 @@ public open class ComposedPlayer(
 	public open fun queueRemove(
 		id: String,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueRemove(id)
+	): Unit = queue.asCalled(opts) { queue.queueRemove(id) }
 
 	public open fun queueRemoveAt(
 		index: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueRemoveAt(index)
+	): Unit = queue.asCalled(opts) { queue.queueRemoveAt(index) }
 
 	public open fun queueMove(
 		from: Int,
 		to: Int,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueMove(from, to)
+	): Unit = queue.asCalled(opts) { queue.queueMove(from, to) }
 
-	public open fun queueClear(opts: ActionOptions = ActionOptions()): Unit = queue.queueClear()
+	public open fun queueClear(opts: ActionOptions = ActionOptions()): Unit = queue.asCalled(opts) { queue.queueClear() }
 
-	public open fun queueShuffle(opts: ActionOptions = ActionOptions()): Unit = queue.queueShuffle()
+	public open fun queueShuffle(opts: ActionOptions = ActionOptions()): Unit =
+		queue.asCalled(opts) { queue.queueShuffle() }
 
 	public open fun queueSort(
 		comparator: Comparator<PlaylistItem>,
 		opts: ActionOptions = ActionOptions(),
-	): Unit = queue.queueSort(comparator)
+	): Unit = queue.asCalled(opts) { queue.queueSort(comparator) }
 
 	// What has already played. It is a history store the host fills, not a
 	// second queue: nothing here moves the cursor, and the player never writes
@@ -1632,8 +1632,19 @@ public open class ComposedPlayer(
 		// nothing, and that asymmetry is the whole bug: a quality menu has no
 		// way to learn a rung was picked, so it draws no selection however many
 		// times a viewer chooses one.
-		qualityChoice = if (level == null) QualityMode.AUTO else QualityMode.MANUAL
-		context.emit(CoreEvents.QualityState, QualityStatePayload(qualityChoice.wire))
+		announceQuality(if (level == null) QualityMode.AUTO else QualityMode.MANUAL)
+	}
+
+	/** By position in qualityLevels(), as the web picks. */
+	public open fun quality(index: Int) {
+		val level: QualityLevel? = qualityLevels().getOrNull(index)
+		// As on web, a position outside the list is still a manual choice.
+		if (level != null) quality(level) else announceQuality(QualityMode.MANUAL)
+	}
+
+	private fun announceQuality(mode: QualityMode) {
+		qualityChoice = mode
+		context.emit(CoreEvents.QualityState, QualityStatePayload(mode.wire))
 	}
 
 	// What the VIEWER asked for, not what the engine happens to report.
@@ -1679,27 +1690,32 @@ public open class ComposedPlayer(
 		// thing the reference's before-hook carries. It does not validate that
 		// index against the list — a listener may rewrite it, and the rewritten
 		// one is what gets applied — so neither does this.
-		val requested: Double? = indexIn(audioTracks(), track)
+		val at: Int = audioTracks().indexOf(track)
+		if (at >= 0) return pickAudio(at)
 
-		val selected: AudioTrack? =
-			if (requested != null) {
-				val outcome: BeforeDispatchResult<BeforeAudioTrackPayload> =
-					context.dispatchBefore(CoreEvents.BeforeAudioTrack, BeforeAudioTrackPayload(id = requested))
+		video?.audioTrack(track)
+		announceAudio(track)
+	}
 
-				if (outcome.prevented) {
-					context.emit(
-						CoreEvents.AudioTrackPrevented,
-						AudioTrackPreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
-					)
-					return
-				}
+	/** By position in audioTracks(), as the web picks. */
+	public open suspend fun audioTrack(index: Int): Unit = pickAudio(index)
 
-				audioTracks().getOrNull(outcome.data.id.toInt())?.also { video?.audioTrack(it) }
-			} else {
-				video?.audioTrack(track)
-				track
-			}
+	private suspend fun pickAudio(index: Int) {
+		val outcome: BeforeDispatchResult<BeforeAudioTrackPayload> =
+			context.dispatchBefore(CoreEvents.BeforeAudioTrack, BeforeAudioTrackPayload(id = index.toDouble()))
 
+		if (outcome.prevented) {
+			context.emit(
+				CoreEvents.AudioTrackPrevented,
+				AudioTrackPreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
+			)
+			return
+		}
+
+		announceAudio(audioTracks().getOrNull(outcome.data.id.toInt())?.also { video?.audioTrack(it) })
+	}
+
+	private fun announceAudio(selected: AudioTrack?) {
 		audioTrackChoice = AudioTrackState.MANUAL
 		if (video == null || video.audioTrack() == selected) {
 			context.emit(CoreEvents.AudioTrack, AudioTrackPayload(selected?.let { indexIn(audioTracks(), it) }))
@@ -1754,11 +1770,18 @@ public open class ComposedPlayer(
 	// veto a caption change had nothing to veto. Making this suspend is what
 	// lets the hook be awaited; the trio is v0 with no published consumers, so
 	// there is nobody to migrate.
-	public open suspend fun subtitle(track: SubtitleTrack?) {
-		// The payload carries the INDEX, as the reference's does — a listener
-		// reading it gets the same number in both ecosystems, and it is what a
-		// listener rewrites when it redirects a selection.
-		val asked: Double? = track?.let { indexIn(subtitles(), it) }
+	public open suspend fun subtitle(track: SubtitleTrack?): Unit = pickSubtitle(track?.let { indexIn(subtitles(), it) })
+
+	/** By position in subtitles(), as the web picks. A negative position turns them off. */
+	public open suspend fun subtitle(index: Int) {
+		val track: SubtitleTrack? = subtitles().getOrNull(index)
+		if (track != null || index < 0) subtitle(track) else pickSubtitle(index.toDouble())
+	}
+
+	// The payload carries the INDEX, as the reference's does — a listener
+	// reading it gets the same number in both ecosystems, and it is what a
+	// listener rewrites when it redirects a selection.
+	private suspend fun pickSubtitle(asked: Double?) {
 		val decision: BeforeDispatchResult<BeforeSubtitlePayload> =
 			context.dispatchBefore(CoreEvents.BeforeSubtitle, BeforeSubtitlePayload(asked))
 

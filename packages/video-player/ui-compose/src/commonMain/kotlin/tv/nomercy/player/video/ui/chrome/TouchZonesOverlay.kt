@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.video.touch.TOUCH_VOLUME_STEP
 import tv.nomercy.player.video.touch.TouchAction
 import tv.nomercy.player.video.touch.TouchZone
@@ -225,7 +226,7 @@ private fun zoneOf(
 }
 
 public data class TouchZonesOptions(
-	val seekSeconds: Float = 10f,
+	val seekSeconds: Float = SKIP_SECONDS.toFloat(),
 	// How long a run of taps stays one run. Long enough to tap four times
 	// deliberately, short enough that a later tap is a new gesture.
 	val runWindowMs: Long = 1_000L,

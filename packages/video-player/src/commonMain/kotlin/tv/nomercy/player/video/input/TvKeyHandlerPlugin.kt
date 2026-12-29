@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.input
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.input.KeyBindingTable
 import tv.nomercy.player.core.input.KeyCombo
@@ -169,9 +170,8 @@ public open class TvKeyHandlerPlugin(
 }
 
 public data class TvKeyHandlerOptions(
-	// Five seconds. Short enough to be useful without a modifier, and the
-	// coloured buttons are there for anything longer.
-	val arrowSeekSeconds: Int = 5,
+	// The colored buttons are there for anything longer.
+	val arrowSeekSeconds: Int = SKIP_SECONDS.toInt(),
 	val infoDisplayMs: Long = 5_000,
 	/**
 	 * The viewer's language, as a tag [TvKeyHandlerTranslations] is keyed by. The

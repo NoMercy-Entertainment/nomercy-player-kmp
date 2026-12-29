@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.input
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.format.formatSeconds
@@ -234,17 +235,12 @@ public open class VideoKeyHandlerPlugin(
 }
 
 // The one a bare arrow or a media key moves by.
-//
-// Five, which is what the web's `rewind()` and `forward()` default to when the
-// handler calls them with no argument, and what the shortcuts panel prints
-// beside the arrows. Ten is the ALT distance and had been used for both, so the
-// panel promised five and the player moved ten.
-private const val ARROW_SECONDS = 5f
+private const val ARROW_SECONDS = SKIP_SECONDS.toFloat()
 
 // Small enough to find a line of dialogue that was missed.
 private const val NUDGE_SECONDS = 3f
 
-// What alt buys: twice a bare arrow.
+// The ALT distance.
 private const val STEP_SECONDS = 10f
 
 private const val MINUTE_SECONDS = 60f

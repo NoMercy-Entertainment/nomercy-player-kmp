@@ -65,7 +65,7 @@
       "promise": "A seek asks its listeners first, and playback is at the new place.",
       "players": ["video", "music"],
       "queue": ["a"],
-      "steps": [{ "call": "play" }, { "call": "time", "value": 30 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "time", "value": 30 }],
       "then": {
         "events": [{ "name": "beforeSeek" }, { "name": "seek", "with": { "time": 30 } }],
         "state": { "playing": true, "seconds": 30 }
@@ -148,7 +148,7 @@
       "promise": "Next chapter moves playback to the start of the next chapter.",
       "players": ["video"],
       "queue": ["chapters"],
-      "steps": [{ "call": "play" }, { "call": "nextChapter" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "nextChapter" }],
       "then": {
         "events": [{ "name": "beforeSeek" }, { "name": "seek", "with": { "time": 30 } }, { "name": "seeked" }],
         "state": { "playing": true, "seconds": 30 }
@@ -236,7 +236,7 @@
       "players": ["video", "music"],
       "history": ["line-start/seek-precision-lost"],
       "queue": ["a"],
-      "steps": [{ "call": "play" }, { "call": "time", "value": 12.345 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "time", "value": 12.345 }],
       "then": {
         "events": [{ "name": "seek", "with": { "time": 12.345 } }],
         "state": { "seconds": 12.345 }
@@ -248,7 +248,7 @@
       "players": ["video", "music"],
       "history": ["line-start/seek-past-end-clamp"],
       "queue": ["a"],
-      "steps": [{ "call": "play" }, { "call": "time", "value": 150 }, { "call": "time", "value": -5 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "time", "value": 150 }, { "call": "time", "value": -5 }],
       "then": {
         "events": [{ "name": "seek", "with": { "time": 100 } }, { "name": "seek", "with": { "time": 0 } }],
         "state": { "seconds": 0 }
@@ -269,17 +269,34 @@
       ],
       "then": {
         "events": [{ "name": "seek" }, { "name": "seek" }],
-        "state": { "seconds": 65 }
+        "state": { "seconds": 70 }
+      }
+    },
+    {
+      "id": "controls/skip-without-number",
+      "promise": "Rewind and forward without a number move 10 seconds.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "rewind" },
+        { "engine": "time", "seconds": 60 },
+        { "call": "forward" }
+      ],
+      "then": {
+        "events": [{ "name": "seek", "with": { "time": 30 } }, { "name": "seek", "with": { "time": 70 } }],
+        "state": { "seconds": 70 }
       }
     },
     {
       "id": "controls/crossfade-without-length",
-      "promise": "A crossfade that a person starts without a length takes 5 seconds.",
+      "promise": "A crossfade that a person starts without a length takes 3 seconds.",
       "players": ["music"],
       "queue": ["a", "b"],
       "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "crossfadeTo", "items": ["b"] }],
       "then": {
-        "events": [{ "name": "beforeCrossfade", "with": { "durationSeconds": 5 } }],
+        "events": [{ "name": "beforeCrossfade", "with": { "durationSeconds": 3 } }],
         "state": { "playing": true }
       }
     },

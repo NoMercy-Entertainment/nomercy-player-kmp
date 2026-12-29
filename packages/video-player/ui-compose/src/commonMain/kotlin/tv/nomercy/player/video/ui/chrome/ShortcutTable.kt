@@ -47,6 +47,8 @@ private class ShortcutWords(
 	fun label(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.$name")
 
 	fun group(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.group.$name")
+
+	fun tooltip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name")
 }
 
 // Shift, Alt and Ctrl all pair with the same arrows, and Shift also carries the
@@ -93,8 +95,8 @@ private fun seekingGroup(words: ShortcutWords): ShortcutGroup =
 		title = words.group("seeking"),
 		entries =
 			listOf(
-				ShortcutEntry(listOf("←"), words.label("seekBack5")),
-				ShortcutEntry(listOf("→"), words.label("seekForward5")),
+				ShortcutEntry(listOf("←"), words.tooltip("seekBack")),
+				ShortcutEntry(listOf("→"), words.tooltip("seekForward")),
 				ShortcutEntry(listOf(SHIFT, ARROWS), words.label("seek3s")),
 				ShortcutEntry(listOf("Alt", ARROWS), words.label("seek10s")),
 				ShortcutEntry(listOf("Ctrl", ARROWS), words.label("seek60s")),

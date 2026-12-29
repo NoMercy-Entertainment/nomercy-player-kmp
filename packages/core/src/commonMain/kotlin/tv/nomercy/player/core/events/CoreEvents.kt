@@ -235,7 +235,7 @@ public object CoreEvents {
 	/** A note that needs no action. */
 	public val Info: EventKey<PlayerErrorEvent> = EventKey("info")
 
-	/** The current item changed. */
+	/** An item was picked, or after setup a `queue()` changed the current one (in a microtask). */
 	public val Item: EventKey<ItemChange> = EventKey("item")
 
 	/**
@@ -426,9 +426,9 @@ public object CoreEvents {
 
 	/**
 	 * Fires from `next()` when there is nothing to move to: the end of a
-	 * non-repeating queue, or an empty queue under any repeat mode. A track
-	 * ending on its own does not reach it, because nothing calls `next()`
-	 * without an auto-advance plugin registered.
+	 * non-repeating queue, or an empty queue under any repeat mode. An item
+	 * ending on its own reaches it only with auto advance: video's
+	 * `autoAdvance` (on by default) or music's `AutoAdvancePlugin`.
 	 */
 	public val QueueExhausted: EventKey<Unit> = EventKey("queue:exhausted")
 
@@ -437,6 +437,9 @@ public object CoreEvents {
 
 	/** An item moved to another place in the queue. */
 	public val QueueMove: EventKey<tv.nomercy.player.core.events.QueueMove> = EventKey("queue:move")
+
+	/** The queue changed, silent calls included; for parts that keep state from the queue. */
+	public val QueueMutated: EventKey<Unit> = EventKey("queue:mutated")
 
 	/** Items were added at the start of the queue. */
 	public val QueuePrepend: EventKey<tv.nomercy.player.core.events.QueuePrepend> = EventKey("queue:prepend")
@@ -702,6 +705,7 @@ public object CoreEvents {
 			QueueExhausted,
 			QueueInsert,
 			QueueMove,
+			QueueMutated,
 			QueuePrepend,
 			QueueRemove,
 			QueueShuffle,

@@ -118,7 +118,7 @@ class FactoryTest {
 		}
 
 	@Test
-	fun setupTurnsCrossfadeOnAndLeavesTheManualLength() =
+	fun setupFillsInTheDurationWhenTheConsumerDidNot() =
 		runTest {
 			val backend = TwoTrackBackend()
 			val player = NMMusicPlayer(backend, backend, id = "default-duration")
@@ -130,6 +130,6 @@ class FactoryTest {
 			assertTrue(player.crossfadeEnabled())
 			player.crossfadeTo(Track("b"))
 
-			assertEquals(5_000L, backend.fadedForMs)
+			assertEquals(3_000L, backend.fadedForMs)
 		}
 }
