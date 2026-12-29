@@ -115,6 +115,7 @@ public fun reasonTextKey(reason: ReasonCode): String = "core.reason.${reason.id}
 private val NO_ACCESS: Set<Int> = setOf(401, 403)
 private val GONE: Set<Int> = setOf(404, 410)
 private const val FIRST_SERVER_FAULT = 500
+private const val TOO_MANY_REQUESTS = 429
 
 /** What an HTTP status says went wrong; 0 when no server answered. */
 public fun reasonOfStatus(status: Int): ReasonCode =
@@ -122,6 +123,7 @@ public fun reasonOfStatus(status: Int): ReasonCode =
 		status == 0 -> ReasonCode.NETWORK_UNREACHABLE
 		status in NO_ACCESS -> ReasonCode.ACCESS_DENIED
 		status in GONE -> ReasonCode.SOURCE_MISSING
+		status == TOO_MANY_REQUESTS -> ReasonCode.SERVER_BUSY
 		status >= FIRST_SERVER_FAULT -> ReasonCode.SERVER_ERROR
 		else -> ReasonCode.UNEXPLAINED_ERROR
 	}
