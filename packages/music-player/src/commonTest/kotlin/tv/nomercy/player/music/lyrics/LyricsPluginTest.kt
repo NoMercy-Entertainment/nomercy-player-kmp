@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.cues.Cue
 import tv.nomercy.player.core.cues.LrcPayload
-import tv.nomercy.player.core.cues.TextPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.TimeUpdate
@@ -154,14 +153,36 @@ class LyricsPluginTest {
 	@Test
 	fun aNewTrackClearsTheOldWords() =
 		runTest {
-			val subject = plugin(Canned(null))
+			val subject = plugin(Canned(LYRICS), autoFetch = false)
 
 			testPlugin(subject, FakePlayer(scope = this)) { player, _ ->
-				subject.attach(listOf(Cue<TextPayload>(start = 0.0, end = 5.0, payload = LrcPayload(text = "stale"))))
+				subject.fetchLyrics("https://example.test/first.lrc")
+				player.emit(CoreEvents.Time, timeUpdate(1.0))
+				assertEquals("first", subject.current()?.payload?.text)
 
 				player.emit(CoreEvents.Item, itemChange("next"))
 
 				assertTrue(subject.all().isEmpty(), "expected no lines, got ${subject.all()}")
+				assertNull(subject.current())
+			}
+		}
+
+	@Test
+	fun alreadyShiftedLyricsUseTheTimesTheyCarry() =
+		runTest {
+			val subject = plugin(Canned("[00:00.50]first\n[00:02.50]second"))
+
+			testPlugin(subject, FakePlayer(scope = this)) { player, _ ->
+				player.emit(CoreEvents.Item, itemChange("song"))
+				advanceUntilIdle()
+				assertEquals(listOf(0.5, 2.5), subject.all().map { it.start })
+
+				player.emit(CoreEvents.Time, timeUpdate(0.25))
+				assertNull(subject.current())
+				player.emit(CoreEvents.Time, timeUpdate(0.75))
+				assertEquals("first", subject.current()?.payload?.text)
+				player.emit(CoreEvents.Time, timeUpdate(2.75))
+				assertEquals("second", subject.current()?.payload?.text)
 			}
 		}
 

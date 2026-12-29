@@ -343,6 +343,24 @@ class TransportControllerTest {
 		}
 
 	@Test
+	fun relativeSeekAndRestartUseTheBeforeSeekListenersAbsoluteTarget() =
+		runTest {
+			val rig = Rig().ready()
+			rig.ctx.internalCurrentTime = 20.0
+			rig.ctx.on(CoreEvents.BeforeSeek) { it.data = it.data.copy(time = 42.0) }
+			val seeks = EventLog().capture(rig.ctx, CoreEvents.Seeked)
+
+			rig.transport.forward(5.0)
+			rig.transport.rewind(8.0)
+			rig.transport.restart()
+
+			assertEquals(listOf(42.0, 42.0, 42.0), rig.backend.seekedTo)
+			assertEquals(listOf(42.0, 42.0, 42.0), seeks.map { it.time })
+			assertEquals(42.0, rig.ctx.internalCurrentTime)
+			assertEquals(PlayState.PLAYING, rig.ctx.playState)
+		}
+
+	@Test
 	fun seekingWhilePlayingPassesThroughSeekingAndComesBack() =
 		runTest {
 			val rig = Rig().ready()
@@ -373,14 +391,20 @@ class TransportControllerTest {
 	// without a user gesture is the everyday reason, and it is the case the
 	// optimistic state before the call gets wrong.
 	private class RefusingBackend : FakeMediaBackend() {
-		override suspend fun play(): Unit = error("autoplay refused")
+		var refusesPlay = true
+
+		override suspend fun play() {
+			check(!refusesPlay) { "autoplay refused" }
+			super.play()
+		}
 	}
 
 	@Test
 	fun anEngineRefusingToStartRevertsTheStateAndSaysWhy() =
 		runTest {
 			val rig = Rig().ready()
-			rig.ctx.backend = RefusingBackend()
+			val backend = RefusingBackend()
+			rig.ctx.backend = backend
 			val prevented = EventLog().capture(rig.ctx, CoreEvents.PlayPrevented)
 
 			assertFailsWith<IllegalStateException> { rig.transport.play() }
@@ -392,5 +416,11 @@ class TransportControllerTest {
 			assertEquals(1, prevented.size)
 			// The web trio's own wire value, so one listener serves both.
 			assertEquals("backend-refused", prevented.single().reason)
+
+			backend.refusesPlay = false
+			rig.transport.play()
+
+			assertEquals(PlayState.PLAYING, rig.ctx.playState)
+			assertEquals(1, prevented.size)
 		}
 }

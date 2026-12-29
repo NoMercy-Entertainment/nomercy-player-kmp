@@ -416,6 +416,24 @@ class AuthFetchTest {
 		}
 
 	@Test
+	fun serverRetriesWaitLongerEachTimeAndStopAfterTheLastFailure() =
+		runTest {
+			val fetcher = ScriptedFetcher(503)
+			val retries = mutableListOf<FetchSignal.Retry>()
+			val pipeline = AuthFetch(fetcher = fetcher, onSignal = { if (it is FetchSignal.Retry) retries += it })
+
+			val failure =
+				assertFailsWith<NetworkError> {
+					pipeline.fetch("https://example.test/manifest.m3u8", retry = RetryConfig(attempts = 4))
+				}
+
+			assertEquals(CoreErrorCodes.SERVICE_UNAVAILABLE, failure.code)
+			assertEquals(4, fetcher.calls)
+			assertEquals(listOf(500L, 1_000L, 1_500L), retries.map { it.delayMs })
+			assertEquals(3_000L, testScheduler.currentTime)
+		}
+
+	@Test
 	fun aPlayerFetchAnnouncesItselfOnTheBus() =
 		runTest {
 			// The three fetch:* keys were declared, had payload classes, and were

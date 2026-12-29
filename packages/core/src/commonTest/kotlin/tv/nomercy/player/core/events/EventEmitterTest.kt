@@ -172,9 +172,10 @@ class EventEmitterTest {
 	}
 
 	@Test
-	fun registeringAndRemovingListenersWhileAnotherThreadEmitsDoesNotThrow() =
+	fun concurrentListenerChangesPreserveEveryPayloadForExistingSubscribers() =
 		runTest {
-			bus.on(ping) {}
+			val received = mutableListOf<Int>()
+			bus.on(ping) { received += it }
 			bus.onAll { _, _ -> }
 
 			withContext(Dispatchers.Default) {
@@ -189,7 +190,8 @@ class EventEmitterTest {
 				).awaitAll()
 			}
 
-			assertTrue(bus.hasListeners("ping"))
+			assertEquals((0 until ITERATIONS).toList(), received)
+			assertEquals(2, bus.listenerCount())
 		}
 }
 

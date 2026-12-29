@@ -8,7 +8,10 @@
 
 package tv.nomercy.player.core.ports
 
+import java.util.concurrent.Callable
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -21,12 +24,18 @@ class ArtworkLoaderExecutorTest {
 	@Test
 	fun releaseShutsDownTheExecutorSoTheThreadDoesNotLeak() {
 		val loader = ArtworkLoaderExecutor()
+		try {
+			val work = loader.service.submit(Callable { "test artwork" })
+			assertEquals("test artwork", work.get(5, TimeUnit.SECONDS))
+			assertFalse(loader.service.isShutdown, "a fresh executor should not already be shut down")
 
-		assertFalse(loader.service.isShutdown, "a fresh executor should not already be shut down")
+			loader.release()
 
-		loader.release()
-
-		assertTrue(loader.service.isShutdown, "release() must shut down the executor or its thread leaks")
+			assertTrue(loader.service.isShutdown)
+			assertTrue(loader.service.awaitTermination(5, TimeUnit.SECONDS), "the artwork worker did not exit")
+		} finally {
+			loader.service.shutdownNow()
+		}
 	}
 
 	@Test

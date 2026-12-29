@@ -209,10 +209,11 @@ class DefaultTracksAndSegmentsTest {
 	fun advanceSaysSoAndLetsPlaybackCarryOn() =
 		runTest {
 			val (subject, backend) = playing()
-			subject.playSegment(SegmentBoundary("credits", "credits", 10.0, 20.0), SegmentEndBehaviour.Advance)
+			val segment = SegmentBoundary("credits", "credits", 10.0, 20.0)
+			subject.playSegment(segment, SegmentEndBehaviour.Advance)
 			runCurrent()
-			var boundaries = 0
-			subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
+			val boundaries = mutableListOf<SegmentBoundary>()
+			subject.on(VideoEvents.SegmentBoundary) { boundaries += it }
 
 			backend.tick(21.0)
 			runCurrent()
@@ -220,6 +221,6 @@ class DefaultTracksAndSegmentsTest {
 			runCurrent()
 
 			assertEquals(PlayState.PLAYING, subject.playState())
-			assertEquals(1, boundaries, "a closed window must not keep firing")
+			assertEquals(listOf(segment), boundaries, "a closed window must not keep firing")
 		}
 }

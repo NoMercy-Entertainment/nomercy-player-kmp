@@ -16,6 +16,7 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.MediaFormatError
 import tv.nomercy.player.core.errors.StateError
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.ports.LoadOptions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -116,6 +117,32 @@ class NMMusicPlayerTest {
 			assertEquals(PlayState.PLAYING, subject.state().playState)
 			assertEquals("b", subject.item()?.id)
 			assertTrue(backend.playCount >= 1)
+		}
+
+	@Test
+	fun aTrackWithAnUnknownDurationStillPlaysFromTheSavedPosition() =
+		runTest {
+			val savedMs = 24_000L
+			val starts = mutableListOf<Long>()
+			val backend =
+				object : SilentBackend() {
+					override suspend fun load(url: String, opts: LoadOptions) {
+						starts += opts.startPositionMs
+						super.load(url, opts)
+					}
+				}
+			val subject = NMMusicPlayer(backend, scope = backgroundScope)
+			val track = Track("song")
+			subject.setup()
+			subject.queue(listOf(track))
+
+			subject.load(track, LoadOptions(startPositionMs = savedMs))
+			subject.play()
+
+			assertEquals(listOf(track.url), backend.loadedUrls)
+			assertEquals(listOf(savedMs), starts)
+			assertEquals(PlayState.PLAYING, subject.playState())
+			assertEquals(0.0, subject.duration())
 		}
 
 	@Test

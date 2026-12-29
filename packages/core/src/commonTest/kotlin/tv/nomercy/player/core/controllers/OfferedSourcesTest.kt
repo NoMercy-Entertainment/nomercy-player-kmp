@@ -13,6 +13,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.HostAnswer
+import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SourceAction
 import tv.nomercy.player.core.device.SourceAnswer
@@ -23,6 +26,7 @@ import tv.nomercy.player.core.device.SourceKind
 import tv.nomercy.player.core.device.SourceOffer
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.SourceVersion
+import tv.nomercy.player.core.device.UnaskedDeviceHost
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
 import tv.nomercy.player.core.errors.CoreErrorCodes
@@ -52,6 +56,7 @@ private class ListeningEngine(
 	private val steps: MutableList<String>,
 ) : FakeVideoBackend() {
 	val loads: MutableList<Pair<String, LoadOptions>> = mutableListOf()
+	override var deviceHost: DeviceHost? = null
 	override var pictureBox: VideoSize? = null
 	override var videoCodecOrder: List<VideoCodec> = emptyList()
 
@@ -96,7 +101,7 @@ class OfferedSourcesTest {
 	) = SourceVersion(id, "https://example.com/$height.mp4", SourceContainer.MP4, video = picture(height))
 
 	private suspend fun TestScope.player(videoCodecOrder: List<VideoCodec> = emptyList()): ComposedPlayer {
-		val player = ComposedPlayer(backend = engine, video = engine, scope = backgroundScope)
+		val player = ComposedPlayer(backend = engine, video = engine, scope = backgroundScope, storage = InMemoryStorage())
 		player.on(SourceEvents.Chosen) { chosen += it }
 		val requester =
 			SourceRequester { request ->
@@ -116,6 +121,23 @@ class OfferedSourcesTest {
 			assertEquals(large.url to listOf<Any>(large), url to opts.sources)
 			assertEquals(90_000, opts.startPositionMs)
 			assertEquals(listOf(Triple("v:0", SourceKind.VERSION, 90.0)), chosen.map { Triple(it.id, it.kind, it.atSeconds) })
+		}
+
+	@Test
+	fun theEngineDeviceRejectsAnUnsupportedContainerBeforeAnythingLoads() =
+		runTest {
+			val unsupported = large.copy(container = SourceContainer.MKV, url = "https://example.com/2160.mkv")
+			val item = OfferedItem("formats", SourceOffer("offer-formats", listOf(unsupported, small), emptyList()))
+			engine.deviceHost =
+				object : DeviceHost by UnaskedDeviceHost {
+					override fun containers(): HostAnswer<List<SourceContainer>> =
+						HostAnswer.Known(listOf(SourceContainer.MP4), Proof.Asked("container", "mp4"))
+				}
+
+			player().load(item)
+
+			assertEquals(listOf(small.url), engine.loads.map { it.first })
+			assertEquals(listOf(small.id), chosen.map { it.id })
 		}
 
 	@Test

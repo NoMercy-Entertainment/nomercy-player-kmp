@@ -19,6 +19,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
@@ -36,12 +37,16 @@ import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.video.FullscreenState
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.PipState
+import tv.nomercy.player.video.TheaterState
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import tv.nomercy.player.video.ui.chrome.menus.SETTINGS_MENU_TAG
 import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerFocusStyle
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
+import tv.nomercy.player.video.ui.tv.TvChromeStrings
 import tv.nomercy.player.video.ui.tv.TvIconButton
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +67,7 @@ class ChromeControlsMatrixTest {
 		autoSkip: Boolean = false,
 		chapters: List<Chapter> = listOf(Chapter(0.0, "Opening"), Chapter(90.0, "Episode")),
 		buttons: ChromeButtons = ChromeButtons(subtitles = true, audio = true, seekBack = true),
+		strings: TvChromeStrings = TvChromeStrings(),
 	): NMVideoPlayer {
 		autoSkipOn.value = autoSkip
 		val player = NMVideoPlayer(backend)
@@ -71,11 +77,13 @@ class ChromeControlsMatrixTest {
 				player.queue(items())
 				player.item("b", autoplay = false)
 				player.chapters(chapters)
-				if (playing) player.play()
+				player.play()
+				if (!playing) player.pause()
 			}
 			VideoChrome(
 				player,
 				FormFactor.Desktop,
+				strings = strings,
 				buttons = buttons,
 				autoSkip = AutoSkipPreference(enabled = autoSkipOn.value, onChange = {}),
 			)
@@ -119,6 +127,7 @@ class ChromeControlsMatrixTest {
 		runComposeUiTest {
 			val player = mount(playing = false)
 			settle()
+			assertEquals(PlayState.PAUSED, player.state().playState)
 
 			pressPicture()
 
@@ -180,7 +189,47 @@ class ChromeControlsMatrixTest {
 			pressPicture()
 
 			onNodeWithTag(SETTINGS_MENU_TAG).assertDoesNotExist()
-			assertEquals(PlayState.IDLE, player.state().playState, "the dismissing tap started the film")
+			assertEquals(PlayState.PAUSED, player.state().playState, "the dismissing tap started the film")
+		}
+
+	@Test
+	fun fullscreenEnteredOutsideChromeCanBeExitedWithOnePress() =
+		runComposeUiTest {
+			val strings = TvChromeStrings()
+			val player = mount(playing = false, strings = strings)
+			val fullscreen = onNodeWithTag(FULLSCREEN_TAG)
+			fullscreen.assertContentDescriptionEquals(strings.fullscreen)
+
+			runOnIdle { player.fullscreen(true) }
+			settle()
+			fullscreen.assertContentDescriptionEquals(strings.exitFullscreen)
+			fullscreen.performClick()
+			settle()
+
+			assertEquals(FullscreenState.OFF, player.fullscreen())
+			fullscreen.assertContentDescriptionEquals(strings.fullscreen)
+		}
+
+	@Test
+	fun theaterAndPipButtonsCanLeaveTheModesTheyEnter() =
+		runComposeUiTest {
+			val player = mount(playing = false, buttons = ChromeButtons(theater = true, pictureInPicture = true))
+			val theater = onNodeWithTag(THEATER_TAG)
+			val pip = onNodeWithTag(PIP_TAG)
+
+			theater.performClick()
+			settle()
+			assertEquals(TheaterState.ON, player.theater())
+			theater.performClick()
+			settle()
+			assertEquals(TheaterState.OFF, player.theater())
+
+			pip.performClick()
+			settle()
+			assertEquals(PipState.ON, player.pip())
+			pip.performClick()
+			settle()
+			assertEquals(PipState.OFF, player.pip())
 		}
 
 	// The layer alone, with no menu dismiss layer over it, so the tap reaches it.
