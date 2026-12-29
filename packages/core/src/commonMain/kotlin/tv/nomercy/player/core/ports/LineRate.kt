@@ -69,6 +69,9 @@ public class LineRate {
 	): Boolean {
 		val isSilent: Boolean = loads > 0 && nowMs - sinceMs >= ENOUGH_MS
 		val rate: Long = (if (isSilent) rateAt(nowMs) else bitrate) ?: return false
+		// A line that carries this version gets no smaller one chosen, so letting go only loads the same
+		// piece again. A resume lands inside a piece, where nothing is ready before it.
+		if (rate >= piece.bitrate) return false
 		val bitsToCome: Double = piece.bitrate * piece.durationSeconds - piece.loadedBytes * BITS_PER_BYTE
 		return bitsToCome > rate * piece.bufferedAheadSeconds
 	}

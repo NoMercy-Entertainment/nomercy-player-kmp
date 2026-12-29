@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 
 /**
@@ -31,6 +32,9 @@ public data class EngineFailure(
 
 	/** What failed, with the id of the offer. Null when the engine cannot tell which version it was. */
 	internal var measured: MeasuredFailure? = null
+
+	/** The part of the source that failed, for the error's context. Null when the engine cannot tell. */
+	internal var part: Part? = null
 
 	override fun toString(): String = code
 }

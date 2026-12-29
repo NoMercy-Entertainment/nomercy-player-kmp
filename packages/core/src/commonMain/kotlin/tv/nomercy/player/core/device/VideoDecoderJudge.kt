@@ -8,6 +8,11 @@
 
 package tv.nomercy.player.core.device
 
+/** A host whose answer about a decoder depends on the picture, not on the codec alone. */
+internal interface PictureDecoderHost : VideoDecoderHost {
+	fun decoders(video: VideoFacts): HostAnswer<List<VideoDecoderFacts>>
+}
+
 /** Judges a picture against every decoder of its codec, and keeps the best answer. */
 internal class VideoDecoderJudge(
 	private val host: VideoDecoderHost,
@@ -15,7 +20,9 @@ internal class VideoDecoderJudge(
 ) {
 	fun judge(video: VideoFacts): Verdict {
 		if (video.codec == VideoCodec.OTHER) return notKnown(ReasonCode.SYSTEM_NO_ANSWER)
-		return when (val answer = host.decoders(video.codec)) {
+		val answered: HostAnswer<List<VideoDecoderFacts>> =
+			(host as? PictureDecoderHost)?.decoders(video) ?: host.decoders(video.codec)
+		return when (val answer = answered) {
 			is HostAnswer.NotKnown -> notKnown(answer.reason, answer.proof)
 			is HostAnswer.Known ->
 				answer.value
@@ -175,9 +182,10 @@ private class DecoderCheck(
 		val open: List<Verdict> = checks.filterNotNull()
 		val proof: Proof = (pace as? HostAnswer.Known)?.proof ?: Proof.NotKnown
 		return when {
+			// A missing chip is missing at every value, so an unknown value does not hide it.
+			hasNoChip -> plays(ReasonCode.NO_DECODER_CHIP, proof)
 			open.isNotEmpty() -> open.firstOrNull { it.reason == ReasonCode.SOURCE_VALUE_MISSING } ?: open.first()
 			decoder.takesEveryForm && !needsDecoderChip -> softwareYes()
-			hasNoChip -> plays(ReasonCode.NO_DECODER_CHIP, proof)
 			pace is HostAnswer.Known && pace.value == DecoderPace.SMOOTH ->
 				playsWell(ReasonCode.SYSTEM_SAYS_SMOOTH, proof)
 			else -> plays(ReasonCode.SYSTEM_SAYS_ROUGH, proof)

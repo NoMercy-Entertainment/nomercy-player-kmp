@@ -8,10 +8,20 @@
 
 package tv.nomercy.player.core.player
 
+import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
+import tv.nomercy.player.core.events.PlayerEventBus
+import tv.nomercy.player.core.media.PlayerMediaList
+import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.plugin.LifecycleRegistry
+import tv.nomercy.player.core.plugin.PluginRegistryStore
+import tv.nomercy.player.core.ports.CueParserRegistry
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
+import tv.nomercy.player.core.ports.LiveSyncOptions
+import tv.nomercy.player.core.ports.PlayerStreamRegistry
+import tv.nomercy.player.core.ports.RetryPolicy
 
 // What to do about the screen blanking during playback.
 public enum class WakeLockPolicy(
@@ -86,6 +96,8 @@ public data class PlayerConfig(
 	val hdrOnSdr: HdrOnSdrFallback = HdrOnSdrFallback.Play,
 	/** In bits per second. Before the line is measured, playback starts with a variant this small. */
 	val startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT,
+	/** How a live stream stays near the live edge. Applies to live only. */
+	val liveSync: LiveSyncOptions = LiveSyncOptions(),
 	/**
 	 * Which mutations announce themselves before they happen.
 	 *
@@ -102,4 +114,15 @@ public data class PlayerConfig(
 	val videoCodecOrder: List<VideoCodec> = emptyList(),
 	/** After a change of the screen, the sound output or the heat: the least time between two such moves. */
 	val deviceMoveIntervalMs: Long = 30_000,
+	// The parts setup() puts in place of the built-in ones. Null keeps the built-in one.
+	val eventBus: (() -> PlayerEventBus)? = null,
+	/** Called once for the queue and once for the backlog. */
+	val mediaList: (() -> PlayerMediaList<PlaylistItem>)? = null,
+	val cueParserRegistry: (() -> CueParserRegistry)? = null,
+	val streamRegistry: (() -> PlayerStreamRegistry)? = null,
+	/** One per plugin, on the scope the player runs on. */
+	val lifecycleRegistry: ((CoroutineScope) -> LifecycleRegistry)? = null,
+	val pluginRegistry: (() -> PluginRegistryStore)? = null,
+	/** For every request without its own retry. A 4xx is never retried. */
+	val retryPolicy: RetryPolicy? = null,
 )

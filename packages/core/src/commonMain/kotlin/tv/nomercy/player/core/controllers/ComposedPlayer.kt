@@ -80,6 +80,7 @@ import tv.nomercy.player.core.events.TransitionCancelledPayload
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterTrack
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.media.parsePlainPlaylist
 import tv.nomercy.player.core.media.TitleTokens
 import tv.nomercy.player.core.net.AuthFetch
 import tv.nomercy.player.core.net.FetchSignal
@@ -125,6 +126,7 @@ import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.PreloadAsset
+import tv.nomercy.player.core.ports.PlayerStreamRegistry
 import tv.nomercy.player.core.ports.PreloadStrategy
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
@@ -133,7 +135,9 @@ import tv.nomercy.player.core.ports.RealtimeFactoryOptions
 import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
+import tv.nomercy.player.core.ports.StreamFactoryOptions
 import tv.nomercy.player.core.ports.StreamRegistry
+import tv.nomercy.player.core.ports.StreamSource
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.TransitionStrategy
@@ -549,7 +553,7 @@ public open class ComposedPlayer(
 
 	// ── Lifecycle ────────────────────────────────────────────────────────────
 
-	public open suspend fun setup(config: PlayerConfig = PlayerConfig()) {
+	public open suspend fun setup(config: PlayerConfig = PlayerConfig()): ComposedPlayer {
 		// Taken here rather than read from the config on every call, so a later
 		// baseUrl(url) is not silently overruled by the value setup was given.
 		configuredBaseUrl = config.baseUrl
@@ -557,6 +561,7 @@ public open class ComposedPlayer(
 		configuration = config
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
+		adoptSubsystems(config)
 		// The registry is what knows which plugin declared what, and the context
 		// is what raises the advisory. Wired here rather than at construction
 		// because a plugin registered later has to be seen: the lambda reads the
@@ -570,6 +575,7 @@ public open class ComposedPlayer(
 		// caught mid-load without one.
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
 		video?.startBitrateLimit(config.startBitrateLimit)
+		video?.setLiveSync(config.liveSync)
 		video?.videoCodecOrder = config.videoCodecOrder
 		measuredMemory()
 
@@ -593,6 +599,7 @@ public open class ComposedPlayer(
 		// Controls start visible: the viewer just started a player, which is
 		// activity. This arms the countdown that fades them once playback runs.
 		activity.bumpActivity()
+		return this
 	}
 
 	public open fun ready(): Deferred<Unit> = lifecycle.ready()
@@ -1259,7 +1266,10 @@ public open class ComposedPlayer(
 
 	public open fun queue(): List<PlaylistItem> = queue.queue()
 
-	public open fun queue(items: List<PlaylistItem>): Unit = queue.queue(items)
+	public open fun queue(
+		items: List<PlaylistItem>,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queue(items)
 
 	// Also the PluginHost seam a plugin installed mid-playback reads to find
 	// out what it missed. Same answer to both callers by construction.
@@ -1284,7 +1294,10 @@ public open class ComposedPlayer(
 
 	// One-based, matching the contract. Zero would be an off-by-one that only
 	// shows up on the first item.
-	public open fun seekToIndex(position: Int): Unit = queue.seekToIndex(position)
+	public open fun seekToIndex(
+		position: Int,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.seekToIndex(position)
 
 	// The queue's own operations, reachable from the player.
 	//
@@ -1296,29 +1309,63 @@ public open class ComposedPlayer(
 
 	public open fun queueIndexOf(id: String): Int = queue.queueIndexOf(id)
 
-	public open fun queueAppend(items: List<PlaylistItem>): Unit = queue.queueAppend(items)
+	// The queue methods take [ActionOptions] as web's do, and ignore it as web's do.
+	public open fun queueAppend(
+		items: List<PlaylistItem>,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queueAppend(items)
 
-	public open fun queuePrepend(items: List<PlaylistItem>): Unit = queue.queuePrepend(items)
+	public open fun queueAppend(
+		item: PlaylistItem,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queueAppend(listOf(item), opts)
+
+	public open fun queuePrepend(
+		items: List<PlaylistItem>,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queuePrepend(items)
+
+	public open fun queuePrepend(
+		item: PlaylistItem,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queuePrepend(listOf(item), opts)
 
 	public open fun queueInsert(
 		items: List<PlaylistItem>,
 		index: Int,
+		opts: ActionOptions = ActionOptions(),
 	): Unit = queue.queueInsert(items, index)
 
-	public open fun queueRemove(id: String): Unit = queue.queueRemove(id)
+	public open fun queueInsert(
+		item: PlaylistItem,
+		index: Int,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queueInsert(listOf(item), index, opts)
 
-	public open fun queueRemoveAt(index: Int): Unit = queue.queueRemoveAt(index)
+	public open fun queueRemove(
+		id: String,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queueRemove(id)
+
+	public open fun queueRemoveAt(
+		index: Int,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queueRemoveAt(index)
 
 	public open fun queueMove(
 		from: Int,
 		to: Int,
+		opts: ActionOptions = ActionOptions(),
 	): Unit = queue.queueMove(from, to)
 
-	public open fun queueClear(): Unit = queue.queueClear()
+	public open fun queueClear(opts: ActionOptions = ActionOptions()): Unit = queue.queueClear()
 
-	public open fun queueShuffle(): Unit = queue.queueShuffle()
+	public open fun queueShuffle(opts: ActionOptions = ActionOptions()): Unit = queue.queueShuffle()
 
-	public open fun queueSort(comparator: Comparator<PlaylistItem>): Unit = queue.queueSort(comparator)
+	public open fun queueSort(
+		comparator: Comparator<PlaylistItem>,
+		opts: ActionOptions = ActionOptions(),
+	): Unit = queue.queueSort(comparator)
 
 	// What has already played. It is a history store the host fills, not a
 	// second queue: nothing here moves the cursor, and the player never writes
@@ -1343,7 +1390,36 @@ public open class ComposedPlayer(
 		autoplay: Boolean = true,
 	): Unit = queue.item(id, autoplay)
 
-	public open suspend fun playItem(id: String): Unit = queue.playItem(id)
+	/** The same with web's load options; `opts.autoplay` says whether it plays. */
+	public open suspend fun item(
+		id: String,
+		opts: LoadOptions,
+	): Unit = queue.item(id, opts.autoplay, opts)
+
+	// Plays by id, item, position in the queue (zero-based) or condition, as web's playItem does.
+	public open suspend fun playItem(
+		id: String,
+		opts: LoadOptions = LoadOptions(),
+	): Unit = queue.item(id, autoplay = true, opts)
+
+	public open suspend fun playItem(
+		item: PlaylistItem,
+		opts: LoadOptions = LoadOptions(),
+	): Unit = playItem(item.id, opts)
+
+	public open suspend fun playItem(
+		index: Int,
+		opts: LoadOptions = LoadOptions(),
+	) {
+		queue().getOrNull(index)?.let { playItem(it.id, opts) }
+	}
+
+	public open suspend fun playItem(
+		matching: (PlaylistItem) -> Boolean,
+		opts: LoadOptions = LoadOptions(),
+	) {
+		queue().firstOrNull(matching)?.let { playItem(it.id, opts) }
+	}
 
 	// Replace the queue and start playing, in one call.
 	//
@@ -1358,19 +1434,34 @@ public open class ComposedPlayer(
 	public open suspend fun playNow(
 		items: List<PlaylistItem>,
 		startId: String? = null,
+		opts: LoadOptions = LoadOptions(),
 	) {
 		if (items.isEmpty()) return
 		queue.queue(items)
-		queue.playItem(startId ?: items.first().id)
+		queue.item(startId ?: items.first().id, autoplay = true, opts)
 	}
+
+	public open suspend fun playNow(
+		items: List<PlaylistItem>,
+		start: PlaylistItem,
+		opts: LoadOptions = LoadOptions(),
+	): Unit = playNow(items, start.id, opts)
+
+	public open suspend fun playNow(
+		items: List<PlaylistItem>,
+		startIndex: Int,
+		opts: LoadOptions = LoadOptions(),
+	): Unit = playNow(items, items.getOrNull(startIndex)?.id, opts)
+
+	public open suspend fun playNow(
+		items: List<PlaylistItem>,
+		matching: (PlaylistItem) -> Boolean,
+		opts: LoadOptions = LoadOptions(),
+	): Unit = playNow(items, items.firstOrNull(matching)?.id, opts)
 
 	// Fetch a playlist and make it the queue.
 	//
-	// The parser is required, which the web's is not: it defaults to JSON.parse
-	// there because a JavaScript object needs no type. Here PlaylistItem is an
-	// interface and core cannot deserialize into one — only the host knows what
-	// its items are. Asking for the parser is honest about that; a default that
-	// could not work would be a method that throws at runtime for everyone.
+	// Without a parser the items are plain [MediaItem]s; a host with its own item type passes one.
 	// Three throws for three distinguishable failures: the server refused it,
 	// the transport could not ask, and it arrived unreadable. A consumer shows
 	// a different message for each, so collapsing them loses the distinction
@@ -1378,7 +1469,7 @@ public open class ComposedPlayer(
 	@Suppress("ThrowsCount", "LongMethod")
 	public open suspend fun loadQueue(
 		url: String,
-		parser: (String) -> List<PlaylistItem>,
+		parser: (String) -> List<PlaylistItem> = ::parsePlainPlaylist,
 	) {
 		context.emit(CoreEvents.PlaylistResolving, PlaylistResolvingPayload(url))
 
@@ -1484,7 +1575,10 @@ public open class ComposedPlayer(
 	// Descriptors, never indices. Empty when the engine cannot report a ladder,
 	// which is the honest answer for an audio-only backend rather than a menu
 	// with nothing in it.
-	public open fun qualityLevels(): List<QualityLevel> = video?.qualityLevels().orEmpty()
+	// The native engines report every rung of the manifest, so both values of
+	// [includeUnsupported] answer the same list.
+	public open fun qualityLevels(includeUnsupported: Boolean = false): List<QualityLevel> =
+		video?.qualityLevels().orEmpty()
 
 	public open fun quality(): QualityLevel? = video?.quality()
 
@@ -1784,7 +1878,8 @@ public open class ComposedPlayer(
 	// Seeded with LRC, subtitle VTT and sprite VTT. The web registers those at
 	// setup; here they arrive with the player, so resolving one does not depend
 	// on how far through its lifecycle it is.
-	public val cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
+	public var cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
+		internal set
 
 	// ── Stream factories ─────────────────────────────────────────────────────
 
@@ -1813,7 +1908,15 @@ public open class ComposedPlayer(
 
 	public open fun getStreamFactory(id: String): StreamFactory? = streamFactories.findById(id)
 
-	public val streamFactories: StreamRegistry = StreamRegistry()
+	/** A source of the app's newest factory that claims [url]. Null: none does. */
+	public open fun resolveCustomStream(
+		url: String,
+		contentType: String? = null,
+	): StreamSource? =
+		streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
+
+	public var streamFactories: PlayerStreamRegistry = StreamRegistry()
+		internal set
 
 	public open fun enabledPlugins(): List<Plugin<*>> = plugins.enabledPlugins()
 
@@ -1889,6 +1992,7 @@ public open class ComposedPlayer(
 			fetcher = transport,
 			auth = context.auth,
 			onSignal = ::announceFetch,
+			policy = configuration.retryPolicy,
 		).fetch(url, opts)
 	}
 
@@ -1935,6 +2039,13 @@ public open class ComposedPlayer(
 	// A translator answering with the key it was given is a miss, and it is
 	// reported the same way as having no translator at all: from the outside
 	// the two are one thing, a string that never got translated.
+	/** A plugin's own text, from the `plugin.<id>.` part of the catalog. */
+	public fun t(
+		plugin: Plugin<*>,
+		key: String,
+		vars: Map<String, String> = emptyMap(),
+	): String = t("plugin.${plugin.id}.$key", vars)
+
 	override fun t(
 		namespacedKey: String,
 		vars: Map<String, String>,

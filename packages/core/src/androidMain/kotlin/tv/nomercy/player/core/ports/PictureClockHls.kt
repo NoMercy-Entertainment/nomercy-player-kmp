@@ -1,0 +1,176 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.ports
+
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.TimestampAdjuster
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.datasource.DataSource
+import androidx.media3.exoplayer.analytics.PlayerId
+import androidx.media3.exoplayer.hls.HlsExtractorFactory
+import androidx.media3.exoplayer.hls.HlsMediaChunkExtractor
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.hls.playlist.DefaultHlsPlaylistParserFactory
+import androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.ParsingLoadable
+import androidx.media3.extractor.ExtractorInput
+import androidx.media3.extractor.text.SubtitleParser
+import java.io.InterruptedIOException
+
+private const val CLOCK_CHECK_MS = 10L
+private const val NANOS_PER_MS = 1_000_000L
+
+/**
+ * [other] for everything but HLS. In HLS the picture sets the clock that both renditions share.
+ *
+ * Media3 lets whichever of picture and sound delivers its first sample set that clock, from the start
+ * time its own playlist gives that segment. Old encodes carry a sound playlist with lengths that are too
+ * long, so a resume where the sound won moved the picture seconds off the timeline and it never played.
+ */
+@OptIn(UnstableApi::class)
+internal class PictureClockMediaSourceFactory(
+	private val data: DataSource.Factory,
+	private val other: MediaSource.Factory,
+	private val errors: LoadErrorHandlingPolicy,
+) : MediaSource.Factory by other {
+	override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+		val local: MediaItem.LocalConfiguration = mediaItem.localConfiguration ?: return other.createMediaSource(mediaItem)
+		if (!isHls(local.uri, local.mimeType)) return other.createMediaSource(mediaItem)
+		val renditions = Renditions()
+		return HlsMediaSource
+			.Factory(data)
+			.setExtractorFactory(PictureClockExtractorFactory(renditions))
+			.setPlaylistParserFactory(RenditionReader(renditions))
+			.setLoadErrorHandlingPolicy(errors)
+			.createMediaSource(mediaItem)
+	}
+
+	private fun isHls(
+		uri: Uri,
+		mimeType: String?,
+	): Boolean = Util.inferContentTypeForUriAndMimeType(uri, mimeType) == C.CONTENT_TYPE_HLS
+}
+
+/** The sound renditions of a stream that also has a picture. Empty until its first playlist is read. */
+private class Renditions {
+	@Volatile
+	var sound: Set<String> = emptySet()
+}
+
+@OptIn(UnstableApi::class)
+private class RenditionReader(
+	private val renditions: Renditions,
+) : HlsPlaylistParserFactory {
+	private val playlists = DefaultHlsPlaylistParserFactory()
+
+	override fun createPlaylistParser(): ParsingLoadable.Parser<HlsPlaylist> = noting(playlists.createPlaylistParser())
+
+	override fun createPlaylistParser(
+		multivariantPlaylist: HlsMultivariantPlaylist,
+		previousMediaPlaylist: HlsMediaPlaylist?,
+	): ParsingLoadable.Parser<HlsPlaylist> =
+		noting(playlists.createPlaylistParser(multivariantPlaylist, previousMediaPlaylist))
+
+	private fun noting(parser: ParsingLoadable.Parser<HlsPlaylist>): ParsingLoadable.Parser<HlsPlaylist> =
+		ParsingLoadable.Parser { uri, stream -> parser.parse(uri, stream).also(::note) }
+
+	private fun note(playlist: HlsPlaylist) {
+		if (playlist !is HlsMultivariantPlaylist || playlist.variants.none { hasPicture(it.format) }) return
+		renditions.sound = playlist.audios.filter { it.url != null }.mapNotNull { it.format.id }.toSet()
+	}
+
+	private fun hasPicture(format: Format): Boolean =
+		format.height > 0 || Util.getCodecsOfType(format.codecs, C.TRACK_TYPE_VIDEO) != null ||
+			MimeTypes.isVideo(format.sampleMimeType)
+}
+
+@OptIn(UnstableApi::class)
+private class PictureClockExtractorFactory(
+	private val renditions: Renditions,
+) : HlsExtractorFactory {
+	private var media: HlsExtractorFactory = HlsExtractorFactory.DEFAULT
+
+	override fun createExtractor(
+		uri: Uri,
+		format: Format,
+		muxedCaptionFormats: List<Format>?,
+		timestampAdjuster: TimestampAdjuster,
+		responseHeaders: Map<String, List<String>>,
+		sniffingExtractorInput: ExtractorInput,
+		playerId: PlayerId,
+	): HlsMediaChunkExtractor {
+		val extractor: HlsMediaChunkExtractor =
+			media.createExtractor(
+				uri,
+				format,
+				muxedCaptionFormats,
+				timestampAdjuster,
+				responseHeaders,
+				sniffingExtractorInput,
+				playerId,
+			)
+		return if (format.id in renditions.sound) AfterPictureClock(extractor, timestampAdjuster) else extractor
+	}
+
+	override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): HlsExtractorFactory {
+		media = media.setSubtitleParserFactory(subtitleParserFactory)
+		return this
+	}
+
+	override fun experimentalParseSubtitlesDuringExtraction(parseSubtitlesDuringExtraction: Boolean): HlsExtractorFactory {
+		media = media.experimentalParseSubtitlesDuringExtraction(parseSubtitlesDuringExtraction)
+		return this
+	}
+
+	override fun getOutputTextFormat(sourceFormat: Format): Format = media.getOutputTextFormat(sourceFormat)
+}
+
+/**
+ * Holds a sound segment until the picture has set the clock. It gives up after [PICTURE_CLOCK_WAIT_MS],
+ * so a stream whose picture is switched off still starts.
+ */
+@OptIn(UnstableApi::class)
+private class AfterPictureClock(
+	private val sound: HlsMediaChunkExtractor,
+	private val clock: TimestampAdjuster,
+) : HlsMediaChunkExtractor by sound {
+	private var waited = false
+
+	override fun read(extractorInput: ExtractorInput): Boolean {
+		if (!waited) {
+			waitForPicture()
+			waited = true
+		}
+		return sound.read(extractorInput)
+	}
+
+	override fun recreate(): HlsMediaChunkExtractor = AfterPictureClock(sound.recreate(), clock)
+
+	private fun waitForPicture() {
+		val until: Long = System.nanoTime() + PICTURE_CLOCK_WAIT_MS * NANOS_PER_MS
+		try {
+			while (clock.timestampOffsetUs == C.TIME_UNSET && System.nanoTime() < until) Thread.sleep(CLOCK_CHECK_MS)
+		} catch (interrupted: InterruptedException) {
+			// The loader cancels a load by interrupting its thread.
+			Thread.currentThread().interrupt()
+			throw InterruptedIOException().apply { initCause(interrupted) }
+		}
+	}
+}

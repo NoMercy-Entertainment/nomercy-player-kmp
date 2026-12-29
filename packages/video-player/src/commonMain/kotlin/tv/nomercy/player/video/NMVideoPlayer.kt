@@ -11,7 +11,6 @@ package tv.nomercy.player.video
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.cues.ChapterCues
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
@@ -20,9 +19,8 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.media.Chapter
-import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.media.QualityDescriptor
+import tv.nomercy.player.core.ports.SubtitleRenderer
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
@@ -30,13 +28,14 @@ import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CastSender
-import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.VideoBackend
@@ -229,6 +228,8 @@ public open class NMVideoPlayer(
 	// transport events; these are the ones only a video player has a name for.
 	public val videoBridge: VideoBackendBridge = VideoBackendBridge(context)
 
+	private val liveSignal: LiveSignal = LiveSignal(context)
+
 	// A sidecar file the engine cannot reach, fetched and timed here.
 	//
 	// The web kit owns this seam for the same reason: the file is named on the
@@ -265,6 +266,8 @@ public open class NMVideoPlayer(
 		// engine was released, which is worse than getting nothing.
 		on(CoreEvents.Dispose) { unregister(this) }
 
+		videoBridge.onLiveChanged = { liveSignal.refresh() }
+		context.onItemLoaded = { liveSignal.refresh() }
 		backend?.let { videoBridge.attach(it) }
 
 		// Resume where the viewer left off, as a START position rather than a
@@ -317,7 +320,7 @@ public open class NMVideoPlayer(
 		// did not had a chapter bar with no segments and a next-chapter button
 		// that moved nothing — which is how chapter skip can look broken while
 		// every chapter unit test passes.
-		context.on(CoreEvents.Item) { adoptItemChapters() }
+		context.on(CoreEvents.Item) { adoptItemChapters(chapterSource, playerScope) }
 
 		// Launched rather than called: next() suspends, and an event listener
 		// that could suspend would make every emitter on this bus suspending.
@@ -339,34 +342,6 @@ public open class NMVideoPlayer(
 	// pair — and collapsing them would silently drop every variant after the
 	// first. The web deduplicates the item's own list on exactly this field and
 	// says so.
-	private fun adoptItemChapters() {
-		val current = item() as? VideoPlaylistItem ?: return
-
-		val inline: List<Chapter> = current.chapters
-		if (inline.isNotEmpty()) {
-			chapters(inline)
-			return
-		}
-
-		val file: String = current.chapterFile ?: return
-
-		// Fetched off the player's own scope: the item event is synchronous and
-		// a listener that suspended would make every emitter on the bus
-		// suspending. The item is re-read after the fetch because a viewer can
-		// skip on while it is in flight, and publishing a previous item's
-		// chapters over the current one is worse than publishing none.
-		playerScope.launch {
-			val parsed: List<Chapter> =
-				runCatching {
-					ChapterCues.parse(fetch(file, FetchOptions()).body)
-				}.getOrElse { emptyList() }
-
-			if (parsed.isNotEmpty() && item() === current) {
-				chapters(parsed)
-			}
-		}
-	}
-
 	private fun adoptItemSubtitles() {
 		// The outgoing item's sidecar stops here, before anything reads the new
 		// one. The reference drops it in core's queue seam ahead of emitting
@@ -449,61 +424,6 @@ public open class NMVideoPlayer(
 	// reader holds at once.
 	private fun engineReportsNothing(): Boolean =
 		qualityLevels().isEmpty() && audioTracks().isEmpty() && subtitles().isEmpty()
-
-	private fun announceLevels() {
-		val ladder: List<QualityLevel> = qualityLevels()
-		if (ladder.isEmpty()) return
-
-		videoBridge.announceLevels(
-			ladder.map { level ->
-				QualityDescriptor(
-					height = level.height,
-					width = level.width,
-					bitrate = level.bitrate,
-					// Two DynamicRange enums, one per layer, and they carry
-					// the same strings — so the token is the conversion, and a
-					// hand-written when() would be four branches that drift the
-					// day a fifth range is added to one of them.
-					dynamicRange = DynamicRange.fromToken(level.dynamicRange.wire),
-					codec = level.codec,
-				)
-			},
-		)
-	}
-
-	// The engine's audio list, published as the event a track menu is built
-	// from.
-	//
-	// `audioTracks` was declared with its payload and emitted by nothing, while
-	// its singular sibling `audioTrack` said WHICH one was chosen — so a
-	// consumer could be told the selection changed and never be told what there
-	// was to select. Announced from mediaReady for the same reason the ladder
-	// is: that is the moment the engine has read its lists.
-	//
-	// Silent on an empty list, which is a film with one muxed track and nothing
-	// for a menu to offer.
-	private fun announceAudioTracks() {
-		val tracks: List<AudioTrack> = audioTracks()
-		if (tracks.isEmpty()) return
-
-		// The event's own AudioTrack, not the port's. Two types with the same
-		// name in two layers: the port's is what an engine reports, this one is
-		// what the payload carries, and the contract spells the payload.
-		emit(
-			VideoEvents.AudioTracks,
-			AudioTracksChange(
-				tracks.map { track ->
-					tv.nomercy.player.video.AudioTrack(
-						id = track.id,
-						language = track.language,
-						label = track.label,
-						channels = track.channels,
-						codec = track.codec,
-					)
-				},
-			),
-		)
-	}
 
 	// Written by the public selector only, so a choice of the player itself never reads as one of the viewer.
 	private var viewerAsk: SubtitleAsk? = null
@@ -670,6 +590,49 @@ public open class NMVideoPlayer(
 	// next episode or let the engine decide again.
 	public open fun subtitleState(): AudioTrackState = subtitleChoice
 
+	public var subtitleRenderer: SubtitleRenderer<CharSequence>? = null
+		private set
+
+	private var chapterSource: ChapterSource? = null
+
+	public suspend fun setup(
+		config: PlayerConfig,
+		subsystems: VideoSubsystems,
+	): NMVideoPlayer {
+		subtitleRenderer = subsystems.subtitleRenderer
+		subsystems.chapterSource?.let { make -> if (chapterSource == null) chapterSource = make() }
+		setup(config)
+		subsystems.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
+		return this
+	}
+
+	// Overridden so a chain that starts on a video player stays one.
+	override suspend fun setup(config: PlayerConfig): NMVideoPlayer {
+		super.setup(config)
+		return this
+	}
+
+	override suspend fun <O : Any> addPlugin(
+		plugin: Plugin<O>,
+		opts: O?,
+	): NMVideoPlayer {
+		super.addPlugin(plugin, opts)
+		return this
+	}
+
+	override fun registerStream(
+		factory: StreamFactory,
+		atLowestPriority: Boolean,
+	): NMVideoPlayer {
+		super.registerStream(factory, atLowestPriority)
+		return this
+	}
+
+	override fun unregisterStream(id: String): NMVideoPlayer {
+		super.unregisterStream(id)
+		return this
+	}
+
 	// How subtitles should be drawn.
 	//
 	// Held here and announced rather than applied, because core has no renderer:
@@ -718,7 +681,10 @@ public open class NMVideoPlayer(
 	// reported rather than replacing it, and kept here rather than pushed into
 	// the engine, because not every engine accepts a track after loading and
 	// the ones that refuse would silently drop it.
-	public open fun addSubtitleTrack(track: SubtitleTrack) {
+	public open fun addSubtitleTrack(
+		track: SubtitleTrack,
+		opts: ActionOptions = ActionOptions(),
+	): SubtitleTrack {
 		// With nothing loaded there is nothing for the track to belong to, and
 		// it used to be kept anyway — so a sidecar added early was silently
 		// attached to whatever item happened to load next.
@@ -731,6 +697,7 @@ public open class NMVideoPlayer(
 
 		externalSubtitles = externalSubtitles.filterNot { it.id == track.id } + track
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
+		return track
 	}
 
 	/**
@@ -751,7 +718,7 @@ public open class NMVideoPlayer(
 		takeItemSubtitles()
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
 		if (next.chapters.isEmpty()) chapters(emptyList())
-		adoptItemChapters()
+		adoptItemChapters(chapterSource, playerScope)
 		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
 		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
 		chooseSubtitleAgain(chosen)
@@ -768,7 +735,10 @@ public open class NMVideoPlayer(
 		options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
 	}
 
-	public open suspend fun removeSubtitleTrack(id: String) {
+	public open suspend fun removeSubtitleTrack(
+		id: String,
+		opts: ActionOptions = ActionOptions(),
+	) {
 		val without: List<SubtitleTrack> = externalSubtitles.filterNot { it.id == id }
 		if (without.size == externalSubtitles.size) return
 
@@ -806,6 +776,9 @@ public open class NMVideoPlayer(
 	// the menu and the next episode could not carry the choice forward.
 	override fun subtitle(): SubtitleTrack? = sidecarCues.active ?: super.subtitle()
 
+	/** Whether a live stream plays. */
+	override fun live(): Boolean = liveSignal.value()
+
 	// The sidecar's fetch and its subscription to the playhead die with the
 	// player. The scope they run on is the player's, so nothing would leak past
 	// a disposal, but a tracker still advancing while the player is being torn
@@ -813,6 +786,8 @@ public open class NMVideoPlayer(
 	override suspend fun dispose(opts: ActionOptions) {
 		sidecarCues.dispose()
 		descriptionCues.dispose()
+		chapterSource?.unload()
+		chapterSource = null
 		super.dispose(opts)
 	}
 
@@ -876,8 +851,12 @@ public open class NMVideoPlayer(
 	): Boolean = itemEpoch != epoch || (index < 0 && item() != null)
 
 	/** Fetch what a seek to [seconds] reads, ahead of the seek. A backend with nowhere to keep it does nothing. */
-	public open fun prefetchAt(seconds: Double) {
-		backend()?.prefetchAt(seconds)
+	public open fun prefetchAt(
+		seconds: Double,
+		windowSeconds: Double? = null,
+	) {
+		val target: MediaBackend = backend() ?: return
+		if (windowSeconds == null) target.prefetchAt(seconds) else target.prefetchAt(seconds, windowSeconds)
 	}
 
 	/** Prepare a seek to [seconds] so it shows its first frame at once; [isPrerolled] says when it is ready. */

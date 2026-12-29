@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
+import tv.nomercy.player.core.errors.CoreErrorCodes
 
 /**
  * Telling "the bytes are not there right now" apart from "this media is broken".
@@ -106,6 +107,19 @@ public object SourceOutage {
 	/** A 5xx from a live server; the origin-down statuses stay on the ladder. */
 	public fun isServerFaultStatus(httpStatus: Int): Boolean =
 		httpStatus in HTTP_SERVER_ERROR_RANGE && !isOriginDownStatus(httpStatus)
+
+	/** The code of a failure that survived the recoveries. Null: the engine's own name says it. */
+	internal fun failureCode(
+		httpStatus: Int,
+		announcedCanPlay: Boolean,
+	): String? =
+		when {
+			isMediaAbsentStatus(httpStatus) -> CoreErrorCodes.MEDIA_ABSENT
+			announcedCanPlay -> null
+			httpStatus == HTTP_UNAUTHORIZED -> CoreErrorCodes.UNAUTHENTICATED
+			isServerFaultStatus(httpStatus) -> CoreErrorCodes.STREAM_SERVER_ERROR
+			else -> null
+		}
 
 	/** While an item loads, a 401 or a server fault skips the ladder. */
 	public fun endsLoadAtOnce(

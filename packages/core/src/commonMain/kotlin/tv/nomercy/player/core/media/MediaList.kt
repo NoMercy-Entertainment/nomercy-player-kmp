@@ -44,7 +44,7 @@ private const val NO_CURSOR = -1
 @Suppress("TooManyFunctions")
 public class MediaList<T : PlaylistItem>(
 	shuffleStrategy: ShuffleStrategy = FisherYatesShuffle(),
-) {
+) : PlayerMediaList<T> {
 	private var shuffleStrategy: ShuffleStrategy = shuffleStrategy
 
 	// Swappable while the list is alive, because the interesting strategies are
@@ -56,7 +56,7 @@ public class MediaList<T : PlaylistItem>(
 	// never installed. Ordering is not recomputed here on purpose, the current
 	// order was one a viewer is listening to and re-rolling it under them is a
 	// change nobody asked for; the next shuffle() uses the new strategy.
-	public fun setShuffleStrategy(strategy: ShuffleStrategy) {
+	override fun setShuffleStrategy(strategy: ShuffleStrategy) {
 		shuffleStrategy = strategy
 	}
 
@@ -64,24 +64,24 @@ public class MediaList<T : PlaylistItem>(
 	private val entries: MutableList<T> = mutableListOf()
 	private var cursor: Int = NO_CURSOR
 
-	public fun get(): List<T> = entries.toList()
+	override fun get(): List<T> = entries.toList()
 
-	public fun length(): Int = entries.size
+	override fun length(): Int = entries.size
 
-	public fun currentIndex(): Int = cursor
+	override fun currentIndex(): Int = cursor
 
-	public fun current(): T? = entries.getOrNull(cursor)
+	override fun current(): T? = entries.getOrNull(cursor)
 
-	public fun peekNext(): T? = entries.getOrNull(cursor + 1)
+	override fun peekNext(): T? = entries.getOrNull(cursor + 1)
 
-	public fun peekPrevious(): T? = if (cursor <= 0) null else entries.getOrNull(cursor - 1)
+	override fun peekPrevious(): T? = if (cursor <= 0) null else entries.getOrNull(cursor - 1)
 
-	public fun indexOf(id: String): Int = entries.indexOfFirst { it.id == id }
+	override fun indexOf(id: String): Int = entries.indexOfFirst { it.id == id }
 
 	// Replaces the contents while keeping the playing item playing if it is
 	// still there. A queue that gets re-fetched from the server should not
 	// restart the track the viewer is listening to.
-	public fun set(items: List<T>) {
+	override fun set(items: List<T>) {
 		val playingId: String? = current()?.id
 		entries.clear()
 		entries.addAll(items)
@@ -96,7 +96,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun append(items: List<T>) {
+	override fun append(items: List<T>) {
 		if (items.isEmpty()) return
 		val from: Int = entries.size
 		val wasEmpty: Boolean = entries.isEmpty()
@@ -108,7 +108,7 @@ public class MediaList<T : PlaylistItem>(
 	}
 
 	// The cursor shifts by however many arrived, so the same item stays current.
-	public fun prepend(items: List<T>) {
+	override fun prepend(items: List<T>) {
 		if (items.isEmpty()) return
 		entries.addAll(0, items)
 		if (cursor >= 0) cursor += items.size
@@ -117,7 +117,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun insert(
+	override fun insert(
 		items: List<T>,
 		index: Int,
 	) {
@@ -130,12 +130,12 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun remove(id: String) {
+	override fun remove(id: String) {
 		val index: Int = indexOf(id)
 		if (index >= 0) removeAt(index)
 	}
 
-	public fun removeAt(index: Int) {
+	override fun removeAt(index: Int) {
 		val removed: T = entries.getOrNull(index) ?: return
 		entries.removeAt(index)
 		adjustCursorAfterRemoval(index, removed.id)
@@ -143,7 +143,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun move(
+	override fun move(
 		from: Int,
 		to: Int,
 	) {
@@ -157,7 +157,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun clear() {
+	override fun clear() {
 		val previousLength: Int = entries.size
 		entries.clear()
 		moveCursor(NO_CURSOR)
@@ -168,7 +168,7 @@ public class MediaList<T : PlaylistItem>(
 	// The strategy writes the permutation; keeping the cursor on the playing
 	// item afterwards is bookkeeping and belongs here, so a consumer swapping in
 	// weighted shuffle does not have to reimplement it.
-	public fun shuffle() {
+	override fun shuffle() {
 		if (entries.isEmpty()) return
 		val playingId: String? = current()?.id
 		val ordered: List<T> = shuffleStrategy.order(entries.toList(), cursor)
@@ -179,7 +179,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun sort(comparator: Comparator<T>) {
+	override fun sort(comparator: Comparator<T>) {
 		if (entries.isEmpty()) return
 		val playingId: String? = current()?.id
 		entries.sortWith(comparator)
@@ -188,7 +188,7 @@ public class MediaList<T : PlaylistItem>(
 		emitChange()
 	}
 
-	public fun replaceItem(
+	override fun replaceItem(
 		id: String,
 		item: T,
 	) {
@@ -217,7 +217,7 @@ public class MediaList<T : PlaylistItem>(
 	private var pendingIndex: Int? = null
 	private var pendingId: String? = null
 
-	public fun setCurrent(index: Int) {
+	override fun setCurrent(index: Int) {
 		if (entries.isEmpty()) {
 			pendingIndex = index
 			pendingId = null
@@ -227,9 +227,9 @@ public class MediaList<T : PlaylistItem>(
 		moveCursor(index)
 	}
 
-	public fun setCurrent(item: T): Unit = setCurrent(item.id)
+	override fun setCurrent(item: T): Unit = setCurrent(item.id)
 
-	public fun setCurrent(id: String) {
+	override fun setCurrent(id: String) {
 		val index: Int = indexOf(id)
 		if (index >= 0) {
 			moveCursor(index)
@@ -259,32 +259,32 @@ public class MediaList<T : PlaylistItem>(
 		if (index != null) moveCursor(index)
 	}
 
-	public fun setCurrent(predicate: (T) -> Boolean) {
+	override fun setCurrent(predicate: (T) -> Boolean) {
 		val index: Int = entries.indexOfFirst(predicate)
 		if (index >= 0) moveCursor(index)
 	}
 
-	public fun onChange(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_CHANGE), fn)
+	override fun onChange(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_CHANGE), fn)
 
-	public fun onAppend(fn: (MediaListAppend<T>) -> Unit): Subscription = bus.on(key(EVENT_APPEND), fn)
+	override fun onAppend(fn: (MediaListAppend<T>) -> Unit): Subscription = bus.on(key(EVENT_APPEND), fn)
 
-	public fun onPrepend(fn: (MediaListPrepend<T>) -> Unit): Subscription = bus.on(key(EVENT_PREPEND), fn)
+	override fun onPrepend(fn: (MediaListPrepend<T>) -> Unit): Subscription = bus.on(key(EVENT_PREPEND), fn)
 
-	public fun onInsert(fn: (MediaListInsert<T>) -> Unit): Subscription = bus.on(key(EVENT_INSERT), fn)
+	override fun onInsert(fn: (MediaListInsert<T>) -> Unit): Subscription = bus.on(key(EVENT_INSERT), fn)
 
-	public fun onRemove(fn: (MediaListRemove<T>) -> Unit): Subscription = bus.on(key(EVENT_REMOVE), fn)
+	override fun onRemove(fn: (MediaListRemove<T>) -> Unit): Subscription = bus.on(key(EVENT_REMOVE), fn)
 
-	public fun onMove(fn: (MediaListMove) -> Unit): Subscription = bus.on(key(EVENT_MOVE), fn)
+	override fun onMove(fn: (MediaListMove) -> Unit): Subscription = bus.on(key(EVENT_MOVE), fn)
 
-	public fun onClear(fn: (MediaListClear) -> Unit): Subscription = bus.on(key(EVENT_CLEAR), fn)
+	override fun onClear(fn: (MediaListClear) -> Unit): Subscription = bus.on(key(EVENT_CLEAR), fn)
 
-	public fun onShuffle(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SHUFFLE), fn)
+	override fun onShuffle(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SHUFFLE), fn)
 
-	public fun onSort(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SORT), fn)
+	override fun onSort(fn: (MediaListChange<T>) -> Unit): Subscription = bus.on(key(EVENT_SORT), fn)
 
-	public fun onCurrent(fn: (MediaListCurrent<T>) -> Unit): Subscription = bus.on(key(EVENT_CURRENT), fn)
+	override fun onCurrent(fn: (MediaListCurrent<T>) -> Unit): Subscription = bus.on(key(EVENT_CURRENT), fn)
 
-	public fun dispose() {
+	override fun dispose() {
 		entries.clear()
 		cursor = NO_CURSOR
 	}

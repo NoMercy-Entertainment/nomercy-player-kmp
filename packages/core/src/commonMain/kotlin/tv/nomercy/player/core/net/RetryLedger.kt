@@ -22,8 +22,13 @@ import tv.nomercy.player.core.errors.NetworkError
  *     first, because the first is usually a timeout and the last is the reason
  */
 internal class RetryLedger(
-	private val maxAttempts: Int,
+	private var maxAttempts: Int,
 ) {
+	/** A retry policy sets the budget per failure. */
+	fun limit(attempts: Int) {
+		maxAttempts = attempts
+	}
+
 	private var attemptsUsed: Int = 0
 
 	/** Refreshes are counted apart from attempts, and the reason is above. */

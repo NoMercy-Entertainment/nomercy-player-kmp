@@ -124,6 +124,8 @@ kotlin {
 			implementation(libs.ktor.client.content.negotiation)
 			implementation(libs.ktor.serialization.kotlinx.json)
 		}
+		// One shape check for all three players, kept with core's tests.
+		jvmTest { kotlin.srcDir(rootProject.file("packages/core/src/shapeCheck/kotlin")) }
 		jvmTest.dependencies {
 			// The surface gate asks the class what it exposes, which is the only
 			// way to notice a method renamed, never written, or invented here.

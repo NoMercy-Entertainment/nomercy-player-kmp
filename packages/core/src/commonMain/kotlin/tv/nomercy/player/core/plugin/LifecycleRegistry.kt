@@ -43,7 +43,7 @@ public open class LifecycleRegistry(
 
 	// After dispose, [fn] runs at once rather than being dropped or throwing,
 	// so a caller never has to ask whether it is too late to register cleanup.
-	public fun addCleanup(fn: () -> Unit) {
+	public open fun addCleanup(fn: () -> Unit) {
 		if (disposed) {
 			runCleanup(fn)
 			return
@@ -53,12 +53,12 @@ public open class LifecycleRegistry(
 
 	// A coroutine that cannot outlive the plugin. The returned Job is for
 	// cancelling early; letting it run to completion is fine.
-	public fun launch(block: suspend CoroutineScope.() -> Unit): Job {
+	public open fun launch(block: suspend CoroutineScope.() -> Unit): Job {
 		if (disposed) return Job().apply { cancel() }
 		return registryScope.launch(block = block)
 	}
 
-	public fun timeout(
+	public open fun timeout(
 		delayMs: Long,
 		fn: () -> Unit,
 	): Job =
@@ -67,7 +67,7 @@ public open class LifecycleRegistry(
 			fn()
 		}
 
-	public fun interval(
+	public open fun interval(
 		periodMs: Long,
 		fn: () -> Unit,
 	): Job =
@@ -82,7 +82,7 @@ public open class LifecycleRegistry(
 	// display refresh — commonMain has no such thing — so a visualiser that
 	// needs true vsync takes it from its own platform surface and uses this
 	// only as the fallback.
-	public fun frame(fn: (deltaMs: Long) -> Unit): Job =
+	public open fun frame(fn:(deltaMs: Long) -> Unit): Job =
 		launch {
 			var last = TimeSource.Monotonic.markNow()
 			while (isActive) {
@@ -95,7 +95,7 @@ public open class LifecycleRegistry(
 
 	// The Kotlin answer to adding a DOM listener: collection stops when the
 	// plugin does.
-	public fun <T> listen(
+	public open fun <T> listen(
 		flow: Flow<T>,
 		fn: (T) -> Unit,
 	): Job =
@@ -103,7 +103,7 @@ public open class LifecycleRegistry(
 			flow.collect { value -> fn(value) }
 		}
 
-	public fun dispose() {
+	public open fun dispose() {
 		if (disposed) return
 		disposed = true
 		job.cancel()
@@ -114,7 +114,7 @@ public open class LifecycleRegistry(
 		}
 	}
 
-	public fun isDisposed(): Boolean = disposed
+	public open fun isDisposed(): Boolean = disposed
 
 	// Broad Throwable on purpose: teardown runs while something is already
 	// going wrong, and the remaining cleanups are the point.
