@@ -11,6 +11,7 @@ package tv.nomercy.player.core.ports
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.util.UnstableApi
@@ -75,7 +76,8 @@ class LineTrackSelectionTest {
 		Format
 			.Builder()
 			.setId("$bitrate")
-			.setSampleMimeType("video/avc")
+			.setSampleMimeType(MimeTypes.VIDEO_H264)
+			.setCodecs("avc1.640028")
 			.setWidth(height * 16 / 9)
 			.setHeight(height)
 			.setAverageBitrate(bitrate)
@@ -99,6 +101,18 @@ class LineTrackSelectionTest {
 		finishLoad()
 	}
 
+	/** A loaded HLS piece holds the variant as the playlist names it: no sample type, so it never equals the choice. */
+	private fun inPlaylist(format: Format): Format =
+		Format
+			.Builder()
+			.setId(format.id)
+			.setContainerMimeType(MimeTypes.APPLICATION_M3U8)
+			.setCodecs(format.codecs)
+			.setWidth(format.width)
+			.setHeight(format.height)
+			.setAverageBitrate(format.averageBitrate)
+			.build()
+
 	private fun queue(
 		format: Format,
 		completed: Boolean = true,
@@ -106,7 +120,8 @@ class LineTrackSelectionTest {
 		List(6) { index ->
 			val start: Long = index * PIECE_US
 			val reason: Int = C.SELECTION_REASON_ADAPTIVE
-			object : MediaChunk(source, request, format, reason, null, start, start + PIECE_US, index.toLong()) {
+			val listed: Format = inPlaylist(format)
+			object : MediaChunk(source, request, listed, reason, null, start, start + PIECE_US, index.toLong()) {
 				override fun load() = Unit
 
 				override fun cancelLoad() = Unit
@@ -149,6 +164,12 @@ class LineTrackSelectionTest {
 			select(queue(low).take(1))
 		}
 		assertEquals(2, adaptive.evaluateQueueSize(0L, queue(low)))
+	}
+
+	@Test
+	fun aSteadyLineKeepsTheQualityItStartedWith() {
+		measure(3_050_000)
+		assertEquals(high, select(queue(high).take(1)))
 	}
 
 	/** The order of Media3: a piece ends, the queue is looked at, the next piece is picked. */
