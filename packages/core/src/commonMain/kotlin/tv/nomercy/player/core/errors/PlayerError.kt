@@ -21,8 +21,8 @@ private const val STATUS_CODES_PER_CENTURY = 100
 // layer knew (an HTTP status, a fragment index, a key-system name) to whoever
 // reads the log, and typing it would mean a subclass per shape.
 //
-// Message and context are cleaned here: an error is copied into logs and
-// reports, so no address in it may still sign somebody in.
+// Message, context and cause are cleaned here: an error is copied into logs
+// and reports, so nothing in it may still sign somebody in.
 public open class PlayerError(
 	public val code: String,
 	public val scope: ErrorScope,
@@ -31,7 +31,7 @@ public open class PlayerError(
 	cause: Throwable? = null,
 	context: Map<String, Any?> = emptyMap(),
 	public val suggestion: String? = null,
-) : Exception(redacted(message ?: code), cause) {
+) : Exception(redacted(message ?: code), cause?.let(::safeCause)) {
 	public val context: Map<String, Any?> = redacted(context)
 
 	private var handled: Boolean = false

@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugins.cast
 
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.redacted
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -503,7 +504,7 @@ public open class CastSenderPlugin(
 	// for the player to stop: the viewer is still watching something, and an
 	// exception out of a forwarded pause would take the chrome down with it.
 	private fun report(cause: Throwable) {
-		logger.warn("cast command failed: ${cause.message}")
+		logger.warn("cast command failed: ${cause.message?.let(::redacted)}")
 		failed(cause as? PlayerError ?: CastException(CastErrorCodes.REFUSED, cause.message ?: "cast-failed", cause))
 	}
 
