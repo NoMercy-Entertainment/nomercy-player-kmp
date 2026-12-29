@@ -21,7 +21,9 @@ public object MusicEvents {
 	 * Fires before `crossfadeTo(item, opts)` starts the dual-buffer fade.
 	 * `data` mirrors `crossfadeStart`'s payload (`from` is the outgoing item,
 	 * `duration` is already resolved from `opts.duration` /
-	 * `options.crossfadeDefaults.duration` / the 5s fallback). A listener may
+	 * `options.crossfadeDefaults.duration` / the 5s fallback). The unit of
+	 * `duration` differs per platform (web: milliseconds, native: seconds); read
+	 * `durationSeconds`, which is seconds on both. A listener may
 	 * `preventDefault()` to cancel — no buffers are touched, `from` keeps
 	 * playing, and `crossfadePrevented` fires instead of `crossfadeStart`.
 	 */
@@ -34,7 +36,10 @@ public object MusicEvents {
 	public val CrossfadePrevented: EventKey<tv.nomercy.player.music.CrossfadePrevented> =
 		EventKey("crossfadePrevented")
 
-	/** A crossfade to the next item started. */
+	/**
+	 * A crossfade to the next item started. The unit of `duration` differs per platform (web:
+	 * milliseconds, native: seconds); `durationSeconds` is seconds on both.
+	 */
 	public val CrossfadeStart: EventKey<Crossfade> = EventKey("crossfadeStart")
 
 	/** The player stopped getting data. */

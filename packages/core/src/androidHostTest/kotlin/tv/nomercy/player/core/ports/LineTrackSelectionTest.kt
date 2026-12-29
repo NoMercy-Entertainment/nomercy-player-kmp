@@ -11,13 +11,17 @@ package tv.nomercy.player.core.ports
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.PlaceholderDataSource
+import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import androidx.media3.exoplayer.source.chunk.Chunk
+import androidx.media3.exoplayer.source.chunk.MediaChunk
 import androidx.media3.exoplayer.source.chunk.MediaChunkIterator
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
@@ -32,6 +36,7 @@ private const val STEP_MS = 100
 private const val FAST_BYTES_PER_STEP = 250_000
 private const val SLOW_BYTES_PER_STEP = 3_125
 private const val PIECE_SECONDS = 6L
+private const val PIECE_US = 3_200_000L
 
 /** A playlist with three variants on a line that starts fast and drops to 250 kbit/s. */
 @OptIn(UnstableApi::class)
@@ -55,11 +60,23 @@ class LineTrackSelectionTest {
 	private val middle: Format = variant(4_000_000)
 	private val large: Format = variant(20_000_000)
 	private val selection = LineTrackSelection(TrackGroup(small, middle, large), intArrayOf(0, 1, 2), meter, meter)
+	private val low: Format = variant(580_000, 360)
+	private val medium: Format = variant(1_200_000, 540)
+	private val high: Format = variant(2_390_000, 720)
+	private val group = TrackGroup(low, medium, high)
+	private var metered: Boolean = false
+	private val adaptive = LineTrackSelection(group, intArrayOf(0, 1, 2), meter, meter) { metered }
 
-	private fun variant(bitrate: Int): Format =
+	private fun variant(
+		bitrate: Int,
+		height: Int = 0,
+	): Format =
 		Format
 			.Builder()
 			.setId("$bitrate")
+			.setSampleMimeType("video/avc")
+			.setWidth(height * 16 / 9)
+			.setHeight(height)
 			.setAverageBitrate(bitrate)
 			.build()
 
@@ -75,6 +92,98 @@ class LineTrackSelectionTest {
 	}
 
 	private fun finishLoad() = meter.onTransferEnd(source, request, true)
+
+	private fun measure(bitrate: Int) {
+		load(bitrate / 80, forMs = 3_000)
+		finishLoad()
+	}
+
+	private fun queue(format: Format): List<MediaChunk> =
+		List(6) { index ->
+			val start: Long = index * PIECE_US
+			val reason: Int = C.SELECTION_REASON_ADAPTIVE
+			object : MediaChunk(source, request, format, reason, null, start, start + PIECE_US, index.toLong()) {
+				override fun load() = Unit
+
+				override fun cancelLoad() = Unit
+
+				override fun isLoadCompleted(): Boolean = true
+			}
+		}
+
+	private fun select(
+		pieces: List<MediaChunk>,
+		availableUs: Long = C.TIME_UNSET,
+	): Format {
+		val iterators: Array<MediaChunkIterator> = Array(adaptive.length()) { MediaChunkIterator.EMPTY }
+		adaptive.updateSelectedTrack(0L, pieces.size * PIECE_US, availableUs, pieces, iterators)
+		return adaptive.selectedFormat
+	}
+
+	@Test
+	fun threePiecesOnTheSteadyLineReach720p() {
+		measure(3_280_000)
+		assertEquals(medium, select(emptyList()))
+		assertEquals(high, select(queue(medium).take(3)))
+	}
+
+	@Test
+	fun aFasterLineReplacesOnlyOnceUntilADropAndCooldown() {
+		measure(900_000)
+		assertEquals(low, select(emptyList()))
+		val pieces: List<MediaChunk> = queue(low)
+		measure(3_280_000)
+		assertEquals(2, adaptive.evaluateQueueSize(0L, pieces))
+		nowMs += 24_000
+		assertEquals(pieces.size, adaptive.evaluateQueueSize(0L, pieces))
+		assertEquals(high, select(pieces.take(2)))
+		adaptive.evaluateQueueSize(0L, queue(high))
+		measure(250_000)
+		assertEquals(low, select(queue(high).take(1)))
+		measure(3_280_000)
+		assertEquals(2, adaptive.evaluateQueueSize(0L, queue(low)))
+	}
+
+	@Test
+	fun aWaveringLineDoesNotKeepSwitching() {
+		measure(2_770_000)
+		var current: Format = select(emptyList())
+		val heights: List<Int> =
+			listOf(2_770_000, 2_790_000, 2_770_000, 2_790_000).map { rate ->
+				measure(rate)
+				current = select(queue(current))
+				current.height
+			}
+		assertEquals(listOf(540, 720, 720, 720), heights)
+	}
+
+	@Test
+	fun aViewerPickKeepsAllPieces() {
+		val factory = LineTrackSelectionFactory(meter) { false }
+		val pick = arrayOf(ExoTrackSelection.Definition(group, 0))
+		val fixed = requireNotNull(factory.createTrackSelections(pick, meter, MediaPeriodId("film"), Timeline.EMPTY).single())
+		measure(3_280_000)
+		val pieces: List<MediaChunk> = queue(low)
+		assertEquals(pieces.size, fixed.evaluateQueueSize(0L, pieces))
+		assertEquals(low, fixed.selectedFormat)
+	}
+
+	@Test
+	fun aMeteredLineClimbsWithoutReplacingAnything() {
+		metered = true
+		measure(3_280_000)
+		val pieces: List<MediaChunk> = queue(low)
+		assertEquals(high, select(pieces))
+		assertEquals(pieces.size, adaptive.evaluateQueueSize(0L, pieces))
+	}
+
+	@Test
+	fun liveKeepsAllPieces() {
+		measure(3_280_000)
+		val pieces: List<MediaChunk> = queue(low)
+		select(pieces, availableUs = 30_000_000L)
+		assertEquals(pieces.size, adaptive.evaluateQueueSize(0L, pieces))
+	}
 
 	private fun letsGoOf(
 		format: Format,

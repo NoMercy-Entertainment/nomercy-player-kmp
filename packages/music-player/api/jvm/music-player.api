@@ -18,6 +18,7 @@ public final class tv/nomercy/player/music/Crossfade {
 	public static synthetic fun copy$default (Ltv/nomercy/player/music/Crossfade;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/media/PlaylistItem;DILjava/lang/Object;)Ltv/nomercy/player/music/Crossfade;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDuration ()D
+	public final fun getDurationSeconds ()D
 	public final fun getFrom ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun getTo ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun hashCode ()I

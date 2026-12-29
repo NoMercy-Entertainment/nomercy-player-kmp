@@ -271,6 +271,34 @@
         "events": [{ "name": "seek" }, { "name": "seek" }],
         "state": { "seconds": 65 }
       }
+    },
+    {
+      "id": "controls/crossfade-without-length",
+      "promise": "A crossfade that a person starts without a length takes 5 seconds.",
+      "players": ["music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "crossfadeTo", "items": ["b"] }],
+      "then": {
+        "events": [{ "name": "beforeCrossfade", "with": { "durationSeconds": 5 } }],
+        "state": { "playing": true }
+      }
+    },
+    {
+      "id": "controls/segment-without-end-choice",
+      "promise": "A segment played without saying what happens at its end goes on playing past the end.",
+      "players": ["video"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "ready" },
+        { "call": "playSegment", "value": 10 },
+        { "engine": "time", "seconds": 12 }
+      ],
+      "then": {
+        "events": [{ "name": "segmentBoundary" }],
+        "never": ["pause"],
+        "state": { "playing": true, "seconds": 12 }
+      }
     }
   ]
 }

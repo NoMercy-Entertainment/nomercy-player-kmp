@@ -8,13 +8,17 @@
 
 package tv.nomercy.player.core.ports
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.TrackGroup
+import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -23,19 +27,20 @@ import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.source.chunk.Chunk
 import androidx.media3.exoplayer.source.chunk.MediaChunk
+import androidx.media3.exoplayer.source.chunk.MediaChunkIterator
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
+import androidx.media3.exoplayer.trackselection.TrackSelection
 import androidx.media3.exoplayer.upstream.BandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.google.common.collect.ImmutableList
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.device.VariantCodecs
 
-private const val USABLE_SHARE = AdaptiveTrackSelection.DEFAULT_BANDWIDTH_FRACTION
-
-/** With this much ready ExoPlayer keeps the same variant, so stopping a piece would only repeat it. */
+/** Never abort a download with this much playback still in reserve. */
 private const val KEEPS_VARIANT_US = AdaptiveTrackSelection.DEFAULT_MAX_DURATION_FOR_QUALITY_DECREASE_MS * 1_000L
+private const val NO_FIXED_HOLD_MS = Long.MAX_VALUE / 1_000L
 
 @OptIn(UnstableApi::class)
 private val REFUSED: Int = RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBTYPE)
@@ -45,16 +50,27 @@ private val REFUSED: Int = RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBT
 internal class LineMeter(
 	private val average: DefaultBandwidthMeter,
 	private val startBitrateLimit: () -> Int,
-	private val nowMs: () -> Long = SystemClock::elapsedRealtime,
+	val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : BandwidthMeter,
 	TransferListener {
 	private val line = LineRate()
 
 	@Synchronized
-	override fun getBitrateEstimate(): Long {
-		val measured: Long = line.bitrate ?: return (startBitrateLimit() / USABLE_SHARE).toLong()
-		return minOf(measured, average.bitrateEstimate)
-	}
+	override fun getBitrateEstimate(): Long =
+		line.estimate(average.bitrateEstimate) ?: (startBitrateLimit() / BANDWIDTH_SHARE_TO_MOVE_UP).toLong()
+
+	@Synchronized
+	fun sample(
+		seconds: Double,
+		duration: Double,
+	): BufferSample =
+		BufferSample(
+			seconds,
+			duration,
+			average.timeToFirstByteEstimateUs.coerceAtLeast(0L).seconds(),
+			line.estimate(average.bitrateEstimate)?.toDouble() ?: 0.0,
+			line.bitrate?.toDouble(),
+		)
 
 	@Synchronized
 	fun isTooSlowFor(piece: LoadingPiece): Boolean = line.isTooSlowFor(piece, nowMs())
@@ -115,7 +131,7 @@ internal class LineTrackSelector(
 	private val application: Context,
 	val meter: LineMeter,
 	private val codecs: VariantCodecs,
-) : DefaultTrackSelector(application, LineTrackSelectionFactory(meter)) {
+) : DefaultTrackSelector(application, LineTrackSelectionFactory(meter) { application.isMetered() }) {
 	/** One per engine: an engine that prepares the next url reads another playlist. */
 	val offered = OfferedVariants()
 
@@ -134,7 +150,7 @@ internal class LineTrackSelector(
 		params: Parameters,
 	): Array<ExoTrackSelection.Definition?> {
 		val supports: Array<Array<IntArray>> = withoutRefused(mappedTrackInfo, rendererFormatSupports)
-		val wishes: Parameters = withBestCodec(params,playableVideo(mappedTrackInfo, supports))
+		val wishes: Parameters = withBestCodec(params, playableVideo(mappedTrackInfo, supports))
 		return super.selectAllTracks(mappedTrackInfo, supports, rendererMixedMimeTypeAdaptationSupports, wishes)
 	}
 
@@ -142,8 +158,7 @@ internal class LineTrackSelector(
 	private fun withBestCodec(
 		params: Parameters,
 		variants: List<Format>,
-	): Parameters =
-		params.buildUpon().setPreferredVideoMimeType(codecs.best(variants, boxHeight(params))).build()
+	): Parameters = params.buildUpon().setPreferredVideoMimeType(codecs.best(variants, boxHeight(params))).build()
 
 	/** The shorter side, because a phone held upright is turned for a film. */
 	private fun boxHeight(params: Parameters): Int {
@@ -188,10 +203,18 @@ internal class LineTrackSelector(
 		}
 }
 
-/** Lets go of a piece that would come in too late, so a smaller variant fills the buffer in time. */
+private fun Context.isMetered(): Boolean {
+	val permission: Int = checkCallingOrSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE)
+	if (permission != PackageManager.PERMISSION_GRANTED) return true
+	return getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
+}
+
+private fun Long.seconds(): Double = this / C.MICROS_PER_SECOND.toDouble()
+
 @OptIn(UnstableApi::class)
 internal class LineTrackSelectionFactory(
 	private val meter: LineMeter,
+	private val metered: () -> Boolean,
 ) : AdaptiveTrackSelection.Factory() {
 	override fun createAdaptiveTrackSelection(
 		group: TrackGroup,
@@ -199,7 +222,7 @@ internal class LineTrackSelectionFactory(
 		type: Int,
 		bandwidthMeter: BandwidthMeter,
 		adaptationCheckpoints: ImmutableList<AdaptiveTrackSelection.AdaptationCheckpoint>,
-	): AdaptiveTrackSelection = LineTrackSelection(group, tracks, bandwidthMeter, meter)
+	): AdaptiveTrackSelection = LineTrackSelection(group, tracks, bandwidthMeter, meter, metered)
 }
 
 @OptIn(UnstableApi::class)
@@ -208,7 +231,133 @@ internal class LineTrackSelection(
 	tracks: IntArray,
 	bandwidthMeter: BandwidthMeter,
 	private val meter: LineMeter,
-) : AdaptiveTrackSelection(group, tracks, bandwidthMeter) {
+	private val metered: () -> Boolean = { false },
+) : AdaptiveTrackSelection(
+		group,
+		tracks,
+		TrackSelection.TYPE_UNSET,
+		bandwidthMeter,
+		0L,
+		NO_FIXED_HOLD_MS,
+		0L,
+		Int.MAX_VALUE,
+		Int.MAX_VALUE,
+		1f,
+		DEFAULT_BUFFERED_FRACTION_TO_LIVE_EDGE_FOR_QUALITY_INCREASE,
+		emptyList(),
+		Clock.DEFAULT,
+	) {
+	private var speed: Double = 1.0
+	private var onDemand: Boolean = false
+	private var current: Format? = null
+	private var up: Double = BANDWIDTH_SHARE_TO_MOVE_UP
+	private var stay: Double = BANDWIDTH_SHARE_TO_MOVE_UP
+	private var candidate: Format? = null
+	private var budget: Long = 0L
+	private val replacements = BufferReplacements()
+
+	override fun onPlaybackSpeed(playbackSpeed: Float) {
+		super.onPlaybackSpeed(playbackSpeed)
+		speed = playbackSpeed.toDouble().coerceAtLeast(1.0)
+	}
+
+	override fun updateSelectedTrack(
+		playbackPositionUs: Long,
+		bufferedDurationUs: Long,
+		availableDurationUs: Long,
+		queue: List<MediaChunk>,
+		mediaChunkIterators: Array<MediaChunkIterator>,
+	) {
+		val last: MediaChunk? = queue.lastOrNull()
+		onDemand = availableDurationUs == C.TIME_UNSET
+		current = last?.trackFormat ?: current
+		val sample: BufferSample = meter.sample(bufferedDurationUs.seconds() / speed, last?.durationSeconds() ?: 0.0)
+		up = if (sample.latest == null) BANDWIDTH_SHARE_TO_MOVE_UP else bandwidthShareToMoveUp(sample.seconds)
+		stay =
+			when {
+				sample.latest == null -> up
+				!onDemand || last == null -> BANDWIDTH_SHARE_TO_STAY
+				else -> bandwidthShareToStay(sample, last.trackFormat.bitrate)
+			}
+		if (last?.isLoadCompleted == true) replacements.observe(last.trackFormat.height)
+		super.updateSelectedTrack(playbackPositionUs, bufferedDurationUs, availableDurationUs, queue, mediaChunkIterators)
+		current = selectedFormat
+	}
+
+	// Media3 already charged playback speed and first-byte time. Only the current rung may spend the reserve.
+	override fun canSelectFormat(
+		format: Format,
+		trackBitrate: Int,
+		effectiveBitrate: Long,
+	): Boolean {
+		val share: Double =
+			when {
+				format == current -> stay
+				trackBitrate < (current?.bitrate ?: 0) -> minOf(stay, BANDWIDTH_SHARE_TO_STAY)
+				else -> up
+			}
+		if (trackBitrate > effectiveBitrate * share) return false
+		candidate = format
+		budget = effectiveBitrate
+		return true
+	}
+
+	override fun evaluateQueueSize(
+		playbackPositionUs: Long,
+		queue: List<MediaChunk>,
+	): Int {
+		val last: MediaChunk = queue.lastOrNull() ?: return queue.size
+		if (!onDemand || !last.isLoadCompleted) return queue.size
+		replacements.observe(last.trackFormat.height)
+		val seconds: Double = (last.endTimeUs - playbackPositionUs).seconds() / speed
+		val sample: BufferSample = meter.sample(seconds, last.durationSeconds())
+		// Let Media3 find its own eligible target, including exclusions and queue throttling.
+		current = last.trackFormat
+		up = bandwidthShareToMoveUp(seconds)
+		candidate = null
+		val discard: Int = super.evaluateQueueSize(playbackPositionUs, queue)
+		val target: Format? = candidate
+		return if (discard < queue.size && target != null) {
+			val usable: Double = minOf(sample.bandwidth, budget.toDouble())
+			retain(queue, sample.copy(bandwidth = usable), playbackPositionUs, target)
+		} else {
+			queue.size
+		}
+	}
+
+	private fun retain(
+		queue: List<MediaChunk>,
+		sample: BufferSample,
+		playbackPositionUs: Long,
+		target: Format,
+	): Int {
+		val from: Format = queue.last().trackFormat
+		val time: Long = meter.nowMs()
+		val keep: Double =
+			bufferToKeep(
+				sample,
+				BufferLevel(from.height, from.bitrate),
+				BufferLevel(target.height, target.bitrate),
+				metered = metered(),
+				replaced = replacements.blocked(target.height, time),
+			) ?: return queue.size
+		val boundary: Int = queue.indexOfFirst { (it.startTimeUs - playbackPositionUs).seconds() / speed >= keep }
+		val safe: Boolean = boundary >= 0 && queue.subList(boundary, queue.size).all { it.canReplaceWith(target) }
+		if (safe) replacements.request(target.height, time)
+		return if (safe) boundary else queue.size
+	}
+
+	private fun MediaChunk.canReplaceWith(target: Format): Boolean {
+		val sameCodec: Boolean = trackFormat.sampleMimeType != null && trackFormat.sampleMimeType == target.sampleMimeType
+		val sameRange: Boolean = trackFormat.colorInfo?.colorTransfer == target.colorInfo?.colorTransfer
+		val lower: Boolean = trackFormat.height < target.height && trackFormat.bitrate < target.bitrate
+		val automatic: Boolean = trackSelectionReason != C.SELECTION_REASON_MANUAL && isLoadCompleted
+		val sameFamily: Boolean = sameCodec && sameRange
+		return sameFamily && lower && automatic
+	}
+
+	private fun MediaChunk.durationSeconds(): Double = (endTimeUs - startTimeUs).seconds()
+
 	override fun shouldCancelChunkLoad(
 		playbackPositionUs: Long,
 		loadingChunk: Chunk,

@@ -517,16 +517,10 @@ public class MpvVideoBackend internal constructor(
 
 	override fun quality(): QualityLevel? = tracks.rendition()
 
-	/**
-	 * Pin a rendition, or hand adaptation back with null.
-	 *
-	 * Null selects mpv's own default edition. mpv does not adapt — no engine on
-	 * this desktop does, and neither does a browser: hls.js is the adaptive
-	 * layer there and the element below it sees demuxed fragments. So "auto" is
-	 * the ladder logic in shared core choosing a rung and calling this again,
-	 * which is why null is a real default rather than a no-op.
-	 */
-	override fun quality(level: QualityLevel?) {
+	override fun quality(level: QualityLevel?): Unit = ladder.choose(level)
+
+	// An edition switch can reset the demuxer. Never add a seek or cache flush for an upgrade.
+	private fun selectEdition(level: QualityLevel?) {
 		val index: Int = level?.let { wanted -> qualityLevels().indexOf(wanted) } ?: -1
 		mpv.mpv_set_property_string(handle, "edition", if (index >= 0) index.toString() else "auto")
 	}
@@ -557,7 +551,7 @@ public class MpvVideoBackend internal constructor(
 	 * produces the event spine — one clock, and no timer this class owns that a
 	 * consumer cannot stop.
 	 */
-	public val ladder: AdaptiveLadderDriver = AdaptiveLadderDriver(this)
+	public val ladder: AdaptiveLadderDriver = AdaptiveLadderDriver(this).apply { applyQuality = ::selectEdition }
 
 	/**
 	 * Where the picture goes, and the only thing that turns a decoding engine

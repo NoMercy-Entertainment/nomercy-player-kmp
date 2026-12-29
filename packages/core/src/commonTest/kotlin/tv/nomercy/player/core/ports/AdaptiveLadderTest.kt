@@ -124,6 +124,9 @@ class AdaptiveLadderDriverTest {
 	) : VideoBackend {
 		val selections: MutableList<QualityLevel?> = mutableListOf()
 		private var pinned: QualityLevel? = null
+		var ready: Double = 0.0
+
+		override fun buffered(): Double = ready
 
 		override fun qualityLevels(): List<QualityLevel> = levels
 
@@ -190,6 +193,22 @@ class AdaptiveLadderDriverTest {
 			event: String,
 			fn: (Any?) -> Unit,
 		): Unit = Unit
+	}
+
+	@Test
+	fun aFullCacheLetsTheDriverClimbAndAnIdleCacheKeepsThePicture() {
+		val backend = RecordingBackend(LADDER, bandwidth = 3_600_000)
+		val driver = AdaptiveLadderDriver(backend)
+		assertEquals(540, driver.tick()?.height)
+		backend.ready = 9.0
+		assertEquals(720, driver.tick()?.height)
+		backend.bandwidth = 0
+		assertEquals(720, driver.tick()?.height)
+		backend.bandwidth = 3_200_000
+		assertEquals(720, driver.tick()?.height)
+		backend.bandwidth = 2_000_000
+		assertEquals(540, driver.tick()?.height)
+		assertEquals(listOf(540, 720, 540), backend.selections.map { it?.height })
 	}
 
 	@Test

@@ -116,6 +116,8 @@ internal class ScenarioPlayer(
 	val item: (JsonObject) -> PlaylistItem,
 	val subtitle: suspend (Int) -> Unit = { error("This player has no subtitles") },
 	val cycleSubtitles: suspend () -> Unit = { error("This player has no subtitles") },
+	val crossfadeTo: suspend (PlaylistItem) -> Unit = { error("This player has no crossfade") },
+	val playSegment: suspend (Double) -> Unit = { error("This player has no segments") },
 )
 
 private class Told(val name: String, val data: Any?)
@@ -173,7 +175,7 @@ private class Run(
 			.mapNotNull { it.text(NAME) }
 			.filter { it.startsWith("before") }
 			.toSet()
-			.forEach { name -> player.on(EventKey<Any?>(name)) { data -> told += Told(name, data) } }
+			.forEach { name -> player.on(EventKey<BeforeEvent<*>>(name)) { event -> told += Told(name, event.data) } }
 
 		later.forEach(::step)
 
@@ -230,7 +232,9 @@ private class Run(
 			"queueRemove" -> player.queueRemove(requireNotNull(step.text(VALUE)))
 			"repeatState" -> player.repeatState(RepeatState.fromToken(requireNotNull(step.text(VALUE))))
 			"dispose" -> player.dispose()
-			else -> error("This runner has no call $name")
+			"crossfadeTo" -> built.crossfadeTo(items(step.strings(ITEMS)).first())
+			"playSegment" -> built.playSegment(requireNotNull(value))
+			else ->error("This runner has no call $name")
 		}
 	}
 

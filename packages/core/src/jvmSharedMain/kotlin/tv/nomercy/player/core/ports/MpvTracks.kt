@@ -51,7 +51,7 @@ internal class MpvTracks(
 	}
 
 	fun rendition(): QualityLevel? {
-		val current: Int = property("edition")?.toIntOrNull() ?: return null
+		val current: Int = property("current-edition")?.toIntOrNull() ?: return null
 		return renditions().getOrNull(current)
 	}
 

@@ -582,6 +582,8 @@ final class tv.nomercy.player.music/Crossfade { // tv.nomercy.player.music/Cross
 
     final val duration // tv.nomercy.player.music/Crossfade.duration|{}duration[0]
         final fun <get-duration>(): kotlin/Double // tv.nomercy.player.music/Crossfade.duration.<get-duration>|<get-duration>(){}[0]
+    final val durationSeconds // tv.nomercy.player.music/Crossfade.durationSeconds|{}durationSeconds[0]
+        final fun <get-durationSeconds>(): kotlin/Double // tv.nomercy.player.music/Crossfade.durationSeconds.<get-durationSeconds>|<get-durationSeconds>(){}[0]
     final val from // tv.nomercy.player.music/Crossfade.from|{}from[0]
         final fun <get-from>(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.music/Crossfade.from.<get-from>|<get-from>(){}[0]
     final val to // tv.nomercy.player.music/Crossfade.to|{}to[0]

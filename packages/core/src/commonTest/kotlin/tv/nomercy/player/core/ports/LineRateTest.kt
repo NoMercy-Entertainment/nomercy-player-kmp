@@ -38,6 +38,32 @@ class LineRateTest {
 	}
 
 	@Test
+	fun shortPiecesMeasureTheFasterLineWithoutCountingIdleTime() {
+		load(SLOW_BYTES_PER_100_MS, 0, 1_500)
+		line.ended()
+		repeat(3) { index ->
+			val start: Long = 2_000L + index * 3_200L
+			load(41_000, start, start + 500)
+			line.ended()
+		}
+		assertEquals(3_280_000L, line.bitrate)
+	}
+
+	@Test
+	fun aSingleBurstCannotOverruleTheAverageButTwoWindowsCan() {
+		load(SLOW_BYTES_PER_100_MS, 0, 1_500)
+		line.ended()
+		load(FAST_BYTES_PER_100_MS, 1_500, 1_800)
+		assertEquals(250_000L, line.estimate(250_000))
+		line.ended()
+		load(FAST_BYTES_PER_100_MS, 1_800, 2_100)
+		assertEquals(20_000_000L, line.estimate(250_000))
+		line.ended()
+		load(SLOW_BYTES_PER_100_MS, 2_100, 3_600)
+		assertEquals(250_000L, line.estimate(20_000_000))
+	}
+
+	@Test
 	fun theDropTo250KilobitIsKnownWhileThePieceStillLoads() {
 		load(FAST_BYTES_PER_100_MS, 0, 3_000)
 		line.ended()

@@ -27,7 +27,13 @@ public data class Crossfade(
 	val from: PlaylistItem?,
 	val to: PlaylistItem,
 	val duration: Double,
-)
+) {
+	/** The length in seconds, the same number on every platform. */
+	public val durationSeconds: Double get() = duration
+
+	override fun toString(): String =
+		"Crossfade(from=$from, to=$to, duration=$duration, durationSeconds=$durationSeconds)"
+}
 
 public data class CrossfadeComplete(
 	val item: PlaylistItem,
