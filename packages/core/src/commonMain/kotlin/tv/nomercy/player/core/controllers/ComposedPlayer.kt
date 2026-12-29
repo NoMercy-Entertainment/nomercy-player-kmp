@@ -452,6 +452,7 @@ public open class ComposedPlayer(
 			SubtitlePayload(selected?.let { indexIn(subtitles(), it) })
 		}
 		context.authRefresher = { refreshAuth() }
+		context.recoveryLimits = { configuration.recoveryLimits }
 		context.offers =
 			OfferedSources(
 				ctx = context,

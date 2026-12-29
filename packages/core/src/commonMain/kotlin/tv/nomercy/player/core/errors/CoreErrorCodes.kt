@@ -90,6 +90,9 @@ public object CoreErrorCodes {
 	/** Every source of the offer was refused or failed; the context says why. */
 	public const val NOTHING_LEFT: String = "core:media/nothing-left"
 
+	/** A warning: a damaged place was jumped past. */
+	public const val DECODE_SKIP: String = "core:media/decode-skip"
+
 	// A dual-playback request against an engine that holds one track.
 	public const val CROSSFADE_UNSUPPORTED: String = "core:player/crossfade-unsupported"
 
@@ -157,6 +160,7 @@ public object CoreErrorCodes {
 			BACKEND_MISSING,
 			LOAD_FAILED,
 			NOTHING_LEFT,
+			DECODE_SKIP,
 			CROSSFADE_UNSUPPORTED,
 			PLATFORM_CONTEXT_MISSING,
 			PLAYLIST_FETCH_FAILED,

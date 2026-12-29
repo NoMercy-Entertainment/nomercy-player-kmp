@@ -88,6 +88,7 @@ private val NATIVE_ONLY_CODES =
 private val NEWER_THAN_PINNED_CONTRACT: Set<String> =
 	setOf(
 		"core:media/decode-fatal-all",
+		"core:media/decode-skip",
 		"core:media/nothing-left",
 	)
 

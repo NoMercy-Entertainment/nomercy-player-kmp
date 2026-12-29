@@ -2092,6 +2092,7 @@ public final class tv/nomercy/player/core/device/Verdict$Refused : tv/nomercy/pl
 }
 
 public final class tv/nomercy/player/core/device/VerdictKt {
+	public static final fun getERROR_PARTS ()Ljava/util/List;
 	public static final fun getSOURCE_PARTS ()Ljava/util/List;
 }
 
@@ -2673,6 +2674,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field CLIENT_ERROR Ljava/lang/String;
 	public static final field CODEC_UNSUPPORTED Ljava/lang/String;
 	public static final field CROSSFADE_UNSUPPORTED Ljava/lang/String;
+	public static final field DECODE_SKIP Ljava/lang/String;
 	public static final field DISPOSED Ljava/lang/String;
 	public static final field FORBIDDEN Ljava/lang/String;
 	public static final field FRAGMENT_FAILED Ljava/lang/String;
@@ -2762,6 +2764,9 @@ public final class tv/nomercy/player/core/errors/ErrorFactsKt {
 	public static final field ERROR_FACTS Ljava/lang/String;
 	public static final fun getFacts (Ltv/nomercy/player/core/errors/PlayerError;)Ltv/nomercy/player/core/errors/ErrorFacts;
 	public static final fun getFacts (Ltv/nomercy/player/core/events/PlayerErrorEvent;)Ltv/nomercy/player/core/errors/ErrorFacts;
+	public static final fun getPart (Ltv/nomercy/player/core/errors/PlayerError;)Ltv/nomercy/player/core/device/Part;
+	public static final fun getPart (Ltv/nomercy/player/core/events/PlayerErrorEvent;)Ltv/nomercy/player/core/device/Part;
+	public static final fun partOfReason (Ltv/nomercy/player/core/device/ReasonCode;)Ltv/nomercy/player/core/device/Part;
 }
 
 public final class tv/nomercy/player/core/errors/ErrorScope {
@@ -5443,11 +5448,13 @@ public final class tv/nomercy/player/core/player/PlayerConfig {
 	public final fun getPluginInitTimeoutMs ()J
 	public final fun getPreloadLeadSeconds ()D
 	public final fun getProgressIntervalMs ()J
+	public final fun getRecoveryLimits ()Ltv/nomercy/player/core/player/RecoveryLimits;
 	public final fun getSourceRequester ()Ltv/nomercy/player/core/device/SourceRequester;
 	public final fun getStartBitrateLimit ()I
 	public final fun getVideoCodecOrder ()Ljava/util/List;
 	public final fun getWakeLock ()Ltv/nomercy/player/core/player/WakeLockPolicy;
 	public fun hashCode ()I
+	public final fun setRecoveryLimits (Ltv/nomercy/player/core/player/RecoveryLimits;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -5573,6 +5580,16 @@ public final class tv/nomercy/player/core/player/QualityState : java/lang/Enum, 
 
 public final class tv/nomercy/player/core/player/QualityState$Companion {
 	public final fun fromToken (Ljava/lang/String;)Ltv/nomercy/player/core/player/QualityState;
+}
+
+public final class tv/nomercy/player/core/player/RecoveryLimits {
+	public fun <init> ()V
+	public final fun getDamagedSkipSeconds ()I
+	public final fun getDamagedSkipsInARow ()I
+	public final fun getSignInSeconds ()I
+	public final fun setDamagedSkipSeconds (I)V
+	public final fun setDamagedSkipsInARow (I)V
+	public final fun setSignInSeconds (I)V
 }
 
 public final class tv/nomercy/player/core/player/RepeatState : java/lang/Enum, tv/nomercy/player/core/player/TokenEnum {

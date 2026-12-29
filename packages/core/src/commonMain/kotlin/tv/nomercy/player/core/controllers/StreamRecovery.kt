@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorCode
 import tv.nomercy.player.core.errors.ErrorScope
@@ -26,7 +27,11 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.factsContext
+import kotlin.math.roundToLong
 
 // What a player does about a failure before it gives up on the item.
 //
@@ -204,6 +209,67 @@ internal class FailureRecovery(
 	// rather than a running total.
 	fun progressed() {
 		policy.progressed()
+		playedItemId = reloadTarget()?.id
+	}
+
+	private var signInTries = 0
+	private var lastRefusalMs = 0L
+	private var playedItemId: String? = null
+	private val damage = DamageSkips()
+
+	/** True: a reload is on its way, so the failure is not announced. */
+	fun takeOver(
+		failure: EngineFailure?,
+		engineWord: String?,
+	): Boolean =
+		when {
+			failure != null && isExpiredSignIn(failure) -> renewSignIn()
+			failure != null && isDamagedFile(failure) -> skipDamage(failure)
+			else -> tryRecover(engineWord)
+		}
+
+	private fun playedItem(): PlaylistItem? = reloadTarget()?.takeIf { it.id == playedItemId }
+
+	private fun isExpiredSignIn(failure: EngineFailure): Boolean =
+		failure.httpStatus == HTTP_UNAUTHORIZED && ctx.authRefresher != null && playedItem() != null
+
+	// A playlist has its own pieces to step over; this is for one file that played.
+	private fun isDamagedFile(failure: EngineFailure): Boolean {
+		val path: String = playedItem()?.url?.substringBefore('?')?.lowercase() ?: return false
+		val isPlaylist: Boolean = PLAYLIST_ENDINGS.any { path.endsWith(it) }
+		val duration: Double = ctx.backend?.duration() ?: 0.0
+		return failure.reason == ReasonCode.MEASURED_DECODE_ERROR && !isPlaylist && duration > 0.0
+	}
+
+	/** False: no jump is left, so the error ends the item. */
+	private fun skipDamage(failure: EngineFailure): Boolean {
+		val item: PlaylistItem? = playedItem()
+		val backend: MediaBackend? = ctx.backend
+		if (item == null || backend == null) return false
+		val at: Double = backend.currentTime()
+		val next: Double = damage.next(item.id, at, backend.duration(), ctx.recoveryLimits()) ?: return false
+		ctx.emit(CoreEvents.Warning, skipWarning(failure, at, next))
+		scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+		return true
+	}
+
+	// A load that works again does not give the tries back, a long time without a refusal does.
+	/** A sign-in that ran out halfway is renewed and the source loaded again, for a known time. */
+	private fun renewSignIn(): Boolean {
+		val seconds: Int = ctx.recoveryLimits().signInSeconds
+		val now: Long = clock.now()
+		if (now - lastRefusalMs > seconds * MS_PER_SECOND) signInTries = 0
+		lastRefusalMs = now
+		val item: PlaylistItem? = playedItem()
+		val renew: (suspend () -> Boolean)? = ctx.authRefresher
+		if (item == null || renew == null) return false
+		if (signInTries >= seconds / SIGN_IN_RETRY_SECONDS) return false
+
+		val wait: Long = if (signInTries == 0) 0L else SIGN_IN_RETRY_SECONDS * MS_PER_SECOND.toLong()
+		signInTries += 1
+		val resumeAtMs: Long = ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND).toLong().coerceAtLeast(0L)
+		scheduleReload(item, resumeAtMs, wait) { renew() }
+		return true
 	}
 
 	/**
@@ -239,12 +305,14 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		resumeAtMs: Long,
 		wait: Long,
+		before: suspend () -> Unit = {},
 	) {
 		pending?.cancel()
 		val loadsAtSchedule: Int = ctx.loadsRequested
 		pending =
 			scope?.launch {
 				if (wait > 0L) delay(wait)
+				before()
 				if (stillWanted(item, loadsAtSchedule)) reload(item, resumeAtMs)
 			}
 	}
@@ -287,6 +355,23 @@ internal class FailureRecovery(
 }
 
 private const val MS_PER_SECOND = 1_000.0
+private const val HTTP_UNAUTHORIZED = 401
+private const val SIGN_IN_RETRY_SECONDS = 5
+private val PLAYLIST_ENDINGS: List<String> = listOf(".m3u8", ".mpd")
+
+private fun skipWarning(
+	failure: EngineFailure,
+	at: Double,
+	next: Double,
+): PlayerErrorEvent =
+	PlayerErrorEvent(
+		code = CoreErrorCodes.DECODE_SKIP,
+		message = "a damaged place at $at s is skipped, and playback goes on at $next s",
+		severity = Severity.WARNING,
+		scope = ErrorScope.core(),
+		context = failure.factsContext(),
+		reason = ReasonCode.MEASURED_DECODE_ERROR,
+	)
 
 /** Loads the item that plays again, and plays on when [opts] says autoplay. False: a newer load came. */
 internal suspend fun PlayerContext.loadAgain(

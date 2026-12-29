@@ -148,7 +148,9 @@ class DeviceChangeTest {
 
 			assertEquals(listOf(rough.url, smooth.url), urls())
 			assertEquals(10_000, engine.loads.last().second.startPositionMs)
-			assertEquals(listOf("v:0", "v:1"), chosen.map { it.id })
+			// The move back is a change the viewer did not pick: told as switched, never as chosen.
+			assertEquals(listOf("v:0"), chosen.map { it.id })
+			assertEquals(listOf("v:0" to "v:1"), switched.map { it.from to it.to })
 			// Only the "no" told when it opened: it has no second, and the move back adds nothing.
 			assertEquals(listOf("v:1" to null), refused.map { it.id to it.atSeconds })
 		}

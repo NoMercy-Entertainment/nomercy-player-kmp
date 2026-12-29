@@ -52,6 +52,13 @@ class SourceOutageTest {
 	}
 
 	@Test
+	fun `a 401 is left to the sign-in, not to the reconnect ladder`() {
+		val code: Int = PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+
+		assertEquals(SourceOutage.NO_RETRIES, SourceOutage.retryLimitFor(code, 401, sawConnectionFailure = false))
+	}
+
+	@Test
 	fun `a broken decode is not an outage`() {
 		assertFalse(SourceOutage.isTransient(PlaybackException.ERROR_CODE_DECODING_FAILED))
 		assertFalse(SourceOutage.isTransient(PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED))

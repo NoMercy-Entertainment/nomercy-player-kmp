@@ -159,10 +159,14 @@ class NextSourceTest {
 	@Test
 	fun aPausedPlayerStaysPausedInTheNextSource() =
 		runTest {
-			playing(large, small).transport.pause()
+			val player = playing(large, small)
+			val told: MutableList<ReasonCode> = mutableListOf()
+			player.on(SourceEvents.Switched) { told += it.because.reason }
+			player.transport.pause()
 			fail(ReasonCode.SOURCE_CORRUPT, "v:0")
 
-			assertEquals(listOf("load 1080.mp4 at 61500", "chosen v:1"), steps, "a damaged file is no refusal")
+			assertEquals(listOf("load 1080.mp4 at 61500", "switched v:0 to v:1"), steps, "a damaged file is no refusal")
+			assertEquals(listOf(ReasonCode.SOURCE_CORRUPT), told, "a change the viewer did not pick is never silent")
 			assertEquals(1, engine.playCount)
 		}
 
@@ -211,6 +215,27 @@ class NextSourceTest {
 			fail(ReasonCode.NETWORK_UNREACHABLE, "v:0")
 
 			assertEquals(listOf("load 2160.mp4 at 61500"), steps)
+		}
+
+	@Test
+	fun aServerThatFailsOneSourceIsAskedForOneOtherAndThenTheErrorEnds() =
+		runTest {
+			val player = playing(large, small)
+			val warned: MutableList<ReasonCode?> = mutableListOf()
+			player.on(CoreEvents.Warning) { warned += it.reason }
+			fail(ReasonCode.SERVER_ERROR, "v:0")
+
+			assertEquals(listOf("load 1080.mp4 at 61500", "switched v:0 to v:1"), steps)
+			assertEquals(listOf<ReasonCode?>(ReasonCode.SERVER_ERROR), warned)
+			assertEquals(emptyList(), errors)
+
+			steps.clear()
+			val again = EngineFailure(CoreErrorCodes.SERVER_ERROR, httpStatus = 500, ReasonCode.SERVER_ERROR)
+			engine.fire(CanonicalBackendEvent.ERROR, again)
+			runCurrent()
+
+			assertEquals(emptyList(), steps)
+			assertEquals(ReasonCode.SERVER_ERROR, errors.single().reason)
 		}
 
 	@Test

@@ -62,7 +62,7 @@ private val CANNOT_PLAY_HERE: Set<ReasonCode> =
 		ReasonCode.MEASURED_NO_SOUND
 
 // A source this device cannot play carries the web's code for it.
-private fun unnamedFailureCode(reason: ReasonCode?): String =
+internal fun unnamedFailureCode(reason: ReasonCode?): String =
 	if (reason in CANNOT_PLAY_HERE) CoreErrorCodes.DECODE_FATAL_ALL else UNCLASSIFIED_ENGINE_FAILURE
 
 private const val UNKNOWN_ENGINE = "unknown"
@@ -469,9 +469,9 @@ public class BackendBridge(
 		// ones — a fragment that did not arrive is retried three times before
 		// anything reaches the page — and this port announced every one of them
 		// as fatal, so a phone that walked past a wall ended the film.
-		if (recovery.tryRecover(engineWord)) return
-
 		val failure: EngineFailure? = reported as? EngineFailure
+		if (recovery.takeOver(failure, engineWord)) return
+
 		failure?.givenUp?.invoke()
 
 		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE

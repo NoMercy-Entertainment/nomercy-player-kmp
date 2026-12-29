@@ -38,6 +38,7 @@ import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.MutationGuards
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.player.RecoveryLimits
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
@@ -233,6 +234,8 @@ public class PlayerContext(
 
 	// The player's refreshAuth, so a load can refresh without holding the player.
 	internal var authRefresher: (suspend () -> Boolean)? = null
+
+	internal var recoveryLimits: () -> RecoveryLimits = { RecoveryLimits() }
 
 	/**
 	 * Where an item should begin when nothing asked for a position.
