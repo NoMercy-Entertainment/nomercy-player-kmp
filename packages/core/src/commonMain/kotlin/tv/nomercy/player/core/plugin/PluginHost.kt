@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -43,7 +44,7 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 // implementing two or three where one contract was the point. The width is the
 // design, documented above; ComplexInterface flags width, not a mistake.
 @Suppress("ComplexInterface")
-public interface PluginHost {
+public interface PluginHost : HostOptions {
 	// Root, unscoped. The Plugin base narrows both to the plugin before a
 	// plugin author ever sees them.
 	public val rootLogger: Logger
@@ -131,4 +132,9 @@ public interface PluginHost {
 	public fun audioTrack(): AudioTrack? = null
 
 	public fun subtitle(): SubtitleTrack? = null
+}
+
+/** What the player was set up with, the web's `player.options`. The defaults for a host with no setup. */
+public interface HostOptions {
+	public fun options(): PlayerConfig = PlayerConfig()
 }

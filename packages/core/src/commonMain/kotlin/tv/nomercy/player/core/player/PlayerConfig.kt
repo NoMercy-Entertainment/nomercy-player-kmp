@@ -10,6 +10,7 @@ package tv.nomercy.player.core.player
 
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
+import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
 
@@ -102,4 +103,6 @@ public data class PlayerConfig(
 	val videoCodecOrder: List<VideoCodec> = emptyList(),
 	/** After a change of the screen, the sound output or the heat: the least time between two such moves. */
 	val deviceMoveIntervalMs: Long = 30_000,
+	/** Cast settings, the web's `cast`: the receiver app and the app's sign-in data. */
+	val cast: CastConfig? = null,
 )

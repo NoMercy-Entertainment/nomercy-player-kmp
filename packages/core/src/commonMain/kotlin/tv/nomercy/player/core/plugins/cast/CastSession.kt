@@ -8,6 +8,21 @@
 
 package tv.nomercy.player.core.plugins.cast
 
+/** The receiver's own message channel, for a platform that has one. */
+public interface CastMessages {
+	/** Sends [json] to the receiver on a custom [namespace]. Default: no-op, for a platform without custom messages. */
+	public suspend fun sendMessage(
+		namespace: String,
+		json: String,
+	) {}
+
+	/** Calls [listener] with each raw message the receiver sends on [namespace]; the result stops it. Default: none. */
+	public fun observeMessages(
+		namespace: String,
+		listener: (String) -> Unit,
+	): () -> Unit = {}
+}
+
 /**
  * The receiver, as much of it as this plugin needs.
  *
@@ -23,7 +38,9 @@ package tv.nomercy.player.core.plugins.cast
  * because a platform that offers routing without remote control implements one
  * and not the other.
  */
-public interface CastSession : CastTransport {
+public interface CastSession :
+	CastTransport,
+	CastMessages {
 	/** Whether a receiver is connected right now. */
 	public fun isConnected(): Boolean
 
@@ -34,6 +51,14 @@ public interface CastSession : CastTransport {
 	public suspend fun connect()
 
 	public suspend fun disconnect()
+
+	/** [stopReceiver] false leaves the receiver playing. Default: [disconnect], where a platform cannot. */
+	public suspend fun disconnect(stopReceiver: Boolean) {
+		disconnect()
+	}
+
+	/** The player's own cast settings, handed over before the session is used. Default: ignored. */
+	public fun configure(config: CastConfig) {}
 
 	/** Sends media to the receiver and starts it at [positionSeconds]. */
 	public suspend fun load(
@@ -46,18 +71,6 @@ public interface CastSession : CastTransport {
 		contentId: String,
 		metadata: CastMediaMetadata,
 	) {}
-
-	/** Sends [json] to the receiver on a custom [namespace]. Default: no-op, for a platform without custom messages. */
-	public suspend fun sendMessage(
-		namespace: String,
-		json: String,
-	) {}
-
-	/** Calls [listener] with each raw message the receiver sends on [namespace]; the result stops it. Default: none. */
-	public fun observeMessages(
-		namespace: String,
-		listener: (String) -> Unit,
-	): () -> Unit = {}
 
 	/**
 	 * Everything the receiver reports back, including its position.

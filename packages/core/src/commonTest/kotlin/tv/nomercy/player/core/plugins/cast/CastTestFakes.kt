@@ -35,6 +35,18 @@ internal class FakeSession : CastSession {
 		connected = false
 	}
 
+	val stopRequests: MutableList<Boolean> = mutableListOf()
+	var configured: CastConfig? = null
+
+	override suspend fun disconnect(stopReceiver: Boolean) {
+		stopRequests += stopReceiver
+		disconnect()
+	}
+
+	override fun configure(config: CastConfig) {
+		configured = config
+	}
+
 	override suspend fun load(
 		media: CastMediaInfo,
 		positionSeconds: Double,

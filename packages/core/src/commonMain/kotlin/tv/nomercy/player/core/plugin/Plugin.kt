@@ -22,6 +22,7 @@ import tv.nomercy.player.core.events.PluginDisabledPayload
 import tv.nomercy.player.core.events.PluginEnabledPayload
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -358,6 +359,9 @@ public abstract class Plugin<O : Any> {
 	// The item that is already playing when this plugin is installed. Null when
 	// nothing is, or when the host has no queue at all — see PluginHost.item.
 	protected fun item(): PlaylistItem? = wired.host.item()
+
+	// See PluginHost.options.
+	protected fun playerOptions(): PlayerConfig = wired.host.options()
 
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
 	protected fun sourceUrl(item: PlaylistItem): String? =
