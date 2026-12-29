@@ -27,7 +27,7 @@ than any other during this campaign, and it is not covered below.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
 - `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
 - `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.
-- `GoogleCastLoad` has three more constructor parameters.
+- `GoogleCastLoad` and the television's `ReceiverCommand.Launch` have new constructor parameters, the queue among them. Code compiled against them must be rebuilt.
 - Code compiled against `ComposedPlayer.resolveUrl` must be rebuilt.
 - The subsystems chosen at setup changed `PlayerContext.queue` and `backlog`, `streamFactories` and the `AuthFetch` retry types. Code compiled against them must be rebuilt.
 - `PlayerConfig` has a new `audioFocus` constructor parameter.

@@ -1,0 +1,35 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+// Generated from the player contract (nomercy-player-conformance, contract/source).
+// Do not edit: change the source and run `yarn generate:code`.
+
+package tv.nomercy.player.core.player
+
+/** How long the player waits, and how much it gets over, before it ends with a reason. */
+public class RecoveryLimits {
+	/** A request that is open and sends nothing for this long ends the source. */
+	public var silentPieceSeconds: Int = 45
+
+	/** How long a sign-in that ran out halfway may take to renew. */
+	public var signInSeconds: Int = 40
+
+	/** How far a plain file jumps past a damaged place, times the jump count. */
+	public var damagedSkipSeconds: Int = 1
+
+	/** This many jumps in a row end a damaged plain file. */
+	public var damagedSkipsInARow: Int = 5
+}
+
+internal object SettingDefaults {
+	/** Playback pauses when the app or the page is no longer on screen. */
+	const val PAUSE_WHEN_HIDDEN: Boolean = false
+
+	/** The player asks the system for the sound output and gives way to a call. */
+	const val AUDIO_FOCUS: Boolean = true
+}
