@@ -23,6 +23,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.plugin.Plugin
@@ -432,7 +433,7 @@ public open class MusicConnectPlugin(
 		target: Double,
 	): Boolean {
 		val music: NMMusicPlayer? = player as? NMMusicPlayer
-		if (music == null || player.playState() != PlayState.PLAYING) return false
+		if (music == null || !isSounding()) return false
 		val index: Int = player.queue().indexOfFirst { it.id == item.id }
 		val start: NMMusicPlayer.PreparedStart = music.playPrepared(item, index, remote)
 		val drifted: Boolean = abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS
@@ -552,7 +553,7 @@ public open class MusicConnectPlugin(
 	// a chrome renders as a fresh start, and on a hub that broadcasts several
 	// times a second it would render one per frame.
 	private suspend fun matchPlaybackTo(frame: MusicPlayerState) {
-		val playing: Boolean = player.playState() == PlayState.PLAYING
+		val playing: Boolean = isSounding()
 
 		// A pause this device is willing to hear. Inside the settlement window
 		// it is a release from the device that just let go, arriving after the
@@ -805,6 +806,10 @@ public open class MusicConnectPlugin(
 		claimActiveForLocalPlaybackStart()
 		scope.launch { channel.startPlayback(type, listId, trackId) }
 	}
+
+	// The server's frames still see a track that played out as playing, so a late one cannot replay it.
+	private fun isSounding(): Boolean =
+		player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
 
 	// Only the device the server considers active, and only while it is really
 	// playing: a paused device is not stale, and a passive one reporting would

@@ -87,6 +87,6 @@ public class ChapterTrack(
 	}
 
 	public companion object {
-		public const val DEFAULT_RESTART_WINDOW: Double = 3.0
+		public const val DEFAULT_RESTART_WINDOW: Double = 1.0
 	}
 }

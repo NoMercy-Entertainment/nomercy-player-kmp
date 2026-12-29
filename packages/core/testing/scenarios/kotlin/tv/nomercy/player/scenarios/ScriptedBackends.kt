@@ -24,7 +24,7 @@ import tv.nomercy.player.core.ports.tellScriptedDamage
 import tv.nomercy.player.testing.FakeAudioBackend
 import tv.nomercy.player.testing.FakeVideoBackend
 
-private const val ITEM_SECONDS = 120.0
+private const val ITEM_SECONDS = 100.0
 private const val PIECE_SECONDS = 6.0
 private const val FIRST_STEP_SECONDS = 0.04
 private const val MILLIS_PER_SECOND = 1000.0

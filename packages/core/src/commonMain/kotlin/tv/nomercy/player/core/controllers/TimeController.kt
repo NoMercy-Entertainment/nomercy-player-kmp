@@ -288,7 +288,7 @@ public class TimeController(
 		seconds: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		transport.seek(seconds.coerceAtLeast(0.0), opts)
+		transport.seek(seconds, opts)
 	}
 
 	public fun duration(): Double = ctx.internalDuration

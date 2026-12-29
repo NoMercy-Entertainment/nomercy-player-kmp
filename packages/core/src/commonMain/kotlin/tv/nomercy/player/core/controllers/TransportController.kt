@@ -30,6 +30,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
+import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
 
 // Play, pause, stop, and moving between items.
@@ -304,14 +305,14 @@ public class TransportController(
 		opts: ActionOptions = ActionOptions(),
 	): Boolean {
 		ctx.assertReady()
-		val target = SeekPosition(seconds, opts.source)
+		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
 		if (outcome.prevented) {
 			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome.reason, opts.source))
 			return false
 		}
 
-		val resolved: Double = outcome.data.time
+		val resolved: Double = ctx.seekTarget(outcome.data.time)
 		seekingTransition {
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
@@ -394,6 +395,14 @@ public class TransportController(
 		// The web trio's wire value, matched exactly — a listener written
 		// against either trio reads the same string.
 		const val BACKEND_REFUSED: String = "backend-refused"
-		const val NOTHING_LOADED: String = "nothing-loaded"
+		private const val NOTHING_LOADED: String = "nothing-loaded"
 	}
+}
+
+// Not before the start, and not past a known end. A live, unknown or still opening length has none.
+private fun PlayerContext.seekTarget(seconds: Double): Double {
+	val length: Double = internalDuration
+	val isLive: Boolean = (backend as? LiveStreamBackend)?.isLive() == true
+	val ends: Boolean = !isOpening && !isLive && length.isFinite() && length > 0.0
+	return if (ends) seconds.coerceIn(0.0, length) else seconds.coerceAtLeast(0.0)
 }

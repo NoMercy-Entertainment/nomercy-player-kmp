@@ -182,6 +182,8 @@ public class BackendBridge(
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
 			ctx.transitionPhase(PlayerPhase.ENDED)
+			// Not playing any more, and no `pause` is told for it.
+			if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
 			ctx.emit(CoreEvents.Ended, Unit)
 		}
 

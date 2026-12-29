@@ -50,6 +50,10 @@ than any other during this campaign, and it is not covered below.
 - A title that fails while it loads, from an error of the engine, now sends `itemFailed` too and is no longer marked as playing. No `pause` is sent for it.
 - `play()` while a load is still open waits for that load, as in web. A `pause()` or `stop()` during the wait wins, and a load that a `beforeLoad` listener dropped answers `playPrevented` with `nothing-loaded`.
 - A length that changes after the title opened now sends `durationchange`.
+- After a title ends, `playState` is `paused`, not `playing`. No `pause` is sent for it, and `togglePlayback()` plays again.
+- A seek past a known length lands on the end. A live or unknown length is not limited.
+- The chapter restart window of `previous()` is 1 second, not 3, the same as the television and web.
+- A title whose load a `beforeLoad` listener refused is not played.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.
 - The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.

@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.tv
 
+import tv.nomercy.player.core.media.ChapterTrack
+
 /*
  * Where the chapter buttons go, exactly as the web decides it.
  *
@@ -54,4 +56,4 @@ public fun nextChapterStart(
  * One second either side. The web's number, and the reason both directions
  * have it: a press landing exactly on a boundary should move, not stay.
  */
-public const val CHAPTER_GRACE_SECONDS: Double = 1.0
+public const val CHAPTER_GRACE_SECONDS: Double = ChapterTrack.DEFAULT_RESTART_WINDOW

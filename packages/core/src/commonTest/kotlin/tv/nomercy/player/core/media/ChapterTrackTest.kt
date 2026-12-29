@@ -77,6 +77,11 @@ class ChapterTrackTest {
 	}
 
 	@Test
+	fun moreThanOneSecondInRestartsTheChapter() {
+		assertEquals(150.0, track.previousStart(152.0))
+	}
+
+	@Test
 	fun previousFromTheFirstChapterHasNowhereToGo() {
 		assertNull(track.previousStart(91.0))
 	}

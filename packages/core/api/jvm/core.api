@@ -636,7 +636,6 @@ public final class tv/nomercy/player/core/controllers/TimeController {
 
 public final class tv/nomercy/player/core/controllers/TransportController {
 	public static final field BACKEND_REFUSED Ljava/lang/String;
-	public static final field NOTHING_LOADED Ljava/lang/String;
 	public fun <init> (Ltv/nomercy/player/core/controllers/PlayerContext;Ltv/nomercy/player/core/controllers/QueueController;)V
 	public final fun forward (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun forward$default (Ltv/nomercy/player/core/controllers/TransportController;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
