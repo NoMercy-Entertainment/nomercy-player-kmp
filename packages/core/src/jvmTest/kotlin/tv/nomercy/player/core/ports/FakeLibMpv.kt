@@ -35,6 +35,9 @@ internal class FakeLibMpv(
 
 	val properties: MutableList<PropertySet> = Collections.synchronizedList(mutableListOf())
 
+	/** Every command, as its words. */
+	val commands: MutableList<List<String>> = Collections.synchronizedList(mutableListOf())
+
 	val library: LibMpv =
 		Proxy.newProxyInstance(
 			LibMpv::class.java.classLoader,
@@ -43,8 +46,12 @@ internal class FakeLibMpv(
 			when (method.name) {
 				"mpv_create" -> MpvHandle(Pointer(nextHandle.incrementAndGet()))
 				"mpv_wait_event" -> waitEvent()
-				"mpv_set_property_string" -> {
+				"mpv_set_property_string", "mpv_set_option_string" -> {
 					properties += PropertySet(args[0] as MpvHandle, args[1] as String, args[2] as String)
+					0
+				}
+				"mpv_command" -> {
+					commands += (args[1] as Array<*>).filterNotNull().map(Any::toString)
 					0
 				}
 				"mpv_get_property_string" -> {
