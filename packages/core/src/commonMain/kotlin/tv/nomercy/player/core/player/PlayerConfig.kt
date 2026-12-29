@@ -16,6 +16,7 @@ import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.PluginRegistryStore
+import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.ports.CueParserRegistry
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
@@ -125,4 +126,6 @@ public data class PlayerConfig(
 	val pluginRegistry: (() -> PluginRegistryStore)? = null,
 	/** For every request without its own retry. A 4xx is never retried. */
 	val retryPolicy: RetryPolicy? = null,
+	/** Cast settings, the web's `cast`: the receiver app and the app's sign-in data. */
+	val cast: CastConfig? = null,
 )

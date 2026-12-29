@@ -277,6 +277,10 @@ final enum class tv.nomercy.player.video/Stretching : kotlin/Enum<tv.nomercy.pla
     }
 }
 
+abstract fun interface tv.nomercy.player.video.cast.receiver/CastSignIn { // tv.nomercy.player.video.cast.receiver/CastSignIn|null[0]
+    abstract suspend fun signIn(tv.nomercy.player.core.plugins.cast/CastCredentials, tv.nomercy.player.core.plugins.cast/GoogleCastLoad?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/CastSignIn.signIn|signIn(tv.nomercy.player.core.plugins.cast.CastCredentials;tv.nomercy.player.core.plugins.cast.GoogleCastLoad?){}[0]
+}
+
 abstract fun interface tv.nomercy.player.video.cast.receiver/ReceiverAuthPolicy { // tv.nomercy.player.video.cast.receiver/ReceiverAuthPolicy|null[0]
     abstract fun authorize(tv.nomercy.player.video.cast.receiver/ReceiverHandshake): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverAuthPolicy.authorize|authorize(tv.nomercy.player.video.cast.receiver.ReceiverHandshake){}[0]
 
@@ -292,6 +296,21 @@ abstract fun interface tv.nomercy.player.video.tv/Cancellable { // tv.nomercy.pl
 
 abstract fun interface tv.nomercy.player.video.tv/Scheduler { // tv.nomercy.player.video.tv/Scheduler|null[0]
     abstract fun schedule(kotlin/Long, kotlin/Function0<kotlin/Unit>): tv.nomercy.player.video.tv/Cancellable // tv.nomercy.player.video.tv/Scheduler.schedule|schedule(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
+}
+
+abstract interface tv.nomercy.player.video.cast.receiver/GoogleCastTv { // tv.nomercy.player.video.cast.receiver/GoogleCastTv|null[0]
+    abstract fun finished() // tv.nomercy.player.video.cast.receiver/GoogleCastTv.finished|finished(){}[0]
+    abstract fun publish(tv.nomercy.player.video.cast.receiver/ReceiverStateEvent) // tv.nomercy.player.video.cast.receiver/GoogleCastTv.publish|publish(tv.nomercy.player.video.cast.receiver.ReceiverStateEvent){}[0]
+    abstract fun send(kotlin/String?, kotlin/String) // tv.nomercy.player.video.cast.receiver/GoogleCastTv.send|send(kotlin.String?;kotlin.String){}[0]
+    abstract fun start(tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents) // tv.nomercy.player.video.cast.receiver/GoogleCastTv.start|start(tv.nomercy.player.video.cast.receiver.GoogleCastTvEvents){}[0]
+    abstract fun stop() // tv.nomercy.player.video.cast.receiver/GoogleCastTv.stop|stop(){}[0]
+}
+
+abstract interface tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents { // tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents|null[0]
+    abstract fun onCommand(tv.nomercy.player.video.cast.receiver/ReceiverCommand): tv.nomercy.player.video.cast.receiver/ReceiverOutcome // tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents.onCommand|onCommand(tv.nomercy.player.video.cast.receiver.ReceiverCommand){}[0]
+    abstract fun onLoad(tv.nomercy.player.core.plugins.cast/GoogleCastLoad, kotlin/Function1<tv.nomercy.player.video.cast.receiver/ReceiverOutcome, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents.onLoad|onLoad(tv.nomercy.player.core.plugins.cast.GoogleCastLoad;kotlin.Function1<tv.nomercy.player.video.cast.receiver.ReceiverOutcome,kotlin.Unit>){}[0]
+    abstract fun onMessage(kotlin/String, kotlin/String) // tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents.onMessage|onMessage(kotlin.String;kotlin.String){}[0]
+    abstract fun onStopped() // tv.nomercy.player.video.cast.receiver/GoogleCastTvEvents.onStopped|onStopped(){}[0]
 }
 
 abstract interface tv.nomercy.player.video.cast.receiver/ReceiverPlayback { // tv.nomercy.player.video.cast.receiver/ReceiverPlayback|null[0]
@@ -468,16 +487,22 @@ abstract interface tv.nomercy.player.video/SubtitleStyleStore { // tv.nomercy.pl
 
 sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand|null[0]
     final class Launch : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch|null[0]
-        constructor <init>(kotlin/String, kotlin/Boolean = ...) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ...) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?){}[0]
 
         final val autoplay // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.autoplay|{}autoplay[0]
             final fun <get-autoplay>(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.autoplay.<get-autoplay>|<get-autoplay>(){}[0]
+        final val positionMs // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.positionMs|{}positionMs[0]
+            final fun <get-positionMs>(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.positionMs.<get-positionMs>|<get-positionMs>(){}[0]
+        final val title // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.title|{}title[0]
+            final fun <get-title>(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.title.<get-title>|<get-title>(){}[0]
         final val url // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.url|{}url[0]
             final fun <get-url>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.url.<get-url>|<get-url>(){}[0]
 
         final fun component1(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component1|component1(){}[0]
         final fun component2(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component2|component2(){}[0]
-        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.copy|copy(kotlin.String;kotlin.Boolean){}[0]
+        final fun component3(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component3|component3(){}[0]
+        final fun component4(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component4|component4(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.toString|toString(){}[0]
@@ -778,6 +803,23 @@ final class tv.nomercy.player.video.cast.receiver/ComposedPlayerReceiverPlayback
     constructor <init>(tv.nomercy.player.core.controllers/ComposedPlayer, kotlinx.coroutines/CoroutineScope) // tv.nomercy.player.video.cast.receiver/ComposedPlayerReceiverPlayback.<init>|<init>(tv.nomercy.player.core.controllers.ComposedPlayer;kotlinx.coroutines.CoroutineScope){}[0]
 
     final fun apply(tv.nomercy.player.video.cast.receiver/ReceiverCommand) // tv.nomercy.player.video.cast.receiver/ComposedPlayerReceiverPlayback.apply|apply(tv.nomercy.player.video.cast.receiver.ReceiverCommand){}[0]
+}
+
+final class tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport : tv.nomercy.player.video.cast.receiver/ReceiverTransport { // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport|null[0]
+    constructor <init>(tv.nomercy.player.video.cast.receiver/GoogleCastTv, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.video.cast.receiver/CastSignIn? = ...) // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.<init>|<init>(tv.nomercy.player.video.cast.receiver.GoogleCastTv;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.video.cast.receiver.CastSignIn?){}[0]
+
+    final fun broadcast(tv.nomercy.player.video.cast.receiver/ReceiverStateEvent) // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.broadcast|broadcast(tv.nomercy.player.video.cast.receiver.ReceiverStateEvent){}[0]
+    final fun finished() // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.finished|finished(){}[0]
+    final fun onDisconnect(kotlin/Function1<kotlin/String, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.onDisconnect|onDisconnect(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun reportError(kotlin/String, kotlin/Int? = ...) // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.reportError|reportError(kotlin.String;kotlin.Int?){}[0]
+    final fun requestCredentials() // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.requestCredentials|requestCredentials(){}[0]
+    final fun start(kotlin/Function2<kotlin/String, tv.nomercy.player.video.cast.receiver/ReceiverCommand, tv.nomercy.player.video.cast.receiver/ReceiverOutcome>) // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.start|start(kotlin.Function2<kotlin.String,tv.nomercy.player.video.cast.receiver.ReceiverCommand,tv.nomercy.player.video.cast.receiver.ReceiverOutcome>){}[0]
+    final fun stop() // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.stop|stop(){}[0]
+
+    final object Companion { // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.Companion|null[0]
+        final const val SENDER_ID // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.Companion.SENDER_ID|{}SENDER_ID[0]
+            final fun <get-SENDER_ID>(): kotlin/String // tv.nomercy.player.video.cast.receiver/GoogleCastReceiverTransport.Companion.SENDER_ID.<get-SENDER_ID>|<get-SENDER_ID>(){}[0]
+    }
 }
 
 final class tv.nomercy.player.video.cast.receiver/ReceiverHandshake { // tv.nomercy.player.video.cast.receiver/ReceiverHandshake|null[0]
@@ -2356,6 +2398,10 @@ final object tv.nomercy.player.video.cast.receiver/ReceiverRefusal { // tv.nomer
         final fun <get-CANNOT_PLAY>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.CANNOT_PLAY.<get-CANNOT_PLAY>|<get-CANNOT_PLAY>(){}[0]
     final const val NOTHING_LOADED // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.NOTHING_LOADED|{}NOTHING_LOADED[0]
         final fun <get-NOTHING_LOADED>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.NOTHING_LOADED.<get-NOTHING_LOADED>|<get-NOTHING_LOADED>(){}[0]
+    final const val REPLACED // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.REPLACED|{}REPLACED[0]
+        final fun <get-REPLACED>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.REPLACED.<get-REPLACED>|<get-REPLACED>(){}[0]
+    final const val SIGN_IN_FAILED // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.SIGN_IN_FAILED|{}SIGN_IN_FAILED[0]
+        final fun <get-SIGN_IN_FAILED>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.SIGN_IN_FAILED.<get-SIGN_IN_FAILED>|<get-SIGN_IN_FAILED>(){}[0]
     final const val WRONG_SENDER // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.WRONG_SENDER|{}WRONG_SENDER[0]
         final fun <get-WRONG_SENDER>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverRefusal.WRONG_SENDER.<get-WRONG_SENDER>|<get-WRONG_SENDER>(){}[0]
 }

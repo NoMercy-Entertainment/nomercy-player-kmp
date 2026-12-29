@@ -22,6 +22,7 @@ import tv.nomercy.player.core.events.PluginDisabledPayload
 import tv.nomercy.player.core.events.PluginEnabledPayload
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -361,6 +362,9 @@ public abstract class Plugin<O : Any> {
 
 	// Null from a player that has no live signal — see LiveReport.
 	protected fun live(): Boolean? = wired.host.live()
+
+	// See PluginHost.options.
+	protected fun playerOptions(): PlayerConfig = wired.host.options()
 
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
 	protected fun sourceUrl(item: PlaylistItem): String? =

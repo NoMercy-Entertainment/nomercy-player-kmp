@@ -19,6 +19,9 @@ public sealed interface ReceiverCommand {
 	public data class Launch(
 		val url: String,
 		val autoplay: Boolean = true,
+		/** Where to start, for a sender that hands over what it was playing. */
+		val positionMs: Long = 0L,
+		val title: String? = null,
 	) : ReceiverCommand
 
 	public data object Play : ReceiverCommand
@@ -71,4 +74,6 @@ public object ReceiverRefusal {
 	public const val ALREADY_CONTROLLED: String = "already-controlled"
 	public const val NOTHING_LOADED: String = "nothing-loaded"
 	public const val WRONG_SENDER: String = "wrong-sender"
+	public const val SIGN_IN_FAILED: String = "sign-in-failed"
+	public const val REPLACED: String = "replaced"
 }

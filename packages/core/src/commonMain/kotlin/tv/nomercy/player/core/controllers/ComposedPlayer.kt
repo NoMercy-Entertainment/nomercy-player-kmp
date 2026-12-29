@@ -633,7 +633,7 @@ public open class ComposedPlayer(
 	// the autohide window is before setup gets the answer it will have, and a
 	// caller reading a field does not have to handle "not configured yet" on
 	// every one of them.
-	public open fun options(): PlayerConfig = configuration
+	public open override fun options(): PlayerConfig = configuration
 
 	// Which events are being dispatched around this call, outermost first.
 	//
