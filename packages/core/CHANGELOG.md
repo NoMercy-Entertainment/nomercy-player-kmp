@@ -25,13 +25,11 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
-- Unidentified mpv and media element failures now carry an explicit reason.
-- When playback runs out of versions, the player names the unsupported codec if the offer identifies it.
-
-- Android cancels a slow piece only once until a smaller version finishes at that position.
-- Android can restart a buffering HLS film at the same position using the measured line speed.
-- Android uses the last video download and two rolling averages to steady quality on uneven lines.
-- The playback clock stays at the engine position while waiting for data.
+- A failure that mpv or a media element does not explain has the reason `unexplained_error`, not an empty one.
+- When no version of a title plays, the error names the codec if the offer names it.
+- An HLS title starts on a slow line on Android, in the quality the line carries. Before, the player could ask for the first piece again and again and show no picture.
+- On an uneven line the quality no longer goes up and down all the time on Android.
+- `time()` stands still while the player waits for data, and is 0 after `stop()`.
 - Buffering clears when playback stops, an item fails, a fatal error occurs or the player closes.
 - Invalid seek and start times no longer move the playhead. The buffer bar keeps updating while paused.
 - Play retries a failed open. A decoder error during a server outage keeps the connection retry time.

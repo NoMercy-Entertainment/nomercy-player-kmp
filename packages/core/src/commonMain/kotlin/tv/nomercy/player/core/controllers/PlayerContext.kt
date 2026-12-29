@@ -341,10 +341,12 @@ public class PlayerContext(
 	// False until the first load: a caller driving an engine without ever
 	// going through load() has no loaded item to be stale against, and its
 	// position updates must keep flowing.
+	//
+	// True after a stop: an engine keeps its last position, and the queue is empty.
 	internal fun mediaIsStale(): Boolean {
-		val loaded: String = loadedItemId ?: return false
-		val current: PlaylistItem = queue.current() ?: return false
-		return current.id != loaded
+		if (phase == PlayerPhase.STOPPED) return true
+		val current: PlaylistItem? = queue.current()
+		return loadedItemId != null && current != null && current.id != loadedItemId
 	}
 
 	// The load has settled by the time this returns: the engine holds the source

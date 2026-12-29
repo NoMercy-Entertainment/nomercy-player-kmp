@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 private const val STEP_MS = 100
 private const val FAST_BYTES_PER_STEP = 250_000
@@ -148,6 +149,20 @@ class LineTrackSelectionTest {
 			select(queue(low).take(1))
 		}
 		assertEquals(2, adaptive.evaluateQueueSize(0L, queue(low)))
+	}
+
+	/** The order of Media3: a piece ends, the queue is looked at, the next piece is picked. */
+	@Test
+	fun theLowPiecesAreReplacedBeforeABetterNextPieceHidesThem() {
+		measure(680_000)
+		assertEquals(low, select(queue(low)))
+		repeat(6) {
+			measure(3_280_000)
+			val pieces: List<MediaChunk> = queue(low)
+			if (adaptive.evaluateQueueSize(0L, pieces) < pieces.size) return
+			assertEquals(low, select(pieces), "a better piece came behind the low ones")
+		}
+		fail("the low pieces stayed")
 	}
 
 	@Test

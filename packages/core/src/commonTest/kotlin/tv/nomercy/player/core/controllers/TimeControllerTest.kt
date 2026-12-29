@@ -58,6 +58,22 @@ class TimeControllerTest {
 		assertEquals(0.0, rig.time.time())
 	}
 
+	// A real engine keeps its last position after a stop, and may report it once more.
+	@Test
+	fun stopGoesBackToTheStartWhateverTheEngineStillSays() =
+		runTest {
+			val rig = TimeRig().ready()
+			rig.transport.play()
+			rig.backend.currentTimeValue = 12.0
+			assertEquals(12.0, rig.time.time())
+
+			rig.transport.stop()
+			rig.backend.stateValue = BackendState.IDLE
+
+			assertEquals(0.0, rig.time.time())
+			assertEquals(0.0, rig.time.presentedTime())
+		}
+
 	@Test
 	fun theTimeGetterAsksTheEngineRatherThanTheRememberedCopy() {
 		val rig = TimeRig()
