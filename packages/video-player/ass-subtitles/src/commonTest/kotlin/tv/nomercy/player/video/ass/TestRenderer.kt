@@ -21,3 +21,6 @@ import tv.nomercy.libass.AssRenderer
 // Android host test where the native library cannot load at all. It does not
 // mean "skip if inconvenient", and the gates that receive it say so.
 internal expect fun newTestRenderer(): AssRenderer?
+
+/** This platform's own out-of-memory failure, which common code cannot name. */
+internal expect fun failedAllocation(): Throwable

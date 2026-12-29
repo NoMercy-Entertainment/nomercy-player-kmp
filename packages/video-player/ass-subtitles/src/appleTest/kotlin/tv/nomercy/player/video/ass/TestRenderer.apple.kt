@@ -14,3 +14,5 @@ import tv.nomercy.libass.AssRenderers
 
 // Statically linked through cinterop, so it is always present on iOS and tvOS.
 internal actual fun newTestRenderer(): AssRenderer? = AssRenderers.create(AssPlatformContext())
+
+internal actual fun failedAllocation(): Throwable = OutOfMemoryError("Java heap space")

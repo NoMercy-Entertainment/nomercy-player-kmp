@@ -256,6 +256,8 @@ public class AuthFetch(
 				@Suppress("TooGenericExceptionCaught") cause: Exception,
 			) {
 				// Resource exhaustion and other Errors must never trigger another download.
+				// A transport may wrap one: ktor reports a body that did not fit as an IOException.
+				generateSequence<Throwable>(cause) { it.cause }.firstOrNull { it is Error }?.let { throw it }
 				return Outcome.Again(
 					reason = "network",
 					delayMs = retry.delayMs(attempt),

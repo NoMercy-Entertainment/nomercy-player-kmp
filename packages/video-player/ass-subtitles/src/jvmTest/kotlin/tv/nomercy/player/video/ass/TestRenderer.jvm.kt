@@ -15,3 +15,5 @@ import tv.nomercy.libass.AssRenderers
 // The system libass, where the machine has one. Windows does not: the only
 // builds in circulation are statically linked inside VLC and mpv.
 internal actual fun newTestRenderer(): AssRenderer? = AssRenderers.create(AssPlatformContext())
+
+internal actual fun failedAllocation(): Throwable = OutOfMemoryError("Java heap space")
