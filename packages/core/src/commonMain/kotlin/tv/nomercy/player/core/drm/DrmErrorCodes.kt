@@ -6,30 +6,27 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+// Generated from the player contract (nomercy-player-conformance, contract/source).
+// Do not edit: change the source and run `yarn generate:code`.
+
 package tv.nomercy.player.core.drm
 
-// Why protected content would not play.
-//
-// Separate codes rather than one failure, because the answers a viewer needs are
-// different and only one of them is worth showing them: a scheme this device
-// cannot do is a reason to offer another version, a key that would not fetch is
-// worth retrying, and a licence the server refused is an account problem.
+/** Why protected content would not play. */
 public object DrmErrorCodes {
+	/** This device cannot do the protection scheme. */
 	public const val UNSUPPORTED_SCHEME: String = "core:drm/unsupported-scheme"
+	/** A key could not be fetched. */
 	public const val KEY_REQUEST_FAILED: String = "core:drm/key-request-failed"
+	/** The license request failed. */
 	public const val LICENSE_REQUEST_FAILED: String = "core:drm/license-request-failed"
+	/** The license server said no. */
 	public const val LICENSE_REFUSED: String = "core:drm/license-refused"
+	/** The screen or cable does not protect the picture enough. */
 	public const val OUTPUT_NOT_PROTECTED: String = "core:drm/output-not-protected"
-
-	// The contract's spelling, not this port's. It read core:drm/no-license-url
-	// here and core:drm/license-url-missing everywhere else, which is one
-	// failure a consumer has to match twice — and the code gate never caught it
-	// because the DRM catalog is not part of the set it measures.
+	/** The content is protected and there is no license address. */
 	public const val LICENSE_URL_MISSING: String = "core:drm/license-url-missing"
 
-	// Declared so the catalog gate can see them. Without this set the DRM codes
-	// were invisible to it, which is how one of them sat misspelled against the
-	// contract for as long as it did.
+	/** Every code of this object. */
 	public val all: Set<String> =
 		setOf(
 			UNSUPPORTED_SCHEME,

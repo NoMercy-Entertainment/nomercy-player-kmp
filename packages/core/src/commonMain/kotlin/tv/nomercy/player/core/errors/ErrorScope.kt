@@ -8,19 +8,6 @@
 
 package tv.nomercy.player.core.errors
 
-// Which part of the system an error came from.
-public enum class ScopeKind(
-	public val token: String,
-) {
-	CORE("core"),
-	BACKEND("backend"),
-	STREAM("stream"),
-	CUE("cue"),
-	NETWORK("network"),
-	AUTH("auth"),
-	PLUGIN("plugin"),
-}
-
 // Where an error happened, and which instance of that thing. The web models
 // this as a discriminated union; flattening it to kind plus an optional id
 // keeps the same information without a sealed hierarchy a plugin could not
