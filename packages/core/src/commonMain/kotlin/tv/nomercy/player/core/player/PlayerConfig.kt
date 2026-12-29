@@ -152,4 +152,7 @@ public class RecoveryLimits {
 
 	/** One request without an answer: the item ends after this long. */
 	public var silentPieceSeconds: Int = 45
+
+	/** A line that holds playback up this long and still brings bytes is told as too slow. */
+	public var slowLineSeconds: Int = 5
 }

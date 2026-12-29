@@ -137,6 +137,37 @@ class StallWatchTest {
 		}
 
 	@Test
+	fun aLineThatDiesWithALittleBufferedEnds() =
+		runTest {
+			engine.held = 2.0
+			waiting(Clip(PLAYLIST))
+			endsAfterTheSilentLimit()
+		}
+
+	@Test
+	fun aLineThatOnlyTricklesIsToldOnceAndPlaysOn() =
+		runTest {
+			val player = waiting(Clip(FILE))
+			val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+			player.on(CoreEvents.Warning) { warnings += it }
+			repeat(4) {
+				after(1)
+				engine.held += 0.1
+			}
+			assertEquals(emptyList(), warnings)
+			repeat(20) {
+				after(1)
+				engine.held += 0.1
+			}
+
+			assertEquals(
+				listOf("core:network/slow-line" to ReasonCode.LINE_TOO_SLOW),
+				warnings.map { it.code to it.reason },
+			)
+			assertEquals(emptyList(), errors)
+		}
+
+	@Test
 	fun aPlayerThatHoldsDataAheadIsNotStalled() =
 		runTest {
 			engine.held = 30.0
