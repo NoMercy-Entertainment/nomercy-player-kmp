@@ -391,6 +391,10 @@ public final class tv/nomercy/player/core/controllers/GeneratedPlaybackMethodsKt
 	public static final field VOLUME_STEP I
 }
 
+public final class tv/nomercy/player/core/controllers/GeneratedTrackMethodsKt {
+	public static final field CHAPTER_RESTART_SECONDS D
+}
+
 public final class tv/nomercy/player/core/controllers/InMemoryStorage : tv/nomercy/player/core/ports/Storage {
 	public fun <init> ()V
 	public fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

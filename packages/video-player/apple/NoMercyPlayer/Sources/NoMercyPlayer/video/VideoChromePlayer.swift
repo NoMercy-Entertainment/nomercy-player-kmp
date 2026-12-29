@@ -8,6 +8,7 @@
 
 import AVFoundation
 import Combine
+import NoMercyVideoPlayer
 
 /// One rung of the quality ladder, named by what it is rather than by where it
 /// sits in a list.
@@ -222,13 +223,13 @@ public extension VideoChromePlayer {
     ///
     /// A back press part-way through a chapter goes to the top of that chapter,
     /// not the one before it — the same rule the web uses and the one every
-    /// music player taught people to expect. Within the grace of a boundary it
+    /// music player taught people to expect. Within the restart window it
     /// steps to the previous one instead, or a viewer pressing back twice in a
     /// row never leaves the chapter they are in. Falls back to the start of the
     /// film when there is no earlier boundary, as `previousChapter` does.
     func chapterBack() {
         let marks = chapters.map(\.startSeconds).sorted()
-        let target = marks.last { $0 < currentTime - chapterGrace } ?? 0
+        let target = marks.last { $0 < currentTime - GeneratedTrackMethodsKt.CHAPTER_RESTART_SECONDS } ?? 0
         seek(to: target)
     }
 
@@ -277,10 +278,6 @@ public extension VideoChromePlayer {
 /// different step here would make the library's own tooltip a lie.
 private let seekStep: Double = 10
 
-/// How close to a boundary still counts as being on it, in seconds.
-///
-/// One, which is what desktop-ui/helpers/chapters.ts uses on both sides —
-/// `start < currentTime - 1` going back and `start > currentTime + 1` going
-/// forward. Read off that file rather than picked: a different figure here
-/// would make the same press land somewhere else than it does in a browser.
+/// How far ahead a boundary must be for forward to jump to it, in seconds, as
+/// desktop-ui/helpers/chapters.ts does. Back has the contract's restart window.
 private let chapterGrace: Double = 1

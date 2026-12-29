@@ -73,12 +73,12 @@ class ChapterTrackTest {
 
 	@Test
 	fun previousGoesBackAChapterIfYouJustGotHere() {
-		assertEquals(90.0, track.previousStart(151.0))
+		assertEquals(90.0, track.previousStart(153.0))
 	}
 
 	@Test
-	fun moreThanOneSecondInRestartsTheChapter() {
-		assertEquals(150.0, track.previousStart(152.0))
+	fun moreThanThreeSecondsInRestartsTheChapter() {
+		assertEquals(150.0, track.previousStart(153.5))
 	}
 
 	@Test

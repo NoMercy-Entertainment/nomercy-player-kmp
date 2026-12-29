@@ -103,9 +103,8 @@ class ChromeControlStateTest {
 		assertTrue(isControlEnabled(ChromeControl.CHAPTER_PREV, state))
 		assertTrue(isControlEnabled(ChromeControl.CHAPTER_NEXT, state))
 
-		// 30.5 is inside the one-second grace on both sides, so it counts for
-		// neither: a chapter you are already effectively at is not somewhere to
-		// jump to.
+		// 30.5 is ahead by less than the forward margin and not behind, so it
+		// counts for neither: a chapter you are effectively at is not a target.
 		val onlyNearby = idle.copy(positionSeconds = 30.0, chapterStarts = listOf(30.5))
 		assertFalse(isControlEnabled(ChromeControl.CHAPTER_PREV, onlyNearby))
 		assertFalse(isControlEnabled(ChromeControl.CHAPTER_NEXT, onlyNearby))

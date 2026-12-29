@@ -40,15 +40,12 @@ class ChapterNavigationTest {
 		assertEquals(90.0, twice)
 	}
 
-	// One second, not three. Within it, back moves to the previous chapter;
-	// past it, back restarts the current one. A three-second window puts the
-	// second press in the same place as the first.
 	@Test
-	fun theGraceWindowIsOneSecond() {
-		// 0.5s in: still within the window, so back moves off this chapter.
-		assertEquals(0.0, previousChapterStart(starts, timeSeconds = 90.5))
-		// 1.5s in: past it, so back restarts this chapter.
-		assertEquals(90.0, previousChapterStart(starts, timeSeconds = 91.5))
+	fun theRestartWindowIsThreeSeconds() {
+		// 3s in: still within the window, so back moves off this chapter.
+		assertEquals(0.0, previousChapterStart(starts, timeSeconds = 93.0))
+		// 3.5s in: past it, so back restarts this chapter.
+		assertEquals(90.0, previousChapterStart(starts, timeSeconds = 93.5))
 	}
 
 	@Test
