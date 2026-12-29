@@ -46,7 +46,7 @@ class ExoMeasuredSourcesTest {
 			.versions
 			.single()
 
-	private val memory = MeasuredMemory("box|14", InMemoryStorage())
+	private val memory = MeasuredMemory("box|14", InMemoryStorage(), filesToBelieve = 1)
 	private val refused: MutableList<SourceRefused> = mutableListOf()
 	private val chosen: MutableList<SourceChosen> = mutableListOf()
 

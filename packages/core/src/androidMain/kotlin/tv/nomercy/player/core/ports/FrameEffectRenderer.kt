@@ -50,14 +50,27 @@ public interface VideoSampleTimes {
 	public fun resetSamples()
 }
 
+/** Gives its decoder back while no picture is visible; Media3 alone only empties it. */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal open class HideableVideoRenderer(
+	builder: Builder,
+	private val isPictureShown: () -> Boolean,
+) : MediaCodecVideoRenderer(builder) {
+	override fun onDisabled() {
+		super.onDisabled()
+		if (!isPictureShown()) releaseCodec()
+	}
+}
+
 // This renderer is offered before the regular decoder. Let track selection
 // choose the original renderer for protected, HDR and oversized streams.
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class FrameEffectRenderer(
-	builder: Builder,
+	builder: MediaCodecVideoRenderer.Builder,
 	effect: Effect,
+	isPictureShown: () -> Boolean,
 	private val active: (Boolean) -> Unit,
-) : MediaCodecVideoRenderer(builder) {
+) : HideableVideoRenderer(builder, isPictureShown) {
 	private val preparation = effect as? VideoFramePreparation
 
 	private var preroll = SeekPreroll()

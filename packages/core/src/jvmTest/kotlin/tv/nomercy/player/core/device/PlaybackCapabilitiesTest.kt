@@ -126,6 +126,7 @@ class PlaybackCapabilitiesTest {
 			val stutter = MeasuredFailure(film.id, ReasonCode.MEASURED_DROPPED_FRAMES, atSeconds = 10.0)
 			val h265 = film.copy(video = film.video?.copy(codec = VideoCodec.H265))
 			checkNotNull(engine.memory).add(h265, stutter)
+			checkNotNull(engine.memory).add(h265.copy(url = "https://example.com/second.mkv"), stutter)
 
 			val next: ComposedPlayer = playerOn(device, MeasuringBackend(), SlowStorage(storage))
 			next.setup()

@@ -27,10 +27,53 @@ class MeasuredMemoryTest {
 		)
 	private val blackAt = MeasuredFailure(film.id, ReasonCode.MEASURED_BLACK_PICTURE, atSeconds = 12.0)
 
+	// One file is enough here: these cases are about which values a result holds for.
 	private suspend fun nextSession(
 		device: String = "box|14",
 		playerVersion: String = "1",
-	): MeasuredMemory = MeasuredMemory(device, storage, playerVersion).also { it.load() }
+	): MeasuredMemory = MeasuredMemory(device, storage, playerVersion, filesToBelieve = 1).also { it.load() }
+
+	private suspend fun appSession(): MeasuredMemory = MeasuredMemory("box|14", storage, "1").also { it.load() }
+
+	@Test
+	fun twoDifferentFilesMakeTheShapeRefused() =
+		runTest {
+			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), blackAt)
+			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), blackAt)
+
+			assertEquals(listOf(blackAt), appSession().find(film))
+		}
+
+	@Test
+	fun aFileThatPlaysClearsTheShape() =
+		runTest {
+			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), blackAt)
+			appSession().played(film, PlaybackProof(picture = true, sound = true))
+			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), blackAt)
+
+			assertEquals(emptyList(), appSession().find(film))
+		}
+
+	@Test
+	fun oneBadFileNeverBlocksAnotherOne() =
+		runTest {
+			val bad = film.copy(id = "v:bad", url = "/bad/master.m3u8?token=1")
+			appSession().add(bad, blackAt)
+			appSession().add(bad.copy(url = "/bad/master.m3u8?token=2"), blackAt)
+
+			assertEquals(emptyList(), appSession().find(film))
+		}
+
+	@Test
+	fun whatAnEarlierVersionKeptIsDropped() =
+		runTest {
+			val entry = """{"reason":"measured_black_picture","atSeconds":1.0}"""
+			val key = """|hls_fmp4|[h265, 3840, 2160, 60, 10, hdr10, null, null, null]"""
+			storage.set("nm-measured-sources", """{"measuredOn":"1|box|14","results":{"$key":$entry}}""")
+
+			assertEquals(emptyList(), nextSession().find(film))
+			assertNull(storage.get("nm-measured-sources"))
+		}
 
 	@Test
 	fun aMeasuredPictureIsKnownInTheNextSessionForEveryFileWithTheSameValues() =
@@ -46,7 +89,7 @@ class MeasuredMemoryTest {
 		runTest {
 			nextSession().add(film, blackAt, answered = "video_decoder=supported")
 
-			val stored: String = storage.get("nm-measured-sources").orEmpty()
+			val stored: String = storage.get("nm-measured-sources-2").orEmpty()
 			assertTrue("video_decoder=supported" in stored, stored)
 			assertTrue(ReasonCode.MEASURED_BLACK_PICTURE.id in stored, stored)
 		}
@@ -75,7 +118,7 @@ class MeasuredMemoryTest {
 		runTest {
 			val bedroom = OutputNames(screen = "bedroom tv", sound = "tv speakers")
 			var names: OutputNames = bedroom
-			val memory = MeasuredMemory("box|14", storage, outputNames = { names })
+			val memory = MeasuredMemory("box|14", storage, outputNames = { names }, filesToBelieve = 1)
 			memory.add(film, blackAt)
 			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
 
@@ -192,6 +235,6 @@ class MeasuredMemoryTest {
 			memory.add(film, blackAt.copy(reason = ReasonCode.NETWORK_UNREACHABLE))
 
 			assertEquals(emptyList(), memory.find(film))
-			assertNull(storage.get("nm-measured-sources"))
+			assertNull(storage.get("nm-measured-sources-2"))
 		}
 }

@@ -4459,7 +4459,7 @@ final class tv.nomercy.player.core.device/MeasuredFailure { // tv.nomercy.player
 }
 
 final class tv.nomercy.player.core.device/MeasuredMemory { // tv.nomercy.player.core.device/MeasuredMemory|null[0]
-    constructor <init>(kotlin/String, tv.nomercy.player.core.ports/Storage? = ..., kotlin/String = ..., kotlin/Function0<tv.nomercy.player.core.device/OutputNames> = ...) // tv.nomercy.player.core.device/MeasuredMemory.<init>|<init>(kotlin.String;tv.nomercy.player.core.ports.Storage?;kotlin.String;kotlin.Function0<tv.nomercy.player.core.device.OutputNames>){}[0]
+    constructor <init>(kotlin/String, tv.nomercy.player.core.ports/Storage? = ..., kotlin/String = ..., kotlin/Function0<tv.nomercy.player.core.device/OutputNames> = ..., kotlin/Int = ...) // tv.nomercy.player.core.device/MeasuredMemory.<init>|<init>(kotlin.String;tv.nomercy.player.core.ports.Storage?;kotlin.String;kotlin.Function0<tv.nomercy.player.core.device.OutputNames>;kotlin.Int){}[0]
 
     final fun find(tv.nomercy.player.core.device/PlayableSource, tv.nomercy.player.core.device/SoundFacts? = ...): kotlin.collections/List<tv.nomercy.player.core.device/MeasuredFailure> // tv.nomercy.player.core.device/MeasuredMemory.find|find(tv.nomercy.player.core.device.PlayableSource;tv.nomercy.player.core.device.SoundFacts?){}[0]
     final suspend fun add(tv.nomercy.player.core.device/SourceVersion, tv.nomercy.player.core.device/MeasuredFailure) // tv.nomercy.player.core.device/MeasuredMemory.add|add(tv.nomercy.player.core.device.SourceVersion;tv.nomercy.player.core.device.MeasuredFailure){}[0]

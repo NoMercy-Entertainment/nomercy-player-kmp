@@ -58,6 +58,7 @@ import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.played
 import tv.nomercy.player.core.device.FailureMoment
 import tv.nomercy.player.core.device.factsOf
 import tv.nomercy.player.core.device.factsWithoutPicture
@@ -608,6 +609,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					override val isAlone: Boolean get() = standbyTargetMs == null
 					override val countsFrames: Boolean get() = !engine.usesEffect
 				},
+			proven = { proof -> sourceEvents.played(proof, player.videoFormat) },
 		) { reason, atSeconds -> sourceEvents.measured(reason, player.videoFormat, atSeconds) }
 
 	private fun shownPicture(format: Format) =
@@ -1878,6 +1880,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	}
 
 	private fun applyPicture() {
+		engine.renderers.isPictureShown = isPictureShown
 		player.trackSelectionParameters =
 			player.trackSelectionParameters
 				.buildUpon()

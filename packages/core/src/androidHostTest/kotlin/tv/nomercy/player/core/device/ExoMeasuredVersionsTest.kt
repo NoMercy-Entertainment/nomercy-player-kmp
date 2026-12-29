@@ -34,7 +34,7 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ExoMeasuredVersionsTest {
-	private val memory = MeasuredMemory("box|14")
+	private val memory = MeasuredMemory("box|14", filesToBelieve = 1)
 	private val events =
 		ExoSourceEvents(
 			host = AndroidDeviceHost(ApplicationProvider.getApplicationContext<Context>()),

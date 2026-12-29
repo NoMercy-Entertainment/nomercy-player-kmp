@@ -29,18 +29,30 @@ internal data class ShownPicture(
 	val isPicked: Boolean,
 )
 
+/** The picture or sound of [shown] came out, so nothing remembered speaks against its shape. */
+internal fun ExoSourceEvents.played(
+	proof: PlaybackProof,
+	shown: Format?,
+) {
+	val memory: MeasuredMemory = memory() ?: return
+	val index: Int = variants.indexOf(shown) ?: return
+	val offeredVersion: SourceVersion? = variants.offeredAt(index) as? SourceVersion
+	val sources: List<SourceVersion> = offeredVersion?.let(::listOf) ?: variants.soundSources(index)
+	scope.launch { sources.forEach { source -> memory.played(source, proof) } }
+}
+
 /** Tells which variant ExoPlayer plays, which ones are refused, and why it took another one. */
 @OptIn(UnstableApi::class)
 internal class ExoSourceEvents(
 	private val host: DeviceHost,
 	declaredRange: (Format) -> VideoRange?,
 	private val emit: (event: String, payload: Any) -> Unit,
-	private val scope: CoroutineScope,
-	private val memory: () -> MeasuredMemory? = { null },
+	val scope: CoroutineScope,
+	val memory: () -> MeasuredMemory? = { null },
 	/** Of the engine on screen. With an offer the player tells the refusals and remembers what was measured. */
 	private val offered: () -> OfferedVariants? = { null },
 ) {
-	private val variants = ExoVariants(declaredRange, offered)
+	val variants = ExoVariants(declaredRange, offered)
 	private val hasOffer: Boolean get() = offered()?.hasOffer == true
 
 	/** The variant of the last piece that was asked for. */
@@ -144,7 +156,8 @@ internal class ExoSourceEvents(
 		atSeconds: Double,
 	) {
 		val index: Int = variants.indexOf(shown) ?: return
-		if (!seen.add(index to reason)) return
+		// While loading fails, the network explains what is seen and the device is not to blame.
+		if (hasFailedLoad || !seen.add(index to reason)) return
 		if (hasOffer) {
 			val id: String = variants.offeredAt(index)?.id.orEmpty()
 			return emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure(id, reason, atSeconds))

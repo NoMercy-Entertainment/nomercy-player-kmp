@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.device.SourceRefused
@@ -103,6 +104,12 @@ internal class NextSource(
 		// The viewer picked this quality and still sees it.
 		val isWanted: Boolean = failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES && player.hasPickedQuality
 		if (!isWanted) move(offer, failure)
+	}
+
+	/** The source that plays came out, so nothing remembered speaks against its shape. */
+	fun played(proof: PlaybackProof) {
+		val offer: HeldOffer = held() ?: return
+		scope.launch { offer.session.played(proof) }
 	}
 
 	/** The device changed, and another source of the offer fits it now. */

@@ -109,6 +109,7 @@ import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
 import tv.nomercy.player.core.ports.AudioOutput
+import tv.nomercy.player.core.ports.appVersion
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CastSender
@@ -738,7 +739,8 @@ public open class ComposedPlayer(
 	private fun measuredMemory(): MeasuredMemory? {
 		val host: DeviceHost = deviceHost() ?: return null
 		remembered?.takeIf { it.first == host.name }?.let { return it.second }
-		val memory = MeasuredMemory(host.name, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
+		val device = "${host.name}|app ${appVersion()}"
+		val memory = MeasuredMemory(device, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
 		remembered = host.name to memory
 		video?.measuredMemory(memory)
 		loadingMemory = playerScope.launch { memory.load() }

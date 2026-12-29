@@ -40,7 +40,7 @@ private const val MASTER = "https://example.com/master.m3u8"
 
 /** Two versions and one target, on a device that answers nothing: the largest picture is tried first. */
 class OfferSessionTest {
-	private val memory = MeasuredMemory("test device 1")
+	private val memory = MeasuredMemory("test device 1", filesToBelieve = 1)
 
 	private val large = version("v:0", height = 2160, bitrate = 20_000_000)
 	private val small = version("v:1", height = 1080, bitrate = 8_000_000)

@@ -15,6 +15,7 @@ import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.OfferAnswer
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.PlaybackWishes
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SOUND_PARTS
@@ -110,10 +111,15 @@ private fun OfferAnswer.startOf(
 private fun answered(verdicts: Map<Part, Verdict>?): String =
 	verdicts.orEmpty().entries.joinToString { "${it.key.id}=${it.value.reason.id}" }
 
+/** The version that plays came out, so the device is not to blame for its shape. */
+internal suspend fun OfferSession.played(proof: PlaybackProof) {
+	(playing as? SourceVersion)?.let { version -> device.memory?.played(version, proof) }
+}
+
 /** The sources of one item: which one plays, which ones failed, and which one is next. */
 internal class OfferSession(
 	private var offer: SourceOffer,
-	private val device: OfferDevice,
+	val device: OfferDevice,
 	requester: SourceRequester? = null,
 	/** The app could not let go of a source that it made. */
 	onReleaseFailed: (Throwable) -> Unit = {},
