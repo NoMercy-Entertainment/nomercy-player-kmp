@@ -686,7 +686,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	// An encrypted file with no key: ExoPlayer hands the samples to the decoder as they are,
 	// shows nothing and raises nothing. Only the index of the file tells.
-	private fun lookForProtection() {
+	internal fun lookForProtection() {
 		val url: String = loadedUrl ?: return
 		if (readIndex || HLS_EXT_RE.containsMatchIn(url)) return
 		readIndex = true
