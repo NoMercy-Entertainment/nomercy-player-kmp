@@ -322,7 +322,7 @@ public open class NMVideoPlayer(
 		context.on(CoreEvents.Duration) { announceEngineLists() }
 		context.on(CoreEvents.Subtitle) { change ->
 			if (!queue.isItemSubtitleAnnouncement(change) && isViewerSubtitle(subtitle())) {
-				subtitlePreference = viewerAsk
+				trackDefaults.subtitlePreference = viewerAsk
 			}
 		}
 
@@ -350,7 +350,7 @@ public open class NMVideoPlayer(
 
 	// Match the new file before the queue announces its active index.
 	private fun adoptItemSubtitles() {
-		val carried = subtitlePreference?.track ?: sidecarCues.active
+		val carried = trackDefaults.subtitlePreference?.track ?: sidecarCues.active
 		viewerAsk = null
 		val next: List<SubtitleTrack> = takeItemSubtitles()
 		emit(CoreEvents.SubtitleCue, SubtitleCueChange(emptyList(), null))
@@ -380,25 +380,7 @@ public open class NMVideoPlayer(
 		return next
 	}
 
-	// Select the subtitle and audio tracks the host named a language for.
-	//
-	// No match leaves the engine's own pick alone and says nothing: a viewer who
-	// asked for French on a film that has no French subtitles is not owed an
-	// error, and a player that turned captions off to signal the miss would be
-	// making the absence worse than it is.
-	// The engine's ladder, published as the event a quality menu is built from.
-	//
-	// VideoBackendBridge.announceLevels was public, emitted VideoEvents.Levels
-	// and was called by nothing at all — declared-never-emitted, the same class
-	// as beforeLoad. A consumer following the reference and waiting for `levels`
-	// waited forever while qualityLevels() sat there holding the answer.
-	//
-	// Announced from mediaReady because that is already the moment this player
-	// reads the engine's lists: the comment beside applyDefaultTracks says
-	// asking any earlier gets two empty ones, and a ladder is no different.
-	//
-	// Silent on an empty ladder. A progressive file has no rungs, and an empty
-	// `levels` would tell a menu to rebuild itself around nothing.
+	// The engine can report empty track and quality lists before mediaReady.
 	private var listsAnnounced: Boolean = false
 	private var defaultTracks: Job? = null
 	private var requestedHeight: Int? = null
@@ -413,7 +395,7 @@ public open class NMVideoPlayer(
 		announceAudioTracks()
 		val level = qualityLevels().firstOrNull { it.height == requestedHeight }
 		if (level != null && level != quality()) super.quality(level)
-		defaultTracks = playerScope.launch { applyDefaultTracks() }
+		defaultTracks = playerScope.launch { trackDefaults.applyDefaultTracks() }
 	}
 
 	// Named, because three emptiness checks in one condition is three things a
@@ -423,34 +405,10 @@ public open class NMVideoPlayer(
 
 	// Written by the public selector only, so a choice of the player itself never reads as one of the viewer.
 	private var viewerAsk: SubtitleAsk? = null
-	private var subtitlePreference: SubtitleAsk? = null
+	private val trackDefaults = TrackDefaults(this, ::ownSubtitle)
 
 	/** True when [track], or off for null, is what the viewer asked for. An engine may still report another one. */
 	internal fun isViewerSubtitle(track: SubtitleTrack?): Boolean = viewerAsk?.let { it.track?.id == track?.id } ?: false
-
-	private suspend fun applyDefaultTracks() {
-		val config: PlayerConfig = options()
-
-		val choice = subtitlePreference
-		if (choice == null) {
-			config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
-		} else {
-			val matched = choice.track?.let { sameSubtitleIn(subtitles(), it) }
-			if (matched != subtitle()) ownSubtitle(matched)
-		}
-
-		val preferred: String? = context.engineItem?.let(context.preferredAudioLanguageFor)
-		val wanted: String = preferred ?: config.defaultAudioLanguage ?: return
-		val tracks: List<AudioTrack> = audioTracks()
-		val index: Int = matchLanguage(tracks.map { it.language }, wanted) ?: return
-		if (tracks[index].id != audioTrack()?.id) audioTrack(tracks[index])
-	}
-
-	private suspend fun applyDefaultSubtitle(wanted: String) {
-		val tracks: List<SubtitleTrack> = subtitles()
-		val index: Int = matchLanguage(tracks.map { it.language }, wanted) ?: return
-		ownSubtitle(tracks[preferFullVariant(tracks, index)])
-	}
 
 	public open fun fullscreen(): FullscreenState = if (fullscreenActive) FullscreenState.ON else FullscreenState.OFF
 
@@ -687,18 +645,7 @@ public open class NMVideoPlayer(
 		readChapters()
 		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
 		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
-		chooseSubtitleAgain(chosen)
-	}
-
-	private suspend fun chooseSubtitleAgain(chosen: SubtitleTrack?) {
-		val isTurnedOff: Boolean = subtitlePreference?.let { it.track == null } ?: false
-		if (chosen == null && isTurnedOff) return
-
-		val again: SubtitleTrack? = (subtitlePreference?.track ?: chosen)?.let { sameSubtitleIn(subtitles(), it) }
-		if (again != null) return ownSubtitle(again)
-
-		if (chosen != null) ownSubtitle(null)
-		options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+		trackDefaults.chooseSubtitleAgain(chosen)
 	}
 
 	public open suspend fun removeSubtitleTrack(

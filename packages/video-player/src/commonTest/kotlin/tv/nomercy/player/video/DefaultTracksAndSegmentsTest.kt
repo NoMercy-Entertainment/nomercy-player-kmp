@@ -18,7 +18,6 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
-import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
@@ -158,7 +157,7 @@ class DefaultTracksAndSegmentsTest {
 			runCurrent()
 			player.subtitle(0)
 			backend.chosenSubtitle = backend.pending
-			backend.fire(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED)
+			backend.fire("subtitleselectionapplied", null)
 			backend.pending = null
 			backend.chosenSubtitle = null
 			backend.subtitleTracks = subtitles("en", "nl")

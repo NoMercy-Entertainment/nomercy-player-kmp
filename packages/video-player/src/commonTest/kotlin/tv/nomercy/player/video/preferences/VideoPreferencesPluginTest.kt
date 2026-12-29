@@ -240,8 +240,7 @@ internal class VideoPreferencesPluginTest : VideoPreferencesScene() {
 			}
 
 			assertEquals(sidecarEnglish.id, rig.player.subtitle()?.id, "the closest English track was not chosen")
-			// Item change announces off before preferences restore the closest available track.
-			assertEquals(listOf(null, 0.0), announced, "the closest track was selected again on every tick")
+			assertEquals(listOf<Double?>(0.0), announced, "the closest track was not chosen once, with the item")
 		}
 
 	// What the viewer picked is what gets written down.

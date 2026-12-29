@@ -97,6 +97,7 @@ private class Film(
 				id = it.text("url").orEmpty(),
 				language = it.text("language").orEmpty(),
 				label = it.text("label").orEmpty(),
+				format = it.text("url").orEmpty().substringAfterLast('.'),
 				url = it.text("url"),
 			)
 		}
