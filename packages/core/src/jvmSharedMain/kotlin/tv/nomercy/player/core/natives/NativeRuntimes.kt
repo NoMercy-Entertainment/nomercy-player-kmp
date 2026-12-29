@@ -76,15 +76,22 @@ public object NativeRuntimes {
 	public fun isPublished(kind: NativeRuntimeKind): Boolean =
 		HostPlatform.current()?.let { host -> NativeArchives.of(kind, host) != null } ?: false
 
-	// Once per kind per process. Installing means a digest check over sixty
-	// megabytes and possibly a download, and a question asked twice would pay
-	// for it twice.
+	private val installs = NativeInstalls(NativePayloadStore::install)
+
+	private fun resolved(kind: NativeRuntimeKind): NativeInstall = installs.of(kind)
+}
+
+// An install is kept, because it means a digest check over sixty megabytes. A failed one is not:
+// the next start of a film tries the download again.
+internal class NativeInstalls(
+	private val install: (NativeRuntimeKind) -> NativeInstall,
+) {
 	private val cache: MutableMap<NativeRuntimeKind, NativeInstall> =
 		EnumMap(NativeRuntimeKind::class.java)
 
-	private fun resolved(kind: NativeRuntimeKind): NativeInstall =
+	fun of(kind: NativeRuntimeKind): NativeInstall =
 		synchronized(cache) {
-			cache.getOrPut(kind) { NativePayloadStore.install(kind) }
+			cache[kind] ?: install(kind).also { made -> if (made.directory != null) cache[kind] = made }
 		}
 }
 
