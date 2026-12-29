@@ -17,6 +17,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -91,6 +92,67 @@ class MpvHeaderFieldsTest {
 		}
 	}
 
+	// The limit the setting states: the engine keeps one header list for every later request.
+	@Test
+	fun theEngineTakesTheTokenToAVariantOnAnotherPort() {
+		val atStranger = LinkedBlockingQueue<Headers>()
+		val stranger: HttpServer = serving(atStranger) { it.answer(ENDED) }
+		val master: HttpServer =
+			serving(LinkedBlockingQueue()) {
+				it.answer("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n${addressOf(stranger)}\n")
+			}
+
+		playing(master, stranger) { assertNotEquals(emptyList(), atStranger.askersWithToken()) }
+	}
+
+	@Test
+	fun theEngineFollowsARedirectToAnotherPortWithoutTheToken() {
+		val atStranger = LinkedBlockingQueue<Headers>()
+		val stranger: HttpServer = serving(atStranger) { it.answer(ENDED) }
+		val master: HttpServer =
+			serving(LinkedBlockingQueue()) { exchange ->
+				exchange.responseHeaders.add("Location", addressOf(stranger))
+				exchange.sendResponseHeaders(FOUND, -1)
+				exchange.close()
+			}
+
+		playing(master, stranger) { assertEquals(emptyList(), atStranger.askersWithToken()) }
+	}
+
+	// Every program that asked, so the engine's own request is told apart from the player's read of the playlist.
+	private fun LinkedBlockingQueue<Headers>.askersWithToken(): List<String> {
+		val asked: MutableList<Headers> = mutableListOf(assertNotNull(next(), "nothing was asked"))
+		while (true) asked.add(poll(QUIET_SECONDS, TimeUnit.SECONDS) ?: break)
+		println("asked: " + asked.map { "${it.getFirst("User-Agent")} token=${it.getFirst(AUTHORIZATION) != null}" })
+
+		return asked.filter { it.getFirst(AUTHORIZATION) != null }.map { it.getFirst("User-Agent").orEmpty() }
+	}
+
+	private fun playing(
+		master: HttpServer,
+		stranger: HttpServer,
+		check: () -> Unit,
+	) {
+		assumeLibMpv()
+
+		val engine = MpvVideoBackend()
+		val onlyMaster =
+			HeaderGate { url, carried -> if (url.startsWith(originOf(master))) carried else emptyMap() }
+		try {
+			runBlocking {
+				engine.load(
+					addressOf(master),
+					LoadOptions(headers = mapOf(AUTHORIZATION to TOKEN)).also { it.headerGate = onlyMaster },
+				)
+			}
+			check()
+		} finally {
+			engine.release()
+			master.stop(0)
+			stranger.stop(0)
+		}
+	}
+
 	private fun watching(
 		master: HttpServer,
 		stranger: HttpServer,
@@ -137,6 +199,7 @@ class MpvHeaderFieldsTest {
 
 	private companion object {
 		const val WAIT_SECONDS: Long = 15L
+		const val QUIET_SECONDS: Long = 3L
 		const val OK: Int = 200
 		const val FOUND: Int = 302
 		const val AUTHORIZATION: String = "Authorization"

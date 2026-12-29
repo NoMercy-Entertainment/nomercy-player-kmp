@@ -51,7 +51,7 @@ public enum class RequestCredentials(
  * player survives a token expiring mid-film. Without them a 401 ends playback.
  */
 public data class AuthConfig(
-	/** `Authorization: Bearer` for [mediaOrigins]. Apple and desktop check only the loaded address. */
+	/** `Authorization: Bearer` for [mediaOrigins]. Apple and desktop engines send it on to what a playlist names. */
 	val bearerToken: AuthHeaderValue? = null,
 	/** The `Authorization` of one media request, or null to send none. Replaces [mediaOrigins] for media. */
 	val mediaAuthorization: ((url: String) -> String?)? = null,

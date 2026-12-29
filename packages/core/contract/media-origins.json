@@ -28,7 +28,7 @@
 	],
 	"nativeLimits": [
 		"`credentials` is not read by native players: they keep no cookie jar.",
-		"Apple and desktop engines filter the loaded address and the playlist the player reads itself; the engine's own later requests keep the headers of the load.",
+		"Apple and desktop engines check the first address only: a variant a playlist names on another origin gets the token from the engine, and on desktop so does a later redirect.",
 		"An address rewritten by `transformUrl` is not preloaded ahead of its turn."
 	]
 }

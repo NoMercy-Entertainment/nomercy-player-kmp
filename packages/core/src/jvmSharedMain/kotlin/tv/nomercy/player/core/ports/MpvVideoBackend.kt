@@ -211,6 +211,8 @@ public class MpvVideoBackend internal constructor(
 	internal var loadGate: HeaderGate? = null
 		private set
 
+	private val firstAddress = MpvFirstAddress()
+
 	private val decoding = MpvDecodingReport(::property, witness)
 
 	private val chip =
@@ -308,13 +310,14 @@ public class MpvVideoBackend internal constructor(
 		opts: LoadOptions,
 	) {
 		if (released) return
+		val address: String = firstAddress.of(url, opts)?.takeUnless { released } ?: return
 		bus.emit(BackendEvents.LOAD_START)
 		forgetFile()
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
 		loadGate = opts.headerGate
-		val headers: Map<String, String> = opts.headersAt(url)
+		val headers: Map<String, String> = opts.headersAt(address)
 		mpv.sendHeaders(handle, HEADER_FIELDS, headers)
 
 		// Paused unless asked otherwise, and the start position given to the
@@ -329,10 +332,10 @@ public class MpvVideoBackend internal constructor(
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
-		opened = url to headers
-		chip.load(url)
-		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
-		openPlaylist.watch(url, opts.headers, opts.headerGate)
+		opened = address to headers
+		chip.load(address)
+		mpv.mpv_command(handle, arrayOf("loadfile", address, "replace", null))
+		openPlaylist.watch(address, opts.headers, opts.headerGate)
 	}
 
 	override suspend fun play() {
@@ -344,6 +347,7 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	override fun stop() {
+		firstAddress.drop()
 		opening.settle()
 		mpv.mpv_command(handle, arrayOf("stop", null))
 		openPlaylist.stop()
@@ -469,17 +473,9 @@ public class MpvVideoBackend internal constructor(
 	 * a rung with zeroes rather than no rung at all — a selectable stream the
 	 * menu labels poorly beats a stream the viewer cannot reach.
 	 */
-	override fun qualityLevels(): List<QualityLevel> {
-		val count: Int = property("edition-list/count")?.toIntOrNull() ?: 0
-		return (0 until count).map { index ->
-			MpvEditionTitle.parse(property("edition-list/$index/title").orEmpty())
-		}
-	}
+	override fun qualityLevels(): List<QualityLevel> = tracks.renditions()
 
-	override fun quality(): QualityLevel? {
-		val current: Int = property("edition")?.toIntOrNull() ?: return null
-		return qualityLevels().getOrNull(current)
-	}
+	override fun quality(): QualityLevel? = tracks.rendition()
 
 	/**
 	 * Pin a rendition, or hand adaptation back with null.

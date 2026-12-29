@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.core.ports
 
-
 private const val SELECTED = "yes"
 private const val DEFAULT_CHANNELS = 2
 private const val SHORT_DEPTH = 16
@@ -42,6 +41,19 @@ internal class MpvTracks(
 				forced = field(index, "forced") == SELECTED,
 			)
 		}
+
+	// mpv shows each HLS variant as an edition; its title carries the variant's height and bitrate.
+	fun renditions(): List<QualityLevel> {
+		val count: Int = property("edition-list/count")?.toIntOrNull() ?: 0
+		return (0 until count).map { index ->
+			MpvEditionTitle.parse(property("edition-list/$index/title").orEmpty())
+		}
+	}
+
+	fun rendition(): QualityLevel? {
+		val current: Int = property("edition")?.toIntOrNull() ?: return null
+		return renditions().getOrNull(current)
+	}
 
 	// Only 16 bits is certain: mpv decodes both 24 and 32 bits into 32-bit samples.
 	private fun losslessDepth(

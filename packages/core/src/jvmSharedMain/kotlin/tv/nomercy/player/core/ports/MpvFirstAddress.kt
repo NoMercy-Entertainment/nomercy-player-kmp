@@ -1,0 +1,92 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.ports
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+
+private const val HOP_TIMEOUT_MILLIS = 5_000
+private const val MAX_HOPS = 5
+private val REDIRECTS: Set<Int> = setOf(301, 302, 303, 307, 308)
+private val WEB_ADDRESS = Regex("^https?://.*", RegexOption.IGNORE_CASE)
+
+/**
+ * The address the engine opens for a load.
+ *
+ * libmpv keeps one header list for every request and takes it along on a redirect,
+ * so the redirects of a load with a token are followed here, one check per hop.
+ */
+internal class MpvFirstAddress {
+	@Volatile private var turn: Int = 0
+
+	@Synchronized
+	fun drop(): Int {
+		turn += 1
+		return turn
+	}
+
+	/** Null: another load or a stop came in while the address was asked. */
+	suspend fun of(
+		url: String,
+		opts: LoadOptions,
+	): String? {
+		val mine: Int = drop()
+		val gate: HeaderGate = opts.headerGate ?: return url
+		if (!carriesToken(opts.headersAt(url))) return url
+		val address: String = withContext(Dispatchers.IO) { followed(url, opts.headers, gate) }
+
+		return address.takeIf { mine == turn }
+	}
+
+	private fun carriesToken(headers: Map<String, String>): Boolean =
+		headers.keys.any { it.equals("Authorization", ignoreCase = true) }
+
+	private fun followed(
+		url: String,
+		carried: Map<String, String>,
+		gate: HeaderGate,
+	): String {
+		var address: String = url
+		var hops = 0
+		while (hops < MAX_HOPS) {
+			address = nextOf(address, gate.headersFor(address, carried)) ?: break
+			hops += 1
+		}
+
+		return address
+	}
+
+	// Null: this address answers itself, or cannot be asked; the engine then reports why.
+	private fun nextOf(
+		address: String,
+		headers: Map<String, String>,
+	): String? {
+		if (!WEB_ADDRESS.matches(address)) return null
+		var connection: HttpURLConnection? = null
+		return try {
+			connection = URI(address).toURL().openConnection() as HttpURLConnection
+			connection.instanceFollowRedirects = false
+			connection.connectTimeout = HOP_TIMEOUT_MILLIS
+			connection.readTimeout = HOP_TIMEOUT_MILLIS
+			headers.forEach(connection::setRequestProperty)
+			val isMoved: Boolean = connection.responseCode in REDIRECTS
+			val target: String? = if (isMoved) connection.getHeaderField("Location") else null
+			target?.let { URI(address).resolve(it).toString() }
+		} catch (_: IOException) {
+			null
+		} catch (_: IllegalArgumentException) {
+			null
+		} finally {
+			connection?.disconnect()
+		}
+	}
+}
