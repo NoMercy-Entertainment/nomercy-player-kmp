@@ -321,7 +321,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	 * an outage screen owes playback back when it leaves.
 	 */
 	public val isPlaybackIntended: Boolean
-		get() = runCatching { player.playWhenReady }.getOrDefault(false)
+		get() = runCatching { screenHold.wantsToPlay }.getOrDefault(false)
 
 	// Once per player. A tracks change fires on every rung switch and a
 	// viewer does not need the same refusal repeated for the whole film.
@@ -350,6 +350,14 @@ public class ExoPlayerVideoBackend internal constructor(
 			handshake.enabled = value
 		}
 
+	// How long picture and sound wait for the screen to switch its rate before they go
+	// on anyway. Zero never waits.
+	public var screenChangeLimitMs: Long
+		get() = screenHold.limitMs
+		set(value) {
+			screenHold.limitMs = value
+		}
+
 	// The view hands over the surface it draws on; null on teardown releases the
 	// rate request. The window is used on Android 10 and 11 only, which have no
 	// surface request.
@@ -361,8 +369,20 @@ public class ExoPlayerVideoBackend internal constructor(
 		handshake.attach(surface, window)
 	}
 
+	private val screenHold: ScreenHold =
+		ScreenHold(
+			scope = main,
+			asked = { player.playWhenReady },
+			ask = { play ->
+				val step: String = if (play) "going on" else "waiting"
+				Log.i(LOG_TAG, "screen rate switch: $step at ${player.currentPosition}ms")
+				player.playWhenReady = play
+			},
+			waiting = { bus.emit(CanonicalBackendEvent.WAITING, ScreenChangeWait) },
+		)
+
 	private val handshake: DisplayHandshake =
-		DisplayHandshake(context, isTv = isTvDevice) { onDisplayModeChanged() }
+		DisplayHandshake(context, isTv = isTvDevice, hold = screenHold) { onDisplayModeChanged() }
 
 	// A mode change (the panel switched, an HDMI sink was swapped) can turn a
 	// display that was SDR into HDR. What was decided against the old mode is
@@ -727,15 +747,19 @@ public class ExoPlayerVideoBackend internal constructor(
 			override fun onPlaybackStateChanged(state: Int) {
 				refreshCache()
 				when (state) {
-					Player.STATE_BUFFERING -> bus.emit(CanonicalBackendEvent.WAITING)
+					Player.STATE_BUFFERING -> if (!screenHold.remind()) bus.emit(CanonicalBackendEvent.WAITING)
 					Player.STATE_READY -> {
 						if (!announcedCanPlay) {
 							announcedCanPlay = true
 							bus.emit(CanonicalBackendEvent.LOADED_METADATA)
 							bus.emit(CanonicalBackendEvent.CAN_PLAY)
 						}
+						screenHold.remind()
 					}
-					Player.STATE_ENDED -> bus.emit(CanonicalBackendEvent.ENDED)
+					Player.STATE_ENDED -> {
+						handshake.clearSoon()
+						bus.emit(CanonicalBackendEvent.ENDED)
+					}
 					else -> Unit
 				}
 			}
@@ -817,7 +841,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					// the false branch was announcing PAUSE unconditionally,
 					// which told every listener (chrome visibility included) that
 					// the viewer had paused whenever the network merely stalled.
-					if (!exoPlayer.playWhenReady) {
+					if (!exoPlayer.playWhenReady && !screenHold.isHolding) {
 						bus.emit(CanonicalBackendEvent.PAUSE)
 					}
 					stopTicking()
@@ -1136,7 +1160,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					// what lets an intervening pause — the viewer's, or an outage
 					// screen's — suppress the auto-resume instead of being
 					// overridden by it.
-					val shouldResume: Boolean = player.playWhenReady
+					val shouldResume: Boolean = screenHold.wantsToPlay
 					player.prepare()
 					if (positionBeforeNetworkLoss > 0) changeTimeline { player.seekTo(positionBeforeNetworkLoss) }
 					if (shouldResume) {
@@ -1146,7 +1170,7 @@ public class ExoPlayerVideoBackend internal constructor(
 						// consumer frozen on PAUSED at the second the outage began,
 						// while the film played on.
 						bus.emit(CanonicalBackendEvent.PLAY)
-						player.play()
+						if (!screenHold.play()) player.play()
 					}
 				}.onFailure { failure ->
 					Log.e(LOG_TAG, "Reconnect attempt failed: ${failure.message}", failure)
@@ -1284,6 +1308,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		// spinner for as long as the new source took to buffer, seconds on an
 		// HLS episode change. The subsequent play(opts) call re-arms it once
 		// the new item is actually ready.
+		screenHold.drop()
 		player.playWhenReady = false
 		pictureWatch.settle()
 		waitingPreroll = null
@@ -1380,6 +1405,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		if (!matches || next.engine.usesEffect != useEffect) return false
 
 		val ready: Boolean = standbyReady
+		screenHold.end()
 		handshake.newItem()
 		waitingPreroll = null
 		exchangeEngines(next, StandbySwap.playsOnLoadSwap(player.playWhenReady, opts.startFresh))
@@ -1403,12 +1429,16 @@ public class ExoPlayerVideoBackend internal constructor(
 	override suspend fun play(): Unit =
 		onMain {
 			bus.emit(CanonicalBackendEvent.PLAY)
+			handshake.keep()
 			// An idle player ignores play(): a source that died after the ladder ran
 			// out leaves the engine in STATE_IDLE with no timeline to resume, so the
 			// press did nothing at all and the player read as dead. The media item
 			// is still there, so re-preparing resumes at the second it was lost
 			// rather than rebuilding from the last position anything was told about.
-			if (awaitingNetworkReturn && player.playbackState == Player.STATE_IDLE) {
+			if (screenHold.play()) {
+				// Held for the screen: the film starts when the hold ends.
+				refreshCache()
+			} else if (awaitingNetworkReturn && player.playbackState == Player.STATE_IDLE) {
 				Log.w(LOG_TAG, "play() after a spent reconnect ladder — re-preparing the source")
 				resetOutageLadder()
 				player.playWhenReady = true
@@ -1421,7 +1451,10 @@ public class ExoPlayerVideoBackend internal constructor(
 			}
 		}
 
-	override fun pause(): Unit = fireAndForget { player.pause() }
+	override fun pause(): Unit =
+		fireAndForget {
+			if (screenHold.pause()) bus.emit(CanonicalBackendEvent.PAUSE) else player.pause()
+		}
 
 	override fun stop(): Unit =
 		fireAndForget {
@@ -1432,7 +1465,8 @@ public class ExoPlayerVideoBackend internal constructor(
 			resetOutageLadder()
 			positionBeforeNetworkLoss = 0L
 			// The film is over, so the panel is free to go back to its own mode.
-			handshake.clear()
+			screenHold.drop()
+			handshake.clearSoon()
 			playbackWatch.stop()
 			changeTimeline { player.stop() }
 		}
@@ -1617,6 +1651,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		val next: StandbyEngine = standby ?: return false
 		if (!isPrerolledMs(targetMs)) return false
 
+		screenHold.end()
 		exchangeEngines(next, player.playWhenReady)
 		Log.i(LOG_TAG, "seek to ${targetMs}ms swapped to the pre-rolled engine")
 		return true
@@ -1772,18 +1807,25 @@ public class ExoPlayerVideoBackend internal constructor(
 		cachedSubtitleTrack = ExoTrackMapper.selectedSubtitleTrack(tracks)
 		cachedState =
 			when (player.playbackState) {
-				Player.STATE_READY -> if (player.isPlaying) BackendState.PLAYING else BackendState.PAUSED
+				Player.STATE_READY -> readyState()
 				// Media3 buffers whether or not anybody asked it to play, and a
 				// player told to stay put is not loading — it is stopped, holding
 				// whatever it holds. Reporting LOADING there is what a media
 				// element never does, and the reference reads this answer directly.
-				Player.STATE_BUFFERING -> if (player.playWhenReady) BackendState.LOADING else BackendState.PAUSED
+				Player.STATE_BUFFERING -> if (screenHold.wantsToPlay) BackendState.LOADING else BackendState.PAUSED
 				Player.STATE_ENDED -> BackendState.READY
 				else -> BackendState.IDLE
 			}
 		// Live alone stays true after the end tag: Media3 decides it from the first playlist only.
 		followLive(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
 	}
+
+	private fun readyState(): BackendState =
+		when {
+			player.isPlaying -> BackendState.PLAYING
+			screenHold.isHolding && screenHold.wantsToPlay -> BackendState.LOADING
+			else -> BackendState.PAUSED
+		}
 
 	private fun followLive(isOpen: Boolean) {
 		if (isOpen == cachedLive) return
@@ -2041,6 +2083,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			resetOutageLadder()
 			releaseNetworkCallback()
 			frames.reset()
+			screenHold.drop()
 			handshake.stop()
 			pictureWatch.settle()
 			playbackWatch.stop()
