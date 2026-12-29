@@ -61,6 +61,334 @@
         "state": { "playing": true, "item": "b" },
         "opened": ["a", "b"]
       }
+    },
+    {
+      "id": "queue/added-item-goes-to-end",
+      "promise": "An added item goes to the end of the queue and playback goes on.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-plugin-enqueue-replaces"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "call": "queueAppend", "items": ["slow"] }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "queue" }],
+        "state": { "playing": true, "item": "a", "queue": ["a", "b", "slow"] }
+      }
+    },
+    {
+      "id": "queue/chapters-told-again",
+      "promise": "Chapters are announced again when the same item is loaded again.",
+      "players": ["video"],
+      "history": ["system-setup/chapters-refill-announced"],
+      "queue": ["chapters"],
+      "steps": [{ "call": "play" }, { "call": "item", "value": "chapters" }],
+      "then": {
+        "events": [{ "name": "item" }, { "name": "chapters" }],
+        "state": { "item": "chapters" }
+      }
+    },
+    {
+      "id": "queue/current-change-is-told",
+      "promise": "When the current item changes or is removed, the player reports the new one, also at the same place.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-same-index-change-not-announced"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "queueRemove", "value": "a" }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "item": "b", "queue": ["b"] }
+      }
+    },
+    {
+      "id": "queue/direct-load-recovers",
+      "promise": "An item loaded directly, not from the queue, is opened again by recovery too.",
+      "players": ["video"],
+      "history": ["picture/direct-load-recovers"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "call": "load", "items": ["stream"] },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 1 },
+        { "engine": "ready" }
+      ],
+      "then": {
+        "events": [{ "name": "mediaReady" }],
+        "never": ["error", "itemFailed"],
+        "state": { "waiting": false },
+        "opened": ["a", "stream", "stream"]
+      }
+    },
+    {
+      "id": "queue/edit-keeps-playing-item",
+      "promise": "Inserting, moving, removing or sorting other items keeps the playing item current and announces no new one.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-edit-ahead-moves-playing-item"],
+      "queue": ["a", "b"],
+      "steps": [
+        { "call": "play" },
+        { "call": "queueInsert", "items": ["slow"], "value": 0 },
+        { "call": "queueRemove", "value": "b" }
+      ],
+      "then": {
+        "events": [{ "name": "queue" }, { "name": "queue" }],
+        "never": ["item"],
+        "state": { "playing": true, "item": "a", "queue": ["slow", "a"] }
+      }
+    },
+    {
+      "id": "queue/end-moves-one-item",
+      "promise": "At the end of an item the queue moves exactly one item.",
+      "players": ["video"],
+      "history": ["sound-queue/end-advances-twice"],
+      "queue": ["a", "b", "chapters"],
+      "steps": [{ "call": "play" }, { "engine": "ended" }],
+      "then": {
+        "events": [{ "name": "ended" }, { "name": "item" }],
+        "state": { "playing": true, "item": "b" },
+        "opened": ["a", "b"]
+      }
+    },
+    {
+      "id": "queue/first-item-is-told",
+      "promise": "When a queue first loads, the player reports its current item.",
+      "players": ["video", "music"],
+      "history": ["picture/poster-on-first-load"],
+      "queue": [],
+      "steps": [{ "call": "queue", "items": ["a", "b"] }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "item": "a" }
+      }
+    },
+    {
+      "id": "queue/item-change-resets-place",
+      "promise": "When the item changes, the place, length and chapter marks of the old item are gone.",
+      "players": ["video"],
+      "history": ["controls-1/item-change-resets-scrub", "system-setup/duration-reset-on-track"],
+      "queue": ["chapters", "slow"],
+      "steps": [{ "call": "play" }, { "engine": "time", "seconds": 40 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "next" }, { "name": "item" }],
+        "state": { "item": "slow", "seconds": 0, "duration": 0, "chapters": 0 }
+      }
+    },
+    {
+      "id": "queue/item-fields-kept",
+      "promise": "Every field the app put on an item is still there when the player hands the item back.",
+      "players": ["video", "music"],
+      "history": [
+        "controls-1/wire-fields-survive",
+        "controls-2/look-title-second-line",
+        "sound-queue/meta-track-row-loses-fields"
+      ],
+      "queue": ["a", "fields"],
+      "steps": [{ "call": "next" }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": {
+          "item": "fields",
+          "fields": {
+            "title": "With the app's own fields",
+            "season_name": "Season One",
+            "episode": 3,
+            "second_line": "Season One, episode 3"
+          }
+        }
+      }
+    },
+    {
+      "id": "queue/jump-loads-item",
+      "promise": "A jump to a place in the queue opens and plays that item.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-seek-index-cursor-only"],
+      "queue": ["a", "b", "chapters"],
+      "steps": [{ "call": "play" }, { "call": "seekToIndex", "value": 3 }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "playing": true, "item": "chapters" },
+        "opened": ["a", "chapters"]
+      }
+    },
+    {
+      "id": "queue/latest-pick-wins",
+      "promise": "When another item is picked while one still loads, only the newest pick plays.",
+      "players": ["video", "music"],
+      "history": [
+        "line-start/load-slow-earlier-wins",
+        "picture/latest-load-wins",
+        "sound-queue/queue-overlapping-loads-stale-wins"
+      ],
+      "queue": ["a", "slow", "b"],
+      "steps": [
+        { "call": "play" },
+        { "call": "item", "value": "slow" },
+        { "call": "item", "value": "b" },
+        { "engine": "ready" }
+      ],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "playing": true, "item": "b" }
+      }
+    },
+    {
+      "id": "queue/load-refused",
+      "promise": "When a listener refuses a load, nothing plays and the player does not say it is ready.",
+      "players": ["video", "music"],
+      "history": ["line-start/start-autoplay-off-ignored", "system-setup/declared-events-fire"],
+      "queue": ["a", "b"],
+      "steps": [{ "refuse": "beforeLoad" }, { "call": "item", "value": "b" }],
+      "then": {
+        "events": [{ "name": "beforeLoad" }, { "name": "loadPrevented" }],
+        "never": ["playing", "mediaReady"],
+        "state": { "playing": false },
+        "opened": ["a"]
+      }
+    },
+    {
+      "id": "queue/next-item-starts-at-beginning",
+      "promise": "An item reached by next, previous or auto advance starts at the beginning, not at an old place.",
+      "players": ["video", "music"],
+      "history": [
+        "line-start/episode-switch-resumes",
+        "sound-queue/queue-next-prev-resume-position",
+        "system-setup/next-item-starts-at-zero"
+      ],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "engine": "time", "seconds": 30 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "next" }, { "name": "item" }],
+        "state": { "item": "b", "seconds": 0 }
+      }
+    },
+    {
+      "id": "queue/next-with-repeat-one",
+      "promise": "With repeat one, next still goes to the following item; only the end repeats.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-next-repeat-one"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "call": "repeatState", "value": "one" }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "next" }, { "name": "item" }],
+        "state": { "playing": true, "item": "b" }
+      }
+    },
+    {
+      "id": "queue/odd-id-still-plays",
+      "promise": "An item whose id holds an address or unusual signs still plays.",
+      "players": ["video", "music"],
+      "history": ["system-setup/plugin-track-id-safe"],
+      "queue": ["https://media.example.com/id?track=1&part=%20#end"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "play" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "https://media.example.com/id?track=1&part=%20#end" }
+      }
+    },
+    {
+      "id": "queue/pick-after-end",
+      "promise": "An item picked after the end plays, and the player is no longer ended.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-load-in-ended-phase"],
+      "queue": ["a", "b"],
+      "steps": [
+        { "call": "item", "value": "b" },
+        { "call": "play" },
+        { "engine": "ended" },
+        { "call": "item", "value": "a" }
+      ],
+      "then": {
+        "events": [{ "name": "ended" }, { "name": "item" }, { "name": "play" }],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
+      "id": "queue/pick-before-ready",
+      "promise": "An item picked before the player is ready opens once, after ready, and no other item opens beside it.",
+      "players": ["video", "music"],
+      "history": [
+        "line-start/resume-pick-before-ready",
+        "sound-queue/queue-pick-before-ready-lost",
+        "sound-queue/queue-pick-during-setup-not-loaded"
+      ],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "item", "value": "b", "before_ready": true }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "item": "b" },
+        "opened": ["b"]
+      }
+    },
+    {
+      "id": "queue/pick-by-id",
+      "promise": "An item picked by its id is that item, also when the id looks like a number.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-id-read-as-index"],
+      "queue": ["a", "b", "1"],
+      "steps": [{ "call": "item", "value": "1" }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "item": "1" }
+      }
+    },
+    {
+      "id": "queue/picked-item-plays",
+      "promise": "A picked item opens and plays.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/queue-pick-does-not-autoplay"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "item", "value": "b" }],
+      "then": {
+        "events": [{ "name": "item" }, { "name": "play" }],
+        "state": { "playing": true, "item": "b" },
+        "opened": ["a", "b"]
+      }
+    },
+    {
+      "id": "queue/queue-used-up-is-told",
+      "promise": "When the last item ends with repeat off, the player says that the queue is used up.",
+      "players": ["video"],
+      "history": ["sound-queue/queue-event-renamed-not-emitted"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ended" }],
+      "then": {
+        "events": [{ "name": "ended" }, { "name": "queue:exhausted" }],
+        "state": { "item": "a" }
+      }
+    },
+    {
+      "id": "queue/repeat-keeps-playing",
+      "promise": "With repeat on, playback goes on after the last item.",
+      "players": ["video"],
+      "history": ["sound-queue/end-repeat-on-closes-player"],
+      "queue": ["a", "b"],
+      "steps": [
+        { "call": "repeatState", "value": "all" },
+        { "call": "item", "value": "b" },
+        { "call": "play" },
+        { "engine": "ended" }
+      ],
+      "then": {
+        "events": [{ "name": "ended" }, { "name": "item" }],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
+      "id": "queue/starts-at-saved-place",
+      "promise": "An item with saved progress starts at the saved time, also when it is picked before the engine is ready.",
+      "players": ["video"],
+      "history": [
+        "line-start/resume-explicit-pick",
+        "line-start/resume-seek-before-ready",
+        "line-start/resume-guard-not-called",
+        "line-start/resume-pre-screen-play"
+      ],
+      "queue": ["resume", "resume-older"],
+      "steps": [{ "call": "item", "value": "resume-older", "before_ready": true }],
+      "then": {
+        "events": [{ "name": "item" }],
+        "state": { "item": "resume-older", "seconds": 25 }
+      }
     }
   ]
 }

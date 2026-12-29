@@ -23,6 +23,266 @@
         "never": ["error"],
         "state": { "playing": true, "item": "subtitled" }
       }
+    },
+    {
+      "id": "subtitles/picked-sound-language-is-on",
+      "promise": "When the viewer picks another sound language, that language is the one that plays.",
+      "players": ["video"],
+      "history": ["sound-queue/tracks-event-before-switch"],
+      "queue": ["two-sounds"],
+      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }],
+      "then": {
+        "events": [{ "name": "audioTrack" }],
+        "never": ["error"],
+        "state": { "playing": true, "audio": "nl" }
+      }
+    },
+    {
+      "id": "subtitles/sound-language-stays-on-next-title",
+      "promise": "The sound language the viewer picked stays on the next title, also when it holds its tracks in another order.",
+      "players": ["video"],
+      "history": ["sound-queue/lang-remembered-by-index"],
+      "queue": ["two-sounds", "three-sounds"],
+      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "audioTrack" }],
+        "never": ["error"],
+        "state": { "item": "three-sounds", "audio": "nl" }
+      }
+    },
+    {
+      "id": "subtitles/words-fetched-with-the-sign-in",
+      "promise": "A signed-in viewer's subtitle file is asked from the server with the sign-in.",
+      "players": ["video"],
+      "history": ["system-setup/sprites-use-auth", "subtitles/font-fetch-uses-player-pipeline"],
+      "setup": { "signedIn": true },
+      "queue": ["subtitled"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }],
+        "never": ["error"],
+        "state": { "subtitle": "English" },
+        "asked": [{ "address": "https://media.example.com/words.vtt", "signedIn": true }]
+      }
+    },
+    {
+      "id": "subtitles/words-fetched-once",
+      "promise": "Picking the subtitle track that is already on does not fetch its file again.",
+      "players": ["video"],
+      "history": ["subtitles/load-once-per-track"],
+      "setup": { "signedIn": true },
+      "queue": ["subtitled"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "call": "subtitle", "value": 0 }
+      ],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }],
+        "never": ["error"],
+        "state": { "subtitle": "English" },
+        "asked": [{ "address": "https://media.example.com/words.vtt", "signedIn": true }]
+      }
+    },
+    {
+      "id": "subtitles/cycle-goes-to-next",
+      "promise": "Cycling subtitles goes to the next track or off, and the player says which.",
+      "players": ["video"],
+      "history": ["subtitles/selection-object-read-as-object"],
+      "queue": ["tracks"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": -1 },
+        { "call": "cycleSubtitles" },
+        { "call": "cycleSubtitles" },
+        { "call": "cycleSubtitles" },
+        { "call": "cycleSubtitles" }
+      ],
+      "then": {
+        "events": [
+          { "name": "subtitle", "with": { "track": 0 } },
+          { "name": "subtitle", "with": { "track": 1 } },
+          { "name": "subtitle", "with": { "track": 2 } },
+          { "name": "subtitle", "with": { "track": null } }
+        ],
+        "state": { "subtitle": "off" }
+      }
+    },
+    {
+      "id": "subtitles/full-track-before-signs",
+      "promise": "A remembered language picks the full track, unless the viewer chose the signs track.",
+      "players": ["video"],
+      "history": ["subtitles/full-track-before-sign"],
+      "queue": ["subtitled", "tracks"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }, { "name": "item" }],
+        "state": { "item": "tracks", "subtitle": "English" }
+      }
+    },
+    {
+      "id": "subtitles/no-old-words-after-a-jump",
+      "promise": "After a seek or a start at a saved place, no words from before it are shown.",
+      "players": ["video"],
+      "history": ["subtitles/seek-retires-old-cues", "subtitles/start-no-rapid-cue-flashing"],
+      "queue": ["subtitled"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 12 },
+        { "call": "time", "value": 70 }
+      ],
+      "then": {
+        "events": [{ "name": "subtitleCue" }, { "name": "seek", "with": { "time": 70 } }],
+        "state": { "cues": 0, "seconds": 70 }
+      }
+    },
+    {
+      "id": "subtitles/no-words-before-picture",
+      "promise": "No subtitle words are given before the first picture is on screen.",
+      "players": ["video"],
+      "history": ["subtitles/no-cue-before-first-frame"],
+      "queue": ["subtitled-slow"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "then": {
+        "events": [{ "name": "beforePlay" }],
+        "state": { "cues": 0 }
+      }
+    },
+    {
+      "id": "subtitles/off-and-on-again",
+      "promise": "Turning subtitles off and on again on the same item brings the words back.",
+      "players": ["video"],
+      "history": ["subtitles/captions-on-again-loads"],
+      "queue": ["subtitled"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 12 },
+        { "call": "subtitle", "value": -1 },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 13 }
+      ],
+      "then": {
+        "events": [
+          { "name": "subtitle", "with": { "track": null } },
+          { "name": "subtitle", "with": { "track": 0 } },
+          { "name": "subtitleCue" }
+        ],
+        "state": { "cues": 1, "subtitle": "English" }
+      }
+    },
+    {
+      "id": "subtitles/off-is-minus-one",
+      "promise": "Selecting minus one turns subtitles off, and zero selects the first track.",
+      "players": ["video"],
+      "history": ["subtitles/index-convention-off-is-minus-one", "subtitles/enable-subtitles-works"],
+      "queue": ["tracks"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "subtitle", "value": -1 }],
+      "then": {
+        "events": [
+          { "name": "subtitle", "with": { "track": 0 } },
+          { "name": "subtitle", "with": { "track": null } }
+        ],
+        "state": { "subtitle": "off" }
+      }
+    },
+    {
+      "id": "subtitles/off-or-new-item-clears",
+      "promise": "Turning subtitles off or moving to an item without them removes the old words at once.",
+      "players": ["video"],
+      "history": ["subtitles/item-change-or-off-clears-renderer"],
+      "queue": ["subtitled", "b"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 12 },
+        { "call": "next" }
+      ],
+      "then": {
+        "events": [{ "name": "subtitleCue" }, { "name": "item" }],
+        "state": { "item": "b", "cues": 0 }
+      }
+    },
+    {
+      "id": "subtitles/pick-beats-saved-choice",
+      "promise": "A track the viewer picks while a saved choice is still pending wins.",
+      "players": ["video"],
+      "history": ["subtitles/viewer-pick-beats-restore"],
+      "queue": ["subtitled", "tracks-slow"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "call": "next" },
+        { "call": "subtitle", "value": 2 },
+        { "engine": "ready" }
+      ],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 2 } }],
+        "state": { "item": "tracks-slow", "subtitle": "Nederlands" }
+      }
+    },
+    {
+      "id": "subtitles/pick-keeps-variant-and-format",
+      "promise": "The remembered pick keeps language, variant and format on the next item.",
+      "players": ["video"],
+      "history": ["subtitles/language-memory-keeps-variant-and-format"],
+      "queue": ["tracks", "tracks-other"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }, { "name": "item" }],
+        "state": { "item": "tracks-other", "subtitle": "English signs" }
+      }
+    },
+    {
+      "id": "subtitles/pick-survives-new-item",
+      "promise": "The viewer's subtitle pick stays and is applied on a new or replayed item until the viewer picks another.",
+      "players": ["video"],
+      "history": [
+        "subtitles/program-change-not-saved-as-pick",
+        "subtitles/restore-waits-for-new-item-lists",
+        "subtitles/saved-pick-survives-list-change",
+        "subtitles/subtitles-turn-off-by-themselves"
+      ],
+      "queue": ["tracks", "b", "tracks-other"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 2 },
+        { "call": "next" },
+        { "call": "next" }
+      ],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 2 } }, { "name": "item" }, { "name": "item" }],
+        "state": { "item": "tracks-other", "subtitle": "Nederlands" }
+      }
+    },
+    {
+      "id": "subtitles/row-picks-that-track",
+      "promise": "Picking a row of the shown list selects exactly that track, also after the list changed.",
+      "players": ["video"],
+      "history": ["subtitles/index-matches-shown-list"],
+      "queue": ["a", "tracks-twice"],
+      "steps": [{ "call": "play" }, { "call": "next" }, { "call": "subtitle", "value": 1 }],
+      "then": {
+        "events": [{ "name": "item" }, { "name": "subtitle", "with": { "track": 1 } }],
+        "state": { "item": "tracks-twice", "subtitle": "Nederlands" }
+      }
+    },
+    {
+      "id": "subtitles/state-says-which-is-on",
+      "promise": "While a subtitle track draws, the player reports it as on and names it.",
+      "players": ["video"],
+      "history": ["subtitles/state-on-while-rendering"],
+      "queue": ["tracks"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 1 },
+        { "engine": "time", "seconds": 12 }
+      ],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 1 } }, { "name": "subtitleCue" }],
+        "state": { "subtitle": "English", "cues": 1 }
+      }
     }
   ]
 }

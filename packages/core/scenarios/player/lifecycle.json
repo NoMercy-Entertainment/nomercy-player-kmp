@@ -51,6 +51,58 @@
         "events": [{ "name": "canplay" }, { "name": "mediaReady" }],
         "state": { "playing": true }
       }
+    },
+    {
+      "id": "lifecycle/dispose-while-loading",
+      "promise": "A player that is disposed while it loads stays silent and never starts playing.",
+      "players": ["video", "music"],
+      "history": ["controls-2/player-finishes-after-unmount", "line-start/teardown-init-after-unmount"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "call": "dispose" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }],
+        "never": ["playing", "mediaReady"],
+        "state": { "playing": false }
+      }
+    },
+    {
+      "id": "lifecycle/first-load-no-pause",
+      "promise": "The first load goes to playing without reporting a pause on the way.",
+      "players": ["video", "music"],
+      "history": ["line-start/state-class-oscillates"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "playing" }],
+        "never": ["pause"],
+        "state": { "playing": true }
+      }
+    },
+    {
+      "id": "lifecycle/paused-item-ready",
+      "promise": "An item that waits paused says it is ready once the engine can play.",
+      "players": ["video", "music"],
+      "history": ["controls-1/ready-clears-loading"],
+      "queue": ["a"],
+      "steps": [{ "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "mediaReady" }],
+        "never": ["play", "playing"],
+        "state": { "playing": false, "item": "a" }
+      }
+    },
+    {
+      "id": "lifecycle/stop-cancels-load",
+      "promise": "Stop during a load stops all sound, and no late load starts playing.",
+      "players": ["video", "music"],
+      "history": ["line-start/music-stop-keeps-audio"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "call": "stop" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "stop" }],
+        "never": ["playing"],
+        "state": { "playing": false }
+      }
     }
   ]
 }

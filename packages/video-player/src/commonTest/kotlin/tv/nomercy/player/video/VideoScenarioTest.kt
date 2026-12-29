@@ -14,13 +14,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.scenarios.BUGS_OF_EVERY_PLAYER
 import tv.nomercy.player.scenarios.SCRIPTED_ENGINE
 import tv.nomercy.player.scenarios.ScenarioPlayer
+import tv.nomercy.player.scenarios.ScenarioSource
 import tv.nomercy.player.scenarios.ScriptedVideoBackend
 import tv.nomercy.player.scenarios.checkScenarios
 import tv.nomercy.player.scenarios.number
 import tv.nomercy.player.scenarios.otherScreen
-import tv.nomercy.player.scenarios.scenarioServer
 import tv.nomercy.player.scenarios.scenariosFor
 import tv.nomercy.player.scenarios.text
 import tv.nomercy.player.testing.FakeStorage
@@ -40,10 +41,27 @@ private const val REFUSED =
 	"error should be core:auth/forbidden / access_denied / server, $UNNAMED access_denied / server]"
 private const val NOT_MISSED = "warning should be core:stream/media-absent / source_missing / server, got []"
 private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
+private const val WORDS_ASKED = "https://media.example.com/words.vtt signed in"
 
-/** Known bugs: what goes wrong today against the right promise. A fixed bug fails the test. */
+/** Known bugs of the video player. A fixed bug fails the test. */
 private val KNOWN_BUGS: Map<String, List<String>> =
-	mapOf(
+	BUGS_OF_EVERY_PLAYER + mapOf(
+		// MediaList.kt:297 tells no "item" when the current item is picked again.
+		"queue/chapters-told-again" to
+			listOf("""event {"name":"item"} did not come in order; "item" came with []"""),
+		// VideoSubsystems.kt:60 keeps the chapters of the item before when the next one has none.
+		"queue/item-change-resets-place" to listOf("chapters should be 0, is 2"),
+		// QueueController.kt:161, an item picked before ready is never loaded.
+		"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
+		// PlayerContext.kt:271, nothing keeps the sound language the viewer picked.
+		"subtitles/sound-language-stays-on-next-title" to listOf("audio should be nl, is en"),
+		// SidecarSubtitleCues.kt:85 fetches the file again when its track is picked again.
+		"subtitles/words-fetched-once" to
+			listOf("should have asked [$WORDS_ASKED], asked [$WORDS_ASKED, $WORDS_ASKED]"),
+		// SidecarSubtitleCues.kt:119 stops the track and announces no empty cue list.
+		"subtitles/off-or-new-item-clears" to listOf("cues should be 0, is 1"),
+		// NMVideoPlayer.kt:361 carries a pick only from the item just before.
+		"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
 		// BackendBridge.kt:493, a fatal engine error sends no itemFailed and leaves the player playing.
 		"container/empty-playlist EXO" to listOf(NOT_FAILED, STILL_PLAYING),
 		// AppleFailures.kt:92, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
@@ -75,12 +93,19 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 			),
 	)
 
-private class Film(private val source: JsonObject) : VideoPlaylistItem {
+private class Film(override val source: JsonObject) : VideoPlaylistItem, ScenarioSource {
 	override val id: String = source.text("id").orEmpty()
 	override val url: String = source.text("url").orEmpty()
 	override val title: String? = source.text("title")
 	override val durationSeconds: Double? = null
-	override val progress: WatchProgress? = null
+	override val progress: WatchProgress? =
+		(source["progress"] as? JsonObject)?.let {
+			WatchProgress(
+				timestamp = it.text("timestamp")?.toLong(),
+				percentage = it.number("percentage") ?: 0.0,
+				time = it.number("time"),
+			)
+		}
 	override val chapters: List<Chapter> =
 		source["chapters"]?.jsonArray.orEmpty().map { it.jsonObject }.map {
 			Chapter(startTime = requireNotNull(it.number("start")), title = it.text("title").orEmpty())
@@ -113,11 +138,16 @@ class VideoScenarioTest {
 					backend = backend,
 					video = backend,
 					scope = scope,
-					fetcher = scenarioServer,
+					fetcher = engine.server,
 					storage = FakeStorage(),
 					castSender = otherScreen,
 				)
-			ScenarioPlayer(player, ::Film) { index -> player.subtitle(player.subtitles().getOrNull(index)) }
+			ScenarioPlayer(
+				player,
+				::Film,
+				subtitle = { index -> player.subtitle(player.subtitles().getOrNull(index)) },
+				cycleSubtitles = { player.cycleSubtitles() },
+			)
 		}
 	}
 }

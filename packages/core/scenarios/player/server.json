@@ -52,6 +52,37 @@
         "state": { "playing": true, "item": "stream" },
         "warning": { "code": "core:stream/media-absent", "reason": "source_missing", "part": "server" }
       }
+    },
+    {
+      "id": "server/missing-and-fault-differ",
+      "promise": "A missing item and a server fault are reported as different failures.",
+      "players": ["video"],
+      "history": ["picture/load-error-has-status"],
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 500 }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false },
+        "error": { "code": "core:stream/server-error", "reason": "server_error", "part": "server" }
+      }
+    },
+    {
+      "id": "server/missing-file-fails-fast",
+      "promise": "A file the server does not have fails within seconds as not found, without long retrying.",
+      "players": ["video"],
+      "history": ["picture/missing-file-fails-fast"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist", "status": 404 },
+        { "wait_seconds": 5 }
+      ],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false },
+        "error": { "code": "core:stream/media-absent", "reason": "source_missing", "part": "server" },
+        "opened": ["stream"]
+      }
     }
   ]
 }

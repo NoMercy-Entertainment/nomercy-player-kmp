@@ -17,9 +17,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
+import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.part
 import tv.nomercy.player.core.events.BeforeEvent
@@ -29,9 +31,12 @@ import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.ports.CastSender
+import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
 
@@ -44,15 +49,46 @@ private val FAILURE_EVENTS = listOf("error", "itemFailed")
 private const val WARNING = "warning"
 private val TOLD_WHILE_OPENING: Set<String> = (FAILURE_EVENTS + WARNING).toSet()
 private const val QUEUE = "queue"
+private const val VALUE = "value"
+private const val ITEMS = "items"
+private const val NAME = "name"
+private const val SECONDS = "seconds"
+
+// A playing clock runs on with real time, and by no more than this past the last report.
+private const val CLOCK_CARRY_SECONDS = 0.75
+private val WAITING: Set<BufferState> = setOf(BufferState.LOADING, BufferState.STALLED)
 
 /** What every subtitle file of a scenario item says. */
 private const val WORDS = "WEBVTT\n\n00:00:00.000 --> 00:01:00.000\nThese are the words.\n"
 
+/** The made-up sign-in of a scenario with `setup.signedIn`. */
+private const val SIGN_IN = "made-up-sign-in"
+private const val SIGN_IN_HEADER = "Authorization"
+
 /** A server that has the subtitle files and nothing else, so no scenario reaches the network. */
-internal val scenarioServer: Fetcher =
-	Fetcher { url, _ ->
-		if (url.endsWith(".vtt")) FetchResponse(status = OK, body = WORDS) else FetchResponse(status = NOT_FOUND)
+internal class ScenarioServer : Fetcher {
+	val asked: MutableList<Pair<String, Boolean>> = mutableListOf()
+
+	override suspend fun fetch(
+		url: String,
+		opts: FetchOptions,
+	): FetchResponse {
+		asked += url to (opts.headers[SIGN_IN_HEADER] == "Bearer $SIGN_IN")
+		return if (url.endsWith(".vtt")) {
+			FetchResponse(status = OK, body = WORDS)
+		} else {
+			FetchResponse(status = NOT_FOUND)
+		}
 	}
+}
+
+/** The host's sign-in: it goes with every request the player routes through it. */
+private class SignIn : AuthController() {
+	override suspend fun signRequest(
+		url: String,
+		request: FetchOptions,
+	): FetchOptions = request.copy(headers = request.headers + (SIGN_IN_HEADER to "Bearer $SIGN_IN"))
+}
 
 /** Another screen that takes what it is handed, so only a refusal can stop a hand-over. */
 internal val otherScreen: CastSender =
@@ -71,15 +107,16 @@ internal class ScenarioPlayer(
 	val player: ComposedPlayer,
 	val item: (JsonObject) -> PlaylistItem,
 	val subtitle: suspend (Int) -> Unit = { error("This player has no subtitles") },
+	val cycleSubtitles: suspend () -> Unit = { error("This player has no subtitles") },
 )
 
 private class Told(val name: String, val data: Any?)
 
-private data class Words(val words: String)
+private data class Words(val words: String, val cues: Int)
 
 /** What an expectation can name in an event: a cue is read by its words. */
 private fun heardData(data: Any?): Any? =
-	if (data is SubtitleCueChange) Words(data.cues.joinToString(" ") { it.plainText }) else data
+	if (data is SubtitleCueChange) Words(data.cues.joinToString(" ") { it.plainText }, data.cues.size) else data
 
 private class Run(
 	private val test: TestScope,
@@ -107,27 +144,30 @@ private class Run(
 	}
 
 	fun play(): List<String> {
-		var isStepping = false
+		val (early, later) = scenario.steps.partition { it.text("before_ready") == "true" }
+		var isStepping = early.isNotEmpty()
 		// A viewer sees a failure or a warning of the opening too; the rest starts at the first step.
 		player.onAll { name, data ->
 			if (isStepping || name in TOLD_WHILE_OPENING) told += Told(name, heardData(data))
 		}
 
 		act {
+			if (scenario.isSignedIn) player.auth(SignIn())
 			player.setup()
 			player.queue(items(scenario.queue))
+			early.forEach { step -> scope.launch { call(step) } }
 			player.ready().await()
 		}
 		isStepping = true
 
 		// The firehose does not carry before* events, here as on web.
 		scenario.events
-			.mapNotNull { it.text("name") }
+			.mapNotNull { it.text(NAME) }
 			.filter { it.startsWith("before") }
 			.toSet()
 			.forEach { name -> player.on(EventKey<Any?>(name)) { data -> told += Told(name, data) } }
 
-		scenario.steps.forEach(::step)
+		later.forEach(::step)
 
 		return wrongs()
 	}
@@ -151,7 +191,7 @@ private class Run(
 	}
 
 	private suspend fun call(step: JsonObject) {
-		val value: Double? = step.number("value")
+		val value: Double? = step.number(VALUE)
 		when (val name = step.text("call")) {
 			"play" -> player.play()
 			"pause" -> player.pause()
@@ -164,10 +204,24 @@ private class Run(
 			"time" -> player.time(requireNotNull(value))
 			"volume" -> player.volume(requireNotNull(value).toInt())
 			"playbackRate" -> player.playbackRate(requireNotNull(value))
-			QUEUE -> player.queue(items(step.strings("items")))
+			QUEUE -> player.queue(items(step.strings(ITEMS)))
 			// `cast` is the only other screen a scenario names so far.
 			"transferTo" -> player.transferTo(CastTarget(id = "cast", name = "cast"))
 			"subtitle" -> built.subtitle(requireNotNull(value).toInt())
+			"cycleSubtitles" -> built.cycleSubtitles()
+			"audioTrack" -> player.audioTracks().getOrNull(requireNotNull(value).toInt())?.let { player.audioTrack(it) }
+			"restart" -> player.restart()
+			"rewind" -> player.rewind()
+			"forward" -> player.forward()
+			"previousChapter" -> player.previousChapter()
+			"seekToIndex" -> player.seekToIndex(requireNotNull(value).toInt())
+			"item" -> player.item(requireNotNull(step.text(VALUE)))
+			"load" -> player.load(items(step.strings(ITEMS)).first())
+			"queueAppend" -> player.queueAppend(items(step.strings(ITEMS)))
+			"queueInsert" -> player.queueInsert(items(step.strings(ITEMS)), requireNotNull(value).toInt())
+			"queueRemove" -> player.queueRemove(requireNotNull(step.text(VALUE)))
+			"repeatState" -> player.repeatState(RepeatState.fromToken(requireNotNull(step.text(VALUE))))
+			"dispose" -> player.dispose()
 			else -> error("This runner has no call $name")
 		}
 	}
@@ -182,6 +236,7 @@ private class Run(
 		scenario.warning?.let { heard.wrongFailure(WARNING, it, listOf(WARNING))?.let(wrong::add) }
 		wrong += wrongState()
 		wrongOpened()?.let { wrong += it }
+		wrongAsked()?.let { wrong += it }
 		wrong += crashes
 		return wrong
 	}
@@ -190,27 +245,46 @@ private class Run(
 		when (key) {
 			"playing" -> (player.playState() == PlayState.PLAYING).toString()
 			"item" -> player.item()?.id.toString()
-			// The player's clock runs on with real time, so only whole seconds are stable.
-			"seconds" -> player.time().roundToInt().toString()
+			SECONDS -> player.time().toString()
 			"volume" -> player.volume().toString()
 			"muted" -> (player.volumeState() == VolumeState.MUTED).toString()
 			"rate" -> player.playbackRate().toString()
 			QUEUE -> player.queue().joinToString(",") { it.id }
+			"duration" -> player.duration().toString()
+			"chapters" -> player.chapters().size.toString()
+			"cues" -> cuesShowing().toString()
+			"subtitle" -> player.subtitle()?.label ?: "off"
+			"audio" -> player.audioTrack()?.language ?: "off"
+			"subtitles" -> player.subtitles().joinToString(",") { it.label }
+			"chapterTitles" -> player.chapters().joinToString(",") { it.title }
+			"waiting" -> (player.bufferState() in WAITING).toString()
 			else -> error("This runner has no state $key")
 		}
 
+	/** How many cues the player last said are showing. */
+	private fun cuesShowing(): Int =
+		(told.lastOrNull { it.name == "subtitleCue" }?.data as? Words)?.cues ?: 0
+
+	/** The fields of the current item that the app itself put there. */
+	private fun wrongFields(): List<String> {
+		val wanted: JsonObject = scenario.state["fields"] as? JsonObject ?: return emptyList()
+		val source: JsonObject? = (player.item() as? ScenarioSource)?.source
+		return wanted.keys.mapNotNull { field ->
+			val actual: String? = source?.text(field)
+			if (actual == wanted.text(field)) null else "fields.$field should be ${wanted.text(field)}, is $actual"
+		}
+	}
+
 	private fun wrongState(): List<String> =
-		scenario.state.keys.mapNotNull { key ->
+		wrongFields() + (scenario.state.keys - "fields").mapNotNull { key ->
 			val expected: String =
-				if (key == QUEUE) {
+				if (scenario.state[key] is JsonArray) {
 					scenario.state.strings(key).joinToString(",")
 				} else {
 					scenario.state.text(key).orEmpty()
 				}
 			val actual: String = now(key)
-			val number: Double? = expected.toDoubleOrNull()
-			val fits: Boolean = if (number == null) actual == expected else actual.toDoubleOrNull() == number
-			if (fits) null else "$key should be $expected, is $actual"
+			if (holds(key, expected, actual)) null else "$key should be $expected, is ${shown(key, actual)}"
 		}
 
 	private fun wrongOpened(): String? {
@@ -218,12 +292,37 @@ private class Run(
 		val wanted: List<String> = expected.map { scenarioItem(it).text("url").orEmpty() }
 		return if (wanted == engine.opened) null else "should have opened $wanted, opened ${engine.opened}"
 	}
+
+	private fun wrongAsked(): String? {
+		val wanted: List<Pair<String, Boolean>> = scenario.asked ?: return null
+		val asked: List<Pair<String, Boolean>> = engine.server.asked
+		return if (wanted == asked) null else "should have asked ${said(wanted)}, asked ${said(asked)}"
+	}
+
+	private fun said(requests: List<Pair<String, Boolean>>): List<String> =
+		requests.map { (address, isSignedIn) -> if (isSignedIn) "$address signed in" else address }
 }
+
+private fun holds(
+	key: String,
+	expected: String,
+	actual: String,
+): Boolean {
+	val wanted: Double = expected.toDoubleOrNull() ?: return actual == expected
+	val found: Double = actual.toDoubleOrNull() ?: return false
+	return if (key == SECONDS) found - wanted in 0.0..CLOCK_CARRY_SECONDS else found == wanted
+}
+
+// The running clock differs between two runs, so a wrong place is said in whole seconds.
+private fun shown(
+	key: String,
+	actual: String,
+): String = if (key == SECONDS) actual.toDouble().roundToInt().toString() else actual
 
 /** What the player told in one run, held against what a scenario expects. */
 private class Heard(private val told: List<Told>) {
 	private fun fits(expected: JsonObject, one: Told): Boolean {
-		if (expected.text("name") != one.name) return false
+		if (expected.text(NAME) != one.name) return false
 		val wanted = expected["with"] as? JsonObject ?: return true
 		return wanted.all { (key, value) -> carries(one.data, key, value.jsonPrimitive.content) }
 	}
@@ -240,7 +339,7 @@ private class Heard(private val told: List<Told>) {
 		for (expected in events) {
 			val at: Int = (from until told.size).firstOrNull { fits(expected, told[it]) } ?: -1
 			if (at < 0) {
-				val name: String = expected.text("name").orEmpty()
+				val name: String = expected.text(NAME).orEmpty()
 				val same: String = told.filter { it.name == name }.joinToString { it.data.toString() }
 				return "event $expected did not come in order; \"$name\" came with [$same]"
 			}

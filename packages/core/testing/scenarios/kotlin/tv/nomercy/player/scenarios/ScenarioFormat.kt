@@ -33,6 +33,13 @@ internal class Scenario(source: JsonObject) {
 	val error: JsonObject? = then["error"]?.jsonObject
 	val warning: JsonObject? = then["warning"]?.jsonObject
 	val opened: List<String>? = then["opened"]?.let { then.strings("opened") }
+	val isSignedIn: Boolean = (source["setup"] as? JsonObject)?.text("signedIn") == "true"
+
+	/** Each request as its address and whether the sign-in went along. */
+	val asked: List<Pair<String, Boolean>>? =
+		then["asked"]?.jsonArray?.map { it.jsonObject }?.map {
+			it.text("address").orEmpty() to (it.text("signedIn") == "true")
+		}
 
 	fun runsWith(abilities: Set<String>): Boolean = abilities.containsAll(needs)
 }
@@ -69,3 +76,10 @@ private val SCENARIO_ITEMS: Map<String, JsonObject> =
 
 internal fun scenarioItem(id: String): JsonObject =
 	requireNotNull(SCENARIO_ITEMS[id]) { "items.json has no item $id" }
+
+internal fun scenarioItemAt(url: String): JsonObject? = SCENARIO_ITEMS.values.firstOrNull { it.text("url") == url }
+
+/** A player's item that still knows the JSON it was made from. */
+public interface ScenarioSource {
+	public val source: JsonObject
+}

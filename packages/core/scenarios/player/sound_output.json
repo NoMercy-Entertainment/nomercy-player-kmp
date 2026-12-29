@@ -19,6 +19,18 @@
         "events": [{ "name": "play" }, { "name": "mute" }],
         "state": { "muted": false, "volume": 60 }
       }
+    },
+    {
+      "id": "sound_output/volume-up-while-muted-unmutes",
+      "promise": "Setting a volume above nothing while muted unmutes, and that level is used.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/volume-slider-while-muted-silent"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "call": "mute" }, { "call": "volume", "value": 40 }],
+      "then": {
+        "events": [{ "name": "mute", "with": { "muted": true } }, { "name": "volume", "with": { "level": 40 } }],
+        "state": { "muted": false, "volume": 40 }
+      }
     }
   ]
 }

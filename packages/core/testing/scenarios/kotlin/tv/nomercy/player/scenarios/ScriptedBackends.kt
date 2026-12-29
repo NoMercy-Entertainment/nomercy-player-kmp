@@ -14,6 +14,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.events.LevelSwitchedPayload
+import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
@@ -43,11 +44,16 @@ internal class ScriptedEngine(
 	private var holdsFirstItem: Boolean,
 ) {
 	val opened: MutableList<String> = mutableListOf()
+	val server: ScenarioServer = ScenarioServer()
 	var fire: (String, Any?) -> Unit = { event, _ -> error("No backend carries $event") }
+
+	/** Told the sound languages of each stream that loads. */
+	var sound: (List<String>) -> Unit = {}
 
 	private var position: Double = 0.0
 	private var isReady: Boolean = false
 	private var isWanted: Boolean = false
+	private var isSlowHeld: Boolean = true
 
 	// A damaged source fails on every load of it; a lost line or a damaged place only once.
 	private val lasting: MutableMap<String, Said> = mutableMapOf()
@@ -57,9 +63,12 @@ internal class ScriptedEngine(
 		position = opts.startPositionMs / MILLIS_PER_SECOND
 		isReady = false
 		isWanted = opts.autoplay
+		val item: JsonObject? = scenarioItemAt(url)
+		sound(item?.strings("sound").orEmpty())
 		fire(CanonicalBackendEvent.LOAD_START, null)
 		val said: Said? = lasting[url]
-		if (said != null || !holdsFirstItem) {
+		val isHeld: Boolean = holdsFirstItem || (isSlowHeld && item?.text("slow") == "true")
+		if (said != null || !isHeld) {
 			scope.launch {
 				yield()
 				if (said == null) arrive() else report(said)
@@ -116,6 +125,7 @@ internal class ScriptedEngine(
 		when (val said = step.text("engine")) {
 			"ready" -> {
 				holdsFirstItem = false
+				isSlowHeld = false
 				arrive()
 			}
 			"time" -> time(requireNotNull(step.number("seconds")))
@@ -158,6 +168,11 @@ internal class ScriptedEngine(
 internal class ScriptedVideoBackend(private val engine: ScriptedEngine) : FakeVideoBackend() {
 	init {
 		engine.fire = ::fire
+		// A new stream starts on its own first sound track, as a real engine does.
+		engine.sound = { languages ->
+			audio = languages.mapIndexed { index, language -> AudioTrack("audio-$index", language, language) }
+			chosenAudio = null
+		}
 	}
 
 	override val reportsPlayingBeforeOutput: Boolean = true

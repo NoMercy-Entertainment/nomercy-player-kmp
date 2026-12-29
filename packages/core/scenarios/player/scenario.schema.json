@@ -37,7 +37,13 @@
         "needs": { "type": "array", "items": { "type": "string" } },
         "history": { "type": "array", "items": { "type": "string" } },
         "fault": { "type": "string" },
-        "queue": { "type": "array", "items": { "type": "string" } },
+        "setup": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": { "signedIn": { "type": "boolean" } }
+        },
+        "queue":{ "type": "array", "items": { "type": "string" } },
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/step" } },
         "then": { "$ref": "#/definitions/outcome" }
       }
@@ -51,7 +57,8 @@
           "properties": {
             "call": { "type": "string" },
             "value": { "type": ["number", "boolean", "string"] },
-            "items": { "type": "array", "items": { "type": "string" } }
+            "items": { "type": "array", "items": { "type": "string" } },
+            "before_ready": { "type": "boolean" }
           }
         },
         {
@@ -99,12 +106,32 @@
             "volume": { "type": "integer", "minimum": 0, "maximum": 100 },
             "muted": { "type": "boolean" },
             "rate": { "type": "number" },
-            "queue": { "type": "array", "items": { "type": "string" } }
+            "queue": { "type": "array", "items": { "type": "string" } },
+            "duration": { "type": "number" },
+            "chapters": { "type": "integer", "minimum": 0 },
+            "cues": { "type": "integer", "minimum": 0 },
+            "waiting": { "type": "boolean" },
+            "subtitle": { "type": "string" },
+            "audio": { "type": "string" },
+            "fields": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "type": ["number", "boolean", "string"] }
+            }
           }
         },
         "error": { "$ref": "#/definitions/failure" },
         "warning": { "$ref": "#/definitions/failure" },
-        "opened": { "type": "array", "items": { "type": "string" } }
+        "opened": { "type": "array", "items": { "type": "string" } },
+        "asked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["address", "signedIn"],
+            "properties": { "address": { "type": "string" }, "signedIn": { "type": "boolean" } }
+          }
+        }
       }
     },
     "event": {
