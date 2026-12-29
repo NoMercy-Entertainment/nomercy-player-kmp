@@ -42,15 +42,9 @@ public class VideoBackendBridge(
 			ctx.emit(VideoEvents.CanPlay, Unit)
 		}
 
-		// Out of buffered data mid-playback. Distinct from stalled: waiting is
-		// the pipeline being hungry, stalled is the network having stopped
-		// feeding it, and a chrome shows different things for the two.
+		// `stalled` is not mapped here: the player also measures it, so it comes through core's event.
 		listen(backend, CanonicalBackendEvent.WAITING) {
 			ctx.emit(VideoEvents.Waiting, Unit)
-		}
-
-		listen(backend, CanonicalBackendEvent.STALLED) {
-			ctx.emit(VideoEvents.Stalled, Unit)
 		}
 
 		// The cues of the engine's own text track, forwarded to the one channel

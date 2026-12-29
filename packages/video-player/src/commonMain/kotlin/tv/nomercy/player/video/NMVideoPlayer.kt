@@ -267,6 +267,7 @@ public open class NMVideoPlayer(
 		// a host asking which one is on screen got a torn-down player whose
 		// engine was released, which is worse than getting nothing.
 		on(CoreEvents.Dispose) { unregister(this) }
+		on(CoreEvents.BackendStalled) { emit(VideoEvents.Stalled, Unit) }
 
 		videoBridge.onLiveChanged = { liveSignal.refresh() }
 		context.onItemLoaded = { liveSignal.refresh() }

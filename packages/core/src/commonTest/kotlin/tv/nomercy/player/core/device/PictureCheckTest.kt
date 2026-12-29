@@ -83,6 +83,31 @@ class PictureCheckTest {
 		assertEquals(emptyList(), told)
 	}
 
+	// The testbed's vfr.mp4: 4 s at 30 frames a second, then 4 s at 10. The lead is what a decoder is fed ahead.
+	@Test
+	fun theTestbedClipAtAVariableRateIsNotDamaged() {
+		val times: List<Double> = List(120) { it / 30.0 } + List(40) { 4.0 + it / 10.0 }
+
+		for (lead in listOf(0.0, 0.5)) {
+			check.restart()
+			val told: List<PictureTrouble> =
+				(1..8).mapNotNull { second ->
+					val shown: Int = times.count { it < second }
+					val sample =
+						PlaybackSample(
+							seconds = second.toDouble(),
+							nowMs = second * 1_000L,
+							isWatchable = true,
+							bufferedAheadSeconds = 10.0,
+							frames = FrameCount(shown, 0),
+						)
+					check.take(sample, times.count { it < second + lead })
+				}
+
+			assertEquals(emptyList(), told)
+		}
+	}
+
 	@Test
 	fun noFrameForEightSecondsIsToldAlsoWhenThePositionStandsStill() {
 		assertEquals(emptyList(), looks(seconds = 8, shown = 0, moves = false))

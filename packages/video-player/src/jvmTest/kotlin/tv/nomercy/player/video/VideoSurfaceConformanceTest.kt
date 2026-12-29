@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tv.nomercy.player.conformance.ContractShape
 import java.io.File
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberFunctions
@@ -82,7 +83,7 @@ class VideoSurfaceConformanceTest {
 				.filter { it.visibility == KVisibility.PUBLIC }
 				.map { it.name }
 
-		return (functions + properties).toSet() - OBJECT_METHODS
+		return (functions + properties + ContractShape.EXTENSIONS.map { it.name }).toSet() - OBJECT_METHODS
 	}
 
 	@Test

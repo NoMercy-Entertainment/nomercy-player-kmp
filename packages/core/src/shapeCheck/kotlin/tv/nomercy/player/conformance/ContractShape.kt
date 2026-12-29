@@ -13,6 +13,8 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.report.playbackReport
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
@@ -33,6 +35,9 @@ object ContractShape {
 		val arguments: IntRange,
 		val answer: Answer,
 	)
+
+	// Player methods written as extensions, which class reflection does not list.
+	val EXTENSIONS: List<KFunction<*>> = listOf(ComposedPlayer::playbackReport)
 
 	fun differences(
 		player: String,
@@ -96,7 +101,7 @@ object ContractShape {
 		name: String,
 	): List<Accepts> {
 		val functions: List<Accepts> =
-			surface.memberFunctions
+			(surface.memberFunctions + EXTENSIONS)
 				.filter { it.name == name && it.visibility == KVisibility.PUBLIC }
 				.map { Accepts(argumentsOf(it), answerOf(surface, it.returnType)) }
 		val properties: List<Accepts> =

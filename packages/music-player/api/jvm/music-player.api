@@ -85,6 +85,8 @@ public final class tv/nomercy/player/music/MusicEvents {
 	public final fun getCrossfadeComplete ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getCrossfadePrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getCrossfadeStart ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getStalled ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getWaiting ()Ltv/nomercy/player/core/events/EventKey;
 }
 
 public final class tv/nomercy/player/music/MusicSubsystems {

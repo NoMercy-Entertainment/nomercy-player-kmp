@@ -41,7 +41,7 @@ class MethodSurfaceConformanceTest {
 				.filter { it.visibility == KVisibility.PUBLIC }
 				.map { it.name }
 
-		return (functions + properties).toSet()
+		return (functions + properties + ContractShape.EXTENSIONS.map { it.name }).toSet()
 	}
 
 	private val library = "video"

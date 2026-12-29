@@ -2,7 +2,7 @@
   "version": "2.17.0",
   "provenance": {
     "version": "2.17.0",
-    "commit": "0b3500f2",
+    "commit": "1631de0d",
     "commitsAheadOfTag": -1,
     "dirty": false
   },
@@ -820,6 +820,16 @@
     {
       "name": "crossfadeStart",
       "payload": "{\n    from: T | null;\n    to: T;\n    duration: number;\n  }",
+      "map": "music"
+    },
+    {
+      "name": "stalled",
+      "payload": "void",
+      "map": "music"
+    },
+    {
+      "name": "waiting",
+      "payload": "void",
       "map": "music"
     },
     {
@@ -1656,6 +1666,16 @@
       "signature": "() => number[]",
       "player": "music",
       "group": "core/time",
+      "kind": "method",
+      "arities": [
+        0
+      ]
+    },
+    {
+      "name": "playbackReport",
+      "signature": "() => Promise<PlayerReport>",
+      "player": "music",
+      "group": "core/report",
       "kind": "method",
       "arities": [
         0
@@ -3175,6 +3195,16 @@
       ]
     },
     {
+      "name": "playbackReport",
+      "signature": "() => Promise<PlayerReport>",
+      "player": "video",
+      "group": "core/report",
+      "kind": "method",
+      "arities": [
+        0
+      ]
+    },
+    {
       "name": "playerId",
       "signature": "string",
       "player": "video",
@@ -4018,6 +4048,13 @@
   ],
   "errors": [
     "canvas:render/renderer-failed",
+    "cast:command/refused",
+    "cast:discovery/failed",
+    "cast:receiver/launch-failed",
+    "cast:receiver/launch-timeout",
+    "cast:receiver/no-ack",
+    "cast:receiver/unsupported",
+    "cast:session/lost",
     "core:auth/forbidden",
     "core:auth/refresh-failed",
     "core:auth/request-build-failed",
@@ -4030,10 +4067,13 @@
     "core:media-tracks/no-active-item",
     "core:media/codec-unsupported",
     "core:media/decode-fatal-all",
+    "core:media/decode-skip",
+    "core:media/empty-playlist",
     "core:media/hls-unsupported",
     "core:media/load-failed",
     "core:media/missing-url",
     "core:media/nothing-left",
+    "core:media/preload-failed",
     "core:network/aborted",
     "core:network/bad-gateway",
     "core:network/client-error",
@@ -4048,6 +4088,8 @@
     "core:network/server-error",
     "core:network/server-error-other",
     "core:network/service-unavailable",
+    "core:network/slow-line",
+    "core:network/stalled",
     "core:network/timeout",
     "core:player/backend-missing",
     "core:player/crossfade-unsupported",
@@ -4076,11 +4118,13 @@
     "core:stream/hls-attach-failed",
     "core:stream/media-absent",
     "core:stream/no-factory-match",
+    "core:stream/playlist",
     "core:stream/server-error",
     "core:test/getplugin-returned-undefined",
     "core:test/listener-leak",
     "core:test/player-missing-addplugin",
     "core:test/vitest-globals-missing",
+    "equalizer:band/unknown-frequency",
     "libass:engine/crashed",
     "plugin:canvas/not-mounted",
     "plugin:lyrics/fetch-failed",
@@ -4091,6 +4135,7 @@
     "plugin:twitch/stream-unavailable",
     "plugin:twitch/title-unavailable",
     "video:media/hdr-unplayable",
+    "video:subtitles/windows-failed",
     "visualization:render/failed"
   ],
   "types": [
@@ -4257,6 +4302,12 @@
       "file": "adapters/media-element/helpers.ts"
     },
     {
+      "name": "ErrorPart",
+      "kind": "type",
+      "area": "adapters",
+      "file": "adapters/quality/verdict-values.ts"
+    },
+    {
       "name": "EventEmitter",
       "kind": "class",
       "area": "adapters",
@@ -4309,6 +4360,12 @@
       "kind": "type",
       "area": "adapters",
       "file": "adapters/quality/hdr-policy.ts"
+    },
+    {
+      "name": "HiddenPauseHost",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/media-element/backend-lifecycle-bridge.ts"
     },
     {
       "name": "HlsHandle",
@@ -4776,7 +4833,7 @@
       "name": "Part",
       "kind": "type",
       "area": "adapters",
-      "file": "adapters/quality/verdicts.ts"
+      "file": "adapters/quality/verdict-values.ts"
     },
     {
       "name": "PictureBox",
@@ -5253,6 +5310,36 @@
       "file": "plugins/cast-sender/index.ts"
     },
     {
+      "name": "CastChoice",
+      "kind": "type",
+      "area": "plugins",
+      "file": "plugins/cast-sender/choices.ts"
+    },
+    {
+      "name": "CastChoiceMedia",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/cast-sender/choices.ts"
+    },
+    {
+      "name": "CastChoices",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/cast-sender/choices.ts"
+    },
+    {
+      "name": "CastChoicesHost",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/cast-sender/choices.ts"
+    },
+    {
+      "name": "CastError",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/cast-sender/errors.ts"
+    },
+    {
       "name": "CastFeedEntry",
       "kind": "interface",
       "area": "plugins",
@@ -5305,6 +5392,12 @@
       "kind": "type",
       "area": "plugins",
       "file": "plugins/cast-sender/i18n/en.ts"
+    },
+    {
+      "name": "CastSubtitleTracks",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/cast-sender/sidecar.ts"
     },
     {
       "name": "ChromeCastMediaCtors",
@@ -5616,7 +5709,7 @@
       "name": "BaseEventMap",
       "kind": "interface",
       "area": "types",
-      "file": "types/events.ts"
+      "file": "types/event-map.ts"
     },
     {
       "name": "BasePlayerConfig",
@@ -5650,6 +5743,12 @@
     },
     {
       "name": "CastConfig",
+      "kind": "interface",
+      "area": "types",
+      "file": "types/config.ts"
+    },
+    {
+      "name": "CastCredentials",
       "kind": "interface",
       "area": "types",
       "file": "types/config.ts"
@@ -5888,5 +5987,21 @@
       "area": "types",
       "file": "types/player.ts"
     }
-  ]
+  ],
+  "abilities": {
+    "id": "abilities",
+    "entries": [
+      {
+        "id": "audio_focus",
+        "meaning": "The player asks the system for the sound output and gives way to a call.",
+        "missing": {
+          "web": "a browser gives a page no audio focus to ask for"
+        }
+      },
+      {
+        "id": "slow_line_apart",
+        "meaning": "The player tells a slow line apart from a dead one."
+      }
+    ]
+  }
 }

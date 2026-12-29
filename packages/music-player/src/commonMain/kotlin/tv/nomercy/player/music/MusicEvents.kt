@@ -37,6 +37,12 @@ public object MusicEvents {
 	/** A crossfade to the next item started. */
 	public val CrossfadeStart: EventKey<Crossfade> = EventKey("crossfadeStart")
 
+	/** The player stopped getting data. */
+	public val Stalled: EventKey<Unit> = EventKey("stalled")
+
+	/** The player waits for data. */
+	public val Waiting: EventKey<Unit> = EventKey("waiting")
+
 	/** Every key of this object. */
 	public val all: List<EventKey<*>> =
 		listOf(
@@ -45,5 +51,7 @@ public object MusicEvents {
 			CrossfadeComplete,
 			CrossfadePrevented,
 			CrossfadeStart,
+			Stalled,
+			Waiting,
 		)
 }

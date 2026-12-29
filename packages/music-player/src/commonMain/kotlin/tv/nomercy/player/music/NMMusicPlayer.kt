@@ -109,6 +109,8 @@ public open class NMMusicPlayer(
 			// A fade still running would keep the second slot playing after the player is gone.
 			cancelCrossfade()
 		}
+		on(CoreEvents.BackendWaiting) { if (!soundGoesOn()) emit(MusicEvents.Waiting, Unit) }
+		on(CoreEvents.BackendStalled) { if (!soundGoesOn()) emit(MusicEvents.Stalled, Unit) }
 
 		// A pause reaches one engine, so the fade may not go on in the other.
 		on(CoreEvents.Pause) {
@@ -251,6 +253,10 @@ public open class NMMusicPlayer(
 	}
 
 	// A cursor off the loaded track means a change is under way: the slot is its to use.
+	// In a fade or a gapless change the other track may carry the sound.
+	private fun soundGoesOn(): Boolean =
+		(transitioning || sourcePlanned) && (transitions?.secondaryGain() ?: 0f) > 0f
+
 	private fun slotIsTaken(): Boolean = transitioning || sourcePlanned || context.mediaMovedOn()
 
 	private suspend fun loadPrepared(

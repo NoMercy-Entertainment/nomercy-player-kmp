@@ -975,6 +975,10 @@ final object tv.nomercy.player.music/MusicEvents { // tv.nomercy.player.music/Mu
         final fun <get-CrossfadePrevented>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music/CrossfadePrevented> // tv.nomercy.player.music/MusicEvents.CrossfadePrevented.<get-CrossfadePrevented>|<get-CrossfadePrevented>(){}[0]
     final val CrossfadeStart // tv.nomercy.player.music/MusicEvents.CrossfadeStart|{}CrossfadeStart[0]
         final fun <get-CrossfadeStart>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.music/Crossfade> // tv.nomercy.player.music/MusicEvents.CrossfadeStart.<get-CrossfadeStart>|<get-CrossfadeStart>(){}[0]
+    final val Stalled // tv.nomercy.player.music/MusicEvents.Stalled|{}Stalled[0]
+        final fun <get-Stalled>(): tv.nomercy.player.core.events/EventKey<kotlin/Unit> // tv.nomercy.player.music/MusicEvents.Stalled.<get-Stalled>|<get-Stalled>(){}[0]
+    final val Waiting // tv.nomercy.player.music/MusicEvents.Waiting|{}Waiting[0]
+        final fun <get-Waiting>(): tv.nomercy.player.core.events/EventKey<kotlin/Unit> // tv.nomercy.player.music/MusicEvents.Waiting.<get-Waiting>|<get-Waiting>(){}[0]
     final val all // tv.nomercy.player.music/MusicEvents.all|{}all[0]
         final fun <get-all>(): kotlin.collections/List<tv.nomercy.player.core.events/EventKey<*>> // tv.nomercy.player.music/MusicEvents.all.<get-all>|<get-all>(){}[0]
 }

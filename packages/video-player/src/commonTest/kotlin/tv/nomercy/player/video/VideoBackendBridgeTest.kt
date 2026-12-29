@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.BackendState
+import tv.nomercy.player.core.events.BackendStalledPayload
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
@@ -121,6 +123,18 @@ class VideoBackendBridgeTest {
 		}
 
 	@Test
+	fun aStallThePlayerMeasuredItselfReachesTheConsumer() =
+		runTest {
+			val (player, _) = wired()
+			var seen = 0
+			player.on(VideoEvents.Stalled) { seen += 1 }
+
+			player.context.emit(CoreEvents.BackendStalled, BackendStalledPayload(0.0))
+
+			assertEquals(1, seen)
+		}
+
+	@Test
 	fun theLadderIsAnnouncedWithDescriptorsRatherThanIndexes() =
 		runTest {
 			val (player, _) = wired()
@@ -142,11 +156,11 @@ class VideoBackendBridgeTest {
 		runTest {
 			val (player, backend) = wired()
 			var seen = 0
-			player.on(VideoEvents.Stalled) { seen += 1 }
+			player.on(VideoEvents.CanPlay) { seen += 1 }
 
-			backend.report(CanonicalBackendEvent.STALLED)
+			backend.report(CanonicalBackendEvent.CAN_PLAY)
 			player.videoBridge.detach(backend)
-			backend.report(CanonicalBackendEvent.STALLED)
+			backend.report(CanonicalBackendEvent.CAN_PLAY)
 
 			// Swapping engines mid-session otherwise leaves the old one emitting
 			// into a player that has moved on.

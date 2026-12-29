@@ -27,10 +27,9 @@ internal data class Track(
 class MusicEventsTest {
 	@Test
 	fun everyKeyNameIsTheWebMusicEventMapKeyVerbatim() {
-		assertEquals(
-			listOf("backend:changed", "beforeCrossfade", "crossfadeComplete", "crossfadePrevented", "crossfadeStart"),
-			MusicEvents.all.map { it.name },
-		)
+		val fades = listOf("beforeCrossfade", "crossfadeComplete", "crossfadePrevented", "crossfadeStart")
+
+		assertEquals(listOf("backend:changed") + fades + listOf("stalled", "waiting"), MusicEvents.all.map { it.name })
 	}
 
 	@Test
