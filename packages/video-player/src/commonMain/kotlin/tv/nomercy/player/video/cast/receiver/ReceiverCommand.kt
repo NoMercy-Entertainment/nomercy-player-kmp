@@ -27,6 +27,10 @@ public sealed interface ReceiverCommand {
 		val subtitles: List<SubtitleTrack> = emptyList(),
 		/** The one of [subtitles] that plays from the start. */
 		val subtitle: SubtitleTrack? = null,
+		/** The queue the sender gave with the load; empty for a load of one item. */
+		val queue: List<Launch> = emptyList(),
+		/** The item of [queue] that plays. */
+		val queueIndex: Int = 0,
 	) : ReceiverCommand
 
 	/** Google's `EDIT_TRACKS_INFO`: the tracks that are to play, by the ids of [ReceiverStateEvent.tracks]. */

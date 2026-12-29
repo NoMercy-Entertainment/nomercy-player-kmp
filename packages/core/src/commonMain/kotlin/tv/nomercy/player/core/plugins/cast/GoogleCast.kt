@@ -52,6 +52,10 @@ public data class GoogleCastLoad(
 	val tracks: List<CastTrack> = emptyList(),
 	/** The tracks that play from the start. */
 	val activeTrackIds: List<Long> = emptyList(),
+	/** The media of each item of Google's `queueData.items`; empty for a load of one item. */
+	val queue: List<GoogleCastLoad> = emptyList(),
+	/** Google's `queueData.startIndex`, the item of [queue] that plays. */
+	val queueIndex: Int = 0,
 )
 
 // Both the message type and the field that carries the data.
