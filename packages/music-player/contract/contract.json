@@ -1,9 +1,9 @@
 {
-  "version": "2.16.1",
+  "version": "2.17.0",
   "provenance": {
-    "version": "2.16.1",
-    "commit": "28abe6a9",
-    "commitsAheadOfTag": 42,
+    "version": "2.17.0",
+    "commit": "0b3500f2",
+    "commitsAheadOfTag": -1,
     "dirty": false
   },
   "events": [
@@ -2122,6 +2122,17 @@
       "player": "music",
       "group": "core/state-mutators",
       "kind": "accessor",
+      "arities": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "similar",
+      "signature": "(options?: SimilarityQueryOptions) => Promise<T[]>",
+      "player": "music",
+      "group": "music/player",
+      "kind": "method",
       "arities": [
         0,
         1
@@ -4252,6 +4263,18 @@
       "file": "adapters/event-bus/default.ts"
     },
     {
+      "name": "EventHandler",
+      "kind": "type",
+      "area": "adapters",
+      "file": "adapters/event-bus/IEventBus.ts"
+    },
+    {
+      "name": "FirehoseHandler",
+      "kind": "type",
+      "area": "adapters",
+      "file": "adapters/event-bus/IEventBus.ts"
+    },
+    {
       "name": "FisherYatesShuffle",
       "kind": "class",
       "area": "adapters",
@@ -4348,6 +4371,12 @@
       "file": "adapters/cue-parser/ICueParserRegistry.ts"
     },
     {
+      "name": "IElementFactory",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/element-factory/IElementFactory.ts"
+    },
+    {
       "name": "IEventBus",
       "kind": "interface",
       "area": "adapters",
@@ -4412,6 +4441,30 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/platform/IPlatform.ts"
+    },
+    {
+      "name": "IPlayerEventBus",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/event-bus/IEventBus.ts"
+    },
+    {
+      "name": "IPlayerMediaList",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/media-list/IMediaList.ts"
+    },
+    {
+      "name": "IPlayerStreamRegistry",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/stream/IStreamRegistry.ts"
+    },
+    {
+      "name": "IPluginRegistry",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/plugin-registry/IPluginRegistry.ts"
     },
     {
       "name": "IPreloadStrategy",
@@ -4582,6 +4635,12 @@
       "file": "adapters/cue-parser/lrc.ts"
     },
     {
+      "name": "MapEventBus",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/event-bus/map.ts"
+    },
+    {
       "name": "MeasuredMemory",
       "kind": "class",
       "area": "adapters",
@@ -4626,6 +4685,12 @@
     {
       "name": "MediaListEvent",
       "kind": "type",
+      "area": "adapters",
+      "file": "adapters/media-list/IMediaList.ts"
+    },
+    {
+      "name": "MediaListEventMap",
+      "kind": "interface",
       "area": "adapters",
       "file": "adapters/media-list/IMediaList.ts"
     },
@@ -4748,6 +4813,18 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/quality/playback-watch.ts"
+    },
+    {
+      "name": "PluginRegistry",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/plugin-registry/default.ts"
+    },
+    {
+      "name": "PluginRegistryEntry",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/plugin-registry/IPluginRegistry.ts"
     },
     {
       "name": "PreloadAsset",

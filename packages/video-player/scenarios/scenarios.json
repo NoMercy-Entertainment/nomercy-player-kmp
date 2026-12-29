@@ -1,5 +1,5 @@
 {
-  "contractVersion": "2.16.1",
+  "contractVersion": "2.17.0",
   "scenarios": [
     {
       "id": "transport/play",
