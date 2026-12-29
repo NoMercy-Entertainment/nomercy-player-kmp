@@ -30,6 +30,7 @@ import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
 import platform.Foundation.writeToFile
 import tv.nomercy.player.core.media.QualityDescriptor
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -38,6 +39,8 @@ private const val SAMPLE_RATE = 44_100
 private const val SECONDS = 3
 private const val SETTLE_SECONDS = 0.5
 private const val PLAY_SECONDS = 1.5
+private const val SOUGHT_SECONDS = 2.0
+private const val SOUGHT_TOLERANCE = 0.25
 private val LOADED_KEYS_FOR_TEST = listOf("playable", "duration", "tracks")
 
 // The canonical spine without timeupdate. See the assertion for why.
@@ -149,6 +152,23 @@ class AVPlayerVideoBackendTest {
 			assertTrue(backend.duration() > 0.0, "duration was ${backend.duration()}")
 			assertEquals(1.0, rateWhilePlaying, absoluteTolerance = 0.01)
 			assertTrue(whilePlaying >= 0.0)
+		}
+
+	@Test
+	fun aSeekOnAPausedFilmReportsItsPlace() =
+		withBackend { backend, _, url ->
+			val told: MutableList<Any?> = mutableListOf()
+			kotlinx.coroutines.runBlocking { backend.load(url, LoadOptions()) }
+			settle(SETTLE_SECONDS)
+			backend.on(CanonicalBackendEvent.TIME_UPDATE) { told += it }
+
+			backend.currentTime(SOUGHT_SECONDS)
+			settle(PLAY_SECONDS)
+
+			assertTrue(
+				told.filterIsInstance<Double>().any { abs(it - SOUGHT_SECONDS) < SOUGHT_TOLERANCE },
+				"told: $told",
+			)
 		}
 
 	// Turns the main run loop for a while rather than blocking it.
