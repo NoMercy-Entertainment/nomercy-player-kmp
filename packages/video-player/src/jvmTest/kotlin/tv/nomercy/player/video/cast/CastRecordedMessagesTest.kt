@@ -290,6 +290,18 @@ class CastRecordedMessagesTest {
 			assertEquals(listOf("""{"type":"error","reason":"cannot-play","code":905}"""), heard)
 		}
 
+	private fun kotlinx.serialization.json.JsonArrayBuilder.addExchange(room: Room) {
+		val load: GoogleCastLoad = room.cast.loads.single()
+		val answer: String =
+			room.cast.senderSent
+				.single()
+				.second
+		addMessage(SENDER, "load", load.toJson())
+		addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.first()))
+		addMessage(SENDER, MESSAGE, parse(answer))
+		addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.last()))
+	}
+
 	private suspend fun TestScope.record(): String {
 		var issued = 0
 		val secrets = listOf("first-sign-in", SECOND_SIGN_IN)
@@ -311,26 +323,7 @@ class CastRecordedMessagesTest {
 		val file: JsonObject =
 			buildJsonObject {
 				put("contractVersion", "2.0.4")
-				putJsonArray("messages") {
-					addMessage(
-						SENDER,
-						"load",
-						room.cast.loads
-							.single()
-							.toJson(),
-					)
-					addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.first()))
-					addMessage(
-						SENDER,
-						MESSAGE,
-						parse(
-							room.cast.senderSent
-								.single()
-								.second,
-						),
-					)
-					addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.last()))
-				}
+				putJsonArray("messages") { addExchange(room) }
 				putJsonObject(EPISODE) {
 					put(MEDIA_KEY, episodeLoad.toJson().getValue(MEDIA_KEY))
 				}

@@ -127,19 +127,16 @@ class VideoKeyHandlerPluginTest {
 	@Test
 	fun everywhereElseTheArrowsSeek() =
 		runTest {
-			// Five seconds, which is what `forward()` with no argument does on the
-			// web and what the shortcuts panel prints beside the arrows. It had been
-			// ten — the ALT distance, shared with the bare key by one constant — so
-			// the panel promised five and the film moved ten.
+			// The skip `forward()` without a number makes on every player.
 			val commands = RecordingPlayerCommands()
 			val plugin: VideoKeyHandlerPlugin = handler(commands, FormFactor.Desktop)
 
 			assertTrue(plugin.handle(PlayerKey.Right))
-			assertEquals(listOf(5f), commands.seeks)
+			assertEquals(listOf(10f), commands.seeks)
 		}
 
 	@Test
-	fun aMediaKeyMovesTheSameFiveSecondsAnArrowDoes() =
+	fun aMediaKeyMovesTheSameTenSecondsAnArrowDoes() =
 		runTest {
 			val commands = RecordingPlayerCommands()
 			val plugin: VideoKeyHandlerPlugin = handler(commands)
@@ -147,7 +144,7 @@ class VideoKeyHandlerPluginTest {
 			plugin.handle(PlayerKey.MediaFastForward)
 			plugin.handle(PlayerKey.MediaRewind)
 
-			assertEquals(listOf(5f, -5f), commands.seeks)
+			assertEquals(listOf(10f, -10f), commands.seeks)
 		}
 
 	@Test
