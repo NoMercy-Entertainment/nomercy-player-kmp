@@ -232,16 +232,28 @@ public class AssSubtitlesPlugin internal constructor(
 		if (current != selection || disposed) return false
 		return changes.during {
 			try {
-				reading.load(selection)
-			} catch (error: RendererError) {
-				if (current == selection) giveUp(selection, error.failure)
-				false
+				read(selection)
 			} finally {
 				val replaced = current?.let { it.url != selection.url } ?: false
 				if (!disposed && !replaced) onFrameInvalidated?.invoke()
 			}
 		}
 	}
+
+	private suspend fun read(selection: Selection): Boolean =
+		try {
+			reading.load(selection)
+		} catch (error: RendererError) {
+			if (current == selection) giveUp(selection, error.failure)
+			false
+		} catch (
+			@Suppress("TooGenericExceptionCaught") error: Error,
+		) {
+			// Already told as too large. Apple's engine passes an Error through, so the track is dropped here.
+			if (!whole.hasTold(error)) throw error
+			if (current == selection) giveUp(selection, Failure.ENGINE_OUT_OF_MEMORY)
+			false
+		}
 
 	private fun giveUp(
 		selection: Selection,
