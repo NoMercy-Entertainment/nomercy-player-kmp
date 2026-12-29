@@ -15,15 +15,20 @@ import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.plugin.TransportCommands
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.NowPlaying
 import tv.nomercy.player.core.ports.SystemTransport
 import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
+import tv.nomercy.player.testing.FakeVideoBackend
+import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private data class Episode(
 	override val id: String = "e1",
@@ -145,6 +150,33 @@ class VideoMediaSessionPluginTest {
 
 			assertEquals("Blade Runner 2049", playing?.title)
 			assertNull(playing?.artist)
+		}
+
+	private suspend fun announceWhileTheEngineSaysOpen(item: PlaylistItem): NowPlaying? {
+		val transport = CapturingTransport()
+		val engine = FakeVideoBackend()
+		val player = NMVideoPlayer(engine, engine)
+		player.setup(PlayerConfig())
+		player.addPlugin(VideoMediaSessionPlugin(SilentCommands(), { transport }, "en"))
+		player.queue(listOf(item))
+		player.load(item)
+
+		engine.live = true
+		engine.fire(CanonicalBackendEvent.LIVE)
+		engine.tick(1.0)
+		return transport.lastNowPlaying
+	}
+
+	@Test
+	fun aLiveStreamIsLiveOnTheLockScreen() =
+		runTest {
+			assertTrue(announceWhileTheEngineSaysOpen(BareItem())?.isLive == true)
+		}
+
+	@Test
+	fun aFilmStillBeingMadeIsNotLiveOnTheLockScreen() =
+		runTest {
+			assertEquals(false, announceWhileTheEngineSaysOpen(Episode(durationSeconds = 5_400.0))?.isLive)
 		}
 
 	private data class BareItem(

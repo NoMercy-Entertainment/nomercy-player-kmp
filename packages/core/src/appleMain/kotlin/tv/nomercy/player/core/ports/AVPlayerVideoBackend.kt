@@ -22,6 +22,9 @@ import platform.AVFoundation.AVMediaCharacteristicLegible
 import platform.AVFoundation.AVMediaSelectionGroup
 import platform.AVFoundation.AVMediaSelectionOption
 import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMediaTypeClosedCaption
+import platform.AVFoundation.AVErrorDecodeFailed
+import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
@@ -36,6 +39,7 @@ import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.accessLog
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.asset
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentMediaSelection
@@ -57,6 +61,9 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.seekableTimeRanges
 import platform.AVFoundation.selectMediaOption
+import platform.AVFoundation.setAutomaticallyPreservesTimeOffsetFromLive
+import platform.AVFoundation.setConfiguredTimeOffsetFromLive
+import platform.AVFoundation.setPreferredForwardBufferDuration
 import platform.AVFoundation.setPreferredMaximumResolution
 import platform.AVFoundation.statusOfValueForKey
 import platform.AVFoundation.timeControlStatus
@@ -72,6 +79,7 @@ import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
 import platform.Foundation.NSValue
 import platform.darwin.dispatch_queue_create
+import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.AppleWatching
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.appleFailure
@@ -163,6 +171,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// synchronous and callable from anywhere.
 	private var cachedTime: Double = 0.0
 	private var cachedDuration: Double = 0.0
+	private var cachedLive: Boolean = false
 	private var cachedVolume: Float = 1.0f
 	private var cachedRate: Double = 1.0
 	private var cachedState: BackendState = BackendState.IDLE
@@ -209,6 +218,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		lastSubtitleTracks = emptyList()
 		refusedAsUnplayable = false
 		watching.newItem()
+		decodeRestart.forget()
 		// The previous item's last line, taken off the picture before the next
 		// one's first frame arrives. The web backend does this in unload().
 		announceCues(emptyList())
@@ -257,19 +267,44 @@ public class AVPlayerVideoBackend : VideoBackend {
 		refreshCache()
 	}
 
+	// What the viewer asked for last: a failed item stops the player by itself.
+	private var isPlayWanted: Boolean = false
+
 	override suspend fun play() {
+		resume()
+	}
+
+	private fun resume() {
+		isPlayWanted = true
 		bus.emit(CanonicalBackendEvent.PLAY)
 		player.play()
 		refreshCache()
 	}
 
+	private val decodeRestart = DecodeRestart()
+
+	// On a live stream a decode error is one broken picture, so playback goes on.
+	internal fun restartAfterDecodeError(error: AppleError): Boolean {
+		val isDecodeError: Boolean = error.domain == AVFoundationErrorDomain && error.code == AVErrorDecodeFailed
+		val asset: AVURLAsset = requestedAsset?.takeIf { isDecodeError && isLive() } ?: return false
+		val liveEdge: () -> Double? = { seekableRanges().lastOrNull()?.end }
+		val startAt: Double = decodeRestart.startAt(cachedTime, liveEdge) ?: return false
+
+		pendingStartMs = (startAt * MILLIS_PER_SECOND).toLong()
+		onAssetLoaded(asset)
+		if (isPlayWanted) resume()
+		return true
+	}
+
 	override fun pause() {
+		isPlayWanted = false
 		player.pause()
 		refreshCache()
 		bus.emit(CanonicalBackendEvent.PAUSE)
 	}
 
 	override fun stop() {
+		isPlayWanted = false
 		player.pause()
 		player.replaceCurrentItemWithPlayerItem(null)
 		refreshCache()
@@ -314,24 +349,6 @@ public class AVPlayerVideoBackend : VideoBackend {
 	override fun bufferedRanges(): List<TimeRange> = rangesOf(player.currentItem?.loadedTimeRanges)
 
 	override fun seekableRanges(): List<TimeRange> = rangesOf(player.currentItem?.seekableTimeRanges)
-
-	// NSValue-boxed CMTimeRanges, unwrapped.
-	// An indefinite CMTime reads back as NaN, and a scrubber comparing against
-	// NaN answers false to every question — so one bad entry would make the
-	// whole timeline look unbuffered. Dropped rather than clamped.
-	private fun isRealRange(
-		from: Double,
-		length: Double,
-	): Boolean = from.isFinite() && length.isFinite() && length > 0.0
-
-	private fun rangesOf(values: List<*>?): List<TimeRange> =
-		values.orEmpty().mapNotNull { boxed ->
-			(boxed as? NSValue)?.CMTimeRangeValue?.useContents {
-				val from: Double = CMTimeGetSeconds(start.readValue())
-				val length: Double = CMTimeGetSeconds(duration.readValue())
-				if (isRealRange(from, length)) TimeRange(from, from + length) else null
-			}
-		}
 
 	override fun playbackRate(): Double = cachedRate
 
@@ -472,18 +489,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	override fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
 
-	override fun subtitleTracks(): List<SubtitleTrack> =
-		optionsIn(LEGIBLE).mapIndexed { index, option ->
-			SubtitleTrack(
-				id = "text:$index",
-				language = AVTrackMapper.languageOf(option.extendedLanguageTag),
-				label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
-				// Asked of the option rather than read off a list, because
-				// AVFoundation exposes the characteristics as a predicate and
-				// the list form is not in the generated interop.
-				forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
-			)
-		}
+	override fun subtitleTracks(): List<SubtitleTrack> = optionsIn(LEGIBLE).mapIndexed(::subtitleTrackOf)
 
 	override fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
 
@@ -598,6 +604,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		}
 		loadedAsset = asset
 		val item = AVPlayerItem(asset = asset)
+		followFromLiveEdge(item, liveSync)
 		attachAudioMix(item, asset)
 		// Before the player is given the item, so the first cue of a film that
 		// opens on dialogue is not missed while the output is being attached.
@@ -618,7 +625,10 @@ public class AVPlayerVideoBackend : VideoBackend {
 		val item: AVPlayerItem = player.currentItem ?: return
 		when (item.status) {
 			AVPlayerItemStatusReadyToPlay -> announceReadyOnce()
-			AVPlayerItemStatusFailed -> watching.failed(appleFailure(appleError(item.error, item)))
+			AVPlayerItemStatusFailed -> {
+				val error: AppleError = appleError(item.error, item)
+				if (!restartAfterDecodeError(error)) watching.failed(appleFailure(error))
+			}
 			else -> Unit
 		}
 		reportSubtitleTrackChanges()
@@ -724,7 +734,52 @@ public class AVPlayerVideoBackend : VideoBackend {
 			?: 0.0
 		cachedVolume = player.volume
 		cachedRate = player.rate.toDouble()
+		followLive()
 	}
+
+	// A ready item with an indefinite duration. The item of the load before this one does not count.
+	private fun followLive() {
+		val item: AVPlayerItem? = player.currentItem?.takeIf { it.asset == requestedAsset }
+		// An item that is opening or failed says nothing, so the last answer stands.
+		if (item != null && item.status != AVPlayerItemStatusReadyToPlay) return
+		val isOpen: Boolean = item != null && CMTimeGetSeconds(item.duration).isNaN()
+		if (isOpen == cachedLive) return
+
+		cachedLive = isOpen
+		if (isOpen) item?.setPreferredForwardBufferDuration(liveSync.forwardBuffer)
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
+
+	override fun isLive(): Boolean = cachedLive
+
+	private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+}
+
+// Read by AVFoundation for a live item only. It has no catch-up speed of its own.
+private fun subtitleTrackOf(
+	index: Int,
+	option: AVMediaSelectionOption,
+): SubtitleTrack =
+	SubtitleTrack(
+		id = "text:$index",
+		language = AVTrackMapper.languageOf(option.extendedLanguageTag),
+		label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
+		format = if (option.mediaType == AVMediaTypeClosedCaption) "cea-608" else "vtt",
+		// Asked of the option: the list form of the characteristics is not in the generated interop.
+		forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
+	)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun followFromLiveEdge(
+	item: AVPlayerItem,
+	liveSync: LiveSyncOptions,
+) {
+	item.setAutomaticallyPreservesTimeOffsetFromLive(true)
+	item.setConfiguredTimeOffsetFromLive(CMTimeMakeWithSeconds(liveSync.targetLatency, NANOS_PER_SECOND))
 }
 
 // Non-null copies of AVFoundation's characteristic constants.

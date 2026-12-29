@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SourceOffer
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
@@ -227,6 +228,10 @@ public class PlayerContext(
 	internal var offers: OfferedSources? = null
 	internal var nextSource: NextSource? = null
 
+	/** Whether the source that plays is one the server makes for this item, whose playlist is open while it works. */
+	public val playsRequestedSource: Boolean
+		get() = offers?.held?.session?.playing is RequestableSource
+
 	// Set while next() has a load in flight; claims an engine failure that carries a status.
 	internal var loadFailureHandler: (suspend (tv.nomercy.player.core.ports.EngineFailure) -> Boolean)? = null
 
@@ -293,6 +298,15 @@ public class PlayerContext(
 	// kept here; the item is what a reload needs.
 	public var loadedItem: PlaylistItem? = null
 		private set
+
+	private var loadingItem: PlaylistItem? = null
+
+	/** The item the engine works on: the one a load is opening, else the one it holds. */
+	public val engineItem: PlaylistItem?
+		get() = loadingItem ?: loadedItem
+
+	/** Called when the engine holds another item, by a load or by a second engine that took over. */
+	public var onItemLoaded: () -> Unit = {}
 
 	internal fun refreshItem(item: PlaylistItem) {
 		val list: PlayerMediaList<PlaylistItem> = queue
@@ -474,6 +488,7 @@ public class PlayerContext(
 		// The incoming item gets its own ending-soon warning: a swap is no load, which is what cleared it.
 		itemEndingSoonEmitted = false
 		offers?.swappedIn(item)
+		onItemLoaded()
 	}
 
 	/** Prepares the source a later load of [item] will ask for, so that load starts at once. */
@@ -557,12 +572,20 @@ public class PlayerContext(
 		@Suppress("NAME_SHADOWING")
 		val item: PlaylistItem = decision.data.item
 
-		if (!startEngine(item, startingAt(opts, decision.data.startAt), turn)) return false
+		loadingItem = item
+		val isStarted: Boolean =
+			try {
+				startEngine(item, startingAt(opts, decision.data.startAt), turn)
+			} finally {
+				loadingItem = null
+			}
+		if (!isStarted) return false
 
 		loadedItemId = item.id
 		loadedItem = item
 		itemEndingSoonEmitted = false
 		if (turn.kind == LoadKind.ITEM) offers?.loaded()
+		onItemLoaded()
 		return true
 	}
 

@@ -165,6 +165,7 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public fun index ()I
 	public fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun listenerCount ()I
+	public fun live ()Ljava/lang/Boolean;
 	public fun next ()V
 	public fun off (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)V
 	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
@@ -249,6 +250,8 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public final fun getChosenSubtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getLevels ()Ljava/util/List;
+	public final fun getLive ()Z
+	public final fun getLiveSyncGiven ()Ltv/nomercy/player/core/ports/LiveSyncOptions;
 	public final fun getPauseCount ()I
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
 	public final fun getPlayCount ()I
@@ -259,6 +262,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public final fun getSubtitleTracks ()Ljava/util/List;
 	public fun getVideoCodecOrder ()Ljava/util/List;
 	public fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public fun isLive ()Z
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public fun load (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -285,6 +289,9 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public final fun setChosenAudio (Ltv/nomercy/player/core/ports/AudioTrack;)V
 	public final fun setChosenSubtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;)V
 	public final fun setLevels (Ljava/util/List;)V
+	public final fun setLive (Z)V
+	public fun setLiveSync (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
+	public final fun setLiveSyncGiven (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
 	public final fun setSubtitleTracks (Ljava/util/List;)V
 	public fun setVideoCodecOrder (Ljava/util/List;)V
 	public fun startBitrateLimit (I)V

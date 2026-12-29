@@ -29,8 +29,7 @@ class EventSurfaceConformanceTest {
 	// with the reason it is somebody else's. Empty, and that is the finding: the
 	// base map is fully declared here.
 
-	private val raisedElsewhere: Map<String, String> =
-		mapOf("live" to "not scheduled, issue 9 of nomercy-player-kmp")
+	private val raisedElsewhere: Map<String, String> = emptyMap()
 
 	@Test
 	fun thisLibraryDeclaresNoEventTheEcosystemHasNeverHeardOf() {

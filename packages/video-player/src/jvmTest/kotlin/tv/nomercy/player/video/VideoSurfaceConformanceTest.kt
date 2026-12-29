@@ -41,11 +41,7 @@ private val WEB_ONLY_METHODS =
 // Written out rather than derived, for the same reason core's and music's are:
 // a set difference that quietly got smaller for the wrong reason looks like
 // progress. The list shrinking is the measure of this library.
-private val NOT_YET_PORTED_METHODS: Set<String> =
-	setOf(
-		// Not scheduled: issue 9 of nomercy-player-kmp.
-		"live",
-	)
+private val NOT_YET_PORTED_METHODS: Set<String> = emptySet()
 
 // The video player's own surface against the contract's.
 //

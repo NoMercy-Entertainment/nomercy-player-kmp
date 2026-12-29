@@ -29,6 +29,7 @@ class VideoEventsTest {
 				"display-message",
 				"fullscreen",
 				"levels",
+				"live",
 				"pip",
 				"previews",
 				"quality:requested",

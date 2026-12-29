@@ -228,6 +228,8 @@ public open class NMVideoPlayer(
 	// transport events; these are the ones only a video player has a name for.
 	public val videoBridge: VideoBackendBridge = VideoBackendBridge(context)
 
+	private val liveSignal: LiveSignal = LiveSignal(context)
+
 	// A sidecar file the engine cannot reach, fetched and timed here.
 	//
 	// The web kit owns this seam for the same reason: the file is named on the
@@ -264,6 +266,8 @@ public open class NMVideoPlayer(
 		// engine was released, which is worse than getting nothing.
 		on(CoreEvents.Dispose) { unregister(this) }
 
+		videoBridge.onLiveChanged = { liveSignal.refresh() }
+		context.onItemLoaded = { liveSignal.refresh() }
 		backend?.let { videoBridge.attach(it) }
 
 		// Resume where the viewer left off, as a START position rather than a
@@ -771,6 +775,9 @@ public open class NMVideoPlayer(
 	// engine, so without this a viewer who chose a .vtt saw no tick beside it in
 	// the menu and the next episode could not carry the choice forward.
 	override fun subtitle(): SubtitleTrack? = sidecarCues.active ?: super.subtitle()
+
+	/** Whether a live stream plays. */
+	override fun live(): Boolean = liveSignal.value()
 
 	// The sidecar's fetch and its subscription to the playhead die with the
 	// player. The scope they run on is the player's, so nothing would leak past

@@ -13,6 +13,7 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,6 +84,55 @@ class EngineSubtitleCuesTest {
 
 			assertTrue(seen.isEmpty())
 		}
+
+	@Test
+	fun closedCaptionRowsAreOneBlockAtTheBottomCentre() =
+		runTest {
+			val shown = cuesShownFor("cea-608", listOf(row("third", 14.29), row("first", 0.0), row("second", 7.14)))
+
+			val block = shown.single()
+			assertEquals("first\nsecond\nthird", block.text)
+			assertEquals("first\nsecond\nthird", block.plainText)
+			assertEquals(null, block.line)
+			assertEquals(null, block.position)
+			assertEquals("center", block.align)
+			assertEquals(100.0, block.size)
+		}
+
+	@Test
+	fun aSubtitleKeepsItsOwnPlace() =
+		runTest {
+			val rows = listOf(row("top", 10.0), row("bottom", 90.0))
+
+			assertEquals(rows, cuesShownFor("vtt", rows))
+		}
+
+	@Test
+	fun noCaptionRowMeansNoBlock() =
+		runTest {
+			assertEquals(emptyList(), cuesShownFor("cea-708", emptyList()))
+		}
+
+	private suspend fun cuesShownFor(
+		format: String,
+		rows: List<SubtitleCue>,
+	): List<SubtitleCue> {
+		val backend = FakeVideoBackend()
+		val player = NMVideoPlayer(backend, backend)
+		player.setup()
+		backend.subtitleTrack(SubtitleTrack(id = "text:0", language = "en", label = "CC", format = format))
+
+		val seen: MutableList<SubtitleCueChange> = mutableListOf()
+		player.on(CoreEvents.SubtitleCue) { seen += it }
+		backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, SubtitleCueChange(rows))
+
+		return seen.single().cues
+	}
+
+	private fun row(
+		text: String,
+		line: Double,
+	): SubtitleCue = SubtitleCue(text = text, plainText = text, line = line, align = "start", position = 20.0)
 
 	private companion object {
 		const val LINE = "Wat is er met je hand gebeurd?"

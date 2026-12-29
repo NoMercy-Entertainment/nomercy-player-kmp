@@ -25,7 +25,9 @@ public const val DEFAULT_START_BITRATE_LIMIT: Int = 5_000_000
 // engine's contract behind a second type every implementor has to find, and the
 // dynamic-range members are only meaningful next to the ladder they constrain.
 @Suppress("ComplexInterface")
-public interface VideoBackend : MediaBackend {
+public interface VideoBackend :
+	MediaBackend,
+	LiveStreamBackend {
 	public fun audioTracks(): List<AudioTrack>
 
 	override fun audioTrack(): AudioTrack?

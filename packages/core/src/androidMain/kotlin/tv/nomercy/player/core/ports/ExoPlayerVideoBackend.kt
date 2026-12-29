@@ -143,6 +143,12 @@ public class ExoPlayerVideoBackend internal constructor(
 		startBitrateLimit = bitsPerSecond
 	}
 
+	@Volatile private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+
 	@Volatile override var videoCodecOrder: List<VideoCodec> = emptyList()
 
 	override val deviceHost: DeviceHost = androidDeviceHost(context)
@@ -488,6 +494,8 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	@Volatile private var cachedDuration: Double = 0.0
 
+	@Volatile private var cachedLive: Boolean = false
+
 	@Volatile private var cachedBuffered: Double = 0.0
 
 	@Volatile private var cachedVolume: Float = 1.0f
@@ -768,7 +776,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
-				if (recoverFromTunnelingRefusal(error)) return
+				if (recoverFromTunnelingRefusal(error) || restartAfterDecodeError(error)) return
 				val status: Int = SourceOutage.httpStatusOf(error)
 				val endsAtOnce: Boolean =
 					!sawConnectionFailure &&
@@ -929,6 +937,20 @@ public class ExoPlayerVideoBackend internal constructor(
 				.setTunnelingEnabled(false)
 				.build()
 		player.prepare()
+		return true
+	}
+
+	private val decodeRestart = DecodeRestart()
+
+	// On a live stream a decode error is one broken picture, so playback goes on.
+	internal fun restartAfterDecodeError(error: PlaybackException): Boolean {
+		if (error.errorCode != PlaybackException.ERROR_CODE_DECODING_FAILED || !isLive()) return false
+		val failedAt: Double = player.currentPosition / MILLIS_PER_SECOND
+		val startAt: Double = decodeRestart.startAt(failedAt) { secondsPast(player, failedAt) } ?: return false
+
+		positionBeforeNetworkLoss = (startAt * MILLIS_PER_SECOND).toLong()
+		bus.emit(CanonicalBackendEvent.WAITING)
+		reconnect(0L)
 		return true
 	}
 
@@ -1217,7 +1239,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		if (!opts.preferredAudioLanguage.isNullOrBlank()) {
 			trackSelector.parameters = withPreferredAudio(trackSelector.buildUponParameters(), opts).build()
 		}
-		player.setMediaItem(MediaItem.fromUri(url), opts.startPositionMs.coerceAtLeast(0L))
+		player.setMediaItem(followingItem(url, liveSync), opts.startPositionMs.coerceAtLeast(0L))
 		installFrameListener()
 		// prepare, not play: starting is a separate decision above, and an
 		// engine that started on its own would ignore a refused beforePlay.
@@ -1249,6 +1271,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		// A new source is a new session: the rungs the previous one spent say
 		// nothing about whether this one can be fetched.
 		resetOutageLadder()
+		decodeRestart.forget()
 		positionBeforeNetworkLoss = 0L
 		// The previous item's last line, taken off the picture before the next
 		// one's first frame arrives. The web backend does this in unload() for
@@ -1427,7 +1450,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				.build()
 		next.selector.offered.newItem(opts.sources)
 		next.engine.renderers.requestSdrToneMap = toneMap
-		prepareStandby(next, MediaItem.fromUri(url), startMs)
+		prepareStandby(next, followingItem(url, liveSync), startMs)
 		standbyUrl = url
 		Log.i(LOG_TAG, "pre-rolling the next source at ${startMs}ms")
 	}
@@ -1675,7 +1698,18 @@ public class ExoPlayerVideoBackend internal constructor(
 				Player.STATE_ENDED -> BackendState.READY
 				else -> BackendState.IDLE
 			}
+		// Live alone stays true after the end tag: Media3 decides it from the first playlist only.
+		followLive(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
 	}
+
+	private fun followLive(isOpen: Boolean) {
+		if (isOpen == cachedLive) return
+
+		cachedLive = isOpen
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
+
+	override fun isLive(): Boolean = cachedLive
 
 	// The manifest's word about a rung's dynamic range, over the engine's.
 	//

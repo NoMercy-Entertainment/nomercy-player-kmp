@@ -70,8 +70,7 @@ class MethodSurfaceConformanceTest {
 	// Named rather than counted. A port in progress will not have every method,
 	// and a threshold lets the list grow back silently; a set can only be
 	// shortened, and shortening it is the work.
-	// live: not scheduled, issue 9 of nomercy-player-kmp.
-	private val notYetPorted: Set<String> = setOf("live")
+	private val notYetPorted: Set<String> = setOf()
 
 	@Test
 	fun everyContractedMethodExistsOnThePlayer() {

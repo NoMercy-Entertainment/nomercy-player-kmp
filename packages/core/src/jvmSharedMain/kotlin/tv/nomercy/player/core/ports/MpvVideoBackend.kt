@@ -140,6 +140,30 @@ public class MpvVideoBackend internal constructor(
 		chip.memory = memory
 	}
 
+	private val openPlaylist = MpvOpenPlaylist(::followLive)
+
+	@Volatile private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+
+	// What libmpv buffers for a film, kept while a live stream has its own.
+	private var filmCacheSeconds: String? = null
+
+	override fun isLive(): Boolean = openPlaylist.isOpen
+
+	// libmpv has no catch-up of its own; only the forward buffer is followed here.
+	private fun followLive() {
+		if (openPlaylist.isOpen) {
+			filmCacheSeconds = filmCacheSeconds ?: property(CACHE_SECONDS)
+			mpv.mpv_set_property_string(handle, CACHE_SECONDS, liveSync.forwardBuffer.toString())
+		} else {
+			filmCacheSeconds?.let { mpv.mpv_set_property_string(handle, CACHE_SECONDS, it) }
+		}
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
+
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
 		events.start()
@@ -194,6 +218,7 @@ public class MpvVideoBackend internal constructor(
 		lastAudioTrack = null
 		chip.load(url)
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+		openPlaylist.watch(url, opts.headers)
 	}
 
 	override suspend fun play() {
@@ -206,6 +231,7 @@ public class MpvVideoBackend internal constructor(
 
 	override fun stop() {
 		mpv.mpv_command(handle, arrayOf("stop", null))
+		openPlaylist.stop()
 	}
 
 	// ---- the playhead ------------------------------------------------------
@@ -478,6 +504,7 @@ public class MpvVideoBackend internal constructor(
 		renderContext = null
 		renderParams = null
 		events.stop()
+		openPlaylist.close()
 		poller.shutdown()
 		poller.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
 		mpv.mpv_terminate_destroy(handle)
@@ -701,7 +728,7 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- property helpers --------------------------------------------------
 
-	private fun property(name: String): String? = mpv.property(handle, name)
+	internal fun property(name: String): String? = mpv.property(handle, name)
 
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
@@ -721,6 +748,7 @@ public class MpvVideoBackend internal constructor(
 	): String? = property("track-list/$index/$field")
 
 	private companion object {
+		const val CACHE_SECONDS: String = "cache-secs"
 		const val POLL_MS: Long = 250L
 		const val SHUTDOWN_POLLS: Long = 4L
 		const val MILLIS_PER_SECOND: Double = 1000.0

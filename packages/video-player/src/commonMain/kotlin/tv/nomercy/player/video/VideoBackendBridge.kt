@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.VideoBackend
 
 // The video half of what the engine says.
 //
@@ -28,7 +29,12 @@ public class VideoBackendBridge(
 ) {
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
+	// The player decides what an open playlist means, because only it knows the item.
+	internal var onLiveChanged: () -> Unit = {}
+
 	public fun attach(backend: MediaBackend) {
+		listen(backend, CanonicalBackendEvent.LIVE) { onLiveChanged() }
+
 		// Decoded enough to start, which is not the same as playing. A chrome
 		// enabling its play button reacts to this rather than to `playing`,
 		// because by then the viewer has already waited.
@@ -60,7 +66,8 @@ public class VideoBackendBridge(
 		// fabricated empty change would tell a renderer to clear the picture on
 		// an engine that never had anything to say.
 		listen(backend, CanonicalBackendEvent.SUBTITLE_CUE) { payload ->
-			(payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it) }
+			val format: String? = (backend as? VideoBackend)?.subtitleTrack()?.format
+			(payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it.asShown(format)) }
 		}
 	}
 
