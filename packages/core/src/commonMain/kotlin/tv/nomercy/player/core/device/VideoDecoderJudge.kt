@@ -175,9 +175,10 @@ private class DecoderCheck(
 		val open: List<Verdict> = checks.filterNotNull()
 		val proof: Proof = (pace as? HostAnswer.Known)?.proof ?: Proof.NotKnown
 		return when {
+			// A missing chip is missing at every value, so an unknown value does not hide it.
+			hasNoChip -> plays(ReasonCode.NO_DECODER_CHIP, proof)
 			open.isNotEmpty() -> open.firstOrNull { it.reason == ReasonCode.SOURCE_VALUE_MISSING } ?: open.first()
 			decoder.takesEveryForm && !needsDecoderChip -> softwareYes()
-			hasNoChip -> plays(ReasonCode.NO_DECODER_CHIP, proof)
 			pace is HostAnswer.Known && pace.value == DecoderPace.SMOOTH ->
 				playsWell(ReasonCode.SYSTEM_SAYS_SMOOTH, proof)
 			else -> plays(ReasonCode.SYSTEM_SAYS_ROUGH, proof)
