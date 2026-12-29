@@ -1,4 +1,5 @@
-// An example, not part of the library: no target compiles this file.
+// An example, not part of the library: no target compiles this file. Its types are
+// checked against `GoogleCastStub.swift` by `check-cast-example.sh`.
 //
 // `GoogleCastFramework` over the Google Cast iOS SDK. Copy it into your app and add
 // the SDK there; this library does not depend on it. The adapter only passes calls
@@ -13,7 +14,8 @@ import NoMercyVideoPlayer
 final class GoogleCastIos: NSObject, GoogleCastFramework {
     private let channel: GCKGenericChannel
     private weak var events: GoogleCastEvents?
-    private var answers: [GCKRequestID: (String?) -> Void] = [:]
+    // The name of the command goes into its error code, the same codes as on Android.
+    private var waiting: [GCKRequestID: (name: String, done: (String?) -> Void)] = [:]
 
     init(customReceiverNamespace: String) {
         channel = GCKGenericChannel(namespace: customReceiverNamespace)
@@ -48,17 +50,77 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
     }
 
     func endSession(stopReceiver: Bool) {
-        sessions.endSessionAndStopCasting(stopReceiver)
+        _ = sessions.endSessionAndStopCasting(stopReceiver)
     }
 
     func load(load: GoogleCastLoad, done: @escaping (String?) -> Void) {
-        guard let media, let url = URL(string: load.contentId) else {
+        guard let media else {
             done("cast-no-session")
+            return
+        }
+        guard let url = URL(string: load.contentId) else {
+            done("cast-load-failed")
             return
         }
         let info = GCKMediaInformationBuilder(contentURL: url)
         info.contentType = load.contentType
         info.streamType = load.streamType == .live ? .live : .buffered
+        info.metadata = metadata(of: load)
+        info.customData = load.customData.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }
+        if !load.tracks.isEmpty { info.mediaTracks = load.tracks.compactMap(mediaTrack) }
+
+        let request = GCKMediaLoadRequestDataBuilder()
+        request.mediaInformation = info.build()
+        request.autoplay = NSNumber(value: load.autoplay)
+        request.startTime = load.positionSeconds
+        if !load.activeTrackIds.isEmpty {
+            request.activeTrackIDs = load.activeTrackIds.map { NSNumber(value: $0.int64Value) }
+        }
+        request.credentials = load.credentials?.credentials
+        request.credentialsType = load.credentials?.credentialsType
+
+        wait(for: media.loadMedia(with: request.build()), as: "load", done: done)
+    }
+
+    // Every command and message answers: nil when taken, a reason when refused.
+    func control(command: GoogleCastControl, done: @escaping (String?) -> Void) {
+        let sent: (name: String, request: GCKRequest?)
+        switch command {
+        case is GoogleCastControlPlay: sent = ("play", media?.play())
+        case is GoogleCastControlPause: sent = ("pause", media?.pause())
+        case is GoogleCastControlStop: sent = ("stop", media?.stop())
+        case let seek as GoogleCastControlSeek:
+            let options = GCKMediaSeekOptions()
+            options.interval = seek.positionSeconds
+            sent = ("seek", media?.seek(with: options))
+        case let volume as GoogleCastControlVolume:
+            sent = ("volume", session?.setDeviceVolume(Float(volume.level)))
+        case let muted as GoogleCastControlMuted:
+            sent = ("mute", session?.setDeviceMuted(muted.muted))
+        case let picked as GoogleCastControlActiveTracks:
+            sent = ("tracks", media?.setActiveTrackIDs(picked.trackIds.map { NSNumber(value: $0.int64Value) }))
+        case let speed as GoogleCastControlPlaybackRate:
+            sent = ("rate", media?.setPlaybackRate(Float(speed.rate)))
+        default: sent = ("command", nil)
+        }
+        guard let request = sent.request else {
+            done("cast-no-session")
+            return
+        }
+        wait(for: request, as: sent.name, done: done)
+    }
+
+    func send(namespace: String, json: String, done: @escaping (String?) -> Void) {
+        guard session != nil else {
+            done("cast-no-session")
+            return
+        }
+        var error: GCKError?
+        let sent = channel.sendTextMessage(json, error: &error)
+        done(sent ? nil : "cast-message-failed-\(error?.code ?? 0)")
+    }
+
+    private func metadata(of load: GoogleCastLoad) -> GCKMediaMetadata {
         let metadata = GCKMediaMetadata(metadataType: load.seriesTitle == nil ? .generic : .tvShow)
         if let title = load.title { metadata.setString(title, forKey: kGCKMetadataKeyTitle) }
         if let subtitle = load.subtitle { metadata.setString(subtitle, forKey: kGCKMetadataKeySubtitle) }
@@ -68,54 +130,21 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
         for picture in load.images.compactMap({ URL(string: $0) }) {
             metadata.addImage(GCKImage(url: picture, width: 0, height: 0))
         }
-        info.metadata = metadata
-        info.customData = load.customData.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }
-
-        let request = GCKMediaLoadRequestDataBuilder()
-        request.mediaInformation = info.build()
-        request.autoplay = NSNumber(value: load.autoplay)
-        request.startTime = load.positionSeconds
-        request.credentials = load.credentials?.credentials
-        request.credentialsType = load.credentials?.credentialsType
-
-        let sent = media.loadMedia(with: request.build())
-        sent.delegate = self
-        answers[sent.requestID] = done
+        return metadata
     }
 
-    // Every command and message answers: nil when taken, a reason when refused.
-    func control(command: GoogleCastControl, done: @escaping (String?) -> Void) {
-        var request: GCKRequest?
-        switch command {
-        case is GoogleCastControlPlay: request = media?.play()
-        case is GoogleCastControlPause: request = media?.pause()
-        case is GoogleCastControlStop: request = media?.stop()
-        case let seek as GoogleCastControlSeek:
-            let options = GCKMediaSeekOptions()
-            options.interval = seek.positionSeconds
-            request = media?.seek(with: options)
-        case let volume as GoogleCastControlVolume: request = session?.setDeviceVolume(Float(volume.level))
-        case let muted as GoogleCastControlMuted: request = session?.setDeviceMuted(muted.muted)
-        case let picked as GoogleCastControlActiveTracks:
-            request = media?.setActiveTrackIDs(picked.trackIds.map { NSNumber(value: $0.int64Value) })
-        case let speed as GoogleCastControlPlaybackRate: request = media?.setPlaybackRate(Float(speed.rate))
-        default: break
-        }
-        guard let request else {
-            done("cast-no-session")
-            return
-        }
-        request.delegate = self
-        // The delegate below words every failure as a load; name the command that was refused.
-        let name: String
-        switch command {
-        case is GoogleCastControlActiveTracks: name = "tracks"
-        case is GoogleCastControlPlaybackRate: name = "rate"
-        default: name = "command"
-        }
-        answers[request.requestID] = { reason in
-            done(reason?.replacingOccurrences(of: "cast-load-", with: "cast-\(name)-"))
-        }
+    private func mediaTrack(_ track: CastTrack) -> GCKMediaTrack? {
+        let text = track.type == .text
+        return GCKMediaTrack(
+            identifier: Int(track.id),
+            contentIdentifier: track.url,
+            contentType: track.contentType ?? "",
+            type: text ? .text : .audio,
+            textSubtype: text ? .subtitles : .unknown,
+            name: track.name,
+            languageCode: track.language,
+            customData: nil
+        )
     }
 
     // Call it from every status update and from the session's device volume callback.
@@ -130,7 +159,14 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
                 case .text: type = .text
                 default: return nil
                 }
-                return CastTrack(id: Int64(track.identifier), type: type, language: track.languageCode, name: track.name)
+                return CastTrack(
+                    id: Int64(track.identifier),
+                    type: type,
+                    language: track.languageCode,
+                    name: track.name,
+                    url: track.contentIdentifier,
+                    contentType: track.contentType
+                )
             }
         }
         events?.onSettings(settings: CastReceiverSettings(
@@ -142,12 +178,6 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
         ))
     }
 
-    func send(namespace: String, json: String, done: @escaping (String?) -> Void) {
-        var error: GCKError?
-        let sent = channel.sendTextMessage(json, error: &error)
-        done(sent ? nil : "cast-message-failed-\(error?.code ?? 0)")
-    }
-
     private func joined(_ session: GCKCastSession) {
         session.add(channel)
         session.remoteMediaClient?.add(self)
@@ -157,8 +187,14 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
         )
     }
 
-    private func answer(_ request: GCKRequest, _ reason: String?) {
-        answers.removeValue(forKey: request.requestID)?(reason)
+    private func wait(for request: GCKRequest, as name: String, done: @escaping (String?) -> Void) {
+        request.delegate = self
+        waiting[request.requestID] = (name, done)
+    }
+
+    private func answer(_ request: GCKRequest, failedWith code: Int?) {
+        guard let asked = waiting.removeValue(forKey: request.requestID) else { return }
+        asked.done(code.map { "cast-\(asked.name)-failed-\($0)" })
     }
 }
 
@@ -213,15 +249,15 @@ extension GoogleCastIos: GCKRemoteMediaClientListener {
 
 extension GoogleCastIos: GCKRequestDelegate {
     func requestDidComplete(_ request: GCKRequest) {
-        answer(request, nil)
+        answer(request, failedWith: nil)
     }
 
     func request(_ request: GCKRequest, didFailWithError error: GCKError) {
-        answer(request, "cast-load-failed-\(error.code)")
+        answer(request, failedWith: error.code)
     }
 
     func request(_ request: GCKRequest, didAbortWith abortReason: GCKRequestAbortReason) {
-        answer(request, "cast-load-aborted")
+        answer(request, failedWith: abortReason.rawValue)
     }
 }
 
