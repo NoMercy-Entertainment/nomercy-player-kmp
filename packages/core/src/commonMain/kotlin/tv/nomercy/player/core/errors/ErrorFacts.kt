@@ -96,12 +96,34 @@ public val PlayerErrorEvent.facts: ErrorFacts?
 public val PlayerError.facts: ErrorFacts?
 	get() = context[ERROR_FACTS] as? ErrorFacts
 
+/** Where an error broke: what the engine named, else what its reason says. Null when neither does. */
+public val PlayerErrorEvent.part: Part?
+	get() = facts?.part ?: reason?.let(::partOfReason)
+
+/** The same for a thrown error. */
+public val PlayerError.part: Part?
+	get() = facts?.part
+
+private val NAMED_BY_REASON: Map<ReasonCode, Part> =
+	mapOf(
+		ReasonCode.NETWORK_UNREACHABLE to Part.LINE,
+		ReasonCode.LINE_TOO_SLOW to Part.LINE,
+		ReasonCode.SOURCE_MISSING to Part.SERVER,
+		ReasonCode.ACCESS_DENIED to Part.SERVER,
+		ReasonCode.SERVER_ERROR to Part.SERVER,
+		ReasonCode.SERVER_BUSY to Part.SERVER,
+		ReasonCode.SOURCE_CORRUPT to Part.CONTAINER,
+		ReasonCode.SOURCE_PROTECTED to Part.CONTAINER,
+		ReasonCode.ENGINE_FAILED to Part.ENGINE,
+	)
+
+/** The part a reason names on its own, the same list as web's. */
+public fun partOfReason(reason: ReasonCode): Part? = NAMED_BY_REASON[reason]
+
 private val PARTS: Map<ReasonCode, Part> =
 	mapOf(
 		ReasonCode.CONTAINER_UNSUPPORTED to Part.CONTAINER,
 		ReasonCode.CONTAINER_CODEC_PAIR_UNSUPPORTED to Part.CONTAINER,
-		ReasonCode.SOURCE_CORRUPT to Part.CONTAINER,
-		ReasonCode.SOURCE_PROTECTED to Part.CONTAINER,
 		ReasonCode.DECODERS_IN_USE to Part.VIDEO_DECODER,
 		ReasonCode.NO_DECODER_CHIP to Part.VIDEO_DECODER,
 		ReasonCode.MEASURED_DECODE_ERROR to Part.VIDEO_DECODER,
@@ -109,16 +131,9 @@ private val PARTS: Map<ReasonCode, Part> =
 		ReasonCode.MEASURED_DROPPED_FRAMES to Part.VIDEO_DECODER,
 		ReasonCode.MEASURED_NO_SOUND to Part.SOUND_OUTPUT,
 		ReasonCode.OUTPUT_IN_USE to Part.SOUND_OUTPUT,
-		ReasonCode.NETWORK_UNREACHABLE to Part.LINE,
-		ReasonCode.LINE_TOO_SLOW to Part.LINE,
-		ReasonCode.SOURCE_MISSING to Part.SERVER,
-		ReasonCode.ACCESS_DENIED to Part.SERVER,
-		ReasonCode.SERVER_ERROR to Part.SERVER,
-		ReasonCode.SERVER_BUSY to Part.SERVER,
 		ReasonCode.SERVER_CANNOT_MAKE to Part.SERVER,
 		ReasonCode.OFFER_STALE to Part.SERVER,
-		ReasonCode.ENGINE_FAILED to Part.ENGINE,
-	)
+	) + NAMED_BY_REASON
 
 private val PART_PREFIXES: Map<String, Part> =
 	mapOf(

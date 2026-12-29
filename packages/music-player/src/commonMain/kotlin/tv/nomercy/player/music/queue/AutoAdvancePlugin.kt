@@ -303,6 +303,7 @@ public open class AutoAdvancePlugin(
 			throw cancel
 		} catch (failure: Throwable) {
 			// A host hook or a preparation that throws costs itself, not the track change.
+			logger.warn("a handler of the track change failed (${failure::class.simpleName})")
 		}
 	}
 
@@ -340,6 +341,7 @@ public open class AutoAdvancePlugin(
 			throw cancel
 		} catch (failure: Throwable) {
 			// Missing url, an engine that cannot hold two tracks, a failed load: the end plays as a hard cut.
+			logger.warn("the crossfade failed, the end plays as a cut (${failure::class.simpleName})")
 			landed = false
 		} finally {
 			fading = false
@@ -419,6 +421,7 @@ public open class AutoAdvancePlugin(
 		} catch (failure: Throwable) {
 			// Swallowed as the reference swallows it: a preload that did not
 			// land costs a gapless transition, not the track now playing.
+			logger.warn("the next track did not preload (${failure::class.simpleName})")
 		}
 	}
 

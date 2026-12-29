@@ -16,16 +16,23 @@ import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceEvents
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.Verdict
+import tv.nomercy.player.core.device.notKnown
+import tv.nomercy.player.core.errors.ErrorCode
+import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.factsContext
 import kotlin.math.roundToLong
 
 private const val MILLIS_PER_SECOND = 1_000.0
@@ -35,11 +42,12 @@ private val STAYING_REASONS: Set<ReasonCode> =
 	setOf(
 		ReasonCode.NETWORK_UNREACHABLE,
 		ReasonCode.ACCESS_DENIED,
-		ReasonCode.SERVER_ERROR,
-		ReasonCode.SOURCE_PROTECTED,
 		ReasonCode.STOPPED_BY_USER,
 		ReasonCode.ENGINE_FAILED,
 	)
+
+/** Another source may well have this trouble too, so one other source is tried, and no more. */
+private val ONE_MORE_SOURCE_REASONS: Set<ReasonCode> = setOf(ReasonCode.SERVER_ERROR, ReasonCode.SOURCE_PROTECTED)
 
 /** From the failure of one source until another one plays, or nothing is left. */
 private class Move(
@@ -61,7 +69,7 @@ internal suspend fun HeldOffer.after(
 	val id: String = if (isNamed) failure.sourceId else session.playing?.id ?: return null
 	val found: MeasuredFailure = failure.copy(sourceId = id)
 	val because: Pair<Part, Verdict>? = session.reasonFor(found)
-	left = left ?: because?.let { (_, verdict) -> id to verdict }
+	noteLeft(id, because?.second, failure)
 	(because?.second as? Verdict.Refused)?.let { verdict ->
 		ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
 	}
@@ -71,6 +79,32 @@ internal suspend fun HeldOffer.after(
 	val next: SourceStart? = session.next(found, suspects)
 	if (next == null) left = null
 	return next
+}
+
+/** A reason that refuses no part still says why a source that was on screen is left. */
+private fun HeldOffer.noteLeft(
+	id: String,
+	refusal: Verdict?,
+	failure: MeasuredFailure,
+) {
+	val unrefused: Verdict? = notKnown(failure.reason, Proof.Measured(failure.atSeconds)).takeIf { wasOnScreen }
+	left = left ?: (refusal ?: unrefused)?.let { verdict -> id to verdict }
+}
+
+private fun warningOf(
+	reason: ReasonCode,
+	engine: EngineFailure?,
+): PlayerErrorEvent {
+	val word: String? = engine?.code
+	val code: String = word?.takeIf { ErrorCode.parseOrNull(it) != null } ?: unnamedFailureCode(reason)
+	return PlayerErrorEvent(
+		code = code,
+		message = "the source failed with ${reason.id}, so one other source is tried",
+		severity = Severity.WARNING,
+		scope = ErrorScope.core(),
+		context = mapOf("reported" to word) + engine.factsContext(),
+		reason = reason,
+	)
 }
 
 /** Goes on in the next source of the offer when the one that plays fails, stutters or is silent. */
@@ -85,15 +119,29 @@ internal class NextSource(
 
 	/** False: no offer, or another source has the same trouble. */
 	fun takeOver(reported: Any?): Boolean {
-		val offer: HeldOffer = held() ?: return false
+		val offer: HeldOffer = held()?.takeIf { it.start != null } ?: return false
 		val engine: EngineFailure? = reported as? EngineFailure
 		val isNetworkWord: Boolean =
 			engine?.reason == null && failureKindOf(reported?.toString()) == FailureKind.NETWORK
 		val reason: ReasonCode = engine?.reason ?: ReasonCode.UNEXPLAINED_ERROR
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
-		if (isStaying || offer.start == null) return false
+		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
 		move(offer, engine?.measured ?: MeasuredFailure(sourceId = "", reason, currentSeconds()), engine)
+		return true
+	}
+
+	/** False: this item already had its one other source, so the error ends it. */
+	private fun takesOneMore(
+		offer: HeldOffer,
+		reason: ReasonCode,
+		engine: EngineFailure?,
+	): Boolean {
+		if (reason !in ONE_MORE_SOURCE_REASONS) return true
+		if (offer.oneMore != null) return false
+		val warning: PlayerErrorEvent = warningOf(reason, engine)
+		offer.oneMore = warning
+		ctx.emit(CoreEvents.Warning, warning)
 		return true
 	}
 
@@ -129,7 +177,8 @@ internal class NextSource(
 		val atSeconds: Double = currentSeconds()
 		val next: SourceStart = offer.session.moveOn(change, atSeconds) ?: return
 		if (!isPlaying(offer, playing) || ctx.loadsRequested != loads) return
-		offer.left = offer.left ?: change.because?.let { change.from.source.id to it }
+		val because: Verdict = change.because ?: notKnown(ReasonCode.UNEXPLAINED_ERROR, Proof.Measured(atSeconds))
+		offer.left = offer.left ?: (change.from.source.id to because)
 		change.refusal?.let { ctx.emit(SourceEvents.Refused, it.copy(atSeconds = atSeconds)) }
 		start(move, next, secondsFor(next, atSeconds, playsOn = true))
 	}
@@ -240,7 +289,10 @@ internal class NextSource(
 		val isServerAnswer: Boolean = engine != null && engine.httpStatus != 0
 		// next() has its own answer to an item that is not on the server.
 		if (isServerAnswer && ctx.loadFailureHandler?.invoke(engine) == true) return
-		ctx.emit(CoreEvents.Error, offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT))
+		val ending: PlayerErrorEvent =
+			offer.oneMore?.copy(severity = Severity.ERROR)
+				?: offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT)
+		ctx.emit(CoreEvents.Error, ending)
 	}
 
 	private fun currentSeconds(): Double = (ctx.backend?.currentTime() ?: 0.0).coerceAtLeast(0.0)

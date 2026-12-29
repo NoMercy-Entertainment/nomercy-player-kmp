@@ -17,7 +17,12 @@ import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorFacts
+import tv.nomercy.player.core.errors.PlatformAnswer
+import tv.nomercy.player.core.errors.partOf
+import tv.nomercy.player.core.errors.redacted
 import tv.nomercy.player.core.natives.libmpv.LibMpv
+import tv.nomercy.player.core.natives.libmpv.LibMpvWithLog
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
 import tv.nomercy.player.core.natives.libmpv.MpvEventPump
@@ -154,6 +159,8 @@ public class MpvVideoBackend internal constructor(
 		for ((name, value) in options) mpv.mpv_set_option_string(handle, name, value)
 		val started: Int = mpv.mpv_initialize(handle)
 		require(started >= 0) { "libmpv would not initialise: ${mpv.mpv_error_string(started)}" }
+		// Warnings carry why an open failed. A stand-in library in a test has no log.
+		(library as? LibMpvWithLog)?.mpv_request_log_messages(handle, "warn")
 	}
 
 	private val poller: ScheduledExecutorService =
@@ -183,6 +190,9 @@ public class MpvVideoBackend internal constructor(
 	// are the same reading, and the player above spins on both. mpv says which
 	// through END_FILE and nowhere else.
 	private val events = MpvEventPump(mpv, handle, ::announceEndFile)
+
+	// The last log line that named a cause. Written and read on the pump's thread only.
+	private var loggedCause: MpvLogCause? = null
 
 	private val decoding = MpvDecodingReport(::property, witness)
 
@@ -239,6 +249,8 @@ public class MpvVideoBackend internal constructor(
 
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
+		events.onLogLine = { prefix, text -> causeOfMpvLog(prefix, text)?.let { loggedCause = it } }
+		events.onFreshFile = { loggedCause = null }
 		events.start()
 	}
 
@@ -255,9 +267,19 @@ public class MpvVideoBackend internal constructor(
 		// A file that never loaded says nothing about the decoder.
 		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
 		val message: String = mpv.mpv_error_string(error)
-		val failure = EngineFailure(message, 0, reasonOfMpvError(error))
-		failure.part = partOfMpvError(error)
-		bus.announce(message, failure)
+		bus.announce(message, failureOf(message, error))
+	}
+
+	private fun failureOf(
+		message: String,
+		error: Int,
+	): EngineFailure {
+		val cause: MpvLogCause? = loggedCause
+		val failure = EngineFailure(message, cause?.httpStatus ?: 0, cause?.reason ?: reasonOfMpvError(error))
+		failure.part = cause?.let { partOf(it.reason) } ?: partOfMpvError(error)
+		val answer = PlatformAnswer("mpv $error", cause?.line?.let(::redacted), httpStatus = cause?.httpStatus)
+		failure.facts = ErrorFacts(failure.part, answer)
+		return failure
 	}
 
 	// ---- loading -----------------------------------------------------------

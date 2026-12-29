@@ -78,4 +78,13 @@ class ExoErrorFactsTest {
 			"Android",
 		).forEach { expected -> assertTrue(expected in facts, "$expected not in $facts") }
 	}
+
+	@Test
+	fun aFailedDecodeThatNamesNoStreamNamesNoPart() {
+		val failure = PlaybackException("decoding failed", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
+
+		val facts: String = heardAfter(failure).context["facts"].toString()
+
+		assertTrue("part=" !in facts, "the picture is never the default: $facts")
+	}
 }

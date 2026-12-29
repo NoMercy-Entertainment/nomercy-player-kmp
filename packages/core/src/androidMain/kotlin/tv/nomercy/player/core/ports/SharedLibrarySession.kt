@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -51,6 +52,7 @@ internal interface TransportControls {
 @UnstableApi
 internal object SharedLibrarySession {
 	private const val SESSION_ID = "nomercy-player"
+	private const val LOG_TAG = "SharedLibrarySession"
 
 	private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -94,6 +96,7 @@ internal object SharedLibrarySession {
 		if (!slot.detach(player)) return
 		controls = null
 		runCatching { slot.obtain().setCustomLayout(emptyList()) }
+			.onFailure { Log.w(LOG_TAG, "the custom buttons were not cleared (${it::class.simpleName})", it) }
 	}
 
 	fun isAttached(player: TransportSimpleBasePlayer): Boolean = slot.isAttached(player)
@@ -142,7 +145,7 @@ internal object SharedLibrarySession {
 			val pending: SettableFuture<LibraryResult<T>> = SettableFuture.create()
 			scope.launch {
 				pending.set(
-					runCatching { block() }.getOrElse { LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN) },
+					libraryAnswer({ Log.w(LOG_TAG, "The library could not be browsed", it) }, block),
 				)
 			}
 			return pending

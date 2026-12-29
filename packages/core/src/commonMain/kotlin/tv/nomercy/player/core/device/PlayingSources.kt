@@ -81,7 +81,10 @@ internal class PlayingSources {
 		val from: String? = playing
 		val because: Verdict? = reasons.remove(id).takeUnless { isPicked }
 		playing = id
-		if (from == null || from == id) return null
-		return because?.let { verdict -> SourceSwitched(from, id, verdict, atSeconds) }
+		// A change nothing explains is still told.
+		return from?.takeIf { it != id && !isPicked }?.let { left ->
+			val verdict: Verdict = because ?: notKnown(ReasonCode.UNEXPLAINED_ERROR, Proof.Measured(atSeconds))
+			SourceSwitched(left, id, verdict, atSeconds)
+		}
 	}
 }

@@ -14,6 +14,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.util.Log
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -85,7 +86,8 @@ public class AndroidKeepAliveTone(
 					.setBufferSizeInBytes(bufSize)
 					.setTransferMode(AudioTrack.MODE_STREAM)
 					.build()
-			}.getOrNull()
+			}.onFailure { Log.w(LOG_TAG, "the keep alive tone was not built (${it::class.simpleName})", it) }
+				.getOrNull()
 
 		if (newTrack == null || newTrack.state != AudioTrack.STATE_INITIALIZED) {
 			newTrack?.release()
@@ -130,7 +132,10 @@ public class AndroidKeepAliveTone(
 	private fun writeChunk(bufPos: Int): Int? {
 		val t = track ?: return null
 		val toWrite = minOf(WRITE_CHUNK, toneBuffer.size - bufPos)
-		val wrote = runCatching { t.write(toneBuffer, bufPos, toWrite) }.getOrDefault(-1)
+		val wrote =
+			runCatching { t.write(toneBuffer, bufPos, toWrite) }
+				.onFailure { Log.w(LOG_TAG, "the keep alive tone stopped (${it::class.simpleName})", it) }
+				.getOrDefault(-1)
 		if (wrote < 0) return null
 		val next = bufPos + wrote
 		return if (next >= toneBuffer.size) 0 else next
@@ -169,6 +174,7 @@ public class AndroidKeepAliveTone(
 		}
 
 	private companion object {
+		const val LOG_TAG = "KeepAliveTone"
 		const val SAMPLE_RATE = 44_100
 		const val TONE_FREQ_HZ = 19_000.0
 		const val TONE_AMPLITUDE = 0.05 // ~-26 dB — non-zero to hardware, inaudible to humans

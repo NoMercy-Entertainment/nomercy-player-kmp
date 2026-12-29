@@ -13,6 +13,7 @@ import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.ERROR_FACTS
 import tv.nomercy.player.core.errors.ErrorFacts
+import tv.nomercy.player.core.events.StreamError
 
 /**
  * What an engine reports with [CanonicalBackendEvent.ERROR] when it knows the
@@ -43,6 +44,17 @@ public data class EngineFailure(
 
 	override fun toString(): String = code
 }
+
+/** A `stream:error` that says why. A bare word from an engine reads as unexplained. */
+internal fun streamError(
+	details: String,
+	fatal: Boolean,
+	failure: EngineFailure?,
+): StreamError =
+	StreamError(details, fatal).also {
+		it.reason = failure?.reason ?: ReasonCode.UNEXPLAINED_ERROR
+		it.context = failure.factsContext()
+	}
 
 /** The context entry an error built from this failure carries. */
 internal fun EngineFailure?.factsContext(): Map<String, Any?> =

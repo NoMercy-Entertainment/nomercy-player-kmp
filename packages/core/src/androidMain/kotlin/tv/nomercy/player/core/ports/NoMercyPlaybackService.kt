@@ -12,6 +12,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -68,7 +69,7 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 					} else {
 						startForeground(STARTUP_NOTIFICATION_ID, startupNotification())
 					}
-				}
+				}.onFailure { Log.w(LOG_TAG, "not promoted to the foreground (${it::class.simpleName})", it) }
 			},
 			startRequested = PlaybackForegroundSession.startRequested,
 		)
@@ -274,7 +275,10 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 	// Promotes and demotes at once, only to answer the platform's start clock
 	// when a started service ends its playback while a browser stays bound.
 	private fun answerStartClockWithoutStopping() {
-		if (startClock.answer()) runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+		if (startClock.answer()) {
+			runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+				.onFailure { Log.w(LOG_TAG, "the foreground was not left (${it::class.simpleName})", it) }
+		}
 	}
 
 	// A `null` published session — playback stopped and
@@ -304,6 +308,8 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 	}
 
 	private companion object {
+		const val LOG_TAG = "NoMercyPlaybackService"
+
 		// Under the platform's own window, which is five seconds on the devices
 		// this runs on. Long enough for a real play to promote, short enough
 		// that a play which never happens ends quietly instead of fatally.

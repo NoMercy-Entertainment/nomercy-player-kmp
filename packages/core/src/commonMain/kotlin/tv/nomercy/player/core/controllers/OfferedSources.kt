@@ -62,6 +62,12 @@ internal class HeldOffer(
 	/** The id of the source that failed and why, until the next one plays. */
 	var left: Pair<String, Verdict>? = null
 
+	/** A source of this item was told as playing. */
+	var wasOnScreen: Boolean = false
+
+	/** The failure that already had its one other source. */
+	var oneMore: PlayerErrorEvent? = null
+
 	/** What the viewer had, until the next source is ready for it. */
 	var viewer: ViewerChoice? = null
 
@@ -152,6 +158,7 @@ internal class OfferedSources(
 	fun tell(chosen: SourceChosen) {
 		val left: Pair<String, Verdict>? = held?.left
 		held?.left = null
+		held?.wasOnScreen = true
 		held?.session?.nowPlaying(chosen.id)
 		if (left == null || left.first == chosen.id) {
 			return ctx.emit(SourceEvents.Chosen, chosen.copy(fileId = held?.fileIdOf(chosen.id)))

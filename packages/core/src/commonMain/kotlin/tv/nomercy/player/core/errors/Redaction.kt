@@ -36,9 +36,16 @@ internal fun cleanedEvent(data: Any?): Any? =
 	when (data) {
 		is PlayerErrorEvent -> data.redactedCopy()
 		is PreloadErrorPayload -> data.copy(error = redactedValue(data.error))
-		is StreamError -> data.copy(details = redacted(data.details))
+		is StreamError -> data.redactedCopy()
 		else -> data
 	}
+
+private fun StreamError.redactedCopy(): StreamError {
+	val clean: StreamError = copy(details = redacted(details))
+	clean.reason = reason
+	clean.context = redacted(context)
+	return clean
+}
 
 private fun PlayerErrorEvent.redactedCopy(): PlayerErrorEvent =
 	copy(message = redacted(message), context = redacted(context))

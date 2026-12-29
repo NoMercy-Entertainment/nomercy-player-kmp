@@ -80,6 +80,7 @@ internal fun reasonOf(error: PlaybackException): ReasonCode {
 		when {
 			// Asked first: a codec that works on its own thread gives this error without a code of Media3.
 			isRefusedByScreen(error) -> ReasonCode.SCREEN_HDCP_MISSING
+			isRedirectLoop(error) -> ReasonCode.SERVER_ERROR
 			error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
 				reasonOfStatus(SourceOutage.httpStatusOf(error))
 			error.errorCode in LICENCE_CODES -> reasonOfLicence(error)
@@ -92,6 +93,15 @@ internal fun reasonOf(error: PlaybackException): ReasonCode {
 		}
 	return if (isAboutSound(error)) SOUND_REASONS[reason] ?: reason else reason
 }
+
+/** A server that sends the player round in a circle answers, so the line is not the fault. */
+private fun isRedirectLoop(error: PlaybackException): Boolean =
+	causesOf(error)
+		.mapNotNull { it.message }
+		.any { message -> REDIRECT_LOOP_WORDS.any(message::startsWith) }
+
+/** What the data source of Android and the one of Media3 say when they give up on redirects. */
+private val REDIRECT_LOOP_WORDS: List<String> = listOf("Too many follow-up requests", "Too many redirects")
 
 /** What the thrown causes say when the code of Media3 does not. Null when they say nothing either. */
 private fun reasonOfThrown(error: PlaybackException): ReasonCode? =

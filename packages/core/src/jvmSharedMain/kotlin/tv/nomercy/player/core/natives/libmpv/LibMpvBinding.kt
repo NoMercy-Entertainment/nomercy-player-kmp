@@ -237,7 +237,7 @@ public interface LibMpv : Library {
 				NativeLibrary.addSearchPath(SONAME, payload.absolutePath)
 				if (HostPlatform.isAndroid()) loadAndroidDependencies(payload)
 			}
-			val library: LibMpv = Native.load(SONAME, LibMpv::class.java)
+			val library: LibMpv = Native.load(SONAME, LibMpvWithLog::class.java)
 			useCNumericLocale()
 			return library
 		}
@@ -285,6 +285,15 @@ public interface LibMpv : Library {
 			}
 		}
 	}
+}
+
+// What the loaded library also answers. Apart, so an implementer of [LibMpv] keeps compiling.
+@Suppress("FunctionNaming")
+internal interface LibMpvWithLog : LibMpv {
+	fun mpv_request_log_messages(
+		handle: MpvHandle,
+		minLevel: String,
+	): Int
 }
 
 /** The one libc call libmpv's locale check needs. */

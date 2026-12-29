@@ -191,7 +191,7 @@ class ExoSourceEventsTest {
 	}
 
 	@Test
-	fun aPickOfTheViewerAndAFailedLoadSendNoSwitch() {
+	fun aPickOfTheViewerSendsNoSwitchAndAChangeAfterAFailedLoadBlamesNoPart() {
 		start(small, FAST)
 		switchTo(large, isPicked = true)
 		assertEquals(listOf("0"), chosen.map { it.id })
@@ -200,6 +200,6 @@ class ExoSourceEventsTest {
 		events.bandwidthMeasured(SLOW)
 		events.hasFailedLoad = true
 		switchTo(small)
-		assertEquals(emptyList(), switched)
+		assertEquals(listOf(ReasonCode.UNEXPLAINED_ERROR), switched.map { it.because.reason })
 	}
 }

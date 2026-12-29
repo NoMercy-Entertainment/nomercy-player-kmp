@@ -76,6 +76,7 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitlePreventedPayload
 import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.events.TransferPreventedPayload
+import tv.nomercy.player.core.i18n.DefaultTranslator
 import tv.nomercy.player.core.events.TransitionCancelledPayload
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterTrack
@@ -204,10 +205,11 @@ private const val NAMESPACE = "player"
 //
 // Losing preferences is a degraded player. Failing to build one is no player.
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
-private fun persistentStorageOrMemory(): Storage =
+private fun persistentStorageOrMemory(logger: Logger): Storage =
 	try {
 		defaultStorage(NAMESPACE)
 	} catch (unavailable: Throwable) {
+		logger.warn("preferences are not kept, the store did not open (${unavailable::class.simpleName})")
 		InMemoryStorage()
 	}
 
@@ -450,12 +452,16 @@ public open class ComposedPlayer(
 	protected open suspend fun onDeviceChanged() {}
 
 	init {
+		(translator as? DefaultTranslator)?.onLoadFailed = { tag, failure ->
+			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
+		}
 		queue.transport = transport
 		queue.itemSubtitle = {
 			val selected = if (item() == null) null else subtitle()
 			SubtitlePayload(selected?.let { indexIn(subtitles(), it) })
 		}
 		context.authRefresher = { refreshAuth() }
+		context.recoveryLimits = { configuration.recoveryLimits }
 		context.offers =
 			OfferedSources(
 				ctx = context,
@@ -1930,7 +1936,7 @@ public open class ComposedPlayer(
 	//
 	// `by lazy` puts the resolution at first USE, which is after construction
 	// however the properties are ordered.
-	private val resolvedStorage: Storage by lazy { storage ?: persistentStorageOrMemory() }
+	private val resolvedStorage: Storage by lazy { storage ?: persistentStorageOrMemory(logger) }
 
 	override val rootStorage: Storage get() = resolvedStorage
 
