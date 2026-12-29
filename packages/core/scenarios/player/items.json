@@ -12,6 +12,15 @@
     ]
   },
   {
+    "id": "chapters-late",
+    "title": "Chapters that start a second late",
+    "url": "https://media.example.com/chapters-late.mp4",
+    "chapters": [
+      { "index": 0, "start": 1, "end": 30, "title": "Intro" },
+      { "index": 1, "start": 30, "end": 120, "title": "Main" }
+    ]
+  },
+  {
     "id": "hdr",
     "title": "HDR only",
     "url": "https://media.example.com/hdr/master.m3u8",
@@ -32,6 +41,38 @@
     "slow": true,
     "subtitles": [
       { "url": "https://media.example.com/words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  },
+  {
+    "id": "words-missing",
+    "title": "The subtitle file is not on the server",
+    "url": "https://media.example.com/words-missing.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/gone.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "missing" }
+    ]
+  },
+  {
+    "id": "words-late",
+    "title": "The subtitle file comes late",
+    "url": "https://media.example.com/words-late.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/late.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "late" }
+    ]
+  },
+  {
+    "id": "words-broken",
+    "title": "The subtitle file is broken",
+    "url": "https://media.example.com/words-broken.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/broken.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "broken" }
+    ]
+  },
+  {
+    "id": "words-never",
+    "title": "The subtitle file never arrives",
+    "url": "https://media.example.com/words-never.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/silent.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "never" }
     ]
   },
   {
@@ -108,7 +149,36 @@
     "url": "https://media.example.com/three-sounds/master.m3u8",
     "sound": ["en", "de", "nl"]
   },
-  { "id": "slow", "title": "Slow","url": "https://media.example.com/slow.mp4", "slow": true },
+  {
+    "id": "dutch-sound-first",
+    "title": "Dutch sound first",
+    "url": "https://media.example.com/dutch-sound-first/master.m3u8",
+    "sound": ["nl", "en"]
+  },
+  {
+    "id": "three-letter-sounds",
+    "title": "Sound languages of three letters",
+    "url": "https://media.example.com/three-letter-sounds/master.m3u8",
+    "sound": ["eng", "nld"]
+  },
+  {
+    "id": "words-spaced",
+    "title": "A subtitle file name with spaces",
+    "url": "https://media.example.com/words-spaced.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/the words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  },
+  {
+    "id": "chapters-after-lead",
+    "title": "The first chapter starts after ten seconds",
+    "url": "https://media.example.com/chapters-after-lead.mp4",
+    "chapters": [
+      { "index": 0, "start": 10, "end": 40, "title": "Intro" },
+      { "index": 1, "start": 40, "end": 100, "title": "Main" }
+    ]
+  },
+  { "id": "slow", "title": "Slow", "url": "https://media.example.com/slow.mp4", "slow": true },
   { "id": "1", "title": "A number as id", "url": "https://media.example.com/one.mp4" },
   {
     "id": "https://media.example.com/id?track=1&part=%20#end",

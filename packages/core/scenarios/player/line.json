@@ -7,17 +7,18 @@
       "promise": "When the connection drops for a moment, the player keeps trying and plays on without an error.",
       "players": ["video"],
       "history": ["picture/restart-ridden-out"],
+      "fault": "line-stops-10s",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
-        { "engine": "time", "seconds": 12 },
+        { "engine": "time", "seconds": 4 },
         { "engine": "fails", "what": "piece" },
         { "wait_seconds": 3 }
       ],
       "then": {
         "events": [{ "name": "playing" }],
         "never": ["error", "itemFailed"],
-        "state": { "playing": true, "item": "stream", "seconds": 12 }
+        "state": { "playing": true, "item": "stream", "seconds": 4 }
       }
     },
     {
@@ -29,6 +30,7 @@
         "sound-queue/end-advance-fails-black-screen",
         "system-setup/resolve-failure-reported"
       ],
+      "fault": "init-missing",
       "queue": ["stream"],
       "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 404 }],
       "then": {
@@ -148,6 +150,7 @@
       "promise": "When the first try to start fails and a next try works, the player never says the item failed.",
       "players": ["video"],
       "history": ["line-start/failed-start-reported-before-retry"],
+      "fault": "busy-with-wait",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
@@ -167,13 +170,14 @@
       "promise": "A long wait for the network or a mute is not held against the source.",
       "players": ["video"],
       "history": ["picture/watch-blames-right"],
+      "fault": "line-stops-10s",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
         { "call": "mute" },
         { "engine": "waiting" },
         { "wait_seconds": 6 },
-        { "engine": "time", "seconds": 20 },
+        { "engine": "time", "seconds": 5 },
         { "engine": "playing" },
         { "call": "unmute" }
       ],

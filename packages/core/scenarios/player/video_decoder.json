@@ -7,16 +7,17 @@
       "promise": "When one place in a file cannot be decoded, the player warns, jumps past it and plays on.",
       "players": ["video"],
       "history": ["picture/paused-after-decode-recovery"],
+      "fault": "damaged-picture-key-every-second",
       "queue": ["a"],
       "steps": [
         { "call": "play" },
-        { "engine": "time", "seconds": 12 },
+        { "engine": "time", "seconds": 3 },
         { "engine": "fails", "what": "picture" }
       ],
       "then": {
         "events": [{ "name": "playing" }, { "name": "warning" }, { "name": "playing" }],
         "never": ["error", "itemFailed"],
-        "state": { "playing": true, "item": "a", "seconds": 13 },
+        "state": { "playing": true, "item": "a", "seconds": 4 },
         "warning": { "code": "core:media/decode-skip", "reason": "measured_decode_error", "part": "video_decoder" }
       }
     }

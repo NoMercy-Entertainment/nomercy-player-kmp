@@ -55,6 +55,12 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		// SidecarSubtitleCues.kt:85 fetches the file again when its track is picked again.
 		"subtitles/words-fetched-once" to
 			listOf("should have asked [$WORDS_ASKED], asked [$WORDS_ASKED, $WORDS_ASKED]"),
+		// SidecarSubtitleCues.kt:207 hands the host's transport the address with its raw space.
+		"subtitles/spaced-file-name-asked-encoded" to
+			listOf(
+				"should have asked [https://media.example.com/the%20words.vtt], " +
+					"asked [https://media.example.com/the words.vtt]",
+			),
 		// SidecarSubtitleCues.kt:119 stops the track and announces no empty cue list.
 		"subtitles/off-or-new-item-clears" to listOf("cues should be 0, is 1"),
 		// NMVideoPlayer.kt:361 carries a pick only from the item just before.
@@ -77,11 +83,14 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				"error should be $SOUND / sound_decoder, got " +
 					"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
 			),
+		// SidecarSubtitleCues.kt: a file that parses to no cues is not reported.
+		"subtitles/broken-file-is-told EXO" to
+			listOf("event {\"name\":\"warning\"} did not come in order; \"warning\" came with []"),
 		// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
 		"video_decoder/damaged-place MPV" to
 			listOf(
 				"""event {"name":"playing"} did not come in order; "playing" came with [kotlin.Unit]""",
-				"seconds should be 13, is 12",
+				"seconds should be 4, is 3",
 			),
 	)
 

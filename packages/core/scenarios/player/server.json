@@ -22,12 +22,12 @@
       "id": "server/title-gone-midway",
       "promise": "When the title is gone from the server while it plays, the player says why and no longer says that it plays.",
       "players": ["video"],
-      "fault": "playlist-missing",
+      "fault": "gone-halfway",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
         { "engine": "ready" },
-        { "engine": "time", "seconds": 12 },
+        { "engine": "time", "seconds": 3 },
         { "engine": "fails", "what": "playlist", "status": 404 }
       ],
       "then": {
@@ -43,7 +43,7 @@
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
-        { "engine": "time", "seconds": 12 },
+        { "engine": "time", "seconds": 7 },
         { "engine": "fails", "what": "piece", "status": 404 }
       ],
       "then": {
@@ -58,6 +58,7 @@
       "promise": "A missing item and a server fault are reported as different failures.",
       "players": ["video"],
       "history": ["picture/load-error-has-status"],
+      "fault": "server-error",
       "queue": ["stream"],
       "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 500 }],
       "then": {
@@ -71,6 +72,7 @@
       "promise": "A file the server does not have fails within seconds as not found, without long retrying.",
       "players": ["video"],
       "history": ["picture/missing-file-fails-fast"],
+      "fault": "playlist-to-nothing",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },

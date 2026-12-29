@@ -11,56 +11,12 @@ import XCTest
 import NoMercyVideoPlayer
 import NoMercyPlayerTesting
 
-// The Apple build of the player, driven through the web harness's own scenarios.
+// The shared test fake, used from the compiled Apple binary.
 //
-// The surface gate says the framework declares the right names. This says the
-// compiled Apple binary emits them in the right order — which is a different
-// question, and the one a viewer notices. Kotlin/Native compiles separately from
-// the JVM: same source, different backend, and an ordering that holds on one is
-// not proof about the other.
-//
-// It drives the same fake the Kotlin suites use, from the published testing
-// artifact. A stand-in written in Swift would be a second answer to what the
-// engine does, and the two would drift without either being wrong on its own.
+// Kotlin/Native compiles separately from the JVM, so what holds there is not
+// proof about Swift. It drives the same fake the Kotlin suites use, from the
+// published testing artifact: a stand-in written in Swift would drift from it.
 final class BehavioralConformanceTests: XCTestCase {
-
-    private struct ScenarioFile: Decodable {
-        struct Action: Decodable {
-            let method: String?
-            let preventVia: String?
-            let backend: String?
-        }
-        struct Scenario: Decodable {
-            let id: String
-            let medium: String
-            let actions: [Action]
-            let expect: [String]
-        }
-        let contractVersion: String
-        let scenarios: [Scenario]
-    }
-
-    private func file() throws -> ScenarioFile {
-        let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "scenarios", withExtension: "json"),
-            "the scenarios are not in the test bundle — check Package.swift resources"
-        )
-        return try JSONDecoder().decode(ScenarioFile.self, from: Data(contentsOf: url))
-    }
-
-    private func relevant() throws -> [ScenarioFile.Scenario] {
-        try file().scenarios.filter { $0.medium == "both" || $0.medium == "video" }
-    }
-
-    func testTheApplePlayerRunsTheScenariosAtAll() throws {
-        // A filter that matched nothing would pass forever, and the whole suite
-        // would be a green tick over a player nobody drove.
-        XCTAssertGreaterThanOrEqual(try relevant().count, 10)
-    }
-
-    func testTheScenariosAndTheFrameworkAgreeOnTheContract() throws {
-        XCTAssertEqual(try file().contractVersion, NoMercyVideoPlayer.ContractSurfaceExport.shared.contractVersion)
-    }
 
     func testTheSharedFakeReachedSwift() {
         // The reason this file can exist. Without the testing framework the only

@@ -29,10 +29,16 @@ final class ContractSurfaceTests: XCTestCase {
         let errors: [String]
     }
 
-    // Raised by core on a native engine only; the video package and the Kotlin
-    // gate waive the same code.
+    // Codes the pinned contract does not name; the video package and the Kotlin
+    // gate waive the same codes.
     private let nativeOnlyCodes: Set<String> = [
         "core:stream/no-video-track",
+        // The web needs no context to start: a page is its own context. Android does.
+        "core:state/platform-context-missing",
+        // Web to do: a preload that fails is told there only as `preload:error`.
+        "core:media/preload-failed",
+        // Web raises it too. The pinned contract does not name it yet.
+        "core:media/decode-skip",
     ]
 
     private func contract() throws -> Contract {
