@@ -1,0 +1,59 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.device
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val FPS = 30.0
+
+class PictureCheckTest {
+	private val check = PictureCheck()
+
+	/** One look each second; [shown] frames reach the screen in each second. */
+	private fun looks(
+		seconds: Int,
+		shown: Int,
+		moves: Boolean = true,
+		dropped: Int = 0,
+	): List<PictureTrouble> =
+		(1..seconds).mapNotNull { second ->
+			val sample =
+				PlaybackSample(
+					seconds = if (moves) second.toDouble() else 0.0,
+					nowMs = second * 1_000L,
+					isWatchable = true,
+					bufferedAheadSeconds = 10.0,
+					frames = FrameCount(second * shown, second * dropped),
+				)
+			check.take(sample, FPS)
+		}
+
+	@Test
+	fun aThirdOfTheFramesMeansThatPartOfThePictureIsLost() {
+		assertEquals(PictureTrouble.FRAMES_MISSING, looks(seconds = 4, shown = 10).first())
+	}
+
+	@Test
+	fun allFramesAreNoTrouble() {
+		assertEquals(emptyList(), looks(seconds = 20, shown = 30))
+	}
+
+	@Test
+	fun droppedFramesArrivedSoTheyAreStutterAndNoLoss() {
+		assertEquals(emptyList(), looks(seconds = 20, shown = 10, dropped = 20))
+	}
+
+	@Test
+	fun noFrameForEightSecondsIsToldAlsoWhenThePositionStandsStill() {
+		assertEquals(emptyList(), looks(seconds = 8, shown = 0, moves = false))
+		check.restart()
+		assertEquals(listOf(PictureTrouble.NOTHING_SHOWN), looks(seconds = 9, shown = 0, moves = false))
+	}
+}
