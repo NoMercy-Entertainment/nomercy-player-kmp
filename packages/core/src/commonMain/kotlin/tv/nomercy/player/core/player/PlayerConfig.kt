@@ -86,6 +86,7 @@ public data class PlayerConfig(
 	val crossfadeLeadSeconds: Double = 3.0,
 	val crossfadeTailSeconds: Double = 3.0,
 	val crossfadeEnabled: Boolean = false,
+	/** Off: play goes on with the screen off or the app behind, a video without its picture (not on TV). */
 	val pauseWhenHidden: Boolean = false,
 	val controls: Boolean = false,
 	val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
@@ -128,6 +129,8 @@ public data class PlayerConfig(
 	val retryPolicy: RetryPolicy? = null,
 	/** Cast settings, the web's `cast`: the receiver app and the app's sign-in data. */
 	val cast: CastConfig? = null,
+	/** Pause for a call, an alarm, another player or pulled headphones. Off leaves that to the app. */
+	val audioFocus: Boolean = true,
 ) {
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()

@@ -65,17 +65,19 @@ public class PolicyController(
 		if (wakeLock.isHeld() || acquisitionPending) releaseWakeLock()
 	}
 
-	// Off by default, and it has to be: a music player is expected to keep
-	// playing with the screen off, and pausing there would be the library
-	// deciding something the host did not ask for.
+	// Pausing is off by default: play goes on with the screen off. The engine is
+	// still told, so nobody decodes a picture that cannot be seen.
 	private fun wireVisibility(pauseWhenHidden: Boolean) {
-		if (!pauseWhenHidden) return
-
 		subscriptions +=
 			platform.visibility.subscribe { visible ->
-				if (!visible) pausePlatform()
-				ctx.emit(if (visible) CoreEvents.VisibilityVisible else CoreEvents.VisibilityHidden, Unit)
+				ctx.backend?.pictureShown(visible)
+				if (pauseWhenHidden) followPolicy(visible)
 			}
+	}
+
+	private fun followPolicy(isVisible: Boolean) {
+		if (!isVisible) pausePlatform()
+		ctx.emit(if (isVisible) CoreEvents.VisibilityVisible else CoreEvents.VisibilityHidden, Unit)
 	}
 
 	// IGNORE does not subscribe at all, rather than subscribing and dropping the

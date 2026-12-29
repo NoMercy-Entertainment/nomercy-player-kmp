@@ -1605,6 +1605,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		engine = next
 		trackSelector = selector
 		player = next.player
+		applyPicture()
 		player.addListener(engineListener)
 		player.addAnalyticsListener(rungListener)
 		player.setVideoFrameMetadataListener(frames.listener)
@@ -1866,6 +1867,23 @@ public class ExoPlayerVideoBackend internal constructor(
 			applySelection(level)
 			refreshCache()
 		}
+
+	@Volatile private var isPictureShown = true
+
+	// A TV in standby keeps its own behavior, so only a hand-held drops the picture.
+	override fun pictureShown(isShown: Boolean) {
+		if (isTvDevice) return
+		isPictureShown = isShown
+		fireAndForget(::applyPicture)
+	}
+
+	private fun applyPicture() {
+		player.trackSelectionParameters =
+			player.trackSelectionParameters
+				.buildUpon()
+				.setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !isPictureShown)
+				.build()
+	}
 
 	private fun applySelection(level: QualityLevel?) {
 		val override: TrackSelectionOverride? = level?.let(::overrideFor)

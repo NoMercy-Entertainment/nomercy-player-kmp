@@ -18,7 +18,7 @@ public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = NoopWakeLock
 		override val network: NetworkMonitor = StaticNetworkMonitor()
-		override val visibility: VisibilityMonitor = AlwaysVisible
+		override val visibility: VisibilityMonitor = defaultVisibilityMonitor()
 		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
 		override val deviceHost: DeviceHost get() = appleDeviceHost
 	}

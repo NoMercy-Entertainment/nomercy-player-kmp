@@ -105,6 +105,8 @@ import tv.nomercy.player.core.plugin.ContributionBinding
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginHost
 import tv.nomercy.player.core.plugin.PluginRegistry
+import tv.nomercy.player.core.plugins.audio.AudioFocusPlugin
+import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
 import tv.nomercy.player.core.ports.AudioOutput
@@ -596,6 +598,7 @@ public open class ComposedPlayer(
 		lifecycle.onCleanup("metrics", metrics::stopSampling)
 		lifecycle.onCleanup("activity") { activity.dispose() }
 
+		if (config.audioFocus) mountAudioFocus()
 		lifecycle.setup(config)
 
 		// Controls start visible: the viewer just started a player, which is
@@ -1807,8 +1810,26 @@ public open class ComposedPlayer(
 		plugin: Plugin<O>,
 		opts: O? = null,
 	): ComposedPlayer {
+		yieldAudioFocusTo(plugin)
 		plugins.register(plugin, opts)
 		return this
+	}
+
+	// The focus plugin the player mounted itself, so an app's own one replaces it.
+	private var ownAudioFocus: Plugin<*>? = null
+
+	private suspend fun mountAudioFocus() {
+		if (plugins.getById(AudioFocusPlugin.id) != null) return
+		val own = audioFocusPlugin(this, playerScope)
+		plugins.register(own, null)
+		ownAudioFocus = own
+	}
+
+	private fun yieldAudioFocusTo(plugin: Plugin<*>) {
+		val own = ownAudioFocus ?: return
+		if (plugin.id != own.id || plugins.getById(own.id) !== own) return
+		plugins.remove(own.id)
+		ownAudioFocus = null
 	}
 
 	public open fun removePluginById(id: String): Unit = plugins.remove(id)
