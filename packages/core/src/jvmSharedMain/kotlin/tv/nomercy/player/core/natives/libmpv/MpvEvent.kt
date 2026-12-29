@@ -45,6 +45,20 @@ public open class MpvEvent(
 	) : MpvEvent(pointer)
 }
 
+/** `mpv_event_log_message`, the line mpv hands out after `mpv_request_log_messages`. */
+@Structure.FieldOrder("prefix", "level", "text", "logLevel")
+internal class MpvLogMessage(
+	pointer: Pointer,
+) : Structure(pointer) {
+	@JvmField var prefix: String = ""
+
+	@JvmField var level: String = ""
+
+	@JvmField var text: String = ""
+
+	@JvmField var logLevel: Int = 0
+}
+
 /**
  * Event ids as client.h numbers them.
  *
