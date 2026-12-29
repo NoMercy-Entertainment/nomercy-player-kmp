@@ -71,31 +71,17 @@ public data class VttSpritePayload(
 	val h: Int,
 )
 
-// HH:MM:SS.mmm or MM:SS.mmm, in seconds. Null on anything else.
-//
-// Both shapes because both are written. The hour field is optional in the
-// format and producers leave it off for short items, so a parser that demanded
-// it would reject half the files it is given.
-// Four exits, one per way the text can fail to be a timestamp. Collapsing them
-// into one condition would say only that the parse failed, and the point of
-// each guard is that it names which part was wrong.
-@Suppress("ReturnCount")
+// HH:MM:SS.mmm or MM:SS.mmm, in seconds. SRT conversions can leave a decimal comma.
 public fun parseVttTimestamp(raw: String): Double? {
 	val parts: List<String> = raw.trim().split(':')
 	if (parts.size !in 2..MAX_TIME_PARTS) return null
 
-	// A comma decimal because SRT writes one, and tools converting between the
-	// two formats leave it behind more often than they should.
-	val seconds: Double = parts.last().replace(',', '.').toDoubleOrNull() ?: return null
-
-	// Whole fields, hours first. An absent hour is zero rather than a failure —
-	// the field is optional in the format — but an unreadable one is a failure,
-	// because a file that writes something there means it.
+	val seconds = parts.last().replace(',', '.').toDoubleOrNull()
 	val whole: List<Long> = parts.dropLast(1).map { it.toLongOrNull() ?: return null }
 	val minutes: Long = whole.last()
 	val hours: Long = if (whole.size == MAX_TIME_PARTS - 1) whole.first() else 0L
 
-	return hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + seconds
+	return seconds?.takeIf { it.isFinite() }?.let { hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + it }
 }
 
 // Every cue in a WebVTT file.

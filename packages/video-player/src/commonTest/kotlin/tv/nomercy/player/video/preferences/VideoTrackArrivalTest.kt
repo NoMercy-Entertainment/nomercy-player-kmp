@@ -47,6 +47,11 @@ internal class VideoTrackArrivalTest : VideoPreferencesScene() {
 				rig.player.audioTrack()?.language,
 				"the restore gave up on the empty list and never came back",
 			)
+
+			rig.backend.chosenAudio = audioJapanese
+			rig.player.emit(CoreEvents.Time, TimeUpdate(1.0, 1400.0, 0.0))
+			rig.plugin.awaitWrites()
+			assertEquals(audioJapanese, rig.player.audioTrack())
 		}
 
 	@Test

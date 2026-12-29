@@ -60,9 +60,10 @@ public class TransportController(
 		if (loadedToStart) ctx.announceReady()
 
 		val priorPhase: PlayerPhase = ctx.phase
+		val load = ctx.loadsRequested
 		ctx.playState = PlayState.PLAYING
 		ctx.transitionPhase(PlayerPhase.STARTING)
-		ctx.emit(CoreEvents.Play, PlaySource(opts.source))
+		if (!opts.silent) ctx.emit(CoreEvents.Play, PlaySource(opts.source))
 		try {
 			ctx.backend?.play()
 		} catch (cause: CancellationException) {
@@ -70,16 +71,22 @@ public class TransportController(
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
-			// The state above is optimistic: when the engine refuses (autoplay policy, say),
-			// leaving PLAYING draws a Pause button over silence. Same fix and same
-			// `backend-refused` wire reason as the web trio.
-			ctx.playState = PlayState.PAUSED
-			if (ctx.phase == PlayerPhase.STARTING) {
-				ctx.transitionPhase(if (priorPhase == PlayerPhase.READY) PlayerPhase.READY else PlayerPhase.PAUSED)
-			}
+			if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
 			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(BACKEND_REFUSED, opts.source))
 			throw cause
 		}
+	}
+
+	private fun undoPlay(
+		priorPhase: PlayerPhase,
+		opts: ActionOptions,
+	) {
+		val wasPlaying = ctx.playState == PlayState.PLAYING
+		ctx.playState = PlayState.PAUSED
+		if (ctx.phase == PlayerPhase.STARTING) {
+			ctx.transitionPhase(if (priorPhase == PlayerPhase.READY) PlayerPhase.READY else PlayerPhase.PAUSED)
+		}
+		if (wasPlaying && !opts.silent) ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
 	}
 
 	// Counts pause() and stop(), so a play() that waited knows it was taken back.

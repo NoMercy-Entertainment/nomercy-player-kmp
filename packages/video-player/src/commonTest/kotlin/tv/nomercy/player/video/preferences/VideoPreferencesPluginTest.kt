@@ -46,6 +46,33 @@ internal class VideoPreferencesPluginTest : VideoPreferencesScene() {
 		}
 
 	@Test
+	fun aNearMatchRestoredOnATickIsNotAppliedAgainOnLaterTicks() =
+		runTest {
+			val storage = InMemoryStorage()
+			val rig = rig(storage = storage)
+			try {
+				rig.plugin.awaitWrites()
+				storage.set(SUBTITLE_KEY, """{"language":"eng","kind":"SDH","format":"ass"}""")
+				rig.player.emit(CoreEvents.Item, ItemChange(rig.player.item(), rig.player.index()))
+				rig.plugin.awaitWrites()
+
+				rig.backend.subtitleTracks = listOf(german, englishFull)
+				rig.backend.chosenSubtitle = german
+				rig.player.emit(CoreEvents.Time, TimeUpdate(1.0, 60.0, 1.0 / 60.0))
+				rig.plugin.awaitWrites()
+				assertEquals(englishFull, rig.player.subtitle())
+
+				rig.backend.chosenSubtitle = german
+				rig.player.emit(CoreEvents.Time, TimeUpdate(2.0, 60.0, 2.0 / 60.0))
+				rig.plugin.awaitWrites()
+
+				assertEquals(german, rig.player.subtitle(), "the prior restore was still owed after settling")
+			} finally {
+				rig.player.dispose()
+			}
+		}
+
+	@Test
 	fun aSubtitleChoiceIsWrittenToTheStorageSuppliedToTheVideoPlayer() =
 		runTest {
 			val storage = InMemoryStorage()

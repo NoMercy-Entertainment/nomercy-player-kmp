@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
@@ -398,6 +401,85 @@ class TransportControllerTest {
 			super.play()
 		}
 	}
+
+	@Test
+	fun aLatePlayRefusalDoesNotPauseTheItemThatReplacedIt() =
+		runTest {
+			val rig = Rig().ready()
+			val oldPlay = CompletableDeferred<Unit>()
+			var startingFirstItem = true
+			rig.ctx.backend =
+				object : FakeMediaBackend() {
+					override suspend fun play() {
+						if (startingFirstItem) {
+							oldPlay.await()
+							error("first item refused play")
+						}
+						super.play()
+					}
+				}
+			val events = playEvents(rig)
+			val (first, second) = items("first", "second")
+			rig.ctx.load(first)
+			val previous =
+				launch(start = CoroutineStart.UNDISPATCHED) {
+					assertFailsWith<IllegalStateException> { rig.transport.play() }
+				}
+
+			startingFirstItem = false
+			rig.ctx.load(second)
+			rig.transport.play()
+			oldPlay.complete(Unit)
+			previous.join()
+
+			assertEquals(second.id, rig.ctx.loadedItemId)
+			assertEquals(PlayState.PLAYING, rig.ctx.playState)
+			assertEquals(listOf("play", "play", "backend-refused"), events)
+		}
+
+	private fun playEvents(rig: Rig): List<String> {
+		val events = mutableListOf<String>()
+		rig.ctx.on(CoreEvents.Play) { events += "play" }
+		rig.ctx.on(CoreEvents.Pause) { events += "pause" }
+		rig.ctx.on(CoreEvents.PlayPrevented) { events += requireNotNull(it.reason) }
+		return events
+	}
+
+	@Test
+	fun aRefusedPlayAnnouncesPauseUnlessTheActionWasSilent() =
+		runTest {
+			for (silent in listOf(false, true)) {
+				val rig = Rig().ready()
+				rig.ctx.backend = RefusingBackend()
+				val events = playEvents(rig)
+				val options = ActionOptions(silent = silent, source = "test-play")
+
+				assertFailsWith<IllegalStateException> { rig.transport.play(options) }
+
+				assertEquals(PlayState.PAUSED, rig.ctx.playState)
+				val expected = if (silent) emptyList() else listOf("play", "pause")
+				assertEquals(expected + "backend-refused", events)
+			}
+		}
+
+	@Test
+	fun aPauseWhilePlayIsPendingIsNotRepeatedOnRefusal() =
+		runTest {
+			val rig = Rig().ready()
+			val events = playEvents(rig)
+			rig.ctx.backend =
+				object : FakeMediaBackend() {
+					override suspend fun play() {
+						rig.transport.pause()
+						error("play refused")
+					}
+				}
+
+			assertFailsWith<IllegalStateException> { rig.transport.play() }
+
+			assertEquals(listOf("play", "pause", "backend-refused"), events)
+			assertEquals(PlayState.PAUSED, rig.ctx.playState)
+		}
 
 	@Test
 	fun anEngineRefusingToStartRevertsTheStateAndSaysWhy() =

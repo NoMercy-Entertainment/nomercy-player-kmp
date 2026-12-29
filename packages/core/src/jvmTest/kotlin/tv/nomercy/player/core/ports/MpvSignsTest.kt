@@ -52,6 +52,27 @@ class MpvSignsTest {
 	}
 
 	@Test
+	fun onlyAdjacentLossesOnTheSamePlaylistCountTogether() {
+		fun missing(
+			sequence: Int,
+			playlist: Int,
+		): Int {
+			val line = "hls: Segment $sequence of playlist $playlist failed too many times, skipping"
+			val sign = signs.take(DEMUXER, line)
+			require(sign is MpvSign.PieceLost)
+			return sign.inARow
+		}
+
+		assertEquals(1, missing(1, 0))
+		assertEquals(1, missing(2, 1))
+		assertEquals(2, missing(2, 0))
+		assertEquals(2, missing(2, 0))
+		assertEquals(1, missing(4, 0))
+		signs.restart()
+		assertEquals(1, missing(5, 0))
+	}
+
+	@Test
 	fun theLastPieceCountsFromTheMediaSequenceOfItsOwnPlaylist() {
 		val lines = listOf("#EXT-X-MEDIA-SEQUENCE:8", "#EXTINF:4,", "a.ts", "#EXTINF:4,", "b.ts")
 		assertEquals(null, lastSequence(lines))

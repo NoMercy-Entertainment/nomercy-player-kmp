@@ -9,9 +9,15 @@
 package tv.nomercy.player.core.ports
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.events.StreamManifestLoadedPayload
 import java.io.File
 import java.net.InetSocketAddress
+import java.nio.ByteBuffer
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,6 +31,7 @@ import kotlin.test.assertTrue
 class MpvLiveStreamTest {
 	private var server: HttpServer? = null
 	private var backend: MpvVideoBackend? = null
+	private val manifests = CopyOnWriteArrayList<String>()
 
 	@Volatile private var playlist: String = ""
 
@@ -67,6 +74,92 @@ class MpvLiveStreamTest {
 	}
 
 	@Test
+	fun nativeHlsPublishesTheManifestAndBecomesPlayable() {
+		val film = stream()
+		playlist = film.resolve("vod.m3u8").readText()
+		val duration = CompletableDeferred<Double>()
+		val playback = CompletableDeferred<Unit>()
+		playing(
+			film,
+			connect = { engine ->
+				engine.on(CanonicalBackendEvent.LOADED_METADATA) { duration.complete(engine.duration()) }
+				engine.on(CanonicalBackendEvent.PLAYING) { playback.complete(Unit) }
+			},
+		)
+
+		runBlocking {
+			withTimeout(12_000L) {
+				assertTrue(duration.await() > 0.0)
+				playback.await()
+			}
+			val address = "http://127.0.0.1:${requireNotNull(server).address.port}/live.m3u8"
+
+			assertEquals(listOf(address), manifests)
+		}
+	}
+
+	@Test
+	fun aLocalHlsFileAlsoReportsItsManifestAtMetadata() {
+		val address = stream().resolve("vod.m3u8").absolutePath
+		val engine = mutedEngine()
+		val loaded = CompletableDeferred<Unit>()
+		engine.on(CanonicalBackendEvent.LOADED_METADATA) { loaded.complete(Unit) }
+
+		runBlocking {
+			engine.load(address, LoadOptions())
+			withTimeout(12_000L) { loaded.await() }
+		}
+
+		assertEquals(listOf(address), manifests)
+	}
+
+	@Test
+	fun failureToFetchVideoIsReportedWhileAudioSegmentsCanBeRead() {
+		assumeLibMpv()
+		val film = File(assumedProperty("nomercy.mpv.split"))
+		playlist = film.resolve("master.m3u8").readText()
+		val missing =
+			film
+				.resolve("video.m3u8")
+				.readLines()
+				.filter { it.endsWith(".ts") }
+				.drop(1)
+		val served = CopyOnWriteArrayList<String>()
+		val failures = CopyOnWriteArrayList<EngineFailure>()
+		val lost = CopyOnWriteArrayList<SkippedPiece>()
+		val engine =
+			playing(
+				film,
+				connect = { player ->
+					player.videoFrameSink(Picture)
+					player.on(CanonicalBackendEvent.ERROR) { if (it is EngineFailure) failures += it }
+					player.on(CanonicalBackendEvent.SOURCE_PIECE_LOST) { if (it is SkippedPiece) lost += it }
+				},
+				statusFor = { name ->
+					served += name
+					if (name in missing) NOT_FOUND else OK
+				},
+			)
+
+		runBlocking { awaitUpTo(24_000L) { failures.isNotEmpty() } }
+		assertTrue("audio0.ts" in served, served.toString())
+		assertTrue(served.any { it in missing }, served.toString())
+		assertEquals(1, failures.size, "$served, skipped $lost, time ${engine.currentTime()}")
+		assertEquals(2, lost.size)
+		assertEquals(NOT_FOUND, failures.single().httpStatus)
+		assertEquals(ReasonCode.SOURCE_MISSING, failures.single().reason)
+	}
+
+	private object Picture : VideoFrameSink {
+		override fun format(
+			width: Int,
+			height: Int,
+		): Unit = Unit
+
+		override fun display(picture: ByteBuffer): Unit = Unit
+	}
+
+	@Test
 	fun aFilmIsNeverLive() {
 		val film: File = stream()
 		playlist = film.resolve("vod.m3u8").readText()
@@ -100,23 +193,40 @@ class MpvLiveStreamTest {
 		return (head + kind + body + end).joinToString("\n", postfix = "\n")
 	}
 
+	private fun mutedEngine(): MpvVideoBackend {
+		val engine = MpvVideoBackend()
+		backend = engine
+		engine.mute()
+		engine.on(CanonicalBackendEvent.MANIFEST_LOADED) { payload ->
+			if (payload is StreamManifestLoadedPayload) manifests += payload.url
+		}
+		return engine
+	}
+
 	private fun playing(
 		film: File,
+		connect: (MpvVideoBackend) -> Unit = {},
+		statusFor: (String) -> Int = { OK },
 		heard: (Boolean) -> Unit = {},
 	): MpvVideoBackend {
 		val local: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 		local.createContext("/") { exchange ->
 			val name: String = exchange.requestURI.path.removePrefix("/")
-			val body: ByteArray =
-				if (name == "live.m3u8") playlist.toByteArray() else film.resolve(name).readBytes()
-			exchange.sendResponseHeaders(OK, body.size.toLong())
-			exchange.responseBody.use { it.write(body) }
+			val status = statusFor(name)
+			if (status != OK) {
+				exchange.sendResponseHeaders(status, -1)
+				exchange.close()
+			} else {
+				val body = if (name == "live.m3u8") playlist.toByteArray() else film.resolve(name).readBytes()
+				exchange.sendResponseHeaders(OK, body.size.toLong())
+				exchange.responseBody.use { it.write(body) }
+			}
 		}
 		local.start()
 		server = local
 
-		val engine = MpvVideoBackend()
-		backend = engine
+		val engine = mutedEngine()
+		connect(engine)
 		engine.on(CanonicalBackendEvent.LIVE) { heard(engine.isLive()) }
 		runBlocking {
 			engine.load("http://127.0.0.1:${local.address.port}/live.m3u8", LoadOptions(autoplay = true))
@@ -145,5 +255,6 @@ class MpvLiveStreamTest {
 		private const val PAUSE_MILLIS = 100L
 		private const val NANOS = 1_000_000_000L
 		private const val OK = 200
+		private const val NOT_FOUND = 404
 	}
 }

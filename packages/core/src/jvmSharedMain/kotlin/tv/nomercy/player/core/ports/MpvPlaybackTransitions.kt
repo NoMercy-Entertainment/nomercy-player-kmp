@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.events.StreamManifestLoadedPayload
+
 internal class MpvPlaybackTransitions(
 	private val backend: MpvVideoBackend,
 	private val bus: StringEventBus,
@@ -39,18 +41,24 @@ internal class MpvPlaybackTransitions(
 		lastAudioTrack = null
 	}
 
-	fun announceMetadataOnce() {
+	fun announceMetadataOnce(source: Pair<String, Map<String, String>>?) {
 		val duration: Double = backend.duration()
 		if (duration <= 0.0 && !isUnbounded(backend.property("duration"))) return
+		if (backend.superseded(source)) return
 		if (announcedMetadata) {
-			if (!CanonicalBackendEvent.isNewLength(lastDuration, duration)) return
-			lastDuration = duration
-			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
+			if (CanonicalBackendEvent.isNewLength(lastDuration, duration)) {
+				lastDuration = duration
+				bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
+			}
 			return
 		}
 
 		announcedMetadata = true
 		lastDuration = duration
+		val address = source?.first
+		if (address != null && isMpvPlaylist(address)) {
+			bus.emit(CanonicalBackendEvent.MANIFEST_LOADED, StreamManifestLoadedPayload(address))
+		}
 		if (duration == 0.0) bus.emit(CanonicalBackendEvent.LIVE)
 		bus.emit(BackendEvents.LOADED_METADATA)
 		bus.emit(BackendEvents.CAN_PLAY)
@@ -107,6 +115,15 @@ internal class MpvPlaybackTransitions(
 			lastEdition = edition
 			playingLevel.seen(levels, edition)
 		}
+	}
+
+	fun endAtGap(lost: MpvSign.PieceLost) {
+		val message = "Several pieces in a row are missing."
+		val failure = lost.cause?.let { mpvFailure(message, MPV_LOADING_FAILED, it) } ?: missingEndFailure()
+		failure.isFinal = true
+		backend.stop()
+		signs.restart()
+		bus.announce(message, failure)
 	}
 
 	fun announceEnd() {

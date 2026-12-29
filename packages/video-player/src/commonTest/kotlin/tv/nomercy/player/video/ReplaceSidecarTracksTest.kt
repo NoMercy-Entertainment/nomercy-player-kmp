@@ -6,11 +6,18 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.video
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.SourceContainer
+import tv.nomercy.player.core.device.SourceEvents
+import tv.nomercy.player.core.device.SourceOffer
+import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.Chapter
@@ -36,6 +43,7 @@ class ReplaceSidecarTracksTest {
 		override val title: String? = null,
 		override val durationSeconds: Double? = null,
 		override val progress: WatchProgress? = null,
+		override val offer: SourceOffer? = null,
 	) : VideoPlaylistItem
 
 	private class CountingBackend : FakeVideoBackend() {
@@ -88,6 +96,29 @@ class ReplaceSidecarTracksTest {
 		runCurrent()
 		return player
 	}
+
+	@Test
+	fun theChosenFileSuppliesBothTracksAndChaptersWithoutReopening() =
+		runTest {
+			val player = NMVideoPlayer(backend, backend, backgroundScope)
+			player.setup()
+			val version = SourceVersion("v:1", "https://example.com/two.mp4", SourceContainer.MP4, fileId = "two")
+			val offer = SourceOffer("offer", listOf(version), emptyList())
+			val first = Film(listOf(track("one", "nl")), listOf(Chapter(0.0, title = "First")), null, offer = offer)
+			val files = mapOf("two" to other(track("two", "en")))
+			player.on(SourceEvents.Chosen) { choice ->
+				val input = files.getValue(requireNotNull(choice.fileId))
+				backgroundScope.launch { player.replaceSidecarTracks(input) }
+			}
+
+			player.queue(listOf(first))
+			player.item(first.id)
+			runCurrent()
+
+			assertEquals(1, backend.loads)
+			assertEquals(listOf("two-en-Full"), player.subtitles().map { it.id })
+			assertEquals(listOf("Second"), player.chapters().map { it.title })
+		}
 
 	@Test
 	fun theItemGetsTheFilesOfTheOtherFileWithoutALoad() =

@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
 internal expect val mpvDeviceHost: DeviceHost?
 
 // mpv_error number from client.h: the file could not be opened or read.
-private const val MPV_LOADING_FAILED: Int = -13
+internal const val MPV_LOADING_FAILED: Int = -13
 
 // How mpv decodes here. Empty on Android, where its own default stays.
 internal expect val mpvDecodingOptions: Map<String, String>
@@ -656,11 +656,12 @@ public class MpvVideoBackend internal constructor(
 		if (released || preparing) return
 		val source = opened
 		try {
-			transitions.announceMetadataOnce()
+			transitions.announceMetadataOnce(source)
 			val paused: Boolean = transitions.announcePlayState()
 			transitions.announceStall()
-			signs.tellPending(openPlaylist.last)
+			val lost = signs.tellPending(openPlaylist.last, limits().missingPiecesInARow)
 			if (superseded(source)) return
+			if (lost != null) return transitions.endAtGap(lost)
 			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(nowMs())
 			announceMissingPicture()
@@ -675,7 +676,7 @@ public class MpvVideoBackend internal constructor(
 		}
 	}
 
-	private fun superseded(source: Pair<String, Map<String, String>>?): Boolean = preparing || opened !== source
+	internal fun superseded(source: Pair<String, Map<String, String>>?): Boolean = preparing || opened !== source
 
 	private fun finishPoll(
 		source: Pair<String, Map<String, String>>?,

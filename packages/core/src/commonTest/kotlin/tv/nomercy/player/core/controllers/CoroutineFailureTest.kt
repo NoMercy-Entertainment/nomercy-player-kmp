@@ -17,15 +17,37 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class CoroutineFailureTest {
-	private class PlayerWithWork : ComposedPlayer() {
+	private class PlayerWithWork(
+		backend: FakeMediaBackend = FakeMediaBackend(),
+	) : ComposedPlayer(backend = backend) {
 		fun launchWork(work: suspend () -> Unit): Job = playerScope.launch(start = CoroutineStart.UNDISPATCHED) { work() }
 	}
+
+	@Test
+	fun eachPlayerReleasesItsEngineOnceAndEndsItsWork() =
+		runTest {
+			repeat(3) {
+				val backend = FakeMediaBackend()
+				val player = PlayerWithWork(backend)
+				player.setup()
+				val work = player.launchWork { awaitCancellation() }
+
+				player.dispose()
+				player.dispose()
+				work.join()
+
+				assertTrue(work.isCancelled)
+				assertEquals(1, backend.releaseCount)
+				assertEquals(1, backend.stopCount)
+			}
+		}
 
 	@Test
 	fun disposingThePlayerCancelsItsInFlightWork() =

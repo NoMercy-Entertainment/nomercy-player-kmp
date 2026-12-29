@@ -162,6 +162,46 @@ class PlayerContextTest {
 		}
 
 	@Test
+	fun aBeforeLoadListenerSeesTheSavedPositionOnTheFirstLoad() =
+		runTest {
+			val ctx = newContext()
+			ctx.startPositionFor = { 90_000L }
+			val starts = mutableListOf<Double?>()
+			ctx.on(CoreEvents.BeforeLoad) { starts += it.data.startAt }
+
+			ctx.load(TestItem("a"))
+
+			assertEquals(listOf<Double?>(90.0), starts)
+			assertEquals(
+				90_000L,
+				ctx
+					.fakeBackend()
+					.loadedOptions
+					.single()
+					.startPositionMs,
+			)
+		}
+
+	@Test
+	fun aReplacementItemResumesItsOwnProgress() =
+		runTest {
+			val ctx = newContext()
+			ctx.startPositionFor = { if (it.id == "a") 90_000L else 12_000L }
+			ctx.on(CoreEvents.BeforeLoad) { it.data = it.data.copy(item = TestItem("b")) }
+
+			ctx.load(TestItem("a"))
+
+			assertEquals(
+				12_000L,
+				ctx
+					.fakeBackend()
+					.loadedOptions
+					.single()
+					.startPositionMs,
+			)
+		}
+
+	@Test
 	fun aLoadWithoutStartFreshStillResumesSavedProgress() =
 		runTest {
 			val ctx = newContext()

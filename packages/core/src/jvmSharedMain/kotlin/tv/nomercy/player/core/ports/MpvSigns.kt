@@ -31,6 +31,8 @@ internal sealed interface MpvSign {
 	data class PieceLost(
 		val sequence: Long?,
 		val playlist: Int?,
+		val inARow: Int = 1,
+		val cause: MpvLogCause? = null,
 	) : MpvSign {
 		// The playlist reader follows only the first variant.
 		fun isLast(last: Long?): Boolean = playlist == 0 && last != null && sequence == last
@@ -48,6 +50,8 @@ internal class MpvSigns {
 	private var pictureLines = 0
 	private var soundLines = 0
 	private var toldDamage = false
+	private val losses = mutableMapOf<Int, MpvSign.PieceLost>()
+	private var requestFailure: MpvLogCause? = null
 
 	@Synchronized
 	fun restart() {
@@ -56,6 +60,8 @@ internal class MpvSigns {
 		pictureLines = 0
 		soundLines = 0
 		toldDamage = false
+		losses.clear()
+		requestFailure = null
 	}
 
 	fun dataCameBack() {
@@ -74,6 +80,7 @@ internal class MpvSigns {
 		}
 		val cause: MpvLogCause? = causeOfMpvLog(prefix, line)
 		if (cause != null) {
+			requestFailure = cause
 			isLineAway = cause.httpStatus == null || cause.httpStatus == HttpStatus.SERVICE_UNAVAILABLE
 		}
 		return if (prefix == "ffmpeg/demuxer") fromPlaylist(line) else null
@@ -100,7 +107,19 @@ internal class MpvSigns {
 		val isSkipped: Boolean = line.startsWith("hls: Segment") && line.endsWith("skipping")
 		if (!isSkipped) return null
 		val fields = SKIPPED_SEGMENT.matchEntire(line)?.groupValues
-		return MpvSign.PieceLost(fields?.get(1)?.toLongOrNull(), fields?.get(2)?.toIntOrNull())
+		val sequence = fields?.get(1)?.toLongOrNull()
+		val playlist = fields?.get(2)?.toIntOrNull()
+		val cause = requestFailure
+		requestFailure = null
+		if (sequence == null || playlist == null) return MpvSign.PieceLost(sequence, playlist)
+		val previous = losses[playlist]
+		val count =
+			when (previous?.sequence) {
+				sequence -> previous.inARow
+				sequence - 1 -> previous.inARow + 1
+				else -> 1
+			}
+		return MpvSign.PieceLost(sequence, playlist, count, cause).also { losses[playlist] = it }
 	}
 }
 

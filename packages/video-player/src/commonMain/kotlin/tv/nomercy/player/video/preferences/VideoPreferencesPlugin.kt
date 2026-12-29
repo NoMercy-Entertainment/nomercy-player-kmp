@@ -297,12 +297,10 @@ public open class VideoPreferencesPlugin(
 		audioPending = !restoreAudio()
 	}
 
-	// An attempt that leaves the want standing, for an engine that parses a
-	// list without announcing one. Limited to the kinds still owed one, so it
-	// cannot walk over a language the viewer has since picked by hand.
+	// Some engines publish a list silently. A tick settles it just like a list event.
 	private suspend fun restoreWhatIsOwed() {
-		if (opts.restoreSubtitle && subtitlePending) restoreSubtitle()
-		if (opts.restoreAudio && audioPending) restoreAudio()
+		if (opts.restoreSubtitle) answerSubtitle()
+		if (opts.restoreAudio) answerAudio()
 		if (opts.restoreQuality) restoreQuality()
 	}
 

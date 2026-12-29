@@ -41,7 +41,14 @@ internal fun lastSequence(lines: List<String>): Long? {
 	return (first + count - 1).takeIf { count > 0 }
 }
 
-internal fun isMpvPlaylist(address: String): Boolean = PLAYLIST_URL.matches(address)
+private fun isLocalPath(address: String): Boolean = "://" !in address && !address.startsWith("file:")
+
+internal fun isMpvPlaylist(address: String): Boolean =
+	if (isLocalPath(address) || address.startsWith("file:")) {
+		address.endsWith(".m3u8", ignoreCase = true)
+	} else {
+		PLAYLIST_URL.matches(address)
+	}
 
 internal fun URLConnection.playlistLines(): List<String> =
 	getInputStream().bufferedReader().use { reader -> reader.readLines().map(String::trim) }
@@ -103,11 +110,8 @@ internal class MpvOpenPlaylist(
 	): Boolean? {
 		val mine: Int = stop()
 		val url = source.url
-		val path = "://" !in url && !url.startsWith("file:")
-		val local = path && url.endsWith(".m3u8", ignoreCase = true)
-		val address = if (local) File(url).toURI().toString() else url
-		val file = address.startsWith("file:") && address.endsWith(".m3u8", ignoreCase = true)
-		if (!file && !isMpvPlaylist(address)) return true
+		if (!isMpvPlaylist(url)) return true
+		val address = if (isLocalPath(url)) File(url).toURI().toString() else url
 		val reading = withContext(Dispatchers.IO) { look(address, options, mine, source.lines, beforeOpen = true) }
 		return (reading?.empty != true).takeIf { mine == turn }
 	}

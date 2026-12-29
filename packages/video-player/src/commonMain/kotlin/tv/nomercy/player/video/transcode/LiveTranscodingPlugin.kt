@@ -111,7 +111,10 @@ public open class LiveTranscodingPlugin(
 		on(CoreEvents.BeforeLoad) { event ->
 			head.value = 0.0
 			jobId = event.data.item.id
-			event.delay { waitFor(opts.resumeAheadSeconds) }
+			event.delay {
+				val start = event.data.startAt?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+				waitFor(start + opts.resumeAheadSeconds)
+			}
 		}
 
 		on(CoreEvents.BeforeSeek) { event ->

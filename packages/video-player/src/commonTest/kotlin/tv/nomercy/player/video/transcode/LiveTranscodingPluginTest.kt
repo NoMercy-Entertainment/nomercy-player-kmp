@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.video.transcode
 
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.RealtimeEvent
 import tv.nomercy.player.testing.FakePlayer
 import tv.nomercy.player.testing.FakeRealtimeChannel
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -69,6 +72,24 @@ class LiveTranscodingPluginTest {
 			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(5.0))
 			runCurrent()
 			assertTrue(load.isCompleted, "load stayed held after the initial buffer was encoded")
+		}
+
+	@Test
+	fun aResumedLoadWaitsForTheEncoderToReachTheSavedPosition() =
+		runTest {
+			val rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+			val payload = BeforeLoadPayload(TestItem("episode-resume"), startAt = FAR_AHEAD)
+			val load = async { rig.player.dispatchBefore(CoreEvents.BeforeLoad, payload) }
+			runCurrent()
+
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD))
+			runCurrent()
+			assertFalse(load.isCompleted, "the encoder has reached the start but filled no buffer")
+
+			val enough = FAR_AHEAD + LiveTranscodingOptions().resumeAheadSeconds
+			rig.channel.deliver(RealtimeEvent.MESSAGE, progress(enough))
+			runCurrent()
+			assertTrue(load.isCompleted)
 		}
 
 	@Test

@@ -271,21 +271,20 @@ public class PlayerContext(
 	// again would send it back to its saved progress; a cast handoff naming
 	// what the sender was listening to likewise outranks the viewer's own
 	// stored language preference.
-	private fun effectiveLoadOptions(
+	private fun startPosition(
 		item: PlaylistItem,
 		opts: LoadOptions,
-	): LoadOptions =
-		opts.copy(
-			// startFresh keeps a 0 as 0: next and previous begin the incoming
-			// item at its start, not at its saved progress.
-			startPositionMs =
-				when {
-					opts.startPositionMs > 0L -> opts.startPositionMs
-					opts.startFresh -> 0L
-					else -> startPositionFor(item)
-				}.takeIf { (it / MILLIS_PER_SECOND).isSafeSeek() } ?: 0L,
-			preferredAudioLanguage = opts.preferredAudioLanguage ?: preferredAudioLanguageFor(item),
-		)
+	): Long =
+		when {
+			opts.startPositionMs > 0L -> opts.startPositionMs
+			opts.startFresh -> 0L
+			else -> startPositionFor(item)
+		}.takeIf { (it / MILLIS_PER_SECOND).isSafeSeek() } ?: 0L
+
+	private fun withAudioLanguage(
+		item: PlaylistItem,
+		opts: LoadOptions,
+	): LoadOptions = opts.copy(preferredAudioLanguage = opts.preferredAudioLanguage ?: preferredAudioLanguageFor(item))
 
 	// The one path from an item to the engine. Every transport route ends up
 	// here, so authorisation and the ending-soon latch are handled once instead
@@ -451,16 +450,15 @@ public class PlayerContext(
 		opts: LoadOptions,
 		turn: LoadTurn,
 	): Pair<String, LoadOptions>? {
-		val effective: LoadOptions = effectiveLoadOptions(item, opts)
 		val offer: SourceOffer? = item.offer
 		val offers: OfferedSources? = offers
 		if (offers == null || offer == null) {
 			offers?.leaveItem()
-			return signedSource(item, item.url, effective)
+			return signedSource(item, item.url, opts)
 		}
 		return offers
-			.startOf(item, offer, effective, turn)
-			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
+			.startOf(item, offer, opts, turn)
+			?.let { start -> signedSource(item, start.url, opts.startingWith(start)) }
 	}
 
 	/** What a later load of [item] will ask for. Null when that is not known before the load. */
@@ -469,7 +467,7 @@ public class PlayerContext(
 		opts: LoadOptions,
 	): Pair<String, LoadOptions>? {
 		if ((auth as? ConfigAuthController)?.rewritesUrls == true) return null
-		val effective: LoadOptions = effectiveLoadOptions(item, opts)
+		val effective = withAudioLanguage(item, opts.copy(startPositionMs = startPosition(item, opts)))
 		val offer: SourceOffer =
 			item.offer ?: return item.url.ifBlank { null }?.let { url -> signedNow(item, url, effective) }
 		return offers
@@ -547,34 +545,16 @@ public class PlayerContext(
 		return opts.copy(startPositionMs = startMs, startFresh = opts.startFresh || startMs == 0L)
 	}
 
-	@Suppress("ReturnCount")
 	private suspend fun loadNow(
 		item: PlaylistItem,
 		opts: LoadOptions,
 		turn: LoadTurn,
 	): Boolean {
 		isLoadRefused = false
-		// Announced before the engine sees anything, and refusable.
-		//
-		// CoreEvents.BeforeLoad was declared, catalogued and given a payload,
-		// and dispatched by no code path at all, so a consumer following the
-		// documentation to cancel or rewrite a load had nothing to hook.
-		//
-		// The listener may replace the item as well as refuse it — a plugin
-		// that resolves the media URL late does it here.
+		val start = startPosition(item, opts)
+		val offered = start.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND }
 		val decision: BeforeDispatchResult<BeforeLoadPayload> =
-			// `source` stays null until LoadOptions carries one. The reference
-			// forwards opts.source here; the native LoadOptions has no such
-			// field yet, and inventing a value would be worse than the absence
-			// — a listener switching on it would branch on a fiction.
-			dispatchBefore(
-				CoreEvents.BeforeLoad,
-				BeforeLoadPayload(
-					item = item,
-					source = null,
-					startAt = opts.startPositionMs.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
-				),
-			)
+			dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item, startAt = offered))
 
 		if (decision.prevented) {
 			isLoadRefused = true
@@ -585,22 +565,24 @@ public class PlayerContext(
 			return false
 		}
 
-		@Suppress("NAME_SHADOWING")
-		val item: PlaylistItem = decision.data.item
+		val selected = decision.data.item
+		val position = if (selected === item) start else startPosition(selected, opts)
+		val change = decision.data.startAt.takeUnless { it == offered }
+		val resolved = startingAt(opts.copy(startPositionMs = position), change)
 
 		failedOpen = null
 		if (turn.kind == LoadKind.ITEM) playedItemId = null
-		loadingItem = item
+		loadingItem = selected
 		val isStarted: Boolean =
 			try {
-				startEngine(item, startingAt(opts, decision.data.startAt), turn)
+				startEngine(selected, resolved, turn)
 			} finally {
 				loadingItem = null
 			}
 		if (!isStarted || gaveUp == turn.number) return false
 
-		loadedItemId = item.id
-		loadedItem = item
+		loadedItemId = selected.id
+		loadedItem = selected
 		itemEndingSoonEmitted = false
 		if (turn.kind == LoadKind.ITEM) offers?.loaded()
 		onItemLoaded()
@@ -615,9 +597,11 @@ public class PlayerContext(
 	): Boolean {
 		val engine: MediaBackend
 		val source: Pair<String, LoadOptions>
+		val effective: LoadOptions
 		try {
 			engine = engineFor(item)
-			source = sourceFor(item, opts, turn) ?: return false
+			effective = withAudioLanguage(item, opts)
+			source = sourceFor(item, effective, turn) ?: return false
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
@@ -626,7 +610,7 @@ public class PlayerContext(
 			reportItemFailed(item, cause, turn)
 			throw cause
 		}
-		return loadOnEngine(engine, source, WantedItem(item, opts, turn))
+		return loadOnEngine(engine, source, WantedItem(item, effective, turn))
 	}
 
 	private class WantedItem(
@@ -641,11 +625,10 @@ public class PlayerContext(
 		wanted: WantedItem,
 		atSeconds: Double,
 	): Pair<String, LoadOptions>? {
-		val effective: LoadOptions = effectiveLoadOptions(wanted.item, wanted.opts)
 		try {
 			return offers
 				?.startAfterFailed(opened, wanted.turn, atSeconds)
-				?.let { start -> signedSource(wanted.item, start.url, effective.startingWith(start)) }
+				?.let { start -> signedSource(wanted.item, start.url, wanted.opts.startingWith(start)) }
 		} catch (nothingLeft: PlayerError) {
 			reportItemFailed(wanted.item, nothingLeft, wanted.turn)
 			throw nothingLeft

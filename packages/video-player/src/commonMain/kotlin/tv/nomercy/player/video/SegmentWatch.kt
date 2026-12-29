@@ -32,35 +32,36 @@ internal class SegmentWatch(
 		player.clearSegment()
 		player.time(segment.startTime)
 
-		val opened: Long = ++generation
+		val opened = generation
+		var closing = false
 		watch =
 			player.on(CoreEvents.Time) { update ->
-				if (update.time >= segment.endTime) close(segment, onEnd, opened)
+				if (!closing && update.time >= segment.endTime) {
+					closing = true
+					player.emit(VideoEvents.SegmentBoundary, segment)
+					scope.launch {
+						if (opened == generation) finish(segment, onEnd)
+						closing = false
+					}
+				}
 			}
 	}
 
 	fun clear() {
+		generation++
 		watch?.dispose()
 		watch = null
 	}
 
-	// Announced first, then acted on, so a "skip intro" button comes down at the
-	// boundary whether the window loops, holds or lets playback run on.
-	// Loop stays open. The others close, unless a listener opened a new window.
-	private fun close(
+	private suspend fun finish(
 		segment: SegmentBoundary,
 		onEnd: SegmentEndBehaviour,
-		opened: Long,
 	) {
-		player.emit(VideoEvents.SegmentBoundary, segment)
-
-		scope.launch {
-			when (onEnd) {
-				SegmentEndBehaviour.Loop -> player.time(segment.startTime)
-				SegmentEndBehaviour.Hold -> player.pause()
-				SegmentEndBehaviour.Advance -> Unit
-			}
-			if (onEnd != SegmentEndBehaviour.Loop && opened == generation) player.clearSegment()
+		if (onEnd == SegmentEndBehaviour.Loop) {
+			player.time(segment.startTime)
+		} else {
+			player.clearSegment()
+			if (onEnd == SegmentEndBehaviour.Hold) player.pause()
 		}
 	}
 }

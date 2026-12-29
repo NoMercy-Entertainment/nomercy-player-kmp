@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.device
 
+import tv.nomercy.player.core.controllers.ChangingDeviceHost
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,6 +53,31 @@ class ClientCapabilitiesTest {
 			containers = listOf(DecodeContainer.MP4, DecodeContainer.MKV, DecodeContainer.TS),
 			supportsHdr = true,
 		)
+
+	@Test
+	fun anUnknownBitDepthIsNotProofOfHdr() {
+		val device = ChangingDeviceHost()
+		val hevc = requireNotNull(device.videoDecoders.decoders(VideoCodec.H265).orNull()).single()
+		val unknown = HostAnswer.NotKnown(ReasonCode.SYSTEM_NO_ANSWER)
+		val decoder = hevc.copy(profiles = unknown, bitDepths = unknown)
+		val host =
+			object : DeviceHost by device {
+				override fun screen(): ScreenFacts = device.screen().copy(mapsRange = HostAnswer.Known(true, Proof.NotKnown))
+
+				override val videoDecoders =
+					object : VideoDecoderHost {
+						override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> {
+							val found = if (codec == VideoCodec.H265) listOf(decoder) else emptyList()
+							return HostAnswer.Known(found, Proof.NotKnown)
+						}
+					}
+			}
+
+		val profile = DecodeProfileReader(host).read()
+
+		assertEquals(emptyList(), profile.video.single().hdrFormats)
+		assertFalse(profile.supportsHdr)
+	}
 
 	@Test
 	fun aCodecThatDecodes10BitNamesTheProfileTheOtherCodecCannotClaim() {

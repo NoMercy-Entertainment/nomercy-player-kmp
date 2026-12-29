@@ -28,6 +28,15 @@ than any other during this campaign, and it is not covered below.
 ### Fixed
 
 - The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
+- `beforeLoad` now includes the saved start position that the engine will use.
+- Subtitle and chapter parsers skip cues with infinite or undefined timestamps.
+- A refreshed offer no longer reopens a failed file under a different source ID.
+- A decoder with an unknown HEVC profile no longer advertises HDR without evidence of 10-bit support.
+- Desktop HLS playback now reports the manifest URL once when the stream opens.
+- Desktop playback reports a source error at the configured limit for consecutive missing segments, even if audio continues.
+- A late play refusal still emits `playPrevented` and leaves the replacement item playing.
+- A refused play now pairs its `play` event with one `pause` before `playPrevented`. Silent requests emit only the refusal.
+- `ready` now fires once at setup. Use `mediaReady` for individual loads.
 - Android asks for a refused or missing playlist once. Before, it asked up to eight times. An expired token is still refreshed.
 - Android waits the time a busy server names before it asks again.
 - The next title starts in the audio language that was picked, also when its tracks have another order.
