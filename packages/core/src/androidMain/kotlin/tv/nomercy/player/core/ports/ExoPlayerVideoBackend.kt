@@ -485,7 +485,11 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private val standbyStall = StuckPictureWatch(main, ::isStarvedByStandby, ::giveUpStarvingStandby)
 
-	private val pictureWatch = StuckPictureWatch(main, ::canShowPicture, ::restartSource)
+	private val pictureWatch = StuckPictureWatch(main, ::canShowPicture) {
+		Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
+		restartSource()
+	}
+	private var restartingForLine = false
 
 	private var loadedUrl: String? = null
 
@@ -826,7 +830,9 @@ public class ExoPlayerVideoBackend internal constructor(
 			override fun onPlaybackStateChanged(state: Int) {
 				refreshCache()
 				when (state) {
-					Player.STATE_BUFFERING -> if (!screenHold.remind()) bus.emit(CanonicalBackendEvent.WAITING)
+					Player.STATE_BUFFERING -> {
+						if (!restartingForLine && !screenHold.remind()) bus.emit(CanonicalBackendEvent.WAITING)
+					}
 					Player.STATE_READY -> {
 						if (!announcedCanPlay) {
 							announcedCanPlay = true
@@ -1477,6 +1483,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	}
 
 	private fun beginSource(url: String) {
+		armLineStart()
 		engine.prefetcher.forget()
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
 		sourceEvents.newItem(isPlaylist = HLS_EXT_RE.containsMatchIn(url))
@@ -1595,12 +1602,16 @@ public class ExoPlayerVideoBackend internal constructor(
 	// A standby holding the next source outlives a seek; only a standby for this source
 	// is made wrong by one.
 	private fun seekOrSwap(targetMs: Long) {
-		if (swapToStandby(targetMs)) return
+		if (swapToStandby(targetMs)) {
+			armLineStart()
+			return
+		}
 		if (StandbySwap.endsIntoNextSource(standbyUrl, loadedUrl, player.duration, targetMs)) {
 			endNow()
 			return
 		}
 		if (standbyUrl == loadedUrl) discardStandby()
+		armLineStart()
 		changeTimeline { player.seekTo(targetMs) }
 		if (player.playbackState == Player.STATE_IDLE && engine.pieces.lost != null) player.prepare()
 	}
@@ -1823,10 +1834,30 @@ public class ExoPlayerVideoBackend internal constructor(
 		return loaded && player.surfaceSize.width > 0 && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
 	}
 
+	private fun armLineStart() {
+		trackSelector.factory.start =
+			LineStart { attempt -> fireAndForget { if (canRestartForLine(attempt)) restartForLine() } }
+	}
+
+	private fun canRestartForLine(attempt: LineStart): Boolean {
+		val isCurrent: Boolean = attempt === trackSelector.factory.start && !isReleased
+		val isWaiting: Boolean = player.playbackState == Player.STATE_BUFFERING && !isLineAway
+		return isCurrent && isWaiting && HLS_EXT_RE.containsMatchIn(loadedUrl.orEmpty())
+	}
+
+	// An in-buffer seek leaves HLS samples in use. Stop keeps the position and releases the period.
+	private fun restartForLine() {
+		restartingForLine = true
+		try {
+			restartSource()
+		} finally {
+			restartingForLine = false
+		}
+	}
+
 	// Stopping releases the codecs and empties the effect graph. The item, the position
 	// and the play intent stay.
 	private fun restartSource() {
-		Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
 		changeTimeline {
 			player.stop()
 			player.prepare()

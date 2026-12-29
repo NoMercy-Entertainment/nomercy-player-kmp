@@ -8,8 +8,70 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlin.math.pow
+
 private const val BITS_PER_BYTE = 8
 private const val MILLIS_PER_SECOND = 1_000L
+private const val FAST_HALF_LIFE_MS = 3_000.0
+private const val SLOW_HALF_LIFE_MS = 4_000.0
+
+// HLS can put a different request for the same position back in the queue.
+internal class PieceCancellations {
+	private val canceled = mutableMapOf<Long, Int>()
+
+	fun allow(
+		startUs: Long,
+		bitrate: Int,
+	): Boolean {
+		if (startUs in canceled) return false
+		canceled[startUs] = bitrate
+		return true
+	}
+
+	fun completed(
+		startUs: Long,
+		bitrate: Int,
+	) {
+		val previous: Int = canceled[startUs] ?: return
+		if (bitrate in 1 until previous) canceled.remove(startUs)
+	}
+}
+
+internal class PieceRates {
+	private val fast = WeightedRate(FAST_HALF_LIFE_MS)
+	private val slow = WeightedRate(SLOW_HALF_LIFE_MS)
+	var bandwidth: Double? = null
+		private set
+	var latest: Double? = null
+		private set
+
+	fun record(
+		bytes: Long,
+		elapsedMs: Long,
+	) {
+		if (bytes <= 0L || elapsedMs <= 0L) return
+		val rate: Double = bytes.toDouble() * BITS_PER_BYTE * MILLIS_PER_SECOND / elapsedMs
+		latest = rate
+		bandwidth = minOf(fast.add(rate, elapsedMs), slow.add(rate, elapsedMs))
+	}
+
+	private class WeightedRate(
+		private val halfLifeMs: Double,
+	) {
+		private var sum = 0.0
+		private var weight = 0.0
+
+		fun add(
+			rate: Double,
+			elapsedMs: Long,
+		): Double {
+			val remaining: Double = 0.5.pow(elapsedMs / halfLifeMs)
+			sum = remaining * sum + (1 - remaining) * rate
+			weight = remaining * weight + (1 - remaining)
+			return sum / weight
+		}
+	}
+}
 
 /** Less than this says more about the wait for the first byte than about the line. */
 private const val ENOUGH_BYTES = 512L * 1024
@@ -89,14 +151,19 @@ public class LineRate {
 	public fun isTooSlowFor(
 		piece: LoadingPiece,
 		nowMs: Long,
-	): Boolean {
+	): Boolean = slowRateFor(piece, nowMs) != null
+
+	internal fun slowRateFor(
+		piece: LoadingPiece,
+		nowMs: Long,
+	): Long? {
 		val isSilent: Boolean = loads > 0 && nowMs - sinceMs >= ENOUGH_MS
-		val rate: Long = (if (isSilent) rateAt(nowMs) else bitrate) ?: return false
+		val rate: Long = (if (isSilent) rateAt(nowMs) else bitrate) ?: return null
 		// A line that carries this version gets no smaller one chosen, so letting go only loads the same
 		// piece again. A resume lands inside a piece, where nothing is ready before it.
-		if (rate >= piece.bitrate) return false
+		if (rate >= piece.bitrate) return null
 		val bitsToCome: Double = piece.bitrate * piece.durationSeconds - piece.loadedBytes * BITS_PER_BYTE
-		return bitsToCome > rate * piece.bufferedAheadSeconds
+		return rate.takeIf { bitsToCome > rate * piece.bufferedAheadSeconds }
 	}
 
 	private fun startCount(nowMs: Long) {

@@ -98,7 +98,10 @@ class LineTrackSelectionTest {
 		finishLoad()
 	}
 
-	private fun queue(format: Format): List<MediaChunk> =
+	private fun queue(
+		format: Format,
+		completed: Boolean = true,
+	): List<MediaChunk> =
 		List(6) { index ->
 			val start: Long = index * PIECE_US
 			val reason: Int = C.SELECTION_REASON_ADAPTIVE
@@ -107,7 +110,7 @@ class LineTrackSelectionTest {
 
 				override fun cancelLoad() = Unit
 
-				override fun isLoadCompleted(): Boolean = true
+				override fun isLoadCompleted(): Boolean = completed
 			}
 		}
 
@@ -140,7 +143,10 @@ class LineTrackSelectionTest {
 		adaptive.evaluateQueueSize(0L, queue(high))
 		measure(250_000)
 		assertEquals(low, select(queue(high).take(1)))
-		measure(3_280_000)
+		repeat(5) {
+			measure(3_280_000)
+			select(queue(low).take(1))
+		}
 		assertEquals(2, adaptive.evaluateQueueSize(0L, queue(low)))
 	}
 
@@ -198,6 +204,84 @@ class LineTrackSelectionTest {
 				override fun cancelLoad() = Unit
 			}
 		return selection.shouldCancelChunkLoad(0L, piece, emptyList())
+	}
+
+	@Test
+	fun onlyTheSlowCurrentPieceRestartsAndTheNextSelectionUsesTheMeasurement() {
+		var restarts = 0
+		val start = LineStart { restarts++ }
+		fun fresh() = LineTrackSelection(group, intArrayOf(0, 1, 2), meter, meter, { start })
+
+		val first = fresh()
+		val pieces = queue(high, completed = false)
+		load(FAST_BYTES_PER_STEP, forMs = 1_500)
+		assertFalse(first.shouldCancelChunkLoad(0L, pieces.first(), pieces.take(1)))
+		assertEquals(0, restarts)
+		finishLoad()
+		load(10_200, forMs = 1_500)
+		assertTrue(first.shouldCancelChunkLoad(0L, pieces.first(), pieces.take(1)))
+		assertEquals(1, restarts)
+		finishLoad()
+
+		val next = fresh()
+		val iterators = Array(next.length()) { MediaChunkIterator.EMPTY }
+		next.updateSelectedTrack(0L, 0L, C.TIME_UNSET, emptyList(), iterators)
+		assertEquals(low, next.selectedFormat)
+		assertFalse(next.shouldCancelChunkLoad(0L, pieces.first(), pieces.take(1)))
+		assertTrue(next.shouldCancelChunkLoad(PIECE_US, pieces[1], pieces.take(2)))
+		assertEquals(1, restarts)
+	}
+
+	@Test
+	fun retryingTheSamePieceCannotCancelItAgainEvenAfterALaterPiece() {
+		load(SLOW_BYTES_PER_STEP, forMs = 1_500)
+		assertTrue(letsGoOf(middle, secondsAhead = 0L))
+		assertFalse(letsGoOf(middle, secondsAhead = 0L))
+		assertTrue(letsGoOf(middle, secondsAhead = PIECE_SECONDS))
+		assertFalse(letsGoOf(middle, secondsAhead = 0L))
+	}
+
+	@Test
+	fun onlyACompletedSmallerPieceAllowsAnotherCancellationAtThatPosition() {
+		load(SLOW_BYTES_PER_STEP, forMs = 1_500)
+		assertTrue(letsGoOf(middle, secondsAhead = 0L))
+		val iterators = Array(selection.length()) { MediaChunkIterator.EMPTY }
+		selection.updateSelectedTrack(0L, PIECE_US, C.TIME_UNSET, queue(middle).take(1), iterators)
+		assertFalse(letsGoOf(middle, secondsAhead = 0L))
+		selection.updateSelectedTrack(0L, PIECE_US, C.TIME_UNSET, queue(small).take(1), iterators)
+		assertTrue(letsGoOf(middle, secondsAhead = 0L))
+	}
+
+	@Test
+	fun aNewPieceEndsTheSlowEstimateAlsoWhenItsDownloadWasNotSeen() {
+		measure(3_280_000)
+		val loaded: List<MediaChunk> = queue(low)
+		select(loaded)
+		meter.replaceAt(100_000L)
+		select(loaded)
+		assertEquals(100_000.0, meter.sample(6.4, 3.2).bandwidth)
+		select(queue(low))
+		assertEquals(3_280_000.0, meter.sample(6.4, 3.2).bandwidth, 50_000.0)
+	}
+
+	@Test
+	fun theWaveringProfileStaysWithinFourSwitches() {
+		var current: Format = low
+		val heights = mutableListOf(current.height)
+		repeat(12) {
+			for (bytesPerSecond in listOf(125_000, 195_000)) {
+				repeat(2) {
+					load(bytesPerSecond / 10, forMs = 2_000)
+					finishLoad()
+					current = select(queue(current).take(2))
+					heights += current.height
+				}
+			}
+		}
+		val switches: Int = heights.zipWithNext().count { (before, after) -> before != after }
+		assertTrue(switches <= 4, heights.toString())
+		assertTrue(heights.all { it in 360..540 })
+		assertEquals(1_560_000.0, meter.sample(6.4, 3.2).latest)
 	}
 
 	@Test

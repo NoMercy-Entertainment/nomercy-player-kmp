@@ -31,6 +31,29 @@ class LineRateTest {
 	}
 
 	@Test
+	fun aRetryCannotSpendAnotherCancellationUntilASmallerPieceArrives() {
+		val pieces = PieceCancellations()
+		assertTrue(pieces.allow(0L, 2_390_000))
+		assertTrue(pieces.allow(3_200_000L, 2_390_000))
+		assertFalse(pieces.allow(0L, 1_200_000))
+		pieces.completed(0L, 2_390_000)
+		assertFalse(pieces.allow(0L, 2_390_000))
+		pieces.completed(0L, 1_200_000)
+		assertTrue(pieces.allow(0L, 1_200_000))
+	}
+
+	@Test
+	fun aFinishedPieceUsesItsOwnLoadTimeAndTheSlowerOfBothAverages() {
+		val rates = PieceRates()
+		rates.record(500_000L, 4_000L)
+		rates.record(780_000L, 4_000L)
+		assertEquals(1_560_000.0, rates.latest)
+		assertEquals(1_373_333.33, requireNotNull(rates.bandwidth), 0.01)
+		rates.record(500_000L, 4_000L)
+		assertTrue(requireNotNull(rates.bandwidth) < 1_160_000.0)
+	}
+
+	@Test
 	fun aSmallFastFileDoesNotMeasureTheLine() {
 		line.started(0)
 		line.received(20_000, 300)

@@ -17,6 +17,7 @@ import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.defaultClock
@@ -188,9 +189,15 @@ public class TimeController(
 	 * would reopen it one call later.
 	 */
 	public fun time(): Double {
-		if (ctx.mediaIsStale()) return ctx.internalCurrentTime
+		val backend = ctx.backend
+		if (backend == null || ctx.mediaIsStale()) return ctx.internalCurrentTime
 
-		val reported: Double = ctx.backend?.currentTime() ?: return ctx.internalCurrentTime
+		val reported: Double = backend.currentTime()
+		// Play intent survives buffering. Carrying that time into the next frame jumps past it.
+		if (ctx.playState != PlayState.PLAYING || backend.state() != BackendState.PLAYING) {
+			forgetClock()
+			return reported
+		}
 		val now: Long = clock.now()
 		anchor(reported, now)
 
@@ -230,11 +237,6 @@ public class TimeController(
 	// asked again. Bounded, so an engine that has stopped speaking parks the
 	// playhead rather than running away with it.
 	private fun engineNow(now: Long): Double {
-		// Nothing to add while the media is not running. A paused engine reports
-		// the same position forever, and carrying that walks the subtitles into
-		// a part of the film nobody is watching.
-		if (ctx.playState != PlayState.PLAYING) return anchoredAt
-
 		val sinceMs: Long = (now - anchoredWhen).coerceIn(0L, carryCeilingMs())
 		return anchoredAt + sinceMs / MILLIS_PER_SECOND * ctx.playbackRate
 	}
@@ -253,11 +255,7 @@ public class TimeController(
 	private fun steered(now: Long): Double {
 		val target: Double = engineNow(now)
 
-		// Not playing is not a clock problem. A paused engine, a stopped one and
-		// one that has just been seeked all know exactly where they are, and a
-		// remembered answer would override the truth with a stale copy — which
-		// is what a seek looked like from here until this branch said so.
-		if (ctx.playState != PlayState.PLAYING || answeredWhen < 0L) return target
+		if (answeredWhen < 0L) return target
 
 		// Never negative. The clock is the wall clock, and a device that syncs its
 		// time backwards made this negative: the slew bounds inverted and coerceIn

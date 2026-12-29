@@ -10,6 +10,9 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,8 +56,7 @@ class ExoPausedSeekTest {
 		server.shutdown()
 	}
 
-	@Test
-	fun aSeekWhilePausedReportsTheNewPosition() {
+	private fun serveFilm() {
 		server.dispatcher =
 			object : Dispatcher() {
 				override fun dispatch(request: RecordedRequest): MockResponse =
@@ -64,6 +66,61 @@ class ExoPausedSeekTest {
 						MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
 					}
 			}
+	}
+
+	@OptIn(UnstableApi::class)
+	@Test
+	fun restartingTheCurrentPieceKeepsTheResumeAndChoicesWithoutAnnouncingAnotherLoad() {
+		serveFilm()
+		CoroutineScope(Dispatchers.Unconfined).launch {
+			video.load(server.url("/film.m3u8").toString(), LoadOptions(startPositionMs = 2_500L))
+		}
+		assertTrue(idleUntil { video.duration() > 0.0 })
+		val player = video.exoPlayer
+		val selector = player.trackSelector
+		require(selector is LineTrackSelector)
+		val choices = player.trackSelectionParameters.buildUpon().setPreferredAudioLanguage("ja")
+			.setPreferredTextLanguage("en").build()
+		player.trackSelectionParameters = choices
+		player.setPlaybackSpeed(1.25f)
+		player.volume = 0.4f
+		val events = mutableListOf<String>()
+		val states = mutableListOf<Int>()
+		player.addListener(
+			object : Player.Listener {
+				override fun onPlaybackStateChanged(playbackState: Int) {
+					states += playbackState
+				}
+			},
+		)
+		watchRestartEvents(events)
+		selector.factory.start.cancel(0L, 2_390_000, neededNow = true)
+		shadowOf(Looper.getMainLooper()).idle()
+		assertEquals(listOf(Player.STATE_IDLE, Player.STATE_BUFFERING), states)
+		assertEquals(emptyList(), events)
+		assertEquals(2_500L, player.currentPosition)
+		assertEquals(choices, player.trackSelectionParameters)
+		assertEquals(1.25f, player.playbackParameters.speed)
+		assertEquals(0.4f, player.volume)
+	}
+
+	private fun watchRestartEvents(events: MutableList<String>) {
+		val watched =
+			listOf(
+				CanonicalBackendEvent.LOAD_START,
+				CanonicalBackendEvent.CAN_PLAY,
+				CanonicalBackendEvent.LOADED_METADATA,
+				CanonicalBackendEvent.PLAYING,
+				CanonicalBackendEvent.WAITING,
+				CanonicalBackendEvent.ENDED,
+				CanonicalBackendEvent.ERROR,
+			)
+		watched.forEach { event -> video.on(event) { events += event } }
+	}
+
+	@Test
+	fun aSeekWhilePausedReportsTheNewPosition() {
+		serveFilm()
 		val times: MutableList<Any?> = mutableListOf()
 		video.on(CanonicalBackendEvent.TIME_UPDATE) { time -> times += time }
 		CoroutineScope(Dispatchers.Unconfined).launch {

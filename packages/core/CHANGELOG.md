@@ -25,6 +25,10 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Android cancels a slow piece only once until a smaller version finishes at that position.
+- Android can restart a buffering HLS film at the same position using the measured line speed.
+- Android uses the last video download and two rolling averages to steady quality on uneven lines.
+- The playback clock stays at the engine position while waiting for data.
 - Buffering clears when playback stops, an item fails, a fatal error occurs or the player closes.
 - Invalid seek and start times no longer move the playhead. The buffer bar keeps updating while paused.
 - Play retries a failed open. A decoder error during a server outage keeps the connection retry time.

@@ -13,6 +13,7 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -31,11 +32,30 @@ class TimeControllerTest {
 		val backend: FakeMediaBackend get() = ctx.fakeBackend()
 
 		init {
+			backend.stateValue = BackendState.PLAYING
 			queue.transport = transport
 			queue.wireQueue()
 		}
 
 		fun ready(): TimeRig = apply { ctx.transitionPhase(PlayerPhase.READY) }
+	}
+
+	@Test
+	fun waitingForDataStopsTheClockEvenWhenPlayWasRequested() {
+		val stopwatch = TestClock()
+		val rig = TimeRig(stopwatch).ready()
+		rig.ctx.playState = PlayState.PLAYING
+		rig.backend.stateValue = BackendState.LOADING
+		repeat(15) {
+			assertEquals(0.0, rig.time.time())
+			stopwatch.advance(100L)
+		}
+		rig.backend.stateValue = BackendState.PLAYING
+		assertEquals(0.0, rig.time.time())
+		stopwatch.advance(100L)
+		assertEquals(0.1, rig.time.time())
+		rig.backend.stateValue = BackendState.LOADING
+		assertEquals(0.0, rig.time.time())
 	}
 
 	@Test

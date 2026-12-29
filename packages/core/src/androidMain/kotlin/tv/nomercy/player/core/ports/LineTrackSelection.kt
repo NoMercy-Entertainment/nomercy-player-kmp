@@ -12,6 +12,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Uri
 import android.os.Handler
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -37,6 +38,7 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.google.common.collect.ImmutableList
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.device.VariantCodecs
+import java.util.WeakHashMap
 
 /** Never abort a download with this much playback still in reserve. */
 private const val KEEPS_VARIANT_US = AdaptiveTrackSelection.DEFAULT_MAX_DURATION_FOR_QUALITY_DECREASE_MS * 1_000L
@@ -44,6 +46,14 @@ private const val NO_FIXED_HOLD_MS = Long.MAX_VALUE / 1_000L
 
 @OptIn(UnstableApi::class)
 private val REFUSED: Int = RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBTYPE)
+
+/** Media3 starts a transfer when the answer comes in, so the wait for the first byte is not in it. */
+private class PieceTransfer(
+	val startMs: Long,
+) {
+	var bytes = 0L
+	var endMs = 0L
+}
 
 /** Starts at [startBitrateLimit], and follows a line that drops while a piece is still loading. */
 @OptIn(UnstableApi::class)
@@ -54,10 +64,26 @@ internal class LineMeter(
 ) : BandwidthMeter,
 	TransferListener {
 	private val line = LineRate()
+	private val rates = PieceRates()
+	private val transfers = mutableMapOf<DataSource, PieceTransfer>()
+	private val finished = WeakHashMap<Uri, PieceTransfer>()
+	private var replacementRate: Long? = null
+	private var confirmed: MediaChunk? = null
+
+	private fun estimate(): Long? = replacementRate ?: rates.bandwidth?.toLong() ?: line.estimate(average.bitrateEstimate)
 
 	@Synchronized
-	override fun getBitrateEstimate(): Long =
-		line.estimate(average.bitrateEstimate) ?: (startBitrateLimit() / BANDWIDTH_SHARE_TO_MOVE_UP).toLong()
+	override fun getBitrateEstimate(): Long = estimate() ?: (startBitrateLimit() / BANDWIDTH_SHARE_TO_MOVE_UP).toLong()
+
+	// A transfer also ends on cancellation. Only a completed video chunk can confirm its sample.
+	@Synchronized
+	fun completed(piece: MediaChunk) {
+		if (piece === confirmed) return
+		confirmed = piece
+		replacementRate = null
+		val transfer: PieceTransfer = finished.remove(piece.dataSpec.uri) ?: return
+		rates.record(transfer.bytes, transfer.endMs - transfer.startMs)
+	}
 
 	@Synchronized
 	fun sample(
@@ -68,12 +94,17 @@ internal class LineMeter(
 			seconds,
 			duration,
 			average.timeToFirstByteEstimateUs.coerceAtLeast(0L).seconds(),
-			line.estimate(average.bitrateEstimate)?.toDouble() ?: 0.0,
-			line.bitrate?.toDouble(),
+			estimate()?.toDouble() ?: 0.0,
+			rates.latest ?: line.bitrate?.toDouble(),
 		)
 
 	@Synchronized
-	fun isTooSlowFor(piece: LoadingPiece): Boolean = line.isTooSlowFor(piece, nowMs())
+	fun slowRateFor(piece: LoadingPiece): Long? = line.slowRateFor(piece, nowMs())
+
+	@Synchronized
+	fun replaceAt(rate: Long) {
+		replacementRate = rate
+	}
 
 	override fun getTimeToFirstByteEstimateUs(): Long = average.timeToFirstByteEstimateUs
 
@@ -100,7 +131,10 @@ internal class LineMeter(
 		isNetwork: Boolean,
 	) {
 		average.onTransferStart(source, dataSpec, isNetwork)
-		if (isNetwork) line.started(nowMs())
+		if (!isNetwork) return
+		val now: Long = nowMs()
+		transfers[source] = PieceTransfer(now)
+		line.started(now)
 	}
 
 	@Synchronized
@@ -111,7 +145,9 @@ internal class LineMeter(
 		bytesTransferred: Int,
 	) {
 		average.onBytesTransferred(source, dataSpec, isNetwork, bytesTransferred)
-		if (isNetwork) line.received(bytesTransferred, nowMs())
+		if (!isNetwork) return
+		transfers[source]?.let { transfer -> transfer.bytes += bytesTransferred }
+		line.received(bytesTransferred, nowMs())
 	}
 
 	@Synchronized
@@ -121,7 +157,11 @@ internal class LineMeter(
 		isNetwork: Boolean,
 	) {
 		average.onTransferEnd(source, dataSpec, isNetwork)
-		if (isNetwork) line.ended()
+		if (!isNetwork) return
+		line.ended()
+		val transfer = transfers.remove(source) ?: return
+		transfer.endMs = nowMs()
+		finished[dataSpec.uri] = transfer
 	}
 }
 
@@ -131,7 +171,8 @@ internal class LineTrackSelector(
 	private val application: Context,
 	val meter: LineMeter,
 	private val codecs: VariantCodecs,
-) : DefaultTrackSelector(application, LineTrackSelectionFactory(meter) { application.isMetered() }) {
+	val factory: LineTrackSelectionFactory = LineTrackSelectionFactory(meter) { application.isMetered() },
+) : DefaultTrackSelector(application, factory) {
 	/** One per engine: an engine that prepares the next url reads another playlist. */
 	val offered = OfferedVariants()
 
@@ -211,18 +252,45 @@ private fun Context.isMetered(): Boolean {
 
 private fun Long.seconds(): Double = this / C.MICROS_PER_SECOND.toDouble()
 
+internal class LineStart(
+	private val restart: (LineStart) -> Unit = {},
+) {
+	private val cancellations = PieceCancellations()
+	private var restarted = false
+
+	fun completed(
+		startUs: Long,
+		bitrate: Int,
+	): Unit = cancellations.completed(startUs, bitrate)
+
+	fun cancel(
+		startUs: Long,
+		bitrate: Int,
+		neededNow: Boolean,
+	): Boolean {
+		if (!cancellations.allow(startUs, bitrate)) return false
+		if (neededNow && !restarted) {
+			restarted = true
+			restart(this)
+		}
+		return true
+	}
+}
+
 @OptIn(UnstableApi::class)
 internal class LineTrackSelectionFactory(
 	private val meter: LineMeter,
 	private val metered: () -> Boolean,
 ) : AdaptiveTrackSelection.Factory() {
+	@Volatile var start = LineStart()
+
 	override fun createAdaptiveTrackSelection(
 		group: TrackGroup,
 		tracks: IntArray,
 		type: Int,
 		bandwidthMeter: BandwidthMeter,
 		adaptationCheckpoints: ImmutableList<AdaptiveTrackSelection.AdaptationCheckpoint>,
-	): AdaptiveTrackSelection = LineTrackSelection(group, tracks, bandwidthMeter, meter, metered)
+	): AdaptiveTrackSelection = LineTrackSelection(group, tracks, bandwidthMeter, meter, { start }, metered)
 }
 
 @OptIn(UnstableApi::class)
@@ -231,6 +299,7 @@ internal class LineTrackSelection(
 	tracks: IntArray,
 	bandwidthMeter: BandwidthMeter,
 	private val meter: LineMeter,
+	private val start: () -> LineStart = lazy { LineStart() }::value,
 	private val metered: () -> Boolean = { false },
 ) : AdaptiveTrackSelection(
 		group,
@@ -269,6 +338,11 @@ internal class LineTrackSelection(
 		mediaChunkIterators: Array<MediaChunkIterator>,
 	) {
 		val last: MediaChunk? = queue.lastOrNull()
+		if (last?.isLoadCompleted == true) {
+			replacements.observe(last.trackFormat.height)
+			start().completed(last.startTimeUs, last.trackFormat.bitrate)
+			meter.completed(last)
+		}
 		onDemand = availableDurationUs == C.TIME_UNSET
 		current = last?.trackFormat ?: current
 		val sample: BufferSample = meter.sample(bufferedDurationUs.seconds() / speed, last?.durationSeconds() ?: 0.0)
@@ -279,7 +353,6 @@ internal class LineTrackSelection(
 				!onDemand || last == null -> BANDWIDTH_SHARE_TO_STAY
 				else -> bandwidthShareToStay(sample, last.trackFormat.bitrate)
 			}
-		if (last?.isLoadCompleted == true) replacements.observe(last.trackFormat.height)
 		super.updateSelectedTrack(playbackPositionUs, bufferedDurationUs, availableDurationUs, queue, mediaChunkIterators)
 		current = selectedFormat
 	}
@@ -365,7 +438,12 @@ internal class LineTrackSelection(
 	): Boolean {
 		val aheadUs: Long = loadingChunk.startTimeUs - playbackPositionUs
 		val canStepDown: Boolean = aheadUs < KEEPS_VARIANT_US && hasSmallerThan(loadingChunk.trackFormat)
-		return canStepDown && meter.isTooSlowFor(pieceOf(loadingChunk, aheadUs))
+		if (!canStepDown) return false
+		val rate: Long = meter.slowRateFor(pieceOf(loadingChunk, aheadUs)) ?: return false
+		val neededNow = aheadUs <= 0L && queue.lastOrNull() === loadingChunk
+		val canceled = start().cancel(loadingChunk.startTimeUs, loadingChunk.trackFormat.bitrate, neededNow)
+		if (canceled) meter.replaceAt(rate)
+		return canceled
 	}
 
 	private fun hasSmallerThan(format: Format): Boolean = (0 until length()).any { getFormat(it).bitrate < format.bitrate }
