@@ -11,15 +11,18 @@ package tv.nomercy.player.core.ports
 import android.app.Activity
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.plugins.audio.BecomingNoisyReceiver
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /** A second process of an app runs no startup initializer: the Context the app gives has to do. */
@@ -48,6 +51,20 @@ class PlatformContextCaptureTest {
 
 		assertSame(application, PlatformEnvironment.requireContext().androidContext)
 	}
+
+	@Test
+	fun playersWithoutAnInstalledContextKeepSeparateInMemorySettings() =
+		runTest {
+			PlatformEnvironment.reset()
+			val first = ComposedPlayer(scope = backgroundScope)
+			val second = ComposedPlayer(scope = backgroundScope)
+
+			first.rootStorage.set("subtitle-language", "nld")
+
+			assertEquals("nld", first.rootStorage.get("subtitle-language"))
+			assertNull(second.rootStorage.get("subtitle-language"))
+			assertFalse(PlatformEnvironment.isInstalled())
+		}
 
 	@Test
 	fun everyPublicCallThatTakesAContextInstallsIt() {

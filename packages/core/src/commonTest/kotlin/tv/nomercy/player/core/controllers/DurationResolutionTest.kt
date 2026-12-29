@@ -44,6 +44,27 @@ class DurationResolutionTest {
 			backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
 
 			assertEquals(listOf(LENGTH), seen)
+			assertEquals(LENGTH, subject.duration())
+		}
+
+	@Test
+	fun aFiniteDurationReplacesTheUnknownLengthAfterInfiniteMetadata() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val subject = player(backend)
+			val seen = mutableListOf<Double>()
+			subject.on(CoreEvents.Duration) { seen += it }
+
+			backend.durationValue = Double.POSITIVE_INFINITY
+			backend.fire(CanonicalBackendEvent.LOADED_METADATA)
+			assertTrue(subject.duration().isFinite())
+			assertEquals(emptyList(), seen)
+
+			backend.durationValue = LENGTH
+			backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+
+			assertEquals(listOf(LENGTH), seen)
+			assertEquals(LENGTH, subject.duration())
 		}
 
 	@Test

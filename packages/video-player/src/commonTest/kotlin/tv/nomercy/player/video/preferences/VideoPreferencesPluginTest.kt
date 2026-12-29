@@ -97,6 +97,22 @@ class VideoPreferencesPluginTest {
 		}
 
 	@Test
+	fun aSubtitleChoiceIsWrittenToTheStorageSuppliedToTheVideoPlayer() =
+		runTest {
+			val storage = InMemoryStorage()
+			val rig = rig(storage = storage)
+			try {
+				rig.backend.subtitleTracks = listOf(english, dutch)
+				rig.player.subtitle(dutch)
+				rig.plugin.awaitWrites()
+
+				assertEquals("nld", storage.getJSON(SUBTITLE_KEY, SavedSubtitle.serializer())?.language)
+			} finally {
+				rig.player.dispose()
+			}
+		}
+
+	@Test
 	fun aGoneVariantFallsBackToTheFullTrackBeforeASignTrackListedFirst() =
 		runTest {
 			val rig: Rig = rig()

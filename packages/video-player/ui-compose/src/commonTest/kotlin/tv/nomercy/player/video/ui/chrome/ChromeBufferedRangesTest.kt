@@ -42,6 +42,15 @@ class ChromeBufferedRangesTest {
 	}
 
 	@Test
+	fun onePercentOfTheDurationFillsOneHundredthOfTheBar() {
+		val player = NMVideoPlayer(RecordingVideoBackend())
+
+		val state = chromeStateOf(player, PlayerState(time = 5.0, duration = 12_000.0), item = null)
+
+		assertEquals(0.01f, state.bufferedFraction)
+	}
+
+	@Test
 	fun anEngineReportingOneFrontierIsUnchanged() {
 		// Media3 and libVLC. TimeController states their single number as one
 		// range from the start, so the bar has to keep reading exactly that — a

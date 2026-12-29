@@ -52,6 +52,26 @@ class PlatformDecodeProfileTest {
 	private fun claimed(codec: String): VideoCodecCapability = platformDecodeProfile().video.single { it.codec == codec }
 
 	@Test
+	fun androidAdvertisesAndChoosesTheH264AacMp4ForDirectPlay() {
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
+		InstalledDecoders.sound(MimeTypes.AUDIO_AAC, CodecProfileLevel.AACObjectLC)
+		val version =
+			SourceVersion(
+				id = "direct-mp4",
+				url = "https://example.com/film.mp4",
+				container = SourceContainer.MP4,
+				video = VideoFacts(VideoCodec.H264, 1280, 720),
+				sound = listOf(SoundFacts(SoundCodec.AAC)),
+			)
+		val host = AndroidDeviceHost(ApplicationProvider.getApplicationContext())
+		val result = SourceChooser(host).choose(SourceOffer("mp4-offer", listOf(version), emptyList()))
+
+		assertEquals(true, DecodeContainer.MP4 in platformDecodeProfile().containers)
+		assertEquals(ReasonCode.SYSTEM_SAYS_YES, result.verdicts[version.id]?.get(Part.CONTAINER)?.reason)
+		assertEquals(SourceDecision.Play(version, 0.0), result.decision)
+	}
+
+	@Test
 	fun theLargestPictureIsTheOneTheDecoderNames() {
 		installHevc(CodecProfileLevel.HEVCProfileMain)
 
@@ -92,6 +112,17 @@ class PlatformDecodeProfileTest {
 		installHevc(CodecProfileLevel.HEVCProfileMain)
 
 		assertEquals(listOf(8, 8), platformDecodeProfile().video.map { it.maxBitDepth })
+	}
+
+	@Test
+	fun mainTenHevcDoesNotGrantTenBitToAnAvcHighDecoder() {
+		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileHigh, CodecProfileLevel.AVCLevel41)
+		installHevc(CodecProfileLevel.HEVCProfileMain10)
+
+		val advertised = platformDecodeProfile().video.associate { it.codec to it.maxBitDepth }
+
+		assertEquals(8, advertised[DecodeCodec.H264])
+		assertEquals(10, advertised[DecodeCodec.H265])
 	}
 
 	@Test

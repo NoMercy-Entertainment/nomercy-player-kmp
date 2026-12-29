@@ -12,19 +12,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.tv.TvChromeItem
+import tv.nomercy.player.video.ui.tv.TvChromeStrings
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -33,6 +39,30 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class BarsMirrorTest {
+	@Test
+	fun hidingTheTitleLeavesBackAndCloseVisibleAndUsable() =
+		runComposeUiTest {
+			val title = "Film in an embedded player"
+			val hidden = mutableStateOf(false)
+			val exits = mutableListOf<String>()
+			setContent {
+				ChromeTopBar(
+					item = TvChromeItem(title = title),
+					strings = TvChromeStrings(),
+					exits = ChromeExits(onBack = { exits += "back" }, onClose = { exits += "close" }),
+					hideTitle = hidden.value,
+				)
+			}
+			onNodeWithText(title).assertExists()
+
+			runOnIdle { hidden.value = true }
+			onNodeWithText(title).assertDoesNotExist()
+			onNodeWithTag(BACK_TAG).performClick()
+			onNodeWithTag(CLOSE_TAG).performClick()
+
+			assertEquals(listOf("back", "close"), exits)
+		}
+
 	@Test
 	fun theTopButtonsAreAsFarFromTheTopAsTheBottomButtonsFromTheBottom() =
 		runComposeUiTest {

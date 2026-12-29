@@ -65,12 +65,13 @@ class TouchZonesOverlayTest {
 	private fun mount(
 		startVisible: Boolean,
 		state: ChromeState = ChromeState(),
+		options: TouchZonesOptions = TouchZonesOptions(),
 	): ChromeController {
 		val controller = ChromeController({ true }, Scheduler { _, _ -> Cancellable { } })
 		if (startVisible) controller.bumpActivity()
 
 		compose.setContent {
-			TouchZonesOverlay(state, controller, commands, nowMs = { clock })
+			TouchZonesOverlay(state, controller, commands, nowMs = { clock }, options = options)
 		}
 		return controller
 	}
@@ -137,7 +138,7 @@ class TouchZonesOverlayTest {
 		// so the middle of the picture silently did nothing.
 		mount(startVisible = false, state = ChromeState(playing = false))
 
-		tapAt(CENTRE, MIDDLE)
+		tapAt(CENTER, MIDDLE)
 
 		assertEquals(true, commands.playing)
 	}
@@ -147,10 +148,35 @@ class TouchZonesOverlayTest {
 		// Web's center zone only toggles playback; the controls stay for the pause.
 		val controller: ChromeController = mount(startVisible = true, state = ChromeState(playing = true))
 
-		tapAt(CENTRE, MIDDLE)
+		tapAt(CENTER, MIDDLE)
 
 		assertEquals(false, commands.playing)
 		assertTrue(controller.ui.value.active)
+	}
+
+	@Test
+	fun disablingClickToPauseKeepsAPlayingFilmPlayingOnACenterTap() {
+		mount(
+			startVisible = true,
+			state = ChromeState(playing = true),
+			options = TouchZonesOptions(disableClickToPause = true),
+		)
+
+		tapAt(CENTER, MIDDLE)
+
+		assertEquals(null, commands.playing)
+	}
+
+	@Test
+	fun theFirstTapOnAHiddenSeekZoneOnlyShowsChrome() {
+		val controller = mount(startVisible = false)
+
+		tapAt(RIGHT, MIDDLE)
+
+		assertTrue(controller.ui.value.active)
+		assertEquals(emptyList(), commands.seeks)
+		assertEquals(null, commands.playing)
+		compose.onNodeWithTag(INDICATOR_FORWARD).assertDoesNotExist()
 	}
 
 	@Test
@@ -170,7 +196,7 @@ class TouchZonesOverlayTest {
 		// the only way to change the volume without opening the bar.
 		mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
 
-		doubleTapAt(CENTRE, TOP)
+		doubleTapAt(CENTER, TOP)
 
 		assertEquals(SOME_VOLUME + STEP_PERCENT, commands.volume)
 	}
@@ -181,7 +207,7 @@ class TouchZonesOverlayTest {
 		// rejects, and it arrives after two taps rather than as an edge case.
 		mount(startVisible = false, state = ChromeState(volume = NEARLY_FULL_VOLUME))
 
-		doubleTapAt(CENTRE, TOP)
+		doubleTapAt(CENTER, TOP)
 
 		assertEquals(FULL_VOLUME, commands.volume)
 	}
@@ -190,7 +216,7 @@ class TouchZonesOverlayTest {
 	fun aSingleTapOnAVolumeZoneOnlyTouchesTheControls() {
 		mount(startVisible = false, state = ChromeState(volume = SOME_VOLUME))
 
-		tapAt(CENTRE, TOP)
+		tapAt(CENTER, TOP)
 
 		assertEquals(null, commands.volume)
 		assertEquals(null, commands.playing)
@@ -209,7 +235,7 @@ private const val FULL_VOLUME = 100
 
 // Fractions of the surface, matching the three columns and the six rows.
 private const val LEFT = 0.1f
-private const val CENTRE = 0.5f
+private const val CENTER = 0.5f
 private const val RIGHT = 0.9f
 private const val TOP = 0.05f
 private const val MIDDLE = 0.5f
