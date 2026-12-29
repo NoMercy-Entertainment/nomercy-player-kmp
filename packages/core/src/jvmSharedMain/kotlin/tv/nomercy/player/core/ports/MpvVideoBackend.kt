@@ -25,6 +25,7 @@ import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
 import tv.nomercy.player.core.natives.libmpv.ReleasableLibMpv
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -37,6 +38,56 @@ private const val MPV_LOADING_FAILED: Int = -13
 
 // How mpv decodes here. Empty on Android, where its own default stays.
 internal expect val mpvDecodingOptions: Map<String, String>
+
+private const val YES: String = "yes"
+
+private const val NO: String = "no"
+
+// No window system, no terminal, no OSD and no config file from the home directory.
+private val HEADLESS_OPTIONS: List<Pair<String, String>> =
+	listOf(
+		// Not "null": the software render API draws only through "libmpv", else the picture stays black.
+		"vo" to "libmpv",
+		"terminal" to NO,
+		"osc" to NO,
+		"osd-level" to "0",
+		"config" to NO,
+		"load-scripts" to NO,
+		"idle" to YES,
+		"keep-open" to YES,
+		// With no deadline an unreachable server never ends. Ten seconds still lets a slow LAN mount open.
+		"network-timeout" to "10",
+	)
+
+private val RENDITION_PROPERTIES: List<String> =
+	listOf(
+		"edition-list/count",
+		"editions",
+		"current-edition",
+		"track-list/count",
+		"hls-bitrate",
+		"video-params/w",
+		"video-params/h",
+		"file-format",
+		"path",
+	)
+
+private fun StringEventBus.announce(
+	message: String,
+	failure: EngineFailure,
+) {
+	emit(BackendEvents.STREAM_ERROR, message)
+	emit(CanonicalBackendEvent.ERROR, failure)
+}
+
+// Why the picture does not move, printed once per reason: the render loop asks sixty times a second.
+private class RenderLog {
+	private val told: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+	fun report(reason: String) {
+		if (told.add(reason)) println("[mpv-render] $reason")
+	}
+}
 
 // Read once before the engine goes, so what was never asked for is known too.
 private fun VideoBackend.rememberLastAnswers() {
@@ -80,6 +131,7 @@ public class MpvVideoBackend internal constructor(
 	library: LibMpv,
 	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
 	pictureWaitMs: Long? = mpvPictureWaitMs,
+	silentPieceSeconds: Int? = mpvSilentPieceSeconds,
 ) : VideoBackend,
 	FrameSourceBackend {
 	public constructor() : this(LibMpv.load())
@@ -146,6 +198,7 @@ public class MpvVideoBackend internal constructor(
 		}
 
 	private val picture = MpvPictureWatch(::property, pictureWaitMs)
+	private val opening = MpvLoadWatch(::property, silentPieceSeconds)
 
 	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
 		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) forgetFile() }
@@ -153,6 +206,7 @@ public class MpvVideoBackend internal constructor(
 	private fun forgetFile() {
 		watching.newSource()
 		picture.newSource()
+		opening.newSource()
 	}
 
 	override fun measuredMemory(memory: MeasuredMemory) {
@@ -173,11 +227,13 @@ public class MpvVideoBackend internal constructor(
 		error: Int,
 	) {
 		if (released || reason != MpvEndFileReason.ERROR) return
+		opening.settle()
 		// A file that never loaded says nothing about the decoder.
 		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
 		val message: String = mpv.mpv_error_string(error)
-		bus.emit(BackendEvents.STREAM_ERROR, message)
-		bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(message, 0, reasonOfMpvError(error)))
+		val failure = EngineFailure(message, 0, reasonOfMpvError(error))
+		failure.part = partOfMpvError(error)
+		bus.announce(message, failure)
 	}
 
 	// ---- loading -----------------------------------------------------------
@@ -225,6 +281,7 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	override fun stop() {
+		opening.settle()
 		mpv.mpv_command(handle, arrayOf("stop", null))
 	}
 
@@ -523,6 +580,11 @@ public class MpvVideoBackend internal constructor(
 			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(nowMs())
 			announceMissingPicture()
+			// Stopped first, so a file that opens after all does not play behind the error.
+			opening.failure(nowMs())?.let { failure ->
+				stop()
+				bus.announce("mpv could not open the file in time", failure)
+			}
 			announceSubtitleTracks()
 			announceAudioTrack()
 			announceTime()
@@ -549,8 +611,7 @@ public class MpvVideoBackend internal constructor(
 
 		val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason)
 		failure.part = Part.VIDEO_DECODER
-		bus.emit(BackendEvents.STREAM_ERROR, "mpv showed no picture")
-		bus.emit(CanonicalBackendEvent.ERROR, failure)
+		bus.announce("mpv showed no picture", failure)
 	}
 
 	private fun announceMetadataOnce() {
@@ -663,7 +724,7 @@ public class MpvVideoBackend internal constructor(
 		context: Pointer,
 		target: VideoFrameSink,
 	) {
-		val (width: Int, height: Int) = videoSize() ?: return report("no picture yet: mpv has no display size")
+		val (width: Int, height: Int) = videoSize() ?: return renderLog.report("no picture yet: mpv has no display size")
 
 		val buffer: Memory = bufferFor(width, height, target)
 		if (!announcedVideoSize) {
@@ -680,41 +741,22 @@ public class MpvVideoBackend internal constructor(
 
 		val drawn: Int = mpv.mpv_render_context_render(context, params.pack())
 		if (drawn < 0) {
-			return report("render refused: ${mpv.mpv_error_string(drawn)} at ${width}x$height stride $stride")
+			return renderLog.report("render refused: ${mpv.mpv_error_string(drawn)} at ${width}x$height stride $stride")
 		}
 
 		target.display(buffer.getByteBuffer(0, buffer.size()))
 		picture.drawn(nowMs())
 	}
 
-	// Why the picture is not moving, said once per distinct reason.
-	//
-	// Sixty times a second is not a log, so each reason is printed the first
-	// time it happens and never again. Without this the render loop had exactly
-	// two observable states — a picture and a black rectangle — and the black
-	// one covers "no video track", "mpv refused the render", "the sink was
-	// never attached" and "the video output is null", which is the one it
-	// actually was.
-	private val reported: MutableSet<String> =
-		java.util.concurrent.ConcurrentHashMap
-			.newKeySet()
-
-	private fun report(reason: String) {
-		if (reported.add(reason)) println("[mpv-render] $reason")
-	}
-
-	private fun sameSize(
-		width: Int,
-		height: Int,
-	): Boolean = width == pixelWidth && height == pixelHeight
+	private val renderLog = RenderLog()
 
 	private fun bufferFor(
 		width: Int,
 		height: Int,
 		target: VideoFrameSink,
 	): Memory {
-		val existing: Memory? = pixels
-		if (existing != null && sameSize(width, height)) return existing
+		val sameSize: Memory? = pixels?.takeIf { width == pixelWidth && height == pixelHeight }
+		if (sameSize != null) return sameSize
 
 		pixelWidth = width
 		pixelHeight = height
@@ -759,67 +801,11 @@ public class MpvVideoBackend internal constructor(
 		const val PAUSE: String = "pause"
 		const val DURATION: String = "duration"
 		const val TIME_POSITION: String = "time-pos"
-		const val YES: String = "yes"
-		const val NO: String = "no"
 		const val BYTES_PER_PIXEL: Int = 4
 
 		// ~60 a second. mpv renders the frame that is due, so asking more often
 		// than the display refreshes costs a memcpy and asking less often drops
 		// frames the decoder produced.
 		const val FRAME_MS: Long = 16L
-
-		val RENDITION_PROPERTIES: List<String> =
-			listOf(
-				"edition-list/count",
-				"editions",
-				"current-edition",
-				"track-list/count",
-				"hls-bitrate",
-				"video-params/w",
-				"video-params/h",
-				"file-format",
-				"path",
-			)
-
-		// A variant's own attributes, as mpv puts them in the edition title:
-		// "1280x720" and a bandwidth in bits per second. Five digits or more so
-		// a resolution cannot be read as a bitrate.
-		val WIDTH = Regex("""(\d+)x\d+""")
-		val HEIGHT = Regex("""\d+x(\d+)""")
-		val BITRATE = Regex("""(\d{5,})""")
-
-		// No window system, no terminal, no OSD, and no config file from the
-		// host's home directory — a player whose behaviour depends on the
-		// developer's ~/.config/mpv is a player nobody can reproduce a bug on.
-		val HEADLESS_OPTIONS: List<Pair<String, String>> =
-			listOf(
-				// libmpv, not null. The software render API draws through the
-				// "libmpv" video output and nothing else: with vo=null mpv decodes,
-				// reports its playhead and renders subtitles into the audio-only
-				// path, and mpv_render_context_render returns success having drawn
-				// nothing — a black picture with a running clock and live captions,
-				// photographed exactly once before this line was written.
-				//
-				// It still touches no window system. vo=libmpv displays through
-				// whatever render context is attached, and until one is it displays
-				// nowhere, which is what the headless gate needs.
-				"vo" to "libmpv",
-				"terminal" to NO,
-				"osc" to NO,
-				"osd-level" to "0",
-				"config" to NO,
-				"load-scripts" to NO,
-				"idle" to YES,
-				"keep-open" to YES,
-				// A host that never answers must not be an endless spinner.
-				//
-				// With no deadline, an unreachable server leaves mpv holding a
-				// connection that never opens: video-params stays 0x0, the playhead
-				// never moves, and nothing is ever reported — which reads as a
-				// player that cannot play the file rather than a server that is
-				// down. Ten seconds is long enough for a slow LAN mount and short
-				// enough that somebody watching learns something.
-				"network-timeout" to "10",
-			)
 	}
 }
