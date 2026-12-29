@@ -148,9 +148,22 @@ internal class CastChoices(
 		}
 		val ids: List<Long>? = trackIds(choice)
 		if (ids == null && reports) {
-			keep(choice, CastException(CastErrorCodes.REFUSED, "cast-tracks-failed-no-track"))
+			keep(choice, noTrack(choice, value))
 		} else {
 			send(choice) { session.setActiveTracks(ids.orEmpty()) }
+		}
+	}
+
+	// A file of a kind no Cast receiver draws is not a missing track.
+	private fun noTrack(
+		choice: CastChoice,
+		value: Double,
+	): CastException {
+		val file: String? = player.subtitles().getOrNull(value.toInt())?.url.takeIf { choice == CastChoice.SUBTITLE }
+		return if (file != null && subtitleFormat(file) != VTT) {
+			CastException(CastErrorCodes.UNSUPPORTED, "cast-tracks-failed-unsupported-kind")
+		} else {
+			CastException(CastErrorCodes.REFUSED, "cast-tracks-failed-no-track")
 		}
 	}
 

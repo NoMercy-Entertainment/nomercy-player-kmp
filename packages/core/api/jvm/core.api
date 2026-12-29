@@ -7616,19 +7616,23 @@ public final class tv/nomercy/player/core/plugins/cast/CastStreamType : java/lan
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastTrack {
-	public fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component2 ()Ltv/nomercy/player/core/plugins/cast/CastTrackType;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastTrack;JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastTrack;JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentType ()Ljava/lang/String;
 	public final fun getId ()J
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getType ()Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -7784,13 +7788,15 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastKt {
 }
 
 public final class tv/nomercy/player/core/plugins/cast/GoogleCastLoad {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ltv/nomercy/player/core/plugins/cast/CastCredentials;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Ljava/lang/Integer;
 	public final fun component13 ()Ljava/lang/Integer;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ltv/nomercy/player/core/plugins/cast/CastStreamType;
 	public final fun component4 ()D
@@ -7799,9 +7805,10 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastLoad {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/util/List;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveTrackIds ()Ljava/util/List;
 	public final fun getAutoplay ()Z
 	public final fun getContentId ()Ljava/lang/String;
 	public final fun getContentType ()Ljava/lang/String;
@@ -7815,6 +7822,7 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastLoad {
 	public final fun getStreamType ()Ltv/nomercy/player/core/plugins/cast/CastStreamType;
 	public final fun getSubtitle ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTracks ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

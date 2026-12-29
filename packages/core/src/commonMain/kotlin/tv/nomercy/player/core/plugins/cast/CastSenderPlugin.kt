@@ -204,7 +204,7 @@ public open class CastSenderPlugin(
 				startTime: Double,
 				autoplay: Boolean,
 			) {
-				val media: CastMediaInfo = currentMediaInfo()?.addressed() ?: return
+				val media: CastMediaInfo = currentMediaInfo()?.addressed()?.withSidecars() ?: return
 				choices?.reset(adopted = false)
 				forward { session ->
 					session.load(media.withDefaults(), startTime)
@@ -225,6 +225,11 @@ public open class CastSenderPlugin(
 	}
 
 	private fun CastMediaInfo.withDefaults(): CastMediaInfo = withDefaultsFrom(opts, defaultContentType())
+
+	private suspend fun CastMediaInfo.withSidecars(): CastMediaInfo {
+		val player: ComposedPlayer = attachedHost as? ComposedPlayer ?: return this
+		return withSubtitles(player.subtitles(), player.subtitle()) { receiverUrl(it) }
+	}
 
 	// The receiver fetches from another device: every address goes to it whole.
 	private suspend fun CastMediaInfo.addressed(): CastMediaInfo {
@@ -391,8 +396,10 @@ public open class CastSenderPlugin(
 
 		loadingContentId = whole.contentId
 		choices?.reset(adopted = false)
+		// Another item than the current one carries no files of this player.
+		val current: Boolean = media.contentId == currentMediaInfo()?.contentId
 		runCatching {
-			remote.load(whole.withDefaults(), positionSeconds)
+			remote.load((if (current) whole.withSidecars() else whole).withDefaults(), positionSeconds)
 			lastSentContentId = whole.contentId
 		}.onFailure(::report)
 		if (loadingContentId == whole.contentId) loadingContentId = null
@@ -626,5 +633,5 @@ private fun streamContentType(url: String): String? {
 	}
 }
 
-private const val CUSTOM_DATA: String = "customData"
+internal const val CUSTOM_DATA: String = "customData"
 private const val IMAGES: String = "images"
