@@ -355,7 +355,15 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	) {
-		if (loadQuietly(item, opts)) emit(CoreEvents.MediaReady, Unit)
+		if (loadQuietly(item, opts)) announceReady()
+	}
+
+	// From the engine's load start until it has read the item.
+	internal var isOpening: Boolean = false
+	internal var isReadyOwed: Boolean = false
+
+	internal fun announceReady() {
+		if (isOpening) isReadyOwed = true else emit(CoreEvents.MediaReady, Unit)
 	}
 
 	// Loads run one at a time in call order; a call that a newer one replaced

@@ -1,0 +1,88 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "server",
+  "scenarios": [
+    {
+      "id": "server/viewer-refused",
+      "promise": "When the server refuses this viewer, playback ends and the player says that access was denied.",
+      "players": ["video"],
+      "history": ["line-start/failed-start-no-event"],
+      "fault": "forbidden",
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 403 }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "item": "stream" },
+        "error": { "code": "core:auth/forbidden", "reason": "access_denied", "part": "server" },
+        "opened": ["stream"]
+      }
+    },
+    {
+      "id": "server/title-gone-midway",
+      "promise": "When the title is gone from the server while it plays, the player says why and no longer says that it plays.",
+      "players": ["video"],
+      "fault": "playlist-missing",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "ready" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "playlist", "status": 404 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "pause" }, { "name": "itemFailed" }],
+        "state": { "playing": false, "item": "stream" }
+      }
+    },
+    {
+      "id": "server/one-piece-missing",
+      "promise": "When one piece in the middle is missing, the player warns and plays on after it.",
+      "players": ["video"],
+      "fault": "piece-missing",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "piece", "status": 404 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "warning" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream" },
+        "warning": { "code": "core:stream/media-absent", "reason": "source_missing", "part": "server" }
+      }
+    },
+    {
+      "id": "server/missing-and-fault-differ",
+      "promise": "A missing item and a server fault are reported as different failures.",
+      "players": ["video"],
+      "history": ["picture/load-error-has-status"],
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 500 }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false },
+        "error": { "code": "core:stream/server-error", "reason": "server_error", "part": "server" }
+      }
+    },
+    {
+      "id": "server/missing-file-fails-fast",
+      "promise": "A file the server does not have fails within seconds as not found, without long retrying.",
+      "players": ["video"],
+      "history": ["picture/missing-file-fails-fast"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist", "status": 404 },
+        { "wait_seconds": 5 }
+      ],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false },
+        "error": { "code": "core:stream/media-absent", "reason": "source_missing", "part": "server" },
+        "opened": ["stream"]
+      }
+    }
+  ]
+}

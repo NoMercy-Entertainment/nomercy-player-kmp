@@ -1,0 +1,24 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "sound_decoder",
+  "scenarios": [
+    {
+      "id": "sound_decoder/broken-sound",
+      "promise": "When the sound cannot be decoded, also after one new try, the player says which part failed.",
+      "players": ["video"],
+      "history": ["picture/undecodable-rung-moves-on"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "sound" },
+        { "engine": "fails", "what": "sound" }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "itemFailed" }],
+        "state": { "item": "stream" },
+        "error": { "code": "core:media/decode-fatal-all", "reason": "measured_decode_error", "part": "sound_decoder" }
+      }
+    }
+  ]
+}

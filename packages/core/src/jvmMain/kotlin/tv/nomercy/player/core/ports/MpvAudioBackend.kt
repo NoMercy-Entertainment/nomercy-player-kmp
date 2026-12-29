@@ -46,6 +46,8 @@ public class MpvAudioBackend internal constructor(
 
 	override val deviceHost: DeviceHost? get() = current.deviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	private val crossfader = EqualPowerCrossfader()
 
 	private val plannedStart = PlannedStart()

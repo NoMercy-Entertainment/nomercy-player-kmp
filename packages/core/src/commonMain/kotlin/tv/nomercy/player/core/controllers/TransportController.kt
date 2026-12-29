@@ -81,7 +81,7 @@ public class TransportController(
 		// is still settling when playback starts, so readiness is the last thing
 		// a viewer's chrome hears rather than the first — and a chrome that
 		// takes its poster down on this would otherwise uncover a black frame.
-		if (loadedToStart) ctx.emit(CoreEvents.MediaReady, Unit)
+		if (loadedToStart) ctx.announceReady()
 	}
 
 	// queue(items) then play() plays the first item. Without this the engine is
@@ -324,7 +324,7 @@ public class TransportController(
 		run?.tried?.add(item.id)
 		ctx.loadFailureHandler = run?.let { { failure: EngineFailure -> answer(it, failure) } }
 		if (!ctx.loadQuietly(item, load)) return
-		ctx.emit(CoreEvents.MediaReady, Unit)
+		ctx.announceReady()
 		play(opts)
 	}
 

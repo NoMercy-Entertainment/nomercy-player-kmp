@@ -16,7 +16,7 @@ Run only the package you changed, then the root gates once.
 
 ## Conformance
 
-Each package vendors the web contract and scenarios (`contract/`, `scenarios/`, with `contract.lock` and `scenarios.lock`). `tools/sync-conformance.sh <package>` re-vendors them from `packages/core`; the conformance kit in `packages/core/conformance-kit` is the single source of the shared tests.
+Each package vendors the web contract (`contract/`, `contract.lock`). `tools/sync-conformance.sh <package>` re-vendors it from `packages/core`; the conformance kit in `packages/core/conformance-kit` is the single source of the shared tests. The player scenarios live in `packages/core/scenarios` only, locked by `player.lock.json`.
 
 ## Device tests
 

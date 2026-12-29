@@ -146,6 +146,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	override val deviceHost: DeviceHost get() = appleDeviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	// AVPlayer reports position through a periodic observer rather than a
 	// property change, at whatever rate is asked for. Four times a second is
 	// what a scrubber can show; asking for sixty would wake the CPU for nothing.

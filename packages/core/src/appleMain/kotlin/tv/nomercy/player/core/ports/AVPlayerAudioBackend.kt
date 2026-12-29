@@ -46,6 +46,8 @@ public class AVPlayerAudioBackend : AudioBackend {
 
 	override val deviceHost: DeviceHost get() = current.deviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	private fun withGraph(backend: AVPlayerVideoBackend): AVPlayerVideoBackend =
 		backend.also { it.audioMixSource = dsp::audioMix }
 

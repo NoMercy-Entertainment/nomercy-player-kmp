@@ -181,6 +181,8 @@ public class MpvVideoBackend internal constructor(
 
 	override val deviceHost: DeviceHost? get() = mpvDeviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	// Created eagerly, because a backend that cannot start is a backend the
 	// caller must hear about at construction rather than at the first play.
 	private val handle: MpvHandle = mpv.mpv_create() ?: error("mpv_create returned null")

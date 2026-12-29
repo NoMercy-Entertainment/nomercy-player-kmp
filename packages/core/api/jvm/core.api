@@ -9144,6 +9144,11 @@ public final class tv/nomercy/player/core/ports/EngineFailure {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/ports/EngineFailureKt {
+	public static final fun marked (Ltv/nomercy/player/core/ports/EngineFailure;ZLkotlin/ranges/ClosedFloatingPointRange;)Ltv/nomercy/player/core/ports/EngineFailure;
+	public static final fun scriptedEngineFailure (Ljava/lang/String;ILtv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Part;)Ltv/nomercy/player/core/ports/EngineFailure;
+}
+
 public final class tv/nomercy/player/core/ports/EqualPowerCrossfader {
 	public static final field DEFAULT_STEP_MS J
 	public fun <init> ()V

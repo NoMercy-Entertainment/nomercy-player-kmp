@@ -1,0 +1,24 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "video_decoder",
+  "scenarios": [
+    {
+      "id": "video_decoder/damaged-place",
+      "promise": "When one place in a file cannot be decoded, the player warns, jumps past it and plays on.",
+      "players": ["video"],
+      "history": ["picture/paused-after-decode-recovery"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "picture" }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "warning" }, { "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "a", "seconds": 13 },
+        "warning": { "code": "core:media/decode-skip", "reason": "measured_decode_error", "part": "video_decoder" }
+      }
+    }
+  ]
+}
