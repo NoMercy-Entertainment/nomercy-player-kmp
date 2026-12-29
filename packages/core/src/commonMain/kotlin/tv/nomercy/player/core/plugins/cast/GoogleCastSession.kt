@@ -359,6 +359,9 @@ private fun CastMediaInfo.toLoad(
 		images = metadata?.extras?.get("images").imageUrls(),
 		customData = (extras["customData"] as? Map<*, *>)?.toJsonElement()?.toString(),
 		credentials = credentials,
+		seriesTitle = metadata?.extras?.get("seriesTitle") as? String,
+		season = metadata?.extras?.get("season") as? Int,
+		episode = metadata?.extras?.get("episode") as? Int,
 	)
 
 private fun Any?.imageUrls(): List<String> =

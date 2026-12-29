@@ -53,5 +53,24 @@
         "code": 905
       }
     }
-  ]
+  ],
+  "episode": {
+    "media": {
+      "contentId": "https://example.test/episode.m3u8",
+      "contentType": "application/x-mpegURL",
+      "streamType": "BUFFERED",
+      "metadata": {
+        "title": "An episode",
+        "subtitle": "A series",
+        "seriesTitle": "A series",
+        "season": 1,
+        "episode": 2,
+        "images": [
+          {
+            "url": "https://example.test/still.jpg"
+          }
+        ]
+      }
+    }
+  }
 }

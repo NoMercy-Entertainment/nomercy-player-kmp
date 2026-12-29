@@ -232,19 +232,28 @@ private fun MediaStatus.toState(): CastPlaybackState? =
 		else -> null
 	}
 
-private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
-	val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_GENERIC)
+private fun GoogleCastLoad.toMetadata(): MediaMetadata {
+	val metadata =
+		MediaMetadata(
+			if (seriesTitle == null) MediaMetadata.MEDIA_TYPE_GENERIC else MediaMetadata.MEDIA_TYPE_TV_SHOW,
+		)
 	title?.let { metadata.putString(MediaMetadata.KEY_TITLE, it) }
 	subtitle?.let { metadata.putString(MediaMetadata.KEY_SUBTITLE, it) }
+	seriesTitle?.let { metadata.putString(MediaMetadata.KEY_SERIES_TITLE, it) }
+	season?.let { metadata.putInt(MediaMetadata.KEY_SEASON_NUMBER, it) }
+	episode?.let { metadata.putInt(MediaMetadata.KEY_EPISODE_NUMBER, it) }
 	images.forEach { metadata.addImage(WebImage(Uri.parse(it))) }
+	return metadata
+}
 
+private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
 	val info =
 		MediaInfo
 			.Builder(contentId)
 			.setContentType(contentType)
 			.setStreamType(
 				if (streamType == CastStreamType.LIVE) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED,
-			).setMetadata(metadata)
+			).setMetadata(toMetadata())
 	customData?.let { info.setCustomData(JSONObject(it)) }
 
 	val request =

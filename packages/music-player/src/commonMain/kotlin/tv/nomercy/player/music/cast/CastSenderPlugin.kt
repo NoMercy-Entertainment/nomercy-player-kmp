@@ -11,12 +11,14 @@ package tv.nomercy.player.music.cast
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.plugin.PlayerVolumeCommands
+import tv.nomercy.player.core.plugins.cast.CastMediaInfo
 import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
 import tv.nomercy.player.core.plugins.cast.CastRemoteSession
 import tv.nomercy.player.core.plugins.cast.CastSenderOptions
 import tv.nomercy.player.core.plugins.cast.CastSession
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.music.NMMusicPlayer
+import tv.nomercy.player.music.item.MusicPlaylistItem
 import tv.nomercy.player.core.plugins.cast.CastSenderPlugin as BaseCastSenderPlugin
 
 /**
@@ -50,6 +52,20 @@ public open class CastSenderPlugin(
 		unwrapBackend?.invoke()
 		castBackend = null
 		unwrapBackend = null
+	}
+
+	// The track's cover goes with the load, read in the web sender's order.
+	override fun currentMediaInfo(): CastMediaInfo? =
+		super.currentMediaInfo()?.let { media ->
+			val current = item() as? MusicPlaylistItem
+			val art: String? = (current?.image ?: current?.cover)?.takeIf { it.isNotEmpty() }
+			if (art == null) media else media.showing(art)
+		}
+
+	private fun CastMediaInfo.showing(art: String): CastMediaInfo {
+		val shown: CastMediaMetadata = metadata ?: CastMediaMetadata()
+		val images = listOf(mapOf("url" to art))
+		return copy(metadata = shown.copy(extras = shown.extras + ("images" to images)))
 	}
 
 	override fun defaultContentType(): String = MUSIC_CONTENT_TYPE

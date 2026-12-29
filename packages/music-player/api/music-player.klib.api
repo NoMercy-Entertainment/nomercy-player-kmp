@@ -663,6 +663,7 @@ final class tv.nomercy.player.music/MusicSubsystems { // tv.nomercy.player.music
 open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.music.cast/CastSenderPlugin|null[0]
     constructor <init>(tv.nomercy.player.music/NMMusicPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.music.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.music.NMMusicPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
 
+    open fun currentMediaInfo(): tv.nomercy.player.core.plugins.cast/CastMediaInfo? // tv.nomercy.player.music.cast/CastSenderPlugin.currentMediaInfo|currentMediaInfo(){}[0]
     open fun defaultContentType(): kotlin/String // tv.nomercy.player.music.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
     open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.music.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
     open fun nowPlayingMetadata(tv.nomercy.player.core.plugins.session/MediaSessionMetadata): tv.nomercy.player.core.plugins.cast/CastMediaMetadata // tv.nomercy.player.music.cast/CastSenderPlugin.nowPlayingMetadata|nowPlayingMetadata(tv.nomercy.player.core.plugins.session.MediaSessionMetadata){}[0]
