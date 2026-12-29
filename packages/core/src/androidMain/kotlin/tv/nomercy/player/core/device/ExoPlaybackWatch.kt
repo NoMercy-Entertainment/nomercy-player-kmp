@@ -91,8 +91,8 @@ internal class ExoPlaybackWatch(
 		lookedAtMs = sample.nowMs
 		if (gapMs > LONGEST_GAP_MS) restart()
 		watch.take(sample)?.let { reason -> found(reason, sample.seconds) }
-		val declared: Double = engine.player.videoFormat?.frameRate?.toDouble() ?: 0.0
-		picture.take(sample, declared)?.let { seen -> trouble(seen, sample.seconds) }
+		val fed: Int = engine.player.videoDecoderCounters?.queuedInputBufferCount ?: 0
+		picture.take(sample, fed)?.let { seen -> trouble(seen, sample.seconds) }
 	}
 
 	private fun sampleOf(player: ExoPlayer): PlaybackSample {

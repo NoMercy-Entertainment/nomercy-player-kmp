@@ -189,7 +189,7 @@ class ExoPlaybackWatchTest {
 	}
 
 	@Test
-	fun aThirdOfTheDeclaredFramesIsToldAsMissing() {
+	fun aThirdOfTheFedFramesIsToldAsMissing() {
 		assertEquals(PictureTrouble.FRAMES_MISSING, troublesIn(5) { framesPerSecond = 8 }.first())
 	}
 
