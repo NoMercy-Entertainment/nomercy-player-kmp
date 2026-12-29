@@ -52,6 +52,22 @@
     ]
   },
   {
+    "id": "words-late",
+    "title": "The subtitle file comes late",
+    "url": "https://media.example.com/words-late.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/late.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "late" }
+    ]
+  },
+  {
+    "id": "words-broken",
+    "title": "The subtitle file is broken",
+    "url": "https://media.example.com/words-broken.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/broken.vtt", "language": "en", "label": "English", "type": "text/vtt", "served": "broken" }
+    ]
+  },
+  {
     "id": "words-never",
     "title": "The subtitle file never arrives",
     "url": "https://media.example.com/words-never.mp4",

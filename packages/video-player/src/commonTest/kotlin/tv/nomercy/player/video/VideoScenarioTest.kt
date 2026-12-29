@@ -83,6 +83,9 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				NOT_FAILED,
 				"error should be $SOUND / sound_decoder, got [$SOUND / video_decoder, $SOUND / video_decoder]",
 			),
+		// SidecarSubtitleCues.kt: a file that parses to no cues is not reported.
+		"subtitles/broken-file-is-told EXO" to
+			listOf("event {\"name\":\"warning\"} did not come in order; \"warning\" came with []"),
 		// MpvVideoBackend.kt:626, mpv names a black picture only, which ends the item with no skip.
 		"video_decoder/damaged-place MPV" to
 			listOf(

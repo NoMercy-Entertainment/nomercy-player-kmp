@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -62,6 +63,9 @@ private val WAITING: Set<BufferState> = setOf(BufferState.LOADING, BufferState.S
 /** What every subtitle file of a scenario item says. */
 private const val WORDS = "WEBVTT\n\n00:00:00.000 --> 00:01:00.000\nThese are the words.\n"
 
+private const val BROKEN_WORDS = "<html><body>Something went wrong.</body></html>"
+private const val LATE_MS = 5000L
+
 /** The made-up sign-in of a scenario with `setup.signedIn`. */
 private const val SIGN_IN = "made-up-sign-in"
 private const val SIGN_IN_HEADER = "Authorization"
@@ -77,8 +81,9 @@ internal class ScenarioServer : Fetcher {
 		asked += url to (opts.headers[SIGN_IN_HEADER] == "Bearer $SIGN_IN")
 		val served: String? = servedOf(url)
 		if (served == "never") awaitCancellation()
+		if (served == "late") delay(LATE_MS)
 		return if (url.endsWith(".vtt") && served != "missing") {
-			FetchResponse(status = OK, body = WORDS)
+			FetchResponse(status = OK, body = if (served == "broken") BROKEN_WORDS else WORDS)
 		} else {
 			FetchResponse(status = NOT_FOUND)
 		}

@@ -335,6 +335,56 @@
         "never": ["error", "itemFailed"],
         "state": { "playing": true, "item": "words-never" }
       }
+    },
+    {
+      "id": "subtitles/late-file-shows-when-it-comes",
+      "promise": "A subtitle file that comes late is shown when it arrives.",
+      "players": ["video"],
+      "history": ["line-start/start-optional-file-blocks"],
+      "queue": ["words-late"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "wait_seconds": 8 },
+        { "engine": "time", "seconds": 12 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "subtitleCue" }],
+        "never": ["error", "itemFailed"],
+        "state": { "cues": 1, "subtitle": "English" }
+      }
+    },
+    {
+      "id": "subtitles/late-file-of-a-dropped-pick",
+      "promise": "A subtitle file that arrives after the viewer turned subtitles off draws nothing.",
+      "players": ["video"],
+      "history": ["subtitles/late-result-of-old-selection-dropped"],
+      "queue": ["words-late"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "call": "subtitle", "value": -1 },
+        { "wait_seconds": 8 },
+        { "engine": "time", "seconds": 12 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "cues": 0, "subtitle": "off" }
+      }
+    },
+    {
+      "id": "subtitles/broken-file-is-told",
+      "promise": "When the picked subtitle file is broken, the viewer is told, and the film plays on.",
+      "players": ["video"],
+      "history": ["subtitles/chosen-sidecar-failure-told"],
+      "queue": ["words-broken"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "warning" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "words-broken", "cues": 0 }
+      }
     }
   ]
 }
