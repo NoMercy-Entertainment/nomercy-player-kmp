@@ -13,6 +13,9 @@ private const val DATA_AHEAD_SECONDS = 2.0
 
 private const val MILLIS_PER_SECOND = 1_000L
 
+/** A position that moves this much more or less than the clock between two looks was moved, not played. */
+private const val JUMP_SECONDS = 2.0
+
 /** When a source that plays badly counts as a failure. */
 public data class PlaybackWatchLimits(
 	/** Seconds of playback without one frame, or without sound, before it counts. */
@@ -64,6 +67,8 @@ public class PlaybackWatch(
 	private val limits: PlaybackWatchLimits = PlaybackWatchLimits(),
 ) {
 	private var first: PlaybackSample? = null
+	private var last: PlaybackSample? = null
+	private var blank: PlaybackSample? = null
 	private var moved: PlaybackSample? = null
 	private var window: PlaybackSample? = null
 	private var droppedWindows: Int = 0
@@ -77,6 +82,8 @@ public class PlaybackWatch(
 	public fun restart() {
 		hasProven = false
 		first = null
+		last = null
+		blank = null
 		moved = null
 		window = null
 		droppedWindows = 0
@@ -88,14 +95,17 @@ public class PlaybackWatch(
 			restart()
 			return null
 		}
+		if (hasJumped(sample)) restart()
+		last = sample
 		val start: PlaybackSample = first ?: sample.also { first = it }
 		val lastMove: PlaybackSample = lastMoveAt(sample)
-		val isEmptyLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
+		val isBlackLongEnough: Boolean = isBlankLongEnough(sample)
+		val isSilentLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
 		val reason: ReasonCode? =
 			when {
 				isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
-				isEmptyLongEnough && pictureOf(sample) == false -> ReasonCode.MEASURED_BLACK_PICTURE
-				isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
+				isBlackLongEnough -> ReasonCode.MEASURED_BLACK_PICTURE
+				isSilentLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
 				isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
 				else -> null
 			}
@@ -126,6 +136,24 @@ public class PlaybackWatch(
 		if (isTooSoon || !isProof) return null
 		hasProven = true
 		return proof
+	}
+
+	// A seek is not playback: the seconds it skips say nothing of the picture or the sound.
+	private fun hasJumped(sample: PlaybackSample): Boolean {
+		val before: PlaybackSample = last ?: return false
+		val clock: Double = (sample.nowMs - before.nowMs).toDouble() / MILLIS_PER_SECOND
+		val played: Double = sample.seconds - before.seconds
+		return played > clock + JUMP_SECONDS || played < -JUMP_SECONDS
+	}
+
+	// Counted from the first look without a picture: before it, nobody could say.
+	private fun isBlankLongEnough(sample: PlaybackSample): Boolean {
+		if (pictureOf(sample) != false) {
+			blank = null
+			return false
+		}
+		val since: PlaybackSample = blank ?: sample.also { blank = it }
+		return sample.seconds - since.seconds >= limits.emptySeconds
 	}
 
 	/** Waiting for data is not standing still. */
