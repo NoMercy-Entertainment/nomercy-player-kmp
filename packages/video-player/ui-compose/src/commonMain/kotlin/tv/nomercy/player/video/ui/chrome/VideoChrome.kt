@@ -131,7 +131,9 @@ public fun VideoChrome(
 	val panel: ShortcutsPanel = rememberShortcutsPanel()
 	// `menu` rides along so the bar's trigger buttons can carry the web's
 	// aria-expanded state — see MenuTriggers.kt.
-	val message: String? = rememberChromeMessage(player, strings)?.text
+	// A failure has its own panel; the band would say it a second time.
+	val message: String? =
+		rememberChromeMessage(player, strings)?.takeUnless { it.kind == ChromeMessage.Kind.Failure }?.text
 	val state: ChromeState =
 		rememberChromeState(player, message, rememberPlayerError(player))
 			.copy(autoSkipChapters = autoSkip.enabled, showRemaining = clock.showRemaining, menu = menu)
