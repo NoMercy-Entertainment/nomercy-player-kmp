@@ -34,10 +34,8 @@ than any other during this campaign, and it is not covered below.
 - The queue methods obey `source` and `silent`: `source` is on the queue event, `silent` sends none. The new `queue:mutated` event follows every change.
 - `audioTrack(index)`, `subtitle(index)` and `quality(index)` pick by position, as on web. The forms that take the track or level stay.
 
-### Added (0.4.0)
-- The seven queue event payloads have a `source` field. The constructors and `copy` without it stay for apps built against them.
-
 ### Breaking (0.4.0)
+- The seven queue event payloads have a new `source` field. Code compiled against their constructors or `copy` must be rebuilt.
 - `rewind()` and `forward()` without a number skip 5 seconds, as on web, not 10. Write `rewind(10.0)` to keep 10.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
 - `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
