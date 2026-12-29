@@ -44,6 +44,7 @@ than any other during this campaign, and it is not covered below.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
 - Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
 - Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.
 - A subtitle the player picks by itself is no longer saved as the choice of the viewer.

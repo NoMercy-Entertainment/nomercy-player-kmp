@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.player.SettingDefaults
 
 // Holds picture and sound while the screen changes its rate: a panel is black for a
 // second while it does, and a film that runs on loses that second.
@@ -83,6 +84,6 @@ internal class ScreenHold(
 	}
 
 	private companion object {
-		const val DEFAULT_LIMIT_MS: Long = 2_000
+		const val DEFAULT_LIMIT_MS: Long = SettingDefaults.SCREEN_CHANGE_LIMIT_MS.toLong()
 	}
 }

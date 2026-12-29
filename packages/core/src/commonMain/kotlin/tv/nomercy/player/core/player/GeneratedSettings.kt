@@ -41,4 +41,7 @@ internal object SettingDefaults {
 
 	/** After this many seconds a remembered refusal is asked about again. */
 	const val ASK_AGAIN_AFTER_SECONDS: Int = 604800
+
+	/** How long the film waits while the screen changes its rate; zero never waits. */
+	const val SCREEN_CHANGE_LIMIT_MS: Int = 2000
 }
