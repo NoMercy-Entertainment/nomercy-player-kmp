@@ -173,9 +173,6 @@ import kotlin.random.Random
 // Open, and every member with it. A consumer replacing one behaviour overrides
 // one method; a consumer replacing the composition builds their own from the
 // same controllers.
-// Ten seconds, which is what every player's skip button does and what a viewer
-// expects without being told.
-private const val SKIP_SECONDS = 10.0
 
 // The word on a chapter the player invented to cover an unlabelled run-up. The
 // web resolves the same key for the same filler, so the two read the same in
@@ -240,10 +237,6 @@ private const val ID_ALPHABET_SIZE = 0x10000
 private fun generatePlayerId(): String = "nmplayer-" + Random.nextInt(ID_ALPHABET_SIZE).toString(HEX)
 
 private const val HEX = 16
-
-// Five points per nudge, which is fine enough to tune by and coarse enough that
-// a held-down remote key reaches the end in about the time a viewer expects.
-private const val VOLUME_STEP = 5
 
 // What language() answers when nobody injected a translator. Not "en": no
 // language was chosen, and claiming one would have a UI decide text direction
