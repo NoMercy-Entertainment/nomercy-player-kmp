@@ -12,26 +12,30 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 
 /** Viewer-facing text for the backend's raw error code. */
 public object PlaybackErrorMessage {
-	/** The sentence for a failure, by its code first and its text second. */
+	/** The sentence for a failure: by its own code, then by its text, then by its code family. */
 	public fun forError(
 		code: String?,
 		message: String?,
-	): String {
-		val known: String? = code?.let { BY_CODE[it] }
-		if (known != null) return known
+	): String =
+		code?.let { BY_CODE[it] }
+			?: byText(message.orEmpty().lowercase())
+			?: code?.let(::byFamily)
+			?: UNKNOWN
 
-		return byText(message.orEmpty().lowercase())
-	}
+	internal fun hasWordsFor(code: String): Boolean = code in BY_CODE
+
+	private fun byFamily(code: String): String? =
+		BY_FAMILY[code.substringBefore('/')] ?: BY_FAMILY[code.substringBefore(':')]
 
 	// A decoder error can mention the network that supplied its input.
-	private fun byText(message: String): String =
+	private fun byText(message: String): String? =
 		when {
 			message.containsAny("exceeds_capabilities", "codec", "decoder") -> CANNOT_PLAY
 			message.containsAny("network", "timeout", "connection") -> NETWORK
 			message.containsAny("format", "unsupported", "invalid") -> CANNOT_PLAY
 			message.containsAny("drm", "license", "decrypt") -> PROTECTED
 			message.containsAny("source", "no media") -> CANNOT_PLAY
-			else -> UNKNOWN
+			else -> null
 		}
 
 	private fun String.containsAny(vararg needles: String): Boolean = needles.any { contains(it) }
@@ -47,6 +51,15 @@ public object PlaybackErrorMessage {
 	private const val AUDIO_FAILED = "Audio rendering failed. The audio format may not be supported."
 	private const val EXCEEDS_CAPABILITIES =
 		"This video file cannot be played. The format exceeds device capabilities."
+	private const val PLAYER_FAILED = "The player could not play this video."
+
+	// For a code whose last part is filled in at run time, so the table cannot name it.
+	private val BY_FAMILY: Map<String, String> =
+		mapOf(
+			"core:lifecycle" to PLAYER_FAILED,
+			"core:not-implemented" to "This player cannot do that.",
+			"plugin" to PLAYER_FAILED,
+		)
 
 	// Keep names here because Media3 is Android-only and this code is common.
 	private val BY_CODE: Map<String, String> =
@@ -74,5 +87,5 @@ public object PlaybackErrorMessage {
 			"ERROR_CODE_DRM_PROVISIONING_FAILED" to "DRM provisioning failed.",
 			"ERROR_CODE_DRM_CONTENT_ERROR" to "Content decryption failed.",
 			"ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED" to "DRM license acquisition failed.",
-		)
+		) + CODE_WORDS
 }

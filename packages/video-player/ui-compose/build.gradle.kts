@@ -203,6 +203,9 @@ mavenPublishing {
 // subproject's — so the flag was accepted, ignored, and the gate reported
 // "engine: mpv" while being asked for vlc.
 tasks.withType<Test>().configureEach {
+	// ErrorPanelTest reads the vendored contract, so a sync must run it again.
+	inputs.file(file("../contract/contract.json"))
+
 	for (name in listOf("nomercy.video.engine", "jna.library.path")) {
 		providers.gradleProperty(name).orNull?.let { value -> systemProperty(name, value) }
 	}
