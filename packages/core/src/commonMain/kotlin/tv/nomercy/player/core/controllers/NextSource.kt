@@ -128,7 +128,10 @@ internal class NextSource(
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
 		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
-		move(offer, engine?.measured ?: MeasuredFailure(sourceId = "", reason, ctx.currentSeconds()), engine)
+		val failure: MeasuredFailure =
+			engine?.measured
+				?: MeasuredFailure("", reason, ctx.currentSeconds(), isFromStart = engine?.isFromStart == true)
+		move(offer, failure, engine)
 		return true
 	}
 

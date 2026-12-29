@@ -64,6 +64,10 @@ public class PlaybackWatch(
 	private var droppedWindows: Int = 0
 	private var hasProven: Boolean = false
 
+	/** True when what [take] just told was wrong from the first second of the source. */
+	internal var isFromStart: Boolean = false
+		private set
+
 	/** Another source plays, or the same one from another place. */
 	public fun restart() {
 		hasProven = false
@@ -82,14 +86,29 @@ public class PlaybackWatch(
 		val start: PlaybackSample = first ?: sample.also { first = it }
 		val lastMove: PlaybackSample = lastMoveAt(sample)
 		val isEmptyLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
-		return when {
-			isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
-			isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
-			isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
-			isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
-			else -> null
-		}
+		val reason: ReasonCode? =
+			when {
+				isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
+				isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
+				isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
+				isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
+				else -> null
+			}
+		isFromStart = reason != null && isWrongFromStart(reason, sample)
+		return reason
 	}
+
+	// A picture or sound that is still zero never came. Stutter counts from the first frame of the source.
+	private fun isWrongFromStart(
+		reason: ReasonCode,
+		sample: PlaybackSample,
+	): Boolean =
+		when (reason) {
+			ReasonCode.MEASURED_BLACK_PICTURE, ReasonCode.MEASURED_NO_SOUND -> true
+			ReasonCode.MEASURED_DROPPED_FRAMES ->
+				droppedShare(FrameCount(0, 0), sample.frames) > limits.droppedFrameShare
+			else -> false
+		}
 
 	/** One time per start, after stutter had its chance to show: what [sample] proves, or null. */
 	internal fun proof(sample: PlaybackSample): PlaybackProof? {

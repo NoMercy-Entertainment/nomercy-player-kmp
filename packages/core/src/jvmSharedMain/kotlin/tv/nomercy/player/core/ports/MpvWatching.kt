@@ -37,7 +37,8 @@ internal class MpvWatching(
 		val reason: ReasonCode = watch.take(sampleAt(seconds, nowMs)) ?: return
 		if (told.add(reason)) {
 			// No source is named: the one that plays is meant.
-			emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure("", reason, seconds))
+			val failure = MeasuredFailure("", reason, seconds, isFromStart = watch.isFromStart)
+			emit(CanonicalBackendEvent.SOURCE_MEASURED, failure)
 		}
 	}
 

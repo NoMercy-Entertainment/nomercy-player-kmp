@@ -600,7 +600,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			offered = { trackSelector.offered },
 		)
 
-	private val playbackWatch =
+	private val playbackWatch: ExoPlaybackWatch =
 		ExoPlaybackWatch(
 			scope = main,
 			engine =
@@ -610,7 +610,9 @@ public class ExoPlayerVideoBackend internal constructor(
 					override val countsFrames: Boolean get() = !engine.usesEffect
 				},
 			proven = { proof -> sourceEvents.played(proof, player.videoFormat) },
-		) { reason, atSeconds -> sourceEvents.measured(reason, player.videoFormat, atSeconds) }
+		) { reason, atSeconds ->
+			sourceEvents.measured(reason, player.videoFormat, atSeconds, playbackWatch.isFromStart)
+		}
 
 	private fun shownPicture(format: Format) =
 		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)

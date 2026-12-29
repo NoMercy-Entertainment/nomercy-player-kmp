@@ -39,11 +39,17 @@ public data class MeasuredFailure(
 	val atSeconds: Double,
 	/** True when the decoder that failed is the one of the sound. */
 	val isSoundDecoder: Boolean = false,
-	/** The decoder refused the format before it played. A damaged file cannot cause that. */
-	val isRefusedAtStart: Boolean = false,
+	/** The source never came out as it should, from its first second: the sign of a device that cannot. */
+	val isFromStart: Boolean = false,
 ) {
 	/** A failure of the sound never blames the picture. */
 	internal val isSound: Boolean get() = isSoundDecoder || reason == ReasonCode.MEASURED_NO_SOUND
+}
+
+/** A hot or busy device stutters for the moment; that says nothing about what it can. */
+internal fun MeasuredFailure.on(host: DeviceHost): MeasuredFailure {
+	val isOfThisMoment: Boolean = reason == ReasonCode.MEASURED_DROPPED_FRAMES && host.strains().isNotEmpty()
+	return if (isOfThisMoment) copy(isFromStart = false) else this
 }
 
 /** Asks the device about a source, part by part. The host is read once, so one judge gives one moment. */

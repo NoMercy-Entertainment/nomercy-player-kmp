@@ -56,6 +56,9 @@ internal class ExoPlaybackWatch(
 	private var looking: Job? = null
 	private var lookedAtMs: Long? = null
 
+	/** True when what [found] is telling was wrong from the first second of the source. */
+	val isFromStart: Boolean get() = watch.isFromStart
+
 	/** Called when the state of the player changed: starts looking, or stops. */
 	fun follow() {
 		val player: ExoPlayer = engine.player

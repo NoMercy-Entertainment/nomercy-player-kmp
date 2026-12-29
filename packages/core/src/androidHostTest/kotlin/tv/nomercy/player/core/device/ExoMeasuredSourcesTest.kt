@@ -135,6 +135,13 @@ class ExoMeasuredSourcesTest {
 	}
 
 	@Test
+	fun aBlackPictureFromTheFirstSecondIsKeptAfterOneBelievedFile() {
+		events.measured(ReasonCode.MEASURED_BLACK_PICTURE, shown, atSeconds = 5.0, isFromStart = true)
+
+		assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE), remembered())
+	}
+
+	@Test
 	fun stutterIsNeitherToldNorKept() {
 		events.measured(ReasonCode.MEASURED_DROPPED_FRAMES, shown, atSeconds = 10.0)
 
@@ -159,7 +166,7 @@ class ExoMeasuredSourcesTest {
 
 	@Test
 	fun anOldAnswerIsKnownWhenTheItemOpensAgainAndNeverExplainsANewFailure() {
-		val old = MeasuredFailure(offered.id, ReasonCode.MEASURED_DECODE_ERROR, 0.0, isRefusedAtStart = true)
+		val old = MeasuredFailure(offered.id, ReasonCode.MEASURED_DECODE_ERROR, 0.0, isFromStart = true)
 		runBlocking { memory.add(offered, old) }
 		open()
 		events.firstPicture(ShownPicture(shown, atSeconds = 0.0, isPicked = false))

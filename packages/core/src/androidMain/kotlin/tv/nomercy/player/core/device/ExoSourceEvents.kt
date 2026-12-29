@@ -41,6 +41,17 @@ internal fun ExoSourceEvents.played(
 	scope.launch { sources.forEach { source -> memory.played(source, proof) } }
 }
 
+/** Remembers [failure] for the shape of variant [index]. */
+private fun ExoSourceEvents.keep(
+	index: Int,
+	failure: MeasuredFailure,
+) {
+	val memory: MeasuredMemory = memory() ?: return
+	val sources: List<SourceVersion> =
+		if (failure.isSound) variants.soundSources(index) else listOfNotNull(variants.source(index))
+	scope.launch { sources.forEach { source -> memory.add(source, failure) } }
+}
+
 /** Tells which variant ExoPlayer plays, which ones are refused, and why it took another one. */
 @OptIn(UnstableApi::class)
 internal class ExoSourceEvents(
@@ -154,16 +165,19 @@ internal class ExoSourceEvents(
 		reason: ReasonCode,
 		shown: Format?,
 		atSeconds: Double,
+		isFromStart: Boolean = false,
 	) {
 		val index: Int = variants.indexOf(shown) ?: return
 		// While loading fails, the network explains what is seen and the device is not to blame.
 		if (hasFailedLoad || !seen.add(index to reason)) return
+		val id: String = if (hasOffer) variants.offeredAt(index)?.id.orEmpty() else index.toString()
+		val failure = MeasuredFailure(id, reason, atSeconds, isFromStart = isFromStart)
 		if (hasOffer) {
-			val id: String = variants.offeredAt(index)?.id.orEmpty()
-			emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure(id, reason, atSeconds))
-		} else if (reason != ReasonCode.MEASURED_DROPPED_FRAMES) {
-			refusalOf(index, MeasuredFailure(index.toString(), reason, atSeconds))?.let(::refuse)
+			emit(CanonicalBackendEvent.SOURCE_MEASURED, failure)
+			return
 		}
+		if (reason != ReasonCode.MEASURED_DROPPED_FRAMES) refusalOf(index, failure)?.let(::refuse)
+		keep(index, failure.on(host))
 	}
 
 	/** Tells one time per item that this source is refused for this reason. */
@@ -178,15 +192,11 @@ internal class ExoSourceEvents(
 		error: PlaybackException,
 	) {
 		refuse(refusal)
-		val memory: MeasuredMemory = memory() ?: return
 		val index: Int? = refusal.id.toInt().takeIf { it in variants.listed.indices }
 		if (index == null || !isRefusedAtStart(error)) return
 		val isSound: Boolean = refusal.part in SOUND_PARTS
 		val atSeconds: Double = refusal.atSeconds ?: 0.0
-		val failure = MeasuredFailure(refusal.id, refusal.verdict.reason, atSeconds, isSound, isRefusedAtStart = true)
-		val sources: List<SourceVersion> =
-			if (isSound) variants.soundSources(index) else listOfNotNull(variants.source(index))
-		scope.launch { sources.forEach { source -> memory.add(source, failure) } }
+		keep(index, MeasuredFailure(refusal.id, refusal.verdict.reason, atSeconds, isSound, isFromStart = true))
 	}
 
 	/** Why ExoPlayer plays none of the variants. */

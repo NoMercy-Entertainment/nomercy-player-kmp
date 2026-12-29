@@ -31,6 +31,7 @@ import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.Verdict
 import tv.nomercy.player.core.device.measuredVerdict
+import tv.nomercy.player.core.device.on
 import tv.nomercy.player.core.device.pictureRefusal
 import tv.nomercy.player.core.device.refusalAfter
 import tv.nomercy.player.core.device.refusalIn
@@ -195,7 +196,9 @@ internal class OfferSession(
 		wantedSeconds = failure.atSeconds
 		if (failure.reason != ReasonCode.MEASURED_DROPPED_FRAMES) firstReason = firstReason ?: failure.reason
 		if (reasonFor(failure) != null) failures += failure
-		(from as? SourceVersion)?.let { version -> device.memory?.add(version, failure, answered(verdicts[version.id])) }
+		(from as? SourceVersion)?.let { version ->
+			device.memory?.add(version, failure.on(device.host), answered(verdicts[version.id]))
+		}
 		if (failure.reason in PLAYS_ON) return nextBetterThan(from, failure.reason)
 		failed += from.id
 		targets.release()

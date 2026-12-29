@@ -4485,8 +4485,8 @@ final class tv.nomercy.player.core.device/MeasuredFailure { // tv.nomercy.player
 
     final val atSeconds // tv.nomercy.player.core.device/MeasuredFailure.atSeconds|{}atSeconds[0]
         final fun <get-atSeconds>(): kotlin/Double // tv.nomercy.player.core.device/MeasuredFailure.atSeconds.<get-atSeconds>|<get-atSeconds>(){}[0]
-    final val isRefusedAtStart // tv.nomercy.player.core.device/MeasuredFailure.isRefusedAtStart|{}isRefusedAtStart[0]
-        final fun <get-isRefusedAtStart>(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.isRefusedAtStart.<get-isRefusedAtStart>|<get-isRefusedAtStart>(){}[0]
+    final val isFromStart // tv.nomercy.player.core.device/MeasuredFailure.isFromStart|{}isFromStart[0]
+        final fun <get-isFromStart>(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.isFromStart.<get-isFromStart>|<get-isFromStart>(){}[0]
     final val isSoundDecoder // tv.nomercy.player.core.device/MeasuredFailure.isSoundDecoder|{}isSoundDecoder[0]
         final fun <get-isSoundDecoder>(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.isSoundDecoder.<get-isSoundDecoder>|<get-isSoundDecoder>(){}[0]
     final val reason // tv.nomercy.player.core.device/MeasuredFailure.reason|{}reason[0]

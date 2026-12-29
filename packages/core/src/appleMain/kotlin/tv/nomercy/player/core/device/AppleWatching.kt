@@ -62,7 +62,8 @@ internal class AppleWatching(
 			watch.proof(sample)?.let { proof -> emit(CanonicalBackendEvent.SOURCE_PLAYED, proof) }
 		} else if (told.add(reason)) {
 			// No source is named: the one that plays is meant.
-			emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure("", reason, look.seconds))
+			val failure = MeasuredFailure("", reason, look.seconds, isFromStart = watch.isFromStart)
+			emit(CanonicalBackendEvent.SOURCE_MEASURED, failure)
 		}
 	}
 

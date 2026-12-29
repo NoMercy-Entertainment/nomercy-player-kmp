@@ -124,7 +124,7 @@ class PlaybackCapabilitiesTest {
 			val engine = MeasuringBackend()
 			playerOn(device, engine, storage).setup()
 			val refused =
-				MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isRefusedAtStart = true)
+				MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isFromStart = true)
 			val h265 = film.copy(video = film.video?.copy(codec = VideoCodec.H265))
 			checkNotNull(engine.memory).add(h265, refused)
 			checkNotNull(engine.memory).add(h265.copy(url = "https://example.com/second.mkv"), refused)

@@ -20,8 +20,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
 // A new name for a new rule: what an earlier rule had put there is not read any more.
-private const val STORAGE_KEY = "nm-measured-sources-3"
-private val OLD_STORAGE_KEYS = listOf("nm-measured-sources", "nm-measured-sources-2")
+private const val STORAGE_KEY = "nm-measured-sources-4"
+private val OLD_STORAGE_KEYS = listOf("nm-measured-sources", "nm-measured-sources-2", "nm-measured-sources-3")
 private const val EIGHT_BITS = 8
 
 /** One bad file is no proof of the device; two different files of the same shape are. */
@@ -40,9 +40,19 @@ private val REFUSALS_OF_A_FORMAT: Set<ReasonCode> =
 		ReasonCode.SOUND_COMBINATION_UNSUPPORTED,
 	)
 
+/** The device took the data and said nothing, and still gave no picture, no sound or too few frames. */
+private val SILENT_FAILURES: Set<ReasonCode> =
+	setOf(
+		ReasonCode.MEASURED_BLACK_PICTURE,
+		ReasonCode.MEASURED_NO_SOUND,
+		ReasonCode.MEASURED_DROPPED_FRAMES,
+	)
+
 @Serializable
 private data class StoredResult(
 	val atSeconds: Double,
+	/** The reason id of what was seen last. */
+	val reason: String,
 	/** What the system had said about the source before playback showed otherwise. */
 	val answered: String? = null,
 	/** The different files that showed it, each with when. */
@@ -64,7 +74,7 @@ private data class StoredOffChip(
 	val addresses: Set<String>,
 )
 
-/** Formats this device refused for [filesToBelieve] files. A playing file, an update or time ends it. */
+/** Formats this device could not play for [filesToBelieve] files. A playing file, an update or time ends it. */
 public class MeasuredMemory(
 	/** Names the device, its system and their versions. */
 	device: String,
@@ -137,8 +147,9 @@ public class MeasuredMemory(
 		failure: MeasuredFailure,
 		answered: String?,
 	) {
-		// A damaged file fails in the middle or shows nothing; only a refused format speaks of the device.
-		if (!failure.isRefusedAtStart || failure.reason !in REFUSALS_OF_A_FORMAT) return
+		// A damaged file fails in the middle; what is wrong from the first second speaks of the device.
+		val speaksOfTheDevice: Boolean = failure.reason in REFUSALS_OF_A_FORMAT || failure.reason in SILENT_FAILURES
+		if (!failure.isFromStart || !speaksOfTheDevice) return
 		val names: OutputNames = outputNames()
 		// Without a picture only the sound can have failed, also when the engine did not say so.
 		val isSound: Boolean = failure.isSound || source.video == null
@@ -147,7 +158,7 @@ public class MeasuredMemory(
 				?: return
 		results.update { measured ->
 			val files: Map<String, Long> = measured[key]?.recentFiles().orEmpty() + (source.fileName() to clock.now())
-			measured + (key to StoredResult(failure.atSeconds, answered, files))
+			measured + (key to StoredResult(failure.atSeconds, failure.reason.id, answered, files))
 		}
 		save()
 	}
@@ -218,5 +229,9 @@ private fun SourceVersion.soundKey(
 private fun StoredResult.toFailure(
 	sourceId: String,
 	isSound: Boolean,
-): MeasuredFailure =
-	MeasuredFailure(sourceId, ReasonCode.MEASURED_DECODE_ERROR, atSeconds, isSound, isRefusedAtStart = true)
+): MeasuredFailure {
+	// A refusal in any words reads back as a decoder that said no.
+	val seen: ReasonCode =
+		SILENT_FAILURES.firstOrNull { it.id == reason } ?: ReasonCode.MEASURED_DECODE_ERROR
+	return MeasuredFailure(sourceId, seen, atSeconds, isSound, isFromStart = true)
+}

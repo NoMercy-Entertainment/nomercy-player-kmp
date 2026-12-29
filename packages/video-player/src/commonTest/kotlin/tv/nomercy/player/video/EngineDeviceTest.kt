@@ -98,7 +98,7 @@ class EngineDeviceTest {
 		runTest {
 			val storage = InMemoryStorage()
 			val failure =
-				MeasuredFailure(hevc.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isRefusedAtStart = true)
+				MeasuredFailure(hevc.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isFromStart = true)
 			val other = hevc.copy(url = "https://example.com/other-hevc")
 			// One file can be damaged, so two different files have to show the same failure.
 			for (file in listOf(hevc, other)) {
