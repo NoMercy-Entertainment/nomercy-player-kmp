@@ -24,6 +24,7 @@ than any other during this campaign, and it is not covered below.
 ## [Unreleased]
 
 ### Breaking (0.4.0)
+- `rewind()` and `forward()` without a number skip 5 seconds, as on web, not 10. Write `rewind(10.0)` to keep 10.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
 - `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
 - `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.

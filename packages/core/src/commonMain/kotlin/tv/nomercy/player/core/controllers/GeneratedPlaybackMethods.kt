@@ -19,7 +19,7 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.ports.TimeRange
 
-internal const val SKIP_SECONDS: Double = 10.0
+internal const val SKIP_SECONDS: Double = 5.0
 internal const val VOLUME_STEP: Int = 5
 
 internal interface TransportMethods {

@@ -41,16 +41,15 @@ class SkipSurfaceTest {
 		}
 
 	@Test
-	fun skippingUsesTenSecondsWhenNobodySaysOtherwise() =
+	fun skippingUsesFiveSecondsWhenNobodySaysOtherwise() =
 		runTest {
-			// What every player's skip button does, and what a viewer expects
-			// without being told.
+			// The default is part of the API, so it is the web player's value.
 			val (subject, _) = player()
 			subject.time(30.0)
 
 			subject.rewind()
 
-			assertEquals(20.0, subject.time())
+			assertEquals(25.0, subject.time())
 		}
 
 	@Test
