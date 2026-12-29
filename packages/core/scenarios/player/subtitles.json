@@ -1,0 +1,23 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "subtitles",
+  "scenarios": [
+    {
+      "id": "subtitles/words-at-their-time",
+      "promise": "When the viewer picks a subtitle, the player gives its words at the time they are said.",
+      "players": ["video"],
+      "history": ["subtitles/fallback-when-plugin-absent"],
+      "queue": ["subtitled"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 12 }
+      ],
+      "then": {
+        "events": [{ "name": "subtitle", "with": { "track": 0 } }, { "name": "subtitleCue" }],
+        "never": ["error"],
+        "state": { "playing": true, "item": "subtitled" }
+      }
+    }
+  ]
+}

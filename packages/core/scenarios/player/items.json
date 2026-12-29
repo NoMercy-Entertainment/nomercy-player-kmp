@@ -1,0 +1,28 @@
+[
+  { "id": "a", "title": "A", "url": "https://media.example.com/a.mp4" },
+  { "id": "b", "title": "B", "url": "https://media.example.com/b.mp4" },
+  { "id": "stream", "title": "Stream", "url": "https://media.example.com/stream/master.m3u8" },
+  {
+    "id": "chapters",
+    "title": "Chapters",
+    "url": "https://media.example.com/chapters.mp4",
+    "chapters": [
+      { "index": 0, "start": 0, "end": 30, "title": "Intro" },
+      { "index": 1, "start": 30, "end": 90, "title": "Main" }
+    ]
+  },
+  {
+    "id": "hdr",
+    "title": "HDR only",
+    "url": "https://media.example.com/hdr/master.m3u8",
+    "range": "hdr"
+  },
+  {
+    "id": "subtitled",
+    "title": "Subtitled",
+    "url": "https://media.example.com/subtitled.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  }
+]

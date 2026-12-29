@@ -1,0 +1,45 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "lifecycle",
+  "scenarios": [
+    {
+      "id": "lifecycle/play-reaches-media-ready",
+      "promise": "After play, the player says that it plays, that the first picture or sound is out, and that it is ready.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [
+          { "name": "beforePlay" },
+          { "name": "play" },
+          { "name": "firstFrame" },
+          { "name": "playing" },
+          { "name": "mediaReady" }
+        ],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
+      "id": "lifecycle/play-after-new-queue",
+      "promise": "Play on a queue that was given after the start plays its first item.",
+      "players": ["video", "music"],
+      "queue": [],
+      "steps": [{ "call": "queue", "items": ["a"] }, { "call": "play" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "play" }, { "name": "playing" }],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
+      "id": "lifecycle/length-known-before-ready",
+      "promise": "The player tells the length of the item before it says that it is ready.",
+      "players": ["video"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "duration" }, { "name": "mediaReady" }],
+        "state": { "playing": true }
+      }
+    }
+  ]
+}

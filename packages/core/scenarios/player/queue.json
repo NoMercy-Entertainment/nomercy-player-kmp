@@ -1,0 +1,66 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "queue",
+  "scenarios": [
+    {
+      "id": "queue/next",
+      "promise": "Next asks its listeners first, then opens and plays the next item.",
+      "players": ["video", "music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "beforeNext" }, { "name": "next" }, { "name": "item" }],
+        "state": { "item": "b" },
+        "opened": ["a", "b"]
+      }
+    },
+    {
+      "id": "queue/next-refused",
+      "promise": "When a listener refuses next, the same item stays.",
+      "players": ["video", "music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "refuse": "beforeNext" }, { "call": "next" }],
+      "then": {
+        "events": [{ "name": "beforeNext" }, { "name": "nextPrevented" }],
+        "never": ["next"],
+        "state": { "playing": true, "item": "a" },
+        "opened": ["a"]
+      }
+    },
+    {
+      "id": "queue/previous",
+      "promise": "Previous goes back to the item before this one.",
+      "players": ["video", "music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "call": "next" }, { "call": "previous" }],
+      "then": {
+        "events": [{ "name": "next" }, { "name": "beforePrevious" }, { "name": "previous" }],
+        "state": { "item": "a" },
+        "opened": ["a", "b", "a"]
+      }
+    },
+    {
+      "id": "queue/replace",
+      "promise": "A new queue takes the place of the old one, and the player says so.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "queue", "items": ["b", "chapters"] }],
+      "then": {
+        "events": [{ "name": "queue" }],
+        "state": { "queue": ["b", "chapters"] }
+      }
+    },
+    {
+      "id": "queue/ended-plays-next",
+      "promise": "When an item ends, the next one starts by itself.",
+      "players": ["video"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "engine": "ended" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "ended" }, { "name": "next" }, { "name": "item" }, { "name": "play" }],
+        "state": { "playing": true, "item": "b" },
+        "opened": ["a", "b"]
+      }
+    }
+  ]
+}

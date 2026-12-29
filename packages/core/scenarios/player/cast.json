@@ -1,0 +1,19 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "cast",
+  "scenarios": [
+    {
+      "id": "cast/hand-over-refused",
+      "promise": "When the app refuses to hand playback to another screen, the player keeps playing here.",
+      "players": ["video", "music"],
+      "history": ["cast-1/stale-episode-at-cast"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "refuse": "beforeTransfer" }, { "call": "transferTo", "value": "cast" }],
+      "then": {
+        "events": [{ "name": "beforeTransfer" }, { "name": "transferPrevented" }],
+        "never": ["pause", "error"],
+        "state": { "playing": true, "item": "a" }
+      }
+    }
+  ]
+}

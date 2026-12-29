@@ -1,0 +1,40 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "server",
+  "scenarios": [
+    {
+      "id": "server/viewer-refused",
+      "promise": "When the server refuses this viewer, playback ends and the player says that access was denied.",
+      "players": ["video"],
+      "history": ["line-start/failed-start-no-event"],
+      "fault": "forbidden",
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 403 }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "item": "stream" },
+        "error": { "code": "core:auth/forbidden", "reason": "access_denied", "part": "server" },
+        "opened": ["stream"]
+      }
+    },
+    {
+      "id": "server/one-piece-missing",
+      "promise": "When one piece in the middle is missing, the player warns and plays on after it.",
+      "players": ["video"],
+      "fault": "piece-missing",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "piece", "status": 404 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "warning" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream" },
+        "warning": { "code": "core:stream/media-absent", "reason": "source_missing", "part": "server" }
+      }
+    }
+  ]
+}

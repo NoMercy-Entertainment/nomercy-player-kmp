@@ -9,8 +9,11 @@
 # it against what the web trio has published: a copy that silently falls behind
 # is a native port measuring itself with last month's ruler.
 #
-#   tools/sync-conformance.sh            # core, in place
-#   tools/sync-conformance.sh <repo-dir> # video or music, from core
+#   tools/sync-conformance.sh core <contract-repo> # core, and the player scenarios
+#   tools/sync-conformance.sh <package>            # video or music, from core
+#
+# The player scenarios come from the contract repo (nomercy-player-conformance)
+# and only core holds them: the video and music tests build from core's copy.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -60,6 +63,33 @@ sha256sum "$here/contract/contract.json" | awk '{print $1}' > "$here/contract.lo
 # quieter of the two failures: the shape gate still passes and the ordering it
 # asserts is whatever somebody typed.
 sha256sum "$here/scenarios/scenarios.json" | awk '{print $1}' > "$here/scenarios.lock"
+
+# The player scenarios, copied byte for byte and locked. The lock has the same
+# shape as the one of the web repo: how many scenarios each player runs, and the
+# hash of each file with the line endings of a checkout left out.
+if [ "$core" = "$here" ] && [ -n "${2:-}" ]; then
+  source_dir="$2/player-scenarios"
+  target="$core/scenarios/player"
+  rm -rf "$target"
+  mkdir -p "$target"
+  cp "$source_dir"/*.json "$target/"
+
+  players_of() {
+    cat "$target"/*.json | tr -d ' \r\n\t' | grep -o '"players":\[[^]]*\]' | grep -c "\"$1\""
+  }
+
+  {
+    printf '{\n  "players": {\n    "video": %s,\n    "music": %s\n  },\n  "files": {\n' \
+      "$(players_of video)" "$(players_of music)"
+    separator=''
+    while IFS= read -r name; do
+      hash="$(tr -d '\r' < "$target/$name" | sha256sum | awk '{print $1}')"
+      printf '%s    "%s": "%s"' "$separator" "$name" "$hash"
+      separator=$',\n'
+    done < <(cd "$target" && LC_ALL=C ls -- *.json)
+    printf '\n  }\n}\n'
+  } > "$core/scenarios/player.lock.json"
+fi
 
 echo "vendored $(ls "$kit_dst" | wc -l | tr -d ' ') kit file(s)"
 echo "locked contract $(cut -c1-16 < "$here/contract.lock") scenarios $(cut -c1-16 < "$here/scenarios.lock")"

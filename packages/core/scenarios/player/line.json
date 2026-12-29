@@ -1,0 +1,24 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "line",
+  "scenarios": [
+    {
+      "id": "line/short-drop",
+      "promise": "When the connection drops for a moment, the player keeps trying and plays on without an error.",
+      "players": ["video"],
+      "history": ["picture/restart-ridden-out"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "piece" },
+        { "wait_seconds": 3 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream", "seconds": 12 }
+      }
+    }
+  ]
+}

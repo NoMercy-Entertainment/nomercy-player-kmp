@@ -1,0 +1,24 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "sound_output",
+  "scenarios": [
+    {
+      "id": "sound_output/unmute-after-nothing",
+      "promise": "Unmute brings the sound back, also after the volume was set to nothing while muted.",
+      "players": ["video", "music"],
+      "history": ["sound-queue/unmute-engine-keeps-zero"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "call": "volume", "value": 60 },
+        { "call": "mute" },
+        { "call": "volume", "value": 0 },
+        { "call": "unmute" }
+      ],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "mute" }],
+        "state": { "muted": false, "volume": 60 }
+      }
+    }
+  ]
+}

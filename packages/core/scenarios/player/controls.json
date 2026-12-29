@@ -1,0 +1,158 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "controls",
+  "scenarios": [
+    {
+      "id": "controls/play",
+      "promise": "Play asks its listeners first, then plays and says so.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "play" }, { "name": "playing" }],
+        "state": { "playing": true, "item": "a" },
+        "opened": ["a"]
+      }
+    },
+    {
+      "id": "controls/play-refused",
+      "promise": "When a listener refuses play, nothing plays and the player says that play was refused.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "refuse": "beforePlay" }, { "call": "play" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "playPrevented" }],
+        "never": ["play", "playing"],
+        "state": { "playing": false, "item": "a" }
+      }
+    },
+    {
+      "id": "controls/pause",
+      "promise": "Pause asks its listeners first, then stops the picture and the sound where they are.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "time", "seconds": 12 }, { "call": "pause" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "beforePause" }, { "name": "pause" }],
+        "state": { "playing": false, "item": "a", "seconds": 12 }
+      }
+    },
+    {
+      "id": "controls/pause-refused",
+      "promise": "When a listener refuses pause, playback goes on.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "refuse": "beforePause" }, { "call": "pause" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "beforePause" }, { "name": "pausePrevented" }],
+        "never": ["pause"],
+        "state": { "playing": true }
+      }
+    },
+    {
+      "id": "controls/stop",
+      "promise": "Stop asks its listeners first, then ends playback and goes back to the start.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "time", "seconds": 12 }, { "call": "stop" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "beforeStop" }, { "name": "stop" }],
+        "state": { "playing": false, "seconds": 0 }
+      }
+    },
+    {
+      "id": "controls/seek",
+      "promise": "A seek asks its listeners first, and playback is at the new place.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "call": "time", "value": 30 }],
+      "then": {
+        "events": [{ "name": "beforeSeek" }, { "name": "seek", "with": { "time": 30 } }],
+        "state": { "playing": true, "seconds": 30 }
+      }
+    },
+    {
+      "id": "controls/seek-refused",
+      "promise": "When a listener refuses a seek, playback stays where it was.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "refuse": "beforeSeek" },
+        { "call": "time", "value": 30 }
+      ],
+      "then": {
+        "events": [{ "name": "beforeSeek" }, { "name": "seekPrevented" }],
+        "never": ["seek"],
+        "state": { "seconds": 12 }
+      }
+    },
+    {
+      "id": "controls/volume",
+      "promise": "A new volume asks its listeners first, and the player has that volume.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "volume", "value": 40 }],
+      "then": {
+        "events": [{ "name": "beforeVolume" }, { "name": "volume", "with": { "level": 40 } }],
+        "state": { "volume": 40 }
+      }
+    },
+    {
+      "id": "controls/volume-refused",
+      "promise": "When a listener refuses a new volume, the volume stays as it was.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "volume", "value": 70 }, { "refuse": "beforeVolume" }, { "call": "volume", "value": 40 }],
+      "then": {
+        "events": [{ "name": "volume" }, { "name": "beforeVolume" }, { "name": "volumePrevented" }],
+        "state": { "volume": 70 }
+      }
+    },
+    {
+      "id": "controls/mute",
+      "promise": "Mute silences the player: it says that it is muted and that the volume is nothing.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "volume", "value": 70 }, { "call": "mute" }],
+      "then": {
+        "events": [{ "name": "beforeMute" }, { "name": "mute", "with": { "muted": true } }],
+        "state": { "muted": true, "volume": 0 }
+      }
+    },
+    {
+      "id": "controls/unmute",
+      "promise": "Unmute brings back the volume from before the mute.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "volume", "value": 70 }, { "call": "mute" }, { "call": "unmute" }],
+      "then": {
+        "events": [{ "name": "mute", "with": { "muted": true } }, { "name": "mute", "with": { "muted": false } }],
+        "state": { "muted": false, "volume": 70 }
+      }
+    },
+    {
+      "id": "controls/playback-rate",
+      "promise": "A new speed asks its listeners first, and the player has that speed.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "playbackRate", "value": 1.5 }],
+      "then": {
+        "events": [{ "name": "beforePlaybackRate" }, { "name": "playbackRate", "with": { "rate": 1.5 } }],
+        "state": { "rate": 1.5 }
+      }
+    },
+    {
+      "id": "controls/next-chapter",
+      "promise": "Next chapter moves playback to the start of the next chapter.",
+      "players": ["video"],
+      "queue": ["chapters"],
+      "steps": [{ "call": "play" }, { "call": "nextChapter" }],
+      "then": {
+        "events": [{ "name": "beforeSeek" }, { "name": "seek", "with": { "time": 30 } }, { "name": "seeked" }],
+        "state": { "playing": true, "seconds": 30 }
+      }
+    }
+  ]
+}
