@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.stateError
+
 // Playing the next track before the current one finishes.
 //
 // Kept separate from MediaBackend because most engines cannot do it and
@@ -52,7 +55,10 @@ public interface TransitionBackend {
 		atSeconds: Double?,
 	) {
 		if (atSeconds != null) {
-			throw UnsupportedOperationException("This engine cannot start a crossfade at a planned time.")
+			throw stateError(
+				CoreErrorCodes.CROSSFADE_UNSUPPORTED,
+				"This engine cannot start a crossfade at a planned time.",
+			)
 		}
 		crossfade(durationMs, curve)
 	}
