@@ -29,6 +29,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -164,7 +165,7 @@ internal fun buildEngine(
 	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants, selector.offered::listed))
 	val player: ExoPlayer =
 		playerBuilder(context, renderers, selector)
-			.setMediaSourceFactory(mediaSourceFactory(prefetcher, allowPendingSegments = processor == null))
+			.setMediaSourceFactory(mediaSourceFactory(prefetcher.playback, allowPendingSegments = processor == null))
 			.setLoadControl(loadControlFor(budget))
 			.build()
 
@@ -176,17 +177,20 @@ internal fun buildEngine(
 	return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher)
 }
 
+internal const val PICTURE_CLOCK_WAIT_MS: Long = 5_000L
+
 // allowPendingSegments is true only for the video engines: the audio engine never
 // live-transcodes, so it has no "not written yet" 404 to wait out. See
 // PendingSegmentRetryPolicy's own doc for the bug this closes.
-private fun mediaSourceFactory(
-	prefetcher: SeekPrefetcher,
+internal fun mediaSourceFactory(
+	data: DataSource.Factory,
 	allowPendingSegments: Boolean,
-): DefaultMediaSourceFactory =
-	DefaultMediaSourceFactory(
-		prefetcher.playback,
-		DefaultExtractorsFactory(),
-	).setLoadErrorHandlingPolicy(PendingSegmentRetryPolicy(allowPendingSegments = allowPendingSegments))
+): MediaSource.Factory {
+	val errors = PendingSegmentRetryPolicy(allowPendingSegments = allowPendingSegments)
+	val other: MediaSource.Factory =
+		DefaultMediaSourceFactory(data, DefaultExtractorsFactory()).setLoadErrorHandlingPolicy(errors)
+	return PictureClockMediaSourceFactory(data, other, errors)
+}
 
 private fun playerBuilder(
 	context: Context,
