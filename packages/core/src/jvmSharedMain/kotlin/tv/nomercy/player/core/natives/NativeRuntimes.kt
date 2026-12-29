@@ -41,7 +41,7 @@ public enum class NativeRuntimeKind(
 	// libmpv: the desktop decoder. It replaced libVLC, and the engine provider
 	// asks this table why it cannot run — "no libmpv payload is published for
 	// this host" is a better answer than a linker error.
-	LIB_MPV("libmpv", "nomercy-player-core-kmp", "natives-libmpv-"),
+	LIB_MPV("libmpv", "nomercy-player-kmp", "natives-libmpv-"),
 
 	// libass: styled ASS and SSA subtitles, the ones that carry positioning,
 	// fonts and karaoke. Without it those render as plain text or not at all.

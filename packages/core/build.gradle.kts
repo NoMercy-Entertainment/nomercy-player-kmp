@@ -47,7 +47,7 @@ data class NativePayload(
 		}
 
 	val fileName: String get() = "$slug-$version-$platformId.tar.gz"
-	val repository: String get() = if (kind == "LIB_ASS") "nomercy-libass" else "nomercy-player-core-kmp"
+	val repository: String get() = if (kind == "LIB_ASS") "nomercy-libass" else "nomercy-player-kmp"
 	val tag: String get() = if (kind == "LIB_ASS") "v$version" else "natives-$slug-$version"
 }
 

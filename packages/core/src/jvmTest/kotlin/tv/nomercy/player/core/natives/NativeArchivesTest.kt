@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.natives
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -34,12 +35,15 @@ class NativeArchivesTest {
 	}
 
 	@Test
-	fun mediaBackendResolvesToItsPublisher() {
+	fun mediaBackendResolvesToTheAddressTheReleaseMakes() {
 		val libmpv = assertNotNull(NativeArchives.of(NativeRuntimeKind.LIB_MPV, HostPlatform.WINDOWS_X64))
-		assertEquals(
-			"https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp/releases/download/" +
-				"natives-libmpv-0.42.0/libmpv-0.42.0-windows-x64.tar.gz",
-			libmpv.url,
-		)
+		assertEquals(releaseAddress("libmpv.windows-x64.source"), libmpv.url)
 	}
+
+	// The lock holds the address the release script publishes to.
+	private fun releaseAddress(key: String): String =
+		File("tools/native-payloads.lock")
+			.readLines()
+			.first { line -> line.startsWith("$key=") }
+			.substringAfter('=')
 }
