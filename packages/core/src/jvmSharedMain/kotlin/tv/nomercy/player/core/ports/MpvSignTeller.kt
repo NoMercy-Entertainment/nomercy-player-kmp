@@ -50,9 +50,14 @@ internal class MpvSignTeller(
 		return true
 	}
 
-	fun tellPending(lastSequence: Long?) {
+	fun tellPending(
+		lastSequence: Long?,
+		limit: Int,
+	): MpvSign.PieceLost? {
 		while (true) {
-			when (val sign: MpvSign = pending.poll() ?: return) {
+			val sign = pending.poll() ?: return null
+			if (sign is MpvSign.PieceLost && sign.inARow >= limit) return sign
+			when (sign) {
 				is MpvSign.PieceLost ->
 					bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, SkippedPiece(sign.isLast(lastSequence)))
 				is MpvSign.Damaged -> tellDamage(sign.part)

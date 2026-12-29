@@ -245,6 +245,10 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.SOURCE_CHOSEN) { payload ->
 			(payload as? SourceChosen)?.let { chosen -> ctx.offers?.tell(chosen) ?: ctx.emit(SourceEvents.Chosen, chosen) }
 		}
+		attachSourceFeedback(backend)
+	}
+
+	private fun attachSourceFeedback(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
 			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
 		}
@@ -467,11 +471,6 @@ public class BackendBridge(
 			// two, which is the failure mode that looks least like a bug.
 			recovery.progressed()
 			ctx.nextSource?.ready()
-			// Announced, like every other handler here: nothing recomputed the
-			// chrome's own feedback overlay for a bufferState flip nobody emitted,
-			// so a pre-screen preview that finished loading while paused (never
-			// Playing, never a Time tick) kept "Buffering" up over a ready picture.
-			ctx.emit(CoreEvents.Ready, Unit)
 			start.engineOpened()
 		}
 	}

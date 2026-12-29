@@ -74,6 +74,15 @@ class VttParserTest {
 	}
 
 	@Test
+	fun nonFiniteSecondsCannotPutAnInvalidCueOnTheTimeline() {
+		for (seconds in listOf("NaN", "Infinity", "-Infinity", "1e309")) {
+			val file = CHAPTERS.replace("00:00:00.000", "00:$seconds")
+			assertEquals(listOf("Intro"), parseVtt(file).map { it.body })
+			assertNull(parseVttTimestamp("00:$seconds"))
+		}
+	}
+
+	@Test
 	fun chapterCuesCarryTheirTitleAsTheBody() {
 		val cues: List<VttCue> = parseVtt(CHAPTERS)
 

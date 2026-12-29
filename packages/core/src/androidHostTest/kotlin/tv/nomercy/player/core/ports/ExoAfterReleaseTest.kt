@@ -45,21 +45,25 @@ class ExoAfterReleaseTest {
 	@Test
 	fun aReleasedVideoEngineLoadsAndPlaysNothing() {
 		server.enqueue(MockResponse())
+		val said = mutableListOf<String>()
+		repeat(3) { tryReleasedEngine(said) }
+		idle()
+		assertEquals(emptyList(), said)
+		assertEquals(0, server.requestCount)
+	}
+
+	private fun tryReleasedEngine(said: MutableList<String>) {
 		val video = ExoPlayerVideoBackend(context)
-		val said: MutableList<String> = mutableListOf()
 		video.on(CanonicalBackendEvent.LOAD_START) { said += "load" }
 		video.on(CanonicalBackendEvent.PLAY) { said += "play" }
 
+		video.release()
 		video.release()
 		caller.launch {
 			video.load(address(), LoadOptions())
 			video.play()
 			video.prerollSource(address(), LoadOptions())
 		}
-		idle()
-
-		assertEquals(emptyList(), said)
-		assertEquals(0, server.requestCount)
 	}
 
 	@Test

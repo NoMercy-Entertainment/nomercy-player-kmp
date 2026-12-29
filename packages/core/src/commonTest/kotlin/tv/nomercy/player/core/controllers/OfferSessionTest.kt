@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.async
@@ -276,6 +278,38 @@ class OfferSessionTest {
 
 			assertNull(session.open(0.0))
 			assertEquals(2, requests.size)
+		}
+
+	@Test
+	fun anOfferRefreshDoesNotReopenTheSameFileThatJustFailed() =
+		runTest {
+			val original = offer.copy(versions = listOf(large))
+			val repeated = large.copy(id = "v:again")
+			val refreshed = SourceOffer("offer-refreshed", listOf(repeated), emptyList())
+			val session = session(original) { SourceAnswer.Refused(ReasonCode.SERVER_BUSY, refreshed) }
+
+			assertEquals(large.url, session.open(0.0)?.url)
+			assertNull(session.next(ReasonCode.SERVER_ERROR, atSeconds = 12.0))
+			assertEquals(listOf(target.id), requests.map { it.target.id })
+			assertEquals(ReasonCode.SERVER_BUSY, session.because)
+		}
+
+	@Test
+	fun anOfferRefreshKeepsAnotherRenditionOfTheSameFileAvailable() =
+		runTest {
+			val first = large.copy(url = MASTER, variantUri = "2160.m3u8", fileId = "film")
+			val original = offer.copy(versions = listOf(first))
+			val repeated = first.copy(id = "v:again", url = "$MASTER?revision=2")
+			val lower = small.copy(url = repeated.url, variantUri = "1080.m3u8", fileId = first.fileId)
+			val fresh = SourceOffer("refresh", listOf(repeated, lower), emptyList())
+			val session = session(original) { SourceAnswer.Refused(ReasonCode.OFFER_STALE, fresh) }
+
+			assertEquals(first, session.open(0.0)?.source)
+			val next = session.next(ReasonCode.SERVER_ERROR, atSeconds = 12.0)
+
+			assertEquals(lower, next?.source)
+			assertEquals(listOf(lower), next?.sources)
+			assertEquals(12.0, next?.atSeconds)
 		}
 
 	@Test

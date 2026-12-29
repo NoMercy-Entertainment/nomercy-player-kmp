@@ -120,7 +120,7 @@ internal class DecodeProfileReader(
 					.frameRate()
 					.orNull()
 					?.toInt() ?: untold.frameRate,
-			hdrFormats = HDR_NAMES.filterKeys { range -> playsHdr(codec, range) }.values.toList(),
+			hdrFormats = HDR_NAMES.filterKeys { range -> playsHdr(codec, range, decoders) }.values.toList(),
 			maxBitrateKbps = first.maxBitrate.orNull()?.div(BITS_PER_KILOBIT) ?: DeviceDecodeProfile.NO_CAP,
 		)
 	}
@@ -128,10 +128,13 @@ internal class DecodeProfileReader(
 	private fun playsHdr(
 		codec: VideoCodec,
 		range: VideoRange,
+		decoders: List<VideoDecoderFacts>,
 	): Boolean {
 		val version: String? = DOLBY_VISION_ALONE[codec].takeIf { range == VideoRange.DOLBY_VISION }
 		if (range == VideoRange.DOLBY_VISION && version == null) return false
 		val picture: VideoFacts = smallHdrPicture(codec, range, version)
+		val canDecode = decoders.any { it.takesEveryForm || picture.bitDepth in it.bitDepths.orNull().orEmpty() }
+		if (!canDecode) return false
 		return judge.judge(askedSource(video = picture)).values.none { it is Verdict.Refused }
 	}
 

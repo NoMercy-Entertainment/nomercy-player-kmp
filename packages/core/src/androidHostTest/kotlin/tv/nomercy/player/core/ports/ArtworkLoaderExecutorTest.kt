@@ -23,12 +23,17 @@ import kotlin.test.assertTrue
 class ArtworkLoaderExecutorTest {
 	@Test
 	fun releaseShutsDownTheExecutorSoTheThreadDoesNotLeak() {
+		repeat(3) { runAndReleaseWorker() }
+	}
+
+	private fun runAndReleaseWorker() {
 		val loader = ArtworkLoaderExecutor()
 		try {
 			val work = loader.service.submit(Callable { "test artwork" })
 			assertEquals("test artwork", work.get(5, TimeUnit.SECONDS))
 			assertFalse(loader.service.isShutdown, "a fresh executor should not already be shut down")
 
+			loader.release()
 			loader.release()
 
 			assertTrue(loader.service.isShutdown)

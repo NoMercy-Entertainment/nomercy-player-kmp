@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.video
 
 import kotlinx.coroutines.launch
@@ -217,6 +219,7 @@ class DefaultTracksAndSegmentsTest {
 			subject.on(VideoEvents.SegmentBoundary) { boundaries += 1 }
 
 			backend.tick(21.0)
+			backend.tick(22.0)
 			runCurrent()
 			backend.tick(21.0)
 			runCurrent()
@@ -248,6 +251,7 @@ class DefaultTracksAndSegmentsTest {
 			subject.on(VideoEvents.SegmentBoundary) { boundaries += it }
 
 			backend.tick(21.0)
+			backend.tick(21.5)
 			runCurrent()
 			backend.tick(22.0)
 			runCurrent()

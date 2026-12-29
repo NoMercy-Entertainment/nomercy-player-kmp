@@ -36,50 +36,29 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-// That what comes back is the viewer's CHOICE and not its old position.
-//
-// The web plugin this mirrors stores a language and restores by matching it,
-// and a port that stored the index instead would pass any test whose two track
-// lists happen to be in the same order. So every case here restores against a
-// list deliberately reordered or filtered between the save and the restore:
-// each one goes green on an index-based port only by coincidence, and there is
-// no coincidence available when the saved language has MOVED.
+private class Rig(
+	val player: NMVideoPlayer,
+	val backend: FakeVideoBackend,
+	val plugin: VideoPreferencesPlugin,
+)
+
+// Each rig owns its store. Await the plugin writes because the player runs on its own scope.
+private suspend fun rig(
+	opts: VideoPreferencesOptions = VideoPreferencesOptions(),
+	storage: InMemoryStorage = InMemoryStorage(),
+	config: PlayerConfig = PlayerConfig(),
+	backend: FakeVideoBackend = FakeVideoBackend(),
+): Rig {
+	val player = NMVideoPlayer(backend = backend, video = backend, storage = storage)
+	player.setup(config)
+	player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
+
+	val plugin = VideoPreferencesPlugin(player, opts)
+	player.addPlugin(plugin)
+	return Rig(player, backend, plugin)
+}
+
 class VideoPreferencesPluginTest {
-	private class Rig(
-		val player: NMVideoPlayer,
-		val backend: FakeVideoBackend,
-		val plugin: VideoPreferencesPlugin,
-	)
-
-	// The player runs on its own scope, not the test scheduler.
-	//
-	// Handing it the scheduler hangs the run outright: the player keeps metrics
-	// and progress intervals, runTest advances virtual time until nothing is
-	// pending, and an interval is always pending. What the test needs from the
-	// plugin instead is awaitWrites(), which is a real handle on a real write
-	// rather than a guess at how long one takes.
-	private suspend fun rig(
-		opts: VideoPreferencesOptions = VideoPreferencesOptions(),
-		storage: InMemoryStorage = InMemoryStorage(),
-		config: PlayerConfig = PlayerConfig(),
-		backend: FakeVideoBackend = FakeVideoBackend(),
-	): Rig {
-		// Its own store, per rig.
-		//
-		// The default is the PLATFORM's, which is the point of it — a subtitle
-		// language has to survive a relaunch. Six tests in this class then wrote
-		// over each other's keys in one SharedPreferences file, and two failed on
-		// a device while passing on the JVM: "the restore followed the old index"
-		// was a rig reading what a neighbouring test had stored.
-		val player = NMVideoPlayer(backend = backend, video = backend, storage = storage)
-		player.setup(config)
-		player.queue(listOf(VideoItem(id = "a", url = "https://media.example.test/a.m3u8", title = "A")))
-
-		val plugin = VideoPreferencesPlugin(player, opts)
-		player.addPlugin(plugin)
-		return Rig(player, backend, plugin)
-	}
-
 	@Test
 	fun theSubtitleThatComesBackIsTheSavedLANGUAGEEvenAfterItMoves() =
 		runTest {
@@ -94,6 +73,33 @@ class VideoPreferencesPluginTest {
 			rig.plugin.restore()
 
 			assertEquals("nld", rig.player.subtitle()?.language, "the restore followed the old index, not the language")
+		}
+
+	@Test
+	fun aNearMatchRestoredOnATickIsNotAppliedAgainOnLaterTicks() =
+		runTest {
+			val storage = InMemoryStorage()
+			val rig = rig(storage = storage)
+			try {
+				rig.plugin.awaitWrites()
+				storage.set(SUBTITLE_KEY, """{"language":"eng","kind":"SDH","format":"ass"}""")
+				rig.player.emit(CoreEvents.Item, ItemChange(rig.player.item(), rig.player.index()))
+				rig.plugin.awaitWrites()
+
+				rig.backend.subtitleTracks = listOf(german, englishFull)
+				rig.backend.chosenSubtitle = german
+				rig.player.emit(CoreEvents.Time, TimeUpdate(1.0, 60.0, 1.0 / 60.0))
+				rig.plugin.awaitWrites()
+				assertEquals(englishFull, rig.player.subtitle())
+
+				rig.backend.chosenSubtitle = german
+				rig.player.emit(CoreEvents.Time, TimeUpdate(2.0, 60.0, 2.0 / 60.0))
+				rig.plugin.awaitWrites()
+
+				assertEquals(german, rig.player.subtitle(), "the prior restore was still owed after settling")
+			} finally {
+				rig.player.dispose()
+			}
 		}
 
 	@Test
@@ -231,6 +237,11 @@ class VideoPreferencesPluginTest {
 				rig.player.audioTrack()?.language,
 				"the restore gave up on the empty list and never came back",
 			)
+
+			rig.backend.chosenAudio = audioJapanese
+			rig.player.emit(CoreEvents.Time, TimeUpdate(1.0, 1400.0, 0.0))
+			rig.plugin.awaitWrites()
+			assertEquals(audioJapanese, rig.player.audioTrack())
 		}
 
 	// The two lists do not arrive together.
@@ -353,7 +364,9 @@ class VideoPreferencesPluginTest {
 				"a missing language was substituted with whatever was at that index",
 			)
 		}
+}
 
+class VideoQualityPreferencesTest {
 	// Auto is a choice, not the absence of one.
 	@Test
 	fun goingBackToAutoIsRememberedRatherThanReadAsNothingSaved() =
@@ -491,15 +504,10 @@ class VideoPreferencesPluginTest {
 
 			assertEquals(HD_HEIGHT, rig.player.quality()?.height, "the rung was matched on the whole descriptor")
 		}
+}
 
-	// An episode that ENDS hands the next one a list that has not gone away.
-	//
-	// Reported from the living-room television on 2026-08-31: the next episode
-	// started in Japanese while English was playing. On an auto-advance the
-	// cursor moves while the outgoing item is still loaded, so the engine still
-	// answers with ITS track list — the restore ran against the wrong item's
-	// list, matched there, and counted itself answered. The new item's own list
-	// then arrived with nothing owed against it.
+class VideoTrackRestoreTest {
+	// Auto-advance moves the cursor while the engine still reports the outgoing tracks.
 	@Test
 	fun theNextEpisodeGetsTheRestoreEvenThoughTheOldListWasStillThere() =
 		runTest {

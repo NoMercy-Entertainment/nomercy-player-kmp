@@ -80,6 +80,17 @@ class PlatformDecodeProfileTest {
 	}
 
 	@Test
+	fun anUnrecognizedHevcProfileDoesNotAdvertiseAnyHdrFormat() {
+		installHevc(profile = 0)
+
+		val profile = platformDecodeProfile()
+		val hevc = profile.video.single { it.codec == DecodeCodec.H265 }
+
+		assertEquals(emptyList(), hevc.hdrFormats)
+		assertEquals(false, profile.supportsHdr)
+	}
+
+	@Test
 	fun hdrIsClaimedOnANormalScreenBecauseItIsShownInNormalColor() {
 		installHevc(CodecProfileLevel.HEVCProfileMain10)
 

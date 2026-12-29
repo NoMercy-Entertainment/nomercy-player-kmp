@@ -305,14 +305,31 @@ internal class OfferSession(
 		// A stale offer is asked for again, so it is no "no".
 		if (refusal.reason != ReasonCode.OFFER_STALE) serverReason = refusal.reason
 		refusals += 1
-		if (fresh == null) failed += id
-		// An id only has a meaning inside its offer, so what failed in another one says nothing here.
-		if (fresh != null && fresh.id != offer.id) {
-			failures.clear()
-			failed.clear()
-			stuttered.clear()
+		if (fresh == null) {
+			failed += id
+		} else {
+			val repeated = fresh.repeatedFailures(offer, failed)
+			if (fresh.id != offer.id) {
+				failures.clear()
+				failed.clear()
+				stuttered.clear()
+			}
+			failed += repeated
+			offer = fresh
 		}
-		offer = fresh ?: offer
 		if (refusals >= REFUSALS_IN_A_ROW) offer = offer.copy(targets = emptyList())
 	}
+}
+
+private fun SourceOffer.repeatedFailures(
+	previous: SourceOffer,
+	failed: Set<String>,
+): List<String> {
+	val unavailable = previous.versions.filter { it.id in failed }
+	return versions.filter { version -> unavailable.any { it.sameFileAs(version) } }.map { it.id }
+}
+
+private fun SourceVersion.sameFileAs(other: SourceVersion): Boolean {
+	if (variantUri != other.variantUri) return false
+	return url == other.url || (!fileId.isNullOrBlank() && fileId == other.fileId)
 }

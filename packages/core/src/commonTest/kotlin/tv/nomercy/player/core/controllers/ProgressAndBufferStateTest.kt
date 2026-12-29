@@ -51,6 +51,22 @@ class ProgressAndBufferStateTest {
 	}
 
 	@Test
+	fun setupReadyIsNotReannouncedWhenTheEngineCanPlay() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			val seen = mutableListOf<String>()
+			player.on(CoreEvents.SetupStart) { seen += "setup" }
+			player.on(CoreEvents.Ready) { seen += "ready" }
+
+			player.setup()
+			backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			backend.fire(CanonicalBackendEvent.CAN_PLAY)
+
+			assertEquals(listOf("setup", "ready"), seen)
+		}
+
+	@Test
 	fun aSnapshotCarriesTheDerivedFieldsSoAChromeDoesNotComputeThem() =
 		runTest {
 			val (player, backend) = playing()
