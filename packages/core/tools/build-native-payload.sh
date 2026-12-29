@@ -117,6 +117,17 @@ fetch_verified() {
 
 
 # ---------------------------------------------------------------------------
+# A payload we built and released ourselves: the asset IS the payload, so it is
+# verified by the pinned digest and copied byte for byte.
+# ---------------------------------------------------------------------------
+build_release_asset() {
+  local archive="$cache/$(basename "$source_url")"
+  fetch_verified "$source_url" "$source_sha" "$archive"
+  cp "$archive" "$out"
+  packed=yes
+}
+
+# ---------------------------------------------------------------------------
 # libmpv on Windows: one DLL and its headers out of the upstream dev package.
 #
 # No plugin tree and no cache to generate — libmpv links its decoders in, which
@@ -306,6 +317,7 @@ out="$outdir/$payload-$version-$platform.tar.gz"
 packed=no
 
 case "$kind" in
+  release) build_release_asset ;;
   7z) build_windows_mpv ;;
   container) build_linux_mpv ;;
   brew) build_macos_mpv ;;
