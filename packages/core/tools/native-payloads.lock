@@ -14,35 +14,19 @@
 # libmpv, the desktop engine. It replaced libVLC, whose entries were removed
 # with the engine itself.
 #
-# The upstream redistributable, unmodified: shinchiro's mpv-winbuild-cmake
-# publishes a dev package carrying libmpv-2.dll and the headers, which is what
-# every Windows consumer of libmpv builds against.
-#
-# LICENCE, stated plainly rather than discovered later. That build is GPL, the
-# same footing the libVLC payload beside it is on today — VideoLAN's own
-# redistributable is GPL through its plugin set. tools/vlc-lgpl.dockerfile
-# exists to replace one of them from source with --disable-gpl and libmpv needs
-# the same treatment before either is published in a library that others link
-# against. Until then this is a development payload and the LGPL build is the
-# open item, for both engines rather than for this one.
+# Windows is our own LGPL build (tools/libmpv-windows.dockerfile), released on
+# this repository so that nobody else can delete it. The other platforms still
+# take GPL builds from Debian, Homebrew and mpv-android.
 
-# Two versions, because the two platforms take libmpv from two places: the
-# Windows payload is upstream's dev package and the Linux one is Debian's
-# libmpv2. A single number would name one of them wrongly.
-libmpv.version=2026.12.10
+# One version per platform, because each takes libmpv from its own place.
+libmpv.windows-x64.version=0.42.0
 libmpv.linux-x64.version=0.35.1
 libmpv.android-arm64.version=0.41.0
 libmpv.android-arm.version=0.41.0
 
-libmpv.windows-x64.kind=7z
-# Upstream prunes old releases. The 20260610 build returned 404 and broke every
-# fresh Windows build, so this pin must be refreshed whenever the URL 404s: pick
-# a current mpv-dev-x86_64 asset (plain x86_64, not -v3), recompute the sha256
-# of the downloaded file, and bump libmpv.version and natives/payloads.json to
-# the same date. This is a stopgap; the real fix is an LGPL libmpv built by us
-# (issue #60).
-libmpv.windows-x64.source=https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z
-libmpv.windows-x64.sha256=9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
+libmpv.windows-x64.kind=release
+libmpv.windows-x64.source=https://github.com/NoMercy-Entertainment/nomercy-player-kmp/releases/download/natives-libmpv-0.42.0/libmpv-0.42.0-windows-x64.tar.gz
+libmpv.windows-x64.sha256=43711a16c0c7b6e3543239dbf19f0ed6c5c0d92093e342e82c27a89ee8437cd5
 
 # Linux has no portable libmpv build either, and for the same reason libVLC has
 # none: the project ships source and the distributions ship packages. So it is

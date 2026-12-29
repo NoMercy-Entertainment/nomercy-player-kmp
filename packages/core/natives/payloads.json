@@ -6,8 +6,8 @@
     {
       "kind": "LIB_MPV",
       "platform": "WINDOWS_X64",
-      "version": "2026.12.10",
-      "sha256": "4dd33af27e55ff716ccbdfcd8524427545a38f69be7fc6a7aa5402e4dee1ce69",
+      "version": "0.42.0",
+      "sha256": "43711a16c0c7b6e3543239dbf19f0ed6c5c0d92093e342e82c27a89ee8437cd5",
       "marker": "libmpv-2.dll",
       "bundle": true
     },

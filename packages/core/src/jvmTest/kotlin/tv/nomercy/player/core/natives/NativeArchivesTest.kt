@@ -38,7 +38,7 @@ class NativeArchivesTest {
 		val libmpv = assertNotNull(NativeArchives.of(NativeRuntimeKind.LIB_MPV, HostPlatform.WINDOWS_X64))
 		assertEquals(
 			"https://github.com/NoMercy-Entertainment/nomercy-player-core-kmp/releases/download/" +
-				"natives-libmpv-2026.12.10/libmpv-2026.12.10-windows-x64.tar.gz",
+				"natives-libmpv-0.42.0/libmpv-0.42.0-windows-x64.tar.gz",
 			libmpv.url,
 		)
 	}

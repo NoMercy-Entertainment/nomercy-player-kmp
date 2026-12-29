@@ -332,9 +332,8 @@ val bundleNativePayloads: TaskProvider<Task> =
 				// produces its own and the host's is always available locally —
 				// which is what matters here, because the machine running this is
 				// the machine whose desktop has to play.
-				// libmpv is built here too, from the upstream dev package: one DLL
-				// out of a 7z, no plugin tree and no cache, so unlike libVLC it can
-				// be produced on any host rather than only its own.
+				// The Windows libmpv is our own released archive, checked by digest
+				// and copied, so it needs no tool of its own on the host.
 				// A macOS payload can only be assembled on macOS: otool and
 				// install_name_tool are the tools that read and rewrite a Mach-O
 				// dependency list, and neither exists anywhere else. Its own runner
