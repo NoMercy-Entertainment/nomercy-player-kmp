@@ -24,6 +24,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
+import java.io.IOException
+import java.net.NoRouteToHostException
+import java.net.ProtocolException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -122,6 +125,25 @@ class Media3ReasonsTest {
 		assertEquals(
 			ReasonCode.SOURCE_PROTECTED,
 			reasonFor(PlaybackException.ERROR_CODE_DRM_DISALLOWED_OPERATION, withoutKey),
+		)
+	}
+
+	@Test
+	fun aRedirectLoopIsAFaultOfTheServerAndNotOfTheLine() {
+		val platform = ProtocolException("Too many follow-up requests: 21")
+		val engine = NoRouteToHostException("Too many redirects: 21")
+
+		assertEquals(
+			ReasonCode.SERVER_ERROR,
+			reasonFor(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, IOException(platform)),
+		)
+		assertEquals(
+			ReasonCode.SERVER_ERROR,
+			reasonFor(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, engine),
+		)
+		assertEquals(
+			ReasonCode.NETWORK_UNREACHABLE,
+			reasonFor(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, NoRouteToHostException("down")),
 		)
 	}
 
