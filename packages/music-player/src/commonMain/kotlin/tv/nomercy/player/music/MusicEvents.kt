@@ -10,72 +10,40 @@ package tv.nomercy.player.music
 
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.EventKey
-import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.CrossfadeCurve
 
-// What a music player has that a video player does not: crossfade.
-//
-// Five keys. That is the whole difference at the event level, which is the
-// point — a music player is a player, and almost everything it does is
-// CoreEvents. A listener for `play` uses CoreEvents.Play here too.
-
-// Which engine is playing. Music swaps engines mid-session in a way video does
-// not: a gapless local file and a streamed track can want different ones.
-public data class AudioBackendChange(
-	val kind: String,
-)
-
-// One track fading into the next, and how long the overlap is.
-//
-// [from] is null on the first track of a session, which a visualiser reading it
-// has to handle — there is nothing to fade out of.
-public data class Crossfade(
-	val from: PlaylistItem?,
-	val to: PlaylistItem,
-	val duration: Double,
-)
-
-public data class CrossfadeComplete(
-	val item: PlaylistItem,
-)
-
-// [duration] in seconds (null: the configured one); [at] is the fade start in
-// seconds on [NMMusicPlayer.audioClock] (null or past: now).
-public data class CrossfadeOptions(
-	val duration: Double? = null,
-	val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
-	val startAtMs: Long = 0L,
-	val at: Double? = null,
-)
-
-// Why a crossfade did not happen. Same shape as every other prevented event so
-// a consumer handles them the same way.
-public data class CrossfadePrevented(
-	val reason: String?,
-	val cause: Any? = null,
-)
-
+/** Every event of the music map. The name of a key is web's name; the payload type rides on the key. */
+@Suppress("TooManyFunctions", "LargeClass")
 public object MusicEvents {
+	/** The player uses another engine now. */
 	public val BackendChanged: EventKey<AudioBackendChange> = EventKey("backend:changed")
 
-	// Refusable, because a crossfade is a decision about two items and a plugin
-	// may know something about either of them.
+	/**
+	 * Fires before `crossfadeTo(item, opts)` starts the dual-buffer fade.
+	 * `data` mirrors `crossfadeStart`'s payload (`from` is the outgoing item,
+	 * `duration` is already resolved from `opts.duration` /
+	 * `options.crossfadeDefaults.duration` / the 5s fallback). A listener may
+	 * `preventDefault()` to cancel — no buffers are touched, `from` keeps
+	 * playing, and `crossfadePrevented` fires instead of `crossfadeStart`.
+	 */
 	public val BeforeCrossfade: EventKey<BeforeEvent<Crossfade>> = EventKey("beforeCrossfade")
 
-	public val CrossfadeStart: EventKey<Crossfade> = EventKey("crossfadeStart")
-	public val CrossfadeComplete: EventKey<tv.nomercy.player.music.CrossfadeComplete> =
-		EventKey("crossfadeComplete")
+	/** The crossfade is done. */
+	public val CrossfadeComplete: EventKey<tv.nomercy.player.music.CrossfadeComplete> = EventKey("crossfadeComplete")
+
+	/** A listener refused the crossfade. */
 	public val CrossfadePrevented: EventKey<tv.nomercy.player.music.CrossfadePrevented> =
 		EventKey("crossfadePrevented")
 
-	// Every key, for the conformance gate that checks this registry against the
-	// contract's music map.
+	/** A crossfade to the next item started. */
+	public val CrossfadeStart: EventKey<Crossfade> = EventKey("crossfadeStart")
+
+	/** Every key of this object. */
 	public val all: List<EventKey<*>> =
 		listOf(
 			BackendChanged,
 			BeforeCrossfade,
-			CrossfadeStart,
 			CrossfadeComplete,
 			CrossfadePrevented,
+			CrossfadeStart,
 		)
 }

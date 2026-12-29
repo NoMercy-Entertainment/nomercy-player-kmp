@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Refresh the vendored contract from the generator.
 
-The registry generator and the conformance test both read contract/contract.json
-so this repo runs standalone in CI, where the monorepo path does not exist. Only
-works inside the monorepo, which is the only place the generator's output lives.
+The conformance test reads contract/contract.json, so this repo runs standalone
+in CI, where the monorepo path does not exist. Only works inside the monorepo,
+which is the only place the generator's output lives.
 """
 
 import pathlib
