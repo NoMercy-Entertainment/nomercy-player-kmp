@@ -123,7 +123,7 @@ class ExoMeasuredSourcesTest {
 
 	private fun remembered(): List<ReasonCode> = memory.find(offered).map(MeasuredFailure::reason)
 
-	private fun told(): List<Triple<Part, ReasonCode, Double?>> =
+	private fun told(): List<Triple<Part?, ReasonCode, Double?>> =
 		refused.map { Triple(it.part, it.verdict.reason, it.atSeconds) }
 
 	@Test

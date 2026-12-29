@@ -52,7 +52,10 @@ public data class PlayerReport(
 			section("can", capabilityLines())
 			section("offered", offered.map { (id, verdicts) -> "$id ${described(verdicts)}" })
 			section("chosen", listOfNotNull(chosen?.let { "${it.id} at ${it.atSeconds} s ${described(it.verdicts)}" }))
-			section("refused", refused.map { "${it.id} ${it.part.id}: ${it.verdict.reason.id}${at(it.atSeconds)}" })
+			section(
+				"refused",
+				refused.map { "${it.id} ${it.part?.id ?: "part not known"}: ${it.verdict.reason.id}${at(it.atSeconds)}" },
+			)
 			section("switched", switched.map { "${it.from} to ${it.to}: ${it.because.reason.id} at ${it.atSeconds} s" })
 			section("the system said yes, and then", lies.map(::described))
 			section("failed", failed.map(::described))
@@ -94,6 +97,9 @@ public data class PlayerReport(
 			error.reason?.id,
 			error.message,
 			error.facts?.toString(),
+			error.where,
+			error.count?.let { "$it times" },
+			error.traceId?.let { "trace $it" },
 		).joinToString(" | ")
 
 	private fun at(seconds: Double?): String = seconds?.let { " at $it s" } ?: ""

@@ -374,6 +374,7 @@ public final class tv/nomercy/player/music/item/MusicItem : tv/nomercy/player/mu
 	public fun getId ()Ljava/lang/String;
 	public fun getImage ()Ljava/lang/String;
 	public fun getLink ()Ljava/lang/String;
+	public fun getMadeWhilePlaying ()Z
 	public fun getName ()Ljava/lang/String;
 	public fun getOffer ()Ltv/nomercy/player/core/device/SourceOffer;
 	public fun getThemeColor ()Ljava/lang/String;
@@ -401,6 +402,7 @@ public final class tv/nomercy/player/music/item/MusicPlaylistItem$DefaultImpls {
 	public static fun getFavorite (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
 	public static fun getImage (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 	public static fun getLink (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun getMadeWhilePlaying (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
 }
@@ -648,6 +650,7 @@ public final class tv/nomercy/player/music/queue/TaggedMusicItem$DefaultImpls {
 	public static fun getBackdrop (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getDecade (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 	public static fun getGenres (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/util/List;
+	public static fun getMadeWhilePlaying (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
 }

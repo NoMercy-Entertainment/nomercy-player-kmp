@@ -1228,15 +1228,16 @@ public final class tv/nomercy/player/core/device/HostAnswer$NotKnown : tv/nomerc
 }
 
 public final class tv/nomercy/player/core/device/MeasuredFailure {
-	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZ)V
-	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ltv/nomercy/player/core/device/ReasonCode;
 	public final fun component3 ()D
 	public final fun component4 ()Z
 	public final fun component5 ()Z
-	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZ)Ltv/nomercy/player/core/device/MeasuredFailure;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/MeasuredFailure;Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZILjava/lang/Object;)Ltv/nomercy/player/core/device/MeasuredFailure;
+	public final fun component6 ()Z
+	public final fun copy (Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZZ)Ltv/nomercy/player/core/device/MeasuredFailure;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/MeasuredFailure;Ljava/lang/String;Ltv/nomercy/player/core/device/ReasonCode;DZZZILjava/lang/Object;)Ltv/nomercy/player/core/device/MeasuredFailure;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAtSeconds ()D
 	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
@@ -1244,6 +1245,7 @@ public final class tv/nomercy/player/core/device/MeasuredFailure {
 	public fun hashCode ()I
 	public final fun isFromStart ()Z
 	public final fun isSoundDecoder ()Z
+	public final fun isStreamUnknown ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -3818,12 +3820,18 @@ public final class tv/nomercy/player/core/events/PlayerErrorEvent {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCode ()Ljava/lang/String;
 	public final fun getContext ()Ljava/util/Map;
+	public final fun getCount ()Ljava/lang/Integer;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
 	public final fun getScope ()Ltv/nomercy/player/core/errors/ErrorScope;
 	public final fun getSeverity ()Ltv/nomercy/player/core/errors/Severity;
 	public final fun getSuggestion ()Ljava/lang/String;
+	public final fun getTraceId ()Ljava/lang/String;
+	public final fun getWhere ()Ljava/lang/String;
 	public fun hashCode ()I
+	public final fun setCount (Ljava/lang/Integer;)V
+	public final fun setTraceId (Ljava/lang/String;)V
+	public final fun setWhere (Ljava/lang/String;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -4785,6 +4793,7 @@ public final class tv/nomercy/player/core/media/MediaItem : tv/nomercy/player/co
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBackdrop ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
+	public fun getMadeWhilePlaying ()Z
 	public fun getOffer ()Ltv/nomercy/player/core/device/SourceOffer;
 	public fun getThemeColor ()Ljava/lang/String;
 	public fun getTitle ()Ljava/lang/String;
@@ -4973,6 +4982,7 @@ public abstract interface class tv/nomercy/player/core/media/PlayerMediaList {
 public abstract interface class tv/nomercy/player/core/media/PlaylistItem {
 	public fun getBackdrop ()Ljava/lang/String;
 	public abstract fun getId ()Ljava/lang/String;
+	public fun getMadeWhilePlaying ()Z
 	public fun getOffer ()Ltv/nomercy/player/core/device/SourceOffer;
 	public fun getThemeColor ()Ljava/lang/String;
 	public abstract fun getTitle ()Ljava/lang/String;
@@ -4981,6 +4991,7 @@ public abstract interface class tv/nomercy/player/core/media/PlaylistItem {
 
 public final class tv/nomercy/player/core/media/PlaylistItem$DefaultImpls {
 	public static fun getBackdrop (Ltv/nomercy/player/core/media/PlaylistItem;)Ljava/lang/String;
+	public static fun getMadeWhilePlaying (Ltv/nomercy/player/core/media/PlaylistItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/core/media/PlaylistItem;)Ljava/lang/String;
 }
@@ -5726,10 +5737,14 @@ public final class tv/nomercy/player/core/player/RecoveryLimits {
 	public fun <init> ()V
 	public final fun getDamagedSkipSeconds ()I
 	public final fun getDamagedSkipsInARow ()I
+	public final fun getMissingPiecesInARow ()I
+	public final fun getNoLineSeconds ()I
 	public final fun getSignInSeconds ()I
 	public final fun getSilentPieceSeconds ()I
 	public final fun setDamagedSkipSeconds (I)V
 	public final fun setDamagedSkipsInARow (I)V
+	public final fun setMissingPiecesInARow (I)V
+	public final fun setNoLineSeconds (I)V
 	public final fun setSignInSeconds (I)V
 	public final fun setSilentPieceSeconds (I)V
 }
@@ -8476,6 +8491,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/AudioBackend;)Z
+	public static fun isLineAway (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/AudioBackend;D)Z
 	public static fun isSourcePrerolled (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public static fun loadSecondary (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -9579,6 +9595,7 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
+	public fun isLineAway ()Z
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public abstract fun load (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -9618,6 +9635,7 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/MediaBackend;)Z
+	public static fun isLineAway (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/MediaBackend;D)Z
 	public static fun isSourcePrerolled (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public static synthetic fun load$default (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -9726,6 +9744,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
+	public fun isLineAway ()Z
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public fun load (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -9816,6 +9835,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun getReportsSources ()Z
 	public fun getVideoCodecOrder ()Ljava/util/List;
 	public fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public fun isLineAway ()Z
 	public fun isLive ()Z
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
@@ -10917,6 +10937,7 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getVideoCodecOrder (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;
 	public static fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/VideoBackend;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public static fun isLineAway (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun isLive (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/VideoBackend;D)Z
 	public static fun isSourcePrerolled (Ltv/nomercy/player/core/ports/VideoBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z

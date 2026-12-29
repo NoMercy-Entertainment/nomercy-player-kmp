@@ -16,8 +16,14 @@ public class RecoveryLimits {
 	/** A request that is open and sends nothing for this long ends the source. */
 	public var silentPieceSeconds: Int = 45
 
+	/** A picture that stands this long with nothing coming in ends the source. */
+	public var noLineSeconds: Int = 140
+
 	/** How long a sign-in that ran out halfway may take to renew. */
 	public var signInSeconds: Int = 40
+
+	/** This many missing pieces in a row end the source; fewer are skipped. */
+	public var missingPiecesInARow: Int = 3
 
 	/** How far a plain file jumps past a damaged place, times the jump count. */
 	public var damagedSkipSeconds: Int = 1

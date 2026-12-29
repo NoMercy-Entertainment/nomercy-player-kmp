@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.source.MediaLoadData
 
 /**
  * Waits out a segment that has been promised but not yet written.
@@ -45,6 +46,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 @OptIn(UnstableApi::class)
 internal class PendingSegmentRetryPolicy(
 	private val allowPendingSegments: Boolean = true,
+	private val pieces: PieceState = PieceState(),
 ) : DefaultLoadErrorHandlingPolicy() {
 	override fun getMinimumLoadableRetryCount(dataType: Int): Int =
 		if (PendingSegment.appliesTo(dataType, allowPendingSegments)) {
@@ -55,8 +57,7 @@ internal class PendingSegmentRetryPolicy(
 
 	override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
 		when {
-			isPending(loadErrorInfo) ->
-				(loadErrorInfo.errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
+			isPending(loadErrorInfo) -> waitFor(loadErrorInfo)
 			// The raised count above is for pending segments alone. Everything else
 			// is held to the default's own limit for its data type, so a genuinely
 			// missing file still fails when it used to.
@@ -77,6 +78,12 @@ internal class PendingSegmentRetryPolicy(
 		loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo,
 	): LoadErrorHandlingPolicy.FallbackSelection? =
 		if (isPending(loadErrorInfo)) null else super.getFallbackSelectionFor(fallbackOptions, loadErrorInfo)
+
+	private fun waitFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+		val wait: Long = PendingSegment.waitMs(pieces.now(), info.errorCount, info.loadEventInfo.loadDurationMs)
+		if (wait == C.TIME_UNSET) pieces.lose(info.mediaLoadData)
+		return wait
+	}
 
 	private fun isPending(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Boolean {
 		val error: InvalidResponseCodeException =
@@ -116,14 +123,53 @@ internal object PendingSegment {
 		dataType: Int,
 		responseCode: Int,
 		allowPendingSegments: Boolean = true,
-	): Boolean = appliesTo(dataType, allowPendingSegments) && responseCode == NOT_WRITTEN_YET
+	): Boolean =
+		appliesTo(dataType, allowPendingSegments) && (responseCode == NOT_THERE || responseCode == GONE)
 
-	private const val NOT_WRITTEN_YET = 404
+	/** How long before the next try. [C.TIME_UNSET]: give the piece up. */
+	fun waitMs(
+		now: SourceNow,
+		errorCount: Int,
+		elapsedMs: Long,
+	): Long {
+		val isOver: Boolean =
+			if (now.isMadeNow) elapsedMs >= now.waitSeconds * MILLIS else errorCount > FINISHED_RETRIES
+		return if (isOver) C.TIME_UNSET else (errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
+	}
+
+	private const val NOT_THERE = 404
+	private const val GONE = 410
+	private const val MILLIS = 1_000L
+	private const val FINISHED_RETRIES = 1
 }
 
-// Roughly a minute of waiting, spent mostly at the cap: 1s, 2s, then 3s apart.
-// Long enough for an encoder to reach the requested position from cold, short
-// enough that a server that will never answer still fails.
-private const val PENDING_SEGMENT_RETRIES = 20
+/** What the source in one engine is, and the piece it lost. Read on the engine's playback thread. */
+internal class PieceState {
+	@Volatile var source: SourceNow = SourceNow()
+
+	/** A playlist that still grows. */
+	@Volatile var isGrowing: Boolean = false
+
+	@Volatile var lost: LostPiece? = null
+
+	fun newSource(next: SourceNow) {
+		source = next
+		isGrowing = false
+		lost = null
+	}
+
+	fun now(): SourceNow = if (isGrowing) source.copy(isMadeNow = true) else source
+
+	// A side-loaded subtitle is no piece of the picture or the sound.
+	fun lose(load: MediaLoadData) {
+		if (load.trackType == C.TRACK_TYPE_TEXT) return
+		if (load.mediaStartTimeMs == C.TIME_UNSET || load.mediaEndTimeMs == C.TIME_UNSET) return
+		lost = LostPiece(load.mediaStartTimeMs / MILLIS_PER_SECOND, load.mediaEndTimeMs / MILLIS_PER_SECOND)
+	}
+}
+
+// The line limit ends the wait, not the count.
+private const val PENDING_SEGMENT_RETRIES = Int.MAX_VALUE
+private const val MILLIS_PER_SECOND = 1_000.0
 private const val RETRY_STEP_MS = 1_000L
 private const val RETRY_CAP_MS = 3_000L

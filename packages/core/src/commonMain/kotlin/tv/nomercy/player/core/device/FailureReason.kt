@@ -46,7 +46,10 @@ private fun JudgedSource.soundRefusal(): SourceRefused? =
 private fun JudgedSource.measuredRefusal(failure: MeasuredFailure): SourceRefused? {
 	val (usual: Part, measured: Verdict) = measuredVerdict(failure, source, source.sound.firstOrNull())
 	val scope: RefusalScope? = (measured as? Verdict.Refused)?.let { refused -> scopeOf(failure.reason, refused.scope) }
-	val part: Part = if (failure.reason in MEASURED_FAILURES) partInDoubt(failure.isSound) ?: usual else usual
+	val proven: Part = if (failure.reason in MEASURED_FAILURES) partInDoubt(failure.isSound) ?: usual else usual
+	// A decode error of a stream the engine did not name could be either decoder.
+	val part: Part? =
+		proven.takeUnless { failure.reason == ReasonCode.MEASURED_DECODE_ERROR && failure.isStreamUnknown }
 	return scope?.let { found ->
 		val verdict = Verdict.Refused(found, failure.reason, measured.proof)
 		SourceRefused(source.id, part, verdict, failure.atSeconds)

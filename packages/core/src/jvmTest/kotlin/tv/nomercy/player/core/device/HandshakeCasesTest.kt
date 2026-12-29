@@ -163,7 +163,7 @@ class HandshakeCasesTest {
 			"because" to
 				request.because?.let { because ->
 					mapOf(
-						"part" to because.part.id,
+						"part" to because.part?.id,
 						CaseField.REASON to because.reason.id,
 						CaseField.PROPERTY to because.property,
 					).filterValues { it != null }

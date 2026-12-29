@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import androidx.media3.common.C
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -54,7 +55,7 @@ class PendingSegmentTest {
 	fun `a status that is not 404 never counts as pending, whatever it loaded`() {
 		// 403 and 500 are not "not yet". Treating them as pending would spend a
 		// minute on a failure that the default schedule surfaces in seconds.
-		listOf(200, 403, 410, 500, 503).forEach { status ->
+		listOf(200, 403, 500, 503).forEach { status ->
 			assertFalse(
 				PendingSegment.isPending(C.DATA_TYPE_MEDIA, status),
 				"status $status must not be read as a pending segment",
@@ -73,6 +74,22 @@ class PendingSegmentTest {
 			PendingSegment.isPending(C.DATA_TYPE_MEDIA, 404, allowPendingSegments = false),
 			"music's engine must fail a media 404 on the default schedule, not wait a minute for it",
 		)
+	}
+
+	@Test
+	fun `a finished source asks once more and then gives the piece up`() {
+		val finished = SourceNow(isMadeNow = false)
+
+		assertEquals(1_000L, PendingSegment.waitMs(finished, errorCount = 1, elapsedMs = 0L))
+		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(finished, errorCount = 2, elapsedMs = 1_000L))
+	}
+
+	@Test
+	fun `a source made now is waited for as long as the line limit`() {
+		val live = SourceNow(isMadeNow = true, waitSeconds = 140)
+
+		assertEquals(3_000L, PendingSegment.waitMs(live, errorCount = 30, elapsedMs = 139_000L))
+		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(live, errorCount = 31, elapsedMs = 140_000L))
 	}
 
 	@Test

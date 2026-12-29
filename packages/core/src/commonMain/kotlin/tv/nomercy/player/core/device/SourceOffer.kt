@@ -181,7 +181,8 @@ public data class SourceOffer(
 
 /** Why the version with the best picture was not played. */
 public data class RefusedBecause(
-	val part: Part,
+	/** Null: nothing proves which part it is. */
+	val part: Part?,
 	val reason: ReasonCode,
 	val property: String? = null,
 )

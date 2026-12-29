@@ -148,6 +148,8 @@ public object SourceOutage {
 		sawConnectionFailure: Boolean,
 	): Int =
 		when {
+			// The server says this viewer may not have it, however often it is asked.
+			httpStatus == HTTP_FORBIDDEN -> NO_RETRIES
 			// A connection failure first means the host went away; the 404 that
 			// follows is a route table still warming up, not a missing file.
 			sawConnectionFailure -> BACKOFF_MS.size
@@ -166,6 +168,7 @@ public object SourceOutage {
 	public const val NO_RETRIES: Int = 0
 
 	private const val HTTP_UNAUTHORIZED = 401
+	internal const val HTTP_FORBIDDEN: Int = 403
 	private val HTTP_SERVER_ERROR_RANGE = 500..599
 	private const val HTTP_NOT_FOUND = 404
 	private const val HTTP_GONE = 410

@@ -41,6 +41,8 @@ public data class MeasuredFailure(
 	val isSoundDecoder: Boolean = false,
 	/** The source never came out as it should, from its first second: the sign of a device that cannot. */
 	val isFromStart: Boolean = false,
+	/** True when the engine did not say which decoder failed. */
+	val isStreamUnknown: Boolean = false,
 ) {
 	/** A failure of the sound never blames the picture. */
 	internal val isSound: Boolean get() = isSoundDecoder || reason == ReasonCode.MEASURED_NO_SOUND

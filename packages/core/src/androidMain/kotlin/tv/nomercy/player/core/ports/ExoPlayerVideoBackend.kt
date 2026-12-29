@@ -39,6 +39,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -70,6 +71,7 @@ import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.reasonOf
+import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.VariantCodecs
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.rangeOf
@@ -88,6 +90,20 @@ private const val STANDBY_OUTPUT_IMAGES = 2
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
 internal val HLS_EXT_RE = Regex("""\.m3u8(?:[?#]|$)""", RegexOption.IGNORE_CASE)
+
+private fun isConnectionFailure(error: PlaybackException): Boolean =
+	error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+		error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+
+// A refusal, a fault that stays, or an outage the ladder was already spent on.
+private fun isBeyondReload(
+	error: PlaybackException,
+	status: Int,
+	reconnects: Int,
+): Boolean =
+	status == SourceOutage.HTTP_FORBIDDEN ||
+		isPermanentSourceFault(error) ||
+		(reconnects > 0 && SourceOutage.isTransient(error.errorCode))
 
 // The Android engine, over Media3.
 //
@@ -532,6 +548,10 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private var videoDecoderName: String? = null
 
+	@Volatile private var isRequestRefused: Boolean = false
+
+	override val isLineAway: Boolean get() = isRequestRefused
+
 	// An adaptive switch stays inside one track group, so onTracksChanged never
 	// sees it. The renderer's input format is the rung that plays.
 	private val rungListener: AnalyticsListener =
@@ -570,6 +590,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				mediaLoadData: MediaLoadData,
 			) {
 				sourceEvents.hasFailedLoad = false
+				isRequestRefused = false
 			}
 
 			override fun onLoadError(
@@ -580,6 +601,8 @@ public class ExoPlayerVideoBackend internal constructor(
 				wasCanceled: Boolean,
 			) {
 				sourceEvents.hasFailedLoad = true
+				// A request without an answer is not a line that is away: it gets the shorter limit.
+				isRequestRefused = error !is SocketTimeoutException && error.cause !is SocketTimeoutException
 			}
 
 			override fun onBandwidthEstimate(
@@ -808,7 +831,10 @@ public class ExoPlayerVideoBackend internal constructor(
 					!sawConnectionFailure &&
 						SourceOutage.endsLoadAtOnce(status, loading = !announcedCanPlay)
 				if (!endsAtOnce && rideOutSourceOutage(error)) return
-				bus.emit(CanonicalBackendEvent.ERROR, terminalFailureFor(error, status))
+				val failure: EngineFailure = terminalFailureFor(error, status)
+				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
+				failure.isFinal = isBeyondReload(error, status, networkRetryAttempt)
+				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
 			// The cues of whichever text track is selected, as the engine
@@ -1047,13 +1073,11 @@ public class ExoPlayerVideoBackend internal constructor(
 	 * one the viewer is about to stop seeing.
 	 */
 	private fun rideOutSourceOutage(error: PlaybackException): Boolean {
-		if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-			error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-		) {
-			sawConnectionFailure = true
-		}
+		// A redirect loop wears the code of a failed connection, and says nothing about the network.
+		val isPermanent: Boolean = isPermanentSourceFault(error)
+		if (!isPermanent && isConnectionFailure(error)) sawConnectionFailure = true
 
-		if (!SourceOutage.isTransient(error.errorCode)) return false
+		if (isPermanent || !SourceOutage.isTransient(error.errorCode)) return false
 
 		val limit: Int =
 			SourceOutage.retryLimitFor(
@@ -1268,6 +1292,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		loadedUrl = url
 		trackSelector.offered.newItem(opts.sources)
 		beginSource(url)
+		engine.pieces.newSource(opts.sourceNow)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
 		// when it is configured and the ladder is not known until after. Arming it
 		// on an SDR display costs nothing on SDR content: the factory only asks
@@ -1455,6 +1480,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		next.selector.parameters = trackSelector.parameters
 		next.selector.offered.newItem(trackSelector.offered.sources)
 		next.engine.renderers.requestSdrToneMap = engine.renderers.requestSdrToneMap
+		next.engine.pieces.newSource(engine.pieces.source)
 		prepareStandby(next, item, targetMs)
 		standbyUrl = url
 	}
@@ -1505,6 +1531,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				.build()
 		next.selector.offered.newItem(opts.sources)
 		next.engine.renderers.requestSdrToneMap = toneMap
+		next.engine.pieces.newSource(opts.sourceNow)
 		prepareStandby(next, followingItem(url, liveSync), startMs)
 		standbyUrl = url
 		Log.i(LOG_TAG, "pre-rolling the next source at ${startMs}ms")

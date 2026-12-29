@@ -29,4 +29,7 @@ public interface PlaylistItem {
 
 	/** Every source of this item the player may choose from. Null: [url] plays as it is. */
 	public val offer: SourceOffer? get() = null
+
+	/** True for a live transcode: a piece that is not there yet is waited for, not skipped. */
+	public val madeWhilePlaying: Boolean get() = false
 }

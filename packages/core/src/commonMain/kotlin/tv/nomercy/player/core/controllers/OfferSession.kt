@@ -49,6 +49,8 @@ internal data class SourceStart(
 	val atSeconds: Double,
 	/** Everything the url may play; the variants of one playlist are more than one. */
 	val sources: List<PlayableSource>,
+	/** The server makes this one as it plays, because it was asked for. */
+	val isMadeNow: Boolean = false,
 )
 
 /** What a session asks before every step, because the screen, the output and the line change. */
@@ -176,7 +178,7 @@ internal class OfferSession(
 	}
 
 	/** Why [failure] happened: the part to blame, or the stutter. Null when no part of the device is to blame. */
-	fun reasonFor(failure: MeasuredFailure): Pair<Part, Verdict>? {
+	fun reasonFor(failure: MeasuredFailure): Pair<Part?, Verdict>? {
 		val source: PlayableSource = find(failure.sourceId) ?: return null
 		if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) {
 			return measuredVerdict(failure, source, source.sound.firstOrNull())
@@ -290,7 +292,7 @@ internal class OfferSession(
 				refusals = 0
 				serverReason = null
 				if (wantedSeconds != startSeconds) reply.seek(wantedSeconds)
-				answer.startOf(request.target, reply.url, wantedSeconds)
+				answer.startOf(request.target, reply.url, wantedSeconds).copy(isMadeNow = true)
 			}
 		}
 	}

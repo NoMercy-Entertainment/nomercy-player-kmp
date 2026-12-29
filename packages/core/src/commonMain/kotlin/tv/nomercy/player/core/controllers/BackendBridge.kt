@@ -101,6 +101,8 @@ public class BackendBridge(
 ) {
 	private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
 
+	private val stallWatch: StallWatch? = scope?.let { StallWatch(ctx, it, ::announceFailure) }
+
 	// The player's own subtitles(), so a subclass that adds sidecars sends its full list.
 	internal var subtitleList: (() -> List<SubtitleTrack>)? = null
 
@@ -160,6 +162,7 @@ public class BackendBridge(
 
 		attachTransport(backend)
 		attachStreamFailures(backend)
+		attachStallWatch(backend)
 
 		listen(backend, CanonicalBackendEvent.LOAD_START) {
 			ctx.bufferState = BufferState.LOADING
@@ -309,6 +312,21 @@ public class BackendBridge(
 		// otherwise take the whole detach down with a concurrent modification.
 		for ((event, handler) in handlers.toList()) backend.off(event, handler)
 		handlers.clear()
+		stallWatch?.fed()
+	}
+
+	private fun attachStallWatch(backend: MediaBackend) {
+		val watch: StallWatch = stallWatch ?: return
+		listOf(CanonicalBackendEvent.WAITING, CanonicalBackendEvent.STALLED).forEach { event ->
+			listen(backend, event) { watch.hungry(backend) }
+		}
+		listen(backend, CanonicalBackendEvent.PLAY) { watch.resume(backend) }
+		listOf(
+			CanonicalBackendEvent.CAN_PLAY,
+			CanonicalBackendEvent.PLAYING,
+			CanonicalBackendEvent.ENDED,
+			CanonicalBackendEvent.ERROR,
+		).forEach { event -> listen(backend, event) { watch.fed() } }
 	}
 
 	// Hungry, and why.
@@ -430,6 +448,8 @@ public class BackendBridge(
 		backend: MediaBackend,
 		reported: Any?,
 	) {
+		// Stepped over before another version or another item is thought of.
+		if (reported is EngineFailure && recovery.skipPiece(reported)) return
 		if (ctx.nextSource?.takeOver(reported) == true) return
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.
