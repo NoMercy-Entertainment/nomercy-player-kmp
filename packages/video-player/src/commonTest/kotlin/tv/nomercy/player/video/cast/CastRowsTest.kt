@@ -165,14 +165,15 @@ class CastRowsTest {
 
 	// cast-behavior 20
 	@Test
-	fun removingTheItemThatPlaysLeavesTheTelevisionPlaying() =
+	fun removingTheItemThatPlaysOpensTheNextOneOnTheTelevision() =
 		runTest {
 			val cast = casting()
 
 			cast.player.queueRemove("a")
 			runCurrent()
 
-			assertEquals(listOf("a.m3u8"), cast.loaded())
+			assertEquals("b", cast.player.item()?.id)
+			assertEquals(listOf("a.m3u8", "b.m3u8"), cast.loaded())
 			assertTrue(
 				cast.room.cast.controls
 					.none { it == GoogleCastControl.Stop },

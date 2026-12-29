@@ -152,7 +152,7 @@ public class DefaultTranslator(
 	}
 }
 
-internal val translationVariable: Regex = Regex("""\{(\w+)}""")
+internal val translationVariable: Regex = Regex("""\{(\w+)\}""")
 
 // Keep unknown variables intact so the viewer can fall back to a complete sentence.
 internal fun interpolate(
