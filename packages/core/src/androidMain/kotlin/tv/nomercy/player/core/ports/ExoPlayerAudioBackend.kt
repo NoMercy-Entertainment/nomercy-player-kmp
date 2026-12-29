@@ -68,6 +68,8 @@ public class ExoPlayerAudioBackend(
 
 	override val deviceHost: DeviceHost? get() = current.deviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	private var standby: ExoPlayerVideoBackend? = null
 
 	@Volatile private var isReleased: Boolean = false

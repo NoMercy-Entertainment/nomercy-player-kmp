@@ -6,6 +6,7 @@
       "id": "screen/hdr-only-on-a-plain-screen",
       "promise": "A video that only has high dynamic range still plays on a screen that cannot show it.",
       "players": ["video"],
+      "needs": ["real_screen"],
       "history": ["picture/hdr-not-on-sdr"],
       "queue": ["hdr"],
       "steps": [{ "call": "play" }],

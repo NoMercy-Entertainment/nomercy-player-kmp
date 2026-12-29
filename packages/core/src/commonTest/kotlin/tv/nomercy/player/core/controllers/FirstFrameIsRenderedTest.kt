@@ -72,6 +72,47 @@ class FirstFrameIsRenderedTest {
 			assertEquals(2, count)
 		}
 
+	private suspend fun heard(backend: FakeMediaBackend): MutableList<String> {
+		val player = ComposedPlayer(backend = backend)
+		val heard: MutableList<String> = mutableListOf()
+		player.on(CoreEvents.FirstFrame) { heard += "firstFrame" }
+		player.on(CoreEvents.Playing) { heard += "playing" }
+		player.queue(listOf(TestItem("a")))
+		player.setup()
+		player.play()
+		return heard
+	}
+
+	@Test
+	fun playingWaitsForTheFirstFrame() =
+		runTest {
+			val backend = FrameSignalBackend()
+			val heard: MutableList<String> = heard(backend)
+			assertEquals(emptyList(), heard)
+
+			backend.fire(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
+			assertEquals(listOf("firstFrame", "playing"), heard)
+
+			// A resume: the picture is already there.
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(listOf("firstFrame", "playing", "playing"), heard)
+		}
+
+	@Test
+	fun anItemWithNoPictureIsPlayingOnceThePositionHasMovedASecond() =
+		runTest {
+			val backend = FrameSignalBackend()
+			val heard: MutableList<String> = heard(backend)
+
+			backend.currentTimeValue = 0.5
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			assertEquals(emptyList(), heard)
+
+			backend.currentTimeValue = 1.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			assertEquals(listOf("playing"), heard)
+		}
+
 	@Test
 	fun anEngineWithNoFrameSignalStillGetsFirstFrameOnPlaying() =
 		runTest {

@@ -27,9 +27,11 @@ import tv.nomercy.player.core.events.CastTarget
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.VolumeState
+import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
 
@@ -52,6 +54,18 @@ internal val scenarioServer: Fetcher =
 		if (url.endsWith(".vtt")) FetchResponse(status = OK, body = WORDS) else FetchResponse(status = NOT_FOUND)
 	}
 
+/** Another screen that takes what it is handed, so only a refusal can stop a hand-over. */
+internal val otherScreen: CastSender =
+	object : CastSender {
+		override suspend fun transfer(
+			target: CastTarget,
+			item: PlaylistItem?,
+			position: Double,
+		): Boolean = true
+
+		override suspend fun reclaim(): Double? = null
+	}
+
 /** What one player library adds to the steps every player has. */
 internal class ScenarioPlayer(
 	val player: ComposedPlayer,
@@ -60,6 +74,12 @@ internal class ScenarioPlayer(
 )
 
 private class Told(val name: String, val data: Any?)
+
+private data class Words(val words: String)
+
+/** What an expectation can name in an event: a cue is read by its words. */
+private fun heardData(data: Any?): Any? =
+	if (data is SubtitleCueChange) Words(data.cues.joinToString(" ") { it.plainText }) else data
 
 private class Run(
 	private val test: TestScope,
@@ -90,7 +110,7 @@ private class Run(
 		var isStepping = false
 		// A viewer sees a failure or a warning of the opening too; the rest starts at the first step.
 		player.onAll { name, data ->
-			if (isStepping || name in TOLD_WHILE_OPENING) told += Told(name, data)
+			if (isStepping || name in TOLD_WHILE_OPENING) told += Told(name, heardData(data))
 		}
 
 		act {
@@ -287,6 +307,7 @@ private fun enginesFor(scenario: Scenario): List<Engine> {
 internal fun TestScope.checkScenarios(
 	player: String,
 	knownBugs: Map<String, List<String>>,
+	abilities: Set<String> = SCRIPTED_ENGINE,
 	build: (ScriptedEngine, CoroutineScope) -> ScenarioPlayer,
 ) {
 	val scenarios: List<Scenario> = scenariosFor(player)
@@ -297,7 +318,7 @@ internal fun TestScope.checkScenarios(
 	check(gone.isEmpty()) { "known bugs of scenarios that are gone: $gone" }
 
 	val report: List<String> =
-		scenarios.flatMap { scenario ->
+		scenarios.filter { it.runsWith(abilities) }.flatMap { scenario ->
 			enginesFor(scenario)
 				.mapNotNull { engine ->
 					val label = "${scenario.id} ${engine.name}"

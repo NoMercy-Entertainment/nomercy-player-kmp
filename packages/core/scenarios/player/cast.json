@@ -11,7 +11,7 @@
       "steps": [{ "call": "play" }, { "refuse": "beforeTransfer" }, { "call": "transferTo", "value": "cast" }],
       "then": {
         "events": [{ "name": "beforeTransfer" }, { "name": "transferPrevented" }],
-        "never": ["pause", "error"],
+        "never": ["pause", "castState", "error"],
         "state": { "playing": true, "item": "a" }
       }
     }

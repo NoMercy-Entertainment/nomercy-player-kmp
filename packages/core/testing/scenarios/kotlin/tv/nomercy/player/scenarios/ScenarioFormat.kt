@@ -22,6 +22,7 @@ private const val ITEMS_FILE = "items.json"
 internal class Scenario(source: JsonObject) {
 	val id: String = source.text("id").orEmpty()
 	val players: List<String> = source.strings("players")
+	private val needs: List<String> = source.strings("needs")
 	val queue: List<String> = source.strings("queue")
 	val steps: List<JsonObject> = source.getValue("steps").jsonArray.map { it.jsonObject }
 	private val then: JsonObject = source.getValue("then").jsonObject
@@ -32,7 +33,12 @@ internal class Scenario(source: JsonObject) {
 	val error: JsonObject? = then["error"]?.jsonObject
 	val warning: JsonObject? = then["warning"]?.jsonObject
 	val opened: List<String>? = then["opened"]?.let { then.strings("opened") }
+
+	fun runsWith(abilities: Set<String>): Boolean = abilities.containsAll(needs)
 }
+
+/** The scripted engine has none of the abilities a scenario can ask for. */
+internal val SCRIPTED_ENGINE: Set<String> = emptySet()
 
 internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.content
 

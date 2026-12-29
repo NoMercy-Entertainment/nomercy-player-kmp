@@ -40,6 +40,17 @@
         "events": [{ "name": "duration" }, { "name": "mediaReady" }],
         "state": { "playing": true }
       }
+    },
+    {
+      "id": "lifecycle/can-play-before-ready",
+      "promise": "The player says that it can play before it says that it is ready.",
+      "players": ["video"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "canplay" }, { "name": "mediaReady" }],
+        "state": { "playing": true }
+      }
     }
   ]
 }

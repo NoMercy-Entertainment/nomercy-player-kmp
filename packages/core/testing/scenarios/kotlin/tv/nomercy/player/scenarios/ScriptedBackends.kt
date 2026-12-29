@@ -24,6 +24,7 @@ import tv.nomercy.player.testing.FakeVideoBackend
 
 private const val ITEM_SECONDS = 120.0
 private const val PIECE_SECONDS = 6.0
+private const val FIRST_STEP_SECONDS = 0.04
 private const val MILLIS_PER_SECOND = 1000.0
 private val LASTING: Set<String> = setOf("playlist", "empty_playlist", "sound")
 
@@ -74,13 +75,19 @@ internal class ScriptedEngine(
 		// A real engine reports the place it resumed at.
 		if (position > 0.0) fire(CanonicalBackendEvent.TIME_UPDATE, null)
 		fire(CanonicalBackendEvent.CAN_PLAY, null)
-		if (isWanted) fire(CanonicalBackendEvent.PLAYING, null)
+		if (isWanted) start()
+	}
+
+	// A real engine reports the playhead moving once something comes out.
+	private fun start() {
+		fire(CanonicalBackendEvent.PLAYING, null)
+		time(position + FIRST_STEP_SECONDS)
 	}
 
 	fun play() {
 		isWanted = true
 		fire(CanonicalBackendEvent.PLAY, null)
-		fire(if (isReady) CanonicalBackendEvent.PLAYING else CanonicalBackendEvent.WAITING, null)
+		if (isReady) start() else fire(CanonicalBackendEvent.WAITING, null)
 	}
 
 	fun pause() {
@@ -153,6 +160,8 @@ internal class ScriptedVideoBackend(private val engine: ScriptedEngine) : FakeVi
 		engine.fire = ::fire
 	}
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	override suspend fun load(url: String, opts: LoadOptions): Unit = engine.load(url, opts)
 
 	override suspend fun play(): Unit = engine.play()
@@ -174,6 +183,8 @@ internal class ScriptedAudioBackend(private val engine: ScriptedEngine) : FakeAu
 	init {
 		engine.fire = ::fire
 	}
+
+	override val reportsPlayingBeforeOutput: Boolean = true
 
 	override suspend fun load(url: String, opts: LoadOptions): Unit = engine.load(url, opts)
 

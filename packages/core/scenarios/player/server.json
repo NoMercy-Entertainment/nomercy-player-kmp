@@ -19,6 +19,23 @@
       }
     },
     {
+      "id": "server/title-gone-midway",
+      "promise": "When the title is gone from the server while it plays, the player says why and no longer says that it plays.",
+      "players": ["video"],
+      "fault": "playlist-missing",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "ready" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "playlist", "status": 404 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "pause" }, { "name": "itemFailed" }],
+        "state": { "playing": false, "item": "stream" }
+      }
+    },
+    {
       "id": "server/one-piece-missing",
       "promise": "When one piece in the middle is missing, the player warns and plays on after it.",
       "players": ["video"],

@@ -25,9 +25,6 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		// NMMusicPlayer forwards no waiting event; the contract records it as missing.
 		"engine/dry" to
 			listOf("""event {"name":"waiting"} did not come in order; "waiting" came with []"""),
-		// BackendBridge.kt:595, an engine with no frame signal says playing before firstFrame.
-		"lifecycle/play-reaches-media-ready" to
-			listOf("""event {"name":"playing"} did not come in order; "playing" came with [kotlin.Unit]"""),
 	)
 
 private class ScenarioTrack(source: JsonObject) : MusicPlaylistItem {

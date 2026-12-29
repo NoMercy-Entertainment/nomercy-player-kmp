@@ -113,7 +113,7 @@ public class BackendBridge(
 
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-	private var announcedFirstFrame: Boolean = false
+	private val start: StartAnnouncer = StartAnnouncer(ctx)
 
 	private val pictureSize: MutableStateFlow<VideoSize?> = MutableStateFlow(null)
 
@@ -151,6 +151,7 @@ public class BackendBridge(
 				ctx.internalDuration = duration
 				ctx.emit(CoreEvents.Duration, duration)
 			}
+			if (duration.isALength()) start.engineOpened()
 		}
 
 		listen(backend, CanonicalBackendEvent.LOADED_METADATA) {
@@ -159,8 +160,12 @@ public class BackendBridge(
 			if (duration.isALength()) {
 				ctx.internalDuration = duration
 				ctx.emit(CoreEvents.Duration, duration)
+				start.engineOpened()
 			}
 		}
+
+		// A live stream has no length to wait for.
+		listen(backend, CanonicalBackendEvent.LIVE) { start.engineOpened() }
 
 		attachTransport(backend)
 		attachStreamFailures(backend)
@@ -169,7 +174,7 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.LOAD_START) {
 			ctx.bufferState = BufferState.LOADING
 			// A new item has its own first frame.
-			announcedFirstFrame = false
+			start.newItem()
 			announcedCanPlay = false
 			// Nothing comes out while a source loads, so a state still saying
 			// playing is a state that is lying. A toggle bound to it spent the
@@ -332,6 +337,7 @@ public class BackendBridge(
 		// otherwise take the whole detach down with a concurrent modification.
 		for ((event, handler) in handlers.toList()) backend.off(event, handler)
 		handlers.clear()
+		start.forgetEngine()
 		stallWatch?.fed()
 	}
 
@@ -386,7 +392,7 @@ public class BackendBridge(
 			val forTheScreen: Boolean = data === ScreenChangeWait
 			if (worthSaying) {
 				ctx.bufferState =
-					if (announcedFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
+					if (start.hasFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
 				if (!forTheScreen) ctx.emit(CoreEvents.BackendWaiting, Unit)
 			}
 		}
@@ -431,6 +437,7 @@ public class BackendBridge(
 			// so a pre-screen preview that finished loading while paused (never
 			// Playing, never a Time tick) kept "Buffering" up over a ready picture.
 			ctx.emit(CoreEvents.Ready, Unit)
+			start.engineOpened()
 		}
 	}
 
@@ -589,27 +596,23 @@ public class BackendBridge(
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
-			ctx.emit(CoreEvents.Playing, Unit)
-
-			// Fallback for an engine with no frame signal (audio, fakes).
-			if (!backend.reportsRenderedFirstFrame) announceFirstFrame()
+			start.enginePlaying(backend)
 		}
 
 		// Once per item, when a frame is really drawn: a chrome taking its
 		// poster down earlier swaps a still image for a black one.
-		listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { announceFirstFrame() }
+		listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { start.frameRendered() }
 
-		listen(backend, CanonicalBackendEvent.PAUSE) { announcePause() }
+		listen(backend, CanonicalBackendEvent.TIME_UPDATE) { start.positionChanged(backend) }
+
+		listen(backend, CanonicalBackendEvent.PAUSE) {
+			announcePause()
+			start.paused()
+		}
 
 		// The other half of the same bridge, for a start the player did not ask
 		// for — focus coming back, or that same media key.
 		listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
-	}
-
-	private fun announceFirstFrame() {
-		if (announcedFirstFrame) return
-		announcedFirstFrame = true
-		ctx.emit(CoreEvents.FirstFrame, Unit)
 	}
 
 	private fun listen(
