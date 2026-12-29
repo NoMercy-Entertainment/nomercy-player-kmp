@@ -1498,6 +1498,7 @@ public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
 	public static fun getFontManifestUrl (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getFontUrls (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/util/List;
 	public static fun getImage (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
+	public static fun getMadeWhilePlaying (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getPlaylistType (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getPoster (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
