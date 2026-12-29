@@ -5,7 +5,9 @@
 ### Fixed
 
 - A failure shows on one panel; the message band no longer repeats it.
-- Every error code of the contract has its own words on the panel, with the web player's words where it has them.
+- Phone, tablet, desktop and TV show the translated playback sentence and support code without the engine message.
+- Subtitle load warnings use the same translations as playback errors.
+- Use `player.errorText(event)` in place of the deprecated `PlaybackErrorMessage.forError`.
 - The seek bar waits for a known length before a tap or drag can move playback.
 - An open live stream can have an unknown length. Oversized saved positions no longer overflow on resume.
 - Selecting the same subtitle file keeps the current download. A failed file can be tried again.

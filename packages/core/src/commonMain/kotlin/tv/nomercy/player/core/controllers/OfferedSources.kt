@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SourceChosen
@@ -25,6 +26,7 @@ import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.errors.mediaFormatError
+import tv.nomercy.player.core.errors.partOf
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
@@ -76,17 +78,35 @@ internal class HeldOffer(
 
 	fun fileIdOf(id: String): String? = session.find(id)?.fileId
 
-	fun nothingLeft(): PlayerError =
-		mediaFormatError(
+	fun nothingLeft(): PlayerError {
+		val verdicts = session.verdicts
+		val reason = session.because
+		val sourceId = verdicts.entries.firstOrNull { (_, parts) -> parts.values.any { it.reason == reason } }?.key
+		val codec = sourceId?.let { codecOf(it, reason) }
+		return mediaFormatError(
 			CoreErrorCodes.NOTHING_LEFT,
 			"This device plays no source of the offer.",
-			mapOf(
-				"id" to item.id,
-				"reason" to ReasonCode.NOTHING_LEFT.id,
-				"because" to session.because?.id,
-				"verdicts" to session.verdicts,
-			),
+			buildMap {
+				put("id", item.id)
+				put("reason", ReasonCode.NOTHING_LEFT.id)
+				put("because", reason?.id)
+				put("verdicts", verdicts)
+				if (codec != null) put("codec", codec)
+			},
 		)
+	}
+
+	private fun codecOf(
+		id: String,
+		reason: ReasonCode?,
+	): String? {
+		val source = session.find(id) ?: return null
+		return when (reason?.let { partOf(it) }) {
+			Part.VIDEO_DECODER -> source.video?.codec?.id
+			Part.SOUND_DECODER -> source.sound.map { it.codec.id }.distinct().singleOrNull()
+			else -> null
+		}
+	}
 }
 
 /** False: a newer load came. */

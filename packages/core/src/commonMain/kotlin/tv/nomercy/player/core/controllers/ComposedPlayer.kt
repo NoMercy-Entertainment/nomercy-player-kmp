@@ -65,6 +65,7 @@ import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.FetchCompletePayload
 import tv.nomercy.player.core.events.FetchRetryPayload
 import tv.nomercy.player.core.events.FetchStartPayload
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.LanguagePreventedPayload
 import tv.nomercy.player.core.events.PlaybackMetrics
 import tv.nomercy.player.core.events.PlayerErrorEvent
@@ -79,6 +80,7 @@ import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.events.TransferPreventedPayload
 import tv.nomercy.player.core.events.TransitionCancelledPayload
 import tv.nomercy.player.core.i18n.DefaultTranslator
+import tv.nomercy.player.core.i18n.viewerText
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterTrack
 import tv.nomercy.player.core.media.PlaylistItem
@@ -347,6 +349,8 @@ public open class ComposedPlayer(
 	public val playerId: String = generatePlayerId(),
 ) : PluginHost,
 	EventFirehose {
+	private val words: Translator = translator ?: DefaultTranslator()
+
 	@InternalPlayerApi
 	public val context: PlayerContext = PlayerContext(backend = backend)
 
@@ -462,7 +466,7 @@ public open class ComposedPlayer(
 	protected open suspend fun onDeviceChanged() {}
 
 	init {
-		(translator as? DefaultTranslator)?.onLoadFailed = { tag, failure ->
+		(words as? DefaultTranslator)?.onLoadFailed = { tag, failure ->
 			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
 		}
 		queue.transport = transport
@@ -571,6 +575,7 @@ public open class ComposedPlayer(
 		configuredBaseUrl = config.baseUrl
 		configuredImageBaseUrl = config.baseImageUrl
 		configuration = config
+		config.language?.takeIf { it.isNotBlank() }?.let { words.language(it) }
 		adoptAuth(config)
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
@@ -2112,21 +2117,31 @@ public open class ComposedPlayer(
 		namespacedKey: String,
 		vars: Map<String, String>,
 	): String {
-		val translated: String? = translator?.t(namespacedKey, vars)
-		if (translated == null || translated == namespacedKey) {
+		val translated: String = words.t(namespacedKey, vars)
+		if (translated == namespacedKey) {
 			onMissingTranslation?.invoke(namespacedKey, vars)
 		}
-		return translated ?: namespacedKey
+		return translated
 	}
 
-	// The rest of the translator, reachable through the player.
-	//
-	// A plugin adds its strings and takes them away again when it leaves, and
-	// it has the player, not the translator. Routing through here is also what
-	// makes the port optional: every one of these is a no-op without a
-	// translator injected, so a host that has its own i18n system does not have
-	// to satisfy an interface it will never use.
-	public open fun language(): String = translator?.language() ?: UNTRANSLATED
+	/** The viewer sentence for an error or warning. The event keeps the diagnostic details. */
+	public fun errorText(
+		failure: PlayerErrorEvent,
+		deviceLanguage: String? = null,
+	): String = words.viewerText(failure, deviceLanguage)
+
+	public fun errorText(
+		failure: PlayerError,
+		deviceLanguage: String? = null,
+	): String = errorText(failure.asEvent(), deviceLanguage)
+
+	public fun errorText(
+		failure: ItemFailed,
+		deviceLanguage: String? = null,
+	): String = errorText(failure.error, deviceLanguage)
+
+	public open fun language(): String =
+		translator?.language() ?: (words as? DefaultTranslator)?.selectedLanguage ?: UNTRANSLATED
 
 	public open suspend fun language(lang: String) {
 		val outcome: BeforeDispatchResult<BeforeLanguagePayload> =
@@ -2139,31 +2154,31 @@ public open class ComposedPlayer(
 			return
 		}
 
-		translator?.language(lang)
+		words.language(lang)
 	}
 
 	public open fun addTranslations(bundle: Translations) {
-		translator?.addTranslations(bundle)
+		words.addTranslations(bundle)
 	}
 
 	public open fun removeTranslations(
 		prefix: String,
 		lang: String? = null,
 	) {
-		translator?.removeTranslations(prefix, lang)
+		words.removeTranslations(prefix, lang)
 	}
 
 	public open fun translation(
 		lang: String,
 		key: String,
-	): String? = translator?.translation(lang, key)
+	): String? = words.translation(lang, key)
 
 	public open fun translation(
 		lang: String,
 		key: String,
 		value: String,
 	) {
-		translator?.translation(lang, key, value)
+		words.translation(lang, key, value)
 	}
 
 	// Every error in the library passes through here, which is why the fatal

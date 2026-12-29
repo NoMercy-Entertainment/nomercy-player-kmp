@@ -9,6 +9,9 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.ports.Translations
 import tv.nomercy.player.core.ports.Translator
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -71,6 +74,15 @@ private class RecordingTranslator : Translator {
 class TranslationSurfaceTest {
 	private fun playerWith(translator: Translator?): ComposedPlayer =
 		ComposedPlayer(backend = FakeMediaBackend(), translator = translator)
+
+	@Test
+	fun anInjectedTranslatorHasTheFirstWordOnFailures() {
+		val player = playerWith(RecordingTranslator())
+		player.addTranslations(mapOf("en" to mapOf("core.reason.source_missing" to "Removed from this library.")))
+		val error = PlayerError(CoreErrorCodes.NOT_FOUND, ErrorScope.core())
+
+		assertEquals("Removed from this library.", player.errorText(error, "nl"))
+	}
 
 	@Test
 	fun aKeyThatResolvedToItselfIsReportedAsMissingWhileStillAnsweringWithTheKey() =

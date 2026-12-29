@@ -44,6 +44,7 @@ import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.video.NMVideoPlayer
@@ -132,10 +133,10 @@ public fun VideoChrome(
 	// `menu` rides along so the bar's trigger buttons can carry the web's
 	// aria-expanded state — see MenuTriggers.kt.
 	// A failure has its own panel; the band would say it a second time.
-	val message: String? =
-		rememberChromeMessage(player, strings)?.takeUnless { it.kind == ChromeMessage.Kind.Failure }?.text
-	val state: ChromeState =
-		rememberChromeState(player, message, rememberPlayerError(player))
+	val error = rememberPlayerError(player)
+	val notice = rememberChromeMessage(player, strings)
+	val message: String? = notice?.takeUnless { error != null || it.kind == ChromeMessage.Kind.Failure }?.text
+	val state: ChromeState = rememberChromeState(player, message, error)
 			.copy(autoSkipChapters = autoSkip.enabled, showRemaining = clock.showRemaining, menu = menu)
 
 	val controller: ChromeController = rememberChromeController(player, scheduler, inactivityMs)
@@ -544,46 +545,38 @@ private fun ChromeBindings(
 // Superseded by rememberChromeMessage, which listens to all nine of the web's
 // feedback events rather than these two. See ChromeFeedback.kt.
 
-// The last failure the player reported, until an item change clears it.
-//
-// Held rather than shown-and-forgotten, which is what the message channel does.
-// A fatal decode error is not an announcement: it is the reason the screen is
-// black, and it has to stay up while the viewer reads it and decides what to do.
-// Cleared on the next item, because that is the one event that means somebody is
-// trying something new.
 @Composable
-private fun rememberPlayerError(player: NMVideoPlayer): ChromeError? {
-	var error: ChromeError? by remember { mutableStateOf(null) }
+internal fun rememberPlayerError(player: ComposedPlayer): ChromeError? {
+	var panel: ((String) -> ChromeError)? by remember(player) { mutableStateOf(null) }
+	val locale = rememberChromeLocale()
 
 	DisposableEffect(player) {
-		val failed: Subscription =
-			player.on(CoreEvents.Error) { event ->
-				error =
-					ChromeError(
-						code = event.code,
-						technicalMessage = event.message,
-						fatal = event.severity == Severity.FATAL,
-					)
+		fun failed(event: PlayerErrorEvent) {
+			panel = { language ->
+				val text = player.errorText(event, language)
+				ChromeError(event.code, event.message, event.severity == Severity.FATAL, text)
 			}
-		// Cleared when the player moves on, and again when new media is ready.
-		//
-		// `item` alone was not enough: a consumer that swaps the queue rather
-		// than stepping through it never fires one, so Sintel's decode failure
-		// stayed on screen over Big Buck Bunny playing underneath it — the
-		// metrics were ticking behind a card saying the item could not be
-		// played. `mediaReady` is the engine saying it has something, which is
-		// exactly when a previous item's failure stops being true.
-		val moved: Subscription = player.on(CoreEvents.Item) { error = null }
-		val ready: Subscription = player.on(CoreEvents.MediaReady) { error = null }
-
-		onDispose {
-			failed.dispose()
-			moved.dispose()
-			ready.dispose()
 		}
+
+		val subscriptions =
+			listOf(
+				player.on(CoreEvents.Error, ::failed),
+				player.on(CoreEvents.Fatal, ::failed),
+				player.on(CoreEvents.ItemFailed) { failure ->
+					val error = failure.error
+					panel = { language ->
+						val text = player.errorText(failure, language)
+						ChromeError(error.code, error.message, error.severity == Severity.FATAL, text)
+					}
+				},
+				player.on(CoreEvents.Item) { panel = null },
+				player.on(CoreEvents.MediaReady) { panel = null },
+			)
+
+		onDispose { subscriptions.forEach(Subscription::dispose) }
 	}
 
-	return error
+	return remember(panel, locale, player.language()) { panel?.invoke(locale) }
 }
 
 // The shipped bindings, for the surfaces that have a keyboard.

@@ -79,13 +79,13 @@ internal class MpvWatching(
 	}
 }
 
-/** What the error that ended a file says. Null: mpv does not tell why, the network included. */
-internal fun reasonOfMpvError(error: Int): ReasonCode? =
+/** A load failure alone says nothing about the network. */
+internal fun reasonOfMpvError(error: Int): ReasonCode =
 	when (error) {
 		MPV_UNKNOWN_FORMAT -> ReasonCode.CONTAINER_UNSUPPORTED
 		MPV_NOTHING_TO_PLAY -> ReasonCode.SOURCE_CORRUPT
 		MPV_AUDIO_OUTPUT_FAILED, MPV_VIDEO_OUTPUT_FAILED, MPV_UNSUPPORTED -> ReasonCode.ENGINE_FAILED
-		else -> null
+		else -> ReasonCode.UNEXPLAINED_ERROR
 	}
 
 /** Which part the error that ended a file blames. Null: mpv does not tell. */

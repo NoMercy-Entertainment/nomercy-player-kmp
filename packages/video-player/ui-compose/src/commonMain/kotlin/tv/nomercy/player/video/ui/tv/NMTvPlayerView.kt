@@ -35,7 +35,9 @@ import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvChromeUi
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvTransportState
+import tv.nomercy.player.video.ui.chrome.ChromeErrorOverlay
 import tv.nomercy.player.video.ui.chrome.PluginOverlayContributions
+import tv.nomercy.player.video.ui.chrome.rememberPlayerError
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 // The whole television chrome, over whatever is drawing the picture.
@@ -115,6 +117,9 @@ internal fun TvPlayerFrame(
 
 		TvChromeLayers(ui, scene)
 		over()
+		scene.player?.let { rememberPlayerError(it) }?.let { error ->
+			ChromeErrorOverlay(error, Modifier.align(Alignment.Center))
+		}
 	}
 }
 

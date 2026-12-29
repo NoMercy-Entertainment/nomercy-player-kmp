@@ -15,6 +15,16 @@ Scaffold. The build, the publishing pipeline, and the gates are in place and
 proven; the engine itself is being written on top of them. Nothing is published
 to Maven Central yet.
 
+## Playback errors
+
+Use `player.errorText(event)` inside an `Error`, `Warning` or `ItemFailed` listener on either player.
+It also accepts a thrown `PlayerError`. Show the returned sentence and keep the code for support.
+The player uses the selected language or the device language. Compose can pass its locale as
+the second argument. App translations take priority over the built-in sentences.
+
+Run `node tools/generate-error-text.mjs WEB_ROOT --check` from the repository root to compare
+the native tables with the web player checkout. Omit `--check` to regenerate both files.
+
 ## Cast: the item follows now-playing
 
 While a cast session plays this player's own media, the `cast-sender` plugin

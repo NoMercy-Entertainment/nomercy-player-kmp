@@ -89,9 +89,10 @@ public fun rememberChromeMessage(
 	player: NMVideoPlayer,
 	strings: TvChromeStrings,
 ): ChromeMessage? {
-	val channel: ChromeMessageChannel = remember { ChromeMessageChannel() }
+	val locale = rememberChromeLocale()
+	val channel: ChromeMessageChannel = remember(player, locale) { ChromeMessageChannel(locale = locale) }
 
-	DisposableEffect(player, strings) {
+	DisposableEffect(player, strings, channel) {
 		// At mount, because the player is already fetching. The web calls
 		// showBuffer('message.loading') from wireFeedback itself rather than
 		// waiting for an event, and without it the first thing a viewer sees is
@@ -106,7 +107,7 @@ public fun rememberChromeMessage(
 	}
 
 	// The plugin draws nothing itself, so the chrome shows what it holds.
-	LaunchedEffect(player) {
+	LaunchedEffect(player, channel) {
 		val messages: MessagePlugin? = player.getPlugin(MessagePlugin.id) as? MessagePlugin
 		messages?.toast?.collect(channel::fromPlugin)
 	}
@@ -132,6 +133,7 @@ public fun rememberChromeMessage(
 @Stable
 internal class ChromeMessageChannel(
 	private val clock: TimeSource = TimeSource.Monotonic,
+	private val locale: String? = null,
 ) {
 	// Two layers: a notice or a failure covers the player's own report, which
 	// shows again when the notice ends. An audio switch buffers, and that report
@@ -255,7 +257,7 @@ internal class ChromeMessageChannel(
 			// gets no Playing and no Time, so without this a load that finished
 			// during that wait kept "Buffering" over a fully ready picture.
 			player.on(CoreEvents.Ready) { clearFeedback() },
-			player.on(CoreEvents.Error) { failure(strings.error) },
+			player.on(CoreEvents.Error) { failure(player.errorText(it, locale)) },
 		)
 
 	// What somebody just changed, and what a host asked to say.
@@ -300,7 +302,7 @@ internal class ChromeMessageChannel(
 			// arrived. A file that fails to load leaves a blank picture under a
 			// confirmed choice, so the failure gets its own, longer notice.
 			player.on(CoreEvents.Warning) { warning ->
-				if (warning.code == SIDECAR_LOAD_FAILED) host(strings.subtitleLoadFailed, FAILURE_NOTICE_MS)
+				if (warning.code == SIDECAR_LOAD_FAILED) host(player.errorText(warning, locale), FAILURE_NOTICE_MS)
 			},
 			player.on(CoreEvents.AudioTrack) { change ->
 				track(

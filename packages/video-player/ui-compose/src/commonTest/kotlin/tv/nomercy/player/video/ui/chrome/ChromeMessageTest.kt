@@ -120,12 +120,13 @@ class ChromeMessageTest {
 	fun aSubtitleThatFailedToLoadIsSaidOnScreen() {
 		val player = NMVideoPlayer(RecordingVideoBackend())
 		val strings: TvChromeStrings = tvChromeStrings("en")
-		val channel = ChromeMessageChannel()
+		val channel = ChromeMessageChannel(locale = "nl")
 		channel.subscribeToNotices(player, strings)
 
-		player.emit(CoreEvents.Warning, warning("subtitle:sidecar-load-failed"))
+		val failure = warning("subtitle:sidecar-load-failed").copy(context = mapOf("httpStatus" to 404))
+		player.emit(CoreEvents.Warning, failure)
 
-		assertEquals(strings.subtitleLoadFailed, channel.message?.text)
+		assertEquals("Dit bestand staat nu niet op de server.", channel.message?.text)
 	}
 
 	@Test

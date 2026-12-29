@@ -411,7 +411,8 @@ class ChromeNoticeMatrixTest {
 		return this
 	}
 
-	private fun Rig.stillFailed() = assertEquals(ChromeMessage(strings.error, ChromeMessage.Kind.Failure), channel.message)
+	private fun Rig.stillFailed() =
+		assertEquals(ChromeMessage(player.errorText(fatal()), ChromeMessage.Kind.Failure), channel.message)
 
 	@Test
 	fun failure01_aTimeTickDoesNotWipeAFailure() =

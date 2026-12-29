@@ -10,147 +10,91 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.ScopeKind
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.i18n.errorText
 import tv.nomercy.player.core.player.PlayerConfig
-import tv.nomercy.player.core.plugin.PluginErrorCodes
 import tv.nomercy.player.video.NMVideoPlayer
-import java.io.File
-import java.lang.reflect.Modifier
+import tv.nomercy.player.video.ui.NMVideoPlayerView
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNotEquals
 
 /** What a viewer sees when playback fails. */
 @OptIn(ExperimentalTestApi::class)
 class ErrorPanelTest {
 	@Test
-	fun aFailureIsShownOnOnePanelOnly() =
+	fun aFailureIsShownOnOnePanelOnly() = verifyPanel(FormFactor.Desktop)
+
+	@Test
+	fun theTelevisionShowsTheSamePanel() = verifyPanel(FormFactor.Tv)
+
+	@Test
+	fun thePhoneShowsTheSamePanel() = verifyPanel(FormFactor.Phone)
+
+	@Test
+	fun theTabletShowsTheSamePanel() = verifyPanel(FormFactor.Tablet)
+
+	private fun verifyPanel(formFactor: FormFactor) =
 		runComposeUiTest {
 			val player = NMVideoPlayer(RecordingVideoBackend())
 			setContent {
-				LaunchedEffect(player) { player.setup(PlayerConfig()) }
-				VideoChrome(player, FormFactor.Desktop)
+				LaunchedEffect(player) { player.setup(PlayerConfig(language = "nl")) }
+				NMVideoPlayerView(player, capabilities = ChromeCapabilities(formFactor))
 			}
 			waitForIdle()
 
 			runOnIdle {
-				player.emit(
-					CoreEvents.Error,
-					PlayerErrorEvent(CoreErrorCodes.LOAD_FAILED, "gone", Severity.ERROR, ErrorScope(ScopeKind.BACKEND)),
-				)
+				val scope = ErrorScope(ScopeKind.BACKEND)
+				val code = CoreErrorCodes.NOT_FOUND
+				val event = PlayerErrorEvent(code, "gone", Severity.ERROR, scope)
+				when (formFactor) {
+					FormFactor.Phone -> player.emit(CoreEvents.Fatal, event.copy(severity = Severity.FATAL))
+					FormFactor.Tablet -> {
+						val error = PlayerError(code, scope, message = event.message)
+						player.emit(CoreEvents.ItemFailed, ItemFailed(ChromeTestItem(), error))
+					}
+					FormFactor.Desktop, FormFactor.Tv -> player.emit(CoreEvents.Error, event)
+				}
 			}
 			waitForIdle()
 
 			onNodeWithTag(ERROR_TAG).assertExists()
+			onNodeWithText("Dit bestand staat nu niet op de server.").assertExists()
+			onNodeWithTag(ERROR_CODE_TAG).assertTextEquals(CoreErrorCodes.NOT_FOUND)
+			onNodeWithText("gone").assertDoesNotExist()
 			onNodeWithTag(MESSAGE_TAG).assertDoesNotExist()
 		}
 
 	@Test
-	fun everyContractCodeHasWordsOfItsOwn() {
-		val contract: List<String> = contractCodes()
-		assertTrue(contract.size > MINIMUM_CONTRACT_SIZE, "the contract was not read")
-		val codes: Set<String> =
-			(
-				contract +
-					listOf(CoreErrorCodes::class.java, PluginErrorCodes::class.java).flatMap(::declaredIn) +
-					CODES_NOT_VENDORED_YET
-			).toSet()
-
-		val without: List<String> = codes.filterNot(PlaybackErrorMessage::hasWordsFor).sorted()
-
-		assertEquals(emptyList(), without, "${codes.size - without.size} of ${codes.size} codes have words")
-	}
-
-	@Test
-	fun aCodeWithAFilledInNameIsNeverUnknown() {
+	fun legacyEntryPointStillWorksInTheDeviceLanguage() {
+		val legacy = Class.forName("tv.nomercy.player.video.ui.chrome.PlaybackErrorMessage")
+		val method = legacy.getMethod("forError", String::class.java, String::class.java)
+		val instance = legacy.getField("INSTANCE").get(null)
 		val codes =
 			listOf(
+				CoreErrorCodes.NOT_FOUND,
 				"core:not-implemented/chapters",
 				"plugin:skipper/seek-failed",
 				"core:lifecycle/audio-failed",
 				"plugin:music/service-refused",
+				null,
 			)
-
-		val unknown: List<String> = codes.filter { PlaybackErrorMessage.forError(it, "x") == "Unknown error" }
-
-		assertEquals(emptyList(), unknown)
+		for (code in codes) {
+			val sentence = method.invoke(instance, code, "Network timeout")
+			assertEquals(errorText(code), sentence)
+			assertNotEquals("Unknown error", sentence)
+		}
 	}
-
-	@Test
-	fun theCodeNamesTheCauseBeforeTheTextDoes() {
-		val text = "invalid source, connection closed"
-
-		assertEquals(
-			"Your account doesn't have access to this content.",
-			PlaybackErrorMessage.forError(CoreErrorCodes.FORBIDDEN, text),
-		)
-		assertEquals(
-			"That content could not be found.",
-			PlaybackErrorMessage.forError(CoreErrorCodes.NOT_FOUND, text),
-		)
-		assertEquals(
-			"The connection stopped sending data.",
-			PlaybackErrorMessage.forError("core:network/stalled", text),
-		)
-	}
-
-	// The vendored contract: a code that arrives with a sync fails here until it has words.
-	private fun contractCodes(): List<String> {
-		val contract: String = File("../contract/contract.json").readText()
-		val list: String = contract.substringAfter("\"errors\"").substringAfter('[').substringBefore(']')
-
-		return Regex("\"([^\"]+)\"").findAll(list).map { it.groupValues[1] }.toList()
-	}
-
-	private fun declaredIn(catalog: Class<*>): List<String> =
-		catalog.declaredFields
-			.filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
-			.onEach { it.isAccessible = true }
-			.map { it.get(null) as String }
 }
-
-private const val MINIMUM_CONTRACT_SIZE = 80
-
-// Named by the kit's contract/source/codes.ts or by DrmPlugin, not in the vendored copy.
-private val CODES_NOT_VENDORED_YET =
-	listOf(
-		"cast:message/unreadable",
-		"core:drm/key-request-failed",
-		"core:drm/license-empty",
-		"core:drm/license-refused",
-		"core:drm/license-request-failed",
-		"core:drm/unsupported-scheme",
-		"core:media/no-key",
-		"core:media/stalled",
-		"core:policy/airplayUnavailable",
-		"core:policy/audioContextUnsupported",
-		"core:policy/audioOutputPickerUnsupported",
-		"core:policy/canvas2dUnsupported",
-		"core:policy/captureStreamUnsupported",
-		"core:policy/castLoadFailed",
-		"core:policy/castLoadTimeout",
-		"core:policy/castScriptLoadFailed",
-		"core:policy/castStartTimeout",
-		"core:policy/castUnavailable",
-		"core:policy/emeUnsupported",
-		"core:policy/fullscreenUnsupported",
-		"core:policy/indexedDBUnsupported",
-		"core:policy/pausedWhileHidden",
-		"core:policy/pipUnsupported",
-		"core:policy/remotePlaybackUnavailable",
-		"core:policy/setSinkIdUnsupported",
-		"core:policy/transferTargetUnknown",
-		"core:policy/wakeLockUnsupported",
-		"core:state/platform-context-missing",
-		"core:stream/no-video-track",
-		"libass:engine/out-of-memory",
-		"video:subtitles/too-large",
-	)

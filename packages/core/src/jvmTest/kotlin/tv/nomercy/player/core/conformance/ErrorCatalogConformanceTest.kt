@@ -12,6 +12,8 @@ import tv.nomercy.player.conformance.ContractFixture
 import tv.nomercy.player.core.drm.DrmErrorCodes
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorCode
+import tv.nomercy.player.core.i18n.errorKeys
+import tv.nomercy.player.core.i18n.playerProblems
 import tv.nomercy.player.core.plugin.PluginErrorCodes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -120,6 +122,13 @@ class ErrorCatalogConformanceTest {
 	private fun contractErrorCodes(): Set<String> = ContractFixture.errorCodes()
 
 	private fun declared(): Set<String> = CoreErrorCodes.all + PluginErrorCodes.all + DrmErrorCodes.all
+
+	@Test
+	fun everyDeclaredAndContractCodeHasOneViewerClassification() {
+		val codes = contractErrorCodes() + declared()
+		assertEquals(emptySet(), errorKeys.keys intersect playerProblems)
+		assertEquals(emptySet(), codes - errorKeys.keys - playerProblems)
+	}
 
 	// Only core's own namespace is measurable here. plugin: and visualization:
 	// codes belong to the plugins that raise them, which is the whole point of

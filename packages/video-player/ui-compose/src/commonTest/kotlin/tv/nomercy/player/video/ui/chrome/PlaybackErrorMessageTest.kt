@@ -8,45 +8,29 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import tv.nomercy.player.core.i18n.errorText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class PlaybackErrorMessageTest {
 	@Test
-	fun androidDecoderCodeNameDescribesTheDeviceLimit() {
-		assertEquals(
-			"This video file cannot be played. The format exceeds device capabilities.",
-			PlaybackErrorMessage.forError("ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES", "PlaybackException"),
-		)
+	fun aCodelessFailureNeverGuessesFromEngineText() {
+		val general = errorText(null)
+		assertNotEquals("Unknown error", general)
+		for (message in listOf(null, "Connection reset by peer", "MediaCodec decoder init failed")) {
+			assertEquals(general, ChromeError(null, message).readable)
+		}
 	}
 
 	@Test
-	fun androidNetworkTimeoutCodeNameDescribesTheTimeout() {
-		assertEquals(
-			"Network timeout. Please check your internet connection.",
-			PlaybackErrorMessage.forError("ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT", "PlaybackException"),
-		)
+	fun aCodeWinsOverMisleadingEngineText() {
+		val code = "core:stream/media-absent"
+		assertEquals(errorText(code), ChromeError(code, "Network timeout").readable)
 	}
 
 	@Test
-	fun missingMediaCodeDescribesTheSource() {
-		assertEquals(
-			"The video source could not be loaded.",
-			PlaybackErrorMessage.forError("core:stream/media-absent", "PlaybackException"),
-		)
-	}
-
-	@Test
-	fun aDrmCodeSaysProtectedRatherThanBroken() {
-		assertEquals(
-			"DRM license acquisition failed.",
-			PlaybackErrorMessage.forError("ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED", null),
-		)
-	}
-
-	@Test
-	fun knownBackendCodeNamesDoNotFallThrough() {
+	fun backendCodeNamesNeverShowUnknownError() {
 		val codes =
 			listOf(
 				"core:stream/media-absent",
@@ -75,38 +59,7 @@ class PlaybackErrorMessageTest {
 			)
 
 		codes.forEach { code ->
-			assertNotEquals("Unknown error", PlaybackErrorMessage.forError(code, null), code)
+			assertNotEquals("Unknown error", ChromeError(code, null).readable, code)
 		}
-	}
-
-	@Test
-	fun aCodelessDecoderFailureIsStillReadAsOne() {
-		assertEquals(
-			"This video file cannot be played.",
-			PlaybackErrorMessage.forError(null, "MediaCodec decoder init failed"),
-		)
-	}
-
-	@Test
-	fun aCodelessNetworkFailureBlamesTheConnection() {
-		assertEquals(
-			"This video cannot be played because of a problem with your internet connection.",
-			PlaybackErrorMessage.forError(null, "Connection reset by peer"),
-		)
-	}
-
-	// A decoder can fail while reading from a healthy network stream.
-	@Test
-	fun theMoreSpecificFailureWinsWhenAMessageMentionsBoth() {
-		assertEquals(
-			"This video file cannot be played.",
-			PlaybackErrorMessage.forError(null, "codec failure during network read"),
-		)
-	}
-
-	@Test
-	fun nothingRecognisedIsSaidPlainly() {
-		assertEquals("Unknown error", PlaybackErrorMessage.forError(null, null))
-		assertEquals("Unknown error", PlaybackErrorMessage.forError("99999", "something new"))
 	}
 }

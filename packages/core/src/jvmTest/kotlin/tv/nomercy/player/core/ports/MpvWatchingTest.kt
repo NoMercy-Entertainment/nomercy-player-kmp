@@ -21,7 +21,6 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 private const val UNKNOWN_FORMAT: Int = -17
 private const val LOADING_FAILED: Int = -13
@@ -96,7 +95,7 @@ class MpvWatchingTest {
 	@Test
 	fun theErrorOfMpvBecomesAReason() {
 		assertEquals(ReasonCode.CONTAINER_UNSUPPORTED, reasonOfMpvError(UNKNOWN_FORMAT))
-		assertNull(reasonOfMpvError(LOADING_FAILED))
+		assertEquals(ReasonCode.UNEXPLAINED_ERROR, reasonOfMpvError(LOADING_FAILED))
 	}
 
 	@Test

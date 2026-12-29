@@ -20,7 +20,12 @@ class MediaElementFailureTest {
 
 		assertEquals(listOf("MediaError 1", "MediaError 2", "MediaError 3", "MediaError 4"), failures.map { it.code })
 		assertEquals(
-			listOf(ReasonCode.STOPPED_BY_USER, ReasonCode.NETWORK_UNREACHABLE, ReasonCode.MEASURED_DECODE_ERROR, null),
+			listOf(
+				ReasonCode.STOPPED_BY_USER,
+				ReasonCode.NETWORK_UNREACHABLE,
+				ReasonCode.MEASURED_DECODE_ERROR,
+				ReasonCode.UNEXPLAINED_ERROR,
+			),
 			failures.map { it.reason },
 		)
 		assertEquals("text 3", failures[2].facts?.platform?.text)

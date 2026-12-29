@@ -27,12 +27,12 @@ public fun mediaElementFailure(
 	code: Int?,
 	text: String?,
 ): EngineFailure {
-	val reason: ReasonCode? = MEDIA_ERROR_REASONS[code]
+	val reason: ReasonCode = MEDIA_ERROR_REASONS[code] ?: ReasonCode.UNEXPLAINED_ERROR
 	val word = "MediaError ${code ?: "unknown"}"
 	val failure = EngineFailure(word, 0, reason)
 	failure.facts =
 		ErrorFacts(
-			part = reason?.let { partOf(it) },
+			part = partOf(reason),
 			platform = PlatformAnswer(code = word, text = text?.let(::redacted)),
 		)
 	return failure

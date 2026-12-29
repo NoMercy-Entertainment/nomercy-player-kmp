@@ -149,6 +149,12 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun duration ()D
 	public fun emit (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;)V
 	public fun enabledPlugins ()Ljava/util/List;
+	public final fun errorText (Ltv/nomercy/player/core/errors/PlayerError;Ljava/lang/String;)Ljava/lang/String;
+	public final fun errorText (Ltv/nomercy/player/core/events/ItemFailed;Ljava/lang/String;)Ljava/lang/String;
+	public final fun errorText (Ltv/nomercy/player/core/events/PlayerErrorEvent;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun errorText$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/errors/PlayerError;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun errorText$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/events/ItemFailed;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun errorText$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/events/PlayerErrorEvent;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public fun fetch (Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun formatTitle (Ljava/lang/String;)Ljava/lang/String;
 	public fun forward (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -4569,6 +4575,11 @@ public final class tv/nomercy/player/core/i18n/DefaultTranslatorOptions {
 	public final fun getTranslations ()Ljava/util/Map;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/i18n/ErrorTextKt {
+	public static final fun errorText (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun errorText$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/i18n/LanguageDisplayNameKt {

@@ -25,6 +25,9 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Unidentified mpv and media element failures now carry an explicit reason.
+- When playback runs out of versions, the player names the unsupported codec if the offer identifies it.
+
 - Android cancels a slow piece only once until a smaller version finishes at that position.
 - Android can restart a buffering HLS film at the same position using the measured line speed.
 - Android uses the last video download and two rolling averages to steady quality on uneven lines.
@@ -83,6 +86,7 @@ than any other during this campaign, and it is not covered below.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- Music and video players now explain errors and warnings in the viewer's language with `errorText`.
 - A picture that stands while its data is already here is told as a warning `core:media/stalled` (`source_corrupt`) after 5 s and ends with that error after 45 s, as in web.
 - Music: `waiting` and `stalled`, as in web. Video and music raise `stalled` on every engine after 3 s without data.
 - Music: `beforeCrossfade` and `crossfadeStart` carry `durationSeconds`, the same unit as on web.

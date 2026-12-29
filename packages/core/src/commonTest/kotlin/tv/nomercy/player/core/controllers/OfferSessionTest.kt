@@ -15,10 +15,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.DeviceStrain
+import tv.nomercy.player.core.device.HostAnswer
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlaybackWishes
+import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SoundCodec
@@ -32,8 +34,12 @@ import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.UnaskedDeviceHost
 import tv.nomercy.player.core.device.VideoCodec
+import tv.nomercy.player.core.device.VideoDecoderFacts
+import tv.nomercy.player.core.device.VideoDecoderHost
 import tv.nomercy.player.core.device.VideoFacts
 import tv.nomercy.player.core.device.VideoRange
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -95,6 +101,26 @@ class OfferSessionTest {
 		reason: ReasonCode,
 		atSeconds: Double,
 	): SourceStart? = next(MeasuredFailure(playing?.id.orEmpty(), reason, atSeconds))
+
+	@Test
+	fun anExhaustedOfferNamesTheCodecTheDeviceRefused() {
+		val missing =
+			object : VideoDecoderHost {
+				override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> =
+					HostAnswer.Known(emptyList(), Proof.NotKnown)
+			}
+		val host =
+			object : DeviceHost by ChangingDeviceHost() {
+				override val videoDecoders: VideoDecoderHost = missing
+			}
+		val files = offer.copy(versions = listOf(large), targets = emptyList())
+		val session = session(files, host = host)
+		session.refused()
+		val error = HeldOffer(TestItem("title"), files, session).nothingLeft()
+		val player = ComposedPlayer(backend = FakeMediaBackend())
+
+		assertEquals("This device cannot play H264 video.", player.errorText(error, "en"))
+	}
 
 	@Test
 	fun theBestVersionPlaysWithoutARequest() =

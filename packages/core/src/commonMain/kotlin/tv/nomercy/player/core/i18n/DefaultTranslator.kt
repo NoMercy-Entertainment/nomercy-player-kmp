@@ -49,12 +49,19 @@ public class DefaultTranslator(
 	 */
 	private val loaded: MutableSet<String> = bundles.keys.toMutableSet()
 
-	private var currentLanguage: String = options.language ?: DEFAULT_LANGUAGE
+	internal var selectedLanguage: String? = options.language
+		private set
 
 	// The player that holds this translator logs it.
 	internal var onLoadFailed: (tag: String, cause: Throwable) -> Unit = { _, _ -> }
 
 	override fun t(
+		key: String,
+		vars: Map<String, String>,
+	): String = translate(language(), key, vars)
+
+	internal fun translate(
+		currentLanguage: String,
 		key: String,
 		vars: Map<String, String>,
 	): String {
@@ -73,10 +80,10 @@ public class DefaultTranslator(
 		return if (vars.isEmpty()) resolved else interpolate(resolved, vars)
 	}
 
-	override fun language(): String = currentLanguage
+	override fun language(): String = selectedLanguage ?: DEFAULT_LANGUAGE
 
 	override suspend fun language(lang: String) {
-		currentLanguage = lang
+		selectedLanguage = lang
 
 		// The whole chain, not just the tag asked for: a regional variant
 		// (pt-BR) needs its parent (pt) in memory as the natural fallback for
@@ -140,15 +147,15 @@ public class DefaultTranslator(
 		loaded.clear()
 	}
 
-	// `{name}` replaced from vars; an unknown name is left as it was written
-	// rather than blanked, so the gap names the variable that was not supplied.
-	private fun interpolate(
-		text: String,
-		vars: Map<String, String>,
-	): String = VARIABLE.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
-
 	private companion object {
 		const val DEFAULT_LANGUAGE = "en"
-		val VARIABLE = Regex("""\{(\w+)}""")
 	}
 }
+
+internal val translationVariable: Regex = Regex("""\{(\w+)}""")
+
+// Keep unknown variables intact so the viewer can fall back to a complete sentence.
+internal fun interpolate(
+	text: String,
+	vars: Map<String, String>,
+): String = translationVariable.replace(text) { match -> vars[match.groupValues[1]] ?: match.value }
