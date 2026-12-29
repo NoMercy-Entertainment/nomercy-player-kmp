@@ -64,7 +64,14 @@ class PlayerInspectorOverlayTest {
 			runOnIdle { send.value = true }
 			waitForIdle()
 			onNodeWithText("pause").assertIsDisplayed()
-			runOnIdle { assertEquals(INITIAL_ROWS, listState.layoutInfo.visibleItemsInfo.last().index) }
+			runOnIdle {
+				assertEquals(
+					INITIAL_ROWS,
+					listState.layoutInfo.visibleItemsInfo
+						.last()
+						.index,
+				)
+			}
 		}
 
 	private fun emitPauseOnWorker(player: FakePlayer) {
