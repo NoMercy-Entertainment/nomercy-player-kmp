@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.errors
 
+import tv.nomercy.player.core.events.AuthFailedPayload
+import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.PreloadErrorPayload
 import tv.nomercy.player.core.events.StreamError
@@ -15,8 +17,15 @@ import tv.nomercy.player.core.events.StreamError
 private const val HIDDEN = "***"
 private val ADDRESS = Regex("""\b([a-zA-Z][a-zA-Z0-9+.-]*://)([^\s/?#"']*@)?([^\s?#"']*)([?#][^\s"']*)?""")
 private val BEARER = Regex("""(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+""")
+private val HEADER_LINE =
+	Regex("""(?i)\b(authorization|x-api-key|x-auth-token)(\s*[:=]\s*)(?!bearer\b|basic\b|\*)[^\s,;"'}\]]+""")
+
+// The whole rest of the line: the session is rarely the first cookie.
+private val COOKIE_LINE = Regex("""(?i)\b(set-cookie|cookie)(\s*[:=]\s*)[^\r\n"'}]+""")
 private val SECRET_PAIR =
 	Regex("""(?i)\b(access_token|refresh_token|token|api_key|apikey|password|secret|signature|sig)=[^\s&"']+""")
+private val SECRET_NAME =
+	Regex("""(?i)(authorization|proxy-authorization|(set-)?cookie|x-api-key|api[-_]?key|password|[\w-]*(token|secret))""")
 
 /** [text] without anything that signs somebody in. The address itself stays, so that it can be found. */
 internal fun redacted(text: String): String {
@@ -26,10 +35,12 @@ internal fun redacted(text: String): String {
 			val query: String = found.groupValues.last()
 			scheme + place + if (query.isEmpty()) "" else "${query.first()}$HIDDEN"
 		}
-	return SECRET_PAIR.replace(BEARER.replace(addresses, "$1 $HIDDEN"), "$1=$HIDDEN")
+	val headers: String = COOKIE_LINE.replace(HEADER_LINE.replace(addresses, "$1$2$HIDDEN"), "$1$2$HIDDEN")
+	return SECRET_PAIR.replace(BEARER.replace(headers, "$1 $HIDDEN"), "$1=$HIDDEN")
 }
 
-internal fun redacted(context: Map<String, Any?>): Map<String, Any?> = context.mapValues { redactedValue(it.value) }
+internal fun redacted(context: Map<String, Any?>): Map<String, Any?> =
+	context.mapValues { redactedEntry(it.key, it.value) }
 
 /** Every event that carries the words of a failure. One built by hand passes no constructor that cleans it. */
 internal fun cleanedEvent(data: Any?): Any? =
@@ -37,6 +48,9 @@ internal fun cleanedEvent(data: Any?): Any? =
 		is PlayerErrorEvent -> data.redactedCopy()
 		is PreloadErrorPayload -> data.copy(error = redactedValue(data.error))
 		is StreamError -> data.redactedCopy()
+		is BackendErrorPayload -> data.copy(error = redactedValue(data.error))
+		is AuthFailedPayload -> data.copy(error = redactedValue(data.error))
+		is Throwable -> safeCause(data)
 		else -> data
 	}
 
@@ -56,10 +70,19 @@ internal fun PlayerErrorEvent.redactedCopy(): PlayerErrorEvent {
 	return clean
 }
 
+// A header map tells what a value is by its name alone.
+private fun redactedEntry(
+	name: Any?,
+	value: Any?,
+): Any? = if (value != null && isSecretName(name)) HIDDEN else redactedValue(value)
+
+private fun isSecretName(name: Any?): Boolean = name is String && SECRET_NAME.matches(name)
+
 private fun redactedValue(value: Any?): Any? =
 	when (value) {
 		is String -> redacted(value)
 		is List<*> -> value.map(::redactedValue)
-		is Map<*, *> -> value.mapValues { redactedValue(it.value) }
+		is Map<*, *> -> value.mapValues { redactedEntry(it.key, it.value) }
+		is Throwable -> safeCause(value)
 		else -> value
 	}

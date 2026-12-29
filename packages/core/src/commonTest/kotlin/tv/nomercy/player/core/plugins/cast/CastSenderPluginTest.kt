@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
+import tv.nomercy.player.core.plugin.fakes.RecordingLogger
 import tv.nomercy.player.core.plugins.session.MediaImage
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
@@ -475,6 +476,23 @@ class CastSenderPluginTest {
 			val failed = host.emitted.filter { it.first == "plugin:cast-sender:cast:error" }.map { it.second }
 			assertEquals(1, failed.size)
 			assertEquals("receiver refused", (failed.single() as CastSenderEvents.Failed).error.message)
+		}
+
+	@Test
+	fun theLogLineOfAFailedCommandHoldsNoSignedAddress() =
+		runTest {
+			val session =
+				FakeSession().apply {
+					updateFailure = IllegalStateException("refused https://example.com/a.mp4?token=madeUpToken123")
+				}
+			val host = FakePluginHost()
+			castingOwnMedia(session, host)
+
+			host.bus.emit(MediaSessionEventKeys.MetadataOnPlayer, nextTrack)
+
+			val lines: List<String> = (host.rootLogger as RecordingLogger).lines
+			assertTrue(lines.any { "cast command failed" in it }, lines.toString())
+			assertFalse(lines.any { "madeUpToken123" in it }, lines.toString())
 		}
 
 	@Test
