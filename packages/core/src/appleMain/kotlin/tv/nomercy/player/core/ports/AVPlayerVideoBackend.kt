@@ -148,10 +148,10 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	// Kept so release() can remove it; the notification is process-wide.
 	private var endObserver: Any? = null
+	private var resetObserver: Any? = null
 
 	// A live stream that played to its end keeps an indefinite duration.
 	@Volatile private var endedItem: AVPlayerItem? = null
-	private var resetObserver: Any? = null
 
 	private val watching = AppleWatching(emit = bus::emit, pause = { avPlayer.pause() })
 	private val watchingStarted = TimeSource.Monotonic.markNow()
@@ -722,11 +722,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// NaN for it. NaN reaching a scrubber draws nothing and explains nothing.
 	private fun refreshCache() {
 		cachedTime = CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() && it > 0 } ?: 0.0
-		cachedDuration = player.currentItem
-			?.duration
-			?.let { CMTimeGetSeconds(it) }
-			?.takeIf { it.isFinite() && it > 0 }
-			?: 0.0
+		cachedDuration = knownSeconds(player.currentItem)
 		cachedVolume = player.volume
 		cachedRate = player.rate.toDouble()
 		followLive()
@@ -767,6 +763,15 @@ private fun subtitleTrackOf(
 		// Asked of the option: the list form of the characteristics is not in the generated interop.
 		forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
 	)
+
+// Zero while the item has no length of its own, a live one included.
+@OptIn(ExperimentalForeignApi::class)
+private fun knownSeconds(item: AVPlayerItem?): Double =
+	item
+		?.duration
+		?.let { CMTimeGetSeconds(it) }
+		?.takeIf { it.isFinite() && it > 0 }
+		?: 0.0
 
 @OptIn(ExperimentalForeignApi::class)
 private fun followFromLiveEdge(
