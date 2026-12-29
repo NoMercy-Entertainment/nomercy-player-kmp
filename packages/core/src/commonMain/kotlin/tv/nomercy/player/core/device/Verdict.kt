@@ -8,7 +8,7 @@
 
 package tv.nomercy.player.core.device
 
-/** The parts of playback that are judged apart, in the order a refusal is explained. */
+/** Where playback can break, with web's words. The order of the source parts is the order a refusal is explained. */
 public enum class Part(
 	public val id: String,
 ) {
@@ -18,7 +18,12 @@ public enum class Part(
 	SOUND_DECODER("sound_decoder"),
 	SOUND_OUTPUT("sound_output"),
 	LINE("line"),
+	SERVER("server"),
+	ENGINE("engine"),
 }
+
+/** The parts of a source, which are the ones a verdict can be about. */
+public val SOURCE_PARTS: List<Part> = Part.entries - setOf(Part.SERVER, Part.ENGINE)
 
 /** A verdict per part of one source. A part that the source does not have is left out. */
 public typealias Verdicts = Map<Part, Verdict>
