@@ -14,6 +14,8 @@ import kotlinx.coroutines.runBlocking
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
+import platform.AVFoundation.AVErrorDecodeFailed
+import platform.AVFoundation.AVFoundationErrorDomain
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSRunLoop
@@ -23,6 +25,7 @@ import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -61,6 +64,31 @@ class AVPlayerLiveStreamTest {
 			within(SETTLE) { engine.isLive() }
 			assertEquals(emptyList(), said)
 		}
+
+	@Test
+	fun aDecodeErrorOnALiveStreamPlaysOn() =
+		playing("open.m3u8") { engine, _ ->
+			var played = 0
+			engine.on(CanonicalBackendEvent.PLAY) { played += 1 }
+			assertTrue(within(PATIENCE) { engine.isLive() && engine.currentTime() > 0.0 }, "the stream never played")
+
+			assertTrue(engine.restartAfterDecodeError(decodeError()))
+
+			val failedAt: Double = engine.currentTime()
+			assertTrue(within(PATIENCE) { engine.currentTime() > failedAt }, "playback did not go on")
+			assertTrue(engine.isLive())
+			assertEquals(1, played)
+		}
+
+	@Test
+	fun aDecodeErrorOnAFilmStands() =
+		playing("vod.m3u8") { engine, _ ->
+			assertTrue(within(PATIENCE) { engine.duration() > 0.0 }, "the film never opened")
+
+			assertFalse(engine.restartAfterDecodeError(decodeError()))
+		}
+
+	private fun decodeError(): AppleError = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed, 0)
 
 	private fun playing(
 		playlist: String,

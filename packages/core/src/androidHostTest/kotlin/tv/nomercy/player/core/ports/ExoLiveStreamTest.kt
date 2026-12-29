@@ -10,6 +10,8 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import android.os.Looper
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,7 @@ import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val SEGMENTS: String =
@@ -120,6 +123,40 @@ class ExoLiveStreamTest {
 		assertEquals(6.0, video.duration())
 		assertEquals(emptyList(), said)
 	}
+
+	@Test
+	fun aDecodeErrorOnALiveStreamPlaysOn() {
+		val played: MutableList<String> = mutableListOf()
+		load()
+		assertTrue(idleUntil { video.isLive() })
+		video.on(CanonicalBackendEvent.PLAY) { played += "play" }
+		video.exoPlayer.playWhenReady = true
+		video.exoPlayer.stop()
+
+		assertTrue(video.restartAfterDecodeError(failure(PlaybackException.ERROR_CODE_DECODING_FAILED)))
+
+		assertTrue(idleUntil { played.isNotEmpty() && video.exoPlayer.playbackState != Player.STATE_IDLE })
+	}
+
+	@Test
+	fun anotherErrorOnALiveStreamStands() {
+		load()
+		assertTrue(idleUntil { video.isLive() })
+
+		assertFalse(video.restartAfterDecodeError(failure(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)))
+	}
+
+	@Test
+	fun aDecodeErrorOnAFilmStands() {
+		type = "VOD"
+		ended = true
+		load()
+		idleUntil { video.duration() > 0.0 }
+
+		assertFalse(video.restartAfterDecodeError(failure(PlaybackException.ERROR_CODE_DECODING_FAILED)))
+	}
+
+	private fun failure(code: Int): PlaybackException = PlaybackException(null, null, code)
 
 	private fun load() {
 		server.dispatcher =

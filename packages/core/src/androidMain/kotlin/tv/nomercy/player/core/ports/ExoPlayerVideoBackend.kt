@@ -777,7 +777,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
-				if (recoverFromTunnelingRefusal(error)) return
+				if (recoverFromTunnelingRefusal(error) || restartAfterDecodeError(error)) return
 				val status: Int = SourceOutage.httpStatusOf(error)
 				val endsAtOnce: Boolean =
 					!sawConnectionFailure &&
@@ -938,6 +938,20 @@ public class ExoPlayerVideoBackend internal constructor(
 				.setTunnelingEnabled(false)
 				.build()
 		player.prepare()
+		return true
+	}
+
+	private val decodeRestart = DecodeRestart()
+
+	// On a live stream a decode error is one broken picture, so playback goes on.
+	internal fun restartAfterDecodeError(error: PlaybackException): Boolean {
+		if (error.errorCode != PlaybackException.ERROR_CODE_DECODING_FAILED || !isLive()) return false
+		val failedAt: Double = player.currentPosition / MILLIS_PER_SECOND
+		val startAt: Double = decodeRestart.startAt(failedAt) { secondsPast(player, failedAt) } ?: return false
+
+		positionBeforeNetworkLoss = (startAt * MILLIS_PER_SECOND).toLong()
+		bus.emit(CanonicalBackendEvent.WAITING)
+		reconnect(0L)
 		return true
 	}
 
@@ -1264,6 +1278,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		// A new source is a new session: the rungs the previous one spent say
 		// nothing about whether this one can be fetched.
 		resetOutageLadder()
+		decodeRestart.forget()
 		positionBeforeNetworkLoss = 0L
 		// The previous item's last line, taken off the picture before the next
 		// one's first frame arrives. The web backend does this in unload() for
