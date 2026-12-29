@@ -2,7 +2,7 @@
   "version": "2.17.0",
   "provenance": {
     "version": "2.17.0",
-    "commit": "cd5a6ba7",
+    "commit": "98c3d08f",
     "commitsAheadOfTag": -1,
     "dirty": false
   },
@@ -554,17 +554,17 @@
     },
     {
       "name": "queue",
-      "payload": "I[]",
+      "payload": "I[] & { source?: ActionSource }",
       "map": "base"
     },
     {
       "name": "queue:append",
-      "payload": "{ items: I[]; from: number }",
+      "payload": "{\n    items: I[];\n    from: number;\n    source?: ActionSource;\n  }",
       "map": "base"
     },
     {
       "name": "queue:clear",
-      "payload": "{ previousLength: number }",
+      "payload": "{ previousLength: number; source?: ActionSource }",
       "map": "base"
     },
     {
@@ -574,32 +574,37 @@
     },
     {
       "name": "queue:insert",
-      "payload": "{ items: I[]; index: number }",
+      "payload": "{\n    items: I[];\n    index: number;\n    source?: ActionSource;\n  }",
       "map": "base"
     },
     {
       "name": "queue:move",
-      "payload": "{ from: number; to: number }",
+      "payload": "{\n    from: number;\n    to: number;\n    source?: ActionSource;\n  }",
+      "map": "base"
+    },
+    {
+      "name": "queue:mutated",
+      "payload": "void",
       "map": "base"
     },
     {
       "name": "queue:prepend",
-      "payload": "{ items: I[] }",
+      "payload": "{ items: I[]; source?: ActionSource }",
       "map": "base"
     },
     {
       "name": "queue:remove",
-      "payload": "{\n    id: string | number;\n    index: number;\n    item: I;\n  }",
+      "payload": "{\n    id: string | number;\n    index: number;\n    item: I;\n    source?: ActionSource;\n  }",
       "map": "base"
     },
     {
       "name": "queue:shuffle",
-      "payload": "void",
+      "payload": "{ source?: ActionSource } | void",
       "map": "base"
     },
     {
       "name": "queue:sort",
-      "payload": "void",
+      "payload": "{ source?: ActionSource } | void",
       "map": "base"
     },
     {
@@ -804,7 +809,7 @@
     },
     {
       "name": "beforeCrossfade",
-      "payload": "BeforeEvent<{\n    from: T | null;\n    to: T;\n    duration: number;\n  }>",
+      "payload": "BeforeEvent<{\n    from: T | null;\n    to: T;\n    duration: number;\n    readonly durationSeconds: number;\n  }>",
       "map": "music"
     },
     {
@@ -819,7 +824,7 @@
     },
     {
       "name": "crossfadeStart",
-      "payload": "{\n    from: T | null;\n    to: T;\n    duration: number;\n  }",
+      "payload": "{\n    from: T | null;\n    to: T;\n    duration: number;\n    readonly durationSeconds: number;\n  }",
       "map": "music"
     },
     {
@@ -952,7 +957,7 @@
     },
     {
       "name": "addPlugin",
-      "signature": "<P extends Plugin<any, any, any>>(PluginClass: PluginCtorWithId & (new () => P), opts?: P['opts']) => this",
+      "signature": "<P extends AnyPlugin>(PluginClass: PluginCtorWithId & (new () => P), opts?: P['opts']) => this",
       "player": "music",
       "group": "core/plugin-registration",
       "kind": "method",
@@ -1192,7 +1197,7 @@
     },
     {
       "name": "canPlay",
-      "signature": "(profile: {\n    contentType: string;\n    width?: number;\n    height?: number;\n    bitrate?: number;\n    framerate?: number;\n  }) => Promise<CanPlayResult>",
+      "signature": "(profile: DecodeProfile) => Promise<CanPlayResult>",
       "player": "music",
       "group": "core/abr",
       "kind": "method",
@@ -1328,6 +1333,16 @@
       "kind": "method",
       "arities": [
         0
+      ]
+    },
+    {
+      "name": "errorText",
+      "signature": "(failure: PlayerError | BaseEventMap['error' | 'itemFailed' | 'warning']) => string",
+      "player": "music",
+      "group": "core/i18n",
+      "kind": "method",
+      "arities": [
+        1
       ]
     },
     {
@@ -1959,7 +1974,7 @@
     },
     {
       "name": "removePlugin",
-      "signature": "<P extends Plugin<any, any, any>>(PluginClass: PluginCtorWithId & (new () => P)) => void",
+      "signature": "<P extends AnyPlugin>(PluginClass: PluginCtorWithId & (new () => P)) => void",
       "player": "music",
       "group": "core/plugin-registration",
       "kind": "method",
@@ -2382,7 +2397,7 @@
     },
     {
       "name": "addPlugin",
-      "signature": "<P extends Plugin<any, any, any>>(PluginClass: PluginCtorWithId & (new () => P), opts?: P['opts']) => this",
+      "signature": "<P extends AnyPlugin>(PluginClass: PluginCtorWithId & (new () => P), opts?: P['opts']) => this",
       "player": "video",
       "group": "core/plugin-registration",
       "kind": "method",
@@ -2634,7 +2649,7 @@
     },
     {
       "name": "canPlay",
-      "signature": "(profile: {\n    contentType: string;\n    width?: number;\n    height?: number;\n    bitrate?: number;\n    framerate?: number;\n  }) => Promise<CanPlayResult>",
+      "signature": "(profile: DecodeProfile) => Promise<CanPlayResult>",
       "player": "video",
       "group": "core/abr",
       "kind": "method",
@@ -2799,6 +2814,16 @@
       "kind": "method",
       "arities": [
         0
+      ]
+    },
+    {
+      "name": "errorText",
+      "signature": "(failure: PlayerError | BaseEventMap['error' | 'itemFailed' | 'warning']) => string",
+      "player": "video",
+      "group": "core/i18n",
+      "kind": "method",
+      "arities": [
+        1
       ]
     },
     {
@@ -3503,7 +3528,7 @@
     },
     {
       "name": "removePlugin",
-      "signature": "<P extends Plugin<any, any, any>>(PluginClass: PluginCtorWithId & (new () => P)) => void",
+      "signature": "<P extends AnyPlugin>(PluginClass: PluginCtorWithId & (new () => P)) => void",
       "player": "video",
       "group": "core/plugin-registration",
       "kind": "method",
@@ -4050,6 +4075,7 @@
     "canvas:render/renderer-failed",
     "cast:command/refused",
     "cast:discovery/failed",
+    "cast:message/unreadable",
     "cast:receiver/launch-failed",
     "cast:receiver/launch-timeout",
     "cast:receiver/no-ack",
@@ -4059,8 +4085,13 @@
     "core:auth/refresh-failed",
     "core:auth/request-build-failed",
     "core:auth/unauthenticated",
+    "core:drm/key-request-failed",
+    "core:drm/license-empty",
+    "core:drm/license-refused",
+    "core:drm/license-request-failed",
     "core:drm/license-url-missing",
     "core:drm/output-not-protected",
+    "core:drm/unsupported-scheme",
     "core:lifecycle/already-setup",
     "core:lifecycle/cleanup-failed",
     "core:lifecycle/use-plugin-after-dispose",
@@ -4072,8 +4103,10 @@
     "core:media/hls-unsupported",
     "core:media/load-failed",
     "core:media/missing-url",
+    "core:media/no-key",
     "core:media/nothing-left",
     "core:media/preload-failed",
+    "core:media/stalled",
     "core:network/aborted",
     "core:network/bad-gateway",
     "core:network/client-error",
@@ -4112,12 +4145,14 @@
     "core:plugin/state-uninitialized",
     "core:plugin/version-mismatch",
     "core:resource/playlist-fetch-failed",
+    "core:state/platform-context-missing",
     "core:state/queue-empty",
     "core:state/vite-plugin-not-configured",
     "core:stream/fragment-failed",
     "core:stream/hls-attach-failed",
     "core:stream/media-absent",
     "core:stream/no-factory-match",
+    "core:stream/no-video-track",
     "core:stream/playlist",
     "core:stream/server-error",
     "core:test/getplugin-returned-undefined",
@@ -4126,6 +4161,7 @@
     "core:test/vitest-globals-missing",
     "equalizer:band/unknown-frequency",
     "libass:engine/crashed",
+    "libass:engine/out-of-memory",
     "plugin:canvas/not-mounted",
     "plugin:lyrics/fetch-failed",
     "plugin:lyrics/no-parser",
@@ -4135,6 +4171,7 @@
     "plugin:twitch/stream-unavailable",
     "plugin:twitch/title-unavailable",
     "video:media/hdr-unplayable",
+    "video:subtitles/too-large",
     "video:subtitles/windows-failed",
     "visualization:render/failed"
   ],
@@ -6001,6 +6038,10 @@
       {
         "id": "slow_line_apart",
         "meaning": "The player tells a slow line apart from a dead one."
+      },
+      {
+        "id": "real_screen",
+        "meaning": "A real engine draws the picture, so what a screen can show is judged."
       }
     ]
   }
