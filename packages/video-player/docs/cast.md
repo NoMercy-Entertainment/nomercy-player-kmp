@@ -1,4 +1,14 @@
-# Casting to a NoMercy television
+# Casting to a television
+
+The library has two cast transports.
+
+- **Google Cast** is the one for every app. It serves a web receiver and your own
+  Android TV app. See the last part of this page.
+- **The local-network transport** is NoMercy's own: its discovery name
+  `_nomercy._tcp`, its lock and its television waker. An app that does not choose
+  it starts no discovery, takes no lock and scans nothing.
+
+## The local-network transport
 
 Casting sends a film to a television and turns the phone into a remote control.
 It is not screen mirroring and it is not streaming through a Chromecast: the set
@@ -63,6 +73,62 @@ One case is deliberately conservative. A playback state this build has never
 heard of drops that frame rather than falling back to a default, because the
 default is idle and a television that is playing drawn as stopped is worse than
 one drawn a few seconds out of date.
+
+## Google Cast, to a web receiver or to your own TV app
+
+The second way to cast needs no protocol of your own. The same messages serve a
+web page and a phone, and a web receiver and an Android TV app.
+
+### Sending
+
+```kotlin
+val framework = AndroidGoogleCast(context, showPicker = { openCastPicker() })
+val session = GoogleCastSession(framework = framework, scope = playerScope)
+player.addPlugin(CastSenderPlugin(player, playerScope, session))
+player.setup(
+    PlayerConfig(
+        cast = CastConfig(
+            receiverApplicationId = "ABCD1234",
+            androidReceiverCompatible = true,
+            credentials = { CastCredentials(auth.freshToken(), "bearer") },
+        ),
+    ),
+)
+```
+
+`cast` in the player's setup is the web's `cast`. `disconnect(stopReceiver = false)`
+leaves the television playing and this player paused at its position.
+
+Name a `GoogleCastOptionsProvider` subclass in the phone app's manifest. With
+`androidReceiverCompatible`, a television that has your app opens it; any other
+opens your web receiver.
+
+The credentials function is asked when the picker opens, with every load, and
+again when the receiver asks. Never put the value in a log or an address.
+
+On iOS the library gives the seam, not the adapter: Google's SDK is a framework
+that an app adds itself. Implement `GoogleCastFramework` over it;
+[`examples/GoogleCastIos.swift`](examples/GoogleCastIos.swift) is a start and is
+not compiled here. The session's rules are tested against a fake of the seam.
+
+### Receiving on Android TV
+
+```kotlin
+val tv = AndroidGoogleCastTv(context)
+val transport = GoogleCastReceiverTransport(tv, scope, signIn = { credentials, _ ->
+    auth.signInWith(credentials.credentials)
+})
+```
+
+Give `transport` to the receiver in place of another `ReceiverTransport`. The
+app also has to:
+
+- name a `GoogleCastReceiverOptionsProvider` subclass in its manifest,
+- declare the `com.google.android.gms.cast.tv.action.LOAD` intent filter,
+- pass a launch or new intent to `tv.onNewIntent(intent)`, on the main thread.
+
+Which app may open on a television is set in the Google Cast developer console,
+under the same application id as the web receiver.
 
 ## Casting and Connect are not the same thing
 
