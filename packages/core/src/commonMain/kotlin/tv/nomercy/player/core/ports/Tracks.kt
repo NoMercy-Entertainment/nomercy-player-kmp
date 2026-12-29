@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.DecodeCodec
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.media.DynamicRange as MediaDynamicRange
 
 public enum class DynamicRange(
@@ -36,6 +37,9 @@ public data class QualityLevel(
 	val dynamicRange: DynamicRange = DynamicRange.SDR,
 	val width: Int? = null,
 	val label: String? = null,
+	// False for a rendition this device cannot play; [refusal] says why.
+	val supported: Boolean = true,
+	val refusal: ReasonCode? = null,
 )
 
 // An audio rendition. Selected by language and label, because "English" and

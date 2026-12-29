@@ -54,6 +54,16 @@ private val REASONS: Map<Int, ReasonCode> =
 		PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED to ReasonCode.ENGINE_FAILED,
 	)
 
+/** A decoder says these before it plays anything, so a damaged piece cannot be the cause. */
+private val REFUSED_AT_START_CODES: Set<Int> =
+	setOf(
+		PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+		PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+		PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+	)
+
+internal fun isRefusedAtStart(error: PlaybackException): Boolean = error.errorCode in REFUSED_AT_START_CODES
+
 /** A licence that did not come says nothing about the file until the reason it did not come is known. */
 private val LICENCE_CODES: Set<Int> =
 	setOf(
@@ -99,6 +109,14 @@ private fun isRedirectLoop(error: PlaybackException): Boolean =
 	causesOf(error)
 		.mapNotNull { it.message }
 		.any { message -> REDIRECT_LOOP_WORDS.any(message::startsWith) }
+
+/** A redirect loop, or a file that ends early on the server: asking again gives the same. */
+internal fun isPermanentSourceFault(error: PlaybackException): Boolean =
+	isRedirectLoop(error) || (error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && isCutShort(error))
+
+// A line that closed early comes wrapped by the data source; the bare one comes from reading the file.
+private fun isCutShort(error: PlaybackException): Boolean =
+	causesOf(error).any { it is EOFException } && causesOf(error).none { it is HttpDataSource.HttpDataSourceException }
 
 /** What the data source of Android and the one of Media3 say when they give up on redirects. */
 private val REDIRECT_LOOP_WORDS: List<String> = listOf("Too many follow-up requests", "Too many redirects")

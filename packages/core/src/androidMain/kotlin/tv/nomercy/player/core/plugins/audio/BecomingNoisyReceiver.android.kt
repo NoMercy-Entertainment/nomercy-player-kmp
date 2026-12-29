@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugins.audio
 
 import android.content.BroadcastReceiver
 import android.content.Context
+import tv.nomercy.player.core.ports.captureApplicationContext
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
@@ -40,6 +41,7 @@ public class BecomingNoisyReceiver internal constructor(
 
 	public fun register(context: Context) {
 		unregister()
+		captureApplicationContext(context)
 		val appContext: Context = context.applicationContext
 		appContext.registerReceiver(this, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
 		registeredIn = appContext

@@ -8,20 +8,6 @@
 
 package tv.nomercy.player.core.device
 
-/** Where playback can break, with web's words. The order of the source parts is the order a refusal is explained. */
-public enum class Part(
-	public val id: String,
-) {
-	CONTAINER("container"),
-	VIDEO_DECODER("video_decoder"),
-	SCREEN("screen"),
-	SOUND_DECODER("sound_decoder"),
-	SOUND_OUTPUT("sound_output"),
-	LINE("line"),
-	SERVER("server"),
-	ENGINE("engine"),
-}
-
 /** Every part an error can name, in web's order. */
 public val ERROR_PARTS: List<Part> = Part.entries
 

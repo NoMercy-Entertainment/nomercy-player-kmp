@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceEvents
@@ -49,6 +50,21 @@ private val STAYING_REASONS: Set<ReasonCode> =
 /** Another source may well have this trouble too, so one other source is tried, and no more. */
 private val ONE_MORE_SOURCE_REASONS: Set<ReasonCode> = setOf(ReasonCode.SERVER_ERROR, ReasonCode.SOURCE_PROTECTED)
 
+/** A failure the engine did not measure itself, with what it did say about the part. */
+private fun unnamedMeasure(
+	reason: ReasonCode,
+	engine: EngineFailure?,
+	atSeconds: Double,
+): MeasuredFailure =
+	MeasuredFailure(
+		sourceId = "",
+		reason,
+		atSeconds,
+		isSoundDecoder = engine?.part == Part.SOUND_DECODER,
+		isFromStart = engine?.isFromStart == true,
+		isStreamUnknown = engine?.part == null,
+	)
+
 /** From the failure of one source until another one plays, or nothing is left. */
 private class Move(
 	val offer: HeldOffer,
@@ -68,7 +84,7 @@ internal suspend fun HeldOffer.after(
 ): SourceStart? {
 	val id: String = if (isNamed) failure.sourceId else session.playing?.id ?: return null
 	val found: MeasuredFailure = failure.copy(sourceId = id)
-	val because: Pair<Part, Verdict>? = session.reasonFor(found)
+	val because: Pair<Part?, Verdict>? = session.reasonFor(found)
 	noteLeft(id, because?.second, failure)
 	(because?.second as? Verdict.Refused)?.let { verdict ->
 		ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
@@ -127,7 +143,7 @@ internal class NextSource(
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
 		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
-		move(offer, engine?.measured ?: MeasuredFailure(sourceId = "", reason, currentSeconds()), engine)
+		move(offer, engine?.measured ?: unnamedMeasure(reason, engine, ctx.currentSeconds()), engine)
 		return true
 	}
 
@@ -153,6 +169,12 @@ internal class NextSource(
 		if (!isWanted) move(offer, failure)
 	}
 
+	/** The source that plays came out, so nothing remembered speaks against its shape. */
+	fun played(proof: PlaybackProof) {
+		val offer: HeldOffer = held() ?: return
+		scope.launch { offer.session.played(proof) }
+	}
+
 	/** The device changed, and another source of the offer fits it now. */
 	fun follow(
 		offer: HeldOffer,
@@ -174,7 +196,7 @@ internal class NextSource(
 		val offer: HeldOffer = move.offer
 		val playing: SourceStart = offer.start ?: return
 		val loads: Int = ctx.loadsRequested
-		val atSeconds: Double = currentSeconds()
+		val atSeconds: Double = ctx.currentSeconds()
 		val next: SourceStart = offer.session.moveOn(change, atSeconds) ?: return
 		if (!isPlaying(offer, playing) || ctx.loadsRequested != loads) return
 		val because: Verdict = change.because ?: notKnown(ReasonCode.UNEXPLAINED_ERROR, Proof.Measured(atSeconds))
@@ -188,7 +210,7 @@ internal class NextSource(
 		next: SourceStart,
 		askedAt: Double,
 		playsOn: Boolean,
-	): Double = if (playsOn && next.atSeconds == askedAt) currentSeconds() else next.atSeconds
+	): Double = if (playsOn && next.atSeconds == askedAt) ctx.currentSeconds() else next.atSeconds
 
 	/** The next source knows its tracks, so it gets the ones of the viewer. */
 	fun ready() {
@@ -294,6 +316,6 @@ internal class NextSource(
 				?: offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT)
 		ctx.emit(CoreEvents.Error, ending)
 	}
-
-	private fun currentSeconds(): Double = (ctx.backend?.currentTime() ?: 0.0).coerceAtLeast(0.0)
 }
+
+private fun PlayerContext.currentSeconds(): Double = (backend?.currentTime() ?: 0.0).coerceAtLeast(0.0)

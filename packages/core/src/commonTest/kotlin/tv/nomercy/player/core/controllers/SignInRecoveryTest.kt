@@ -16,11 +16,14 @@ import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** A sign-in that runs out halfway is renewed for a known time, then the player says so. */
 class SignInRecoveryTest {
@@ -28,9 +31,9 @@ class SignInRecoveryTest {
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
 	private var renewals: Int = 0
 
-	private suspend fun TestScope.playing() {
+	private suspend fun TestScope.playing(clock: Clock = defaultClock()) {
 		val player =
-			object : ComposedPlayer(backend = backend, scope = backgroundScope) {
+			object : ComposedPlayer(backend = backend, scope = backgroundScope, clock = clock) {
 				override suspend fun refreshAuth(): Boolean {
 					renewals += 1
 					return true
@@ -60,6 +63,23 @@ class SignInRecoveryTest {
 
 			assertEquals(1 to loads + 1, renewals to backend.loadedUrls.size)
 			assertEquals(emptyList(), errors)
+		}
+
+	@Test
+	fun slowRefusalsStillEndWithin40Seconds() =
+		runTest {
+			val time = this
+			val clock =
+				object : Clock {
+					override fun now(): Long = time.testScheduler.currentTime
+				}
+			playing(clock)
+			while (errors.isEmpty() && testScheduler.currentTime < 120_000) {
+				refuse()
+				advanceTimeBy(2_000)
+			}
+
+			assertTrue(testScheduler.currentTime <= 47_000, "ended after ${testScheduler.currentTime} ms")
 		}
 
 	@Test

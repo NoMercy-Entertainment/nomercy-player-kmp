@@ -49,7 +49,7 @@ public data class BasePlayerConfig(
 	/** How often progress is reported to whoever is recording it. */
 	val progressIntervalMs: Long? = null,
 	/** Pause when the app goes to the background. */
-	val pauseWhenHidden: Boolean = false,
+	val pauseWhenHidden: Boolean = SettingDefaults.PAUSE_WHEN_HIDDEN,
 	/** Whether the built-in chrome is shown at all. */
 	val controls: Boolean = true,
 	/** How long the chrome stays up with no input. */

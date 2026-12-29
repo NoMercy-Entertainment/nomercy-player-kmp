@@ -23,10 +23,28 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+### Breaking (0.4.0)
+- `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
+- `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
+- `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.
+- `GoogleCastLoad` and the television's `ReceiverCommand.Launch` have new constructor parameters, the queue among them. Code compiled against them must be rebuilt.
+- Code compiled against `ComposedPlayer.resolveUrl` must be rebuilt.
+- The subsystems chosen at setup changed `PlayerContext.queue` and `backlog`, `streamFactories` and the `AuthFetch` retry types. Code compiled against them must be rebuilt.
+- `PlayerConfig` has a new `audioFocus` constructor parameter.
+- The television's `ReceiverCommand` has two new types, so an exhaustive `when` over it must handle them.
+- `Launch` and `ReceiverStateEvent` have new fields with defaults. An app must be rebuilt.
+
+### Changed (0.4.0)
+- An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
+- `transferTo()` with a target of kind `airplay` opens the platform's route picker.
+- The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.
+- Deprecated, still working: `pluginList()` (use `plugins()`), `transferToExternal()` (use `transferTo()`), `message()` and `clearMessage()` (use `MessagePlugin`).
+
 ### Changed
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
 - Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
 - Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.
 - A subtitle the player picks by itself is no longer saved as the choice of the viewer.

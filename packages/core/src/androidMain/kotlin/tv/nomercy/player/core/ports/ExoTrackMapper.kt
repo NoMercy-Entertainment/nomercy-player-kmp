@@ -13,6 +13,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import tv.nomercy.player.core.device.DecodeCodec
+import tv.nomercy.player.core.device.ReasonCode
 
 // Media3's view of a stream, turned into the library's.
 //
@@ -24,7 +25,9 @@ import tv.nomercy.player.core.device.DecodeCodec
 // way to see it before a device does.
 public object ExoTrackMapper {
 	public fun qualityLevels(tracks: Tracks): List<QualityLevel> =
-		qualitySlots(tracks).mapNotNull { (group, index) -> qualityOf(group.getTrackFormat(index)) }
+		qualitySlots(tracks).mapNotNull { (group, index) ->
+			qualityOf(group.getTrackFormat(index))?.markedFor(group.getTrackSupport(index))
+		}
 
 	// The quality list and the override that picks a row from it count the same tracks.
 	internal fun qualitySlots(tracks: Tracks): List<Pair<Tracks.Group, Int>> =
@@ -111,11 +114,12 @@ public object ExoTrackMapper {
 	// the honest answer for automatic: reporting whichever rung happens to be
 	// playing would make a menu show a pinned selection the viewer never made.
 	public fun selectedQuality(tracks: Tracks): QualityLevel? =
-		tracks.groups
-			.filter { it.type == C.TRACK_TYPE_VIDEO }
-			.flatMap(::selectedFormatsIn)
+		qualitySlots(tracks)
+			.filter { (group, index) -> group.isTrackSelected(index) }
 			.singleOrNull()
-			?.let(::qualityOf)
+			?.let { (group, index) ->
+				qualityOf(group.getTrackFormat(index))?.markedFor(group.getTrackSupport(index))
+			}
 
 	// The selected audio and text tracks, by the same rule as video: one
 	// selection means a pinned choice, none means the engine's default.
@@ -176,6 +180,17 @@ public object ExoTrackMapper {
 		mapOf(C.ENCODING_PCM_16BIT to 16, C.ENCODING_PCM_24BIT to 24, C.ENCODING_PCM_32BIT to 32)
 	private const val UNKNOWN_LANGUAGE = "und"
 	private const val COMMENTARY_ROLES: Int = C.ROLE_FLAG_COMMENTARY or C.ROLE_FLAG_DESCRIBES_VIDEO
+}
+
+private fun QualityLevel.markedFor(support: Int): QualityLevel {
+	val refusal: ReasonCode? =
+		when (support) {
+			C.FORMAT_HANDLED -> null
+			C.FORMAT_EXCEEDS_CAPABILITIES -> ReasonCode.VIDEO_PROPERTY_UNSUPPORTED
+			C.FORMAT_UNSUPPORTED_DRM -> ReasonCode.SOURCE_PROTECTED
+			else -> ReasonCode.VIDEO_CODEC_MISSING
+		}
+	return copy(supported = refusal == null, refusal = refusal)
 }
 
 // The value-level half of the mapping, split from the Tracks-level half

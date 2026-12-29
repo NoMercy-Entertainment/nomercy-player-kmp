@@ -37,7 +37,17 @@ class FailureReasonTest {
 		JudgedSource(film, SOURCE_PARTS.associateWith { good } + answers)
 			.refusalAfter(MeasuredFailure(film.id, reported, atSeconds = 312.0, isSoundDecoder))
 
-	private fun SourceRefused?.named(): Pair<Part, ReasonCode>? = this?.let { it.part to it.verdict.reason }
+	private fun SourceRefused?.named(): Pair<Part?, ReasonCode>? = this?.let { it.part to it.verdict.reason }
+
+	@Test
+	fun aDecodeErrorOfAStreamTheEngineDidNotNameBlamesNoPart() {
+		val doubt = Part.SCREEN to notKnown(ReasonCode.SYSTEM_NO_ANSWER)
+		val judged = JudgedSource(film, SOURCE_PARTS.associateWith { good } + doubt)
+		val unnamed =
+			MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 312.0, isStreamUnknown = true)
+
+		assertEquals(null to ReasonCode.MEASURED_DECODE_ERROR, judged.refusalAfter(unnamed).named())
+	}
 
 	@Test
 	fun anHdrFilmOnAScreenWithoutHdrIsRefusedByTheScreenAndNotByTheDecoder() {

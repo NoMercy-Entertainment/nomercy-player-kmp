@@ -10,6 +10,7 @@ package tv.nomercy.player.video.cast
 
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastPlaybackState
+import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
 import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.core.plugins.cast.GoogleCastEvents
 import tv.nomercy.player.core.plugins.cast.GoogleCastFramework
@@ -151,6 +152,13 @@ class FakeGoogleCast {
 
 			override fun publish(state: ReceiverStateEvent) {
 				published += state
+				senderEvents?.onSettings(
+					CastReceiverSettings(
+						playbackRate = state.playbackRate,
+						tracks = state.tracks,
+						activeTrackIds = state.activeTrackIds,
+					),
+				)
 				senderEvents?.onStatus(state.positionMs / 1000.0, state.durationMs / 1000.0, state.castState())
 			}
 
@@ -167,10 +175,10 @@ class FakeGoogleCast {
 			}
 		}
 
-	// The native television takes no track or speed command yet.
 	private fun GoogleCastControl.toReceiverCommand(): ReceiverCommand? =
 		when (this) {
-			is GoogleCastControl.ActiveTracks, is GoogleCastControl.PlaybackRate -> null
+			is GoogleCastControl.ActiveTracks -> ReceiverCommand.SetActiveTracks(trackIds)
+			is GoogleCastControl.PlaybackRate -> ReceiverCommand.SetPlaybackRate(rate)
 			GoogleCastControl.Play -> ReceiverCommand.Play
 			GoogleCastControl.Pause -> ReceiverCommand.Pause
 			GoogleCastControl.Stop -> ReceiverCommand.Stop

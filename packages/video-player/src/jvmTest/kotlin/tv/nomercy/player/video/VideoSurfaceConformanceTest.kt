@@ -175,6 +175,7 @@ class VideoSurfaceConformanceTest {
 				"websocket",
 				"report",
 				"formatTitle",
+				// Deprecated call to plugins(), kept for apps built on it.
 				"pluginList",
 				"contributions",
 				"coreVersion",
@@ -183,18 +184,13 @@ class VideoSurfaceConformanceTest {
 				"videoRect",
 				"cycleAspectRatio",
 				"toggleTheater",
-				// A transient on-screen message. The web writes one into the DOM it
-				// owns; native has no view, so the chrome is told and draws it.
+				// Deprecated calls; web has this job in MessagePlugin, and so does native.
 				"message",
 				"clearMessage",
 				// The video half of the engine bridge, which the web infers from
 				// the media element's own events.
 				"videoBridge",
-				// The reference reaches AirPlay through transferTo(AIRPLAY) — see
-				// core's MethodSurfaceConformanceTest for the full reasoning. An
-				// AirPlay route has no item or position to hand over and must not
-				// pause first, where a CastSender transfer must, so it cannot
-				// share transferTo's guard.
+				// Deprecated call to the picker that transferTo() opens for an AirPlay target.
 				"transferToExternal",
 				// A web page reads the size from its <video> element; a native app
 				// has no element.

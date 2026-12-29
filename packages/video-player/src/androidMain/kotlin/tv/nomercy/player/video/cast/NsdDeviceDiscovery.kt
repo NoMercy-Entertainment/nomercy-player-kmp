@@ -16,6 +16,7 @@ import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 // NoMercy televisions on the local network, as Android sees them.
 //
@@ -25,6 +26,10 @@ import kotlinx.coroutines.flow.asStateFlow
 public open class NsdDeviceDiscovery(
 	context: Context,
 ) : DeviceDiscovery {
+	init {
+		captureApplicationContext(context)
+	}
+
 	private val manager: NsdManager? =
 		context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
 

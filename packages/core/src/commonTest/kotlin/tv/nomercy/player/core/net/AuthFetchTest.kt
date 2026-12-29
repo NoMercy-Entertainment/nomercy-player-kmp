@@ -14,6 +14,7 @@ import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.AuthError
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.NetworkError
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
@@ -196,6 +197,34 @@ class AuthFetchTest {
 			assertEquals(CoreErrorCodes.FORBIDDEN, raised.code)
 			assertEquals(0, auth.refreshCalls)
 			assertEquals(1, fetcher.calls)
+		}
+
+	@Test
+	fun aProblemAnswerHandsItsTraceIdToTheError() =
+		runTest {
+			val body = """{"type":"about:blank","status":403,"traceId":"00-abc-01"}"""
+
+			listOf(403, 404, 503).forEach { status ->
+				val raised =
+					assertFailsWith<PlayerError> {
+						pipeline(ScriptedFetcher(status, body = body)).fetch("https://example.test/a", retry = NO_WAIT)
+					}
+
+				assertEquals("00-abc-01", raised.context["traceId"], "$status")
+			}
+		}
+
+	@Test
+	fun anAnswerWithoutATraceIdNamesNone() =
+		runTest {
+			listOf("ok", "{}", """{"traceId":7}""", """{"traceId":""}""").forEach { body ->
+				val raised =
+					assertFailsWith<PlayerError> {
+						pipeline(ScriptedFetcher(403, body = body)).fetch("https://example.test/a", retry = NO_WAIT)
+					}
+
+				assertEquals(null, raised.context["traceId"], body)
+			}
 		}
 
 	@Test

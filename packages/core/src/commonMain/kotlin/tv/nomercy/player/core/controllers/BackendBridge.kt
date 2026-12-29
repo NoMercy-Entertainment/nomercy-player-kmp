@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.REASON_CODES
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
@@ -45,6 +46,7 @@ import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.ScreenChangeWait
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.VideoSize
@@ -99,6 +101,8 @@ public class BackendBridge(
 	private val clock: Clock = defaultClock(),
 ) {
 	private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
+
+	private val stallWatch: StallWatch? = scope?.let { StallWatch(ctx, it, ::announceFailure) }
 
 	// The player's own subtitles(), so a subclass that adds sidecars sends its full list.
 	internal var subtitleList: (() -> List<SubtitleTrack>)? = null
@@ -159,6 +163,7 @@ public class BackendBridge(
 
 		attachTransport(backend)
 		attachStreamFailures(backend)
+		attachStallWatch(backend)
 
 		listen(backend, CanonicalBackendEvent.LOAD_START) {
 			ctx.bufferState = BufferState.LOADING
@@ -246,6 +251,9 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
 			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
 		}
+		listen(backend, CanonicalBackendEvent.SOURCE_PLAYED) { payload ->
+			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
+		}
 	}
 
 	private inline fun <reified T : Any> forward(
@@ -305,6 +313,21 @@ public class BackendBridge(
 		// otherwise take the whole detach down with a concurrent modification.
 		for ((event, handler) in handlers.toList()) backend.off(event, handler)
 		handlers.clear()
+		stallWatch?.fed()
+	}
+
+	private fun attachStallWatch(backend: MediaBackend) {
+		val watch: StallWatch = stallWatch ?: return
+		listOf(CanonicalBackendEvent.WAITING, CanonicalBackendEvent.STALLED).forEach { event ->
+			listen(backend, event) { watch.hungry(backend) }
+		}
+		listen(backend, CanonicalBackendEvent.PLAY) { watch.resume(backend) }
+		listOf(
+			CanonicalBackendEvent.CAN_PLAY,
+			CanonicalBackendEvent.PLAYING,
+			CanonicalBackendEvent.ENDED,
+			CanonicalBackendEvent.ERROR,
+		).forEach { event -> listen(backend, event) { watch.fed() } }
 	}
 
 	// Hungry, and why.
@@ -339,12 +362,13 @@ public class BackendBridge(
 		// engine's own start-up buffering through as a stall on a picture that
 		// was never moving — reported from the living room as a paused player at
 		// the start showing the buffering state.
-		listen(backend, CanonicalBackendEvent.WAITING) {
+		listen(backend, CanonicalBackendEvent.WAITING) { data ->
 			val worthSaying: Boolean = playbackWanted() || !announcedCanPlay
+			val forTheScreen: Boolean = data === ScreenChangeWait
 			if (worthSaying) {
 				ctx.bufferState =
-					if (announcedFirstFrame) BufferState.STALLED else BufferState.LOADING
-				ctx.emit(CoreEvents.BackendWaiting, Unit)
+					if (announcedFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
+				if (!forTheScreen) ctx.emit(CoreEvents.BackendWaiting, Unit)
 			}
 		}
 
@@ -426,6 +450,8 @@ public class BackendBridge(
 		backend: MediaBackend,
 		reported: Any?,
 	) {
+		// Stepped over before another version or another item is thought of.
+		if (reported is EngineFailure && recovery.skipPiece(reported)) return
 		if (ctx.nextSource?.takeOver(reported) == true) return
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.

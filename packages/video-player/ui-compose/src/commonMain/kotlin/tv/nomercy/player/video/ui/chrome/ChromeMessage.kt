@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.plugins.message.MessagePlugin
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
@@ -104,6 +105,12 @@ public fun rememberChromeMessage(
 		onDispose { subscriptions.forEach(Subscription::dispose) }
 	}
 
+	// The plugin draws nothing itself, so the chrome shows what it holds.
+	LaunchedEffect(player) {
+		val messages: MessagePlugin? = player.getPlugin(MessagePlugin.id) as? MessagePlugin
+		messages?.toast?.collect(channel::fromPlugin)
+	}
+
 	// Each request gets a new id, even if its text and duration are unchanged.
 	// Compose compares message values structurally, so those alone cannot
 	// restart the expiry effect for an identical second notice.
@@ -163,6 +170,18 @@ internal class ChromeMessageChannel(
 		noticeId++
 		notice = ChromeMessage(text, ChromeMessage.Kind.Host)
 		expiresAfterMs = ms
+	}
+
+	private var pluginText: String? = null
+
+	// The plugin times its own text. Its end takes down that text only, not a notice that came after.
+	fun fromPlugin(text: String?) {
+		if (text != null) {
+			host(text, null)
+		} else if (pluginText != null && notice?.text == pluginText) {
+			clear()
+		}
+		pluginText = text
 	}
 
 	// A track notice names a pick. While an item loads, and for a moment after it

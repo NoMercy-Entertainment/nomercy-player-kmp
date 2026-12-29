@@ -27,6 +27,18 @@ Platform caveat: the update runs through `CastSession.updateNowPlaying`. Only a
 session backed by the Android Cast framework implements it; every other
 platform keeps the default no-op.
 
+## Screen rate: the film waits for the switch
+
+A screen is black for about a second while it changes its refresh rate. The
+video backend holds picture and sound for that time, and the player reads as
+waiting. `matchFrameRate = false` turns the switching off, and then nothing
+waits. `screenChangeLimitMs` is the longest wait (2000 by default).
+
+| Platform | |
+|---|---|
+| Android TV and phone | holds when the system switches with a black screen |
+| Web | no such API: a page cannot change the screen's rate |
+
 ## Targets
 
 | Target | Consumed by |
@@ -76,6 +88,16 @@ had already been superseded.
 
 **Tag and version agreement.** Publishing checks that the git tag matches
 `VERSION_NAME` before it uploads anything.
+
+## Web methods with no native twin
+
+| Web | What to use on native |
+|---|---|
+| `audioContext` | No Web Audio graph. Use the player's equalizer and audio-processor plugins. |
+| `container` | No DOM element. Put the video surface composable from `ui-compose` in your own layout. |
+| `videoElement` | No `<video>`. Use the video surface to draw, and `videoSize` and the player's own methods to read. |
+| `selectAudioOutput` | No browser picker. Call `audioOutput(id)` with a device you list. |
+| `experimental` | No run-time method table. Subclass the player and override the method. |
 
 ## Publishing
 

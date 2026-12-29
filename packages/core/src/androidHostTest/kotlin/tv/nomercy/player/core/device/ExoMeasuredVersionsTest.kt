@@ -15,6 +15,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -34,7 +35,7 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ExoMeasuredVersionsTest {
-	private val memory = MeasuredMemory("box|14")
+	private val memory = MeasuredMemory("box|14", filesToBelieve = 1)
 	private val events =
 		ExoSourceEvents(
 			host = AndroidDeviceHost(ApplicationProvider.getApplicationContext<Context>()),
@@ -89,7 +90,11 @@ class ExoMeasuredVersionsTest {
 			}
 		events.newItem(isPlaylist = false)
 		events.tracksChanged(Tracks(groups))
-		events.measured(reason, picture, atSeconds = 5.0)
+		val isSound: Boolean = reason == ReasonCode.MEASURED_NO_SOUND
+		val part: Part = if (isSound) Part.SOUND_DECODER else Part.VIDEO_DECODER
+		val verdict = Verdict.Refused(RefusalScope.Codec, ReasonCode.MEASURED_DECODE_ERROR, Proof.Measured(5.0))
+		val cause = PlaybackException("test", null, PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+		events.givenUp(SourceRefused("0", part, verdict, atSeconds = 5.0), cause)
 	}
 
 	private fun isRemembered(

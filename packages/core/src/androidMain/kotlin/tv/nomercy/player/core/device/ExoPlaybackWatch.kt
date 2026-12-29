@@ -49,11 +49,15 @@ internal class ExoPlaybackWatch(
 	private val scope: CoroutineScope,
 	private val engine: WatchedEngine,
 	private val nowMs: () -> Long = SystemClock::elapsedRealtime,
+	private val proven: (PlaybackProof) -> Unit = {},
 	private val found: (reason: ReasonCode, atSeconds: Double) -> Unit,
 ) {
 	private val watch = PlaybackWatch()
 	private var looking: Job? = null
 	private var lookedAtMs: Long? = null
+
+	/** True when what [found] is telling was wrong from the first second of the source. */
+	val isFromStart: Boolean get() = watch.isFromStart
 
 	/** Called when the state of the player changed: starts looking, or stops. */
 	fun follow() {
@@ -85,7 +89,9 @@ internal class ExoPlaybackWatch(
 		val gapMs: Long = sample.nowMs - (lookedAtMs ?: sample.nowMs)
 		lookedAtMs = sample.nowMs
 		if (gapMs > LONGEST_GAP_MS) restart()
-		watch.take(sample)?.let { reason -> found(reason, sample.seconds) }
+		val reason: ReasonCode? = watch.take(sample)
+		if (reason != null) return found(reason, sample.seconds)
+		watch.proof(sample)?.let(proven)
 	}
 
 	private fun sampleOf(player: ExoPlayer): PlaybackSample {

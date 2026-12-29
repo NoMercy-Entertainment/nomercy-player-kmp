@@ -23,6 +23,10 @@ public class AndroidNetworkMonitor(
 	private val connectivity: ConnectivityManager =
 		context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
+	init {
+		captureApplicationContext(context)
+	}
+
 	private fun capabilities(): NetworkCapabilities? =
 		connectivity.activeNetwork?.let(connectivity::getNetworkCapabilities)
 

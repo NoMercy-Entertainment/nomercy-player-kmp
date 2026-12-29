@@ -42,7 +42,7 @@ class ConnectRegistrationTest {
 			val plugin: MusicConnectPlugin = connectMusic(player, FakeMusicConnectChannel(deviceId = "dev-a"), eager())
 
 			// The player brings plugins of its own, so only this one is counted.
-			assertEquals(1, player.pluginList().count { registered -> registered.manifest.id == MusicConnectPlugin.id })
+			assertEquals(1, player.plugins().count { registered -> registered.manifest.id == MusicConnectPlugin.id })
 			assertEquals(plugin, player.getPlugin(MusicConnectPlugin.id))
 			assertTrue(plugin.enabled(), "the plugin came back disabled")
 		}

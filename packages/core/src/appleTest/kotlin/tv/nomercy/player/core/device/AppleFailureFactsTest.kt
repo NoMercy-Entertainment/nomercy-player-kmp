@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.device
 
 import platform.AVFoundation.AVErrorDecodeFailed
+import platform.AVFoundation.AVErrorDecoderNotFound
 import platform.AVFoundation.AVFoundationErrorDomain
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
@@ -24,6 +25,14 @@ class AppleFailureFactsTest {
 		val failure: EngineFailure = appleFailure(AppleError(NSURLErrorDomain, NSURLErrorHTTPTooManyRedirects))
 
 		assertEquals(ReasonCode.SERVER_ERROR, failure.reason)
+	}
+
+	@Test
+	fun onlyARefusedFormatIsFromStart() {
+		val refused = appleFailure(AppleError(AVFoundationErrorDomain, AVErrorDecoderNotFound))
+		val stopped = appleFailure(AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed))
+
+		assertEquals(true to false, refused.isFromStart to stopped.isFromStart)
 	}
 
 	@Test

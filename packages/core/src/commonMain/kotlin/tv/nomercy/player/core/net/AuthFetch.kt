@@ -11,6 +11,9 @@ package tv.nomercy.player.core.net
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.errors.AuthError
 import tv.nomercy.player.core.errors.CoreErrorCodes
@@ -20,6 +23,7 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
+import tv.nomercy.player.core.ports.PlayerJson
 import tv.nomercy.player.core.ports.RetryConfig
 import tv.nomercy.player.core.ports.RetryPolicy
 import tv.nomercy.player.core.ports.delayMs
@@ -283,12 +287,14 @@ public class AuthFetch(
 					CoreErrorCodes.FORBIDDEN,
 					HttpStatus.FORBIDDEN,
 					"forbidden (403) — authenticated but not authorized for this resource",
+					traceId = traceIdOf(response.body),
 				),
 			)
 		}
 
 		if (status in HttpStatus.CLIENT_ERRORS) {
-			return Outcome.Fail(netError(HttpFailure.codeForClientError(status), status, "HTTP $status"))
+			val code: String = HttpFailure.codeForClientError(status)
+			return Outcome.Fail(netError(code, status, "HTTP $status", traceId = traceIdOf(response.body)))
 		}
 
 		if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -296,7 +302,13 @@ public class AuthFetch(
 				reason = "http-5xx",
 				delayMs = retry.delayMs(attempt),
 				consumesAttempt = true,
-				terminal = netError(HttpFailure.codeForServerError(status), status, "HTTP $status"),
+				terminal =
+					netError(
+						HttpFailure.codeForServerError(status),
+						status,
+						"HTTP $status",
+						traceId = traceIdOf(response.body),
+					),
 				status = status,
 			)
 		}
@@ -356,6 +368,7 @@ public class AuthFetch(
 		status: Int?,
 		message: String,
 		cause: Throwable? = null,
+		traceId: String? = null,
 	): NetworkError =
 		NetworkError(
 			code = code,
@@ -363,7 +376,7 @@ public class AuthFetch(
 			severity = Severity.ERROR,
 			message = message,
 			cause = cause,
-			context = statusContext(status),
+			context = answerContext(status, traceId),
 		)
 
 	private fun authError(
@@ -371,6 +384,7 @@ public class AuthFetch(
 		status: Int?,
 		message: String,
 		cause: Throwable? = null,
+		traceId: String? = null,
 	): AuthError =
 		AuthError(
 			code = code,
@@ -378,11 +392,30 @@ public class AuthFetch(
 			severity = Severity.ERROR,
 			message = message,
 			cause = cause,
-			context = statusContext(status),
+			context = answerContext(status, traceId),
 		)
 
-	private fun statusContext(status: Int?): Map<String, Any?> =
-		if (status == null) emptyMap() else mapOf("httpStatus" to status)
+	private fun answerContext(
+		status: Int?,
+		traceId: String?,
+	): Map<String, Any?> =
+		buildMap {
+			status?.let { put("httpStatus", it) }
+			traceId?.let { put("traceId", it) }
+		}
+
+	// The id in a problem+json answer body. No body of that shape: no id.
+	private fun traceIdOf(body: String): String? {
+		val answer: JsonObject? =
+			try {
+				PlayerJson.instance.parseToJsonElement(body) as? JsonObject
+			} catch (expected: SerializationException) {
+				// An error page or plain text. It carries no id, and the status already tells the failure.
+				null
+			}
+		val id: JsonPrimitive? = answer?.get("traceId") as? JsonPrimitive
+		return id?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
+	}
 
 	private companion object {
 		const val UNAUTHENTICATED_RETRY = "unauthenticated"

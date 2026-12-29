@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.video.FullscreenState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.ui.chrome.menus.SETTINGS_MENU_TAG
 import tv.nomercy.player.video.ui.tv.TV_PROGRESS_TAG
@@ -262,10 +263,10 @@ abstract class VideoChromeGate {
 			mount(player, FormFactor.Phone)
 
 			doubleTapZone(CENTRE_X, MIDDLE_Y)
-			assertEquals(true, player.fullscreen())
+			assertEquals(FullscreenState.ON, player.fullscreen())
 
 			doubleTapZone(CENTRE_X, MIDDLE_Y)
-			assertEquals(false, player.fullscreen())
+			assertEquals(FullscreenState.OFF, player.fullscreen())
 		}
 
 	@Test

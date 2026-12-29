@@ -47,10 +47,19 @@ class FrameRateMatcherTest {
 	@Test
 	fun aSelectedTrackAsksTheSurfaceForItsRateOnceWithAlways() {
 		val target = RecordingTarget()
-		val matcher = matcher(target)
+		val matcher = matcher(target, isTv = false)
 		matcher.onContentFrameRate(23.976f)
 		matcher.onContentFrameRate(23.976f)
 		assertEquals(listOf("rate:23.976:$fixedSource:$always"), target.calls)
+	}
+
+	@Test
+	fun onlyARateTheScreenHasToSwitchForReadsAsAChange() {
+		val target = RecordingTarget()
+
+		assertEquals(true, matcher(target).onContentFrameRate(23.976f))
+		assertEquals(false, matcher(target).onContentFrameRate(29.97f), "the panel runs a whole multiple already")
+		assertEquals(false, matcher(target).onContentFrameRate(48.5f), "no mode can show this rate")
 	}
 
 	@Test
@@ -63,7 +72,7 @@ class FrameRateMatcherTest {
 	@Test
 	fun clearingTellsTheSurfaceTheRateIsGone() {
 		val target = RecordingTarget()
-		val matcher = matcher(target)
+		val matcher = matcher(target, isTv = false)
 		matcher.onContentFrameRate(23.976f)
 		matcher.clear()
 		assertEquals("rate:0.0:$noPreference:$always", target.calls.last())
@@ -106,6 +115,40 @@ class FrameRateMatcherTest {
 		val target = RecordingTarget()
 		matcher(target, sdk = Build.VERSION_CODES.P).onContentFrameRate(23.976f)
 		assertTrue(target.calls.isEmpty())
+	}
+
+	// A surface with no running frames is not listened to, so a film held before its
+	// first frame would only see the screen switch after it started.
+	@Test
+	fun aTvThatMayGoBlackIsAskedThroughTheWindowTooSoItSwitchesWhileTheFilmWaits() {
+		val target = RecordingTarget()
+		val matcher = matcher(target)
+
+		matcher.onContentFrameRate(23.976f)
+		matcher.clear()
+
+		assertEquals(
+			listOf("rate:23.976:$fixedSource:$always", "mode:8", "rate:0.0:$noPreference:$always", "mode:0"),
+			target.calls,
+		)
+	}
+
+	@Test
+	fun aRateNoModeShowsGivesTheWindowBack() {
+		val target = RecordingTarget()
+		val matcher = matcher(target)
+
+		matcher.onContentFrameRate(23.976f)
+		matcher.onContentFrameRate(25f)
+
+		assertEquals("mode:0", target.calls.last())
+	}
+
+	@Test
+	fun aPhoneIsAskedThroughTheSurfaceOnly() {
+		val target = RecordingTarget()
+		matcher(target, isTv = false).onContentFrameRate(23.976f)
+		assertEquals(listOf("rate:23.976:$fixedSource:$always"), target.calls)
 	}
 
 	@Test

@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.KIT_VERSION
 import tv.nomercy.player.core.cast.AirPlayHandoff
 import tv.nomercy.player.core.cast.HandoffResult
@@ -104,12 +105,14 @@ import tv.nomercy.player.core.plugin.ChromeSlot
 import tv.nomercy.player.core.plugin.ContributionBinding
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginHost
+import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.PluginRegistry
 import tv.nomercy.player.core.plugins.audio.AudioFocusPlugin
 import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
 import tv.nomercy.player.core.ports.AudioOutput
+import tv.nomercy.player.core.ports.appVersion
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CastSender
@@ -191,6 +194,7 @@ private const val STRATEGY_REPLACED = "strategy-replaced"
 private val LOCAL_TARGET = CastTarget(id = "local", name = "This device")
 
 private const val NO_CAST_SENDER = "no-cast-sender"
+private const val AIRPLAY_KIND = "airplay"
 
 // One namespace for the whole library, with each plugin's keys prefixed
 // underneath it by NamespacedStorage. Not the player id: two players in one
@@ -348,12 +352,15 @@ public open class ComposedPlayer(
 	public val playerId: String = generatePlayerId(),
 ) : PluginHost,
 	EventFirehose {
+	@InternalPlayerApi
 	public val context: PlayerContext = PlayerContext(backend = backend)
 
 	public val queue: QueueController = QueueController(context)
+	@InternalPlayerApi
 	public val transport: TransportController = TransportController(context, queue)
 	public val volume: VolumeController = VolumeController(context)
 	public val time: TimeController = TimeController(context, queue, transport, clock)
+	@InternalPlayerApi
 	public val state: StateController = StateController(context, queue, time)
 
 	// Protected rather than private: a per-library player has its own event
@@ -389,13 +396,15 @@ public open class ComposedPlayer(
 	// property shadowed nothing and the call did not compile.
 	public open fun plugins(): List<Plugin<*>> = plugins.plugins()
 
-	public val lifecycle: LifecycleController = LifecycleController(context, plugins, ::report)
+	@InternalPlayerApi
+	public val lifecycle: LifecycleController =LifecycleController(context, plugins, ::report)
 
 	// What the engine reports, turned into what the player says. Without it
 	// the controllers drive the engine and nothing listens to it come back.
 	// With the scope and the clock, which is what lets it retry rather than only
 	// report. A bridge given neither still works and gives up on the first
 	// failure, which is what every platform did before this.
+	@InternalPlayerApi
 	public val bridge: BackendBridge =
 		BackendBridge(context, playerScope, clock).also {
 			it.subtitleList = ::subtitles
@@ -434,7 +443,8 @@ public open class ComposedPlayer(
 
 	// Built at setup, when the configured inactivity window is known. Until
 	// then there is nothing to count down from.
-	public var activity: ActivityController = ActivityController(context, playerScope, PlayerConfig().inactivityMs)
+	@InternalPlayerApi
+	public var activity: ActivityController =ActivityController(context, playerScope, PlayerConfig().inactivityMs)
 		private set
 
 	private val deviceWatch =
@@ -748,7 +758,8 @@ public open class ComposedPlayer(
 	private fun measuredMemory(): MeasuredMemory? {
 		val host: DeviceHost = deviceHost() ?: return null
 		remembered?.takeIf { it.first == host.name }?.let { return it.second }
-		val memory = MeasuredMemory(host.name, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
+		val device = "${host.name}|app ${appVersion()}"
+		val memory = MeasuredMemory(device, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
 		remembered = host.name to memory
 		video?.measuredMemory(memory)
 		loadingMemory = playerScope.launch { memory.load() }
@@ -776,6 +787,18 @@ public open class ComposedPlayer(
 			return false
 		}
 
+		// An AirPlay target hands over no item: the system only moves its own output.
+		return if (outcome.data.target.kind == AIRPLAY_KIND) {
+			showRoutePicker() == HandoffResult.Routed
+		} else {
+			castTransfer(target, outcome.data.target)
+		}
+	}
+
+	private suspend fun castTransfer(
+		asked: CastTarget?,
+		allowed: CastTarget,
+	): Boolean {
 		val sender: CastSender =
 			castSender ?: run {
 				// Nothing owns a session, so nothing can be handed anywhere. False
@@ -785,7 +808,7 @@ public open class ComposedPlayer(
 				return false
 			}
 
-		return if (target == null) reclaimFrom(sender) else handOff(sender, outcome.data.target)
+		return if (asked == null) reclaimFrom(sender) else handOff(sender, allowed)
 	}
 
 	// Pause before handing over, not after. Two devices playing the same thing
@@ -806,13 +829,12 @@ public open class ComposedPlayer(
 		return accepted
 	}
 
-	// Ask the platform to show its AirPlay-style route picker.
-	//
-	// Deliberately not routed through transferTo/CastSender: the engine keeps
-	// decoding throughout and there is no item or position to hand over, only a
-	// request that the OS move the output it is already producing. See
-	// AirPlayHandoff's own note for why the two must not share a seam.
-	public open fun transferToExternal(): HandoffResult =
+	@Deprecated("Use transferTo() with a target of kind \"airplay\", as on web.")
+	public open fun transferToExternal(): HandoffResult = showRoutePicker()
+
+	// Not through CastSender: the engine keeps decoding and there is no item or
+	// position to hand over. See AirPlayHandoff's note.
+	private fun showRoutePicker(): HandoffResult =
 		AirPlayHandoff(context.backend?.externalPlayback() ?: UnsupportedExternalPlayback).transfer()
 
 	private suspend fun reclaimFrom(sender: CastSender): Boolean {
@@ -1580,10 +1602,8 @@ public open class ComposedPlayer(
 	// Descriptors, never indices. Empty when the engine cannot report a ladder,
 	// which is the honest answer for an audio-only backend rather than a menu
 	// with nothing in it.
-	// The native engines report every rung of the manifest, so both values of
-	// [includeUnsupported] answer the same list.
 	public open fun qualityLevels(includeUnsupported: Boolean = false): List<QualityLevel> =
-		video?.qualityLevels().orEmpty()
+		video?.qualityLevels().orEmpty().filter { includeUnsupported || it.supported }
 
 	public open fun quality(): QualityLevel? = video?.quality()
 
@@ -1845,7 +1865,8 @@ public open class ComposedPlayer(
 	// plugin apart, and an id is what the manifest already guarantees is unique.
 	public open fun getPlugin(id: String): Plugin<*>? = plugins.getById(id)
 
-	public open fun pluginList(): List<Plugin<*>> = plugins.plugins()
+	@Deprecated("Use plugins(), as on web.", ReplaceWith("plugins()"))
+	public open fun pluginList(): List<Plugin<*>> = plugins()
 
 	// Same lookup as getPlugin, under the contract's name for it. Both exist
 	// because both are in every consumer's muscle memory from the web player,
@@ -1901,7 +1922,8 @@ public open class ComposedPlayer(
 	// Seeded with LRC, subtitle VTT and sprite VTT. The web registers those at
 	// setup; here they arrive with the player, so resolving one does not depend
 	// on how far through its lifecycle it is.
-	public var cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
+	@InternalPlayerApi
+	public var cueParsers: CueParserRegistry =CueParserRegistry().registerBuiltIns()
 		internal set
 
 	// ── Stream factories ─────────────────────────────────────────────────────
@@ -2068,6 +2090,13 @@ public open class ComposedPlayer(
 		key: String,
 		vars: Map<String, String> = emptyMap(),
 	): String = t("plugin.${plugin.id}.$key", vars)
+
+	/** The same, named by the plugin's manifest where no instance is at hand, as web's class form. */
+	public fun t(
+		manifest: PluginManifest,
+		key: String,
+		vars: Map<String, String> = emptyMap(),
+	): String = t("plugin.${manifest.id}.$key", vars)
 
 	override fun t(
 		namespacedKey: String,

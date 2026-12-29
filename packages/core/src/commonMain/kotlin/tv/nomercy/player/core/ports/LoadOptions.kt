@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.PlayableSource
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.RecoveryLimits
 
 // How to start a piece of media. Everything defaults, so loading something and
 // leaving it paused at the beginning is the zero-argument case.
@@ -35,5 +36,20 @@ public data class LoadOptions(
 	internal var item: PlaylistItem? = null
 		private set
 
-	internal fun forItem(source: PlaylistItem): LoadOptions = copy().also { it.item = source }
+	/** Whether the server still makes this source, and how long to wait for its pieces. */
+	internal var sourceNow: SourceNow = SourceNow()
+
+	internal fun forItem(
+		source: PlaylistItem,
+		now: SourceNow = sourceNow,
+	): LoadOptions =
+		copy().also {
+			it.item = source
+			it.sourceNow = now
+		}
 }
+
+internal data class SourceNow(
+	val isMadeNow: Boolean = false,
+	val waitSeconds: Int = RecoveryLimits().noLineSeconds,
+)

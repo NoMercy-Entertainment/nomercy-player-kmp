@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.RequestableSource
 import tv.nomercy.player.core.device.SoundCodec
@@ -26,8 +27,11 @@ import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
 import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
@@ -42,6 +46,7 @@ import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private data class Film(
@@ -327,6 +332,72 @@ class NextSourceTest {
 				report.lies.map { it.sourceId to it.happened },
 			)
 			assertTrue("the system said yes, and then:\n  v:0: " in report.asText(), report.asText())
+		}
+
+	@Test
+	fun aLieAfterASwitchNamesTheAnswerForTheSourceThatPlayed() =
+		runTest {
+			val sound = listOf(SoundFacts(SoundCodec.AAC, channels = 2))
+			val player = playing(large.copy(sound = sound), small.copy(sound = sound))
+			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
+			// What the system answered for v:1 while it still played.
+			val said = player.playbackReport().chosen?.verdicts?.get(Part.SOUND_OUTPUT)
+			assertNotNull(said)
+			measure(ReasonCode.MEASURED_NO_SOUND, "v:1")
+
+			val report = player.playbackReport()
+
+			// The silent source v:1 is left for the target, so the last lie is the one of v:1.
+			assertEquals("t:0", report.chosen?.id)
+			assertEquals("v:1" to said, report.lies.last().let { it.sourceId to it.answered })
+		}
+
+	@Test
+	fun theReportHoldsNoAddressSecretAndKeepsWhereCountAndTraceId() =
+		runTest {
+			val player = playing(small)
+			val address = "https://user:pw@example.com/film.m3u8?token=abc123"
+			val sent =
+				PlayerErrorEvent(
+					code = CoreErrorCodes.SERVER_ERROR,
+					message = "GET $address failed",
+					severity = Severity.ERROR,
+					scope = ErrorScope.core(),
+					suggestion = "Open $address again.",
+					context = mapOf("url" to address),
+				)
+			assertEquals(ErrorScope.core(), sent.where)
+			sent.where = ErrorScope.plugin(address)
+			sent.traceId = "trace-7"
+			repeat(3) { player.context.emit(CoreEvents.Error, sent) }
+
+			val report = player.playbackReport()
+
+			listOf("abc123", "user:pw").forEach { secret ->
+				assertTrue(secret !in report.asText(), report.asText())
+				assertTrue(secret !in report.toString(), report.toString())
+			}
+			val kept: PlayerErrorEvent = report.failed.single()
+			assertEquals(3 to "trace-7", kept.count to kept.traceId)
+			assertTrue("trace-7" in report.asText() && "3 times" in report.asText(), report.asText())
+			assertEquals(null, player.playbackReport().failed.single().count, "counting starts again after a report")
+		}
+
+	@Test
+	fun theReportCopiesTheTraceIdAndCountsAnItemFailureOnce() =
+		runTest {
+			val player = playing(small)
+			val context: Map<String, Any?> = mapOf("traceId" to "00-abc-01")
+			val failure = PlayerError("core:network/http-500", ErrorScope.core(), Severity.ERROR, "HTTP 500", context = context)
+			val film = Film(SourceOffer("offer-2", listOf(large), emptyList()), id = "film-2")
+			val told =
+				PlayerErrorEvent(failure.code, "HTTP 500", Severity.ERROR, ErrorScope.core(), context = context)
+
+			player.context.emit(CoreEvents.ItemFailed, ItemFailed(film, failure))
+			player.context.emit(CoreEvents.Error, told)
+
+			val kept: PlayerErrorEvent = player.playbackReport().failed.single()
+			assertEquals(1 to "00-abc-01", kept.count to kept.traceId)
 		}
 
 	@Test

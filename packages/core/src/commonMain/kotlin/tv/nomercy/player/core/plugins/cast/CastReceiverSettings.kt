@@ -11,12 +11,14 @@ package tv.nomercy.player.core.plugins.cast
 /** The kind of a track in the receiver's list. */
 public enum class CastTrackType { AUDIO, TEXT }
 
-/** One audio or subtitle track of the media the receiver plays. */
+/** One track of the receiver's media. A load gives a file's [url] and [contentType], Google's `trackContent*`. */
 public data class CastTrack(
 	val id: Long,
 	val type: CastTrackType,
 	val language: String? = null,
 	val name: String? = null,
+	val url: String? = null,
+	val contentType: String? = null,
 )
 
 /**

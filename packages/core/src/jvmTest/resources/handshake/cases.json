@@ -998,5 +998,110 @@
         "verdicts": { "v:flac": { "sound_output": { "answer": "plays", "reason": "output_resampled" } } }
       }
     }
+  ],
+  "memory_cases": [
+    {
+      "name": "refused at the start, two files",
+      "files": [
+        { "file": "a", "reason": "measured_decode_error", "from_start": true },
+        { "file": "b", "reason": "measured_decode_error", "from_start": true }
+      ],
+      "remembered": true
+    },
+    {
+      "name": "black from the start, two files",
+      "files": [
+        { "file": "a", "reason": "measured_black_picture", "from_start": true },
+        { "file": "b", "reason": "measured_black_picture", "from_start": true }
+      ],
+      "remembered": true
+    },
+    {
+      "name": "silent from the start, two files",
+      "files": [
+        { "file": "a", "reason": "measured_no_sound", "from_start": true },
+        { "file": "b", "reason": "measured_no_sound", "from_start": true }
+      ],
+      "remembered": true
+    },
+    {
+      "name": "too slow from the start, two files",
+      "files": [
+        { "file": "a", "reason": "measured_dropped_frames", "from_start": true },
+        { "file": "b", "reason": "measured_dropped_frames", "from_start": true }
+      ],
+      "remembered": true
+    },
+    {
+      "name": "one file only",
+      "files": [{ "file": "a", "reason": "measured_black_picture", "from_start": true }],
+      "remembered": false
+    },
+    {
+      "name": "the same file twice",
+      "files": [
+        { "file": "a", "reason": "measured_black_picture", "from_start": true },
+        { "file": "a", "reason": "measured_black_picture", "from_start": true }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "one broken file and one good file",
+      "files": [
+        { "file": "a", "reason": "measured_black_picture", "from_start": true },
+        { "file": "b", "played": true },
+        { "file": "c", "reason": "measured_black_picture", "from_start": true }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "a decode error in the middle",
+      "files": [
+        { "file": "a", "reason": "measured_decode_error", "from_start": false },
+        { "file": "b", "reason": "measured_decode_error", "from_start": false }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "a cut-off or missing piece",
+      "files": [
+        { "file": "a", "reason": "source_corrupt", "from_start": true },
+        { "file": "b", "reason": "source_corrupt", "from_start": true }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "a missing key",
+      "files": [
+        { "file": "a", "reason": "source_protected", "from_start": true },
+        { "file": "b", "reason": "source_protected", "from_start": true }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "the network",
+      "files": [
+        { "file": "a", "reason": "network_unreachable", "from_start": true },
+        { "file": "b", "reason": "network_unreachable", "from_start": true }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "stutter that began later",
+      "files": [
+        { "file": "a", "reason": "measured_dropped_frames", "from_start": false },
+        { "file": "b", "reason": "measured_dropped_frames", "from_start": false }
+      ],
+      "remembered": false
+    },
+    {
+      "name": "too slow while the device is hot",
+      "now": ["heat"],
+      "files": [
+        { "file": "a", "reason": "measured_dropped_frames", "from_start": true },
+        { "file": "b", "reason": "measured_dropped_frames", "from_start": true }
+      ],
+      "remembered": false
+    }
   ]
 }

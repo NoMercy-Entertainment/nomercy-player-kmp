@@ -115,7 +115,7 @@ class PluginEnableDisableTest {
 
 			assertFalse(plugin.enabled())
 			assertEquals(emptyList(), player.enabledPlugins().map { it.id })
-			assertEquals(listOf("chapters"), player.pluginList().map { it.id }, "disabling removed the plugin")
+			assertEquals(listOf("chapters"), player.plugins().map { it.id }, "disabling removed the plugin")
 			assertTrue(player.getPluginById("chapters") != null, "a disabled plugin became unreachable")
 		}
 

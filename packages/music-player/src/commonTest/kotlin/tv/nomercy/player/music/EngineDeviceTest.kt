@@ -28,6 +28,7 @@ import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.testing.FakeDeviceHost
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 private data class AskedTrack(
 	override val offer: SourceOffer,
@@ -63,11 +64,12 @@ class EngineDeviceTest {
 	private suspend fun TestScope.playing(
 		backend: MediaBackend,
 		storage: Storage,
+		item: AskedTrack = track,
 	): NMMusicPlayer {
 		val player = NMMusicPlayer(backend, scope = backgroundScope, storage = storage)
 		player.setup()
 		player.ready().await()
-		player.queue(listOf(track))
+		player.queue(listOf(item))
 		player.play()
 		runCurrent()
 		return player
@@ -86,17 +88,20 @@ class EngineDeviceTest {
 		}
 
 	@Test
-	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
+	fun aDecodeErrorWithoutProofOfARefusalAtTheStartIsNotKept() =
 		runTest {
 			val storage = InMemoryStorage()
-			val backend = DeviceEngine(FakeDeviceHost())
-			playing(backend, storage)
 			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
-			backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
-			runCurrent()
+			val other = lossless.copy(url = "https://example.com/other-flac")
+			for (item in listOf(track, AskedTrack(SourceOffer("offer-2", listOf(other, small), emptyList())))) {
+				val backend = DeviceEngine(FakeDeviceHost())
+				playing(backend, storage, item)
+				backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
+				runCurrent()
+			}
 
 			val next = playing(DeviceEngine(FakeDeviceHost()), storage)
 
-			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, next.judge(lossless)[Part.SOUND_DECODER]?.reason)
+			assertNotEquals(ReasonCode.MEASURED_DECODE_ERROR, next.judge(lossless)[Part.SOUND_DECODER]?.reason)
 		}
 }

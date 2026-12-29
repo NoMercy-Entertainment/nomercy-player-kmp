@@ -16,11 +16,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.core.plugins.message.MessagePlugin
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
+import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import kotlin.math.abs
 
@@ -152,7 +154,10 @@ internal class VideoChromeCommands(
 	// one listens for this and then the two agree.
 	override fun setFullscreen(fullscreen: Boolean): Unit = player.fullscreen(fullscreen)
 
-	override fun dismissMessage(): Unit = player.clearMessage()
+	override fun dismissMessage() {
+		player.emit(VideoEvents.RemoveMessage, Unit)
+		(player.getPlugin(MessagePlugin.id) as? MessagePlugin)?.hide()
+	}
 }
 
 // The command seam, with the coroutine scope it launches on.

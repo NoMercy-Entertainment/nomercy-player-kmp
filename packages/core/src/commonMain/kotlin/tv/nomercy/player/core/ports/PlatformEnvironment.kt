@@ -44,6 +44,9 @@ public object PlatformEnvironment {
 	}
 }
 
+/** The version of the app that plays, or null where the platform does not say. */
+internal expect fun appVersion(): String?
+
 /** The name of this process when the platform can tell that it is not the main one. */
 internal expect fun secondProcessName(): String?
 

@@ -15,6 +15,7 @@ import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.OfferAnswer
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.PlaybackWishes
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SOUND_PARTS
@@ -30,6 +31,7 @@ import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.Verdict
 import tv.nomercy.player.core.device.measuredVerdict
+import tv.nomercy.player.core.device.on
 import tv.nomercy.player.core.device.pictureRefusal
 import tv.nomercy.player.core.device.refusalAfter
 import tv.nomercy.player.core.device.refusalIn
@@ -47,6 +49,8 @@ internal data class SourceStart(
 	val atSeconds: Double,
 	/** Everything the url may play; the variants of one playlist are more than one. */
 	val sources: List<PlayableSource>,
+	/** The server makes this one as it plays, because it was asked for. */
+	val isMadeNow: Boolean = false,
 )
 
 /** What a session asks before every step, because the screen, the output and the line change. */
@@ -110,10 +114,15 @@ private fun OfferAnswer.startOf(
 private fun answered(verdicts: Map<Part, Verdict>?): String =
 	verdicts.orEmpty().entries.joinToString { "${it.key.id}=${it.value.reason.id}" }
 
+/** The version that plays came out, so the device is not to blame for its shape. */
+internal suspend fun OfferSession.played(proof: PlaybackProof) {
+	(playing as? SourceVersion)?.let { version -> device.memory?.played(version, proof) }
+}
+
 /** The sources of one item: which one plays, which ones failed, and which one is next. */
 internal class OfferSession(
 	private var offer: SourceOffer,
-	private val device: OfferDevice,
+	val device: OfferDevice,
 	requester: SourceRequester? = null,
 	/** The app could not let go of a source that it made. */
 	onReleaseFailed: (Throwable) -> Unit = {},
@@ -169,7 +178,7 @@ internal class OfferSession(
 	}
 
 	/** Why [failure] happened: the part to blame, or the stutter. Null when no part of the device is to blame. */
-	fun reasonFor(failure: MeasuredFailure): Pair<Part, Verdict>? {
+	fun reasonFor(failure: MeasuredFailure): Pair<Part?, Verdict>? {
 		val source: PlayableSource = find(failure.sourceId) ?: return null
 		if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) {
 			return measuredVerdict(failure, source, source.sound.firstOrNull())
@@ -189,7 +198,9 @@ internal class OfferSession(
 		wantedSeconds = failure.atSeconds
 		if (failure.reason != ReasonCode.MEASURED_DROPPED_FRAMES) firstReason = firstReason ?: failure.reason
 		if (reasonFor(failure) != null) failures += failure
-		(from as? SourceVersion)?.let { version -> device.memory?.add(version, failure, answered(verdicts[version.id])) }
+		(from as? SourceVersion)?.let { version ->
+			device.memory?.add(version, failure.on(device.host), answered(verdicts[version.id]))
+		}
 		if (failure.reason in PLAYS_ON) return nextBetterThan(from, failure.reason)
 		failed += from.id
 		targets.release()
@@ -281,7 +292,7 @@ internal class OfferSession(
 				refusals = 0
 				serverReason = null
 				if (wantedSeconds != startSeconds) reply.seek(wantedSeconds)
-				answer.startOf(request.target, reply.url, wantedSeconds)
+				answer.startOf(request.target, reply.url, wantedSeconds).copy(isMadeNow = true)
 			}
 		}
 	}

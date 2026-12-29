@@ -27,23 +27,52 @@ internal interface FrameRateTarget {
 }
 
 // Asks the display for the film's rate. API 31+ asks the surface with ALWAYS (the system
-// applies the viewer's match-frame-rate setting); API 29-30 asks the window, on a TV only.
+// applies the viewer's match-frame-rate setting); a TV that may go black for it is asked
+// through the window too. API 29-30 asks the window, on a TV only.
 internal class FrameRateMatcher(
 	private val sdkInt: Int,
 	private val isTv: Boolean,
 	private val supportedModes: () -> List<PanelMode>,
 	private val activeMode: () -> PanelMode?,
 	private val target: FrameRateTarget,
+	// False when the system switches only without a black screen, or not at all.
+	private val mayBlank: () -> Boolean = { true },
 ) {
 	private var requested: Float = NONE
 	private var requestedMode: Boolean = false
 
-	fun onContentFrameRate(fps: Float) {
-		if (!(fps > 0f) || abs(fps - requested) < SAME_RATE_HZ) return
-		when {
-			sdkInt >= Build.VERSION_CODES.S -> requestFromSurface(fps)
-			sdkInt >= Build.VERSION_CODES.Q && isTv -> requestFromWindow(fps)
+	// True when this asked for a rate the screen has to switch for.
+	fun onContentFrameRate(fps: Float): Boolean {
+		if (!(fps > 0f) || abs(fps - requested) < SAME_RATE_HZ) return false
+		val changes: Boolean = switchesScreen(fps)
+		return when {
+			sdkInt >= Build.VERSION_CODES.S -> {
+				requestFromSurface(fps)
+				// A surface with no running frames is not listened to, so a film held before
+				// its first frame needs the window to move the screen.
+				if (changes && isTv) requestFromWindow(fps) else releaseStaleWindow(fps)
+				changes
+			}
+			sdkInt >= Build.VERSION_CODES.Q && isTv -> {
+				requestFromWindow(fps)
+				changes
+			}
+			else -> false
 		}
+	}
+
+	// A mode the window still holds for an earlier film would outweigh the new request.
+	private fun releaseStaleWindow(fps: Float) {
+		val active: PanelMode = activeMode() ?: return
+		if (!requestedMode || DisplayModeMatcher.pick(fps, active, listOf(active)) != null) return
+		target.setPreferredMode(0)
+		requestedMode = false
+	}
+
+	private fun switchesScreen(fps: Float): Boolean {
+		val active: PanelMode = activeMode() ?: return false
+		val shownAlready: Boolean = DisplayModeMatcher.pick(fps, active, listOf(active)) != null
+		return mayBlank() && !shownAlready && DisplayModeMatcher.pick(fps, active, supportedModes()) != null
 	}
 
 	// Safe to call when nothing was asked: the display is then already free.
