@@ -180,15 +180,12 @@ internal class FailureRecovery(
 		// Asked SECOND, because asking spends an attempt. Ahead of the target it
 		// would burn the budget on a player with nothing queued and have none
 		// left for the item that eventually is.
-		if (!worthRetrying(engineWord)) return false
+		if (!worthRetrying(engineWord, item)) return false
 
 		// Read BEFORE the reload, which resets the engine's clock. Without this a
 		// recovered stream restarts the film, which is worse than the error card
 		// it replaced.
-		val resumeAtMs: Long =
-			((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
-				.toLong()
-				.coerceAtLeast(0L)
+		val resumeAtMs: Long = ctx.placeMs()
 
 		// Non-fatal, the contract's word for "something went wrong and the stream
 		// is not dead". A chrome can say so; one that says nothing shows the
@@ -217,9 +214,11 @@ internal class FailureRecovery(
 	}
 
 	private var signInTries = 0
+	private var firstRefusalMs = 0L
 	private var lastRefusalMs = 0L
 	private var playedItemId: String? = null
 	private val damage = DamageSkips()
+	private val samePlace = SamePlaceReloads()
 	private val missing = MissingPieces()
 
 	/** False: the failure is no lost piece, or nothing is left to step to. */
@@ -242,6 +241,7 @@ internal class FailureRecovery(
 		when {
 			failure != null && isExpiredSignIn(failure) -> renewSignIn()
 			failure != null && isDamagedFile(failure, playedItem(), ctx.backend?.duration()) -> skipDamage(failure)
+			failure?.isFinal == true -> false
 			else -> tryRecover(engineWord, failure)
 		}
 
@@ -268,16 +268,18 @@ internal class FailureRecovery(
 		val seconds: Int = ctx.recoveryLimits().signInSeconds
 		val now: Long = clock.now()
 		if (now - lastRefusalMs > seconds * MS_PER_SECOND) signInTries = 0
+		if (signInTries == 0) firstRefusalMs = now
 		lastRefusalMs = now
 		val item: PlaylistItem? = playedItem()
 		val renew: (suspend () -> Boolean)? = ctx.authRefresher
 		if (item == null || renew == null) return false
-		if (signInTries >= seconds / SIGN_IN_RETRY_SECONDS) return false
-
 		val wait: Long = if (signInTries == 0) 0L else SIGN_IN_RETRY_SECONDS * MS_PER_SECOND.toLong()
+		// The loads between the refusals take time too, so the clock decides beside the count.
+		val isOutOfTime: Boolean = now + wait - firstRefusalMs > seconds * MS_PER_SECOND
+		if (isOutOfTime || signInTries >= seconds / SIGN_IN_RETRY_SECONDS) return false
+
 		signInTries += 1
-		val resumeAtMs: Long = ((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND).toLong().coerceAtLeast(0L)
-		scheduleReload(item, resumeAtMs, wait) { renew() }
+		scheduleReload(item, ctx.placeMs(), wait) { renew() }
 		return true
 	}
 
@@ -356,12 +358,21 @@ internal class FailureRecovery(
 	// item would put the viewer through the same refusal twice before showing it.
 	// The engines' own failures are the ones with no code in this scheme, which is
 	// the same test the announcement makes to decide what to call them.
-	private fun worthRetrying(engineWord: String?): Boolean {
+	private fun worthRetrying(
+		engineWord: String?,
+		item: PlaylistItem,
+	): Boolean {
 		if (engineWord != null && ErrorCode.parseOrNull(engineWord) != null) return false
 
-		return policy.stepFor(failureKindOf(engineWord), clock.now()) == RecoveryStep.RELOAD
+		val kind: FailureKind = failureKindOf(engineWord)
+		// The connection has its own count; the place counts for the bytes and the decoder.
+		return policy.stepFor(kind, clock.now()) == RecoveryStep.RELOAD &&
+			(kind == FailureKind.NETWORK ||
+				samePlace.allows(item.id, ctx.backend?.currentTime() ?: 0.0, ctx.loadsRequested, ctx.recoveryLimits()))
 	}
 }
+
+private fun PlayerContext.placeMs(): Long = ((backend?.currentTime() ?: 0.0) * MS_PER_SECOND).toLong().coerceAtLeast(0L)
 
 private const val MS_PER_SECOND = 1_000.0
 private const val HTTP_UNAUTHORIZED = 401

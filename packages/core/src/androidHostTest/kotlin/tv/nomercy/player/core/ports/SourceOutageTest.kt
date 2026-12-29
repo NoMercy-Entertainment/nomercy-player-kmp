@@ -167,11 +167,11 @@ class SourceOutageTest {
 	}
 
 	@Test
-	fun `a 403 still gets its rungs rather than being read as a missing file`() {
-		// Our own abuse guard answers a bare 403, and that is a session worth
-		// retrying, not an episode to skip past.
+	fun `a 403 ends at once without being read as a missing file`() {
+		// Waiting does not change who may ask. It ends as access denied, and is
+		// still no absent file, so nothing is skipped.
 		assertEquals(
-			SourceOutage.HTTP_STATUS_RETRY_LIMIT,
+			SourceOutage.NO_RETRIES,
 			SourceOutage.retryLimitFor(
 				PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
 				httpStatus = 403,

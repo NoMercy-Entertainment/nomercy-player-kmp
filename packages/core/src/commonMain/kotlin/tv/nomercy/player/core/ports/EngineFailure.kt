@@ -42,6 +42,9 @@ public data class EngineFailure(
 	/** What a developer needs to solve it. Null when the engine gathers nothing. */
 	internal var facts: ErrorFacts? = null
 
+	/** The engine knows that loading again does not repair it. */
+	internal var isFinal: Boolean = false
+
 	/** The piece of a finished source that is not there. Null when the failure is something else. */
 	internal var lostPiece: LostPiece? = null
 

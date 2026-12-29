@@ -69,6 +69,7 @@ import tv.nomercy.player.core.device.ShownPicture
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.reasonOf
+import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.VariantCodecs
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.rangeOf
@@ -87,6 +88,20 @@ private const val STANDBY_OUTPUT_IMAGES = 2
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
 internal val HLS_EXT_RE = Regex("""\.m3u8(?:[?#]|$)""", RegexOption.IGNORE_CASE)
+
+private fun isConnectionFailure(error: PlaybackException): Boolean =
+	error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+		error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+
+// A refusal, a fault that stays, or an outage the ladder was already spent on.
+private fun isBeyondReload(
+	error: PlaybackException,
+	status: Int,
+	reconnects: Int,
+): Boolean =
+	status == SourceOutage.HTTP_FORBIDDEN ||
+		isPermanentSourceFault(error) ||
+		(reconnects > 0 && SourceOutage.isTransient(error.errorCode))
 
 // The Android engine, over Media3.
 //
@@ -806,6 +821,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				if (!endsAtOnce && rideOutSourceOutage(error)) return
 				val failure: EngineFailure = terminalFailureFor(error, status)
 				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
+				failure.isFinal = isBeyondReload(error, status, networkRetryAttempt)
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -1045,13 +1061,11 @@ public class ExoPlayerVideoBackend internal constructor(
 	 * one the viewer is about to stop seeing.
 	 */
 	private fun rideOutSourceOutage(error: PlaybackException): Boolean {
-		if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-			error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-		) {
-			sawConnectionFailure = true
-		}
+		// A redirect loop wears the code of a failed connection, and says nothing about the network.
+		val isPermanent: Boolean = isPermanentSourceFault(error)
+		if (!isPermanent && isConnectionFailure(error)) sawConnectionFailure = true
 
-		if (!SourceOutage.isTransient(error.errorCode)) return false
+		if (isPermanent || !SourceOutage.isTransient(error.errorCode)) return false
 
 		val limit: Int =
 			SourceOutage.retryLimitFor(
