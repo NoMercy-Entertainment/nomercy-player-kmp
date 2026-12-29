@@ -665,6 +665,9 @@ public class MpvVideoBackend internal constructor(
 	private fun announceStall() {
 		val waiting: Boolean = flag("paused-for-cache")
 		if (waiting && !lastWaiting) bus.emit(BackendEvents.WAITING)
+		// mpv raises nothing when the cache is full again.
+		val isFilledAgain: Boolean = !waiting && lastWaiting
+		if (isFilledAgain && lastPaused != true) bus.emit(BackendEvents.PLAYING)
 		lastWaiting = waiting
 	}
 

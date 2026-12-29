@@ -25,6 +25,9 @@ import tv.nomercy.player.core.ports.MediaBackend
 
 private const val TICK_MS = 1_000L
 
+/** A browser's media element calls a line `stalled` after this long without data. */
+private const val STALLED_AFTER_SECONDS = 3
+
 /** An engine starts again below this, so one that waits with more holds all it needs. */
 private const val ENOUGH_SECONDS = 10.0
 private const val STALLED_CODE = "core:network/stalled"
@@ -39,10 +42,12 @@ internal class StallWatch(
 	private val ctx: PlayerContext,
 	private val scope: CoroutineScope,
 	private val end: (MediaBackend, EngineFailure) -> Unit,
+	private val quiet: () -> Unit,
 ) {
 	private var count: Job? = null
 	private var isHungry: Boolean = false
 	private var slowItem: String? = null
+	private var isStalledTold: Boolean = false
 
 	/** The engine waits for data. */
 	fun hungry(backend: MediaBackend) {
@@ -56,7 +61,13 @@ internal class StallWatch(
 		count = scope.launch { countSilence(backend) }
 	}
 
+	/** The engine has said `stalled` itself, so this wait does not say it again. */
+	fun engineSaidStalled() {
+		isStalledTold = true
+	}
+
 	fun fed() {
+		isStalledTold = false
 		isHungry = false
 		count?.cancel()
 		count = null
@@ -70,8 +81,15 @@ internal class StallWatch(
 			val isFull: Boolean = backend.buffered() > backend.currentTime() + ENOUGH_SECONDS
 			wait.tick(ctx.loadedItemId, reached(backend), isFull)
 			if (wait.hasArrived && wait.held >= ctx.recoveryLimits().slowLineSeconds) tellSlow()
+			if (wait.silent == STALLED_AFTER_SECONDS) tellStalled()
 			if (wait.silent >= limitSeconds(backend)) return stall(backend)
 		}
+	}
+
+	private fun tellStalled() {
+		if (isStalledTold) return
+		isStalledTold = true
+		quiet()
 	}
 
 	// A pause or a stop of the viewer is no stall.
@@ -102,6 +120,7 @@ internal class StallWatch(
 	}
 
 	private fun stall(backend: MediaBackend) {
+		isStalledTold = false
 		isHungry = false
 		count = null
 		val failure = EngineFailure(STALLED_CODE, httpStatus = 0, ReasonCode.NETWORK_UNREACHABLE)

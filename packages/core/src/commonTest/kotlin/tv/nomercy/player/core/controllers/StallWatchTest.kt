@@ -76,6 +76,32 @@ class StallWatchTest {
 	}
 
 	@Test
+	fun threeSilentSecondsAreToldOnceAsStalled() =
+		runTest {
+			val player = waiting(Clip(FILE))
+			var told = 0
+			player.on(CoreEvents.BackendStalled) { told += 1 }
+
+			after(2)
+			assertEquals(0, told)
+			after(30)
+			assertEquals(1, told)
+		}
+
+	@Test
+	fun anEngineThatSaidStalledItselfIsNotRepeated() =
+		runTest {
+			val player = waiting(Clip(FILE))
+			var told = 0
+			player.on(CoreEvents.BackendStalled) { told += 1 }
+
+			engine.fire(CanonicalBackendEvent.STALLED)
+			after(30)
+
+			assertEquals(1, told)
+		}
+
+	@Test
 	fun aFinishedFileThatStaysSilentEnds() =
 		runTest {
 			waiting(Clip(FILE))

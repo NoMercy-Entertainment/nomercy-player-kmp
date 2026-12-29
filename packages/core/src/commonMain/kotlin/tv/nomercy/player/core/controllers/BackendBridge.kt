@@ -103,7 +103,7 @@ public class BackendBridge(
 ) {
 	private val recovery: FailureRecovery = FailureRecovery(ctx, scope, clock)
 
-	private val stallWatch: StallWatch? = scope?.let { StallWatch(ctx, it, ::announceFailure) }
+	private val stallWatch: StallWatch? = scope?.let { StallWatch(ctx, it, ::announceFailure, ::announceStalled) }
 
 	// The player's own subtitles(), so a subclass that adds sidecars sends its full list.
 	internal var subtitleList: (() -> List<SubtitleTrack>)? = null
@@ -335,10 +335,18 @@ public class BackendBridge(
 		stallWatch?.fed()
 	}
 
+	private fun announceStalled() {
+		if (ctx.phase == PlayerPhase.PAUSED) return
+		ctx.bufferState = BufferState.STALLED
+		ctx.emit(CoreEvents.BackendStalled, BackendStalledPayload(ctx.backend?.currentTime() ?: 0.0))
+	}
+
 	private fun attachStallWatch(backend: MediaBackend) {
 		val watch: StallWatch = stallWatch ?: return
-		listOf(CanonicalBackendEvent.WAITING, CanonicalBackendEvent.STALLED).forEach { event ->
-			listen(backend, event) { watch.hungry(backend) }
+		listen(backend, CanonicalBackendEvent.WAITING) { watch.hungry(backend) }
+		listen(backend, CanonicalBackendEvent.STALLED) {
+			watch.engineSaidStalled()
+			watch.hungry(backend)
 		}
 		listen(backend, CanonicalBackendEvent.PLAY) { watch.resume(backend) }
 		listOf(
@@ -391,15 +399,7 @@ public class BackendBridge(
 			}
 		}
 
-		listen(backend, CanonicalBackendEvent.STALLED) {
-			if (ctx.phase != PlayerPhase.PAUSED) {
-				ctx.bufferState = BufferState.STALLED
-				ctx.emit(
-					CoreEvents.BackendStalled,
-					BackendStalledPayload(ctx.backend?.currentTime() ?: 0.0),
-				)
-			}
-		}
+		listen(backend, CanonicalBackendEvent.STALLED) { announceStalled() }
 
 		// Announced, like every other handler here. Setting the field alone
 		// left the clear invisible: nothing recomputes the snapshot for a value

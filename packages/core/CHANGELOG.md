@@ -33,6 +33,7 @@ than any other during this campaign, and it is not covered below.
 - `PlayerConfig` has a new `audioFocus` constructor parameter.
 - The television's `ReceiverCommand` has two new types, so an exhaustive `when` over it must handle them.
 - `Launch` and `ReceiverStateEvent` have new fields with defaults. An app must be rebuilt.
+- `PlayerErrorEvent` has a new `reason` constructor parameter. Code compiled against it must be rebuilt.
 
 ### Changed (0.4.0)
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
@@ -44,6 +45,7 @@ than any other during this campaign, and it is not covered below.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- Music: `waiting` and `stalled`, as in web. Video and music raise `stalled` on every engine after 3 s without data.
 - Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
 - Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
 - Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.
