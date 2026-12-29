@@ -37,7 +37,7 @@ private val PATIENCE = 40.seconds
 private val SETTLE = 8.seconds
 
 /**
- * AVPlayer against playlists served on this Mac; skipped when nothing serves them.
+ * AVPlayer against the playlists in `src/appleTest/streams`; the simulator test task serves them.
  *
  * `open.m3u8` never ends, `ending.m3u8` gets its end tag some seconds after its first request,
  * `vod.m3u8` is a film.
@@ -96,10 +96,8 @@ class AVPlayerLiveStreamTest {
 		body: (AVPlayerVideoBackend, List<Boolean>) -> Unit,
 	) {
 		val url = "$SERVER/$playlist"
-		if (NSData.dataWithContentsOfURL(NSURL(string = "$SERVER/vod.m3u8")) == null) {
-			println("SKIPPED: nothing serves $url")
-			return
-		}
+		val probe = NSURL(string = "$SERVER/vod.m3u8")
+		assertTrue(within(SETTLE) { NSData.dataWithContentsOfURL(probe) != null }, "nothing serves $url")
 		AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, null)
 		AVAudioSession.sharedInstance().setActive(true, null)
 
