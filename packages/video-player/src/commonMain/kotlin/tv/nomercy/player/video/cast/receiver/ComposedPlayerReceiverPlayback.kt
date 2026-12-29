@@ -15,12 +15,10 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugins.cast.CastTrack
 import tv.nomercy.player.core.plugins.cast.CastTrackType
-import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.video.cast.RemoteQualityLevel
-import tv.nomercy.player.video.item.VideoPlaylistItem
-import tv.nomercy.player.video.item.WatchProgress
 
 // P22b Task 3 — the real ReceiverPlayback, wired to the same ComposedPlayer
 // every other surface drives, not to the deprecated app engine TvControlServer
@@ -59,12 +57,11 @@ public class ComposedPlayerReceiverPlayback(
 	}
 
 	private suspend fun launch(command: ReceiverCommand.Launch) {
-		val item = ReceiverLaunchItem(command.url, command.title, command.subtitles)
-		// The player reads an item's subtitle files from its queue, so the cast item becomes the queue.
-		player.queue(listOf(item))
-		player.load(item, LoadOptions(startPositionMs = command.positionMs, autoplay = command.autoplay))
+		// The player reads an item's subtitle files from its queue, so the load goes through it.
+		val item: PlaylistItem = player.takeQueue(command)
+		player.item(item.id, LoadOptions(startPositionMs = command.positionMs, autoplay = command.autoplay))
 		val chosen: String = command.subtitle?.url ?: return
-		player.subtitle(player.subtitles().firstOrNull { it.url == chosen })
+		player.subtitle(player.subtitles().firstOrNull { samePlace(it.url.orEmpty(), chosen) })
 	}
 
 	// Google's list names every track that is to play: no text track in it is subtitles off.
@@ -134,19 +131,4 @@ public class ComposedPlayerReceiverPlayback(
 		const val MS_PER_SECOND: Double = 1000.0
 		const val VOLUME_SCALE: Double = 100.0
 	}
-}
-
-// A cast Launch names only a URL — no runtime, no artwork, none of the
-// metadata a host's own catalogue item would carry. This is that bare
-// minimum, not a stand-in for VideoPlaylistItem generally: a real receiver
-// wiring should replace this with the app's own item once it can resolve
-// the URL back to one (P22b.5's device gate is where that gap would show).
-private class ReceiverLaunchItem(
-	override val url: String,
-	override val title: String?,
-	override val subtitles: List<SubtitleTrack>,
-) : VideoPlaylistItem {
-	override val id: String = url
-	override val durationSeconds: Double? = null
-	override val progress: WatchProgress? = null
 }

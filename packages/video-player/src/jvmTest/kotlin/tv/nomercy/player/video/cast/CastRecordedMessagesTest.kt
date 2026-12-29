@@ -85,6 +85,9 @@ private val subtitleFiles =
 
 private const val SUBTITLED = "subtitled"
 private const val TRACK_LIST = "tracks"
+private const val QUEUED = "queued"
+private const val QUEUE_DATA = "queueData"
+private const val START_INDEX = "startIndex"
 
 private val format =
 	Json {
@@ -129,7 +132,7 @@ class CastRecordedMessagesTest {
 		val bytes: ByteArray = recording.readText().replace("\r\n", "\n").encodeToByteArray()
 		val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-		assertEquals("e2756859d20cb37a07cb77ad76db7a6ad3983758a43f8e05f348a4053f87f1bc", hash)
+		assertEquals("a7008f09a8474849559eda72910a387fc619752ae4c34b80e71f731efda45f09", hash)
 	}
 
 	// cast-behavior 19, cast-behavior 18
@@ -239,6 +242,21 @@ class CastRecordedMessagesTest {
 			assertEquals(subtitleFiles.first().url, launch.subtitle?.url)
 		}
 
+	// cast-behavior 20
+	@Test
+	fun theReceiverReadsTheRecordedQueueLoad() =
+		runTest {
+			val room = Room(this)
+			room.cast.join()
+
+			room.cast.tvEvents?.onLoad(recordedPart(QUEUED).toLoad()) {}
+			runCurrent()
+
+			val launch = room.playback.commands.filterIsInstance<ReceiverCommand.Launch>().single()
+			assertEquals(listOf("An episode", "The next episode"), launch.queue.map { it.title })
+			assertEquals(0, launch.queueIndex)
+		}
+
 	// cast-behavior 46: an older receiver reads the fields it knows, so tracks only add to the load.
 	@Test
 	fun theSubtitleLoadOnlyAddsToTheOlderLoad() {
@@ -297,6 +315,9 @@ class CastRecordedMessagesTest {
 					put(MEDIA_KEY, episodeLoad.toJson().getValue(MEDIA_KEY))
 				}
 				put(SUBTITLED, subtitledLoad.toJson())
+				// No sender of this library writes a queue; Google's senders and other apps do.
+				val next = episodeLoad.copy(contentId = "https://example.test/next.m3u8", title = "The next episode")
+				put(QUEUED, episodeLoad.copy(queue = listOf(episodeLoad, next)).toJson())
 				put("choices", picks)
 			}
 		return format.encodeToString(JsonObject.serializer(), file) + "\n"
@@ -348,6 +369,8 @@ class CastRecordedMessagesTest {
 
 private const val STATUS = "status"
 private const val ACTIVE_TRACKS = "activeTrackIds"
+private const val CURRENT_TIME = "currentTime"
+private const val AUTOPLAY = "autoplay"
 private const val SET_RATE = "setPlaybackRate"
 private const val RATE_KEY = "playbackRate"
 
@@ -411,13 +434,28 @@ private fun GoogleCastLoad.toJson(): JsonObject =
 			customData?.let { put(CUSTOM_DATA, format.parseToJsonElement(it)) }
 			if (tracks.isNotEmpty()) put(TRACK_LIST, tracksJson())
 		}
-		put("currentTime", positionSeconds)
-		put("autoplay", autoplay)
+		put(CURRENT_TIME, positionSeconds)
+		put(AUTOPLAY, autoplay)
 		if (activeTrackIds.isNotEmpty()) putJsonArray(ACTIVE_TRACKS) { activeTrackIds.forEach { add(it) } }
 		credentials?.let {
 			put("credentials", it.credentials)
 			it.credentialsType?.let { type -> put("credentialsType", type) }
 		}
+		if (queue.isNotEmpty()) put(QUEUE_DATA, queueJson())
+	}
+
+private fun GoogleCastLoad.queueJson(): JsonObject =
+	buildJsonObject {
+		putJsonArray("items") {
+			queue.forEach { item -> addJsonObject { put(MEDIA_KEY, item.toJson().getValue(MEDIA_KEY)) } }
+		}
+		put(START_INDEX, queueIndex)
+	}
+
+private fun JsonObject.toQueue(): List<GoogleCastLoad> =
+	((this[QUEUE_DATA] as? JsonObject)?.get("items") as? JsonArray).orEmpty().map {
+		val unset = mapOf(CURRENT_TIME to JsonPrimitive(0), AUTOPLAY to JsonPrimitive(true))
+		JsonObject(it.jsonObject + unset).toLoad()
 	}
 
 private fun GoogleCastLoad.tracksJson(): JsonArray =
@@ -467,8 +505,8 @@ private fun JsonObject.toLoad(): GoogleCastLoad {
 	return GoogleCastLoad(
 		contentId = media.string(CONTENT_ID).orEmpty(),
 		contentType = media.string("contentType").orEmpty(),
-		positionSeconds = getValue("currentTime").jsonPrimitive.double,
-		autoplay = getValue("autoplay").jsonPrimitive.boolean,
+		positionSeconds = getValue(CURRENT_TIME).jsonPrimitive.double,
+		autoplay = getValue(AUTOPLAY).jsonPrimitive.boolean,
 		tracks = media.toTracks(),
 		activeTrackIds = (this[ACTIVE_TRACKS] as? JsonArray).orEmpty().map { it.jsonPrimitive.long },
 		title = metadata.string("title"),
@@ -479,6 +517,8 @@ private fun JsonObject.toLoad(): GoogleCastLoad {
 		seriesTitle = metadata.string(SERIES_TITLE),
 		season = metadata.string(SEASON)?.toInt(),
 		episode = metadata.string(EPISODE)?.toInt(),
+		queue = toQueue(),
+		queueIndex = (this[QUEUE_DATA] as? JsonObject)?.string(START_INDEX)?.toInt() ?: 0,
 	)
 }
 
