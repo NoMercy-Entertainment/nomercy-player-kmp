@@ -193,13 +193,97 @@ class StallWatchTest {
 			assertEquals(emptyList(), errors)
 		}
 
+	/** Waits [seconds] while bytes come in, then plays three seconds. */
+	private fun TestScope.stutter(seconds: Int) {
+		engine.fire(CanonicalBackendEvent.WAITING)
+		repeat(seconds) {
+			engine.held += 0.1
+			after(1)
+		}
+		engine.fire(CanonicalBackendEvent.PLAYING)
+		after(3)
+	}
+
 	@Test
-	fun aPlayerThatHoldsDataAheadIsNotStalled() =
+	fun shortWaitsOnASlowLineAddUpToOneWarning() =
+		runTest {
+			val player = waiting(Clip(FILE))
+			val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+			player.on(CoreEvents.Warning) { warnings += it }
+
+			repeat(6) { stutter(2) }
+
+			assertEquals(listOf("core:network/slow-line"), warnings.map { it.code })
+		}
+
+	@Test
+	fun aPauseOfTheViewerStartsTheSlowCountAgain() =
+		runTest {
+			val player = waiting(Clip(FILE))
+			val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+			player.on(CoreEvents.Warning) { warnings += it }
+
+			stutter(3)
+			player.transport.pause()
+			engine.fire(CanonicalBackendEvent.PAUSE)
+			after(5)
+			player.transport.play()
+			stutter(3)
+
+			assertEquals(emptyList(), warnings)
+		}
+
+	/** The engine waits, the picture stands and there is nothing to ask the line for. */
+	private suspend fun TestScope.standsInSilence() {
+		val player = waiting(Clip(FILE))
+		val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+		player.on(CoreEvents.Warning) { warnings += it }
+
+		after(4)
+		assertEquals(emptyList(), warnings)
+		after(2)
+		assertEquals(
+			listOf("core:media/stalled" to ReasonCode.SOURCE_CORRUPT),
+			warnings.map { it.code to it.reason },
+		)
+		after(38)
+		assertEquals(emptyList(), errors)
+		after(2)
+		assertEquals(
+			listOf("core:media/stalled" to ReasonCode.SOURCE_CORRUPT),
+			errors.map { it.code to it.reason },
+		)
+		assertEquals(1, warnings.size)
+	}
+
+	@Test
+	fun aPictureThatStandsWithDataAheadIsToldAndEnds() =
 		runTest {
 			engine.held = 30.0
-			waiting(Clip(FILE))
-			after(600)
+			standsInSilence()
+		}
 
+	@Test
+	fun aPictureThatStandsJustBeforeTheEndIsNoEndOfTheTitle() =
+		runTest {
+			engine.played = 3_599.5
+			engine.held = 3_600.0
+			standsInSilence()
+		}
+
+	@Test
+	fun aPictureThatMovesWithDataAheadIsSilent() =
+		runTest {
+			engine.held = 30.0
+			val player = waiting(Clip(FILE))
+			val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+			player.on(CoreEvents.Warning) { warnings += it }
+			repeat(60) {
+				after(1)
+				engine.played += 0.1
+			}
+
+			assertEquals(emptyList(), warnings)
 			assertEquals(emptyList(), errors)
 		}
 }

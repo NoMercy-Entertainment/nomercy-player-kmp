@@ -1,0 +1,187 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "line",
+  "scenarios": [
+    {
+      "id": "line/short-drop",
+      "promise": "When the connection drops for a moment, the player keeps trying and plays on without an error.",
+      "players": ["video"],
+      "history": ["picture/restart-ridden-out"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "piece" },
+        { "wait_seconds": 3 }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream", "seconds": 12 }
+      }
+    },
+    {
+      "id": "line/failed-open-is-told",
+      "promise": "An item that cannot be opened is reported as failed with a reason, never silently.",
+      "players": ["video"],
+      "history": [
+        "line-start/failed-start-no-event",
+        "sound-queue/end-advance-fails-black-screen",
+        "system-setup/resolve-failure-reported"
+      ],
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "playlist", "status": 404 }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "item": "stream" }
+      }
+    },
+    {
+      "id": "line/comes-back-after-giving-up",
+      "promise": "When the picture plays on after the player gave up, the player says that it plays again.",
+      "players": ["video"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "ready" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "playlist", "status": 500 },
+        { "engine": "playing" }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "pause" }, { "name": "itemFailed" }, { "name": "play" }],
+        "state": { "playing": true, "item": "stream" }
+      }
+    },
+    {
+      "id": "line/late-failure-heard",
+      "promise": "A failure after the item was ready still leads to a new try or an error.",
+      "players": ["video"],
+      "history": ["picture/late-failure-heard"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "ready" },
+        { "engine": "time", "seconds": 12 },
+        { "engine": "fails", "what": "playlist", "status": 500 }
+      ],
+      "then": {
+        "events": [{ "name": "mediaReady" }, { "name": "itemFailed" }],
+        "state": { "item": "stream" }
+      }
+    },
+    {
+      "id": "line/no-answer-times-out",
+      "promise": "A request that never gets an answer ends after a set time and is reported.",
+      "players": ["video"],
+      "history": ["picture/every-request-times-out", "system-setup/timeout-said-as-timeout"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 1 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 2 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 3 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 5 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 9 },
+        { "engine": "fails", "what": "playlist" }
+      ],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false, "item": "stream" },
+        "error": { "code": "core:stream/playlist", "reason": "network_unreachable", "part": "line" }
+      }
+    },
+    {
+      "id": "line/retries-have-a-limit",
+      "promise": "A playlist that keeps failing is tried a few times, then the failure is shown.",
+      "players": ["video"],
+      "history": ["picture/retry-has-a-cap"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 1 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 2 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 3 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 5 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 9 },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 10 }
+      ],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "state": { "playing": false },
+        "opened": ["stream", "stream", "stream", "stream", "stream", "stream"]
+      }
+    },
+    {
+      "id": "line/retry-opens-again",
+      "promise": "After a failed load, a retry opens the item again and plays it.",
+      "players": ["video"],
+      "history": ["line-start/retry-reuses-failed-item"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist", "status": 500 },
+        { "call": "item", "value": "stream" },
+        { "engine": "ready" },
+        { "call": "play" }
+      ],
+      "then": {
+        "events": [{ "name": "itemFailed" }, { "name": "playing" }],
+        "state": { "playing": true, "item": "stream" },
+        "opened": ["stream", "stream"]
+      }
+    },
+    {
+      "id": "line/start-retry-silent",
+      "promise": "When the first try to start fails and a next try works, the player never says the item failed.",
+      "players": ["video"],
+      "history": ["line-start/failed-start-reported-before-retry"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist" },
+        { "wait_seconds": 1 },
+        { "engine": "ready" }
+      ],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream" },
+        "opened": ["stream", "stream"]
+      }
+    },
+    {
+      "id": "line/waits-not-blamed",
+      "promise": "A long wait for the network or a mute is not held against the source.",
+      "players": ["video"],
+      "history": ["picture/watch-blames-right"],
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "call": "mute" },
+        { "engine": "waiting" },
+        { "wait_seconds": 6 },
+        { "engine": "time", "seconds": 20 },
+        { "engine": "playing" },
+        { "call": "unmute" }
+      ],
+      "then": {
+        "events": [{ "name": "waiting" }, { "name": "playing" }],
+        "never": ["error", "itemFailed", "warning"],
+        "state": { "playing": true, "item": "stream", "muted": false }
+      }
+    }
+  ]
+}

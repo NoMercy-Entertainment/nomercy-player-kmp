@@ -151,6 +151,9 @@ public interface MediaBackend {
 	// CoreEvents.FirstFrame for it; false keeps the PLAYING fallback.
 	public val reportsRenderedFirstFrame: Boolean get() = false
 
+	/** True when [CanonicalBackendEvent.PLAYING] can come before anything is out. */
+	public val reportsPlayingBeforeOutput: Boolean get() = false
+
 	/** True after a request failed: the line is away, so a wait gets the longer limit. */
 	public val isLineAway: Boolean get() = false
 

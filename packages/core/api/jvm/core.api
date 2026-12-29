@@ -8500,6 +8500,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/AudioBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/AudioBackend;)Ltv/nomercy/player/core/device/DeviceHost;
+	public static fun getReportsPlayingBeforeOutput (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/AudioBackend;)Z
 	public static fun isLineAway (Ltv/nomercy/player/core/ports/AudioBackend;)Z
@@ -9150,6 +9151,12 @@ public final class tv/nomercy/player/core/ports/EngineFailure {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/ports/EngineFailureKt {
+	public static final fun marked (Ltv/nomercy/player/core/ports/EngineFailure;ZLkotlin/ranges/ClosedFloatingPointRange;)Ltv/nomercy/player/core/ports/EngineFailure;
+	public static final fun scriptedEngineFailure (Ljava/lang/String;ILtv/nomercy/player/core/device/ReasonCode;Ltv/nomercy/player/core/device/Part;)Ltv/nomercy/player/core/ports/EngineFailure;
+	public static final fun tellScriptedDamage (Lkotlin/jvm/functions/Function2;DLtv/nomercy/player/core/device/Part;)V
+}
+
 public final class tv/nomercy/player/core/ports/EqualPowerCrossfader {
 	public static final field DEFAULT_STEP_MS J
 	public fun <init> ()V
@@ -9606,6 +9613,7 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
+	public fun getReportsPlayingBeforeOutput ()Z
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isLineAway ()Z
@@ -9646,6 +9654,7 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static fun externalPlayback (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public static fun getBitPerfectState (Ltv/nomercy/player/core/ports/MediaBackend;)Lkotlinx/coroutines/flow/StateFlow;
 	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/MediaBackend;)Ltv/nomercy/player/core/device/DeviceHost;
+	public static fun getReportsPlayingBeforeOutput (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/MediaBackend;)Z
 	public static fun isLineAway (Ltv/nomercy/player/core/ports/MediaBackend;)Z
@@ -9755,6 +9764,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun externalPlayback ()Ltv/nomercy/player/core/ports/ExternalPlayback;
 	public fun getBitPerfectState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
+	public fun getReportsPlayingBeforeOutput ()Z
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun isLineAway ()Z
@@ -9813,18 +9823,6 @@ public final class tv/nomercy/player/core/ports/MpvEditionTitle {
 }
 
 public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/RecoveryLimited, tv/nomercy/player/core/ports/VideoBackend {
-	public static final field BITS_PER_BYTE D
-	public static final field BYTES_PER_PIXEL I
-	public static final field CACHE_SECONDS Ljava/lang/String;
-	public static final field DURATION Ljava/lang/String;
-	public static final field FRAME_MS J
-	public static final field HEADER_FIELDS Ljava/lang/String;
-	public static final field MILLIS_PER_SECOND D
-	public static final field PAUSE Ljava/lang/String;
-	public static final field POLL_MS J
-	public static final field SHUTDOWN_POLLS J
-	public static final field TIME_POSITION Ljava/lang/String;
-	public static final field VOLUME_SCALE D
 	public fun <init> ()V
 	public fun audioFocusLost (Z)V
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
@@ -9844,6 +9842,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun getDeviceHost ()Ltv/nomercy/player/core/device/DeviceHost;
 	public final fun getLadder ()Ltv/nomercy/player/core/ports/AdaptiveLadderDriver;
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
+	public fun getReportsPlayingBeforeOutput ()Z
 	public fun getReportsRenderedFirstFrame ()Z
 	public fun getReportsSources ()Z
 	public fun getVideoCodecOrder ()Ljava/util/List;
@@ -10948,6 +10947,7 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun getCanToneMapHdrToSdr (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getDeviceHost (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/device/DeviceHost;
 	public static fun getPictureBox (Ltv/nomercy/player/core/ports/VideoBackend;)Ltv/nomercy/player/core/ports/VideoSize;
+	public static fun getReportsPlayingBeforeOutput (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getReportsRenderedFirstFrame (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getVideoCodecOrder (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;

@@ -21,6 +21,7 @@ import platform.AVFoundation.AVFoundationErrorDomain
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorFileDoesNotExist
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
+import platform.Foundation.NSURLErrorNoPermissionsToReadFile
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorFacts
 import tv.nomercy.player.core.errors.PlatformAnswer
@@ -42,6 +43,7 @@ private val AV_REASONS: Map<Long, ReasonCode> =
 	)
 
 private val REFUSING_STATUSES: IntRange = 400..599
+private const val FORBIDDEN_STATUS = 403
 
 /** AVFoundation says these when it takes a format on, so no damage in the middle of a file causes them. */
 private val REFUSED_AT_START_CODES: Set<Long> = setOf(AVErrorDecoderNotFound, AVErrorFormatUnsupported)
@@ -53,6 +55,8 @@ internal fun appleFailure(error: AppleError): EngineFailure {
 	val failure: EngineFailure = failureOf("${error.domain} ${error.code}", status, reason, textOf(error))
 	val isOfTheDecoder: Boolean = status == 0 && error.domain == AVFoundationErrorDomain
 	failure.isFromStart = isOfTheDecoder && error.code in REFUSED_AT_START_CODES
+	val isRefused: Boolean = error.domain == NSURLErrorDomain && error.code == NSURLErrorNoPermissionsToReadFile
+	failure.isFinal = status == FORBIDDEN_STATUS || (status == 0 && isRefused)
 	return failure
 }
 
@@ -96,5 +100,7 @@ private fun reasonOfUrlError(code: Long): ReasonCode =
 	when (code) {
 		NSURLErrorFileDoesNotExist -> ReasonCode.SOURCE_MISSING
 		NSURLErrorHTTPTooManyRedirects -> ReasonCode.SERVER_ERROR
+		// What AVFoundation says for an HTTP 403.
+		NSURLErrorNoPermissionsToReadFile -> ReasonCode.ACCESS_DENIED
 		else -> ReasonCode.NETWORK_UNREACHABLE
 	}

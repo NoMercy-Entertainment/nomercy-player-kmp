@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
@@ -52,6 +53,41 @@ public data class EngineFailure(
 	internal var lostPiece: LostPiece? = null
 
 	override fun toString(): String = code
+}
+
+/** For a test that scripts an engine. */
+@InternalPlayerApi
+public fun scriptedEngineFailure(
+	code: String,
+	httpStatus: Int,
+	reason: ReasonCode,
+	part: Part?,
+): EngineFailure {
+	val failure = EngineFailure(code, httpStatus, reason)
+	failure.part = part
+	failure.facts = ErrorFacts(part = part)
+	return failure
+}
+
+/** For a test that scripts an engine that plays through a damaged place and only tells it. */
+@InternalPlayerApi
+public fun tellScriptedDamage(
+	fire: (String, Any?) -> Unit,
+	atSeconds: Double,
+	part: Part?,
+) {
+	fire(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(atSeconds, part ?: Part.VIDEO_DECODER))
+}
+
+/** The marks the player recovers by, as a device engine sets them. */
+@InternalPlayerApi
+public fun EngineFailure.marked(
+	isFinal: Boolean,
+	lostSeconds: ClosedFloatingPointRange<Double>?,
+): EngineFailure {
+	this.isFinal = isFinal
+	lostPiece = lostSeconds?.let { LostPiece(it.start, it.endInclusive) }
+	return this
 }
 
 /** A piece the server does not have, by its place in the source. */

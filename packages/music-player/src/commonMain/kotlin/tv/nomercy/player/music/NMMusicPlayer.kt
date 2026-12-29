@@ -543,7 +543,8 @@ public open class NMMusicPlayer(
 	// The old track can reach its end inside the fade. The one that faded in plays on, and says so:
 	// without it the system session stays on "stopped".
 	private fun playOnAfterFade() {
-		if (context.phase != PlayerPhase.ENDED || context.playState != PlayState.PLAYING) return
+		if (context.phase != PlayerPhase.ENDED) return
+		context.playState = PlayState.PLAYING
 		context.transitionPhase(PlayerPhase.PLAYING)
 		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}

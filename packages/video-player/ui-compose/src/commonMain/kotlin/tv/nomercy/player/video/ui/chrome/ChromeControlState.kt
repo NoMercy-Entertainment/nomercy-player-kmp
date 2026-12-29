@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import tv.nomercy.player.core.media.ChapterTrack
+
 // What each control looks like right now, beyond being on the bar.
 //
 // Three states, and they are independent. Whether a control is DRAWN is
@@ -141,7 +143,7 @@ public const val DEFAULT_ASPECT: String = "uniform"
 public const val END_OF_ITEM_TOLERANCE: Double = 0.25
 
 /** The same one second the chapter jumps themselves use. */
-public const val CHAPTER_GRACE_SECONDS: Double = 1.0
+public const val CHAPTER_GRACE_SECONDS: Double = ChapterTrack.DEFAULT_RESTART_WINDOW
 
 private const val VOLUME_LOW_MAX = 30
 private const val VOLUME_MEDIUM_MAX = 60

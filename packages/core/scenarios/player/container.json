@@ -1,0 +1,21 @@
+{
+  "$schema": "./scenario.schema.json",
+  "part": "container",
+  "scenarios": [
+    {
+      "id": "container/empty-playlist",
+      "promise": "When the playlist has no piece in it, playback ends and the player says that the source is damaged.",
+      "players": ["video"],
+      "fault": "empty-playlist",
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "fails", "what": "empty_playlist" }],
+      "then": {
+        "events": [{ "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "item": "stream" },
+        "error": { "code": "core:media/empty-playlist", "reason": "source_corrupt", "part": "container" },
+        "opened": ["stream"]
+      }
+    }
+  ]
+}

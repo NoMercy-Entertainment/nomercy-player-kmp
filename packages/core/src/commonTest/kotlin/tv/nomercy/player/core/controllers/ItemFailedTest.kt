@@ -21,6 +21,7 @@ import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
@@ -44,6 +45,7 @@ class ItemFailedTest {
 	private class ScriptedBackend : FakeMediaBackend() {
 		val script: MutableMap<String, ArrayDeque<EngineFailure?>> = mutableMapOf()
 		var rejection: Throwable? = null
+		var isNeverReady: Boolean = false
 
 		// Holds the load of item "a" until released, then rejects it.
 		var holdA: CompletableDeferred<Unit>? = null
@@ -57,6 +59,10 @@ class ItemFailedTest {
 				error("late failure")
 			}
 			rejection?.let { throw it }
+			if (isNeverReady) {
+				loadedUrls += url
+				return
+			}
 			val failure: EngineFailure? = script[url]?.removeFirstOrNull()
 			if (failure == null) {
 				super.load(url, opts)
@@ -75,6 +81,7 @@ class ItemFailedTest {
 		val failed: MutableList<ItemFailed> = mutableListOf()
 		val skipped: MutableList<String> = mutableListOf()
 		val fatals: MutableList<String> = mutableListOf()
+		val said: MutableList<String> = mutableListOf()
 
 		init {
 			player.on(CoreEvents.ItemFailed) { failed += it }
@@ -209,6 +216,110 @@ class ItemFailedTest {
 					?.contains("signing key gone") == true,
 			)
 		}
+
+	@Test
+	fun aTitleThatGivesUpWhilePlayingSaysPauseOnceThenItemFailed() =
+		runTest {
+			val rig: Rig = playing("a", "b")
+
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			assertEquals(listOf("pause", "itemFailed a"), rig.said)
+			assertEquals(PlayState.PAUSED, rig.player.context.playState)
+		}
+
+	@Test
+	fun nextStillPlaysTheFollowingTitleAfterAGiveUp() =
+		runTest {
+			val rig: Rig = playing("a", "b")
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			rig.player.next()
+			pump()
+
+			assertEquals("b", rig.player.context.queue.current()?.id)
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
+		}
+
+	@Test
+	fun aLineThatComesBackSaysPlayAgain() =
+		runTest {
+			val rig: Rig = playing("a")
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+			rig.said.clear()
+
+			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
+			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
+
+			assertEquals(listOf("play"), rig.said)
+		}
+
+	@Test
+	fun aNextTitleThatFailsWhileLoadingSaysNoPauseAndTheQueueGoesOn() =
+		runTest {
+			val rig: Rig = playing("a", "b", "c")
+			rig.backend.fail("b", EngineFailure(CoreErrorCodes.MEDIA_ABSENT, 404))
+
+			rig.player.next()
+			pump()
+
+			assertEquals(listOf("itemFailed b"), rig.said.filter { it != "play" })
+			assertEquals("c", rig.player.context.queue.current()?.id)
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
+		}
+
+	@Test
+	fun aTitleThatFailsBeforeAnythingPlayedFailsAndNoLongerSaysItPlays() =
+		runTest {
+			val rig: Rig = rig("a")
+			rig.backend.isNeverReady = true
+			rig.player.load(TestItem("a"))
+			// Play was asked and the engine is not ready: the fake's own play() would say it already plays.
+			rig.player.context.playState = PlayState.PLAYING
+			rig.player.on(CoreEvents.Pause) { rig.said += "pause" }
+			rig.player.on(CoreEvents.ItemFailed) { rig.said += "itemFailed ${it.item.id}" }
+
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			assertEquals(listOf("itemFailed a"), rig.said)
+			assertEquals(PlayState.PAUSED, rig.player.context.playState)
+		}
+
+	@Test
+	fun aTitleThatFailsOnceReadySaysItDoesNotPlay() =
+		runTest {
+			val rig: Rig = rig("a")
+			rig.player.load(TestItem("a"))
+			rig.player.play()
+			rig.backend.fire(CanonicalBackendEvent.CAN_PLAY, Unit)
+			rig.player.on(CoreEvents.ItemFailed) { rig.said += "itemFailed ${it.item.id}" }
+
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			assertEquals(listOf("itemFailed a"), rig.said)
+			assertEquals(PlayState.PAUSED, rig.player.context.playState)
+		}
+
+	private fun finalFailure(): EngineFailure = EngineFailure("media/decode-fatal-all", 0).apply { isFinal = true }
+
+	private suspend fun TestScope.playing(vararg ids: String): Rig {
+		val rig: Rig = rig(*ids)
+		rig.player.load(TestItem(ids.first()))
+		rig.player.play()
+		rig.backend.fire(CanonicalBackendEvent.CAN_PLAY, Unit)
+		rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
+		pump()
+		rig.player.on(CoreEvents.Pause) { rig.said += "pause" }
+		rig.player.on(CoreEvents.Play) { rig.said += "play" }
+		rig.player.on(CoreEvents.ItemFailed) { rig.said += "itemFailed ${it.item.id}" }
+		return rig
+	}
 
 	@Test
 	fun aLoadThatSucceedsIsSilent() =

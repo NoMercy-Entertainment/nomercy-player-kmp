@@ -178,6 +178,21 @@ class TimeControllerTest {
 		assertEquals(5.0, rig.time.time(), "a seek backwards was clamped away")
 	}
 
+	@Test
+	fun aSeekOfOneSecondIsToldAtOnce() =
+		runTest {
+			val stopwatch = TestClock()
+			val rig = TimeRig(stopwatch).ready()
+			rig.ctx.playState = PlayState.PLAYING
+			rig.backend.currentTime(12.0)
+			rig.time.time()
+			stopwatch.advance(100L)
+
+			rig.time.time(13.0)
+
+			assertEquals(13.0, rig.time.time(), "a jump was smoothed like clock noise")
+		}
+
 	private companion object {
 		const val FRAMES = 60
 		const val FRAME_MS = 16L

@@ -112,7 +112,8 @@ private fun warningOf(
 	engine: EngineFailure?,
 ): PlayerErrorEvent {
 	val word: String? = engine?.code
-	val code: String = word?.takeIf { ErrorCode.parseOrNull(it) != null } ?: unnamedFailureCode(reason)
+	val status: Int = engine?.httpStatus ?: 0
+	val code: String = word?.takeIf { ErrorCode.parseOrNull(it) != null } ?: unnamedFailureCode(reason, status)
 	return PlayerErrorEvent(
 		code = code,
 		message = "the source failed with ${reason.id}, so one other source is tried",
@@ -315,6 +316,7 @@ internal class NextSource(
 			offer.oneMore?.copy(severity = Severity.ERROR)
 				?: offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT)
 		ctx.emit(CoreEvents.Error, ending)
+		ctx.failCurrent(ending)
 	}
 }
 

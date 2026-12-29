@@ -88,6 +88,15 @@ public class TimeController(
 			checkItemEndingSoon(update.time, update.duration, endingSoonThreshold)
 			emitProgress(update.time)
 		}
+		// A seek and a new source move the playhead; only clock noise is smoothed.
+		ctx.on(CoreEvents.Seeked) { forgetClock() }
+		ctx.on(CoreEvents.BackendLoading) { forgetClock() }
+		ctx.on(CoreEvents.BackendLoaded) { forgetClock() }
+	}
+
+	private fun forgetClock() {
+		anchoredAt = -1.0
+		answeredWhen = -1L
 	}
 
 	private var endingSoonThreshold: Double = DEFAULT_ENDING_SOON_SECONDS
@@ -279,7 +288,7 @@ public class TimeController(
 		seconds: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		transport.seek(seconds.coerceAtLeast(0.0), opts)
+		transport.seek(seconds, opts)
 	}
 
 	public fun duration(): Double = ctx.internalDuration

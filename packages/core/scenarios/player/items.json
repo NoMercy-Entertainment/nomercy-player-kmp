@@ -1,0 +1,118 @@
+[
+  { "id": "a", "title": "A", "url": "https://media.example.com/a.mp4" },
+  { "id": "b", "title": "B", "url": "https://media.example.com/b.mp4" },
+  { "id": "stream", "title": "Stream", "url": "https://media.example.com/stream/master.m3u8" },
+  {
+    "id": "chapters",
+    "title": "Chapters",
+    "url": "https://media.example.com/chapters.mp4",
+    "chapters": [
+      { "index": 0, "start": 0, "end": 30, "title": "Intro" },
+      { "index": 1, "start": 30, "end": 90, "title": "Main" }
+    ]
+  },
+  {
+    "id": "hdr",
+    "title": "HDR only",
+    "url": "https://media.example.com/hdr/master.m3u8",
+    "range": "hdr"
+  },
+  {
+    "id": "subtitled",
+    "title": "Subtitled",
+    "url": "https://media.example.com/subtitled.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  },
+  {
+    "id": "subtitled-slow",
+    "title": "Subtitled, slow to arrive",
+    "url": "https://media.example.com/subtitled-slow.mp4",
+    "slow": true,
+    "subtitles": [
+      { "url": "https://media.example.com/words.vtt", "language": "en", "label": "English", "type": "text/vtt" }
+    ]
+  },
+  {
+    "id": "tracks",
+    "title": "Three subtitle tracks",
+    "url": "https://media.example.com/tracks.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/signs.vtt", "language": "en", "label": "English signs", "type": "sign" },
+      { "url": "https://media.example.com/full.vtt", "language": "en", "label": "English", "type": "full" },
+      { "url": "https://media.example.com/dutch.vtt", "language": "nl", "label": "Nederlands", "type": "full" }
+    ]
+  },
+  {
+    "id": "tracks-other",
+    "title": "The same tracks in another order and format",
+    "url": "https://media.example.com/tracks-other.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/other/dutch.vtt", "language": "nl", "label": "Nederlands", "type": "full" },
+      { "url": "https://media.example.com/other/full.vtt", "language": "en", "label": "English", "type": "full" },
+      { "url": "https://media.example.com/other/signs.ass", "language": "en", "label": "English signs (styled)", "type": "sign" },
+      { "url": "https://media.example.com/other/signs.vtt", "language": "en", "label": "English signs", "type": "sign" }
+    ]
+  },
+  {
+    "id": "tracks-slow",
+    "title": "Three subtitle tracks, slow to arrive",
+    "url": "https://media.example.com/tracks-slow.mp4",
+    "slow": true,
+    "subtitles": [
+      { "url": "https://media.example.com/signs.vtt", "language": "en", "label": "English signs", "type": "sign" },
+      { "url": "https://media.example.com/full.vtt", "language": "en", "label": "English", "type": "full" },
+      { "url": "https://media.example.com/dutch.vtt", "language": "nl", "label": "Nederlands", "type": "full" }
+    ]
+  },
+  {
+    "id": "tracks-twice",
+    "title": "A track listed twice",
+    "url": "https://media.example.com/tracks-twice.mp4",
+    "subtitles": [
+      { "url": "https://media.example.com/full.vtt", "language": "en", "label": "English", "type": "full" },
+      { "url": "https://media.example.com/full.vtt", "language": "en", "label": "English", "type": "full" },
+      { "url": "https://media.example.com/dutch.vtt", "language": "nl", "label": "Nederlands", "type": "full" }
+    ]
+  },
+  {
+    "id": "resume",
+    "title": "Watched before",
+    "url": "https://media.example.com/resume.mp4",
+    "progress": { "time": 40, "percentage": 40, "timestamp": 1700000000000 }
+  },
+  {
+    "id": "resume-older",
+    "title": "Watched longer ago",
+    "url": "https://media.example.com/resume-older.mp4",
+    "progress": { "time": 25, "percentage": 25, "timestamp": 1600000000000 }
+  },
+  {
+    "id": "fields",
+    "title": "With the app's own fields",
+    "url": "https://media.example.com/fields.mp4",
+    "season_name": "Season One",
+    "episode": 3,
+    "second_line": "Season One, episode 3"
+  },
+  {
+    "id": "two-sounds",
+    "title": "English sound first",
+    "url": "https://media.example.com/two-sounds/master.m3u8",
+    "sound": ["en", "nl"]
+  },
+  {
+    "id": "three-sounds",
+    "title": "Dutch sound last",
+    "url": "https://media.example.com/three-sounds/master.m3u8",
+    "sound": ["en", "de", "nl"]
+  },
+  { "id": "slow", "title": "Slow","url": "https://media.example.com/slow.mp4", "slow": true },
+  { "id": "1", "title": "A number as id", "url": "https://media.example.com/one.mp4" },
+  {
+    "id": "https://media.example.com/id?track=1&part=%20#end",
+    "title": "An address as id",
+    "url": "https://media.example.com/odd.mp4"
+  }
+]

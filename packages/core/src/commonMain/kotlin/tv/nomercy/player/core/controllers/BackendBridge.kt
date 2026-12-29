@@ -16,7 +16,6 @@ import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlaybackProof
-import tv.nomercy.player.core.device.REASON_CODES
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceEvents
@@ -43,6 +42,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
+import tv.nomercy.player.core.ports.Damage
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
@@ -54,19 +54,6 @@ import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.core.ports.defaultClock
 
 private const val PERCENT = 100.0
-
-// What the web calls an element error it cannot map to anything more specific,
-// and already a key in DEFAULT_RETRY_POLICY here — where it is not retried,
-// because an engine that could not decode a source will not decode it twice.
-private const val UNCLASSIFIED_ENGINE_FAILURE = "media/decode-fatal-all"
-
-private val CANNOT_PLAY_HERE: Set<ReasonCode> =
-	listOf("codec", "property", "combination").flatMap { REASON_CODES.getValue(it) }.toSet() -
-		ReasonCode.MEASURED_NO_SOUND
-
-// A source this device cannot play carries the web's code for it.
-internal fun unnamedFailureCode(reason: ReasonCode?): String =
-	if (reason in CANNOT_PLAY_HERE) CoreErrorCodes.DECODE_FATAL_ALL else UNCLASSIFIED_ENGINE_FAILURE
 
 private const val UNKNOWN_ENGINE = "unknown"
 
@@ -113,7 +100,7 @@ public class BackendBridge(
 
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
-	private var announcedFirstFrame: Boolean = false
+	private val start: StartAnnouncer = StartAnnouncer(ctx)
 
 	private val pictureSize: MutableStateFlow<VideoSize?> = MutableStateFlow(null)
 
@@ -151,6 +138,7 @@ public class BackendBridge(
 				ctx.internalDuration = duration
 				ctx.emit(CoreEvents.Duration, duration)
 			}
+			if (duration.isALength()) start.engineOpened()
 		}
 
 		listen(backend, CanonicalBackendEvent.LOADED_METADATA) {
@@ -159,8 +147,12 @@ public class BackendBridge(
 			if (duration.isALength()) {
 				ctx.internalDuration = duration
 				ctx.emit(CoreEvents.Duration, duration)
+				start.engineOpened()
 			}
 		}
+
+		// A live stream has no length to wait for.
+		listen(backend, CanonicalBackendEvent.LIVE) { start.engineOpened() }
 
 		attachTransport(backend)
 		attachStreamFailures(backend)
@@ -169,7 +161,7 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.LOAD_START) {
 			ctx.bufferState = BufferState.LOADING
 			// A new item has its own first frame.
-			announcedFirstFrame = false
+			start.newItem()
 			announcedCanPlay = false
 			// Nothing comes out while a source loads, so a state still saying
 			// playing is a state that is lying. A toggle bound to it spent the
@@ -190,6 +182,8 @@ public class BackendBridge(
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
 			ctx.transitionPhase(PlayerPhase.ENDED)
+			// Not playing any more, and no `pause` is told for it.
+			if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
 			ctx.emit(CoreEvents.Ended, Unit)
 		}
 
@@ -255,22 +249,51 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.SOURCE_PLAYED) { payload ->
 			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
 		}
-		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Double) }
+		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Damage) }
+		listen(backend, CanonicalBackendEvent.SOURCE_PIECE_LOST) { payload ->
+			tellPieceLost(backend, payload as? Double)
+		}
 	}
 
 	private fun tellDamage(
 		backend: MediaBackend,
+		damage: Damage?,
+	) {
+		if (damage == null) return
+		val what: String = if (damage.part == Part.SOUND_DECODER) "sound" else "picture"
+		val message = "part of the $what is damaged at ${damage.atSeconds} s, playback goes on"
+		tellWarning(backend, EngineNews(CoreErrorCodes.DECODE_SKIP, message, ReasonCode.MEASURED_DECODE_ERROR, damage.part))
+	}
+
+	private fun tellPieceLost(
+		backend: MediaBackend,
 		atSeconds: Double?,
+	) {
+		val message = "one piece is gone near $atSeconds s, playback goes on"
+		tellWarning(backend, EngineNews(CoreErrorCodes.MEDIA_ABSENT, message, ReasonCode.SOURCE_MISSING))
+	}
+
+	/** What an engine got over and plays on after. */
+	private class EngineNews(
+		val code: String,
+		val message: String,
+		val reason: ReasonCode,
+		val part: Part? = null,
+	)
+
+	private fun tellWarning(
+		backend: MediaBackend,
+		news: EngineNews,
 	) {
 		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
 		val warning =
 			PlayerErrorEvent(
-				code = CoreErrorCodes.DECODE_SKIP,
-				message = "part of the picture is damaged at $atSeconds s, playback goes on",
+				code = news.code,
+				message = news.message,
 				severity = Severity.WARNING,
 				scope = ErrorScope.backend(kind),
-				context = mapOf("engine" to kind, "part" to Part.VIDEO_DECODER.id),
-				reason = ReasonCode.MEASURED_DECODE_ERROR,
+				context = listOfNotNull("engine" to kind, news.part?.let { "part" to it.id }).toMap(),
+				reason = news.reason,
 			)
 		ctx.emit(CoreEvents.Warning, warning)
 	}
@@ -332,6 +355,7 @@ public class BackendBridge(
 		// otherwise take the whole detach down with a concurrent modification.
 		for ((event, handler) in handlers.toList()) backend.off(event, handler)
 		handlers.clear()
+		start.forgetEngine()
 		stallWatch?.fed()
 	}
 
@@ -349,6 +373,7 @@ public class BackendBridge(
 			watch.hungry(backend)
 		}
 		listen(backend, CanonicalBackendEvent.PLAY) { watch.resume(backend) }
+		listen(backend, CanonicalBackendEvent.PAUSE) { watch.paused() }
 		listOf(
 			CanonicalBackendEvent.CAN_PLAY,
 			CanonicalBackendEvent.PLAYING,
@@ -394,7 +419,7 @@ public class BackendBridge(
 			val forTheScreen: Boolean = data === ScreenChangeWait
 			if (worthSaying) {
 				ctx.bufferState =
-					if (announcedFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
+					if (start.hasFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
 				if (!forTheScreen) ctx.emit(CoreEvents.BackendWaiting, Unit)
 			}
 		}
@@ -431,6 +456,7 @@ public class BackendBridge(
 			// so a pre-screen preview that finished loading while paused (never
 			// Playing, never a Time tick) kept "Buffering" up over a ready picture.
 			ctx.emit(CoreEvents.Ready, Unit)
+			start.engineOpened()
 		}
 	}
 
@@ -499,10 +525,7 @@ public class BackendBridge(
 		// Only a code that is one. Media3 reports its own name for a failure and
 		// the other two report nothing at all; passing either through as a code
 		// would put an identifier in a dashboard that no dashboard groups.
-		val code: String =
-			engineWord
-				?.takeIf { ErrorCode.parseOrNull(it) != null }
-				?: unnamedFailureCode((reported as? EngineFailure)?.reason)
+		val named: String? = engineWord?.takeIf { ErrorCode.parseOrNull(it) != null }
 
 		// The reference derives this from the engine's state, where an engine in
 		// error is not an engine that is buffering. It is stored here, so without
@@ -521,10 +544,9 @@ public class BackendBridge(
 
 		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
 		ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = engineWord, kind = kind))
-		ctx.emit(
-			CoreEvents.Error,
+		val ending =
 			PlayerErrorEvent(
-				code = code,
+				code = named ?: codeOfUnnamed(failure),
 				message = engineWord ?: "the engine reported a failure and did not say which",
 				severity = Severity.ERROR,
 				scope = ErrorScope.backend(kind),
@@ -533,9 +555,18 @@ public class BackendBridge(
 						listOfNotNull(failure?.part?.let { "part" to it.id }) +
 						failure.factsContext(),
 				reason = failure?.reason,
-			),
-		)
+			)
+		ctx.emit(CoreEvents.Error, ending)
+		ctx.failCurrent(ending)
 	}
+
+	private fun codeOfUnnamed(failure: EngineFailure?): String =
+		endingFailureCode(
+			failure?.reason,
+			failure?.httpStatus ?: 0,
+			recovery.hasPlayed,
+			ctx.loadedItem?.url,
+		)
 
 	// Only when it was not already going. An engine repeats itself and a chrome
 	// that redraws on every repeat flickers for nothing.
@@ -586,30 +617,28 @@ public class BackendBridge(
 	// mirroring it, and the other devices on the account.
 	private fun attachTransport(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.PLAYING) {
+			val isAgain: Boolean = ctx.takePlaysAgain()
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
-			ctx.emit(CoreEvents.Playing, Unit)
-
-			// Fallback for an engine with no frame signal (audio, fakes).
-			if (!backend.reportsRenderedFirstFrame) announceFirstFrame()
+			start.enginePlaying(backend)
+			if (isAgain) ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 		}
 
 		// Once per item, when a frame is really drawn: a chrome taking its
 		// poster down earlier swaps a still image for a black one.
-		listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { announceFirstFrame() }
+		listen(backend, CanonicalBackendEvent.FIRST_FRAME_RENDERED) { start.frameRendered() }
 
-		listen(backend, CanonicalBackendEvent.PAUSE) { announcePause() }
+		listen(backend, CanonicalBackendEvent.TIME_UPDATE) { start.positionChanged(backend) }
+
+		listen(backend, CanonicalBackendEvent.PAUSE) {
+			announcePause()
+			start.paused()
+		}
 
 		// The other half of the same bridge, for a start the player did not ask
 		// for — focus coming back, or that same media key.
 		listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
-	}
-
-	private fun announceFirstFrame() {
-		if (announcedFirstFrame) return
-		announcedFirstFrame = true
-		ctx.emit(CoreEvents.FirstFrame, Unit)
 	}
 
 	private fun listen(

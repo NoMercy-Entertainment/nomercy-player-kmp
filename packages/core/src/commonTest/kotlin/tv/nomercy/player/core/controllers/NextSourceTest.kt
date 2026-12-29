@@ -286,7 +286,7 @@ class NextSourceTest {
 			engine.brokenFile = "live1"
 			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
 
-			assertEquals(listOf("refused v:0", "ask", "load live1 at 61500", "release 1"), steps)
+			assertEquals(listOf("refused v:0", "ask", "load live1 at 61500", "release 1", "item failed"), steps)
 			assertEquals(listOf("core:media/nothing-left"), errors.map { it.code })
 		}
 

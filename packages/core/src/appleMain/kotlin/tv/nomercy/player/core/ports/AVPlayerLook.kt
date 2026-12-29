@@ -82,6 +82,14 @@ internal fun appleError(
 	)
 }
 
+/** The item's error log, oldest first. */
+internal fun appleLog(item: AVPlayerItem?): List<AppleLogEntry> =
+	item?.errorLog()?.events.orEmpty().mapNotNull { event ->
+		(event as? AVPlayerItemErrorLogEvent)?.let {
+			AppleLogEntry(it.errorDomain, it.errorStatusCode, it.errorComment)
+		}
+	}
+
 // NSValue-boxed CMTimeRanges, unwrapped. An indefinite CMTime reads back as NaN and one bad entry
 // would make the whole timeline look unbuffered, so it is dropped rather than clamped.
 @OptIn(ExperimentalForeignApi::class)

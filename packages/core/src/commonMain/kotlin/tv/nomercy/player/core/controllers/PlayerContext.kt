@@ -46,10 +46,8 @@ import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
-import tv.nomercy.player.core.ports.HeaderGate
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
-import tv.nomercy.player.core.ports.SourceNow
 import tv.nomercy.player.core.report.ReportLog
 import kotlin.math.roundToLong
 
@@ -310,6 +308,11 @@ public class PlayerContext(
 
 	private var loadingItem: PlaylistItem? = null
 
+	// A title that never played fails without a pause.
+	internal var playedItemId: String? = null
+	internal var gaveUp: Int? = null
+	internal var pausedForFailure: Int? = null
+
 	/** The item the engine works on: the one a load is opening, else the one it holds. */
 	public val engineItem: PlaylistItem?
 		get() = loadingItem ?: loadedItem
@@ -351,7 +354,15 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	) {
-		if (loadQuietly(item, opts)) emit(CoreEvents.MediaReady, Unit)
+		if (loadQuietly(item, opts)) announceReady()
+	}
+
+	// From the engine's load start until it has read the item.
+	internal var isOpening: Boolean = false
+	internal var isReadyOwed: Boolean = false
+
+	internal fun announceReady() {
+		if (isOpening) isReadyOwed = true else emit(CoreEvents.MediaReady, Unit)
 	}
 
 	// Loads run one at a time in call order; a call that a newer one replaced
@@ -360,7 +371,10 @@ public class PlayerContext(
 
 	// How many loads were asked for so far; a changed count means someone loaded.
 	internal val loadsRequested: Int get() = loadEpoch
-	private val loadTurn: Mutex = Mutex()
+	internal val loadTurn: Mutex = Mutex()
+
+	// A beforeLoad listener dropped the last load.
+	internal var isLoadRefused: Boolean = false
 
 	// The same load with the announcement left to the caller.
 	//
@@ -409,6 +423,11 @@ public class PlayerContext(
 		item: PlaylistItem,
 		cause: Throwable,
 	) {
+		// The thrown load and the engine's own error can both name one failed load.
+		if (item.id == (queue.current() ?: loadedItem)?.id) {
+			if (gaveUp == loadsRequested) return
+			gaveUp = loadsRequested
+		}
 		val error: PlayerError =
 			cause as? PlayerError ?: MediaFormatError(
 				code = CoreErrorCodes.LOAD_FAILED,
@@ -416,6 +435,7 @@ public class PlayerContext(
 				cause = cause,
 				context = mapOf("id" to item.id),
 			)
+		if (item.id == playedItemId) stopSayingPlaying()
 		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
 	}
 
@@ -449,43 +469,6 @@ public class PlayerContext(
 		return offers
 			?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
 			?.let { start -> signedNow(item, start.url, effective.startingWith(start)) }
-	}
-
-	private fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
-		copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)
-			.also { it.sourceNow = SourceNow(start.isMadeNow) }
-
-	private suspend fun signedSource(
-		item: PlaylistItem,
-		address: String,
-		effective: LoadOptions,
-	): Pair<String, LoadOptions> {
-		val url: String = auth?.resolveUrl(address) ?: address
-		return url to withHeaders(item, auth?.mediaHeaders(url).orEmpty(), effective)
-	}
-
-	// A pre-roll cannot wait, so it takes what the controller knows now.
-	private fun signedNow(
-		item: PlaylistItem,
-		address: String,
-		effective: LoadOptions,
-	): Pair<String, LoadOptions> {
-		val url: String = auth?.transformUrl(address) ?: address
-		return url to withHeaders(item, auth?.requestHeaders(url).orEmpty(), effective)
-	}
-
-	// A signed url covers one request: what a manifest names relative to it drops the query,
-	// so the engine gets headers too. Asked per url, so a public item gets none.
-	private fun withHeaders(
-		item: PlaylistItem,
-		headers: Map<String, String>,
-		effective: LoadOptions,
-	): LoadOptions {
-		val carried: LoadOptions =
-			if (headers.isEmpty()) effective else effective.copy(headers = effective.headers + headers)
-		val isMadeNow: Boolean = effective.sourceNow.isMadeNow || item.madeWhilePlaying
-		val gate: HeaderGate? = (auth as? ConfigAuthController)?.headerGate()
-		return carried.forItem(item, SourceNow(isMadeNow, recoveryLimits().noLineSeconds), gate)
 	}
 
 	/** The url for a second engine that opens [item] before it plays. Null: there is none before its load. */
@@ -564,6 +547,7 @@ public class PlayerContext(
 		opts: LoadOptions,
 		turn: LoadTurn,
 	): Boolean {
+		isLoadRefused = false
 		// Announced before the engine sees anything, and refusable.
 		//
 		// CoreEvents.BeforeLoad was declared, catalogued and given a payload,
@@ -587,6 +571,7 @@ public class PlayerContext(
 			)
 
 		if (decision.prevented) {
+			isLoadRefused = true
 			emit(
 				CoreEvents.LoadPrevented,
 				LoadPreventedPayload(reason = decision.reason ?: PreventReason.ListenerPrevented),
@@ -701,4 +686,11 @@ public class PlayerContext(
 			cause = cause,
 			context = mapOf("id" to item.id),
 		)
+}
+
+internal val PlayerContext.isLoadOpenWithoutSource: Boolean get() = loadedItemId == null && loadTurn.isLocked
+
+// Queues behind every load asked for so far.
+internal suspend fun PlayerContext.awaitOpenLoad() {
+	while (isLoadOpenWithoutSource) loadTurn.withLock {}
 }

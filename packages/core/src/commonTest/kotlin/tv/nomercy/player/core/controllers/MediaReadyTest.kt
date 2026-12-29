@@ -11,6 +11,8 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.StateError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -33,8 +35,7 @@ class MediaReadyTest {
 		val order: MutableList<String> = mutableListOf()
 	}
 
-	private suspend fun rig(): Rig {
-		val backend = FakeMediaBackend()
+	private suspend fun rig(backend: FakeMediaBackend = FakeMediaBackend()): Rig {
 		val player = ComposedPlayer(backend = backend)
 		val rig = Rig(player, backend)
 
@@ -45,6 +46,41 @@ class MediaReadyTest {
 		player.setup()
 		return rig
 	}
+
+	// An engine that answers load() at once and reads the file afterwards, as the real ones do.
+	private class OpeningBackend : FakeMediaBackend() {
+		override suspend fun load(
+			url: String,
+			opts: LoadOptions,
+		) {
+			fire(CanonicalBackendEvent.LOAD_START)
+		}
+	}
+
+	@Test
+	fun readyWaitsForTheLengthOfTheItem() =
+		runTest {
+			val rig: Rig = rig(OpeningBackend())
+			rig.player.on(CoreEvents.Duration) { rig.order += "duration" }
+			rig.player.load(TestItem("a"))
+			assertEquals(emptyList(), rig.order)
+
+			rig.backend.durationValue = 60.0
+			rig.backend.fire(CanonicalBackendEvent.DURATION_CHANGE)
+
+			assertEquals(listOf("duration", "ready"), rig.order)
+		}
+
+	@Test
+	fun aLiveStreamIsReadyWithoutALength() =
+		runTest {
+			val rig: Rig = rig(OpeningBackend())
+			rig.player.load(TestItem("a"))
+
+			rig.backend.fire(CanonicalBackendEvent.CAN_PLAY)
+
+			assertEquals(listOf("ready"), rig.order)
+		}
 
 	@Test
 	fun aLoadReportsReadyWithoutBeingPlayed() =

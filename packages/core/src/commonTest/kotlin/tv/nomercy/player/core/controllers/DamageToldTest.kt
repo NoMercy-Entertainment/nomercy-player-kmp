@@ -10,10 +10,12 @@ package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.Damage
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -36,7 +38,7 @@ class DamageToldTest {
 			runCurrent()
 			val loads: Int = backend.loadedOptions.size
 
-			backend.fire(CanonicalBackendEvent.SOURCE_DAMAGED, 2.0)
+			backend.fire(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(2.0))
 			runCurrent()
 
 			val told: PlayerErrorEvent = warnings.single()
@@ -45,5 +47,26 @@ class DamageToldTest {
 			assertEquals("video_decoder", told.context["part"])
 			assertEquals(emptyList(), errors)
 			assertEquals(loads, backend.loadedOptions.size)
+		}
+
+	@Test
+	fun damagedSoundAndASkippedPieceAreToldAsWarnings() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.on(CoreEvents.Warning) { warnings += it }
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+			runCurrent()
+
+			backend.fire(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(2.0, Part.SOUND_DECODER))
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, 4.0)
+			runCurrent()
+
+			assertEquals(listOf("core:media/decode-skip", "core:stream/media-absent"), warnings.map { it.code })
+			assertEquals("sound_decoder", warnings.first().context["part"])
+			assertEquals(ReasonCode.SOURCE_MISSING, warnings.last().reason)
 		}
 }

@@ -25,6 +25,28 @@ private class PlaylistReading(
 	val pollSeconds: Long,
 )
 
+private const val CACHE_SECONDS = "cache-secs"
+
+// libmpv has no catch-up of its own; only the forward buffer is followed here.
+internal class MpvLiveBuffer(
+	private val read: (String) -> String?,
+	private val write: (String, String) -> Unit,
+) {
+	@Volatile var options: LiveSyncOptions = LiveSyncOptions()
+
+	// What libmpv buffers for a film, kept while a live stream has its own.
+	private var filmSeconds: String? = null
+
+	fun follow(isOpen: Boolean) {
+		if (isOpen) {
+			filmSeconds = filmSeconds ?: read(CACHE_SECONDS)
+			write(CACHE_SECONDS, options.forwardBuffer.toString())
+		} else {
+			filmSeconds?.let { write(CACHE_SECONDS, it) }
+		}
+	}
+}
+
 /**
  * Whether the HLS playlist of a source is still open.
  *

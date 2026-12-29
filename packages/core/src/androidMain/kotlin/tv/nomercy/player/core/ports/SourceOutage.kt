@@ -164,6 +164,9 @@ public object SourceOutage {
 			else -> BACKOFF_MS.size
 		}
 
+	// A wrong address stays wrong; three rungs end inside 30 s with the TV's 3 s per try.
+	internal const val NAME_UNKNOWN_RETRY_LIMIT: Int = 3
+
 	/** No rung at all: the answer will not change by asking again. */
 	public const val NO_RETRIES: Int = 0
 

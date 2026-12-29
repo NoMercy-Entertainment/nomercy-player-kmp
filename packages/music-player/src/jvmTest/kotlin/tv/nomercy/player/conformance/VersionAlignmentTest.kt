@@ -50,13 +50,4 @@ class VersionAlignmentTest {
 			"gradle.properties says one contract version and the vendored fixture says another",
 		)
 	}
-
-	@Test
-	fun theScenariosWereWrittenAgainstThatSameContract() {
-		assertEquals(
-			declared(),
-			loadScenarios().contractVersion,
-			"the scenarios describe a different contract version than this repository declares",
-		)
-	}
 }

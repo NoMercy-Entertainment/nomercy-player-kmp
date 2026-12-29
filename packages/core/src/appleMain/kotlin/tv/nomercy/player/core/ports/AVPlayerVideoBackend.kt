@@ -146,6 +146,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	override val deviceHost: DeviceHost get() = appleDeviceHost
 
+	override val reportsPlayingBeforeOutput: Boolean = true
+
 	// AVPlayer reports position through a periodic observer rather than a
 	// property change, at whatever rate is asked for. Four times a second is
 	// what a scrubber can show; asking for sixty would wake the CPU for nothing.
@@ -161,6 +163,15 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private val watching = AppleWatching(emit = bus::emit, pause = { avPlayer.pause() })
 	private val watchingStarted = TimeSource.Monotonic.markNow()
 	private val seenPicture = AVSeenPicture()
+	private val signs = AppleSigns()
+	private val silentChecks =
+		AppleSilentChecks(isOpened = { announcedCanPlay }, stop = ::stop, failed = watching::failed)
+
+	// The periodic observer is silent while playback stalls, so this is read when asked.
+	override val isLineAway: Boolean
+		get() =
+			player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate &&
+				signs.isLineAway(appleLog(player.currentItem))
 
 	// The observer runs on its own serial queue rather than the main one.
 	//
@@ -179,7 +190,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// affine like every other Apple UI object, and the contract above is
 	// synchronous and callable from anywhere.
 	private var cachedTime: Double = 0.0
-	private var cachedDuration: Double = 0.0
+	private var cachedDuration: Double by bus.lengthCache()
 	private var cachedLive: Boolean = false
 	private var cachedVolume: Float = 1.0f
 	private var cachedRate: Double = 1.0
@@ -231,6 +242,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		lastSubtitleTracks = emptyList()
 		refusedAsUnplayable = false
 		watching.newItem()
+		signs.restart()
 		decodeRestart.forget()
 		// The previous item's last line, taken off the picture before the next
 		// one's first frame arrives. The web backend does this in unload().
@@ -260,6 +272,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		// one moment the item is both present and ready.
 		pendingStartMs = opts.startPositionMs.coerceAtLeast(0L)
 		requestedAsset = asset
+		NSURL.URLWithString(url)?.let { silentChecks.newSource(it, opts.headers) }
 		assetLoader(asset) { onAssetLoaded(asset) }
 		refreshCache()
 	}
@@ -379,6 +392,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		resetObserver = null
 		legible.detach()
 		seenPicture.release()
+		silentChecks.release()
 		player.replaceCurrentItemWithPlayerItem(null)
 		externalPlayback.dispose()
 	}
@@ -423,35 +437,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 	public var playableLadder: Collection<QualityDescriptor> = emptyList()
 		set(value) {
 			field = value
-			applyLadder(value)
+			player.currentItem?.let { capToLadder(it, value) }
 		}
-
-	private fun applyLadder(ladder: Collection<QualityDescriptor>) {
-		val item: AVPlayerItem = player.currentItem ?: return
-		if (ladder.isEmpty()) {
-			// Zero is AVFoundation's "no limit" on both, and a resolution of
-			// zero by zero means the same. Leaving a stale cap behind would keep
-			// a device pinned to a ladder it is no longer playing.
-			item.preferredPeakBitRate = 0.0
-			item.setPreferredMaximumResolution(CGSizeMake(0.0, 0.0))
-			return
-		}
-
-		item.preferredPeakBitRate = ladder.maxOf { it.bitrate }.toDouble()
-
-		// A descriptor carries height and not width, so the width is derived —
-		// and deliberately over-estimated. AVFoundation compares against both
-		// dimensions, so a width guessed too narrow would cap a scope print out
-		// of the ladder entirely, while one guessed too wide only ever admits a
-		// rung the height already allowed.
-		val tallest: Int = ladder.maxOf { it.height }
-		item.setPreferredMaximumResolution(
-			CGSizeMake(
-				(tallest * WIDEST_RATIO_NUMERATOR / WIDEST_RATIO_DENOMINATOR).toDouble(),
-				tallest.toDouble(),
-			),
-		)
-	}
 
 	override fun videoSize(): VideoSize? =
 		player.currentItem?.presentationSize?.useContents { VideoSize.of(width.toInt(), height.toInt()) }
@@ -585,7 +572,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		if (asset !== requestedAsset) return
 		val (status: Long, error: NSError?) = loadStateOf(asset, PLAYABLE_KEY)
 		if (status != AVKeyValueStatusLoaded || !asset.playable) {
-			watching.failed(appleFailure(appleError(error)))
+			silentChecks.failed(appleError(error))
 			return
 		}
 		loadedAsset = asset
@@ -610,10 +597,15 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private fun reportStatusChanges() {
 		val item: AVPlayerItem = player.currentItem ?: return
 		when (item.status) {
-			AVPlayerItemStatusReadyToPlay -> announceReadyOnce()
+			AVPlayerItemStatusReadyToPlay -> {
+				announceReadyOnce()
+				val loadedEnd: Double = bufferedRanges().lastOrNull()?.end ?: 0.0
+				val lost: Int = signs.lostSince(appleLog(item), loadedEnd)
+				repeat(lost) { bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, cachedTime) }
+			}
 			AVPlayerItemStatusFailed -> {
 				val error: AppleError = appleError(item.error, item)
-				if (!restartAfterDecodeError(error)) watching.failed(appleFailure(error))
+				if (!restartAfterDecodeError(error)) silentChecks.failed(error)
 			}
 			else -> Unit
 		}
@@ -783,6 +775,30 @@ private fun followFromLiveEdge(
 ) {
 	item.setAutomaticallyPreservesTimeOffsetFromLive(true)
 	item.setConfiguredTimeOffsetFromLive(CMTimeMakeWithSeconds(liveSync.targetLatency, NANOS_PER_SECOND))
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun capToLadder(
+	item: AVPlayerItem,
+	ladder: Collection<QualityDescriptor>,
+) {
+	if (ladder.isEmpty()) {
+		// Zero is AVFoundation's "no limit" on both; a stale cap would pin a ladder no longer played.
+		item.preferredPeakBitRate = 0.0
+		item.setPreferredMaximumResolution(CGSizeMake(0.0, 0.0))
+		return
+	}
+
+	item.preferredPeakBitRate = ladder.maxOf { it.bitrate }.toDouble()
+
+	// A descriptor carries no width, so it is over-estimated: too narrow would cap a scope print out.
+	val tallest: Int = ladder.maxOf { it.height }
+	item.setPreferredMaximumResolution(
+		CGSizeMake(
+			(tallest * WIDEST_RATIO_NUMERATOR / WIDEST_RATIO_DENOMINATOR).toDouble(),
+			tallest.toDouble(),
+		),
+	)
 }
 
 // The caller's headers go on every request the asset makes, segments included.

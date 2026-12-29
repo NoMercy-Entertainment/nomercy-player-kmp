@@ -24,6 +24,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -169,10 +170,14 @@ public open class AutoAdvancePlugin(
 	// A stop, a seek or a pick ended the start and answers the end itself. A pause or an edit does not.
 	private suspend fun answerDroppedStart() {
 		if (player.item()?.id != armedId) return
-		val paused: Boolean = player.playState() == PlayState.PAUSED
-		val edited: Boolean = startDropped && player.playState() == PlayState.PLAYING
+		val paused: Boolean = player.playState() == PlayState.PAUSED && !isSounding()
+		val edited: Boolean = startDropped && isSounding()
 		if (paused || edited) loadComingTrack(autoplay = edited)
 	}
+
+	// A track that played out was playing: a pause or a stop by the user leaves the ended phase.
+	private fun isSounding(): Boolean =
+		player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
 
 	// For a move that is announced already: next() would announce it twice.
 	private suspend fun loadComingTrack(autoplay: Boolean) {
@@ -356,7 +361,7 @@ public open class AutoAdvancePlugin(
 
 	// The track played out inside a fade that never landed, and nothing was loaded since.
 	private suspend fun answerHeldEnd() {
-		val playing: Boolean = player.playState() == PlayState.PLAYING
+		val playing: Boolean = isSounding()
 		val current: PlaylistItem? = player.item()
 		val stays: Boolean = current?.id != armedId || player.repeatState() == RepeatState.ONE
 		when {

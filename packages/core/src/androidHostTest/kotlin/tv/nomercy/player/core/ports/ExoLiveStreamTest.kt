@@ -32,12 +32,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private val SEGMENTS: String =
-	(0..2).joinToString("\n") { index -> "#EXTINF:2.0,\nseg$index.ts" }
-
 private fun playlist(
 	type: String,
 	ended: Boolean,
+	segments: Int,
 ): String =
 	listOfNotNull(
 		"#EXTM3U",
@@ -45,7 +43,7 @@ private fun playlist(
 		"#EXT-X-TARGETDURATION:2",
 		"#EXT-X-MEDIA-SEQUENCE:0",
 		type.takeIf { it.isNotEmpty() }?.let { "#EXT-X-PLAYLIST-TYPE:$it" },
-		SEGMENTS,
+		(0 until segments).joinToString("\n") { index -> "#EXTINF:2.0,\nseg$index.ts" },
 		"#EXT-X-ENDLIST".takeIf { ended },
 	).joinToString("\n", postfix = "\n")
 
@@ -60,6 +58,8 @@ class ExoLiveStreamTest {
 	@Volatile private var type: String = ""
 
 	@Volatile private var ended: Boolean = false
+
+	@Volatile private var segments: Int = 3
 
 	private val said: MutableList<Boolean> = mutableListOf()
 
@@ -78,6 +78,20 @@ class ExoLiveStreamTest {
 
 		assertTrue(idleUntil { !video.isLive() }, "an ended playlist is not live")
 		assertEquals(listOf(true, false), said)
+	}
+
+	@Test
+	fun aLengthThatChangesAfterTheTitleOpenedIsSaid() {
+		type = "EVENT"
+		val lengths: MutableList<Double> = mutableListOf()
+		video.on(CanonicalBackendEvent.DURATION_CHANGE) { lengths += video.duration() }
+		load()
+		assertTrue(idleUntil { video.duration() > 0.0 })
+
+		segments = 6
+
+		assertTrue(idleUntil { lengths.isNotEmpty() }, "a longer playlist is said")
+		assertEquals(12.0, lengths.last())
 	}
 
 	@Test
@@ -163,7 +177,7 @@ class ExoLiveStreamTest {
 			object : Dispatcher() {
 				override fun dispatch(request: RecordedRequest): MockResponse =
 					if (request.path.orEmpty().endsWith(".m3u8")) {
-						MockResponse().setBody(playlist(type, ended))
+						MockResponse().setBody(playlist(type, ended, segments))
 					} else {
 						MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
 					}

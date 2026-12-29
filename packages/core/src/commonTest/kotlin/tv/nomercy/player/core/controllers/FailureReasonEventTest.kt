@@ -100,7 +100,8 @@ class FailureReasonEventTest {
 			failToDecode()
 			failToDecode()
 
-			assertEquals(emptyList(), failedItems)
+			// The server never answered, and the title is still over.
+			assertEquals(listOf("b"), failedItems)
 			assertEquals(listOf<ReasonCode?>(ReasonCode.MEASURED_DECODE_ERROR), reasons)
 		}
 }

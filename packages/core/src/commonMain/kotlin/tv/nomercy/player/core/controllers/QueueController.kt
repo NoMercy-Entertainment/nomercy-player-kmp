@@ -163,7 +163,8 @@ public open class QueueController(
 		val startedIn: Int = ++epoch
 		// The transport starts playback below, so the engine is not asked to.
 		ctx.load(chosen, opts.copy(autoplay = false))
-		if (autoplay && startedIn == epoch) transport?.play()
+		val isWanted: Boolean = autoplay && startedIn == epoch
+		if (isWanted && !ctx.isLoadRefused) transport?.play()
 	}
 
 	public suspend fun playItem(id: String): Unit = item(id, autoplay = true)

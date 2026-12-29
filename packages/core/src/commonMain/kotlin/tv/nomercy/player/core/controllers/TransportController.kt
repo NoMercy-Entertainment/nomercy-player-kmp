@@ -30,6 +30,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
+import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
 
 // Play, pause, stop, and moving between items.
@@ -47,6 +48,7 @@ public class TransportController(
 	public suspend fun play(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
+		if (!waitForOpenLoad(opts)) return
 
 		val loadedToStart: Boolean =
 			when (loadCurrentItemIfTheEngineHasNothing()) {
@@ -81,7 +83,22 @@ public class TransportController(
 		// is still settling when playback starts, so readiness is the last thing
 		// a viewer's chrome hears rather than the first — and a chrome that
 		// takes its poster down on this would otherwise uncover a black frame.
-		if (loadedToStart) ctx.emit(CoreEvents.MediaReady, Unit)
+		if (loadedToStart) ctx.announceReady()
+	}
+
+	// Counts pause() and stop(), so a play() that waited knows it was taken back.
+	private var halts: Int = 0
+
+	/** False: the load left nothing to play, or a pause or stop came while waiting for it. */
+	private suspend fun waitForOpenLoad(opts: ActionOptions): Boolean {
+		if (!ctx.isLoadOpenWithoutSource) return true
+		val asked: Int = halts
+		ctx.awaitOpenLoad()
+		val isWanted: Boolean = asked == halts
+		if (isWanted && ctx.isLoadRefused) {
+			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(NOTHING_LOADED, opts.source))
+		}
+		return isWanted && ctx.loadedItemId != null
 	}
 
 	// queue(items) then play() plays the first item. Without this the engine is
@@ -104,6 +121,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePause, opts, CoreEvents.PausePrevented)) return
 
+		halts++
 		ctx.playState = PlayState.PAUSED
 		ctx.transitionPhase(PlayerPhase.PAUSED)
 		ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
@@ -123,6 +141,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforeStop, opts, CoreEvents.StopPrevented)) return
 
+		halts++
 		ctx.loadFailureHandler = null
 		ctx.playState = PlayState.STOPPED
 		ctx.transitionPhase(PlayerPhase.STOPPED)
@@ -286,14 +305,14 @@ public class TransportController(
 		opts: ActionOptions = ActionOptions(),
 	): Boolean {
 		ctx.assertReady()
-		val target = SeekPosition(seconds, opts.source)
+		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
 		if (outcome.prevented) {
 			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome.reason, opts.source))
 			return false
 		}
 
-		val resolved: Double = outcome.data.time
+		val resolved: Double = ctx.seekTarget(outcome.data.time)
 		seekingTransition {
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
@@ -324,7 +343,7 @@ public class TransportController(
 		run?.tried?.add(item.id)
 		ctx.loadFailureHandler = run?.let { { failure: EngineFailure -> answer(it, failure) } }
 		if (!ctx.loadQuietly(item, load)) return
-		ctx.emit(CoreEvents.MediaReady, Unit)
+		ctx.announceReady()
 		play(opts)
 	}
 
@@ -376,5 +395,14 @@ public class TransportController(
 		// The web trio's wire value, matched exactly — a listener written
 		// against either trio reads the same string.
 		const val BACKEND_REFUSED: String = "backend-refused"
+		private const val NOTHING_LOADED: String = "nothing-loaded"
 	}
+}
+
+// Not before the start, and not past a known end. A live, unknown or still opening length has none.
+private fun PlayerContext.seekTarget(seconds: Double): Double {
+	val length: Double = internalDuration
+	val isLive: Boolean = (backend as? LiveStreamBackend)?.isLive() == true
+	val ends: Boolean = !isOpening && !isLive && length.isFinite() && length > 0.0
+	return if (ends) seconds.coerceIn(0.0, length) else seconds.coerceAtLeast(0.0)
 }

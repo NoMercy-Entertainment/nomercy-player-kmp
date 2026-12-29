@@ -65,7 +65,6 @@ import tv.nomercy.player.core.device.ExoSourceEvents
 import tv.nomercy.player.core.device.FailureMoment
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
-import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PictureTrouble
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.ShownPicture
@@ -76,6 +75,7 @@ import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.factsOf
 import tv.nomercy.player.core.device.factsWithoutPicture
+import tv.nomercy.player.core.device.isNameUnknown
 import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.isProtectedMp4
 import tv.nomercy.player.core.device.played
@@ -94,8 +94,6 @@ private const val MICROS_PER_SECOND = 1_000_000.0
 private const val TIME_UPDATE_INTERVAL_MS = 250L
 private const val STANDBY_OUTPUT_SIZE = 16
 private const val STANDBY_OUTPUT_IMAGES = 2
-private const val EMPTY_PLAYLIST_CODE = "core:media/empty-playlist"
-private const val PROTECTED_FILE_CODE = "core:media/no-key"
 
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
@@ -678,7 +676,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		when (trouble) {
 			PictureTrouble.NOTHING_SHOWN -> lookForProtection()
 			PictureTrouble.FRAMES_MISSING -> {
-				if (!toldDamage) bus.emit(CanonicalBackendEvent.SOURCE_DAMAGED, atSeconds)
+				if (!toldDamage) bus.emit(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(atSeconds))
 				toldDamage = true
 			}
 		}
@@ -725,10 +723,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private fun endAsProtected() {
 		player.stop()
-		val failure = EngineFailure(PROTECTED_FILE_CODE, httpStatus = 0, ReasonCode.SOURCE_PROTECTED)
-		failure.part = Part.CONTAINER
-		failure.isFinal = true
-		bus.emit(CanonicalBackendEvent.ERROR, failure)
+		bus.emit(CanonicalBackendEvent.ERROR, protectedFileFailure())
 	}
 
 	private fun shownPicture(format: Format) =
@@ -945,10 +940,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				val namesNoPiece: Boolean = playlist.segments.isEmpty() && playlist.trailingParts.isEmpty()
 				if (!playlist.hasEndTag || !namesNoPiece) return
 				player.stop()
-				val failure = EngineFailure(EMPTY_PLAYLIST_CODE, httpStatus = 0, ReasonCode.SOURCE_CORRUPT)
-				failure.part = Part.CONTAINER
-				failure.isFinal = true
-				bus.emit(CanonicalBackendEvent.ERROR, failure)
+				bus.emit(CanonicalBackendEvent.ERROR, emptyPlaylistFailure())
 			}
 
 			// The cues of whichever text track is selected, as the engine
@@ -1174,6 +1166,13 @@ public class ExoPlayerVideoBackend internal constructor(
 				),
 		)
 
+	// A server that restarts keeps its name, so an unknown one while loading is a wrong address.
+	private fun retryLimitOf(error: PlaybackException): Int {
+		if (!announcedCanPlay && isNameUnknown(error)) return SourceOutage.NAME_UNKNOWN_RETRY_LIMIT
+		val status: Int = SourceOutage.httpStatusOf(error)
+		return SourceOutage.retryLimitFor(error.errorCode, status, sawConnectionFailure)
+	}
+
 	/**
 	 * A server that went away is an outage to ride out, not a dead file.
 	 *
@@ -1193,12 +1192,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 		if (isPermanent || !SourceOutage.isTransient(error.errorCode)) return false
 
-		val limit: Int =
-			SourceOutage.retryLimitFor(
-				error.errorCode,
-				SourceOutage.httpStatusOf(error),
-				sawConnectionFailure,
-			)
+		val limit: Int = retryLimitOf(error)
 		val attempt: Int = networkRetryAttempt
 		if (attempt >= limit) {
 			// The ladder is spent. The session stays revivable rather than
@@ -1885,7 +1879,11 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun refreshCache() {
 		cachedTime = player.currentPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 		val reportedDuration: Long = player.duration
+		val lengthBefore: Double = cachedDuration
 		cachedDuration = if (reportedDuration > 0) reportedDuration / MILLIS_PER_SECOND else 0.0
+		if (CanonicalBackendEvent.isNewLength(lengthBefore, cachedDuration)) {
+			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
+		}
 		cachedBuffered = player.bufferedPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 		cachedVolume = pendingVolume ?: player.volume
 		cachedRate = player.playbackParameters.speed.toDouble()
