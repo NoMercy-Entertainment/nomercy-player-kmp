@@ -48,6 +48,7 @@ import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.SourceNow
 import tv.nomercy.player.core.report.ReportLog
 import kotlin.math.roundToLong
 
@@ -450,6 +451,7 @@ public class PlayerContext(
 
 	private fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
 		copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)
+			.also { it.sourceNow = SourceNow(start.isMadeNow) }
 
 	private fun signedSource(
 		item: PlaylistItem,
@@ -471,7 +473,8 @@ public class PlayerContext(
 				?.takeIf { headers -> headers.isNotEmpty() }
 				?.let { headers -> effective.copy(headers = effective.headers + headers) }
 				?: effective
-		return url to authorised.forItem(item)
+		val isMadeNow: Boolean = effective.sourceNow.isMadeNow || item.madeWhilePlaying
+		return url to authorised.forItem(item, SourceNow(isMadeNow, recoveryLimits().noLineSeconds))
 	}
 
 	/** The url for a second engine that opens [item] before it plays. Null: there is none before its load. */

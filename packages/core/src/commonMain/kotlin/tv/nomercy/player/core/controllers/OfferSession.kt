@@ -47,6 +47,8 @@ internal data class SourceStart(
 	val atSeconds: Double,
 	/** Everything the url may play; the variants of one playlist are more than one. */
 	val sources: List<PlayableSource>,
+	/** The server makes this one as it plays, because it was asked for. */
+	val isMadeNow: Boolean = false,
 )
 
 /** What a session asks before every step, because the screen, the output and the line change. */
@@ -281,7 +283,7 @@ internal class OfferSession(
 				refusals = 0
 				serverReason = null
 				if (wantedSeconds != startSeconds) reply.seek(wantedSeconds)
-				answer.startOf(request.target, reply.url, wantedSeconds)
+				answer.startOf(request.target, reply.url, wantedSeconds).copy(isMadeNow = true)
 			}
 		}
 	}

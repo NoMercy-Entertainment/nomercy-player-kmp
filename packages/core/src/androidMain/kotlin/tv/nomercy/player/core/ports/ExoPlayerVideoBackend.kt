@@ -804,7 +804,9 @@ public class ExoPlayerVideoBackend internal constructor(
 					!sawConnectionFailure &&
 						SourceOutage.endsLoadAtOnce(status, loading = !announcedCanPlay)
 				if (!endsAtOnce && rideOutSourceOutage(error)) return
-				bus.emit(CanonicalBackendEvent.ERROR, terminalFailureFor(error, status))
+				val failure: EngineFailure = terminalFailureFor(error, status)
+				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
+				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
 			// The cues of whichever text track is selected, as the engine
@@ -1264,6 +1266,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		loadedUrl = url
 		trackSelector.offered.newItem(opts.sources)
 		beginSource(url)
+		engine.pieces.newSource(opts.sourceNow)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
 		// when it is configured and the ladder is not known until after. Arming it
 		// on an SDR display costs nothing on SDR content: the factory only asks
@@ -1451,6 +1454,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		next.selector.parameters = trackSelector.parameters
 		next.selector.offered.newItem(trackSelector.offered.sources)
 		next.engine.renderers.requestSdrToneMap = engine.renderers.requestSdrToneMap
+		next.engine.pieces.newSource(engine.pieces.source)
 		prepareStandby(next, item, targetMs)
 		standbyUrl = url
 	}
@@ -1501,6 +1505,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				.build()
 		next.selector.offered.newItem(opts.sources)
 		next.engine.renderers.requestSdrToneMap = toneMap
+		next.engine.pieces.newSource(opts.sourceNow)
 		prepareStandby(next, followingItem(url, liveSync), startMs)
 		standbyUrl = url
 		Log.i(LOG_TAG, "pre-rolling the next source at ${startMs}ms")

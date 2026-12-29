@@ -143,4 +143,10 @@ public class RecoveryLimits {
 
 	/** So many jumps in one stretch, then the item ends with its reason. */
 	public var damagedSkipsInARow: Int = 5
+
+	/** So many pieces that are not there, one after the other, end the item. */
+	public var missingPiecesInARow: Int = 3
+
+	/** A source that is being made now is waited for this long, and a line that brings nothing. */
+	public var noLineSeconds: Int = 140
 }

@@ -42,8 +42,17 @@ public data class EngineFailure(
 	/** What a developer needs to solve it. Null when the engine gathers nothing. */
 	internal var facts: ErrorFacts? = null
 
+	/** The piece of a finished source that is not there. Null when the failure is something else. */
+	internal var lostPiece: LostPiece? = null
+
 	override fun toString(): String = code
 }
+
+/** A piece the server does not have, by its place in the source. */
+internal data class LostPiece(
+	val startSeconds: Double,
+	val endSeconds: Double,
+)
 
 /** A `stream:error` that says why. A bare word from an engine reads as unexplained. */
 internal fun streamError(

@@ -426,6 +426,8 @@ public class BackendBridge(
 		backend: MediaBackend,
 		reported: Any?,
 	) {
+		// Stepped over before another version or another item is thought of.
+		if (reported is EngineFailure && recovery.skipPiece(reported)) return
 		if (ctx.nextSource?.takeOver(reported) == true) return
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.

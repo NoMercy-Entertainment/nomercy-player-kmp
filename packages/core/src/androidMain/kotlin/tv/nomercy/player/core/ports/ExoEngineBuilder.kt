@@ -18,6 +18,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -163,18 +164,33 @@ internal fun buildEngine(
 	// setting, re-applies it to the selector the player already holds.
 	renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
 	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants, selector.offered::listed))
+	val pieces = PieceState()
+	val media: MediaSource.Factory = mediaSourceFactory(prefetcher.playback, processor == null, pieces)
 	val player: ExoPlayer =
 		playerBuilder(context, renderers, selector)
-			.setMediaSourceFactory(mediaSourceFactory(prefetcher.playback, allowPendingSegments = processor == null))
+			.setMediaSourceFactory(media)
 			.setLoadControl(loadControlFor(budget))
 			.build()
+	player.addListener(GrowingPlaylist(player, pieces))
 
 	// Every engine, the standby too: a swap hands the screen to the standby, and
 	// its own seamless-only request would be back in force.
 	if (budget.isTvDevice) turnOffMedia3FrameRateRequest(player)
 	musicSound?.let { sound -> player.addAnalyticsListener(EngineSoundEvents(sound)) }
 
-	return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher)
+	return ExoEngine(player = player, renderers = renderers, prefetcher = prefetcher, pieces = pieces)
+}
+
+private class GrowingPlaylist(
+	private val player: ExoPlayer,
+	private val pieces: PieceState,
+) : Player.Listener {
+	override fun onTimelineChanged(
+		timeline: Timeline,
+		reason: Int,
+	) {
+		pieces.isGrowing = player.isCurrentMediaItemDynamic
+	}
 }
 
 internal const val PICTURE_CLOCK_WAIT_MS: Long = 5_000L
@@ -185,8 +201,9 @@ internal const val PICTURE_CLOCK_WAIT_MS: Long = 5_000L
 internal fun mediaSourceFactory(
 	data: DataSource.Factory,
 	allowPendingSegments: Boolean,
+	pieces: PieceState = PieceState(),
 ): MediaSource.Factory {
-	val errors = PendingSegmentRetryPolicy(allowPendingSegments = allowPendingSegments)
+	val errors = PendingSegmentRetryPolicy(allowPendingSegments = allowPendingSegments, pieces = pieces)
 	val other: MediaSource.Factory =
 		DefaultMediaSourceFactory(data, DefaultExtractorsFactory()).setLoadErrorHandlingPolicy(errors)
 	return PictureClockMediaSourceFactory(data, other, errors)
