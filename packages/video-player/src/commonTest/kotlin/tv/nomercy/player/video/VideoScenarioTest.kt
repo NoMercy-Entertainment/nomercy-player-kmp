@@ -38,7 +38,6 @@ private const val OPENED_TWICE = "should have opened [$PLAYLIST], opened [$PLAYL
 private const val EMPTY = "error should be core:media/empty-playlist / source_corrupt / container, $UNNAMED"
 private const val NOT_MISSED = "warning should be core:stream/media-absent / source_missing / server, got []"
 private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
-private const val WORDS_ASKED = "https://media.example.com/words.vtt signed in"
 
 /** Known bugs of the video player. A fixed bug fails the test. */
 private val KNOWN_BUGS: Map<String, List<String>> =
@@ -52,15 +51,6 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
 		// PlayerContext.kt:271, nothing keeps the sound language the viewer picked.
 		"subtitles/sound-language-stays-on-next-title" to listOf("audio should be nl, is en"),
-		// SidecarSubtitleCues.kt:85 fetches the file again when its track is picked again.
-		"subtitles/words-fetched-once" to
-			listOf("should have asked [$WORDS_ASKED], asked [$WORDS_ASKED, $WORDS_ASKED]"),
-		// SidecarSubtitleCues.kt:207 hands the host's transport the address with its raw space.
-		"subtitles/spaced-file-name-asked-encoded" to
-			listOf(
-				"should have asked [https://media.example.com/the%20words.vtt], " +
-					"asked [https://media.example.com/the words.vtt]",
-			),
 		// NMVideoPlayer.kt:361 carries a pick only from the item just before.
 		"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
 		// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
@@ -81,9 +71,6 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				"error should be $SOUND / sound_decoder, got " +
 					"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
 			),
-		// SidecarSubtitleCues.kt: a file that parses to no cues is not reported.
-		"subtitles/broken-file-is-told EXO" to
-			listOf("event {\"name\":\"warning\"} did not come in order; \"warning\" came with []"),
 		// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
 		"video_decoder/damaged-place MPV" to
 			listOf(

@@ -74,7 +74,10 @@ public class PlayerContext(
 	public fun <T> emit(
 		key: EventKey<T>,
 		data: T,
-	): Unit = emitter.emit(key, data)
+	) {
+		if (key == CoreEvents.Fatal) bufferState = BufferState.IDLE
+		emitter.emit(key, data)
+	}
 
 	public fun <T> on(
 		key: EventKey<T>,
@@ -157,6 +160,7 @@ public class PlayerContext(
 		val from: PlayerPhase = phase
 		if (from == next) return
 		phase = next
+		if (next == PlayerPhase.STOPPED || next == PlayerPhase.DISPOSING) bufferState = BufferState.IDLE
 		emit(CoreEvents.Phase, PhaseChange(from, next))
 	}
 
@@ -286,7 +290,7 @@ public class PlayerContext(
 					opts.startPositionMs > 0L -> opts.startPositionMs
 					opts.startFresh -> 0L
 					else -> startPositionFor(item)
-				},
+				}.takeIf { (it / MILLIS_PER_SECOND).isSafeSeek() } ?: 0L,
 			preferredAudioLanguage = opts.preferredAudioLanguage ?: preferredAudioLanguageFor(item),
 		)
 
@@ -311,6 +315,7 @@ public class PlayerContext(
 	// A title that never played fails without a pause.
 	internal var playedItemId: String? = null
 	internal var gaveUp: Int? = null
+	internal var failedOpen: PlaylistItem? = null
 	internal var pausedForFailure: Int? = null
 
 	/** The item the engine works on: the one a load is opening, else the one it holds. */
@@ -424,9 +429,15 @@ public class PlayerContext(
 		cause: Throwable,
 	) {
 		// The thrown load and the engine's own error can both name one failed load.
-		if (item.id == (queue.current() ?: loadedItem)?.id) {
+		val current = queue.current() ?: engineItem
+		if (current == null || item.id == current.id) {
 			if (gaveUp == loadsRequested) return
 			gaveUp = loadsRequested
+			bufferState = BufferState.IDLE
+			if (item.id != playedItemId) {
+				loadedItemId = null
+				failedOpen = item
+			}
 		}
 		val error: PlayerError =
 			cause as? PlayerError ?: MediaFormatError(
@@ -536,7 +547,7 @@ public class PlayerContext(
 		opts: LoadOptions,
 		startAt: Double?,
 	): LoadOptions {
-		if (startAt == null) return opts
+		if (startAt == null || !startAt.isSafeSeek()) return opts
 		val startMs: Long = (startAt * MILLIS_PER_SECOND).roundToLong().coerceAtLeast(0L)
 		return opts.copy(startPositionMs = startMs, startFresh = opts.startFresh || startMs == 0L)
 	}
@@ -582,6 +593,8 @@ public class PlayerContext(
 		@Suppress("NAME_SHADOWING")
 		val item: PlaylistItem = decision.data.item
 
+		failedOpen = null
+		if (turn.kind == LoadKind.ITEM) playedItemId = null
 		loadingItem = item
 		val isStarted: Boolean =
 			try {
@@ -589,7 +602,7 @@ public class PlayerContext(
 			} finally {
 				loadingItem = null
 			}
-		if (!isStarted) return false
+		if (!isStarted || gaveUp == turn.number) return false
 
 		loadedItemId = item.id
 		loadedItem = item

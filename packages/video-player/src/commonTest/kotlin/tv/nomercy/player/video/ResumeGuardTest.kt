@@ -139,6 +139,11 @@ class ResumeGuardTest {
 	// ── The item overload, which the player and a transcode consumer share ───
 
 	@Test
+	fun aSavedPositionTooLargeForThePlayerCannotOverflowIntoASeek() {
+		assertEquals(0L, ResumeGuard.startPositionMs(10_000_000_000_000_000L, Long.MAX_VALUE))
+	}
+
+	@Test
 	fun anItemResumesAtItsSavedPosition() {
 		val item = ResumableItem(progress = WatchProgress(time = 932.0))
 		assertEquals(932_000L, ResumeGuard.startPositionMs(item))

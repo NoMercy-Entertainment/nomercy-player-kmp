@@ -8,21 +8,27 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.RepeatChange
 import tv.nomercy.player.core.events.ShuffleChange
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 
 private const val MUTED_LEVEL = 0
+private const val BUFFER_SAMPLE_MS = 500L
 
 // Repeat and shuffle, and the one place the whole player's state is readable at
 // once.
@@ -147,6 +153,24 @@ public class StateController(
 		// item the viewer is on.
 		if (ctx.shuffleState == ShuffleState.ON) queue.queueShuffle()
 		ctx.emit(CoreEvents.Shuffle, ShuffleChange(ctx.shuffleState))
+	}
+
+	internal fun followPausedBuffer(scope: CoroutineScope) {
+		var sampling: Job? = null
+		ctx.on(CoreEvents.Phase) {
+			sampling?.cancel()
+			if (ctx.phase == PlayerPhase.PAUSED) {
+				sampling = scope.launch { sampleBuffer() }
+			}
+		}
+	}
+
+	private suspend fun sampleBuffer() {
+		while (ctx.phase == PlayerPhase.PAUSED) {
+			delay(BUFFER_SAMPLE_MS)
+			val buffered = time.buffered()
+			if (buffered != mutable.value.buffered) recompute()
+		}
 	}
 
 	private fun recompute() {

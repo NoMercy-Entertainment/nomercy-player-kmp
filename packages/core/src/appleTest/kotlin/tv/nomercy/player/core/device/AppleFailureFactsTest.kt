@@ -21,6 +21,20 @@ import kotlin.test.assertEquals
 /** Every failure of the Apple engine says why, and keeps what the platform answered. */
 class AppleFailureFactsTest {
 	@Test
+	fun audioDecodeFailureNamesTheSoundDecoder() {
+		val error = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed)
+
+		assertEquals(Part.SOUND_DECODER, appleFailure(error.copy(audioOnly = true)).facts?.part)
+		assertEquals(Part.VIDEO_DECODER, appleFailure(error).facts?.part)
+	}
+
+	@Test
+	fun aSoundDecoderNamedByThePlatformIsNotTheVideoDecoder() {
+		val error = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed, underlying = "AudioToolboxErrorDomain -1")
+		assertEquals(Part.SOUND_DECODER, appleFailure(error).facts?.part)
+	}
+
+	@Test
 	fun aRedirectLoopIsAFaultOfTheServer() {
 		val failure: EngineFailure = appleFailure(AppleError(NSURLErrorDomain, NSURLErrorHTTPTooManyRedirects))
 

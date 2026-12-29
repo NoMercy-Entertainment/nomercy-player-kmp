@@ -59,11 +59,17 @@ class MpvSignsTest {
 	}
 
 	@Test
+	fun anUnavailableServerGetsTheLineDeadline() {
+		signs.take(FFMPEG, "http: HTTP error 503 Service Unavailable")
+		assertTrue(signs.isLineAway)
+	}
+
+	@Test
 	fun aConnectionThatIsRefusedIsTheLineAwayUntilDataComes() {
 		signs.take(FFMPEG, "http: HTTP error 404 File not found")
 		assertFalse(signs.isLineAway)
 
-		signs.take(FFMPEG,"tcp: Connection to tcp://127.0.0.1:8766 failed: Connection refused")
+		signs.take(FFMPEG, "tcp: Connection to tcp://127.0.0.1:8766 failed: Connection refused")
 		assertTrue(signs.isLineAway)
 
 		signs.dataCameBack()

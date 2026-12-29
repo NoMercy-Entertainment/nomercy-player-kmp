@@ -99,6 +99,12 @@ private const val STANDBY_OUTPUT_IMAGES = 2
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
 internal val HLS_EXT_RE = Regex("""\.m3u8(?:[?#]|$)""", RegexOption.IGNORE_CASE)
 
+internal fun outageCause(
+	retrying: PlaybackException?,
+	reported: PlaybackException,
+): PlaybackException =
+	if (retrying != null && reasonOf(reported) == ReasonCode.MEASURED_DECODE_ERROR) retrying else reported
+
 private fun isConnectionFailure(error: PlaybackException): Boolean =
 	error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
 		error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
@@ -285,6 +291,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	// nothing about the media is broken: the bytes are back the moment the
 	// server is. See the transient branch in onPlayerError.
 	private var networkRetryAttempt: Int = 0
+	private var retryingSource: PlaybackException? = null
 	private var networkRecoveryJob: Job? = null
 	private var positionBeforeNetworkLoss: Long = 0L
 
@@ -578,7 +585,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	@Volatile private var isRequestRefused: Boolean = false
 
-	override val isLineAway: Boolean get() = isRequestRefused
+	override val isLineAway: Boolean get() = isRequestRefused || recovering.value
 
 	// An adaptive switch stays inside one track group, so onTracksChanged never
 	// sees it. The renderer's input format is the rung that plays.
@@ -619,6 +626,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			) {
 				sourceEvents.hasFailedLoad = false
 				isRequestRefused = false
+				cachedBuffered = player.bufferedPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 			}
 
 			override fun onLoadError(
@@ -630,7 +638,9 @@ public class ExoPlayerVideoBackend internal constructor(
 			) {
 				sourceEvents.hasFailedLoad = true
 				// A request without an answer is not a line that is away: it gets the shorter limit.
-				isRequestRefused = error !is SocketTimeoutException && error.cause !is SocketTimeoutException
+				val status = SourceOutage.httpStatusOf(error)
+				val timedOut = error is SocketTimeoutException || error.cause is SocketTimeoutException
+				isRequestRefused = if (status == 0) !timedOut else SourceOutage.isOriginDownStatus(status)
 			}
 
 			override fun onBandwidthEstimate(
@@ -929,15 +939,18 @@ public class ExoPlayerVideoBackend internal constructor(
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
-				if (recoverFromTunnelingRefusal(error) || restartAfterDecodeError(error)) return
-				val status: Int = SourceOutage.httpStatusOf(error)
+				val cause = outageCause(retryingSource, error)
+				if (cause !== error && networkRecoveryJob?.isActive == true) return
+				if (recoverFromTunnelingRefusal(cause) || restartAfterDecodeError(cause)) return
+				val status: Int = SourceOutage.httpStatusOf(cause)
 				val endsAtOnce: Boolean =
 					!sawConnectionFailure &&
 						SourceOutage.endsLoadAtOnce(status, loading = !announcedCanPlay)
-				if (!endsAtOnce && rideOutSourceOutage(error)) return
-				val failure: EngineFailure = terminalFailureFor(error, status)
+				if (!endsAtOnce && rideOutSourceOutage(cause)) return
+				retryingSource = null
+				val failure: EngineFailure = terminalFailureFor(cause, status)
 				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
-				failure.isFinal = isBeyondReload(error, status, networkRetryAttempt)
+				failure.isFinal = isBeyondReload(cause, status, networkRetryAttempt)
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -1238,6 +1251,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				"from ${positionBeforeNetworkLoss}ms" +
 				if (deviceOffline) " (device offline, budget held)" else "",
 		)
+		retryingSource = error
 		recovering.value = true
 		bus.emit(CanonicalBackendEvent.WAITING)
 		reconnect(SourceOutage.BACKOFF_MS[attempt])
@@ -1342,6 +1356,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		networkRecoveryJob?.cancel()
 		networkRecoveryJob = null
 		networkRetryAttempt = 0
+		retryingSource = null
 		awaitingNetworkReturn = false
 		sawConnectionFailure = false
 		recovering.value = false
@@ -1587,6 +1602,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		}
 		if (standbyUrl == loadedUrl) discardStandby()
 		changeTimeline { player.seekTo(targetMs) }
+		if (player.playbackState == Player.STATE_IDLE && engine.pieces.lost != null) player.prepare()
 	}
 
 	// The engine would buffer at the end before reporting it; the next source is already waiting.
@@ -1896,6 +1912,12 @@ public class ExoPlayerVideoBackend internal constructor(
 			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
 		}
 		cachedBuffered = player.bufferedPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
+		engine.pieces.progress(cachedTime, cachedBuffered, cachedDuration)
+		engine.pieces.takeDeferred()?.let { piece ->
+			val failure = EngineFailure(CoreErrorCodes.MEDIA_ABSENT, 0, ReasonCode.SOURCE_MISSING)
+			failure.lostPiece = piece
+			bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, failure)
+		}
 		cachedVolume = pendingVolume ?: player.volume
 		cachedRate = player.playbackParameters.speed.toDouble()
 		// Asked of the engine on screen: a pre-rolled one told its size before it was swapped in.

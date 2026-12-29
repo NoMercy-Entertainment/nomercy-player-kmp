@@ -466,6 +466,7 @@ public open class ComposedPlayer(
 			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
 		}
 		queue.transport = transport
+		state.followPausedBuffer(playerScope)
 		queue.itemSubtitle = {
 			val selected = if (item() == null) null else subtitle()
 			SubtitlePayload(selected?.let { indexIn(subtitles(), it) })

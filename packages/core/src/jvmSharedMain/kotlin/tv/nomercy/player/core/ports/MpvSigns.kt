@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.net.HttpStatus
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
@@ -22,7 +23,9 @@ private const val READ_TIMEOUT_MS = 3_000
 
 /** What the log of mpv shows that no event of mpv says. */
 internal sealed interface MpvSign {
-	data class Damaged(val part: Part) : MpvSign
+	data class Damaged(
+		val part: Part,
+	) : MpvSign
 
 	data object PieceLost : MpvSign
 }
@@ -63,7 +66,9 @@ internal class MpvSigns {
 			return damageAt(++soundLines, Part.SOUND_DECODER)
 		}
 		val cause: MpvLogCause? = causeOfMpvLog(prefix, line)
-		if (cause != null && cause.httpStatus == null) isLineAway = true
+		if (cause != null) {
+			isLineAway = cause.httpStatus == null || cause.httpStatus == HttpStatus.SERVICE_UNAVAILABLE
+		}
 		return if (prefix == "ffmpeg/demuxer") fromPlaylist(line) else null
 	}
 

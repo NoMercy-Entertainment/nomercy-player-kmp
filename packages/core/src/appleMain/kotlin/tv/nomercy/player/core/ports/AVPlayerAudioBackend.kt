@@ -49,7 +49,10 @@ public class AVPlayerAudioBackend : AudioBackend {
 	override val reportsPlayingBeforeOutput: Boolean = true
 
 	private fun withGraph(backend: AVPlayerVideoBackend): AVPlayerVideoBackend =
-		backend.also { it.audioMixSource = dsp::audioMix }
+		backend.also {
+			it.audioOnly = true
+			it.audioMixSource = dsp::audioMix
+		}
 
 	private val crossfader = EqualPowerCrossfader()
 

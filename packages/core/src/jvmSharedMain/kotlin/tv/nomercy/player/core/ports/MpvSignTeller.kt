@@ -53,7 +53,8 @@ internal class MpvSignTeller(
 	fun tellPending() {
 		while (true) {
 			when (val sign: MpvSign = pending.poll() ?: return) {
-				MpvSign.PieceLost -> bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, position())
+				// No place with it: mpv says this while it reads ahead, far before the picture gets there.
+				MpvSign.PieceLost -> bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, Unit)
 				is MpvSign.Damaged -> tellDamage(sign.part)
 			}
 		}

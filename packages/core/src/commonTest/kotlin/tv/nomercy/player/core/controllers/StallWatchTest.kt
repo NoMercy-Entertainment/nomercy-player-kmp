@@ -18,6 +18,7 @@ import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -120,6 +121,20 @@ class StallWatchTest {
 		runTest {
 			waiting(Clip(PLAYLIST, madeWhilePlaying = true))
 			endsAfterTheSilentLimit()
+		}
+
+	@Test
+	fun aDecoderErrorDuringAnOutageKeepsTheOriginalDeadlineAndReason() =
+		runTest {
+			engine.isAway = true
+			waiting(Clip(PLAYLIST))
+			after(40)
+			val failure = EngineFailure("decoder", 0, ReasonCode.MEASURED_DECODE_ERROR)
+			engine.fire(CanonicalBackendEvent.ERROR, failure)
+			after(99)
+			assertEquals(emptyList(), errors)
+			after(2)
+			assertEquals(listOf(ReasonCode.NETWORK_UNREACHABLE), errors.map { it.reason })
 		}
 
 	@Test

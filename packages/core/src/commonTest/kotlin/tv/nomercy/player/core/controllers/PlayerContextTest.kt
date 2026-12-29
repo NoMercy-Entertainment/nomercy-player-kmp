@@ -176,6 +176,17 @@ class PlayerContextTest {
 		}
 
 	@Test
+	fun anInvalidStartCannotReplaceTheRequestedPosition() =
+		runTest {
+			val ctx = newContext()
+			ctx.on(CoreEvents.BeforeLoad) { it.data = it.data.copy(startAt = Double.NaN) }
+			ctx.load(TestItem("a"), LoadOptions(startPositionMs = 12_000L))
+			ctx.load(TestItem("b"), LoadOptions(startPositionMs = Long.MAX_VALUE))
+
+			assertEquals(listOf(12_000L, 0L), ctx.fakeBackend().loadedOptions.map { it.startPositionMs })
+		}
+
+	@Test
 	fun aBeforeLoadListenerDecidesWhereAStartFreshLoadStarts() =
 		runTest {
 			val ctx = newContext()

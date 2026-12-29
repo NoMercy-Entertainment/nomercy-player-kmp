@@ -52,7 +52,7 @@ private val REFUSED_AT_START_CODES: Set<Long> = setOf(AVErrorDecoderNotFound, AV
 internal fun appleFailure(error: AppleError): EngineFailure {
 	val status: Int = error.httpStatus.takeIf { it in REFUSING_STATUSES } ?: 0
 	val reason: ReasonCode = if (status == 0) reasonOfCode(error) else reasonOfStatus(status)
-	val failure: EngineFailure = failureOf("${error.domain} ${error.code}", status, reason, textOf(error))
+	val failure: EngineFailure = failureOf("${error.domain} ${error.code}", status, reason, error)
 	val isOfTheDecoder: Boolean = status == 0 && error.domain == AVFoundationErrorDomain
 	failure.isFromStart = isOfTheDecoder && error.code in REFUSED_AT_START_CODES
 	val isRefused: Boolean = error.domain == NSURLErrorDomain && error.code == NSURLErrorNoPermissionsToReadFile
@@ -61,26 +61,30 @@ internal fun appleFailure(error: AppleError): EngineFailure {
 }
 
 /** The screen has no HDR and nothing converts the picture, so it is not shown. */
-internal fun hdrFailure(): EngineFailure =
-	failureOf(CoreErrorCodes.HDR_UNPLAYABLE, 0, ReasonCode.SCREEN_NO_HDR, null)
+internal fun hdrFailure(): EngineFailure = failureOf(CoreErrorCodes.HDR_UNPLAYABLE, 0, ReasonCode.SCREEN_NO_HDR, null)
 
 /** The address of the source does not read as one. It is not kept: it may sign somebody in. */
-internal fun addressFailure(): EngineFailure =
-	failureOf("address not readable", 0, ReasonCode.SOURCE_MISSING, null)
+internal fun addressFailure(): EngineFailure = failureOf("address not readable", 0, ReasonCode.SOURCE_MISSING, null)
 
 private fun failureOf(
 	word: String,
 	status: Int,
 	reason: ReasonCode,
-	text: String?,
+	error: AppleError?,
 ): EngineFailure {
 	val failure = EngineFailure(word, status, reason)
 	failure.facts =
 		ErrorFacts(
-			part = partOf(reason),
-			platform = PlatformAnswer(code = word, text = text, httpStatus = status.takeIf { it != 0 }),
+			part = partOf(reason, error?.isAboutSound() == true),
+			platform = PlatformAnswer(code = word, text = error?.let(::textOf), httpStatus = status.takeIf { it != 0 }),
 		)
 	return failure
+}
+
+private fun AppleError.isAboutSound(): Boolean {
+	if (audioOnly) return true
+	val audioDomain = underlying.orEmpty().startsWith("AudioToolbox")
+	return audioDomain || text.orEmpty().contains("audio decoder", ignoreCase = true)
 }
 
 private fun textOf(error: AppleError): String? {

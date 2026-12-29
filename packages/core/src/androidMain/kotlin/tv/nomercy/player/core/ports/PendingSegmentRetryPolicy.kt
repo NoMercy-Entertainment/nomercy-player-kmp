@@ -12,9 +12,9 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import androidx.media3.exoplayer.source.MediaLoadData
 
 /**
  * Waits out a segment that has been promised but not yet written.
@@ -81,7 +81,10 @@ internal class PendingSegmentRetryPolicy(
 
 	private fun waitFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
 		val wait: Long = PendingSegment.waitMs(pieces.now(), info.errorCount, info.loadEventInfo.loadDurationMs)
-		if (wait == C.TIME_UNSET) pieces.lose(info.mediaLoadData)
+		if (wait == C.TIME_UNSET) {
+			pieces.lose(info.mediaLoadData)
+			if (pieces.deferTail()) return RETRY_CAP_MS
+		}
 		return wait
 	}
 
@@ -123,8 +126,7 @@ internal object PendingSegment {
 		dataType: Int,
 		responseCode: Int,
 		allowPendingSegments: Boolean = true,
-	): Boolean =
-		appliesTo(dataType, allowPendingSegments) && (responseCode == NOT_THERE || responseCode == GONE)
+	): Boolean = appliesTo(dataType, allowPendingSegments) && (responseCode == NOT_THERE || responseCode == GONE)
 
 	/** How long before the next try. [C.TIME_UNSET]: give the piece up. */
 	fun waitMs(
@@ -152,16 +154,58 @@ internal class PieceState {
 
 	@Volatile var lost: LostPiece? = null
 
+	@Volatile private var position = 0.0
+
+	@Volatile private var buffered = 0.0
+
+	@Volatile private var duration = 0.0
+
+	@Volatile private var deferred: LostPiece? = null
+	private var announced: LostPiece? = null
+
+	fun progress(
+		now: Double,
+		held: Double,
+		length: Double,
+	) {
+		position = now
+		buffered = held
+		duration = length
+	}
+
+	fun canPlayUntil(piece: LostPiece): Boolean {
+		val endsSource = duration > 0.0 && piece.endSeconds >= duration
+		return endsSource && minOf(buffered, piece.startSeconds) > position
+	}
+
+	// A terminal Media3 error discards the playable buffer. Let the bridge pause at its end.
+	fun deferTail(): Boolean {
+		val piece = lost ?: return false
+		if (!canPlayUntil(piece)) return false
+		deferred = piece
+		return true
+	}
+
+	fun takeDeferred(): LostPiece? {
+		val piece = deferred?.takeUnless { it == announced } ?: return null
+		announced = piece
+		return piece
+	}
+
 	fun newSource(next: SourceNow) {
 		source = next
 		isGrowing = false
 		lost = null
+		progress(0.0, 0.0, 0.0)
+		deferred = null
+		announced = null
 	}
 
 	fun now(): SourceNow = if (isGrowing) source.copy(isMadeNow = true) else source
 
 	// A side-loaded subtitle is no piece of the picture or the sound.
 	fun lose(load: MediaLoadData) {
+		lost = null
 		if (load.trackType == C.TRACK_TYPE_TEXT) return
 		if (load.mediaStartTimeMs == C.TIME_UNSET || load.mediaEndTimeMs == C.TIME_UNSET) return
 		lost = LostPiece(load.mediaStartTimeMs / MILLIS_PER_SECOND, load.mediaEndTimeMs / MILLIS_PER_SECOND)

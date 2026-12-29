@@ -247,6 +247,19 @@ class ChapterSurfaceTest {
 		}
 
 	@Test
+	fun anUnsafeChapterStartLeavesThePlayheadAndSeekChannelAlone() =
+		runTest {
+			val subject = player()
+			subject.time(10.0)
+			subject.chapters(CHAPTERS + Chapter(startTime = Double.MAX_VALUE, title = "Credits"))
+			val seeks = mutableListOf<Double>()
+			subject.on(CoreEvents.Seek) { seeks += it.time }
+			subject.chapter(CHAPTERS.size)
+			assertEquals(emptyList(), seeks)
+			assertEquals(10.0, subject.time())
+		}
+
+	@Test
 	fun choosingAChapterThatIsNotThereLeavesThePlayheadAlone() =
 		runTest {
 			val subject = player()

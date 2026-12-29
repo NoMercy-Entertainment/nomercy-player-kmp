@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ui.chrome
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // Where along the film a drag position falls.
 //
@@ -39,15 +40,24 @@ class ScrubberPositionTest {
 	}
 
 	@Test
+	fun noPointerPositionCanSeekBeforeMetadataArrives() {
+		for (duration in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+			assertEquals(null, scrubTarget(0.5f, duration))
+		}
+		assertEquals(0.0, scrubTarget(0f, 60.0))
+		assertEquals(30.0, scrubTarget(0.5f, 60.0))
+	}
+
+	@Test
 	fun aStreamWithNoKnownLengthHasNowhereToDragTo() {
 		// Every live stream. Without this the fraction multiplies by zero at
 		// best and divides by it at worst.
-		assertEquals(0.0, secondsAt(x = 50f, width = 100f, durationSeconds = 0.0))
+		assertNull(secondsAt(x = 50f, width = 100f, durationSeconds = 0.0))
 	}
 
 	@Test
 	fun aStripWithNoWidthYetIsNotDividedBy() {
 		// The first frame after mount, before layout has measured anything.
-		assertEquals(0.0, secondsAt(x = 50f, width = 0f, durationSeconds = 120.0))
+		assertNull(secondsAt(x = 50f, width = 0f, durationSeconds = 120.0))
 	}
 }

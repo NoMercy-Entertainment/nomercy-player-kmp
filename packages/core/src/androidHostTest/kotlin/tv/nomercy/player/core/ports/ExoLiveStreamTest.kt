@@ -139,6 +139,14 @@ class ExoLiveStreamTest {
 	}
 
 	@Test
+	fun aDecoderErrorDoesNotReplaceTheConnectionBeingRetried() {
+		val connection = failure(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
+		val decode = failure(PlaybackException.ERROR_CODE_DECODING_FAILED)
+		assertEquals(connection, outageCause(connection, decode))
+		assertEquals(decode, outageCause(null, decode))
+	}
+
+	@Test
 	fun aDecodeErrorOnALiveStreamPlaysOn() {
 		val played: MutableList<String> = mutableListOf()
 		load()
