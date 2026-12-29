@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -134,6 +135,8 @@ private fun TvListDialog(
 
 	LaunchedEffect(shape.startAt) {
 		if (shape.startAt >= 0) {
+			// Finish applying the rows before forcing layout for the focus target.
+			withFrameNanos {}
 			listState.scrollToItem(shape.startAt)
 			currentRow.requestFocus()
 		}
