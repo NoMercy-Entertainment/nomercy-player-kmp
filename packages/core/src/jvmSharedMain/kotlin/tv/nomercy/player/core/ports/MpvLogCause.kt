@@ -10,6 +10,13 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.reasonOfStatus
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.ProtocolException
+import java.net.URL
+
+private const val PROBE_TIMEOUT_MS = 3_000
+private const val FIRST_FAILED_STATUS = 400
 
 // Why mpv could not open a file. END_FILE says only "loading failed"; ffmpeg says the rest in the log.
 internal data class MpvLogCause(
@@ -23,6 +30,30 @@ private val HTTP_STATUS = Regex("""^http: HTTP error (\d{3})""")
 
 private val UNREACHED: List<String> =
 	listOf("tls:", "tcp: Failed to resolve hostname", "tcp: Connection to")
+
+// Asks the address once after a failure that mpv wrote nothing about. Null: still not known.
+internal fun probeMpvCause(
+	url: String,
+	headers: Map<String, String>,
+): MpvLogCause? {
+	if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) return null
+	var connection: HttpURLConnection? = null
+	return try {
+		connection = URL(url).openConnection() as HttpURLConnection
+		connection.connectTimeout = PROBE_TIMEOUT_MS
+		connection.readTimeout = PROBE_TIMEOUT_MS
+		headers.forEach(connection::setRequestProperty)
+		val status: Int = connection.responseCode
+		if (status < FIRST_FAILED_STATUS) null else MpvLogCause(reasonOfStatus(status), status, "probe: HTTP $status")
+	} catch (_: ProtocolException) {
+		MpvLogCause(ReasonCode.SERVER_ERROR, null, "probe: redirected too many times")
+	} catch (failure: IOException) {
+		val kind: String = failure::class.java.simpleName
+		MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, "probe: $kind")
+	} finally {
+		connection?.disconnect()
+	}
+}
 
 // Null when the line names no cause. A 401 and a redirect loop write no line at all.
 internal fun causeOfMpvLog(

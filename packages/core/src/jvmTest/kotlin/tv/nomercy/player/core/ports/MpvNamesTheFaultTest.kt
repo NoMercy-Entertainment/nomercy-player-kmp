@@ -44,6 +44,36 @@ class MpvNamesTheFaultTest {
 	private fun ffmpeg(line: String): MpvLogCause? = causeOfMpvLog("ffmpeg", line)
 
 	@Test
+	fun aFailureWithoutALineIsAskedOnceAndNamed() {
+		var asked = 0
+		var sentHeader: String? = null
+		val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+		server.createContext("/") { exchange ->
+			asked++
+			sentHeader = exchange.requestHeaders.getFirst("Authorization")
+			val path: String = exchange.requestURI.path
+			if (path == LOOP) exchange.responseHeaders.add("Location", LOOP)
+			val status: Int = mapOf(LOGIN to 401, LOOP to 302)[path] ?: 200
+			exchange.sendResponseHeaders(status, -1)
+			exchange.close()
+		}
+		server.start()
+		val base = "http://127.0.0.1:${server.address.port}"
+		try {
+			val refused: MpvLogCause? = probeMpvCause("$base$LOGIN", mapOf("Authorization" to "Bearer x"))
+			assertEquals(ReasonCode.ACCESS_DENIED to 401, refused?.reason to refused?.httpStatus)
+			assertEquals(1 to "Bearer x", asked to sentHeader)
+			assertEquals(ReasonCode.SERVER_ERROR, probeMpvCause("$base$LOOP", emptyMap())?.reason)
+			assertNull(probeMpvCause("$base/film.mp4", emptyMap()), "an answer that is fine explains nothing")
+			assertNull(probeMpvCause("/films/a.mp4", emptyMap()), "a file is not asked")
+		} finally {
+			server.stop(0)
+		}
+		val closed: MpvLogCause? = probeMpvCause("$base$LOGIN", emptyMap())
+		assertEquals(ReasonCode.NETWORK_UNREACHABLE, closed?.reason)
+	}
+
+	@Test
 	fun theEngineEndsAFileTheServerRefusesWithThatReason() {
 		val why: String? = MpvVideoEngineProvider.whyUnavailable()
 		if (why != null) return println("SKIPPED: libmpv unavailable - $why")
@@ -84,6 +114,8 @@ class MpvNamesTheFaultTest {
 
 	private companion object {
 		const val FORBIDDEN: Int = 403
+		const val LOGIN: String = "/login"
+		const val LOOP: String = "/loop"
 		const val FORBIDDEN_LINE: String = "http: HTTP error 403 Forbidden"
 		const val BUDGET_MS: Long = 30_000
 		const val POLL_MS: Long = 50

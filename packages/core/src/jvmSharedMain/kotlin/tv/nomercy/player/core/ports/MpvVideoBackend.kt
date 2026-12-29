@@ -194,6 +194,9 @@ public class MpvVideoBackend internal constructor(
 	// The last log line that named a cause. Written and read on the pump's thread only.
 	private var loggedCause: MpvLogCause? = null
 
+	// The file asked for last, so a failure without a line can ask its address.
+	@Volatile private var opened: Pair<String, Map<String, String>>? = null
+
 	private val decoding = MpvDecodingReport(::property, witness)
 
 	private val chip =
@@ -267,14 +270,20 @@ public class MpvVideoBackend internal constructor(
 		// A file that never loaded says nothing about the decoder.
 		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
 		val message: String = mpv.mpv_error_string(error)
-		bus.announce(message, failureOf(message, error))
+		val source: Pair<String, Map<String, String>>? = opened
+		val cause: MpvLogCause? = loggedCause ?: source?.takeIf { error == MPV_LOADING_FAILED }?.let(::ask)
+		// Another file was asked for while the address was asked: this failure is not its failure.
+		if (opened !== source) return
+		bus.announce(message, failureOf(message, error, cause))
 	}
+
+	private fun ask(source: Pair<String, Map<String, String>>): MpvLogCause? = probeMpvCause(source.first, source.second)
 
 	private fun failureOf(
 		message: String,
 		error: Int,
+		cause: MpvLogCause?,
 	): EngineFailure {
-		val cause: MpvLogCause? = loggedCause
 		val failure = EngineFailure(message, cause?.httpStatus ?: 0, cause?.reason ?: reasonOfMpvError(error))
 		failure.part = cause?.let { partOf(it.reason) } ?: partOfMpvError(error)
 		val answer = PlatformAnswer("mpv $error", cause?.line?.let(::redacted), httpStatus = cause?.httpStatus)
@@ -312,6 +321,7 @@ public class MpvVideoBackend internal constructor(
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
+		opened = url to opts.headers
 		chip.load(url)
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
 		openPlaylist.watch(url, opts.headers)
