@@ -385,6 +385,12 @@ public final class tv/nomercy/player/core/controllers/FailureKind : java/lang/En
 	public static fun values ()[Ltv/nomercy/player/core/controllers/FailureKind;
 }
 
+public final class tv/nomercy/player/core/controllers/GeneratedPlaybackMethodsKt {
+	public static final field CROSSFADE_SECONDS D
+	public static final field SKIP_SECONDS D
+	public static final field VOLUME_STEP I
+}
+
 public final class tv/nomercy/player/core/controllers/InMemoryStorage : tv/nomercy/player/core/ports/Storage {
 	public fun <init> ()V
 	public fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2401,6 +2407,7 @@ public final class tv/nomercy/player/core/drm/DrmConfig {
 public final class tv/nomercy/player/core/drm/DrmErrorCodes {
 	public static final field INSTANCE Ltv/nomercy/player/core/drm/DrmErrorCodes;
 	public static final field KEY_REQUEST_FAILED Ljava/lang/String;
+	public static final field LICENSE_EMPTY Ljava/lang/String;
 	public static final field LICENSE_REFUSED Ljava/lang/String;
 	public static final field LICENSE_REQUEST_FAILED Ljava/lang/String;
 	public static final field LICENSE_URL_MISSING Ljava/lang/String;
