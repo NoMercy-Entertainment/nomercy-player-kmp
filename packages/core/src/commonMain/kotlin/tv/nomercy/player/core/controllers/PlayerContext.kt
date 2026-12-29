@@ -33,6 +33,7 @@ import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.PreventReason
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.MediaList
+import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.MutationGuards
@@ -207,11 +208,13 @@ public class PlayerContext(
 	// update inside the window. Cleared by load().
 	public var itemEndingSoonEmitted: Boolean = false
 
-	public val queue: MediaList<PlaylistItem> = MediaList()
+	public var queue: PlayerMediaList<PlaylistItem> = MediaList()
+		internal set
 
 	// What has already played, for a back button that works after a shuffle
 	// reordered the queue underneath it.
-	public val backlog: MediaList<PlaylistItem> = MediaList()
+	public var backlog: PlayerMediaList<PlaylistItem> = MediaList()
+		internal set
 
 	public var queueWired: Boolean = false
 
@@ -292,7 +295,8 @@ public class PlayerContext(
 		private set
 
 	internal fun refreshItem(item: PlaylistItem) {
-		queue.refresh(item)
+		val list: PlayerMediaList<PlaylistItem> = queue
+		if (list is MediaList) list.refresh(item) else list.replaceItem(item.id, item)
 		if (loadedItemId == item.id) loadedItem = item
 	}
 

@@ -125,6 +125,7 @@ import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.PreloadAsset
+import tv.nomercy.player.core.ports.PlayerStreamRegistry
 import tv.nomercy.player.core.ports.PreloadStrategy
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
@@ -559,6 +560,7 @@ public open class ComposedPlayer(
 		configuration = config
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
+		adoptSubsystems(config)
 		// The registry is what knows which plugin declared what, and the context
 		// is what raises the advisory. Wired here rather than at construction
 		// because a plugin registered later has to be seen: the lambda reads the
@@ -1786,7 +1788,8 @@ public open class ComposedPlayer(
 	// Seeded with LRC, subtitle VTT and sprite VTT. The web registers those at
 	// setup; here they arrive with the player, so resolving one does not depend
 	// on how far through its lifecycle it is.
-	public val cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
+	public var cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
+		internal set
 
 	// ── Stream factories ─────────────────────────────────────────────────────
 
@@ -1822,7 +1825,8 @@ public open class ComposedPlayer(
 	): StreamSource? =
 		streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
 
-	public val streamFactories: StreamRegistry = StreamRegistry()
+	public var streamFactories: PlayerStreamRegistry = StreamRegistry()
+		internal set
 
 	public open fun enabledPlugins(): List<Plugin<*>> = plugins.enabledPlugins()
 
@@ -1898,6 +1902,7 @@ public open class ComposedPlayer(
 			fetcher = transport,
 			auth = context.auth,
 			onSignal = ::announceFetch,
+			policy = configuration.retryPolicy,
 		).fetch(url, opts)
 	}
 

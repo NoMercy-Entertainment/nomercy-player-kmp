@@ -18,7 +18,7 @@ import tv.nomercy.player.core.events.QueueMove
 import tv.nomercy.player.core.events.QueuePrepend
 import tv.nomercy.player.core.events.QueueRemove
 import tv.nomercy.player.core.events.SubtitlePayload
-import tv.nomercy.player.core.media.MediaList
+import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerPhase
 
@@ -183,7 +183,7 @@ public open class QueueController(
 	protected open fun ingest(item: PlaylistItem): PlaylistItem = item
 
 	private fun wire(
-		list: MediaList<PlaylistItem>,
+		list: PlayerMediaList<PlaylistItem>,
 		backlog: Boolean,
 	) {
 		list.onChange { ctx.emit(if (backlog) CoreEvents.Backlog else CoreEvents.Queue, QueueChange(it.items)) }

@@ -26,6 +26,8 @@ import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.music.queue.SimilarityEngine
+import tv.nomercy.player.music.queue.SimilarityQuery
 import tv.nomercy.player.core.ports.ALWAYS_MIXED
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
@@ -202,13 +204,6 @@ public open class NMMusicPlayer(
 	private var transitioning: Boolean = false
 
 	private fun casting(): Boolean = (backend() as? CastBackend)?.casting() == true
-
-	private class PreparedTrack(
-		val item: PlaylistItem,
-		val url: String,
-	) {
-		var loaded: Boolean = false
-	}
 
 	// What waits in the second slot for a start without a fade. A failed load stays here,
 	// not loaded, so one track is tried once.
@@ -605,6 +600,20 @@ public open class NMMusicPlayer(
 		emit(MusicEvents.BackendChanged, AudioBackendChange(kind))
 	}
 
+	private var similarityEngine: SimilarityEngine<PlaylistItem>? = null
+
+	public suspend fun setup(
+		config: PlayerConfig,
+		subsystems: MusicSubsystems,
+	) {
+		similarityEngine = subsystems.similarityEngine
+		setup(config)
+	}
+
+	/** Tracks like the one that plays. Empty without an engine or an item. */
+	public suspend fun similar(options: SimilarityQuery = SimilarityQuery()): List<PlaylistItem> =
+		item()?.let { seed -> similarityEngine?.findSimilar(seed, options) }.orEmpty()
+
 	// Music defaults, applied where the caller left a gap.
 	//
 	// A music player that crossfades out of the box is what everyone expects,
@@ -635,16 +644,8 @@ public open class NMMusicPlayer(
 	}
 
 	public companion object {
-		private const val MILLIS_PER_SECOND = 1000.0
-
-		private const val ALREADY_TRANSITIONING = "already-transitioning"
-
-		private const val CASTING = "casting"
-
 		/** Error code of [crossfadeToSource] when the file was not ready by the planned start. */
 		public const val SOURCE_LATE: String = CoreErrorCodes.SOURCE_LATE
-
-		private const val SOURCE_MOUNT_ID = "nm:source"
 
 		// The players the factory built, by id.
 		//
@@ -670,4 +671,19 @@ public open class NMMusicPlayer(
 			live.remove(id)
 		}
 	}
+}
+
+private const val MILLIS_PER_SECOND = 1000.0
+
+private const val ALREADY_TRANSITIONING = "already-transitioning"
+
+private const val CASTING = "casting"
+
+private const val SOURCE_MOUNT_ID = "nm:source"
+
+private class PreparedTrack(
+	val item: PlaylistItem,
+	val url: String,
+) {
+	var loaded: Boolean = false
 }

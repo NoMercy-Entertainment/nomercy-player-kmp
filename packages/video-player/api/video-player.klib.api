@@ -453,6 +453,19 @@ abstract interface tv.nomercy.player.video.tv/TvContentCallbacks { // tv.nomercy
     abstract fun selectSubtitleTrack(kotlin/String) // tv.nomercy.player.video.tv/TvContentCallbacks.selectSubtitleTrack|selectSubtitleTrack(kotlin.String){}[0]
 }
 
+abstract interface tv.nomercy.player.video/ChapterSource { // tv.nomercy.player.video/ChapterSource|null[0]
+    abstract fun all(): kotlin.collections/List<tv.nomercy.player.core.media/Chapter> // tv.nomercy.player.video/ChapterSource.all|all(){}[0]
+    abstract fun current(kotlin/Double): tv.nomercy.player.core.media/Chapter? // tv.nomercy.player.video/ChapterSource.current|current(kotlin.Double){}[0]
+    abstract fun unload() // tv.nomercy.player.video/ChapterSource.unload|unload(){}[0]
+    abstract suspend fun load(tv.nomercy.player.core.media/PlaylistItem): kotlin.collections/List<tv.nomercy.player.core.media/Chapter> // tv.nomercy.player.video/ChapterSource.load|load(tv.nomercy.player.core.media.PlaylistItem){}[0]
+}
+
+abstract interface tv.nomercy.player.video/SubtitleStyleStore { // tv.nomercy.player.video/SubtitleStyleStore|null[0]
+    abstract suspend fun clear() // tv.nomercy.player.video/SubtitleStyleStore.clear|clear(){}[0]
+    abstract suspend fun load(): tv.nomercy.player.core.events/SubtitleStyle? // tv.nomercy.player.video/SubtitleStyleStore.load|load(){}[0]
+    abstract suspend fun save(tv.nomercy.player.core.events/SubtitleStyle) // tv.nomercy.player.video/SubtitleStyleStore.save|save(tv.nomercy.player.core.events.SubtitleStyle){}[0]
+}
+
 sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand|null[0]
     final class Launch : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch|null[0]
         constructor <init>(kotlin/String, kotlin/Boolean = ...) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
@@ -1956,6 +1969,25 @@ final class tv.nomercy.player.video/VideoRectChange { // tv.nomercy.player.video
     final fun toString(): kotlin/String // tv.nomercy.player.video/VideoRectChange.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.video/VideoSubsystems { // tv.nomercy.player.video/VideoSubsystems|null[0]
+    constructor <init>(tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? = ..., kotlin/Function0<tv.nomercy.player.video/ChapterSource>? = ..., tv.nomercy.player.video/SubtitleStyleStore? = ...) // tv.nomercy.player.video/VideoSubsystems.<init>|<init>(tv.nomercy.player.core.ports.SubtitleRenderer<kotlin.CharSequence>?;kotlin.Function0<tv.nomercy.player.video.ChapterSource>?;tv.nomercy.player.video.SubtitleStyleStore?){}[0]
+
+    final val chapterSource // tv.nomercy.player.video/VideoSubsystems.chapterSource|{}chapterSource[0]
+        final fun <get-chapterSource>(): kotlin/Function0<tv.nomercy.player.video/ChapterSource>? // tv.nomercy.player.video/VideoSubsystems.chapterSource.<get-chapterSource>|<get-chapterSource>(){}[0]
+    final val subtitleRenderer // tv.nomercy.player.video/VideoSubsystems.subtitleRenderer|{}subtitleRenderer[0]
+        final fun <get-subtitleRenderer>(): tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? // tv.nomercy.player.video/VideoSubsystems.subtitleRenderer.<get-subtitleRenderer>|<get-subtitleRenderer>(){}[0]
+    final val subtitleStyleStore // tv.nomercy.player.video/VideoSubsystems.subtitleStyleStore|{}subtitleStyleStore[0]
+        final fun <get-subtitleStyleStore>(): tv.nomercy.player.video/SubtitleStyleStore? // tv.nomercy.player.video/VideoSubsystems.subtitleStyleStore.<get-subtitleStyleStore>|<get-subtitleStyleStore>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? // tv.nomercy.player.video/VideoSubsystems.component1|component1(){}[0]
+    final fun component2(): kotlin/Function0<tv.nomercy.player.video/ChapterSource>? // tv.nomercy.player.video/VideoSubsystems.component2|component2(){}[0]
+    final fun component3(): tv.nomercy.player.video/SubtitleStyleStore? // tv.nomercy.player.video/VideoSubsystems.component3|component3(){}[0]
+    final fun copy(tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? = ..., kotlin/Function0<tv.nomercy.player.video/ChapterSource>? = ..., tv.nomercy.player.video/SubtitleStyleStore? = ...): tv.nomercy.player.video/VideoSubsystems // tv.nomercy.player.video/VideoSubsystems.copy|copy(tv.nomercy.player.core.ports.SubtitleRenderer<kotlin.CharSequence>?;kotlin.Function0<tv.nomercy.player.video.ChapterSource>?;tv.nomercy.player.video.SubtitleStyleStore?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video/VideoSubsystems.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.video/VideoSubsystems.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.video/VideoSubsystems.toString|toString(){}[0]
+}
+
 final class tv.nomercy.player.video/ViewModeChange { // tv.nomercy.player.video/ViewModeChange|null[0]
     constructor <init>(kotlin/Boolean) // tv.nomercy.player.video/ViewModeChange.<init>|<init>(kotlin.Boolean){}[0]
 
@@ -2243,6 +2275,10 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     final val videoBridge // tv.nomercy.player.video/NMVideoPlayer.videoBridge|{}videoBridge[0]
         final fun <get-videoBridge>(): tv.nomercy.player.video/VideoBackendBridge // tv.nomercy.player.video/NMVideoPlayer.videoBridge.<get-videoBridge>|<get-videoBridge>(){}[0]
 
+    final var subtitleRenderer // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer|{}subtitleRenderer[0]
+        final fun <get-subtitleRenderer>(): tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer.<get-subtitleRenderer>|<get-subtitleRenderer>(){}[0]
+
+    final suspend fun setup(tv.nomercy.player.core.player/PlayerConfig, tv.nomercy.player.video/VideoSubsystems) // tv.nomercy.player.video/NMVideoPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig;tv.nomercy.player.video.VideoSubsystems){}[0]
     open fun addSubtitleTrack(tv.nomercy.player.core.ports/SubtitleTrack) // tv.nomercy.player.video/NMVideoPlayer.addSubtitleTrack|addSubtitleTrack(tv.nomercy.player.core.ports.SubtitleTrack){}[0]
     open fun aspectRatio(): tv.nomercy.player.video/Stretching // tv.nomercy.player.video/NMVideoPlayer.aspectRatio|aspectRatio(){}[0]
     open fun aspectRatio(tv.nomercy.player.video/Stretching) // tv.nomercy.player.video/NMVideoPlayer.aspectRatio|aspectRatio(tv.nomercy.player.video.Stretching){}[0]

@@ -647,6 +647,19 @@ final class tv.nomercy.player.music/CrossfadePrevented { // tv.nomercy.player.mu
     final fun toString(): kotlin/String // tv.nomercy.player.music/CrossfadePrevented.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.music/MusicSubsystems { // tv.nomercy.player.music/MusicSubsystems|null[0]
+    constructor <init>(tv.nomercy.player.music.queue/SimilarityEngine<tv.nomercy.player.core.media/PlaylistItem>? = ...) // tv.nomercy.player.music/MusicSubsystems.<init>|<init>(tv.nomercy.player.music.queue.SimilarityEngine<tv.nomercy.player.core.media.PlaylistItem>?){}[0]
+
+    final val similarityEngine // tv.nomercy.player.music/MusicSubsystems.similarityEngine|{}similarityEngine[0]
+        final fun <get-similarityEngine>(): tv.nomercy.player.music.queue/SimilarityEngine<tv.nomercy.player.core.media/PlaylistItem>? // tv.nomercy.player.music/MusicSubsystems.similarityEngine.<get-similarityEngine>|<get-similarityEngine>(){}[0]
+
+    final fun component1(): tv.nomercy.player.music.queue/SimilarityEngine<tv.nomercy.player.core.media/PlaylistItem>? // tv.nomercy.player.music/MusicSubsystems.component1|component1(){}[0]
+    final fun copy(tv.nomercy.player.music.queue/SimilarityEngine<tv.nomercy.player.core.media/PlaylistItem>? = ...): tv.nomercy.player.music/MusicSubsystems // tv.nomercy.player.music/MusicSubsystems.copy|copy(tv.nomercy.player.music.queue.SimilarityEngine<tv.nomercy.player.core.media.PlaylistItem>?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music/MusicSubsystems.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.music/MusicSubsystems.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.music/MusicSubsystems.toString|toString(){}[0]
+}
+
 open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.music.cast/CastSenderPlugin|null[0]
     constructor <init>(tv.nomercy.player.music/NMMusicPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.music.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.music.NMMusicPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
 
@@ -820,6 +833,8 @@ open class tv.nomercy.player.music/NMMusicPlayer : tv.nomercy.player.core.contro
     open val bitPerfectState // tv.nomercy.player.music/NMMusicPlayer.bitPerfectState|{}bitPerfectState[0]
         open fun <get-bitPerfectState>(): kotlinx.coroutines.flow/StateFlow<tv.nomercy.player.core.device/BitPerfectState> // tv.nomercy.player.music/NMMusicPlayer.bitPerfectState.<get-bitPerfectState>|<get-bitPerfectState>(){}[0]
 
+    final suspend fun setup(tv.nomercy.player.core.player/PlayerConfig, tv.nomercy.player.music/MusicSubsystems) // tv.nomercy.player.music/NMMusicPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig;tv.nomercy.player.music.MusicSubsystems){}[0]
+    final suspend fun similar(tv.nomercy.player.music.queue/SimilarityQuery = ...): kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.music/NMMusicPlayer.similar|similar(tv.nomercy.player.music.queue.SimilarityQuery){}[0]
     open fun announceBackend(kotlin/String) // tv.nomercy.player.music/NMMusicPlayer.announceBackend|announceBackend(kotlin.String){}[0]
     open fun audioClock(): kotlin/Double? // tv.nomercy.player.music/NMMusicPlayer.audioClock|audioClock(){}[0]
     open fun bitPerfect(kotlin/Boolean) // tv.nomercy.player.music/NMMusicPlayer.bitPerfect|bitPerfect(kotlin.Boolean){}[0]

@@ -167,6 +167,10 @@ class TypeSurfaceConformanceTest {
 			"GpuSurface" to WEBGL_CANVAS,
 			"GpuSurfaceOptions" to WEBGL_CANVAS,
 			"MediaSessionEvents" to "named MediaSessionEventKeys",
+			"EventHandler" to "a Kotlin function type",
+			"FirehoseHandler" to "a Kotlin function type",
+			"IElementFactory" to "no DOM: the app's own UI toolkit builds the views",
+			"MediaListEventMap" to "MediaList.onChange hands over one MediaListChange",
 		)
 
 	@Test

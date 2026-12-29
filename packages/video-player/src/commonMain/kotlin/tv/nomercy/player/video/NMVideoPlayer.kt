@@ -11,7 +11,6 @@ package tv.nomercy.player.video
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.cues.ChapterCues
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
@@ -22,6 +21,7 @@ import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.SubtitleRenderer
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
@@ -30,7 +30,6 @@ import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CastSender
-import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
@@ -317,7 +316,7 @@ public open class NMVideoPlayer(
 		// did not had a chapter bar with no segments and a next-chapter button
 		// that moved nothing — which is how chapter skip can look broken while
 		// every chapter unit test passes.
-		context.on(CoreEvents.Item) { adoptItemChapters() }
+		context.on(CoreEvents.Item) { adoptItemChapters(chapterSource, playerScope) }
 
 		// Launched rather than called: next() suspends, and an event listener
 		// that could suspend would make every emitter on this bus suspending.
@@ -339,34 +338,6 @@ public open class NMVideoPlayer(
 	// pair — and collapsing them would silently drop every variant after the
 	// first. The web deduplicates the item's own list on exactly this field and
 	// says so.
-	private fun adoptItemChapters() {
-		val current = item() as? VideoPlaylistItem ?: return
-
-		val inline: List<Chapter> = current.chapters
-		if (inline.isNotEmpty()) {
-			chapters(inline)
-			return
-		}
-
-		val file: String = current.chapterFile ?: return
-
-		// Fetched off the player's own scope: the item event is synchronous and
-		// a listener that suspended would make every emitter on the bus
-		// suspending. The item is re-read after the fetch because a viewer can
-		// skip on while it is in flight, and publishing a previous item's
-		// chapters over the current one is worse than publishing none.
-		playerScope.launch {
-			val parsed: List<Chapter> =
-				runCatching {
-					ChapterCues.parse(fetch(file, FetchOptions()).body)
-				}.getOrElse { emptyList() }
-
-			if (parsed.isNotEmpty() && item() === current) {
-				chapters(parsed)
-			}
-		}
-	}
-
 	private fun adoptItemSubtitles() {
 		// The outgoing item's sidecar stops here, before anything reads the new
 		// one. The reference drops it in core's queue seam ahead of emitting
@@ -670,6 +641,21 @@ public open class NMVideoPlayer(
 	// next episode or let the engine decide again.
 	public open fun subtitleState(): AudioTrackState = subtitleChoice
 
+	public var subtitleRenderer: SubtitleRenderer<CharSequence>? = null
+		private set
+
+	private var chapterSource: ChapterSource? = null
+
+	public suspend fun setup(
+		config: PlayerConfig,
+		subsystems: VideoSubsystems,
+	) {
+		subtitleRenderer = subsystems.subtitleRenderer
+		subsystems.chapterSource?.let { make -> if (chapterSource == null) chapterSource = make() }
+		setup(config)
+		subsystems.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
+	}
+
 	// How subtitles should be drawn.
 	//
 	// Held here and announced rather than applied, because core has no renderer:
@@ -751,7 +737,7 @@ public open class NMVideoPlayer(
 		takeItemSubtitles()
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
 		if (next.chapters.isEmpty()) chapters(emptyList())
-		adoptItemChapters()
+		adoptItemChapters(chapterSource, playerScope)
 		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
 		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
 		chooseSubtitleAgain(chosen)
@@ -813,6 +799,8 @@ public open class NMVideoPlayer(
 	override suspend fun dispose(opts: ActionOptions) {
 		sidecarCues.dispose()
 		descriptionCues.dispose()
+		chapterSource?.unload()
+		chapterSource = null
 		super.dispose(opts)
 	}
 

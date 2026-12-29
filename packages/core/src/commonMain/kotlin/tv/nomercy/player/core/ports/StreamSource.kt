@@ -66,6 +66,35 @@ public interface StreamFactory {
 
 private val BUILT_IN_STREAM_IDS: Set<String> = setOf("native", "hls")
 
+/** The stream factories the player asks. [StreamRegistry] unless `PlayerConfig.streamRegistry` gives another. */
+public interface PlayerStreamRegistry {
+	public fun register(
+		factory: StreamFactory,
+		atLowestPriority: Boolean = false,
+	)
+
+	public fun unregister(id: String)
+
+	public fun resolve(
+		url: String,
+		contentType: String? = null,
+	): StreamFactory?
+
+	public fun create(opts: StreamFactoryOptions): StreamSource
+
+	public fun findById(id: String): StreamFactory?
+
+	/** Like [resolve], but never a built-in `native` or `hls` factory. */
+	public fun resolveCustom(
+		url: String,
+		contentType: String? = null,
+	): StreamFactory?
+
+	public fun list(): List<String>
+
+	public fun dispose()
+}
+
 // Which factory claims a url.
 //
 // Same shape and same ordering rule as the cue parsers, deliberately: a
@@ -76,27 +105,27 @@ private val BUILT_IN_STREAM_IDS: Set<String> = setOf("native", "hls")
 // that does the same job. A built-in seeds itself at the lowest priority
 // instead, because registration order is the wrong lever for something
 // registered first by construction.
-public class StreamRegistry {
+public class StreamRegistry : PlayerStreamRegistry {
 	private val factories: MutableList<StreamFactory> = mutableListOf()
 
-	public fun register(
+	override fun register(
 		factory: StreamFactory,
-		atLowestPriority: Boolean = false,
+		atLowestPriority: Boolean,
 	) {
 		factories.removeAll { it.id == factory.id }
 		if (atLowestPriority) factories.add(0, factory) else factories.add(factory)
 	}
 
-	public fun unregister(id: String) {
+	override fun unregister(id: String) {
 		factories.removeAll { it.id == id }
 	}
 
 	// Null when nothing claims it, which is the ordinary answer: most urls are
 	// played by the backend directly and never want a factory at all. Treating
 	// absence as an error would make every plain mp4 a failure.
-	public fun resolve(
+	override fun resolve(
 		url: String,
-		contentType: String? = null,
+		contentType: String?,
 	): StreamFactory? = factories.lastOrNull { it.canPlay(url, contentType) }
 
 	// Resolve, or say why not.
@@ -106,7 +135,7 @@ public class StreamRegistry {
 	// factory is REQUIRED, and returning null there pushed the failure down the
 	// stack to whatever dereferenced it — a null pointer where the contract has
 	// a named code.
-	public fun create(opts: StreamFactoryOptions): StreamSource {
+	override fun create(opts: StreamFactoryOptions): StreamSource {
 		val factory: StreamFactory =
 			resolve(opts.url, opts.contentType)
 				?: throw StreamError(
@@ -122,10 +151,10 @@ public class StreamRegistry {
 		return factory.create(opts)
 	}
 
-	public fun findById(id: String): StreamFactory? = factories.firstOrNull { it.id == id }
+	override fun findById(id: String): StreamFactory? = factories.firstOrNull { it.id == id }
 
 	// The app's own factories only: the player's engine stands behind the two built-in ids.
-	internal fun resolveCustom(
+	override fun resolveCustom(
 		url: String,
 		contentType: String?,
 	): StreamFactory? = factories.lastOrNull { it.id !in BUILT_IN_STREAM_IDS && it.canPlay(url, contentType) }
@@ -133,9 +162,9 @@ public class StreamRegistry {
 	// Highest priority first, which is the reverse of the order they are held
 	// in. A consumer reading this to decide what to override should see what
 	// resolve() would pick at the top.
-	public fun list(): List<String> = factories.asReversed().map { it.id }
+	override fun list(): List<String> = factories.asReversed().map { it.id }
 
-	public fun dispose() {
+	override fun dispose() {
 		factories.clear()
 	}
 }

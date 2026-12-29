@@ -21,6 +21,7 @@ import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.RetryConfig
+import tv.nomercy.player.core.ports.RetryPolicy
 import tv.nomercy.player.core.ports.delayMs
 
 // The request pipeline the web calls authFetch: sign, send, classify, retry.
@@ -110,21 +111,25 @@ public class AuthFetch(
 	private val maxRefreshes: Int = 1,
 	private val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
 	private val onSignal: (FetchSignal) -> Unit = {},
+	// Decides for a call that brings no retry of its own.
+	private val policy: RetryPolicy? = null,
 ) {
 	public suspend fun fetch(
 		url: String,
 		opts: FetchOptions = FetchOptions(),
-		retry: RetryConfig = RetryConfig(attempts = 3),
+		retry: RetryConfig? = null,
 	): FetchResponse {
 		onSignal(FetchSignal.Start(url))
 
 		// At least one attempt. attempts = 0 is "do not RETRY", which is not
 		// "do not send" — reading it as the latter turns every no-retry policy
 		// into a request that never left.
-		val ledger = RetryLedger(maxOf(1, retry.attempts))
+		val base: RetryConfig = retry ?: RetryConfig(attempts = 3)
+		val ledger = RetryLedger(maxOf(1, base.attempts))
+		val rules: RetryPolicy? = policy.takeIf { retry == null }
 
 		while (ledger.hasAttemptLeft()) {
-			when (val outcome: Outcome = attemptOnce(url, opts, retry, ledger)) {
+			when (val outcome: Outcome = attemptOnce(url, opts, base, ledger)) {
 				is Outcome.Done -> {
 					onSignal(FetchSignal.Complete(url, ok = true, status = outcome.response.status))
 					return outcome.response
@@ -135,7 +140,7 @@ public class AuthFetch(
 					throw outcome.error
 				}
 
-				is Outcome.Again -> waitAndRecord(url, outcome, ledger)
+				is Outcome.Again -> waitAndRecord(url, ruled(outcome, rules, base, ledger), ledger)
 			}
 		}
 
@@ -152,7 +157,7 @@ public class AuthFetch(
 	public suspend fun <T> fetchParsed(
 		url: String,
 		opts: FetchOptions = FetchOptions(),
-		retry: RetryConfig = RetryConfig(attempts = 3),
+		retry: RetryConfig? = null,
 		parse: (String) -> T,
 	): T {
 		val response: FetchResponse = fetch(url, opts, retry)
@@ -167,6 +172,21 @@ public class AuthFetch(
 			// A parser can throw anything at all; that it threw IS the failure.
 			throw netError(CoreErrorCodes.PARSE_FAILED, response.status, "response parser threw", cause)
 		}
+	}
+
+	// A rule in the policy names retries, so it allows one attempt more. A
+	// failure no rule names keeps the built-in budget and curve.
+	private fun ruled(
+		outcome: Outcome.Again,
+		rules: RetryPolicy?,
+		base: RetryConfig,
+		ledger: RetryLedger,
+	): Outcome.Again {
+		val failure: NetworkError? = outcome.terminal
+		if (rules == null || failure == null) return outcome
+		val rule: RetryConfig? = rules.ruleFor(failure.code, outcome.status)
+		ledger.limit(if (rule == null) maxOf(1, base.attempts) else maxOf(1, rule.attempts + 1))
+		return if (rule == null) outcome else outcome.copy(delayMs = rule.delayMs(ledger.attemptNumber()))
 	}
 
 	// What happens between one attempt and the next, and what the caller is
@@ -370,3 +390,15 @@ public class AuthFetch(
 }
 
 private fun NetworkError.httpStatus(): Int? = context["httpStatus"] as? Int
+
+private const val STATUS_CLASS_SIZE = 100
+
+// Most specific first: the code, its category, the status range, the catch-all.
+private fun RetryPolicy.ruleFor(
+	code: String,
+	status: Int?,
+): RetryConfig? =
+	this[code]
+		?: this[code.substringBefore('/') + "/"]
+		?: status?.let { this["${it / STATUS_CLASS_SIZE}xx"] }
+		?: this["*"]
