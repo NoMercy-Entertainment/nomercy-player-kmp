@@ -117,6 +117,7 @@ public class tv/nomercy/player/testing/FakeMediaBackend : tv/nomercy/player/core
 	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun onFrameAnnounced (Lkotlin/jvm/functions/Function2;)V
 	public fun pause ()V
+	public fun pictureShown (Z)V
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
@@ -149,6 +150,7 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public synthetic fun <init> (Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/ports/Storage;Ltv/nomercy/player/core/ports/Logger;Ltv/nomercy/player/testing/FakeFetcher;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addPlugin (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/Object;)Ltv/nomercy/player/core/player/Player;
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
+	public fun baseUrl ()Ljava/lang/String;
 	public fun dispatchBefore (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun dispose ()V
 	public fun emit (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;)V
@@ -172,6 +174,7 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public fun on (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
 	public fun onAll (Lkotlin/jvm/functions/Function2;)Ltv/nomercy/player/core/events/Subscription;
 	public fun once (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun options ()Ltv/nomercy/player/core/player/PlayerConfig;
 	public fun pause (Ltv/nomercy/player/core/player/ActionOptions;)V
 	public fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
@@ -181,6 +184,7 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public final fun removePluginById (Ljava/lang/String;)V
 	public fun report (Ltv/nomercy/player/core/errors/PlayerError;)V
 	public fun resolveCueParser (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
+	public fun resolveUrl (Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;)Ltv/nomercy/player/core/player/Player;
 	public fun sourceUrl (Ltv/nomercy/player/core/media/PlaylistItem;)Ljava/lang/String;
 	public fun state ()Ltv/nomercy/player/core/player/PlayerState;
@@ -272,6 +276,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun onFrameAnnounced (Lkotlin/jvm/functions/Function2;)V
 	public fun pause ()V
+	public fun pictureShown (Z)V
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun playbackRate ()D
 	public fun playbackRate (D)V

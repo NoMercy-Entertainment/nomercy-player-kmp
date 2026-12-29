@@ -11,6 +11,7 @@ package tv.nomercy.player.core.ports
 import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -417,9 +418,25 @@ internal class Media3SystemTransport(
 			PlaybackForegroundSession.requestStart {
 				requestForegroundService(appContext, Intent(appContext, NoMercyPlaybackService::class.java))
 			}
-		}.onFailure { failure ->
-			android.util.Log.w("Media3SystemTransport", "playback service not started: ${failure.message}")
-		}.isSuccess
+		}.onFailure(::tellRefusal)
+			.onSuccess { isRefusalTold = false }
+			.isSuccess
+	}
+
+	private var serviceRefused: ((String, Throwable) -> Unit)? = null
+
+	// Told once until a start succeeds: every state push tries again.
+	private var isRefusalTold = false
+
+	override fun onServiceRefused(onRefused: (reason: String, cause: Throwable) -> Unit) {
+		serviceRefused = onRefused
+	}
+
+	private fun tellRefusal(failure: Throwable) {
+		android.util.Log.w("Media3SystemTransport", "playback service not started: ${failure.message}")
+		if (isRefusalTold) return
+		isRefusalTold = true
+		serviceRefused?.invoke(serviceRefusalReason(failure, Build.VERSION.SDK_INT), failure)
 	}
 
 	private fun holdLocks(hold: Boolean) {

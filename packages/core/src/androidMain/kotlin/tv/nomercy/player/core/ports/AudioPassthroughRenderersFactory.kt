@@ -55,6 +55,8 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 ) : DefaultRenderersFactory(context) {
 	// A separate effect per decoder keeps a pre-rolled engine's texture private.
 	internal var frameEffect: Effect? = null
+	/** Read on the playback thread when a video renderer is switched off. */
+	@Volatile internal var isPictureShown: Boolean = true
 	internal val effectActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
 	override fun buildVideoRenderers(
@@ -67,18 +69,19 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 		allowedVideoJoiningTimeMs: Long,
 		out: ArrayList<Renderer>,
 	) {
+		val builder = {
+			MediaCodecVideoRenderer
+				.Builder(context)
+				.setCodecAdapterFactory(getCodecAdapterFactory())
+				.setMediaCodecSelector(mediaCodecSelector)
+				.setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
+				.setEnableDecoderFallback(enableDecoderFallback)
+				.setEventHandler(eventHandler)
+				.setEventListener(eventListener)
+				.setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
+		}
 		frameEffect?.let { effect ->
-			val builder =
-				MediaCodecVideoRenderer
-					.Builder(context)
-					.setCodecAdapterFactory(getCodecAdapterFactory())
-					.setMediaCodecSelector(mediaCodecSelector)
-					.setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
-					.setEnableDecoderFallback(enableDecoderFallback)
-					.setEventHandler(eventHandler)
-					.setEventListener(eventListener)
-					.setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
-			out.add(FrameEffectRenderer(builder, effect) { effectActive.value = it })
+			out.add(FrameEffectRenderer(builder(), effect, ::isPictureShown) { effectActive.value = it })
 		}
 		super.buildVideoRenderers(
 			context,
@@ -90,6 +93,9 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 			allowedVideoJoiningTimeMs,
 			out,
 		)
+		// Media3 has no hook for the renderer it builds itself, so it is swapped for ours.
+		val plain: Int = out.indexOfFirst { it.javaClass == MediaCodecVideoRenderer::class.java }
+		if (plain >= 0) out[plain] = HideableVideoRenderer(builder(), ::isPictureShown)
 	}
 
 	protected constructor(
@@ -224,8 +230,10 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 		public fun create(
 			context: Context,
 			isTvForm: Boolean,
-		): AudioPassthroughRenderersFactory =
-			withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+		): AudioPassthroughRenderersFactory {
+			captureApplicationContext(context)
+			return withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+		}
 
 		internal fun create(
 			context: Context,

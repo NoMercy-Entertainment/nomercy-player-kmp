@@ -19,8 +19,7 @@ internal actual val mpvDecodingOptions: Map<String, String> = mapOf("hwdec" to "
 // Above mpv's own network timeout of 10 seconds, so a slow server is reported as what it is.
 internal actual val mpvPictureWaitMs: Long? = 15_000L
 
-// The web player's recovery limit of the same name.
-internal actual val mpvSilentPieceSeconds: Int? = 45
+internal actual val mpvWatchesSilentFiles: Boolean = true
 
 public actual fun defaultPlatform(): Platform =
 	object : Platform {

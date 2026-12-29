@@ -189,6 +189,7 @@ class MusicSurfaceConformanceTest {
 				"report",
 				"aspectRatio",
 				"formatTitle",
+				// Deprecated call to plugins(), kept for apps built on it.
 				"pluginList",
 				"contributions",
 				"coreVersion",
@@ -202,11 +203,7 @@ class MusicSurfaceConformanceTest {
 				"crossfadeToSource",
 				"cancelCrossfade",
 				"audioClock",
-				// The reference reaches AirPlay through transferTo(AIRPLAY) — see
-				// core's MethodSurfaceConformanceTest for the full reasoning. An
-				// AirPlay route has no item or position to hand over and must not
-				// pause first, where a CastSender transfer must, so it cannot
-				// share transferTo's guard.
+				// Deprecated call to the picker that transferTo() opens for an AirPlay target.
 				"transferToExternal",
 				// A web page reads the size from its <video> element; a native app
 				// has no element.

@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.test.Test
@@ -128,8 +129,8 @@ class DisplayHandshakeTest {
 	fun clearingFromAnotherThreadFreesTheDisplayOnTheMainThread() {
 		attached().onTrackFrameRate(25f)
 
-		thread { handshake.clear() }.join()
-		idle()
+		thread { handshake.clearSoon() }.join()
+		shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
 
 		assertEquals(listOf(25f, 0f), target.requests.map { it.fps })
 	}

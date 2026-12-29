@@ -44,6 +44,18 @@ public data class GoogleCastLoad(
 	/** The `customData` object of the load, as JSON text. */
 	val customData: String? = null,
 	val credentials: CastCredentials? = null,
+	/** An episode's series, season and number, the web receiver's metadata fields. */
+	val seriesTitle: String? = null,
+	val season: Int? = null,
+	val episode: Int? = null,
+	/** The media's text tracks, Google's `media.tracks`. */
+	val tracks: List<CastTrack> = emptyList(),
+	/** The tracks that play from the start. */
+	val activeTrackIds: List<Long> = emptyList(),
+	/** The media of each item of Google's `queueData.items`; empty for a load of one item. */
+	val queue: List<GoogleCastLoad> = emptyList(),
+	/** Google's `queueData.startIndex`, the item of [queue] that plays. */
+	val queueIndex: Int = 0,
 )
 
 // Both the message type and the field that carries the data.

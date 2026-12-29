@@ -12,6 +12,7 @@ import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.natives.libmpv.MpvEndFile
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.natives.libmpv.MpvEvent
 import tv.nomercy.player.core.natives.libmpv.MpvEventId
 import com.sun.jna.Memory
@@ -59,6 +60,27 @@ class MpvWatchingTest {
 		play(0..40)
 
 		assertEquals(emptyList(), failures)
+	}
+
+	private fun proofOfAPlayedFilm(hasDrawn: Boolean): PlaybackProof? {
+		val proofs: MutableList<PlaybackProof> = mutableListOf()
+		val looking =
+			MpvWatching(properties::get, { hasDrawn }) { _, payload ->
+				if (payload is PlaybackProof) proofs += payload
+			}
+		properties["audio-params/samplerate"] = "48000"
+		(0..20).forEach { second ->
+			properties["time-pos"] = second.toString()
+			properties["decoder-frame-drop-count"] = "0"
+			looking.look(second * 1_000L)
+		}
+		return proofs.singleOrNull()
+	}
+
+	@Test
+	fun aFilmThatNeverDrewProvesNoPicture() {
+		assertEquals(false, proofOfAPlayedFilm(hasDrawn = false)?.picture ?: false)
+		assertEquals(true, proofOfAPlayedFilm(hasDrawn = true)?.picture)
 	}
 
 	@Test

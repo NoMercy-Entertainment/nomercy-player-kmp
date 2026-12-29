@@ -11,7 +11,7 @@ package tv.nomercy.player.core.device
 /** A larger step than this between two looks is a seek, so no picture was due in it. */
 private const val LARGEST_STEP_SECONDS = 2.0
 
-/** For an engine that counts dropped frames only: the shown ones follow from the rate and the time played. */
+/** For an engine that counts dropped frames only: the frames due follow from the rate and the time played. */
 internal class PlayedPicture {
 	private var playedSeconds: Double = 0.0
 	private var lastSeconds: Double? = null
@@ -32,6 +32,6 @@ internal class PlayedPicture {
 		lastSeconds = seconds
 		if (dropped == null || framesPerSecond <= 0) return null
 		val due: Int = (playedSeconds * framesPerSecond).toInt()
-		return FrameCount(maxOf(due - dropped, 1), dropped)
+		return FrameCount(presented = null, dropped = dropped, due = due)
 	}
 }

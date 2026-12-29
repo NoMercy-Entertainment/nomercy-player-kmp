@@ -12,12 +12,14 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.cast.Cast
 import com.google.android.gms.cast.CredentialsData
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
+import com.google.android.gms.cast.MediaTrack
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.CastState
@@ -28,11 +30,15 @@ import org.json.JSONObject
 import tv.nomercy.player.core.plugins.cast.CAST_RECEIVER_NAMESPACE
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastPlaybackState
+import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
 import tv.nomercy.player.core.plugins.cast.CastStreamType
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
 import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.core.plugins.cast.GoogleCastEvents
 import tv.nomercy.player.core.plugins.cast.GoogleCastFramework
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 private const val PROGRESS_INTERVAL_MS: Long = 1000
 private const val NO_SESSION: String = "cast-no-session"
@@ -54,6 +60,10 @@ public class AndroidGoogleCast(
 	private var events: GoogleCastEvents? = null
 	private var client: RemoteMediaClient? = null
 
+	init {
+		captureApplicationContext(context)
+	}
+
 	private val sessions =
 		CastSessionListener(
 			starting = { events?.onSessionStarting() },
@@ -72,6 +82,13 @@ public class AndroidGoogleCast(
 		}
 
 	private val progress = RemoteMediaClient.ProgressListener { _, _ -> report() }
+
+	private var listened: CastSession? = null
+
+	private val device =
+		object : Cast.Listener() {
+			override fun onVolumeChanged() = reportSettings()
+		}
 
 	override fun start(
 		receiverApplicationId: String,
@@ -144,6 +161,9 @@ public class AndroidGoogleCast(
 				is GoogleCastControl.Seek -> client?.seek(command.toOptions()).tell("seek", done)
 				is GoogleCastControl.Volume -> onDevice("volume", done) { it.volume = command.level }
 				is GoogleCastControl.Muted -> onDevice("mute", done) { it.isMute = command.muted }
+				is GoogleCastControl.ActiveTracks ->
+					client?.setActiveMediaTracks(command.trackIds.toLongArray()).tell("tracks", done)
+				is GoogleCastControl.PlaybackRate -> client?.setPlaybackRate(command.rate).tell("rate", done)
 			}
 		}
 
@@ -195,9 +215,14 @@ public class AndroidGoogleCast(
 		}
 		session.setMessageReceivedCallbacks(customReceiverNamespace) { _, from, message -> events?.onMessage(from, message) }
 		events?.onSession(session.castDevice?.friendlyName, client?.mediaInfo?.contentId)
+		// The television's own volume keys change no media status.
+		session.addCastListener(device)
+		listened = session
 	}
 
 	private fun leaveClient() {
+		listened?.removeCastListener(device)
+		listened = null
 		client?.unregisterCallback(status)
 		client?.removeProgressListener(progress)
 		client = null
@@ -205,6 +230,8 @@ public class AndroidGoogleCast(
 
 	private fun report() {
 		val target: RemoteMediaClient = client ?: return
+		target.mediaInfo?.contentId?.let { events?.onMediaChanged(it) }
+		reportSettings()
 		val state: CastPlaybackState = target.mediaStatus?.toState() ?: return
 		events?.onStatus(
 			target.approximateStreamPosition / MS_PER_SECOND,
@@ -213,9 +240,46 @@ public class AndroidGoogleCast(
 		)
 	}
 
+	private fun reportSettings() {
+		val session: CastSession = session()?.takeIf { it.isConnected } ?: return
+		events?.onSettings(session.toSettings(client?.mediaInfo, client?.mediaStatus))
+	}
+
 	private fun onMain(block: () -> Unit) {
 		if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
 	}
+}
+
+private fun CastSession.toSettings(
+	info: MediaInfo?,
+	status: MediaStatus?,
+): CastReceiverSettings =
+	CastReceiverSettings(
+		volume = volume,
+		muted = isMute,
+		playbackRate = status?.playbackRate,
+		tracks = info?.let { media -> media.mediaTracks.orEmpty().mapNotNull { it.toCastTrack() } },
+		activeTrackIds = status?.activeTrackIds?.toList().orEmpty(),
+	)
+
+private fun MediaTrack.toCastTrack(): CastTrack? {
+	val kind: CastTrackType =
+		when (type) {
+			MediaTrack.TYPE_AUDIO -> CastTrackType.AUDIO
+			MediaTrack.TYPE_TEXT -> CastTrackType.TEXT
+			else -> return null
+		}
+	return CastTrack(id, kind, language, name)
+}
+
+// The phone's load and the television's status give Google the same track.
+internal fun CastTrack.toMediaTrack(): MediaTrack {
+	val text: Boolean = type == CastTrackType.TEXT
+	val track = MediaTrack.Builder(id, if (text) MediaTrack.TYPE_TEXT else MediaTrack.TYPE_AUDIO)
+	if (text) track.setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
+	url?.let { track.setContentId(it) }
+	contentType?.let { track.setContentType(it) }
+	return track.setName(name).setLanguage(language).build()
 }
 
 private fun GoogleCastControl.Seek.toOptions(): MediaSeekOptions =
@@ -232,20 +296,30 @@ private fun MediaStatus.toState(): CastPlaybackState? =
 		else -> null
 	}
 
-private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
-	val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_GENERIC)
+private fun GoogleCastLoad.toMetadata(): MediaMetadata {
+	val metadata =
+		MediaMetadata(
+			if (seriesTitle == null) MediaMetadata.MEDIA_TYPE_GENERIC else MediaMetadata.MEDIA_TYPE_TV_SHOW,
+		)
 	title?.let { metadata.putString(MediaMetadata.KEY_TITLE, it) }
 	subtitle?.let { metadata.putString(MediaMetadata.KEY_SUBTITLE, it) }
+	seriesTitle?.let { metadata.putString(MediaMetadata.KEY_SERIES_TITLE, it) }
+	season?.let { metadata.putInt(MediaMetadata.KEY_SEASON_NUMBER, it) }
+	episode?.let { metadata.putInt(MediaMetadata.KEY_EPISODE_NUMBER, it) }
 	images.forEach { metadata.addImage(WebImage(Uri.parse(it))) }
+	return metadata
+}
 
+private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
 	val info =
 		MediaInfo
 			.Builder(contentId)
 			.setContentType(contentType)
 			.setStreamType(
 				if (streamType == CastStreamType.LIVE) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED,
-			).setMetadata(metadata)
+			).setMetadata(toMetadata())
 	customData?.let { info.setCustomData(JSONObject(it)) }
+	if (tracks.isNotEmpty()) info.setMediaTracks(tracks.map { it.toMediaTrack() })
 
 	val request =
 		MediaLoadRequestData
@@ -253,6 +327,7 @@ private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
 			.setMediaInfo(info.build())
 			.setAutoplay(autoplay)
 			.setCurrentTime((positionSeconds * MS_PER_SECOND).toLong())
+	if (activeTrackIds.isNotEmpty()) request.setActiveTrackIds(activeTrackIds.toLongArray())
 	credentials?.let {
 		request.setCredentials(it.credentials)
 		request.setCredentialsType(it.credentialsType)

@@ -26,7 +26,8 @@ import kotlin.reflect.full.memberProperties
 // The shape of each contracted method: on the player itself, with web's argument counts,
 // answering the same sort of thing.
 object ContractShape {
-	enum class Answer { NOTHING, VALUE, PLAYER }
+	// FLAG is a Boolean: a named state on web must not be answered with one.
+	enum class Answer { NOTHING, FLAG, VALUE, PLAYER }
 
 	data class Accepts(
 		val arguments: IntRange,
@@ -59,10 +60,10 @@ object ContractShape {
 	private val ACCEPTED: Set<String> =
 		setOf(
 			// Native answers whether it happened; web answers nothing, so no web call breaks.
-			"refreshAuth: with 0 argument(s) answers VALUE, web answers [NOTHING]",
-			"transferTo: with 1 argument(s) answers VALUE, web answers [NOTHING]",
-			"crossfadeTo: with 1 argument(s) answers VALUE, web answers [NOTHING]",
-			"crossfadeTo: with 2 argument(s) answers VALUE, web answers [NOTHING]",
+			"refreshAuth: with 0 argument(s) answers FLAG, web answers [NOTHING]",
+			"transferTo: with 1 argument(s) answers FLAG, web answers [NOTHING]",
+			"crossfadeTo: with 1 argument(s) answers FLAG, web answers [NOTHING]",
+			"crossfadeTo: with 2 argument(s) answers FLAG, web answers [NOTHING]",
 			// Web picks a browser engine by name; native takes its engine at construction.
 			"backend: takes no 1 argument(s)",
 		)
@@ -128,6 +129,7 @@ object ContractShape {
 					?.classifier == Unit::class
 		return when {
 			kind == Unit::class || awaitsNothing -> Answer.NOTHING
+			kind == Boolean::class -> Answer.FLAG
 			kind.isSubclassOf(surface) -> Answer.PLAYER
 			else -> Answer.VALUE
 		}

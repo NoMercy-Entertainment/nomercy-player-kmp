@@ -239,11 +239,8 @@ private fun playerBuilder(
 		// focus independently, with neither aware the other exists). Media3
 		// requesting focus itself would double-request behind the plugin's
 		// back and could win a race the plugin's "never resume a user
-		// pause" guarantee depends on. A consumer that has not yet added
-		// AudioFocusPlugin gets no focus handling at all until it does —
-		// true only for a KMP-adopting consumer; nomercy-app-kmp has not
-		// adopted this engine on Android yet (P32.5), so nothing shipping
-		// today is affected by this flip.
+		// pause" guarantee depends on. The player mounts that plugin itself
+		// (PlayerConfig.audioFocus).
 		.setAudioAttributes(
 			AudioAttributes
 				.Builder()

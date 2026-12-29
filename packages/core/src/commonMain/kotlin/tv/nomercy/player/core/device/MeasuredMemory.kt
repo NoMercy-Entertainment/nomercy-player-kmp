@@ -12,27 +12,52 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import tv.nomercy.player.core.KIT_VERSION
+import tv.nomercy.player.core.player.SettingDefaults
+import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.defaultClock
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
-private const val STORAGE_KEY = "nm-measured-sources"
+// A new name for a new rule: what an earlier rule had put there is not read any more.
+private const val STORAGE_KEY = "nm-measured-sources-4"
+private val OLD_STORAGE_KEYS = listOf("nm-measured-sources", "nm-measured-sources-2", "nm-measured-sources-3")
 private const val EIGHT_BITS = 8
 
-/** The answers playback gives. A restriction of this moment is never among them. */
-private val REMEMBERED_REASONS: Map<String, ReasonCode> =
-	listOf(
+/** One bad file is no proof of the device; two different files of the same shape are. */
+private const val FILES_TO_BELIEVE = 2
+
+/** A system may repair its decoder without a new version, so no refusal is for ever. */
+private val ASK_AGAIN_AFTER: Duration = SettingDefaults.ASK_AGAIN_AFTER_SECONDS.seconds
+
+/** What a decoder says when it refuses a format. A restriction of this moment is never among them. */
+private val REFUSALS_OF_A_FORMAT: Set<ReasonCode> =
+	setOf(
 		ReasonCode.MEASURED_DECODE_ERROR,
+		ReasonCode.VIDEO_CODEC_MISSING,
+		ReasonCode.SOUND_CODEC_MISSING,
+		ReasonCode.VIDEO_COMBINATION_UNSUPPORTED,
+		ReasonCode.SOUND_COMBINATION_UNSUPPORTED,
+	)
+
+/** The device took the data and said nothing, and still gave no picture, no sound or too few frames. */
+private val SILENT_FAILURES: Set<ReasonCode> =
+	setOf(
 		ReasonCode.MEASURED_BLACK_PICTURE,
 		ReasonCode.MEASURED_NO_SOUND,
 		ReasonCode.MEASURED_DROPPED_FRAMES,
-	).associateBy(ReasonCode::id)
+	)
 
 @Serializable
 private data class StoredResult(
-	val reason: String,
 	val atSeconds: Double,
+	/** The reason id of what was seen last. */
+	val reason: String,
 	/** What the system had said about the source before playback showed otherwise. */
 	val answered: String? = null,
+	/** The different files that showed it, each with when. */
+	val files: Map<String, Long> = emptyMap(),
 )
 
 @Serializable
@@ -50,7 +75,7 @@ private data class StoredOffChip(
 	val addresses: Set<String>,
 )
 
-/** What playback showed on this device, per exact values. An update of the player or the system asks again. */
+/** Formats this device could not play for [filesToBelieve] files. A playing file, an update or time ends it. */
 public class MeasuredMemory(
 	/** Names the device, its system and their versions. */
 	device: String,
@@ -59,6 +84,10 @@ public class MeasuredMemory(
 	playerVersion: String = KIT_VERSION,
 	/** Asked every time, because a screen or a receiver is changed while the player lives. */
 	private val outputNames: () -> OutputNames = { OutputNames() },
+	private val filesToBelieve: Int = FILES_TO_BELIEVE,
+	/** A remembered "no" is asked again after this time. */
+	private val askAgainAfter: Duration = ASK_AGAIN_AFTER,
+	private val clock: Clock = defaultClock(),
 ) {
 	private val measuredOn: String = "$playerVersion|$device"
 	private val results: MutableStateFlow<Map<String, StoredResult>> = MutableStateFlow(emptyMap())
@@ -67,6 +96,7 @@ public class MeasuredMemory(
 	/** Reads the results of earlier sessions. What this session measured is newer and stays. */
 	public suspend fun load() {
 		loadOffChip()
+		OLD_STORAGE_KEYS.forEach { old -> storage?.remove(old) }
 		val stored: StoredResults = storage?.getJSON(STORAGE_KEY, StoredResults.serializer()) ?: return
 		if (stored.measuredOn == measuredOn) results.update { measured -> stored.results + measured }
 	}
@@ -99,7 +129,13 @@ public class MeasuredMemory(
 		return listOfNotNull(picture, sound)
 	}
 
-	private fun resultFor(key: String?): StoredResult? = key?.let(results.value::get)
+	private fun resultFor(key: String?): StoredResult? =
+		key?.let(results.value::get)?.takeIf { it.recentFiles().size >= filesToBelieve }
+
+	private fun StoredResult.recentFiles(): Map<String, Long> {
+		val oldest: Long = clock.now() - askAgainAfter.inWholeMilliseconds
+		return files.filterValues { seenAt -> seenAt > oldest }
+	}
 
 	/** The first sound of [source] is the one that played. */
 	public suspend fun add(
@@ -112,18 +148,45 @@ public class MeasuredMemory(
 		failure: MeasuredFailure,
 		answered: String?,
 	) {
-		if (failure.reason.id !in REMEMBERED_REASONS) return
+		// A damaged file fails in the middle; what is wrong from the first second speaks of the device.
+		val speaksOfTheDevice: Boolean = failure.reason in REFUSALS_OF_A_FORMAT || failure.reason in SILENT_FAILURES
+		if (!failure.isFromStart || !speaksOfTheDevice) return
 		val names: OutputNames = outputNames()
 		// Without a picture only the sound can have failed, also when the engine did not say so.
 		val isSound: Boolean = failure.isSound || source.video == null
 		val key: String =
 			(if (isSound) source.soundKey(names, source.sound.firstOrNull()) else source.pictureKey(names))
 				?: return
-		val result = StoredResult(failure.reason.id, failure.atSeconds, answered)
-		results.update { measured -> measured + (key to result) }
+		results.update { measured ->
+			val files: Map<String, Long> = measured[key]?.recentFiles().orEmpty() + (source.fileName() to clock.now())
+			measured + (key to StoredResult(failure.atSeconds, failure.reason.id, answered, files))
+		}
+		save()
+	}
+
+	/** [source] came out, so the device can play its shape: what was held against it ends. */
+	internal suspend fun played(
+		source: SourceVersion,
+		proof: PlaybackProof,
+	) {
+		val names: OutputNames = outputNames()
+		val shown: List<String> =
+			listOfNotNull(
+				source.pictureKey(names)?.takeIf { proof.picture },
+				source.soundKey(names, source.sound.firstOrNull())?.takeIf { proof.sound },
+			)
+		if (shown.none { key -> key in results.value }) return
+		results.update { measured -> measured - shown.toSet() }
+		save()
+	}
+
+	private suspend fun save() {
 		storage?.setJSON(STORAGE_KEY, StoredResults(measuredOn, results.value), StoredResults.serializer())
 	}
 }
+
+/** The same file under a fresh token is still the same file. */
+private fun SourceVersion.fileName(): String = fileId ?: url.substringBefore('?')
 
 // The keys leave out what an engine never tells: the codec tag of a file and the bitrate of the picture alone.
 // A value that is in the key and not known counts only for a source where it is not known either.
@@ -167,7 +230,9 @@ private fun SourceVersion.soundKey(
 private fun StoredResult.toFailure(
 	sourceId: String,
 	isSound: Boolean,
-): MeasuredFailure? =
-	REMEMBERED_REASONS[reason]?.let { known ->
-		MeasuredFailure(sourceId, known, atSeconds, isSoundDecoder = isSound && known != ReasonCode.MEASURED_NO_SOUND)
-	}
+): MeasuredFailure {
+	// A refusal in any words reads back as a decoder that said no.
+	val seen: ReasonCode =
+		SILENT_FAILURES.firstOrNull { it.id == reason } ?: ReasonCode.MEASURED_DECODE_ERROR
+	return MeasuredFailure(sourceId, seen, atSeconds, isSound, isFromStart = true)
+}

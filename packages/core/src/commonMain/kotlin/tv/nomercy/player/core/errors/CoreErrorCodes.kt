@@ -6,151 +6,119 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+// Generated from the player contract (nomercy-player-conformance, contract/source).
+// Do not edit: change the source and run `yarn generate:code`.
+
 package tv.nomercy.player.core.errors
 
-// The failures core raises, string-identical to the web kit.
-//
-// Declared rather than written at each throw site because these strings are the
-// contract: a consumer switches on one, a dashboard groups by one, a support
-// ticket quotes one. A literal typed twice is two codes that look like one.
-//
-// Plugin registration codes are not here; they live with the registry that
-// raises them, in PluginErrorCodes.
+/** The failures of the player itself. The same strings as the web player. */
 public object CoreErrorCodes {
+	/** The player was disposed and then used. */
 	public const val DISPOSED: String = "core:player/disposed"
+	/** The player was used before `setup()`. */
 	public const val NOT_READY: String = "core:player/not-ready"
+	/** `setup()` ran twice. */
 	public const val ALREADY_SETUP: String = "core:lifecycle/already-setup"
+	/** A step of the cleanup threw. */
 	public const val CLEANUP_FAILED: String = "core:lifecycle/cleanup-failed"
-
+	/** A request got no answer in time. */
 	public const val NETWORK_TIMEOUT: String = "core:network/timeout"
+	/** The server answered that it failed. */
 	public const val SERVER_ERROR: String = "core:network/server-error"
-
 	/** The server failed on the media the engine asked for. */
 	public const val STREAM_SERVER_ERROR: String = "core:stream/server-error"
-
-	// An app hook on the request threw: the address, then the signing.
+	/** An app hook threw while it made the address of a request. */
 	public const val INVALID_REQUEST: String = "core:network/invalid-request"
+	/** An app hook threw while it signed a request. */
 	public const val REQUEST_BUILD_FAILED: String = "core:auth/request-build-failed"
-
 	/** A source that was asked for came too late for its place. */
 	public const val SOURCE_LATE: String = "core:player/source-late"
+	/** A piece of the stream could not be fetched. */
 	public const val FRAGMENT_FAILED: String = "core:stream/fragment-failed"
-
-	/**
-	 * The manifest promised video and the engine is playing without any.
-	 *
-	 * A rendition whose media cannot be fetched does not stop an HLS engine:
-	 * the audio group is a separate playlist, so it keeps decoding sound,
-	 * reports time and looks entirely healthy while the picture stays black.
-	 * Nothing in the stack could tell that apart from ordinary playback, so
-	 * the single loudest symptom a viewer has — no picture — arrived with
-	 * complete silence everywhere else.
-	 */
+	/** The manifest promised a picture and the engine plays none. */
 	public const val NO_VIDEO_TRACK: String = "core:stream/no-video-track"
-
-	// A url a factory was required for and none claimed.
+	/** No stream factory takes this address. */
 	public const val NO_FACTORY_MATCH: String = "core:stream/no-factory-match"
-
-	/**
-	 * The server answered, and answered that this item's media is not there.
-	 *
-	 * Separate from every other playback failure because it is the one a viewer
-	 * can act on: an episode that has not been encoded yet is not a broken
-	 * player and not a bad connection, and the next episode is probably fine.
-	 * Reported as its own code so a consumer can offer to move on instead of
-	 * showing the same dead-end overlay it shows for a decode failure.
-	 */
+	/** The server says the media of this item is not there. */
 	public const val MEDIA_ABSENT: String = "core:stream/media-absent"
-
-	// The rest of the HTTP ladder, raised by AuthFetch. Named per status where
-	// the answer differs — a 410 is never worth retrying and a 429 is worth
-	// retrying slowly — and by class where it does not.
+	/** The server answered 404. */
 	public const val NOT_FOUND: String = "core:network/not-found"
+	/** The server answered 408. */
 	public const val REQUEST_TIMEOUT: String = "core:network/request-timeout"
+	/** The server answered 410. Asking again never helps. */
 	public const val GONE: String = "core:network/gone"
+	/** The server answered 429. */
 	public const val RATE_LIMITED: String = "core:network/rate-limited"
+	/** The server answered with another 4xx status. */
 	public const val CLIENT_ERROR: String = "core:network/client-error"
+	/** The server answered 502. */
 	public const val BAD_GATEWAY: String = "core:network/bad-gateway"
+	/** The server answered 503. */
 	public const val SERVICE_UNAVAILABLE: String = "core:network/service-unavailable"
+	/** The server answered 504. */
 	public const val GATEWAY_TIMEOUT: String = "core:network/gateway-timeout"
+	/** The server answered with another 5xx status. */
 	public const val SERVER_ERROR_OTHER: String = "core:network/server-error-other"
-
-	// The request never got an answer, and the answer could not be read.
+	/** The request got no answer at all. */
 	public const val OFFLINE: String = "core:network/offline"
+	/** The answer could not be read. */
 	public const val PARSE_FAILED: String = "core:network/parse-failed"
-
+	/** The viewer is not signed in. */
 	public const val UNAUTHENTICATED: String = "core:auth/unauthenticated"
+	/** The viewer may not see this. */
 	public const val FORBIDDEN: String = "core:auth/forbidden"
-
-	// A 401 that survived a token refresh. Distinct from UNAUTHENTICATED
-	// because the answers differ: one is "sign in", the other is "the sign-in
-	// you have is broken".
+	/** The sign-in stayed refused after a renewal. */
 	public const val REFRESH_FAILED: String = "core:auth/refresh-failed"
-
+	/** No rendition has a codec that plays here. */
 	public const val CODEC_UNSUPPORTED: String = "core:media/codec-unsupported"
-
-	// An item with nothing to play, a player with nothing to play it on, and an
-	// engine that refused what it was handed. Three codes because a consumer
-	// answers each differently: fix the item, wire a backend, try another
-	// rendition.
+	/** The item has nothing to play. */
 	public const val MISSING_URL: String = "core:media/missing-url"
+	/** The player has no engine to play with. */
 	public const val BACKEND_MISSING: String = "core:player/backend-missing"
+	/** The engine refused what it was given. */
 	public const val LOAD_FAILED: String = "core:media/load-failed"
-
-	/** Every source of the offer was refused or failed; the context says why. */
+	/** Every source of the offer was refused or failed. */
 	public const val NOTHING_LEFT: String = "core:media/nothing-left"
-
-	/** A warning: a damaged place was jumped past. */
+	/** A warning: the player jumped past a damaged place. */
 	public const val DECODE_SKIP: String = "core:media/decode-skip"
-
 	/** A warning: the next item could not be fetched ahead. */
 	public const val PRELOAD_FAILED: String = "core:media/preload-failed"
-
-	// A dual-playback request against an engine that holds one track.
+	/** Two tracks at once were asked of an engine that holds one. */
 	public const val CROSSFADE_UNSUPPORTED: String = "core:player/crossfade-unsupported"
-
-	// A port that needs the Android application context was asked before one was captured.
+	/** Android: the application context was needed before it was given. */
 	public const val PLATFORM_CONTEXT_MISSING: String = "core:state/platform-context-missing"
-
-	// A playlist that could not be fetched at all, as opposed to one the server
-	// answered with a status.
+	/** A playlist could not be fetched at all. */
 	public const val PLAYLIST_FETCH_FAILED: String = "core:resource/playlist-fetch-failed"
-
-	// A track operation with nothing loaded to attach it to.
+	/** A track was changed with nothing loaded. */
 	public const val NO_ACTIVE_ITEM: String = "core:media-tracks/no-active-item"
+	/** The queue has no item for this step. */
 	public const val QUEUE_EMPTY: String = "core:state/queue-empty"
-
-	// HDR content, an SDR screen, nothing able to convert, and a consumer who
-	// chose not to show it wrong. Named in the video namespace rather than core's
-	// because the web raises it from the video package, and one failure must not
-	// wear two names across two platforms.
-	//
-	// Deliberately absent from [all], and it must stay absent. That set is measured
-	// against the contract codes in core's own namespace, and this one is video's,
-	// so vendoring a contract that carries it does not make it declarable here.
-	// It travels as an error's detail instead.
+	/** HDR content, an SDR screen and no way to convert it. */
 	public const val HDR_UNPLAYABLE: String = "video:media/hdr-unplayable"
-
-	// A playlist that did not arrive, and one that arrived unreadable. Two
-	// codes because they need different answers: the first is worth retrying
-	// and the second never will be.
+	/** A playlist did not arrive. Asking again can help. */
 	public const val PLAYLIST_FETCH_ERROR: String = "core:playlist/fetch-error"
+	/** A playlist arrived and cannot be read. */
 	public const val PLAYLIST_PARSE_ERROR: String = "core:playlist/parse-error"
-
-	// No source of the item plays on this device.
+	/** No source of the item plays on this device. */
 	public const val DECODE_FATAL_ALL: String = "core:media/decode-fatal-all"
 
-	// What the conformance gate measures against the contract, and what a
-	// consumer can ask to know whether a code came from core or from a plugin.
+	/** Every code of this object. */
 	public val all: Set<String> =
 		setOf(
-			DECODE_FATAL_ALL,
 			DISPOSED,
 			NOT_READY,
 			ALREADY_SETUP,
 			CLEANUP_FAILED,
 			NETWORK_TIMEOUT,
 			SERVER_ERROR,
+			STREAM_SERVER_ERROR,
+			INVALID_REQUEST,
+			REQUEST_BUILD_FAILED,
+			SOURCE_LATE,
+			FRAGMENT_FAILED,
+			NO_VIDEO_TRACK,
+			NO_FACTORY_MATCH,
+			MEDIA_ABSENT,
 			NOT_FOUND,
 			REQUEST_TIMEOUT,
 			GONE,
@@ -162,9 +130,6 @@ public object CoreErrorCodes {
 			SERVER_ERROR_OTHER,
 			OFFLINE,
 			PARSE_FAILED,
-			FRAGMENT_FAILED,
-			NO_VIDEO_TRACK,
-			NO_FACTORY_MATCH,
 			UNAUTHENTICATED,
 			FORBIDDEN,
 			REFRESH_FAILED,
@@ -182,10 +147,6 @@ public object CoreErrorCodes {
 			QUEUE_EMPTY,
 			PLAYLIST_FETCH_ERROR,
 			PLAYLIST_PARSE_ERROR,
-			MEDIA_ABSENT,
-			STREAM_SERVER_ERROR,
-			INVALID_REQUEST,
-			REQUEST_BUILD_FAILED,
-			SOURCE_LATE,
+			DECODE_FATAL_ALL,
 		)
 }

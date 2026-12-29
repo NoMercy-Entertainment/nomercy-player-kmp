@@ -86,7 +86,8 @@ public data class PlayerConfig(
 	val crossfadeLeadSeconds: Double = 3.0,
 	val crossfadeTailSeconds: Double = 3.0,
 	val crossfadeEnabled: Boolean = false,
-	val pauseWhenHidden: Boolean = false,
+	/** Off: play goes on with the screen off or the app behind, a video without its picture (not on TV). */
+	val pauseWhenHidden: Boolean = SettingDefaults.PAUSE_WHEN_HIDDEN,
 	val controls: Boolean = false,
 	val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
 	val onOffline: OfflinePolicy = OfflinePolicy.CONTINUE_BUFFERED,
@@ -128,31 +129,9 @@ public data class PlayerConfig(
 	val retryPolicy: RetryPolicy? = null,
 	/** Cast settings, the web's `cast`: the receiver app and the app's sign-in data. */
 	val cast: CastConfig? = null,
+	/** Pause for a call, an alarm, another player or pulled headphones. Off leaves that to the app. */
+	val audioFocus: Boolean = SettingDefaults.AUDIO_FOCUS,
 ) {
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()
-}
-
-/** Web's `recoveryLimits`, with its names and defaults. Holds only the limits this player keeps. */
-public class RecoveryLimits {
-	/** A sign-in that ran out halfway is renewed for this long. */
-	public var signInSeconds: Int = 40
-
-	/** How far a damaged plain file is jumped past. Each next damage nearby jumps one step further. */
-	public var damagedSkipSeconds: Int = 1
-
-	/** So many jumps in one stretch, then the item ends with its reason. */
-	public var damagedSkipsInARow: Int = 5
-
-	/** So many pieces that are not there, one after the other, end the item. */
-	public var missingPiecesInARow: Int = 3
-
-	/** A source that is being made now is waited for this long, and a line that brings nothing. */
-	public var noLineSeconds: Int = 140
-
-	/** One request without an answer: the item ends after this long. */
-	public var silentPieceSeconds: Int = 45
-
-	/** A line that holds playback up this long and still brings bytes is told as too slow. */
-	public var slowLineSeconds: Int = 5
 }

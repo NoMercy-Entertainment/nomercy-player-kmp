@@ -88,6 +88,9 @@ class AndroidScreenTest {
 	@Test
 	@Config(sdk = [34])
 	fun aDeviceWithoutADisplayManagerGivesNoAnswer() {
-		assertIs<HostAnswer.NotKnown>(AndroidScreen(null).facts().ranges)
+		val facts: ScreenFacts = AndroidScreen(null).facts()
+
+		assertIs<HostAnswer.NotKnown>(facts.ranges)
+		assertIs<HostAnswer.NotKnown>(facts.mapsRange)
 	}
 }

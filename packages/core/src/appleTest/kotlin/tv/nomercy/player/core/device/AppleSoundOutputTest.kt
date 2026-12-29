@@ -21,6 +21,7 @@ import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.Foundation.NSNotificationCenter
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 private const val MIXER_RATE = 48_000
@@ -104,6 +105,8 @@ class AppleSoundOutputTest {
 		runTest {
 			val host: AppleDeviceHost = hostOn(route(AVAudioSessionPortHDMI))
 			val asked = async(UnconfinedTestDispatcher(testScheduler)) { host.changes().first() }
+			// An answer given before the route moved proves nothing about the move.
+			assertFalse(asked.isCompleted, "asked again before any route changed")
 
 			NSNotificationCenter.defaultCenter.postNotificationName(AVAudioSessionRouteChangeNotification, null)
 

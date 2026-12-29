@@ -32,10 +32,9 @@ private val WEB_ONLY_METHODS =
 		// contract's name for this one.
 		"selectAudioOutput",
 		// A runtime method-override table. The web needs one because a
-		// mixin-composed player cannot be subclassed; Kotlin's answer is that every
-		// member here is already open, so a consumer replacing one behaviour
-		// overrides one method. Reproducing this would mean reflection in a shipped
-		// artifact to offer a worse version of what the language does.
+		// mixin-composed player cannot be subclassed; a Kotlin consumer subclasses
+		// and overrides one method (all are open but t, setup and similar).
+		// Replacing a method by name would take reflection in a shipped artifact.
 		"experimental",
 	)
 
@@ -203,6 +202,7 @@ class MethodSurfaceConformanceTest {
 				"websocket",
 				"report",
 				"aspectRatio",
+				// Deprecated call to plugins(), kept for apps built on it.
 				"pluginList",
 				"contributions",
 				"coreVersion",
@@ -218,14 +218,7 @@ class MethodSurfaceConformanceTest {
 				// has to be reachable some other way, and this is it. The plugin
 				// method it serves IS on the contract; only this seam is ours.
 				"preloadNow",
-				// The reference reaches AirPlay through transferTo(AIRPLAY) — one
-				// seam for both casting and system-level output routing, because a
-				// DOM element you can call requestAirplay-adjacent APIs on already
-				// holds the destination. AirPlayHandoff's own note explains why
-				// that seam is wrong here: an AirPlay route has no item or position
-				// to hand over and must not pause first, where a CastSender
-				// transfer must. Two behaviours that must not share a guard get
-				// two methods instead.
+				// Deprecated call to the picker that transferTo() opens for an AirPlay target.
 				"transferToExternal",
 				// A web page reads the size from its <video> element; a native app
 				// has no element.

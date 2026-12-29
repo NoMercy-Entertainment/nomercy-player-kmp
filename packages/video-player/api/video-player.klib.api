@@ -240,6 +240,32 @@ final enum class tv.nomercy.player.video.ui.chrome/ChromeControl : kotlin/Enum<t
     final fun values(): kotlin/Array<tv.nomercy.player.video.ui.chrome/ChromeControl> // tv.nomercy.player.video.ui.chrome/ChromeControl.values|values#static(){}[0]
 }
 
+final enum class tv.nomercy.player.video/FullscreenState : kotlin/Enum<tv.nomercy.player.video/FullscreenState> { // tv.nomercy.player.video/FullscreenState|null[0]
+    enum entry OFF // tv.nomercy.player.video/FullscreenState.OFF|null[0]
+    enum entry ON // tv.nomercy.player.video/FullscreenState.ON|null[0]
+
+    final val entries // tv.nomercy.player.video/FullscreenState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.video/FullscreenState> // tv.nomercy.player.video/FullscreenState.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val token // tv.nomercy.player.video/FullscreenState.token|{}token[0]
+        final fun <get-token>(): kotlin/String // tv.nomercy.player.video/FullscreenState.token.<get-token>|<get-token>(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.video/FullscreenState // tv.nomercy.player.video/FullscreenState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.video/FullscreenState> // tv.nomercy.player.video/FullscreenState.values|values#static(){}[0]
+}
+
+final enum class tv.nomercy.player.video/PipState : kotlin/Enum<tv.nomercy.player.video/PipState> { // tv.nomercy.player.video/PipState|null[0]
+    enum entry OFF // tv.nomercy.player.video/PipState.OFF|null[0]
+    enum entry ON // tv.nomercy.player.video/PipState.ON|null[0]
+
+    final val entries // tv.nomercy.player.video/PipState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.video/PipState> // tv.nomercy.player.video/PipState.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val token // tv.nomercy.player.video/PipState.token|{}token[0]
+        final fun <get-token>(): kotlin/String // tv.nomercy.player.video/PipState.token.<get-token>|<get-token>(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.video/PipState // tv.nomercy.player.video/PipState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.video/PipState> // tv.nomercy.player.video/PipState.values|values#static(){}[0]
+}
+
 final enum class tv.nomercy.player.video/SegmentEndBehaviour : kotlin/Enum<tv.nomercy.player.video/SegmentEndBehaviour> { // tv.nomercy.player.video/SegmentEndBehaviour|null[0]
     enum entry Advance // tv.nomercy.player.video/SegmentEndBehaviour.Advance|null[0]
     enum entry Hold // tv.nomercy.player.video/SegmentEndBehaviour.Hold|null[0]
@@ -275,6 +301,19 @@ final enum class tv.nomercy.player.video/Stretching : kotlin/Enum<tv.nomercy.pla
     final object Companion { // tv.nomercy.player.video/Stretching.Companion|null[0]
         final fun fromToken(kotlin/String): tv.nomercy.player.video/Stretching // tv.nomercy.player.video/Stretching.Companion.fromToken|fromToken(kotlin.String){}[0]
     }
+}
+
+final enum class tv.nomercy.player.video/TheaterState : kotlin/Enum<tv.nomercy.player.video/TheaterState> { // tv.nomercy.player.video/TheaterState|null[0]
+    enum entry OFF // tv.nomercy.player.video/TheaterState.OFF|null[0]
+    enum entry ON // tv.nomercy.player.video/TheaterState.ON|null[0]
+
+    final val entries // tv.nomercy.player.video/TheaterState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<tv.nomercy.player.video/TheaterState> // tv.nomercy.player.video/TheaterState.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val token // tv.nomercy.player.video/TheaterState.token|{}token[0]
+        final fun <get-token>(): kotlin/String // tv.nomercy.player.video/TheaterState.token.<get-token>|<get-token>(){}[0]
+
+    final fun valueOf(kotlin/String): tv.nomercy.player.video/TheaterState // tv.nomercy.player.video/TheaterState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<tv.nomercy.player.video/TheaterState> // tv.nomercy.player.video/TheaterState.values|values#static(){}[0]
 }
 
 abstract fun interface tv.nomercy.player.video.cast.receiver/CastSignIn { // tv.nomercy.player.video.cast.receiver/CastSignIn|null[0]
@@ -323,11 +362,13 @@ abstract interface tv.nomercy.player.video.cast.receiver/ReceiverTransport { // 
     abstract fun onDisconnect(kotlin/Function1<kotlin/String, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.onDisconnect|onDisconnect(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     abstract fun start(kotlin/Function2<kotlin/String, tv.nomercy.player.video.cast.receiver/ReceiverCommand, tv.nomercy.player.video.cast.receiver/ReceiverOutcome>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.start|start(kotlin.Function2<kotlin.String,tv.nomercy.player.video.cast.receiver.ReceiverCommand,tv.nomercy.player.video.cast.receiver.ReceiverOutcome>){}[0]
     abstract fun stop() // tv.nomercy.player.video.cast.receiver/ReceiverTransport.stop|stop(){}[0]
+    open fun onFailure(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.onFailure|onFailure(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
 }
 
 abstract interface tv.nomercy.player.video.cast/CastWaker { // tv.nomercy.player.video.cast/CastWaker|null[0]
     abstract suspend fun wake(kotlin/String): tv.nomercy.player.video.cast/WakeOutcome // tv.nomercy.player.video.cast/CastWaker.wake|wake(kotlin.String){}[0]
     abstract suspend fun warmUp() // tv.nomercy.player.video.cast/CastWaker.warmUp|warmUp(){}[0]
+    open fun observeFailures(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.video.cast/CastWaker.observeFailures|observeFailures(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
     open suspend fun wake(tv.nomercy.player.core.events/CastTarget): tv.nomercy.player.video.cast/WakeOutcome // tv.nomercy.player.video.cast/CastWaker.wake|wake(tv.nomercy.player.core.events.CastTarget){}[0]
 }
 
@@ -487,12 +528,20 @@ abstract interface tv.nomercy.player.video/SubtitleStyleStore { // tv.nomercy.pl
 
 sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand|null[0]
     final class Launch : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch|null[0]
-        constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ...) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> = ..., tv.nomercy.player.core.ports/SubtitleTrack? = ..., kotlin.collections/List<tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch> = ..., kotlin/Int = ...) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?;kotlin.collections.List<tv.nomercy.player.video.cast.receiver.ReceiverCommand.Launch>;kotlin.Int){}[0]
 
         final val autoplay // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.autoplay|{}autoplay[0]
             final fun <get-autoplay>(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.autoplay.<get-autoplay>|<get-autoplay>(){}[0]
         final val positionMs // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.positionMs|{}positionMs[0]
             final fun <get-positionMs>(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.positionMs.<get-positionMs>|<get-positionMs>(){}[0]
+        final val queue // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.queue|{}queue[0]
+            final fun <get-queue>(): kotlin.collections/List<tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.queue.<get-queue>|<get-queue>(){}[0]
+        final val queueIndex // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.queueIndex|{}queueIndex[0]
+            final fun <get-queueIndex>(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.queueIndex.<get-queueIndex>|<get-queueIndex>(){}[0]
+        final val subtitle // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.subtitle|{}subtitle[0]
+            final fun <get-subtitle>(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+        final val subtitles // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.subtitles|{}subtitles[0]
+            final fun <get-subtitles>(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.subtitles.<get-subtitles>|<get-subtitles>(){}[0]
         final val title // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.title|{}title[0]
             final fun <get-title>(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.title.<get-title>|<get-title>(){}[0]
         final val url // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.url|{}url[0]
@@ -502,7 +551,11 @@ sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.n
         final fun component2(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component2|component2(){}[0]
         final fun component3(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component3|component3(){}[0]
         final fun component4(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component4|component4(){}[0]
-        final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?){}[0]
+        final fun component5(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component5|component5(){}[0]
+        final fun component6(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component6|component6(){}[0]
+        final fun component7(): kotlin.collections/List<tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component7|component7(){}[0]
+        final fun component8(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.component8|component8(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> = ..., tv.nomercy.player.core.ports/SubtitleTrack? = ..., kotlin.collections/List<tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch> = ..., kotlin/Int = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Long;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?;kotlin.collections.List<tv.nomercy.player.video.cast.receiver.ReceiverCommand.Launch>;kotlin.Int){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Launch.toString|toString(){}[0]
@@ -521,6 +574,19 @@ sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.n
         final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.Seek.toString|toString(){}[0]
     }
 
+    final class SetActiveTracks : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/Long>) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.<init>|<init>(kotlin.collections.List<kotlin.Long>){}[0]
+
+        final val trackIds // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.trackIds|{}trackIds[0]
+            final fun <get-trackIds>(): kotlin.collections/List<kotlin/Long> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.trackIds.<get-trackIds>|<get-trackIds>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/Long> // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/Long> = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.copy|copy(kotlin.collections.List<kotlin.Long>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetActiveTracks.toString|toString(){}[0]
+    }
+
     final class SetAudioTrack : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetAudioTrack|null[0]
         constructor <init>(kotlin/String) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetAudioTrack.<init>|<init>(kotlin.String){}[0]
 
@@ -532,6 +598,19 @@ sealed interface tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.n
         final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetAudioTrack.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetAudioTrack.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetAudioTrack.toString|toString(){}[0]
+    }
+
+    final class SetPlaybackRate : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate|null[0]
+        constructor <init>(kotlin/Double) // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.<init>|<init>(kotlin.Double){}[0]
+
+        final val rate // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.rate|{}rate[0]
+            final fun <get-rate>(): kotlin/Double // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.rate.<get-rate>|<get-rate>(){}[0]
+
+        final fun component1(): kotlin/Double // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.component1|component1(){}[0]
+        final fun copy(kotlin/Double = ...): tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.copy|copy(kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetPlaybackRate.toString|toString(){}[0]
     }
 
     final class SetQuality : tv.nomercy.player.video.cast.receiver/ReceiverCommand { // tv.nomercy.player.video.cast.receiver/ReceiverCommand.SetQuality|null[0]
@@ -851,8 +930,10 @@ final class tv.nomercy.player.video.cast.receiver/ReceiverSession { // tv.nomerc
 }
 
 final class tv.nomercy.player.video.cast.receiver/ReceiverStateEvent { // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent|null[0]
-    constructor <init>(kotlin/String, kotlin/Long, kotlin/Long, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String, kotlin/Int, kotlin/Boolean, kotlin/Int, kotlin/Int) // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.<init>|<init>(kotlin.String;kotlin.Long;kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(kotlin/String, kotlin/Long, kotlin/Long, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String, kotlin/Int, kotlin/Boolean, kotlin/Int, kotlin/Int, kotlin.collections/List<tv.nomercy.player.core.plugins.cast/CastTrack> = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin/Double = ...) // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.<init>|<init>(kotlin.String;kotlin.Long;kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.plugins.cast.CastTrack>;kotlin.collections.List<kotlin.Long>;kotlin.Double){}[0]
 
+    final val activeTrackIds // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.activeTrackIds|{}activeTrackIds[0]
+        final fun <get-activeTrackIds>(): kotlin.collections/List<kotlin/Long> // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.activeTrackIds.<get-activeTrackIds>|<get-activeTrackIds>(){}[0]
     final val audioTrackId // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.audioTrackId|{}audioTrackId[0]
         final fun <get-audioTrackId>(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.audioTrackId.<get-audioTrackId>|<get-audioTrackId>(){}[0]
     final val durationMs // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.durationMs|{}durationMs[0]
@@ -863,6 +944,8 @@ final class tv.nomercy.player.video.cast.receiver/ReceiverStateEvent { // tv.nom
         final fun <get-itemTitle>(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.itemTitle.<get-itemTitle>|<get-itemTitle>(){}[0]
     final val muted // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.muted|{}muted[0]
         final fun <get-muted>(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.muted.<get-muted>|<get-muted>(){}[0]
+    final val playbackRate // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.playbackRate|{}playbackRate[0]
+        final fun <get-playbackRate>(): kotlin/Double // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.playbackRate.<get-playbackRate>|<get-playbackRate>(){}[0]
     final val playbackState // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.playbackState|{}playbackState[0]
         final fun <get-playbackState>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.playbackState.<get-playbackState>|<get-playbackState>(){}[0]
     final val playlistActiveIndex // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.playlistActiveIndex|{}playlistActiveIndex[0]
@@ -875,6 +958,8 @@ final class tv.nomercy.player.video.cast.receiver/ReceiverStateEvent { // tv.nom
         final fun <get-qualityLabel>(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.qualityLabel.<get-qualityLabel>|<get-qualityLabel>(){}[0]
     final val subtitleTrackId // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.subtitleTrackId|{}subtitleTrackId[0]
         final fun <get-subtitleTrackId>(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.subtitleTrackId.<get-subtitleTrackId>|<get-subtitleTrackId>(){}[0]
+    final val tracks // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.tracks|{}tracks[0]
+        final fun <get-tracks>(): kotlin.collections/List<tv.nomercy.player.core.plugins.cast/CastTrack> // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.tracks.<get-tracks>|<get-tracks>(){}[0]
     final val volumeLevel // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.volumeLevel|{}volumeLevel[0]
         final fun <get-volumeLevel>(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.volumeLevel.<get-volumeLevel>|<get-volumeLevel>(){}[0]
 
@@ -882,6 +967,9 @@ final class tv.nomercy.player.video.cast.receiver/ReceiverStateEvent { // tv.nom
     final fun component10(): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component10|component10(){}[0]
     final fun component11(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component11|component11(){}[0]
     final fun component12(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/List<tv.nomercy.player.core.plugins.cast/CastTrack> // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component13|component13(){}[0]
+    final fun component14(): kotlin.collections/List<kotlin/Long> // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component14|component14(){}[0]
+    final fun component15(): kotlin/Double // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component15|component15(){}[0]
     final fun component2(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component2|component2(){}[0]
     final fun component3(): kotlin/Long // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component3|component3(){}[0]
     final fun component4(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component4|component4(){}[0]
@@ -890,7 +978,7 @@ final class tv.nomercy.player.video.cast.receiver/ReceiverStateEvent { // tv.nom
     final fun component7(): kotlin/String? // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component7|component7(){}[0]
     final fun component8(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component8|component8(){}[0]
     final fun component9(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.component9|component9(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ...): tv.nomercy.player.video.cast.receiver/ReceiverStateEvent // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.copy|copy(kotlin.String;kotlin.Long;kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/List<tv.nomercy.player.core.plugins.cast/CastTrack> = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin/Double = ...): tv.nomercy.player.video.cast.receiver/ReceiverStateEvent // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.copy|copy(kotlin.String;kotlin.Long;kotlin.Long;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.collections.List<tv.nomercy.player.core.plugins.cast.CastTrack>;kotlin.collections.List<kotlin.Long>;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.video.cast.receiver/ReceiverStateEvent.toString|toString(){}[0]
@@ -2059,6 +2147,7 @@ final class tv.nomercy.player.video/ViewModeChange { // tv.nomercy.player.video/
 open class tv.nomercy.player.video.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.video.cast/CastSenderPlugin|null[0]
     constructor <init>(tv.nomercy.player.video/NMVideoPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.video.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.video.NMVideoPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
 
+    open fun currentMediaInfo(): tv.nomercy.player.core.plugins.cast/CastMediaInfo? // tv.nomercy.player.video.cast/CastSenderPlugin.currentMediaInfo|currentMediaInfo(){}[0]
     open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.video.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
     open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.video.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
     open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.video.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
@@ -2117,6 +2206,7 @@ open class tv.nomercy.player.video.cast/RemoteVideoController { // tv.nomercy.pl
 
     open fun apply(tv.nomercy.player.video.cast/RemoteEvent) // tv.nomercy.player.video.cast/RemoteVideoController.apply|apply(tv.nomercy.player.video.cast.RemoteEvent){}[0]
     open fun disconnect() // tv.nomercy.player.video.cast/RemoteVideoController.disconnect|disconnect(){}[0]
+    open fun observeFailures(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.video.cast/RemoteVideoController.observeFailures|observeFailures(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
     open suspend fun connect() // tv.nomercy.player.video.cast/RemoteVideoController.connect|connect(){}[0]
     open suspend fun launch(kotlin/String, kotlin/Double = ...): kotlin/Boolean // tv.nomercy.player.video.cast/RemoteVideoController.launch|launch(kotlin.String;kotlin.Double){}[0]
     open suspend fun next() // tv.nomercy.player.video.cast/RemoteVideoController.next|next(){}[0]
@@ -2343,14 +2433,16 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     open fun cycleAudioTracks() // tv.nomercy.player.video/NMVideoPlayer.cycleAudioTracks|cycleAudioTracks(){}[0]
     open fun descriptionTrack(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.video/NMVideoPlayer.descriptionTrack|descriptionTrack(){}[0]
     open fun descriptionTracks(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video/NMVideoPlayer.descriptionTracks|descriptionTracks(){}[0]
-    open fun fullscreen(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.fullscreen|fullscreen(){}[0]
+    open fun fullscreen(): tv.nomercy.player.video/FullscreenState // tv.nomercy.player.video/NMVideoPlayer.fullscreen|fullscreen(){}[0]
     open fun fullscreen(kotlin/Boolean) // tv.nomercy.player.video/NMVideoPlayer.fullscreen|fullscreen(kotlin.Boolean){}[0]
+    open fun fullscreen(tv.nomercy.player.video/FullscreenState) // tv.nomercy.player.video/NMVideoPlayer.fullscreen|fullscreen(tv.nomercy.player.video.FullscreenState){}[0]
     open fun isPrerolled(kotlin/Double): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.isPrerolled|isPrerolled(kotlin.Double){}[0]
     open fun live(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.live|live(){}[0]
     open fun message(kotlin/String, kotlin/Double? = ...) // tv.nomercy.player.video/NMVideoPlayer.message|message(kotlin.String;kotlin.Double?){}[0]
     open fun normalizePlaylistItem(tv.nomercy.player.core.media/PlaylistItem): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.video/NMVideoPlayer.normalizePlaylistItem|normalizePlaylistItem(tv.nomercy.player.core.media.PlaylistItem){}[0]
-    open fun pip(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.pip|pip(){}[0]
+    open fun pip(): tv.nomercy.player.video/PipState // tv.nomercy.player.video/NMVideoPlayer.pip|pip(){}[0]
     open fun pip(kotlin/Boolean) // tv.nomercy.player.video/NMVideoPlayer.pip|pip(kotlin.Boolean){}[0]
+    open fun pip(tv.nomercy.player.video/PipState) // tv.nomercy.player.video/NMVideoPlayer.pip|pip(tv.nomercy.player.video.PipState){}[0]
     open fun prefetchAt(kotlin/Double, kotlin/Double? = ...) // tv.nomercy.player.video/NMVideoPlayer.prefetchAt|prefetchAt(kotlin.Double;kotlin.Double?){}[0]
     open fun prerollAt(kotlin/Double) // tv.nomercy.player.video/NMVideoPlayer.prerollAt|prerollAt(kotlin.Double){}[0]
     open fun quality(tv.nomercy.player.core.ports/QualityLevel?) // tv.nomercy.player.video/NMVideoPlayer.quality|quality(tv.nomercy.player.core.ports.QualityLevel?){}[0]
@@ -2360,8 +2452,9 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     open fun subtitleStyle(): tv.nomercy.player.core.events/SubtitleStyle // tv.nomercy.player.video/NMVideoPlayer.subtitleStyle|subtitleStyle(){}[0]
     open fun subtitleStyle(tv.nomercy.player.core.events/SubtitleStyle) // tv.nomercy.player.video/NMVideoPlayer.subtitleStyle|subtitleStyle(tv.nomercy.player.core.events.SubtitleStyle){}[0]
     open fun subtitles(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video/NMVideoPlayer.subtitles|subtitles(){}[0]
-    open fun theater(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.theater|theater(){}[0]
+    open fun theater(): tv.nomercy.player.video/TheaterState // tv.nomercy.player.video/NMVideoPlayer.theater|theater(){}[0]
     open fun theater(kotlin/Boolean) // tv.nomercy.player.video/NMVideoPlayer.theater|theater(kotlin.Boolean){}[0]
+    open fun theater(tv.nomercy.player.video/TheaterState) // tv.nomercy.player.video/NMVideoPlayer.theater|theater(tv.nomercy.player.video.TheaterState){}[0]
     open fun toggleFullscreen() // tv.nomercy.player.video/NMVideoPlayer.toggleFullscreen|toggleFullscreen(){}[0]
     open fun togglePip() // tv.nomercy.player.video/NMVideoPlayer.togglePip|togglePip(){}[0]
     open fun toggleTheater() // tv.nomercy.player.video/NMVideoPlayer.toggleTheater|toggleTheater(){}[0]

@@ -135,7 +135,7 @@ class ComposedPlayerTest {
 		runTest {
 			val subject = player()
 			val plugin = NotePlugin()
-			subject.setup()
+			subject.setup(PlayerConfig(audioFocus = false))
 			subject.ready().await()
 			subject.queue(items("a"))
 
@@ -147,7 +147,7 @@ class ComposedPlayerTest {
 			// The plugin heard a transport event emitted by a controller: one bus,
 			// not a plugin bus bolted alongside.
 			assertEquals(1, plugin.plays)
-			assertEquals(1, subject.pluginList().size)
+			assertEquals(1, subject.plugins().size)
 		}
 
 	@Test
@@ -168,7 +168,7 @@ class ComposedPlayerTest {
 		runTest {
 			val subject = player()
 			val plugin = NotePlugin("gone")
-			subject.setup()
+			subject.setup(PlayerConfig(audioFocus = false))
 			subject.ready().await()
 			subject.queue(items("a"))
 			subject.addPlugin(plugin)
@@ -178,7 +178,7 @@ class ComposedPlayerTest {
 			subject.play()
 
 			assertEquals(1, plugin.plays)
-			assertTrue(subject.pluginList().isEmpty())
+			assertTrue(subject.plugins().isEmpty())
 		}
 
 	@Test

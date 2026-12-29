@@ -105,6 +105,9 @@ public object CanonicalBackendEvent {
 	// The source plays on, but it stutters, is silent or shows nothing. The player decides what comes next.
 	internal const val SOURCE_MEASURED: String = "source:measured"
 
+	// The source came out long enough to show that the device can play it.
+	internal const val SOURCE_PLAYED: String = "source:played"
+
 	/** Part of the picture is lost and playback goes on. The payload is the place in seconds. */
 	internal const val SOURCE_DAMAGED: String = "source:damaged"
 

@@ -13,6 +13,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.DeviceStrain
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
@@ -40,7 +42,7 @@ private const val MASTER = "https://example.com/master.m3u8"
 
 /** Two versions and one target, on a device that answers nothing: the largest picture is tried first. */
 class OfferSessionTest {
-	private val memory = MeasuredMemory("test device 1")
+	private val memory = MeasuredMemory("test device 1", filesToBelieve = 1)
 
 	private val large = version("v:0", height = 2160, bitrate = 20_000_000)
 	private val small = version("v:1", height = 1080, bitrate = 8_000_000)
@@ -77,10 +79,12 @@ class OfferSessionTest {
 
 	private fun session(
 		offer: SourceOffer = this.offer,
+		held: MeasuredMemory = memory,
+		host: DeviceHost = UnaskedDeviceHost,
 		answer: suspend () -> SourceAnswer = { made },
 	) = OfferSession(
 		offer,
-		OfferDevice(UnaskedDeviceHost, memory) { PlaybackWishes(lineBitrate = lineBitrate) },
+		OfferDevice(host, held) { PlaybackWishes(lineBitrate = lineBitrate) },
 		SourceRequester { request ->
 			requests += request
 			answer()
@@ -171,11 +175,43 @@ class OfferSessionTest {
 		runTest {
 			session().run {
 				open(0.0)
-				next(ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 5.0)
+				next(MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 5.0, isFromStart = true))
 			}
 
 			val start = session().open(0.0)
 			assertEquals("v:1", start?.source?.id, "the same codec, another size")
+		}
+
+	@Test
+	fun aBlackPictureTwiceSendsTheThirdFileStraightToAnotherVersion() =
+		runTest {
+			val twoFiles = MeasuredMemory("living room tv 1")
+			listOf("first", "second").forEach { file ->
+				val bad = large.copy(url = "https://example.com/$file.mp4")
+				session(offer.copy(versions = listOf(bad, small)), held = twoFiles).run {
+					open(0.0)
+					val black = MeasuredFailure(large.id, ReasonCode.MEASURED_BLACK_PICTURE, 5.0, isFromStart = true)
+					assertEquals("v:1", next(black)?.source?.id, "not the same version again")
+				}
+			}
+
+			assertEquals("v:1", session(held = twoFiles).open(0.0)?.source?.id)
+		}
+
+	@Test
+	fun stutterWhileTheDeviceIsHotIsNotKept() =
+		runTest {
+			val hot =
+				object : DeviceHost by UnaskedDeviceHost {
+					override fun strains(): Set<DeviceStrain> = setOf(DeviceStrain.HEAT)
+				}
+			val stutter = MeasuredFailure(large.id, ReasonCode.MEASURED_DROPPED_FRAMES, 8.0, isFromStart = true)
+			session(host = hot).run {
+				open(0.0)
+				next(stutter)
+			}
+
+			assertEquals(emptyList(), memory.find(large))
 		}
 
 	@Test
@@ -253,7 +289,8 @@ class OfferSessionTest {
 
 	/** The large version is the only file, and this device could not decode it before. */
 	private suspend fun originalRefused(): SourceOffer {
-		memory.add(large, MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 5.0))
+		val refused = MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 0.0, isFromStart = true)
+		memory.add(large, refused)
 		return offer.copy(versions = listOf(large))
 	}
 

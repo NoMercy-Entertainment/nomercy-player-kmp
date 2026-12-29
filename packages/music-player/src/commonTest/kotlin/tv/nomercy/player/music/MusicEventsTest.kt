@@ -28,7 +28,7 @@ class MusicEventsTest {
 	@Test
 	fun everyKeyNameIsTheWebMusicEventMapKeyVerbatim() {
 		assertEquals(
-			listOf("backend:changed", "beforeCrossfade", "crossfadeStart", "crossfadeComplete", "crossfadePrevented"),
+			listOf("backend:changed", "beforeCrossfade", "crossfadeComplete", "crossfadePrevented", "crossfadeStart"),
 			MusicEvents.all.map { it.name },
 		)
 	}

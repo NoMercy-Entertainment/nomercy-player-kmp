@@ -24,13 +24,12 @@ import tv.nomercy.libass.FontSources
 import tv.nomercy.libass.LibassEngine
 import tv.nomercy.libass.LibassEngineOptions
 import tv.nomercy.libass.RendererError
-import tv.nomercy.libass.TrackInput
-import tv.nomercy.libass.TrackSource
 import tv.nomercy.libass.fonts.TwoTierFontCache
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.item.VideoPlaylistItem
@@ -59,6 +58,8 @@ public class AssSubtitlesPlugin internal constructor(
 			override val version: String = "0.19.0"
 		}
 
+	override val options: SubtitleOptions = SubtitleOptions()
+
 	/** Called on the subtitle worker after a track or font change, including while paused. */
 	@kotlin.concurrent.Volatile
 	public var onFrameInvalidated: (() -> Unit)? = null
@@ -73,15 +74,54 @@ public class AssSubtitlesPlugin internal constructor(
 	private var unsubscribe: (() -> Unit)? = null
 	private val engine =
 		LibassEngine(renderer, cache, options) { url, kind ->
-			val response = fetch(url)
-			check(response.status in 200..299) { "HTTP ${response.status}" }
-			response.bytes ?: run {
-				if (kind == AssetKind.Font && response.body.trimStart().firstOrNull() !in listOf('[', '{')) {
-					throw RendererError(Failure.FONT_UNREADABLE)
+			val response = fetch(url).requireOk()
+			val bytes =
+				response.bytes ?: run {
+					if (kind == AssetKind.Font && response.body.trimStart().firstOrNull() !in listOf('[', '{')) {
+						throw RendererError(Failure.FONT_UNREADABLE)
+					}
+					response.body.encodeToByteArray()
 				}
-				response.body.encodeToByteArray()
-			}
+			if (kind == AssetKind.Subtitle) whole.accept(url, bytes.size.toLong())
+			bytes
 		}
+
+	private val whole =
+		WholeFileFallback({ (resolvedOptions ?: this.options).wholeFileLimitBytes }) { url, fallback, cause ->
+			report(
+				"video:subtitles/windows-failed",
+				"The subtitle could not be read in parts.",
+				Severity.WARNING,
+				cause,
+				mapOf("url" to url, "fallback" to fallback),
+			)
+		}
+
+	private val reading =
+		TrackReading(
+			engine,
+			changes,
+			whole,
+			object : ReadingPorts {
+				override val scope: CoroutineScope get() = worker
+
+				override suspend fun fetch(url: String): FetchResponse = this@AssSubtitlesPlugin.fetch(url)
+
+				override fun selected(selection: Selection): Boolean = current == selection && !disposed
+
+				override fun shown() {
+					onFrameInvalidated?.invoke()
+				}
+
+				override fun reload(selection: Selection) {
+					loading = worker.launch { install(selection) }
+				}
+
+				override fun drop() {
+					current = null
+				}
+			},
+		)
 
 	@kotlin.concurrent.Volatile
 	private var current: Selection? = null
@@ -101,7 +141,8 @@ public class AssSubtitlesPlugin internal constructor(
 		unsubscribe =
 			engine.on { error ->
 				val failure = error.failure
-				report(failure.code, failure.suggestion, Severity.fromToken(failure.severity), error)
+				val told = error.cause is OverWholeFileLimit
+				if (!told) report(failure.code, failure.suggestion, Severity.fromToken(failure.severity), error)
 			}
 		// A list update only changes how the next selection index resolves.
 		// Core sends the active selection after adopting each item's files.
@@ -111,6 +152,9 @@ public class AssSubtitlesPlugin internal constructor(
 		on(CoreEvents.Subtitle) { payload ->
 			select(payload.track?.let { available.getOrNull(it.toInt()) ?: selectedSubtitle() })
 		}
+		on(CoreEvents.Time) { payload -> reading.moved(payload.time, seek = false) }
+		on(CoreEvents.Seek) { payload -> reading.moved(payload.time, seek = true) }
+		on(CoreEvents.Item) { reading.newItem() }
 		selectedSubtitle()?.let(::select)
 	}
 
@@ -119,10 +163,11 @@ public class AssSubtitlesPlugin internal constructor(
 		val url = track?.url?.takeIf { isStyledSubtitle(track.format, it) }
 		if (url != null && url == exhausted) return
 		exhausted = null
-		val selection = url?.let { Selection(it, itemFonts()) }
+		val selection = url?.let { Selection(it, itemFonts(), track.windows) }
 		if (current == selection) return
 		current = selection
 		loading?.cancel()
+		reading.close()
 		loading =
 			worker.launch {
 				if (selection == null) clearRenderer() else install(selection)
@@ -132,6 +177,11 @@ public class AssSubtitlesPlugin internal constructor(
 	private fun itemFonts(): FontSources {
 		val entry = item() as? VideoPlaylistItem
 		return FontSources(entry?.fontManifestUrl, entry?.fontUrls.orEmpty())
+	}
+
+	private fun listedWindows(url: String): String? {
+		val listed = available + (item() as? VideoPlaylistItem)?.subtitles.orEmpty()
+		return listed.firstOrNull { it.url == url }?.windows
 	}
 
 	public suspend fun subtitle(url: String?) {
@@ -148,6 +198,7 @@ public class AssSubtitlesPlugin internal constructor(
 		exhausted = null
 		current = null
 		loading?.cancel()
+		reading.close()
 		withContext(dispatcher) { clearRenderer() }
 	}
 
@@ -157,9 +208,10 @@ public class AssSubtitlesPlugin internal constructor(
 	): Boolean {
 		if (disposed || subtitleUrl == exhausted) return false
 		exhausted = null
-		val selection = Selection(subtitleUrl, FontSources(fontManifestUrl))
+		val selection = Selection(subtitleUrl, FontSources(fontManifestUrl), listedWindows(subtitleUrl))
 		current = selection
 		loading?.cancel()
+		reading.close()
 		return withContext(dispatcher) { install(selection) }
 	}
 
@@ -167,8 +219,7 @@ public class AssSubtitlesPlugin internal constructor(
 		if (current != selection || disposed) return false
 		return changes.during {
 			try {
-				engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
-				true
+				reading.load(selection)
 			} catch (error: RendererError) {
 				if (current == selection) giveUp(selection, error.failure)
 				false
@@ -206,6 +257,7 @@ public class AssSubtitlesPlugin internal constructor(
 		onFrameInvalidated = null
 		current = null
 		loading?.cancel()
+		reading.close()
 		worker.launch {
 			unsubscribe?.invoke()
 			try {
@@ -217,9 +269,10 @@ public class AssSubtitlesPlugin internal constructor(
 	}
 }
 
-private data class Selection(
-	val url: String,
-	val fonts: FontSources,
-)
+/** 10 MiB, the web plugin's default. */
+private const val DEFAULT_WHOLE_FILE_LIMIT_BYTES = 10_485_760L
 
-public class SubtitleOptions
+public class SubtitleOptions(
+	/** The largest file that may still be read whole when its time windows fail. */
+	public val wholeFileLimitBytes: Long = DEFAULT_WHOLE_FILE_LIMIT_BYTES,
+)

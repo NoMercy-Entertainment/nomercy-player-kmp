@@ -8,16 +8,22 @@
 
 package tv.nomercy.player.core.device
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DesktopSystemTest {
 	private val screen = DesktopScreen("screen-one", 3840, 2160, refreshHz = 60, isHdr = true)
@@ -122,13 +128,29 @@ class DesktopSystemTest {
 	fun anotherOutputWhileItPlaysIsAChange() =
 		runBlocking {
 			val system = FakeSystem(soundAnswer = speakers)
-			val host = DesktopDeviceHost(system, changePollMs = 10) { mpvFacts }
-			val changed = async { withTimeoutOrNull(5_000) { host.changes().first() } }
-			delay(100)
+			val polls = CountDownLatch(5)
+			val counted =
+				object : DesktopSystem by system {
+					override fun soundOutput(): DesktopSoundOutput? = system.soundOutput().also { polls.countDown() }
+				}
+			val host = DesktopDeviceHost(counted, changePollMs = 10) { mpvFacts }
+			val told = AtomicInteger()
+			val change = CompletableDeferred<Unit>()
+			// Without a buffer the watch waits for each message to be taken, so no message can be on its way.
+			val watch =
+				launch {
+					host.changes().buffer(Channel.RENDEZVOUS).collect {
+						told.incrementAndGet()
+						change.complete(Unit)
+					}
+				}
+			assertTrue(withContext(Dispatchers.IO) { polls.await(5, TimeUnit.SECONDS) })
+			assertEquals(0, told.get(), "a change was told while nothing had changed")
 
 			system.soundAnswer = speakers.copy(name = "headphones-one")
 
-			assertNotNull(changed.await())
+			assertNotNull(withTimeoutOrNull(5_000) { change.await() })
+			watch.cancel()
 		}
 
 	@Test

@@ -37,6 +37,7 @@ public class GoogleCastSession(
 ) : CastSession {
 	private val listeners: MutableList<(CastSenderEvents) -> Unit> = mutableListOf()
 	private val messageListeners: MutableList<(String) -> Unit> = mutableListOf()
+	private val settingsListeners: MutableList<(CastReceiverSettings) -> Unit> = mutableListOf()
 
 	private var started: Boolean = false
 	private var connected: Boolean = false
@@ -45,6 +46,9 @@ public class GoogleCastSession(
 	private var loading: Boolean = false
 	private var heldSeek: Double? = null
 	private var renewing: Boolean = false
+
+	// What this sender loaded or was last told, so only another title is news.
+	private var playing: String? = null
 
 	// The answer of an older load changes nothing once a newer one was asked.
 	private var loadNumber: Int = 0
@@ -89,6 +93,19 @@ public class GoogleCastSession(
 				namespace: String,
 				json: String,
 			) = received(namespace, json)
+
+			// While a load runs the receiver still reports the item that is leaving.
+			override fun onMediaChanged(contentId: String) {
+				val settled: Boolean = connected && !loading
+				if (!settled || contentId == playing) return
+				playing = contentId
+				tell(CastSenderEvents.MediaChanged(contentId))
+			}
+
+			override fun onSettings(settings: CastReceiverSettings) {
+				val settled: Boolean = connected && !loading
+				if (settled) settingsListeners.toList().forEach { it(settings) }
+			}
 		}
 
 	/** Starts discovery. [observe] calls it, so an app only calls it to show the cast button early. */
@@ -111,6 +128,7 @@ public class GoogleCastSession(
 		device = null
 		listeners.clear()
 		messageListeners.clear()
+		settingsListeners.clear()
 	}
 
 	override fun isConnected(): Boolean = connected
@@ -160,6 +178,7 @@ public class GoogleCastSession(
 		val credentials: CastCredentials? = askCredentials()
 		if (number != loadNumber || !connected) return
 		pendingAnswer = answer
+		playing = media.contentId
 		framework.load(media.toLoad(positionSeconds, credentials)) { reason ->
 			answer.complete(reason?.let { scrub(it, secret, "cast-load-failed") })
 		}
@@ -214,6 +233,24 @@ public class GoogleCastSession(
 
 	override suspend fun setMuted(muted: Boolean): Unit = control(GoogleCastControl.Muted(muted))
 
+	// These two wait for the answer, so the player can go back to the old value on a refusal.
+	override suspend fun setActiveTracks(trackIds: List<Long>) {
+		if (!connected) return
+		val command = GoogleCastControl.ActiveTracks(trackIds)
+		framework.answered(command, "cast-tracks-failed", secret)?.let { if (connected) throw it }
+	}
+
+	override suspend fun setPlaybackRate(rate: Double) {
+		if (!connected) return
+		val command = GoogleCastControl.PlaybackRate(rate)
+		framework.answered(command, "cast-rate-failed", secret)?.let { if (connected) throw it }
+	}
+
+	override fun observeSettings(listener: (CastReceiverSettings) -> Unit): () -> Unit {
+		settingsListeners += listener
+		return { settingsListeners -= listener }
+	}
+
 	private fun control(command: GoogleCastControl) {
 		if (connected) framework.control(command) { refused(it, "cast-command-failed") }
 	}
@@ -257,6 +294,7 @@ public class GoogleCastSession(
 		if (connected) return
 		connected = true
 		device = deviceName
+		playing = contentId
 		// Before Connected, so a sender that routes playback does not load what already plays.
 		contentId?.let { tell(CastSenderEvents.MediaChanged(it)) }
 		tell(CastSenderEvents.Connected(deviceName.orEmpty()))
@@ -278,6 +316,7 @@ public class GoogleCastSession(
 		duration = null
 		loading = false
 		heldSeek = null
+		playing = null
 		// Nothing answers a load once its session is gone.
 		pendingAnswer?.complete(null)
 		pendingAnswer = null
@@ -345,6 +384,19 @@ private fun scrub(
 	instead: String,
 ): String = if (secret != null && reason.contains(secret)) instead else reason
 
+// Null for a command that worked.
+private suspend fun GoogleCastFramework.answered(
+	command: GoogleCastControl,
+	failure: String,
+	secret: String?,
+): CastException? {
+	val answer = CompletableDeferred<String?>()
+	control(command) { reason -> answer.complete(reason?.let { scrub(it, secret, failure) }) }
+	val heard: Boolean = withTimeoutOrNull(CAST_ANSWER_MS) { answer.join() } != null
+	if (!heard) return CastException(CastErrorCodes.NO_ANSWER, "$failure-no-answer")
+	return answer.await()?.let { CastException(CastErrorCodes.REFUSED, it) }
+}
+
 private fun CastMediaInfo.toLoad(
 	positionSeconds: Double,
 	credentials: CastCredentials?,
@@ -357,8 +409,13 @@ private fun CastMediaInfo.toLoad(
 		title = metadata?.title,
 		subtitle = metadata?.extras?.get("subtitle") as? String,
 		images = metadata?.extras?.get("images").imageUrls(),
-		customData = (extras["customData"] as? Map<*, *>)?.toJsonElement()?.toString(),
+		customData = (extras[CUSTOM_DATA] as? Map<*, *>)?.toJsonElement()?.toString(),
+		tracks = (extras[TRACKS] as? List<*>).orEmpty().filterIsInstance<CastTrack>(),
+		activeTrackIds = (extras[ACTIVE_TRACK_IDS] as? List<*>).orEmpty().filterIsInstance<Long>(),
 		credentials = credentials,
+		seriesTitle = metadata?.extras?.get("seriesTitle") as? String,
+		season = metadata?.extras?.get("season") as? Int,
+		episode = metadata?.extras?.get("episode") as? Int,
 	)
 
 private fun Any?.imageUrls(): List<String> =

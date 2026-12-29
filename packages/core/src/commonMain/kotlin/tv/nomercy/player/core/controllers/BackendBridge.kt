@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.REASON_CODES
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
@@ -46,6 +47,7 @@ import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.ScreenChangeWait
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.VideoSize
@@ -250,6 +252,9 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
 			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
 		}
+		listen(backend, CanonicalBackendEvent.SOURCE_PLAYED) { payload ->
+			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
+		}
 		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Double) }
 	}
 
@@ -376,12 +381,13 @@ public class BackendBridge(
 		// engine's own start-up buffering through as a stall on a picture that
 		// was never moving — reported from the living room as a paused player at
 		// the start showing the buffering state.
-		listen(backend, CanonicalBackendEvent.WAITING) {
+		listen(backend, CanonicalBackendEvent.WAITING) { data ->
 			val worthSaying: Boolean = playbackWanted() || !announcedCanPlay
+			val forTheScreen: Boolean = data === ScreenChangeWait
 			if (worthSaying) {
 				ctx.bufferState =
-					if (announcedFirstFrame) BufferState.STALLED else BufferState.LOADING
-				ctx.emit(CoreEvents.BackendWaiting, Unit)
+					if (announcedFirstFrame && !forTheScreen) BufferState.STALLED else BufferState.LOADING
+				if (!forTheScreen) ctx.emit(CoreEvents.BackendWaiting, Unit)
 			}
 		}
 

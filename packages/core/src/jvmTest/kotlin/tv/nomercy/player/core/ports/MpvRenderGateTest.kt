@@ -8,9 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.nio.ByteBuffer
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -28,7 +26,9 @@ import kotlin.test.assertTrue
 class MpvRenderGateTest {
 	private class CountingSink : VideoFrameSink {
 		var frames: Int = 0
-		var lit: Int = 0
+
+		// Written on the render thread, awaited on the test thread.
+		@Volatile var lit: Int = 0
 		var width: Int = 0
 		var height: Int = 0
 
@@ -65,13 +65,9 @@ class MpvRenderGateTest {
 
 	@Test
 	fun aPlayingEngineDrawsPixelsIntoTheSink() {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeLibMpv()
 
-		val fixture: String? = System.getProperty("nomercy.mpv.fixture")
-		if (fixture == null) return println("SKIPPED: no -Dnomercy.mpv.fixture=<file or url>")
-
-		drawFrom(fixture)
+		drawFrom(assumedProperty("nomercy.mpv.fixture"))
 	}
 
 	private fun drawFrom(fixture: String) =
@@ -81,7 +77,7 @@ class MpvRenderGateTest {
 			engine.videoFrameSink(sink)
 
 			engine.load(fixture, LoadOptions(autoplay = true))
-			delay(SETTLE_MS)
+			awaitUpTo(BUDGET_MS) { sink.lit > 0 }
 
 			assertTrue(sink.frames > 0, "no frame reached the sink at all")
 			assertTrue(sink.width > 0 && sink.height > 0, "the sink was never told a picture size")
@@ -89,7 +85,7 @@ class MpvRenderGateTest {
 		}
 
 	private companion object {
-		const val SETTLE_MS: Long = 12_000L
+		const val BUDGET_MS: Long = 20_000L
 
 		// Every 997th byte: a prime stride so a sample cannot land on the same
 		// channel of every pixel, which on a black-with-one-colour frame is how

@@ -1189,6 +1189,8 @@ public final class tv/nomercy/player/video/ui/tv/ComposableSingletons$NMTvPlayer
 	public static final field INSTANCE Ltv/nomercy/player/video/ui/tv/ComposableSingletons$NMTvPlayerViewKt;
 	public fun <init> ()V
 	public final fun getLambda$-1189296890$ui_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1556334664$ui_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$485576281$ui_compose ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class tv/nomercy/player/video/ui/tv/FluentIcons {

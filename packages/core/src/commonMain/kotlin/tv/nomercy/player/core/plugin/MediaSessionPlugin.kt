@@ -78,9 +78,9 @@ public open class MediaSessionPlugin(
 	override fun use() {
 		val opened: SystemTransport = openTransport()
 		transport = opened
-		opened.setActionHandlers(handlers())
+		wire(opened)
 
-		on(CoreEvents.Item) { change -> announce(change.item) }
+		on(CoreEvents.Item) { change -> startItem(change.item) }
 		// The rows either side of the playing one change when the queue does,
 		// with no item change to carry them.
 		on(CoreEvents.Queue) { if (announced != null) pushNeighbours() }
@@ -103,6 +103,7 @@ public open class MediaSessionPlugin(
 		holdClockDuringWaits()
 		on(CoreEvents.Time) { update ->
 			positionMs = toMillis(update.time)
+			noteTick(positionMs)
 			val newDurationMs = toMillis(update.duration)
 			// Only pushed when the duration actually moves — the item's
 			// duration is usually still unknown at announce() (Item fires
@@ -129,6 +130,7 @@ public open class MediaSessionPlugin(
 		}
 		on(CoreEvents.Seek) { position ->
 			positionMs = toMillis(position.time)
+			lastTickMs = null
 			push(lastState)
 		}
 		// Seeked fires ~11ms BEFORE the real BACKEND_SETTLE blip lands
@@ -184,9 +186,21 @@ public open class MediaSessionPlugin(
 		if (!current.isReleased) return current
 		val reopened: SystemTransport = openTransport()
 		transport = reopened
-		reopened.setActionHandlers(handlers())
+		wire(reopened)
 		replay(reopened)
 		return reopened
+	}
+
+	private fun wire(target: SystemTransport) {
+		target.setActionHandlers(handlers())
+		target.onServiceRefused { reason, cause ->
+			report(
+				code = "plugin:$id/service-refused",
+				message = "The system did not start the background playback service.",
+				cause = cause,
+				context = mapOf("reason" to reason, "part" to "background-service"),
+			)
+		}
 	}
 
 	// A fresh session starts empty and would stay so until the next item change.
@@ -195,7 +209,7 @@ public open class MediaSessionPlugin(
 		target.setNowPlaying(shown)
 		target.setQueueNeighbours(announcedNeighbours.first, announcedNeighbours.second)
 		item()?.let { target.setCustomButtons(customButtonsFor(it)) }
-		target.setPlaybackState(lastState, positionMs, PLAYING_RATE)
+		target.setPlaybackState(lastState, positionMs, rateFor(lastState))
 	}
 
 	/** Claims the system session again, for a host whose other session owner (a cast mirror) released it. */
@@ -340,23 +354,50 @@ public open class MediaSessionPlugin(
 
 	private fun push(state: TransportPlaybackState) {
 		lastState = state
-		val rate: Double =
-			if (waiting && state == TransportPlaybackState.PLAYING) STALLED_RATE else PLAYING_RATE
-		liveTransport()?.setPlaybackState(state, positionMs, rate)
+		liveTransport()?.setPlaybackState(state, positionMs, rateFor(state))
 	}
+
+	private fun rateFor(state: TransportPlaybackState): Double =
+		if (waiting && state == TransportPlaybackState.PLAYING) STALLED_RATE else PLAYING_RATE
 
 	private var waiting: Boolean = false
 
+	// A new item has no data until the backend says so, whatever the play state says.
+	private var isAwaitingData: Boolean = false
+	private var lastTickMs: Long? = null
+
+	private fun startItem(item: PlaylistItem?) {
+		announce(item)
+		if (item == null) return
+		isAwaitingData = true
+		lastTickMs = null
+		setWaiting(true)
+	}
+
+	// A play does not end a wait; only data or a pause does.
 	private fun settle(state: TransportPlaybackState) {
-		waiting = false
+		waiting = state == TransportPlaybackState.PLAYING && (waiting || isAwaitingData)
 		push(state)
+	}
+
+	private fun dataArrived() {
+		isAwaitingData = false
+		setWaiting(false)
+	}
+
+	// For a backend that never says Playing: a position that advances is proof enough.
+	private fun noteTick(tickMs: Long) {
+		val previous: Long? = lastTickMs
+		lastTickMs = tickMs
+		val isMoving: Boolean = previous != null && tickMs > previous
+		if (isAwaitingData && isMoving) dataArrived()
 	}
 
 	// A wait for data holds the system clock; Playing says data came and it counts again.
 	private fun holdClockDuringWaits() {
 		on(CoreEvents.BackendWaiting) { setWaiting(true) }
 		on(CoreEvents.BackendStalled) { setWaiting(true) }
-		on(CoreEvents.Playing) { setWaiting(false) }
+		on(CoreEvents.Playing) { dataArrived() }
 	}
 
 	private fun setWaiting(now: Boolean) {

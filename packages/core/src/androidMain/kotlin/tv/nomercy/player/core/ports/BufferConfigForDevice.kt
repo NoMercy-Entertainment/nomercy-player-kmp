@@ -17,6 +17,7 @@ import android.content.pm.PackageManager
 // Only the lookup lives here. Everything that turns these numbers into a config
 // is in commonMain, where it can be tested without a device.
 public fun bufferConfigForDevice(context: Context): BufferConfig {
+	captureApplicationContext(context)
 	val activity: ActivityManager =
 		context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 	val isTv: Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)

@@ -14,6 +14,10 @@ import platform.AVFAudio.AVAudioSessionInterruptionOptionKey
 import platform.AVFAudio.AVAudioSessionInterruptionOptionShouldResume
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
+import platform.AVFAudio.AVAudioSessionRouteChangeNotification
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
+import tv.nomercy.player.core.events.Subscription
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
@@ -65,6 +69,19 @@ public class AVAudioSessionFocusPort : AudioFocusPort {
 		val current: NSObjectProtocol = observer ?: return
 		observer = null
 		NSNotificationCenter.defaultCenter.removeObserver(current)
+	}
+
+	override fun watchOutputRemoved(onRemoved: () -> Unit): Subscription {
+		val watching: NSObjectProtocol =
+			NSNotificationCenter.defaultCenter.addObserverForName(
+				name = AVAudioSessionRouteChangeNotification,
+				`object` = null,
+				queue = NSOperationQueue.mainQueue,
+			) { notification: NSNotification? ->
+				val reason: NSNumber? = notification?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber
+				if (reason?.unsignedLongValue == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) onRemoved()
+			}
+		return Subscription { NSNotificationCenter.defaultCenter.removeObserver(watching) }
 	}
 }
 

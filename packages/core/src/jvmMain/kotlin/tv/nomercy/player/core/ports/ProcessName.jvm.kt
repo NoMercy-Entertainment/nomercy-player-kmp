@@ -10,3 +10,5 @@ package tv.nomercy.player.core.ports
 
 // A desktop needs no context to start, so there is no second process to name.
 internal actual fun secondProcessName(): String? = null
+
+internal actual fun appVersion(): String? = null

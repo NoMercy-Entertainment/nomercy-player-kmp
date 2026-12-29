@@ -77,6 +77,6 @@ public object PermissiveCapabilitiesProbe : CapabilitiesProbe {
 public object UnconfiguredPlatform : Platform {
 	override val wakeLock: WakeLock = NoopWakeLock
 	override val network: NetworkMonitor = StaticNetworkMonitor()
-	override val visibility: VisibilityMonitor = AlwaysVisible
+	override val visibility: VisibilityMonitor = defaultVisibilityMonitor()
 	override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
 }

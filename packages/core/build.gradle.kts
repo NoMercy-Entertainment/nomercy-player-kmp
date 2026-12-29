@@ -974,3 +974,50 @@ tasks.withType<Test>().configureEach {
 		).withPropertyName("conformanceFixtures")
 		.withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// What the simulator tests need from this machine: the streams over HTTP, and a booted simulator,
+// because AVPlayer has no media service in one that Gradle starts standalone.
+abstract class SimulatorHost : BuildService<SimulatorHost.Params>, AutoCloseable {
+	interface Params : BuildServiceParameters {
+		val streams: DirectoryProperty
+	}
+
+	private val booted: MutableSet<String> = mutableSetOf()
+
+	private val server: Process =
+		ProcessBuilder("python3", "serve.py")
+			.directory(parameters.streams.get().asFile)
+			.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+			.redirectError(ProcessBuilder.Redirect.DISCARD)
+			.start()
+
+	// `boot` fails on a simulator that already runs; that one is left running afterwards.
+	@Synchronized
+	fun boot(device: String) {
+		if (simctl("boot", device) == 0) booted += device
+		check(simctl("bootstatus", device) == 0) { "simulator $device did not boot" }
+	}
+
+	override fun close() {
+		booted.forEach { simctl("shutdown", it) }
+		server.destroy()
+	}
+
+	private fun simctl(vararg arguments: String): Int =
+		ProcessBuilder("xcrun", "simctl", *arguments)
+			.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+			.redirectError(ProcessBuilder.Redirect.DISCARD)
+			.start()
+			.waitFor()
+}
+
+val simulatorHost: Provider<SimulatorHost> =
+	gradle.sharedServices.registerIfAbsent("simulatorHost", SimulatorHost::class) {
+		parameters.streams.set(layout.projectDirectory.dir("src/appleTest/streams"))
+	}
+
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+	usesService(simulatorHost)
+	standalone.set(false)
+	doFirst { simulatorHost.get().boot(device.get()) }
+}

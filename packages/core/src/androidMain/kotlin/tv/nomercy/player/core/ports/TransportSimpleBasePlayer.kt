@@ -43,7 +43,10 @@ internal class TransportSimpleBasePlayer(
 
 	// Every setter below ends here instead of in invalidateState(): Android
 	// sheds a package's notification updates above about five a second.
-	private val updates = UpdateCoalescer(updateWindowMs, scheduler) { invalidateState() }
+	// The player's own pause can come from any thread; Media3 takes a change on one only.
+	private val mainHandler = Handler(Looper.getMainLooper())
+	private val updates =
+		UpdateCoalescer(updateWindowMs, scheduler) { onThreadOf(mainHandler) { invalidateState() } }
 	private val progress = PlaybackProgress(nowMs)
 
 	private var playing: Boolean = false
@@ -139,9 +142,13 @@ internal class TransportSimpleBasePlayer(
 		playbackRate: Double = 1.0,
 	) {
 		val isPlaying = state == TransportPlaybackState.PLAYING
+		val isWaiting = isPlaying && playbackRate <= 0.0
+		// The position gate cannot see paused turning into a wait: neither one moves.
+		val isNews = isPlaying != playing || isWaiting != waiting
 		playing = isPlaying
-		waiting = isPlaying && playbackRate <= 0.0
-		if (progress.report(isPlaying && !waiting, positionMs)) updates.request()
+		waiting = isWaiting
+		val hasMoved: Boolean = progress.report(isPlaying && !isWaiting, positionMs)
+		if (hasMoved || isNews) updates.request()
 	}
 
 	// The inbound half of the volume conversation — see
@@ -438,6 +445,13 @@ internal class TransportSimpleBasePlayer(
 				Player.COMMAND_GET_TIMELINE,
 			)
 	}
+}
+
+private fun onThreadOf(
+	handler: Handler,
+	task: () -> Unit,
+) {
+	if (Looper.myLooper() == handler.looper) task() else handler.post { task() }
 }
 
 private fun mainLooperScheduler(): UpdateScheduler {

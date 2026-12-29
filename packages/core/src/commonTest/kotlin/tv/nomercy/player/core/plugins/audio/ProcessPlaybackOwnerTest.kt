@@ -32,7 +32,11 @@ class ProcessPlaybackOwnerTest {
 
 	@Test
 	fun theFirstClaimHasNothingToPauseAndDoesNotCrashLookingForIt() {
-		ProcessPlaybackOwner.claim {}
+		var paused = 0
+
+		ProcessPlaybackOwner.claim { paused++ }
+
+		assertEquals(0, paused, "the first holder was paused by its own claim")
 	}
 
 	@Test

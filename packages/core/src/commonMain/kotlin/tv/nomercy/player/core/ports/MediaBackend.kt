@@ -205,6 +205,9 @@ public interface MediaBackend {
 	/** Sound of another app has, or no longer has, the right to play over this engine. */
 	public fun audioFocusLost(isLost: Boolean): Unit = Unit
 
+	/** False while nobody can see the picture: decode no video and keep the sound going. */
+	public fun pictureShown(isShown: Boolean): Unit = Unit
+
 	/** The device this engine plays on, for a player whose app hands it no platform. */
 	public val deviceHost: DeviceHost? get() = null
 }

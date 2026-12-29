@@ -91,6 +91,26 @@ class KtorReceiverTransportAuthTest {
 	}
 
 	@Test
+	fun aCommandThatCannotBeReadReachesTheAppAndKeepsTheSocket() {
+		val receiver = startWith { KtorReceiverTransport(port = 17_675, policy = ReceiverAuthPolicy { true }) }
+		val seen = CopyOnWriteArrayList<Pair<String, String?>>()
+		val heard = CountDownLatch(1)
+		receiver.onFailure {
+			seen += it.code to it.message
+			heard.countDown()
+		}
+
+		val socket = connect(receiver.boundPort, null, Probe())
+		socket.send("""{"type":"dance"}""")
+		socket.send("""{"type":"launch","url":"https://example.invalid/a.m3u8"}""")
+
+		assertTrue(heard.await(5, TimeUnit.SECONDS), "the app heard nothing")
+		assertEquals(listOf<Pair<String, String?>>("cast:message/unreadable" to "cast-command-unreadable"), seen)
+		assertTrue(handledLatch.await(5, TimeUnit.SECONDS), "the next command must still arrive")
+		socket.close(1000, null)
+	}
+
+	@Test
 	fun defaultPolicyRefusesASenderWithoutACredential() {
 		val receiver = startWith { KtorReceiverTransport(port = 17_626) }
 		val probe = Probe()

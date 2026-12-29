@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugin
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.PlaySource
@@ -205,6 +206,40 @@ class MediaSessionPluginTest {
 			assertEquals(0.0, wiring.transport.lastPlaybackRate, "a stall must not keep counting")
 
 			wiring.player.emit(CoreEvents.Playing, Unit)
+			assertEquals(1.0, wiring.transport.lastPlaybackRate)
+		}
+
+	@Test
+	fun aLoadingItemIsNeverToldAsCounting() =
+		runTest {
+			val wiring: Wiring = wire()
+			wiring.player.emit(CoreEvents.Item, ItemChange(item = DemoItem(), index = 0))
+
+			wiring.player.emit(CoreEvents.Play, PlaySource())
+			assertEquals(TransportPlaybackState.PLAYING, wiring.transport.lastState)
+			assertEquals(0.0, wiring.transport.lastPlaybackRate, "nothing plays while the item loads")
+
+			wiring.player.emit(CoreEvents.Playing, Unit)
+			assertEquals(1.0, wiring.transport.lastPlaybackRate)
+
+			wiring.player.emit(CoreEvents.BackendWaiting, Unit)
+			wiring.player.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+			assertEquals(0.0, wiring.transport.lastPlaybackRate, "a play during a wait does not end it")
+		}
+
+	@Test
+	fun theNextItemBuffersUntilItsPositionMoves() =
+		runTest {
+			val wiring: Wiring = wire()
+			wiring.player.emit(CoreEvents.Play, PlaySource())
+			wiring.player.emit(CoreEvents.Item, ItemChange(item = DemoItem(), index = 0))
+			assertEquals(0.0, wiring.transport.lastPlaybackRate)
+
+			wiring.player.emit(CoreEvents.Time, TimeUpdate(time = 500.0, duration = 900.0, percentage = 55.5))
+			wiring.player.emit(CoreEvents.Play, PlaySource())
+			assertEquals(0.0, wiring.transport.lastPlaybackRate, "a resume position is not motion")
+
+			wiring.player.emit(CoreEvents.Time, TimeUpdate(time = 501.0, duration = 900.0, percentage = 55.6))
 			assertEquals(1.0, wiring.transport.lastPlaybackRate)
 		}
 

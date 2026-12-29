@@ -10,6 +10,10 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.reasonOfStatus
+import tv.nomercy.player.core.errors.ErrorFacts
+import tv.nomercy.player.core.errors.PlatformAnswer
+import tv.nomercy.player.core.errors.partOf
+import tv.nomercy.player.core.errors.redacted
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.ProtocolException
@@ -25,6 +29,19 @@ internal data class MpvLogCause(
 	// The line as mpv wrote it. It can name an address, so it is redacted before it leaves.
 	val line: String,
 )
+
+// The cause mpv or the address named decides; without one, the error number does.
+internal fun mpvFailure(
+	message: String,
+	error: Int,
+	cause: MpvLogCause?,
+): EngineFailure {
+	val failure = EngineFailure(message, cause?.httpStatus ?: 0, cause?.reason ?: reasonOfMpvError(error))
+	failure.part = cause?.let { partOf(it.reason) } ?: partOfMpvError(error)
+	val answer = PlatformAnswer("mpv $error", cause?.line?.let(::redacted), httpStatus = cause?.httpStatus)
+	failure.facts = ErrorFacts(failure.part, answer)
+	return failure
+}
 
 private val HTTP_STATUS = Regex("""^http: HTTP error (\d{3})""")
 

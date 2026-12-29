@@ -11,6 +11,8 @@ final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.c
         final fun <get-loadedFonts>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.video.ass/AssSubtitlesPlugin.loadedFonts.<get-loadedFonts>|<get-loadedFonts>(){}[0]
     final val manifest // tv.nomercy.player.video.ass/AssSubtitlesPlugin.manifest|{}manifest[0]
         final fun <get-manifest>(): tv.nomercy.player.core.plugin/PluginManifest // tv.nomercy.player.video.ass/AssSubtitlesPlugin.manifest.<get-manifest>|<get-manifest>(){}[0]
+    final val options // tv.nomercy.player.video.ass/AssSubtitlesPlugin.options|{}options[0]
+        final fun <get-options>(): tv.nomercy.player.video.ass/SubtitleOptions // tv.nomercy.player.video.ass/AssSubtitlesPlugin.options.<get-options>|<get-options>(){}[0]
 
     final var onFrameInvalidated // tv.nomercy.player.video.ass/AssSubtitlesPlugin.onFrameInvalidated|{}onFrameInvalidated[0]
         final fun <get-onFrameInvalidated>(): kotlin/Function0<kotlin/Unit>? // tv.nomercy.player.video.ass/AssSubtitlesPlugin.onFrameInvalidated.<get-onFrameInvalidated>|<get-onFrameInvalidated>(){}[0]
@@ -33,5 +35,8 @@ final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.c
 }
 
 final class tv.nomercy.player.video.ass/SubtitleOptions { // tv.nomercy.player.video.ass/SubtitleOptions|null[0]
-    constructor <init>() // tv.nomercy.player.video.ass/SubtitleOptions.<init>|<init>(){}[0]
+    constructor <init>(kotlin/Long = ...) // tv.nomercy.player.video.ass/SubtitleOptions.<init>|<init>(kotlin.Long){}[0]
+
+    final val wholeFileLimitBytes // tv.nomercy.player.video.ass/SubtitleOptions.wholeFileLimitBytes|{}wholeFileLimitBytes[0]
+        final fun <get-wholeFileLimitBytes>(): kotlin/Long // tv.nomercy.player.video.ass/SubtitleOptions.wholeFileLimitBytes.<get-wholeFileLimitBytes>|<get-wholeFileLimitBytes>(){}[0]
 }

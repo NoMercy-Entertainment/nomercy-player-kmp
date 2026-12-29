@@ -101,6 +101,8 @@ private class DrivablePlatform : Platform {
 	fun show(): Unit = visibilityListeners.toList().forEach { it(true) }
 
 	fun subscriberCount(): Int = networkListeners.size + visibilityListeners.size
+
+	fun networkSubscriberCount(): Int = networkListeners.size
 }
 
 // wakeLock, pauseWhenHidden and onOffline were three fields a host could set and
@@ -295,7 +297,7 @@ class PolicyControllerTest {
 
 			idle(platform, PlayerConfig(onOffline = OfflinePolicy.IGNORE))
 
-			assertEquals(0, platform.subscriberCount())
+			assertEquals(0, platform.networkSubscriberCount())
 		}
 
 	@Test

@@ -22,7 +22,10 @@ import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.ports.QualityMode
+import tv.nomercy.player.video.FullscreenState
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.PipState
+import tv.nomercy.player.video.TheaterState
 import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
@@ -182,14 +185,14 @@ public fun chromeStateOf(
 		queue = queue,
 		queueSize = snapshot.queueLength,
 		queueIndex = snapshot.index,
-		fullscreen = player.fullscreen(),
+		fullscreen = player.fullscreen() == FullscreenState.ON,
 		// The two the comment above already promised and this did not read. Left
 		// out, both sat at their `false` default for the life of the composition:
 		// the icons never swapped to their exit glyphs, and `setTheater(!theater)`
 		// passed `true` on every press — so theater and picture-in-picture could be
 		// entered and never left.
-		theater = player.theater(),
-		pip = player.pip(),
+		theater = player.theater() == TheaterState.ON,
+		pip = player.pip() == PipState.ON,
 		aspectRatio = player.aspectRatio(),
 		subtitleStyle = player.subtitleStyle(),
 		message = message,

@@ -31,6 +31,13 @@ class Media3SystemTransportDoubleReleaseTest {
 		onMainThread { first = Media3SystemTransport(context()) }
 		onMainThread { second = Media3SystemTransport(context()) }
 
+		// The newer one gives the shared session up, and the idle session is
+		// disposed before the older one gets to its release.
+		onMainThread {
+			second?.release()
+			SharedLibrarySession.releaseIfIdle()
+		}
+
 		onMainThread {
 			try {
 				first?.release()
@@ -38,8 +45,6 @@ class Media3SystemTransportDoubleReleaseTest {
 				thrown = error
 			}
 		}
-
-		onMainThread { second?.release() }
 
 		if (thrown != null) {
 			throw AssertionError(

@@ -131,16 +131,21 @@ public class GoogleCastReceiverTransport(
 		if (credentials != null && !signedIn(credentials, load)) return refused(ReceiverRefusal.SIGN_IN_FAILED)
 
 		val outcome: ReceiverOutcome =
-			run(
-				ReceiverCommand.Launch(
-					url = load.contentId,
-					autoplay = load.autoplay,
-					positionMs = (load.positionSeconds * MS_PER_SECOND).toLong(),
-					title = load.title,
-				),
-			)
+			run(load.toLaunch().copy(queue = load.queue.map { it.toLaunch() }, queueIndex = load.queueIndex))
 		if (outcome is ReceiverOutcome.Refused) reportError(outcome.reason)
 		return outcome
+	}
+
+	private fun GoogleCastLoad.toLaunch(): ReceiverCommand.Launch {
+		val sidecars: LoadSidecars = sidecars()
+		return ReceiverCommand.Launch(
+			url = contentId,
+			autoplay = autoplay,
+			positionMs = (positionSeconds * MS_PER_SECOND).toLong(),
+			title = title,
+			subtitles = sidecars.subtitles,
+			subtitle = sidecars.chosen,
+		)
 	}
 
 	// An app that takes no sign-in data plays what it is given.

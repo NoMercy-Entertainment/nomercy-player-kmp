@@ -67,6 +67,21 @@ class ChromeMessageTest {
 		assertTrue(strings.error.startsWith("Something went wrong"), "error was ${strings.error}")
 	}
 
+	@Test
+	fun theEndOfAPluginMessageTakesDownThatMessageOnly() {
+		val channel = ChromeMessageChannel()
+
+		channel.fromPlugin("Skipping intro")
+		assertEquals("Skipping intro", channel.message?.text)
+		channel.fromPlugin(null)
+		assertEquals(null, channel.message)
+
+		channel.fromPlugin("Skipping intro")
+		channel.timed("Volume 50%")
+		channel.fromPlugin(null)
+		assertEquals("Volume 50%", channel.message?.text)
+	}
+
 	// The distinction the web keeps as `messageIsFeedback`. `playing` and `time`
 	// end a buffering notice because those events mean the buffering ended; they
 	// must not cut off a sentence the host asked for.

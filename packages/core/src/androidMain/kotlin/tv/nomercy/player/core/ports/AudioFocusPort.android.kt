@@ -12,6 +12,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.plugins.audio.BecomingNoisyReceiver
 
 // The real gatekeeper, built from the context the library was installed with.
 //
@@ -42,6 +44,18 @@ public class AndroidAudioFocusPort(
 		context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
 	private var current: AudioFocusRequest? = null
+
+	private val appContext: Context = context.applicationContext
+
+	init {
+		captureApplicationContext(context)
+	}
+
+	override fun watchOutputRemoved(onRemoved: () -> Unit): Subscription {
+		val receiver = BecomingNoisyReceiver(onRemoved)
+		receiver.register(appContext)
+		return Subscription { receiver.unregister() }
+	}
 
 	override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
 		// Already holding a request — every resume (including the one after

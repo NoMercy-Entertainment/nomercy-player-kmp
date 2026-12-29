@@ -72,7 +72,7 @@ public class AdaptiveLadderDriver(
 
 		val wanted: QualityLevel? =
 			AdaptiveLadder.pick(
-				levels = backend.qualityLevels(),
+				levels = backend.qualityLevels().filter { it.supported },
 				bandwidthBps = backend.bandwidthEstimate(),
 				paneWidthPx = paneWidthPx,
 				paneHeightPx = paneHeightPx,

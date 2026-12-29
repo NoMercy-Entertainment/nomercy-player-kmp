@@ -13,7 +13,9 @@ import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.video.FullscreenState
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.postMessage
 import kotlin.math.abs
 
 // The key contract, bound to an actual player.
@@ -132,7 +134,7 @@ private class PlayerPresentation(
 		player.emit(EventKey<Unit>(name), Unit)
 	}
 
-	override fun message(text: String): Unit = player.message(text)
+	override fun message(text: String): Unit = player.postMessage(text)
 }
 
 // The window seam, answered by the flag the player keeps. It cannot put itself
@@ -143,7 +145,7 @@ private class PlayerWindow(
 ) : VideoWindow {
 	override fun toggleFullscreen(): Unit = player.toggleFullscreen()
 
-	override fun isFullscreen(): Boolean = player.fullscreen()
+	override fun isFullscreen(): Boolean = player.fullscreen() == FullscreenState.ON
 }
 
 private class PlayerVolume(

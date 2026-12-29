@@ -15,6 +15,7 @@ import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // A clock a test drives, which is the whole reason Clock is a port.
@@ -107,7 +108,7 @@ class MetricsControllerTest {
 
 		subject.startSession()
 
-		assertEquals(0.0, subject.metrics().droppedFrames)
+		assertNull(subject.metrics().droppedFrames, "a count nobody measured is not zero")
 		assertEquals(emptyMap(), subject.metrics().custom)
 	}
 
@@ -148,7 +149,7 @@ class MetricsControllerTest {
 
 			player.item("b")
 
-			assertEquals(0.0, player.metrics().droppedFrames, "the last item's frames were counted against the next")
+			assertNull(player.metrics().droppedFrames, "the last item's frames were counted against the next")
 		}
 
 	@Test

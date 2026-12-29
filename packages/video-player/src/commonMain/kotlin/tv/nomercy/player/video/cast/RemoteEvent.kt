@@ -69,6 +69,9 @@ private data class FailurePayload(
 	val reason: String = "",
 )
 
+// The reason a stream reader gives for a frame it could not decode.
+internal const val EVENT_UNREADABLE: String = "cast-event-unreadable"
+
 // Decode one frame, or nothing.
 //
 // A malformed payload yields null rather than throwing. The stream is a long

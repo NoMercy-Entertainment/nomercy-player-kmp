@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.cast
 
 import tv.nomercy.player.core.events.CastTarget
+import tv.nomercy.player.core.plugins.cast.CastException
 
 // What happened while waking the television or launching media on it.
 //
@@ -57,6 +58,9 @@ public interface CastWaker {
 	 * than one receiver on the network wants an implementation that does.
 	 */
 	public suspend fun wake(target: CastTarget): WakeOutcome = wake(target.id)
+
+	// Hear why a wake failed. The returned function stops listening.
+	public fun observeFailures(listener: (CastException) -> Unit): () -> Unit = {}
 }
 
 // The waker for a platform that has no panel to wake.

@@ -150,6 +150,7 @@ public class tv/nomercy/player/music/cast/CastSenderPlugin : tv/nomercy/player/c
 	public fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
 	public synthetic fun <init> (Ltv/nomercy/player/music/NMMusicPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun currentMediaInfo ()Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;
 	protected fun defaultContentType ()Ljava/lang/String;
 	protected fun detachRemote (Z)V
 	protected fun nowPlayingMetadata (Ltv/nomercy/player/core/plugins/session/MediaSessionMetadata;)Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;

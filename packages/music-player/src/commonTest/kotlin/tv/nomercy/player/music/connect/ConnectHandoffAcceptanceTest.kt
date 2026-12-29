@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.music.ConnectBackend
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.music.Track
@@ -98,7 +99,8 @@ class ConnectHandoffAcceptanceTest {
 		val player = NMMusicPlayer(backend)
 		val plugin = MusicConnectPlugin(player, channel, eager())
 
-		player.setup()
+		// Two devices share one test process, so neither may claim the process's speaker.
+		player.setup(PlayerConfig(audioFocus = false))
 		player.addPlugin(plugin)
 		testScheduler.runCurrent()
 		return Device(id, player, backend, channel, plugin)

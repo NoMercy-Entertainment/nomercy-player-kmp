@@ -61,6 +61,15 @@ public final class tv/nomercy/player/video/DisplayMessage {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/video/FullscreenState : java/lang/Enum {
+	public static final field OFF Ltv/nomercy/player/video/FullscreenState;
+	public static final field ON Ltv/nomercy/player/video/FullscreenState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getToken ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/video/FullscreenState;
+	public static fun values ()[Ltv/nomercy/player/video/FullscreenState;
+}
+
 public final class tv/nomercy/player/video/LevelsChange {
 	public fun <init> (Ljava/util/List;)V
 	public final fun component1 ()Ljava/util/List;
@@ -102,7 +111,8 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun descriptionTrack ()Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun descriptionTracks ()Ljava/util/List;
 	public fun dispose (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun fullscreen ()Z
+	public fun fullscreen ()Ltv/nomercy/player/video/FullscreenState;
+	public fun fullscreen (Ltv/nomercy/player/video/FullscreenState;)V
 	public fun fullscreen (Z)V
 	public final fun getSubtitleRenderer ()Ltv/nomercy/player/core/ports/SubtitleRenderer;
 	public final fun getVideoBridge ()Ltv/nomercy/player/video/VideoBackendBridge;
@@ -111,7 +121,8 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun message (Ljava/lang/String;Ljava/lang/Double;)V
 	public static synthetic fun message$default (Ltv/nomercy/player/video/NMVideoPlayer;Ljava/lang/String;Ljava/lang/Double;ILjava/lang/Object;)V
 	public fun normalizePlaylistItem (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
-	public fun pip ()Z
+	public fun pip ()Ltv/nomercy/player/video/PipState;
+	public fun pip (Ltv/nomercy/player/video/PipState;)V
 	public fun pip (Z)V
 	public fun playSegment (Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun playSegment$default (Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -134,7 +145,8 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun subtitleStyle ()Ltv/nomercy/player/core/events/SubtitleStyle;
 	public fun subtitleStyle (Ltv/nomercy/player/core/events/SubtitleStyle;)V
 	public fun subtitles ()Ljava/util/List;
-	public fun theater ()Z
+	public fun theater ()Ltv/nomercy/player/video/TheaterState;
+	public fun theater (Ltv/nomercy/player/video/TheaterState;)V
 	public fun theater (Z)V
 	public fun toggleFullscreen ()V
 	public fun togglePip ()V
@@ -147,6 +159,15 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 
 public final class tv/nomercy/player/video/NMVideoPlayer$Companion {
 	public final fun instances ()Ljava/util/List;
+}
+
+public final class tv/nomercy/player/video/PipState : java/lang/Enum {
+	public static final field OFF Ltv/nomercy/player/video/PipState;
+	public static final field ON Ltv/nomercy/player/video/PipState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getToken ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/video/PipState;
+	public static fun values ()[Ltv/nomercy/player/video/PipState;
 }
 
 public final class tv/nomercy/player/video/PreviewsChange {
@@ -235,6 +256,15 @@ public abstract interface class tv/nomercy/player/video/SubtitleStyleStore {
 	public abstract fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun save (Ltv/nomercy/player/core/events/SubtitleStyle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/video/TheaterState : java/lang/Enum {
+	public static final field OFF Ltv/nomercy/player/video/TheaterState;
+	public static final field ON Ltv/nomercy/player/video/TheaterState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getToken ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/video/TheaterState;
+	public static fun values ()[Ltv/nomercy/player/video/TheaterState;
 }
 
 public final class tv/nomercy/player/video/VideoBackendBridge {
@@ -335,6 +365,7 @@ public class tv/nomercy/player/video/cast/CastSenderPlugin : tv/nomercy/player/c
 	public fun <init> (Ltv/nomercy/player/video/NMVideoPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;)V
 	public synthetic fun <init> (Ltv/nomercy/player/video/NMVideoPlayer;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastSenderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	protected fun attachRemote (Ltv/nomercy/player/core/plugins/cast/CastRemoteSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	protected fun currentMediaInfo ()Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;
 	protected fun detachRemote (Z)V
 	protected fun routesPlayback ()Z
 }
@@ -355,12 +386,14 @@ public final class tv/nomercy/player/video/cast/CastVideoKt {
 }
 
 public abstract interface class tv/nomercy/player/video/cast/CastWaker {
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public abstract fun wake (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun wake (Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun warmUp (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/video/cast/CastWaker$DefaultImpls {
+	public static fun observeFailures (Ltv/nomercy/player/video/cast/CastWaker;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public static fun wake (Ltv/nomercy/player/video/cast/CastWaker;Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -750,6 +783,7 @@ public class tv/nomercy/player/video/cast/RemoteVideoController {
 	public fun launch (Ljava/lang/String;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun launch$default (Ltv/nomercy/player/video/cast/RemoteVideoController;Ljava/lang/String;DLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun next (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun previous (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -810,6 +844,7 @@ public abstract interface class tv/nomercy/player/video/cast/TvTransport {
 
 public class tv/nomercy/player/video/cast/UnsupportedCastWaker : tv/nomercy/player/video/cast/CastWaker {
 	public fun <init> ()V
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun wake (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun wake (Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun warmUp (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -876,6 +911,7 @@ public final class tv/nomercy/player/video/cast/receiver/GoogleCastReceiverTrans
 	public fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public final fun finished ()V
 	public fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public final fun reportError (Ljava/lang/String;Ljava/lang/Integer;)V
 	public static synthetic fun reportError$default (Ltv/nomercy/player/video/cast/receiver/GoogleCastReceiverTransport;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)V
 	public final fun requestCredentials ()V
@@ -905,6 +941,7 @@ public final class tv/nomercy/player/video/cast/receiver/NoReceiverTransport : t
 	public static final field INSTANCE Ltv/nomercy/player/video/cast/receiver/NoReceiverTransport;
 	public fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public fun start (Lkotlin/jvm/functions/Function2;)V
 	public fun stop ()V
 }
@@ -922,17 +959,25 @@ public abstract interface class tv/nomercy/player/video/cast/receiver/ReceiverCo
 }
 
 public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
-	public fun <init> (Ljava/lang/String;ZJLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ZJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/util/List;I)V
+	public synthetic fun <init> (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
 	public final fun component3 ()J
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;ZJLjava/lang/String;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;Ljava/lang/String;ZJLjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()I
+	public final fun copy (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/util/List;I)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;Ljava/util/List;IILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAutoplay ()Z
 	public final fun getPositionMs ()J
+	public final fun getQueue ()Ljava/util/List;
+	public final fun getQueueIndex ()I
+	public final fun getSubtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public final fun getSubtitles ()Ljava/util/List;
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -978,6 +1023,17 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$Seek : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTrackIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -985,6 +1041,17 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudi
 	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getTrackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;DILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRate ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1099,11 +1166,15 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverSession {
 }
 
 public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEvent {
-	public fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZII)V
+	public fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;D)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()I
 	public final fun component12 ()I
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()D
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()Ljava/lang/String;
@@ -1112,20 +1183,23 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEvent {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZII)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIIILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
+	public final fun copy (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;D)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;DILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveTrackIds ()Ljava/util/List;
 	public final fun getAudioTrackId ()Ljava/lang/String;
 	public final fun getDurationMs ()J
 	public final fun getItemId ()Ljava/lang/String;
 	public final fun getItemTitle ()Ljava/lang/String;
 	public final fun getMuted ()Z
+	public final fun getPlaybackRate ()D
 	public final fun getPlaybackState ()Ljava/lang/String;
 	public final fun getPlaylistActiveIndex ()I
 	public final fun getPlaylistLength ()I
 	public final fun getPositionMs ()J
 	public final fun getQualityLabel ()Ljava/lang/String;
 	public final fun getSubtitleTrackId ()Ljava/lang/String;
+	public final fun getTracks ()Ljava/util/List;
 	public final fun getVolumeLevel ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1138,8 +1212,13 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEventKt {
 public abstract interface class tv/nomercy/player/video/cast/receiver/ReceiverTransport {
 	public abstract fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public abstract fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun start (Lkotlin/jvm/functions/Function2;)V
 	public abstract fun stop ()V
+}
+
+public final class tv/nomercy/player/video/cast/receiver/ReceiverTransport$DefaultImpls {
+	public static fun onFailure (Ltv/nomercy/player/video/cast/receiver/ReceiverTransport;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class tv/nomercy/player/video/chapters/ChapterLabelKt {
