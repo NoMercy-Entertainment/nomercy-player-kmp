@@ -12,6 +12,7 @@ import com.sun.jna.Memory
 import kotlinx.coroutines.runBlocking
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.natives.libmpv.MpvEndFile
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
@@ -139,6 +140,18 @@ class MpvChipFallbackTest {
 
 		opened(OTHER_FILM).release()
 		assertEquals("auto-copy-safe", mpv.valuesOf(HWDEC).last())
+	}
+
+	// The proof has no failure in it, and "no failure" also means that mpv ended the file.
+	@Test
+	fun aFilmThatPlaysWellStaysOnTheChip() {
+		val commands: MutableList<String?> = mutableListOf()
+		val fallback = MpvChipFallback(set = { _, _ -> }, command = { commands += it.first() })
+		fallback.load(FILM)
+		fallback.saw(ON_CHIP, 15.0)
+
+		assertFalse(fallback.startsOverFor(PlaybackProof(picture = true, sound = false)))
+		assertEquals(emptyList(), commands)
 	}
 
 	@Test

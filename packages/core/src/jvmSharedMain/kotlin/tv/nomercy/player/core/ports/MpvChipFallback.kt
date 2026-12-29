@@ -59,6 +59,9 @@ internal class MpvChipFallback(
 		memory?.let { kept -> runBlocking { kept.addOffChip(addressOf(url)) } }
 	}
 
+	/** [takeOver] for what the watching tells. A proof that the film plays is no failure. */
+	fun startsOverFor(told: Any): Boolean = told is MeasuredFailure && takeOver(told)
+
 	/** True when the file is opened again, so nothing is to be reported. Null: mpv ended the file. */
 	@Synchronized
 	fun takeOver(failure: MeasuredFailure?): Boolean {
