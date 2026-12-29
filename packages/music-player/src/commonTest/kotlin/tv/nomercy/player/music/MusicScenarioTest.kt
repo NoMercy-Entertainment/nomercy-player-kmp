@@ -38,7 +38,7 @@ class MusicScenarioTest {
 					fetcher = engine.server,
 					storage = FakeStorage(),
 				)
-			ScenarioPlayer(player, ::ScenarioTrack)
+			ScenarioPlayer(player, ::ScenarioTrack, crossfadeTo = { next -> player.crossfadeTo(next) })
 		}
 	}
 }

@@ -57,6 +57,7 @@ than any other during this campaign, and it is not covered below.
 - After a title ends, `playState` is `paused`, not `playing`. No `pause` is sent for it, and `togglePlayback()` plays again.
 - A seek past a known length lands on the end. A live or unknown length is not limited.
 - The chapter restart window of `previous()` is 1 second, not 3, the same as the television and web.
+- Music: a manual crossfade without a length now takes 5 seconds, was 3. A length set with `configureCrossfade` still wins. `crossfadeTailSeconds` does not set it.
 - A title whose load a `beforeLoad` listener refused is not played.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.
@@ -69,6 +70,7 @@ than any other during this campaign, and it is not covered below.
 ### Added
 - A picture that stands while its data is already here is told as a warning `core:media/stalled` (`source_corrupt`) after 5 s and ends with that error after 45 s, as in web.
 - Music: `waiting` and `stalled`, as in web. Video and music raise `stalled` on every engine after 3 s without data.
+- Music: `beforeCrossfade` and `crossfadeStart` carry `durationSeconds`, the same unit as on web.
 - Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
 - Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
 - Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.

@@ -148,6 +148,23 @@ class NMMusicPlayerTest {
 		}
 
 	@Test
+	fun aSetCrossfadeLengthWinsOverTheDefaultOfAManualOne() =
+		runTest {
+			val (subject, _) = player()
+			subject.queue(listOf(Track("a"), Track("b")))
+			subject.play()
+			val lengths = mutableListOf<Double>()
+			subject.on(MusicEvents.BeforeCrossfade) { event -> lengths += event.data.duration }
+
+			subject.crossfadeTo(Track("b"))
+			subject.configureCrossfade(2.0)
+			subject.crossfadeTo(Track("b"))
+			subject.crossfadeTo(Track("b"), 1.0)
+
+			assertEquals(listOf(5.0, 2.0, 1.0), lengths)
+		}
+
+	@Test
 	fun crossfadingAnnouncesTheStartAndThenTheCompletion() =
 		runTest {
 			val (subject, _) = player()
