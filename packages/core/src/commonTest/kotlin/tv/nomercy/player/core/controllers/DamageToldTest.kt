@@ -62,9 +62,11 @@ class DamageToldTest {
 			runCurrent()
 
 			backend.fire(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(2.0, Part.SOUND_DECODER))
-			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, 4.0)
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, Unit)
 			runCurrent()
 
+			assertEquals("one piece is gone, playback goes on", warnings.last().message)
+			assertEquals(listOf("core:stream/media-absent"), listOf(warnings.last().code))
 			assertEquals(listOf("core:media/decode-skip", "core:stream/media-absent"), warnings.map { it.code })
 			assertEquals("sound_decoder", warnings.first().context["part"])
 			assertEquals(ReasonCode.SOURCE_MISSING, warnings.last().reason)

@@ -44,14 +44,14 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.Damage
 import tv.nomercy.player.core.ports.EngineFailure
-import tv.nomercy.player.core.ports.factsContext
-import tv.nomercy.player.core.ports.streamError
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.ScreenChangeWait
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.VideoSize
 import tv.nomercy.player.core.ports.defaultClock
+import tv.nomercy.player.core.ports.factsContext
+import tv.nomercy.player.core.ports.streamError
 
 private const val PERCENT = 100.0
 
@@ -181,10 +181,11 @@ public class BackendBridge(
 		}
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
-			ctx.transitionPhase(PlayerPhase.ENDED)
-			// Not playing any more, and no `pause` is told for it.
-			if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
-			ctx.emit(CoreEvents.Ended, Unit)
+			if (!finishAtGap(backend, ended = true)) {
+				ctx.transitionPhase(PlayerPhase.ENDED)
+				if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
+				ctx.emit(CoreEvents.Ended, Unit)
+			}
 		}
 
 		attachPositionUpdates(backend)
@@ -251,7 +252,12 @@ public class BackendBridge(
 		}
 		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Damage) }
 		listen(backend, CanonicalBackendEvent.SOURCE_PIECE_LOST) { payload ->
-			tellPieceLost(backend, payload as? Double)
+			if (payload is EngineFailure) {
+				announceFailure(backend, payload)
+			} else {
+				recovery.tail.remember(null)
+				tellPieceLost(backend, payload as? Double)
+			}
 		}
 	}
 
@@ -269,7 +275,8 @@ public class BackendBridge(
 		backend: MediaBackend,
 		atSeconds: Double?,
 	) {
-		val message = "one piece is gone near $atSeconds s, playback goes on"
+		val place: String = atSeconds?.let { " near $it s" } ?: ""
+		val message = "one piece is gone$place, playback goes on"
 		tellWarning(backend, EngineNews(CoreErrorCodes.MEDIA_ABSENT, message, ReasonCode.SOURCE_MISSING))
 	}
 
@@ -314,13 +321,13 @@ public class BackendBridge(
 			// still holding the outgoing one. Publishing its position here
 			// hands every listener the previous item's position stamped with
 			// the new item's identity.
-			if (!ctx.mediaIsStale()) publishPosition(backend)
+			if (!ctx.mediaIsStale() && !finishAtGap(backend)) publishPosition(backend)
 		}
 	}
 
 	private fun publishPosition(backend: MediaBackend) {
 		val time: Double = backend.currentTime()
-		val duration: Double = backend.duration()
+		val duration: Double = backend.publicDuration()
 		ctx.internalCurrentTime = time
 		if (duration.isALength()) ctx.internalDuration = duration
 
@@ -367,7 +374,9 @@ public class BackendBridge(
 
 	private fun attachStallWatch(backend: MediaBackend) {
 		val watch: StallWatch = stallWatch ?: return
-		listen(backend, CanonicalBackendEvent.WAITING) { watch.hungry(backend) }
+		listen(backend, CanonicalBackendEvent.WAITING) {
+			if (!finishAtGap(backend)) watch.hungry(backend)
+		}
 		listen(backend, CanonicalBackendEvent.STALLED) {
 			watch.engineSaidStalled()
 			watch.hungry(backend)
@@ -378,7 +387,6 @@ public class BackendBridge(
 			CanonicalBackendEvent.CAN_PLAY,
 			CanonicalBackendEvent.PLAYING,
 			CanonicalBackendEvent.ENDED,
-			CanonicalBackendEvent.ERROR,
 		).forEach { event -> listen(backend, event) { watch.fed() } }
 	}
 
@@ -476,7 +484,24 @@ public class BackendBridge(
 			ctx.emit(CoreEvents.StreamError, streamError(it?.toString() ?: "", true, it as? EngineFailure))
 		}
 
-		listen(backend, CanonicalBackendEvent.ERROR) { announceFailure(backend, it) }
+		listen(backend, CanonicalBackendEvent.ERROR) { reported ->
+			val decoding = (reported as? EngineFailure)?.reason == ReasonCode.MEASURED_DECODE_ERROR
+			val waitingForLine = stallWatch?.waiting == true && backend.isLineAway
+			if (!decoding || !waitingForLine) {
+				stallWatch?.fed()
+				announceFailure(backend, reported)
+			}
+		}
+	}
+
+	private fun finishAtGap(
+		backend: MediaBackend,
+		ended: Boolean = false,
+	): Boolean {
+		if (!recovery.tail.reached(backend, ended)) return false
+		stallWatch?.fed()
+		recovery.tail.finish(backend)?.let { announceUnclaimed(backend, it) }
+		return true
 	}
 
 	// The engine's own failure, which was the one name in the vocabulary nothing
@@ -496,7 +521,10 @@ public class BackendBridge(
 		reported: Any?,
 	) {
 		// Stepped over before another version or another item is thought of.
-		if (reported is EngineFailure && recovery.skipPiece(reported)) return
+		if (reported is EngineFailure && recovery.skipPiece(reported)) {
+			finishAtGap(backend)
+			return
+		}
 		if (ctx.nextSource?.takeOver(reported) == true) return
 		// A failure of the item next() is loading is next()'s to answer; what it
 		// does not claim is announced as before.
@@ -604,7 +632,7 @@ public class BackendBridge(
 						?.url
 						.orEmpty(),
 				kind = BACKEND_KIND,
-				duration = backend.duration(),
+				duration = backend.publicDuration(),
 			),
 		)
 	}
@@ -623,6 +651,7 @@ public class BackendBridge(
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
 			start.enginePlaying(backend)
 			if (isAgain) ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+			finishAtGap(backend)
 		}
 
 		// Once per item, when a frame is really drawn: a chrome taking its
@@ -664,6 +693,8 @@ public class BackendBridge(
  * the one part of that module the port did not carry over.
  */
 private fun Double.isALength(): Boolean = isFinite() && this > 0.0
+
+private fun MediaBackend.publicDuration(): Double = duration().takeIf { it.isALength() } ?: 0.0
 
 // What the web writes into these two payloads for a plain media element. The
 // desktop and mobile engines are all "media" from a consumer's point of view;

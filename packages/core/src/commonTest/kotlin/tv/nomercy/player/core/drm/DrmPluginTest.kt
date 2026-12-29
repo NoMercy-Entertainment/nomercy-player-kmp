@@ -129,6 +129,26 @@ class DrmPluginTest {
 	}
 
 	@Test
+	fun anEmptyLicenseHasItsOwnErrorBeforeAndAfterTheTransform() =
+		runTest {
+			val host = FakePluginHost()
+			val registry = PluginRegistry(host, coreVersion = "2.0.0", scope = backgroundScope)
+			val config =
+				DrmConfig(
+					DrmScheme.CLEAR,
+					licenseUrl = "https://example.com/license",
+					transformLicenseResponse = { if (it.isEmpty()) byteArrayOf(1) else byteArrayOf() },
+				)
+			val plugin = DrmPlugin(config)
+			registry.register(plugin)
+			for (bytes in listOf(byteArrayOf(), byteArrayOf(1))) {
+				host.nextFetch = FetchResponse(status = 200, body = "", bytes = bytes)
+				val error = assertFailsWith<PlayerError> { plugin.fetchLicense(byteArrayOf(1)) }
+				assertEquals("core:drm/license-empty", error.code)
+			}
+		}
+
+	@Test
 	fun aLicenseResponseWithoutBytesIsAFailureNotAnEmptyLicense() =
 		runTest {
 			val host = FakePluginHost()

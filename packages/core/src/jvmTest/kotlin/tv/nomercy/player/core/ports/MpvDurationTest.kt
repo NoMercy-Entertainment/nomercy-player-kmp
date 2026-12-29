@@ -28,6 +28,18 @@ class MpvDurationTest {
 	}
 
 	@Test
+	fun anUnboundedSourceIsLiveWithoutAnInfiniteLength() {
+		val mpv = FakeLibMpv(builtIn = mapOf(DURATION to "inf"))
+		val engine = MpvVideoBackend(mpv.library, witness = null)
+		try {
+			assertEquals(true, engine.isLive())
+			assertEquals(0.0, engine.duration())
+		} finally {
+			engine.release()
+		}
+	}
+
+	@Test
 	fun aLengthThatChangesAfterTheTitleOpenedIsSaid() {
 		val mpv =
 			FakeLibMpv(

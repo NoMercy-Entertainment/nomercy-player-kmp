@@ -16,6 +16,13 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 private const val DEFAULT_POLL_SECONDS = 2L
+
+internal fun isUnbounded(duration: String?): Boolean =
+	when (duration?.lowercase()) {
+		"inf", "+inf", "infinity", "+infinity" -> true
+		else -> false
+	}
+
 private const val TIMEOUT_MILLIS = 5_000
 private const val TARGET_DURATION = "#EXT-X-TARGETDURATION:"
 private val PLAYLIST_URL = Regex("^https?://[^?#]*\\.m3u8([?#].*)?$", RegexOption.IGNORE_CASE)

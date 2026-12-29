@@ -31,6 +31,7 @@ public object ResumeGuard {
 	private const val PERCENT_SCALE: Float = 100f
 
 	private const val MILLIS_PER_SECOND: Long = 1000L
+	private const val MAX_SEEK_SECONDS: Long = 9_007_199_254_740_991L
 
 	// The `startPositionMs` [tv.nomercy.player.core.ports.LoadOptions] should
 	// actually carry — `savedSeconds` unchanged (as milliseconds) short of the
@@ -42,6 +43,7 @@ public object ResumeGuard {
 		durationSeconds: Long,
 		percentComplete: Float = (savedSeconds.toFloat() / durationSeconds.toFloat()) * PERCENT_SCALE,
 	): Long {
+		if (savedSeconds !in 1L..MAX_SEEK_SECONDS || durationSeconds <= 0L) return 0L
 		val nearEnd: Boolean = savedSeconds >= durationSeconds - TRAILING_SECONDS
 		val highPercent: Boolean = percentComplete >= PERCENT_THRESHOLD
 		return if (nearEnd || highPercent) 0L else savedSeconds * MILLIS_PER_SECOND

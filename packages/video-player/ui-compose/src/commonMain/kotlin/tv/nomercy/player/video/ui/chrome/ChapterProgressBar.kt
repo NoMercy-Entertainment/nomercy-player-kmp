@@ -134,10 +134,10 @@ public fun ChapterProgressBar(
 					} else {
 						Modifier
 							.pointerInput(state.duration) {
-								detectTapGestures { at -> onSeek(state.secondsAt(at.x / size.width)) }
+								detectTapGestures { at -> scrubTarget(at.x / size.width, state.duration)?.let(onSeek) }
 							}.pointerInput(state.duration) {
 								detectHorizontalDragGestures { change, _ ->
-									onSeek(state.secondsAt(change.position.x / size.width))
+									scrubTarget(change.position.x / size.width, state.duration)?.let(onSeek)
 								}
 							}
 					},
@@ -238,7 +238,14 @@ private fun ChapterBarState.bufferedPercent(): Double = bufferedFraction.coerceI
 // the first one filling to all of it.
 private fun ChapterBarState.hoverPercent(): Double = if (hoverSeconds == null) 0.0 else hoverFraction() * PERCENT
 
-private fun ChapterBarState.secondsAt(fraction: Float): Double = (fraction.toDouble().coerceIn(0.0, 1.0)) * duration
+internal fun scrubTarget(
+	fraction: Float,
+	duration: Double,
+): Double? {
+	if (!duration.isFinite() || duration <= 0.0) return null
+	if (!fraction.isFinite()) return null
+	return fraction.toDouble().coerceIn(0.0, 1.0) * duration
+}
 
 private fun ChapterBarState.describe(): String = "Seek bar, ${currentSeconds.toInt()} of ${duration.toInt()} seconds"
 

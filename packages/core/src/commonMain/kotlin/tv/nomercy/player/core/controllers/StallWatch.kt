@@ -49,6 +49,9 @@ internal class StallWatch(
 ) {
 	private var count: Job? = null
 	private var isHungry: Boolean = false
+
+	val waiting: Boolean get() = isWaiting() && count?.isActive == true
+
 	private var slowItem: String? = null
 	private var isStalledTold: Boolean = false
 
@@ -173,6 +176,7 @@ private fun silentLineFailure(): EngineFailure {
 
 // Nothing to ask for: enough is held, or the rest of the title is.
 private fun hasNothingToFetch(backend: MediaBackend): Boolean {
+	if (backend.isLineAway) return false
 	val held: Double = backend.buffered()
 	val length: Double = backend.duration()
 	val holdsTheEnd: Boolean = length > 0.0 && held >= length - END_SECONDS
@@ -202,6 +206,7 @@ private class Waited(
 ) {
 	var silent: Int = 0
 		private set
+
 	/** Bytes came in this second or the one before. */
 	var isFresh: Boolean = false
 		private set

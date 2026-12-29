@@ -13,12 +13,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import tv.nomercy.player.core.cues.Cue
 import tv.nomercy.player.core.cues.TextPayload
-import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeFetcher
 import tv.nomercy.player.testing.FakeVideoBackend
@@ -132,6 +132,47 @@ class SidecarSubtitleCuesTest {
 			player.choose(DUTCH)
 
 			assertTrue(errors.single().message.contains("line 3 has no time"))
+		}
+
+	@Test
+	fun choosingTheSamePendingAndPlayingFileKeepsItsDownload() =
+		runTest {
+			val fetcher = FakeFetcher().respondWith(body = VTT)
+			val player = playerWith(fetcher)
+			player.setup()
+			player.subtitle(DUTCH)
+			player.choose(DUTCH)
+			player.choose(DUTCH.copy())
+
+			assertEquals(listOf(DUTCH.url), fetcher.calls.map { it.url })
+		}
+
+	@Test
+	fun aSuccessfulHtmlAnswerWarnsAndCanBeRetried() =
+		runTest {
+			val fetcher = FakeFetcher().respondWith(body = "<html>Sign in</html>")
+			val player = playerWith(fetcher)
+			player.setup()
+			val warnings = warningsSeenBy(player)
+			val seen = cuesSeenBy(player)
+			player.choose(DUTCH)
+			fetcher.respondWith(body = VTT)
+			player.choose(DUTCH)
+			tick(player, 1.5)
+
+			assertEquals(listOf("subtitle:sidecar-parse-failed"), warnings.map { it.code })
+			assertTrue(seen.last().cues.isNotEmpty())
+		}
+
+	@Test
+	fun rawSpacesAreEscapedOnceWithoutChangingTheSignedQuery() =
+		runTest {
+			val fetcher = FakeFetcher().respondWith(body = VTT)
+			val player = playerWith(fetcher)
+			player.setup()
+			player.choose(DUTCH.copy(url = "https://example.com/a b%20c.vtt?key=x%2By"))
+
+			assertEquals("https://example.com/a%20b%20c.vtt?key=x%2By", fetcher.calls.single().url)
 		}
 
 	@Test

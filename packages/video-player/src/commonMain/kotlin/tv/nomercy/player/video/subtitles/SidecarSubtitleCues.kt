@@ -9,10 +9,12 @@
 package tv.nomercy.player.video.subtitles
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.cues.Cue
 import tv.nomercy.player.core.cues.TextPayload
+import tv.nomercy.player.core.cues.VttSubtitleCueParser
 import tv.nomercy.player.core.cues.VttSubtitlePayload
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -83,6 +85,7 @@ internal class SidecarSubtitleCues(
 	// because two producers feeding one channel is a picture with two sets of
 	// captions on it.
 	fun select(track: SubtitleTrack?): Boolean {
+		if (loading != null && active == track) return true
 		stop()
 		generation += 1
 		active = track?.takeIf { it.url != null }
@@ -101,10 +104,12 @@ internal class SidecarSubtitleCues(
 		// renderer owns the only download, including on playlist replacement.
 		if (hasAssRenderer() && isStyled(track?.format, url)) {
 			announce(emptyList())
-			return true
+		} else {
+			val epoch: Long = generation
+			// A synchronous fetch can fail and clear the job before launch returns.
+			loading = scope.launch(start = CoroutineStart.LAZY) { load(url, epoch) }
+			loading?.start()
 		}
-		val epoch: Long = generation
-		loading = scope.launch { load(url, epoch) }
 		return true
 	}
 
@@ -117,6 +122,7 @@ internal class SidecarSubtitleCues(
 	}
 
 	fun dispose() {
+		generation += 1
 		stop()
 		active = null
 	}
@@ -133,10 +139,13 @@ internal class SidecarSubtitleCues(
 		url: String,
 		epoch: Long,
 	) {
-		val cues: List<Cue<TextPayload>> = parse(url, fetchText(url))
+		val raw = fetchText(url)
 		// The viewer changed their mind while the file was in flight. Installing
 		// now would replace the track they actually chose.
 		if (epoch != generation) return
+		val parsed = raw?.let { parse(url, it) }
+		if (parsed == null) loading = null
+		val cues = parsed.orEmpty()
 
 		if (cues.isEmpty()) {
 			// A file that arrived empty, failed to parse, or could not be
@@ -204,7 +213,7 @@ internal class SidecarSubtitleCues(
 	private suspend fun fetchText(url: String): String? {
 		val response =
 			try {
-				host.fetch(url, FetchOptions())
+				host.fetch(url.replace(" ", "%20"), FetchOptions())
 			} catch (canceled: CancellationException) {
 				throw canceled
 			} catch (
@@ -273,15 +282,19 @@ internal class SidecarSubtitleCues(
 	// `player.resolveCueParser(url)` gives them.
 	private fun parse(
 		url: String,
-		raw: String?,
-	): List<Cue<TextPayload>> {
-		if (raw.isNullOrBlank()) return emptyList()
-
-		val parser: CueParser<*> = host.resolveCueParser(url, null) ?: return emptyList()
+		raw: String,
+	): List<Cue<TextPayload>>? {
+		val parser: CueParser<*> = host.resolveCueParser(url, null) ?: return null
 		val parsed: List<Cue<*>> =
-			runCatching { parser.parse(raw, url) }
-				.onFailure { failure -> reportParseFailure(url, parser.id, failure) }
-				.getOrDefault(emptyList())
+			runCatching {
+				if (parser === VttSubtitleCueParser) {
+					require(VTT_HEADER.containsMatchIn(raw)) { "Missing WebVTT header" }
+				}
+				parser.parse(raw, url)
+			}.onFailure { failure ->
+				if (failure is CancellationException) throw failure
+				reportParseFailure(url, parser.id, failure)
+			}.getOrNull() ?: return null
 
 		// Every built-in subtitle payload is a TextPayload; a sprite index is
 		// not, and a parser resolved for a url that turned out to be one has no
@@ -315,5 +328,7 @@ internal const val LOAD_FAILED: String = "subtitle:sidecar-load-failed"
 
 /** The file arrived and its parser could not read it. */
 internal const val PARSE_FAILED: String = "subtitle:sidecar-parse-failed"
+
+private val VTT_HEADER = Regex("""^[\s\uFEFF]*WEBVTT(?:\s|$)""")
 
 private val HTTP_OK_RANGE: IntRange = 200..299

@@ -34,7 +34,7 @@ internal fun PlayerContext.takePlaysAgain(): Boolean {
 
 /** An error nothing recovers from fails the current item too. */
 internal fun PlayerContext.failCurrent(ending: PlayerErrorEvent) {
-	val item: PlaylistItem = queue.current() ?: loadedItem ?: return
+	val item: PlaylistItem = queue.current() ?: engineItem ?: return
 	// A title that never played was never announced as playing, so there is no pause to send.
 	if (item.id != playedItemId && playState == PlayState.PLAYING) playState = PlayState.PAUSED
 
