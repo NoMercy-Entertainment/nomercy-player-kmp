@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import tv.nomercy.player.core.KIT_VERSION
+import tv.nomercy.player.core.player.SettingDefaults
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.defaultClock
 import kotlin.math.roundToInt
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 // A new name for a new rule: what an earlier rule had put there is not read any more.
 private const val STORAGE_KEY = "nm-measured-sources-4"
@@ -28,7 +29,7 @@ private const val EIGHT_BITS = 8
 private const val FILES_TO_BELIEVE = 2
 
 /** A system may repair its decoder without a new version, so no refusal is for ever. */
-private val ASK_AGAIN_AFTER: Duration = 7.days
+private val ASK_AGAIN_AFTER: Duration = SettingDefaults.ASK_AGAIN_AFTER_SECONDS.seconds
 
 /** What a decoder says when it refuses a format. A restriction of this moment is never among them. */
 private val REFUSALS_OF_A_FORMAT: Set<ReasonCode> =

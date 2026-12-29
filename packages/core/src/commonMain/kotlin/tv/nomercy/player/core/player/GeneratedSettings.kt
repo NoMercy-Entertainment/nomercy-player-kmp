@@ -38,4 +38,7 @@ internal object SettingDefaults {
 
 	/** The player asks the system for the sound output and gives way to a call. */
 	const val AUDIO_FOCUS: Boolean = true
+
+	/** After this many seconds a remembered refusal is asked about again. */
+	const val ASK_AGAIN_AFTER_SECONDS: Int = 604800
 }
