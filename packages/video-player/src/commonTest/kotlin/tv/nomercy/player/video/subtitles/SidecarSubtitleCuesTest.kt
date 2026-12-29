@@ -11,6 +11,9 @@ package tv.nomercy.player.video.subtitles
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import tv.nomercy.player.core.cues.Cue
+import tv.nomercy.player.core.cues.TextPayload
+import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.SubtitleCueChange
@@ -101,6 +104,34 @@ class SidecarSubtitleCuesTest {
 			}
 			assertEquals(listOf(DUTCH.url), fetcher.calls.map { it.url })
 			sidecar.dispose()
+		}
+
+	private object UnreadableParser : CueParser<TextPayload> {
+		override val id: String = "unreadable"
+
+		override fun canParse(
+			url: String,
+			contentType: String?,
+		): Boolean = true
+
+		override fun parse(
+			raw: String,
+			baseUrl: String?,
+		): List<Cue<TextPayload>> = throw IllegalArgumentException("line 3 has no time")
+	}
+
+	@Test
+	fun aFileTheParserCannotReadIsReportedWithWhatItThrew() =
+		runTest {
+			val player = playerWith(FakeFetcher().respondWith(body = VTT))
+			player.setup()
+			player.registerCueParser(UnreadableParser)
+			val errors: MutableList<PlayerErrorEvent> = mutableListOf()
+			player.on(CoreEvents.Warning) { errors += it }
+
+			player.choose(DUTCH)
+
+			assertTrue(errors.single().message.contains("line 3 has no time"))
 		}
 
 	@Test
