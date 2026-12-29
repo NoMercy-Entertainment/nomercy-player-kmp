@@ -15,6 +15,7 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.events.SubtitlesPayload
@@ -362,6 +363,8 @@ public open class NMVideoPlayer(
 		val carried = sidecarCues.active
 		viewerAsk = null
 		val next: List<SubtitleTrack> = takeItemSubtitles()
+		// An app that draws its own lines takes the old one down on this.
+		emit(CoreEvents.SubtitleCue, SubtitleCueChange(emptyList(), null))
 		// Match the incoming file before core announces the active index.
 		if (carried != null) {
 			val candidates = next.filter { it.kind == carried.kind && it.format == carried.format }

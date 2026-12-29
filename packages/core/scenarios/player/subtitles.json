@@ -242,6 +242,25 @@
       }
     },
     {
+      "id": "subtitles/title-change-takes-words-away",
+      "promise": "A change of title sends a cue with no words, so a line of the title before does not stay on screen.",
+      "players": ["video"],
+      "queue": ["subtitled", "a"],
+      "steps": [
+        { "call": "play" },
+        { "call": "subtitle", "value": 0 },
+        { "engine": "time", "seconds": 12 },
+        { "call": "next" }
+      ],
+      "then": {
+        "events": [
+          { "name": "subtitleCue", "with": { "words": "These are the words." } },
+          { "name": "subtitleCue", "with": { "words": "" } }
+        ],
+        "state": { "item": "a", "cues": 0 }
+      }
+    },
+    {
       "id": "subtitles/off-and-on-again",
       "promise": "Turning subtitles off and on again on the same item brings the words back.",
       "players": ["video"],

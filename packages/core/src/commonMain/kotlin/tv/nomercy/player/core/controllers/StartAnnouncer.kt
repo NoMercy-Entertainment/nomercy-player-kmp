@@ -105,10 +105,13 @@ internal class StartAnnouncer(
 	private fun tellHeldPlaying() {
 		heldAt = null
 		hasToldPlaying = true
+		// Ready is heard before playing, also when play was asked while the item loaded.
+		ctx.isOpening = false
+		sayReady()
 		ctx.emit(CoreEvents.Playing, Unit)
 	}
 
-	// A start that was asked for is ready once it has been heard from, a load that waits at once.
+	// A start that was asked for is ready once it is heard from, just before `playing` is told.
 	private fun sayReady() {
 		if (!ctx.isReadyOwed || ctx.isOpening) return
 		if (ctx.playState == PlayState.PLAYING && !hasToldPlaying) return

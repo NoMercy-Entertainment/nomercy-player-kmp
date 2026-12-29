@@ -93,18 +93,24 @@ class MediaReadyTest {
 		}
 
 	@Test
-	fun startingPlaybackReportsReadyAfterTheEngineIsRunning() =
+	fun playingAnEmptyPlayerReportsReadyBeforePlaying() =
 		runTest {
-			// The other order, and it is not a contradiction. Playing an empty
-			// player loads on the way past, and in the reference the engine is
-			// kicked while that load is still settling — so readiness lands last.
-			// A recorded scenario pins it, and a chrome taking its poster down on
-			// this would otherwise uncover a black frame.
 			val rig: Rig = rig()
 
 			rig.player.play()
 
-			assertEquals(listOf("playing", "ready"), rig.order)
+			assertEquals(listOf("ready", "playing"), rig.order)
+		}
+
+	@Test
+	fun playAskedWhileTheItemLoadsReportsReadyBeforePlaying() =
+		runTest {
+			val rig: Rig = rig(OpeningBackend())
+			rig.player.load(TestItem("a"))
+			// The fake engine says `playing` from inside play().
+			rig.player.play()
+
+			assertEquals(listOf("ready", "playing"), rig.order)
 		}
 
 	@Test

@@ -61,8 +61,6 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				"should have asked [https://media.example.com/the%20words.vtt], " +
 					"asked [https://media.example.com/the words.vtt]",
 			),
-		// SidecarSubtitleCues.kt:119 stops the track and announces no empty cue list.
-		"subtitles/off-or-new-item-clears" to listOf("cues should be 0, is 1"),
 		// NMVideoPlayer.kt:361 carries a pick only from the item just before.
 		"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
 		// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
