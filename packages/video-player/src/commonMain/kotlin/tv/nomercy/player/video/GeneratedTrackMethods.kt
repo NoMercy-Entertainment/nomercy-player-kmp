@@ -64,7 +64,7 @@ internal interface VideoTrackCommands {
 	/** Select the next subtitle track, through off. */
 	suspend fun cycleSubtitles()
 
-	/** Who chose the subtitle track. */
+	/** Web says whether a subtitle shows; native says who chose the track. */
 	fun subtitleState(): AudioTrackState
 
 	/** Put the files of another version of the film in place of the old ones. */
