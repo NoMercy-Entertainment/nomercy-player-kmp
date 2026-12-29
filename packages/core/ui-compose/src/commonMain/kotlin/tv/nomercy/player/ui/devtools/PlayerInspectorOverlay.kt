@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
@@ -35,16 +36,7 @@ import androidx.compose.ui.unit.sp
 import tv.nomercy.player.core.devtools.InspectorEvent
 import tv.nomercy.player.core.devtools.PlayerInspector
 
-// The event stream, on screen, over whatever is playing.
-//
-// A translucent panel rather than a screen of its own: the question it answers
-// is "what did the player just do", and the answer is only useful next to what
-// the player is showing. It takes a Modifier and draws nothing else, so where it
-// sits is the caller's decision — over the chrome on a phone, in a side panel on
-// a desktop, off entirely in a release build.
-//
-// It follows the tail. A debug stream that stops scrolling the moment something
-// interesting happens is one you have to fight while reading it.
+// The host chooses where the event stream sits over the player.
 @Composable
 public fun PlayerInspectorOverlay(
 	inspector: PlayerInspector,
@@ -52,11 +44,6 @@ public fun PlayerInspectorOverlay(
 ) {
 	val events: List<InspectorEvent> by inspector.events.collectAsState()
 	val muffled: Map<String, Int> by inspector.muffled.collectAsState()
-	val listState = rememberLazyListState()
-
-	LaunchedEffect(events.size) {
-		if (events.isNotEmpty()) listState.scrollToItem(events.lastIndex)
-	}
 
 	Column(
 		modifier =
@@ -67,13 +54,27 @@ public fun PlayerInspectorOverlay(
 	) {
 		InspectorHeader(events.size, inspector.counts() + muffled)
 
-		LazyColumn(
-			state = listState,
-			modifier = Modifier.fillMaxWidth(),
-			verticalArrangement = Arrangement.spacedBy(1.dp),
-		) {
-			items(events, key = { it.sequence }) { event -> InspectorRow(event) }
-		}
+		InspectorEventList(events, rememberLazyListState(), Modifier.fillMaxWidth())
+	}
+}
+
+@Composable
+internal fun InspectorEventList(
+	events: List<InspectorEvent>,
+	listState: LazyListState,
+	modifier: Modifier,
+) {
+	// The effect can start during apply. Let the next layout measure the new rows.
+	LaunchedEffect(events.size) {
+		if (events.isNotEmpty()) listState.requestScrollToItem(events.lastIndex)
+	}
+
+	LazyColumn(
+		state = listState,
+		modifier = modifier,
+		verticalArrangement = Arrangement.spacedBy(1.dp),
+	) {
+		items(events, key = { it.sequence }) { event -> InspectorRow(event) }
 	}
 }
 

@@ -18,6 +18,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
@@ -252,6 +253,14 @@ private fun Context.isMetered(): Boolean {
 
 private fun Long.seconds(): Double = this / C.MICROS_PER_SECOND.toDouble()
 
+// A loaded HLS piece holds the variant as the playlist lists it, without a sample type. The choices of a
+// selection have one, so the two are never equal.
+@OptIn(UnstableApi::class)
+private fun Format.isSameVariant(other: Format?): Boolean = this == other || (id != null && id == other?.id)
+
+@OptIn(UnstableApi::class)
+private fun Format.videoType(): String? = sampleMimeType ?: MimeTypes.getVideoMediaMimeType(codecs)
+
 internal class LineStart(
 	private val restart: (LineStart) -> Unit = {},
 ) {
@@ -369,7 +378,7 @@ internal class LineTrackSelection(
 	): Boolean {
 		val share: Double =
 			when {
-				format == current -> stay
+				format.isSameVariant(current) -> stay
 				trackBitrate < (current?.bitrate ?: 0) -> minOf(stay, BANDWIDTH_SHARE_TO_STAY)
 				else -> up
 			}
@@ -425,8 +434,10 @@ internal class LineTrackSelection(
 	}
 
 	private fun MediaChunk.canReplaceWith(target: Format): Boolean {
-		val sameCodec: Boolean = trackFormat.sampleMimeType != null && trackFormat.sampleMimeType == target.sampleMimeType
-		val sameRange: Boolean = trackFormat.colorInfo?.colorTransfer == target.colorInfo?.colorTransfer
+		val sameCodec: Boolean = trackFormat.videoType() != null && trackFormat.videoType() == target.videoType()
+		val pieceRange: Int? = trackFormat.colorInfo?.colorTransfer
+		val targetRange: Int? = target.colorInfo?.colorTransfer
+		val sameRange: Boolean = pieceRange == null || targetRange == null || pieceRange == targetRange
 		val lower: Boolean = trackFormat.height < target.height && trackFormat.bitrate < target.bitrate
 		val automatic: Boolean = trackSelectionReason != C.SELECTION_REASON_MANUAL && isLoadCompleted
 		val sameFamily: Boolean = sameCodec && sameRange

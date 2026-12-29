@@ -251,7 +251,7 @@ private fun ScrollingRail(
 			// after the viewer has moved the list would drag them back.
 			LaunchedEffect(scrollTo) {
 				val index: Int = values.indexOf(scrollTo)
-				if (index >= 0) scroll.scrollToItem(index)
+				if (index >= 0) scroll.requestScrollToItem(index)
 			}
 
 			LazyColumn(

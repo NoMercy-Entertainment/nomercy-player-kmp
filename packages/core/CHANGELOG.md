@@ -27,6 +27,7 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
 - Android asks for a refused or missing playlist once. Before, it asked up to eight times. An expired token is still refreshed.
 - Android waits the time a busy server names before it asks again.
 - The next title starts in the audio language that was picked, also when its tracks have another order.
