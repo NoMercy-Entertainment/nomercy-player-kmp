@@ -120,6 +120,65 @@ class MissingPieceRecoveryTest {
 		}
 
 	@Test
+	fun playAtTheGapFailsTheItemAgain() =
+		runTest {
+			val player = loaded()
+			val failed = mutableListOf<String>()
+			player.on(CoreEvents.ItemFailed) { failed += it.error.code }
+			backend.currentTimeValue = 45.0
+			backend.bufferedValue = 54.0
+			lose(54.0, 60.0)
+			backend.currentTimeValue = 54.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+
+			player.play()
+			backend.fire(CanonicalBackendEvent.WAITING)
+
+			assertEquals(List(2) { MEDIA_ABSENT }, failed)
+			assertEquals(2, backend.pauseCount)
+		}
+
+	@Test
+	fun aSeekPastAGapInTheMiddlePlaysOn() =
+		runTest {
+			val player = loaded()
+			var ends = 0
+			player.on(CoreEvents.Ended) { ends++ }
+			backend.currentTimeValue = 10.0
+			backend.bufferedValue = 12.0
+			lose(12.0, 18.0)
+			lose(18.0, 24.0)
+			lose(24.0, 30.0)
+			backend.currentTimeValue = 12.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			assertEquals(1, backend.pauseCount)
+
+			player.time(40.0)
+			backend.currentTimeValue = 40.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			backend.currentTimeValue = 60.0
+			backend.fire(CanonicalBackendEvent.ENDED)
+
+			assertEquals(1, backend.pauseCount)
+			assertEquals(1, ends)
+		}
+
+	@Test
+	fun aLiveStreamThatEndsAfterALostPieceIsNotAFailure() =
+		runTest {
+			val player = loaded()
+			var ends = 0
+			player.on(CoreEvents.Ended) { ends++ }
+			backend.durationValue = Double.POSITIVE_INFINITY
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, Unit)
+			backend.currentTimeValue = 90.0
+
+			backend.fire(CanonicalBackendEvent.ENDED)
+
+			assertEquals(1, ends)
+		}
+
+	@Test
 	fun aRepeatedRefusalWhilePlayingTheBufferWarnsOnce() =
 		runTest {
 			loaded()

@@ -757,10 +757,10 @@ private fun subtitleTrackOf(
 		forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
 	)
 
-// Zero while the item has no length of its own, a live one included.
-@OptIn(ExperimentalForeignApi::class)
 internal fun isOpenDuration(seconds: Double): Boolean = seconds.isNaN() || seconds == Double.POSITIVE_INFINITY
 
+// Zero while the item has no length of its own, a live one included.
+@OptIn(ExperimentalForeignApi::class)
 private fun knownSeconds(item: AVPlayerItem?): Double =
 	item
 		?.duration

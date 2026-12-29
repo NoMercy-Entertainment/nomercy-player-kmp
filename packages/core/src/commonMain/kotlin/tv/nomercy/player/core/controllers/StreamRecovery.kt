@@ -204,7 +204,7 @@ internal class FailureRecovery(
 	// The queue's item when there is a queue, and otherwise whatever was
 	// actually loaded. An app that hands an item straight to load() had no
 	// recovery at all, because current() answers null for it.
-	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.engineItem
+	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
 
 	// Frames are flowing again, so the retries that got here are spent budget
 	// rather than a running total.
@@ -234,7 +234,8 @@ internal class FailureRecovery(
 		if (next == null) {
 			val now = engine?.currentTime() ?: 0.0
 			val buffered = engine?.buffered() ?: now
-			tail.remember(if (buffered > now) minOf(piece.startSeconds, buffered) else now)
+			val from = if (buffered > now) minOf(piece.startSeconds, buffered) else now
+			tail.remember(LostPiece(from, maxOf(from, piece.endSeconds)))
 		} else {
 			scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
 		}

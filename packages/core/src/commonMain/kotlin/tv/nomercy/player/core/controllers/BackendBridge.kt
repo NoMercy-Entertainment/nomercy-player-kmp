@@ -275,7 +275,8 @@ public class BackendBridge(
 		backend: MediaBackend,
 		atSeconds: Double?,
 	) {
-		val message = "one piece is gone near $atSeconds s, playback goes on"
+		val place: String = atSeconds?.let { " near $it s" } ?: ""
+		val message = "one piece is gone$place, playback goes on"
 		tellWarning(backend, EngineNews(CoreErrorCodes.MEDIA_ABSENT, message, ReasonCode.SOURCE_MISSING))
 	}
 
@@ -493,6 +494,16 @@ public class BackendBridge(
 		}
 	}
 
+	private fun finishAtGap(
+		backend: MediaBackend,
+		ended: Boolean = false,
+	): Boolean {
+		if (!recovery.tail.reached(backend, ended)) return false
+		stallWatch?.fed()
+		recovery.tail.finish(backend)?.let { announceUnclaimed(backend, it) }
+		return true
+	}
+
 	// The engine's own failure, which was the one name in the vocabulary nothing
 	// listened for.
 	//
@@ -505,16 +516,6 @@ public class BackendBridge(
 	// what the engine said and which engine said it, for a support log; error is
 	// the one surface a consumer subscribes to in order to know something went
 	// wrong, and it should not have to enumerate every specific failure first.
-	private fun finishAtGap(
-		backend: MediaBackend,
-		ended: Boolean = false,
-	): Boolean {
-		if (!recovery.tail.reached(backend, ended)) return false
-		stallWatch?.fed()
-		recovery.tail.finish(backend)?.let { announceUnclaimed(backend, it) }
-		return true
-	}
-
 	private fun announceFailure(
 		backend: MediaBackend,
 		reported: Any?,
@@ -650,6 +651,7 @@ public class BackendBridge(
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
 			start.enginePlaying(backend)
 			if (isAgain) ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+			finishAtGap(backend)
 		}
 
 		// Once per item, when a frame is really drawn: a chrome taking its

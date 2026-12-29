@@ -47,30 +47,42 @@ internal class MissingTail(
 	private val ctx: PlayerContext,
 ) {
 	private var load: Int? = null
-	private var boundary: Double? = null
+	private var gap: LostPiece? = null
 	private var failed = false
 
+	// A new try by the viewer takes the source up again, so the gap answers again.
 	init {
-		ctx.on(CoreEvents.Seeked) { seek ->
-			if (load == ctx.loadsRequested && seek.time < (boundary ?: 0.0)) {
-				if (failed) ctx.gaveUp = null
-				failed = false
-			}
-		}
+		ctx.on(CoreEvents.Seeked) { takeUpAgain() }
+		ctx.on(CoreEvents.Play) { takeUpAgain() }
+	}
+
+	private fun takeUpAgain() {
+		if (load != ctx.loadsRequested || !failed) return
+		ctx.gaveUp = null
+		failed = false
 	}
 
 	fun includes(piece: LostPiece): Boolean {
-		val gap = boundary ?: return false
-		return load == ctx.loadsRequested && piece.startSeconds >= gap
+		val known = gap ?: return false
+		return load == ctx.loadsRequested && piece.startSeconds >= known.startSeconds && piece.startSeconds < known.endSeconds
 	}
 
-	fun remember(at: Double?) {
+	/** Null: the engine lost a piece and did not say where. */
+	fun remember(lost: LostPiece?) {
 		if (load != ctx.loadsRequested) {
 			load = ctx.loadsRequested
-			boundary = null
+			gap = null
 			failed = false
 		}
-		if (at != null) boundary = minOf(boundary ?: at, at)
+		if (lost == null) return
+		val known = gap
+		val touches = known != null && lost.startSeconds <= known.endSeconds && known.startSeconds <= lost.endSeconds
+		gap =
+			if (known != null && touches) {
+				LostPiece(minOf(known.startSeconds, lost.startSeconds), maxOf(known.endSeconds, lost.endSeconds))
+			} else {
+				lost
+			}
 	}
 
 	fun reached(
@@ -79,10 +91,21 @@ internal class MissingTail(
 	): Boolean {
 		if (load != ctx.loadsRequested) return false
 		val position = backend.currentTime()
-		val endedShort = ended && position + GAP_S < backend.duration()
-		if (endedShort && boundary == null) boundary = position
-		val gap = boundary ?: return false
-		return failed || ended || position >= gap
+		val duration = backend.duration()
+		val endedShort = ended && duration.isFinite() && position + GAP_S < duration
+		if (endedShort && gap == null) gap = LostPiece(position, duration)
+		return gap?.stops(position, duration, ended, endedShort) ?: false
+	}
+
+	private fun LostPiece.stops(
+		position: Double,
+		duration: Double,
+		ended: Boolean,
+		endedShort: Boolean,
+	): Boolean {
+		val toTheEnd = duration.isFinite() && endSeconds >= duration - GAP_S
+		val inside = position >= startSeconds && (toTheEnd || position < endSeconds)
+		return inside || (ended && (toTheEnd || endedShort))
 	}
 
 	fun finish(backend: MediaBackend): EngineFailure? {
