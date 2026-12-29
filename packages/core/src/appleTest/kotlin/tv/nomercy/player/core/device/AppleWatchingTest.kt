@@ -198,7 +198,10 @@ class AppleWatchingTest {
 				AVErrorContentIsNotAuthorized,
 				AVErrorMediaServicesWereReset,
 				1L,
-			).map { code -> appleFailure(AppleError(AVFoundationErrorDomain, code)).reason!! }
+			).map { code ->
+				val error = AppleError(AVFoundationErrorDomain, code, text = "video decoder")
+				requireNotNull(appleFailure(error).reason)
+			}
 
 		assertEquals(
 			listOf(

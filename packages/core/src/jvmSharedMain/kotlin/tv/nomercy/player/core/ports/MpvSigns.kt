@@ -20,6 +20,7 @@ import java.net.URL
 private const val DAMAGE_LINES = 8
 
 private const val READ_TIMEOUT_MS = 3_000
+private val SKIPPED_SEGMENT = Regex("hls: Segment ([0-9]+) of playlist ([0-9]+) .*skipping")
 
 /** What the log of mpv shows that no event of mpv says. */
 internal sealed interface MpvSign {
@@ -27,7 +28,13 @@ internal sealed interface MpvSign {
 		val part: Part,
 	) : MpvSign
 
-	data object PieceLost : MpvSign
+	data class PieceLost(
+		val sequence: Long?,
+		val playlist: Int?,
+	) : MpvSign {
+		// The playlist reader follows only the first variant.
+		fun isLast(last: Long?): Boolean = playlist == 0 && last != null && sequence == last
+	}
 }
 
 // The log is read on the event pump's thread, the rest on the poll's and the caller's.
@@ -91,7 +98,9 @@ internal class MpvSigns {
 	private fun fromPlaylist(line: String): MpvSign? {
 		if (line.startsWith("hls: Empty segment")) isPlaylistEmpty = true
 		val isSkipped: Boolean = line.startsWith("hls: Segment") && line.endsWith("skipping")
-		return if (isSkipped) MpvSign.PieceLost else null
+		if (!isSkipped) return null
+		val fields = SKIPPED_SEGMENT.matchEntire(line)?.groupValues
+		return MpvSign.PieceLost(fields?.get(1)?.toLongOrNull(), fields?.get(2)?.toIntOrNull())
 	}
 }
 

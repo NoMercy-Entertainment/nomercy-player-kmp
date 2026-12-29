@@ -10,6 +10,7 @@ package tv.nomercy.player.core.device
 
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVMediaTypeAudio
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorNotConnectedToInternet
 import tv.nomercy.player.core.ports.EngineFailure
@@ -61,10 +62,18 @@ class AvPlayerSaysTest {
 	}
 
 	@Test
-	fun aDecodeThatFailsBlamesThePictureDecoderForSoundToo() {
-		val error = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed)
+	fun aPictureDecoderNamedByTheEngineMatchesThePictureScenario() {
+		assertSays(Fact("picture"), AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed, text = "video decoder"))
+	}
 
-		assertSays(Fact("picture"), error)
-		assertSays(Fact("sound"), error)
+	@Test
+	fun aSoundDecodeFailureKeepsThePlatformAnswerAndIdentifiesSound() {
+		val sound = Engine.AVPLAYER.says.getValue(Fact("sound"))
+		val error = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed, mediaType = AVMediaTypeAudio)
+		val failure = appleFailure(error)
+		assertEquals(
+			listOf(sound.word, sound.status, sound.reason, Part.SOUND_DECODER),
+			listOf(failure.code, failure.httpStatus, failure.reason, failure.facts?.part),
+		)
 	}
 }

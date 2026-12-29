@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.net.URLConnection
@@ -27,9 +30,27 @@ private const val TIMEOUT_MILLIS = 5_000
 private const val TARGET_DURATION = "#EXT-X-TARGETDURATION:"
 private val PLAYLIST_URL = Regex("^https?://[^?#]*\\.m3u8([?#].*)?$", RegexOption.IGNORE_CASE)
 
+private const val MEDIA_SEQUENCE = "#EXT-X-MEDIA-SEQUENCE:"
+private const val STREAM_TAG = "#EXT-X-STREAM-INF:"
+
+internal fun lastSequence(lines: List<String>): Long? {
+	if ("#EXT-X-ENDLIST" !in lines) return null
+	val tag = lines.firstOrNull { it.startsWith(MEDIA_SEQUENCE) }
+	val first = if (tag == null) 0L else tag.removePrefix(MEDIA_SEQUENCE).toLongOrNull() ?: return null
+	val count = lines.count { it.startsWith("#EXTINF:") }
+	return (first + count - 1).takeIf { count > 0 }
+}
+
+internal fun isMpvPlaylist(address: String): Boolean = PLAYLIST_URL.matches(address)
+
+internal fun URLConnection.playlistLines(): List<String> =
+	getInputStream().bufferedReader().use { reader -> reader.readLines().map(String::trim) }
+
 private class PlaylistReading(
 	val isOpen: Boolean,
 	val pollSeconds: Long,
+	val last: Long?,
+	val empty: Boolean,
 )
 
 private const val CACHE_SECONDS = "cache-secs"
@@ -65,6 +86,9 @@ internal class MpvOpenPlaylist(
 	@Volatile var isOpen: Boolean = false
 		private set
 
+	@Volatile var last: Long? = null
+		private set
+
 	@Volatile private var turn: Int = 0
 
 	private val worker: ScheduledExecutorService =
@@ -72,23 +96,26 @@ internal class MpvOpenPlaylist(
 			Thread(runnable, "nomercy-mpv-playlist").apply { isDaemon = true }
 		}
 
-	// Set by [watch]: a variant on another host must not get what the master got.
-	@Volatile
-	private var gate: HeaderGate? = null
-
-	fun watch(
-		url: String,
-		headers: Map<String, String>,
-		limit: HeaderGate? = null,
-	) {
+	// The initial read decides whether to open the file. Only a changing playlist needs the worker.
+	suspend fun watch(
+		source: MpvAddress,
+		options: LoadOptions,
+	): Boolean? {
 		val mine: Int = stop()
-		gate = limit
-		if (PLAYLIST_URL.matches(url)) worker.execute { look(url, headers, mine) }
+		val url = source.url
+		val path = "://" !in url && !url.startsWith("file:")
+		val local = path && url.endsWith(".m3u8", ignoreCase = true)
+		val address = if (local) File(url).toURI().toString() else url
+		val file = address.startsWith("file:") && address.endsWith(".m3u8", ignoreCase = true)
+		if (!file && !isMpvPlaylist(address)) return true
+		val reading = withContext(Dispatchers.IO) { look(address, options, mine, source.lines) }
+		return (reading?.empty != true).takeIf { mine == turn }
 	}
 
 	@Synchronized
 	fun stop(): Int {
 		turn += 1
+		last = null
 		publish(false)
 		return turn
 	}
@@ -100,21 +127,25 @@ internal class MpvOpenPlaylist(
 
 	private fun look(
 		url: String,
-		headers: Map<String, String>,
+		options: LoadOptions,
 		mine: Int,
-	) {
-		if (mine != turn) return
+		initial: List<String>? = null,
+	): PlaylistReading? {
+		if (mine != turn) return null
 
 		// An unreadable playlist says nothing, so the last answer stands and it is asked again.
 		val reading: PlaylistReading? =
 			try {
-				read(URI(url), headers)
+				read(URI(url), options, initial)
 			} catch (_: IOException) {
 				null
+			} catch (_: IllegalArgumentException) {
+				return null
 			}
 		val isAsked: Boolean = settle(reading, mine)
 		val wait: Long = reading?.pollSeconds ?: DEFAULT_POLL_SECONDS
-		if (isAsked) worker.schedule({ look(url, headers, mine) }, wait, TimeUnit.SECONDS)
+		if (isAsked) worker.schedule(Runnable { look(url, options, mine) }, wait, TimeUnit.SECONDS)
+		return reading
 	}
 
 	// True when the playlist can still change and nothing replaced it.
@@ -124,7 +155,10 @@ internal class MpvOpenPlaylist(
 		mine: Int,
 	): Boolean {
 		if (mine != turn) return false
-		if (reading != null) publish(reading.isOpen)
+		if (reading != null) {
+			last = reading.last
+			publish(reading.isOpen)
+		}
 
 		return reading?.isOpen != false
 	}
@@ -139,39 +173,49 @@ internal class MpvOpenPlaylist(
 	// A master playlist never ends by itself; its first variant says whether the stream did.
 	private fun read(
 		address: URI,
-		headers: Map<String, String>,
+		options: LoadOptions,
+		initial: List<String>?,
 	): PlaylistReading {
-		val lines: List<String> = lines(address, headers)
-		val variantTag: Int = lines.indexOfFirst { it.startsWith("#EXT-X-STREAM-INF") }
+		val lines: List<String> = initial ?: lines(address, options)
+		val variantTag: Int = lines.indexOfFirst { it.startsWith(STREAM_TAG) }
 		if (variantTag < 0) return readingOf(lines)
 
 		val variant: String =
 			lines.drop(variantTag + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
 				?: return readingOf(lines)
 
-		return readingOf(lines(address.resolve(variant), headers))
+		val child = address.resolve(variant)
+		if (child.scheme != address.scheme && child.scheme != "https") return readingOf(lines)
+		val onlyVariant = lines.count { it.startsWith(STREAM_TAG) } == 1
+		return readingOf(lines(child, options), onlyVariant)
 	}
 
-	private fun readingOf(lines: List<String>): PlaylistReading {
+	private fun readingOf(
+		lines: List<String>,
+		onlyVariant: Boolean = true,
+	): PlaylistReading {
 		val target: Long? =
 			lines.firstOrNull { it.startsWith(TARGET_DURATION) }?.removePrefix(TARGET_DURATION)?.toLongOrNull()
 
+		val text = lines.joinToString("\n")
 		return PlaylistReading(
-			isOpen = lines.any { it.startsWith("#EXTINF") } && "#EXT-X-ENDLIST" !in lines,
+			isOpen = isGrowingPlaylist(text),
 			pollSeconds = target?.coerceAtLeast(1L) ?: DEFAULT_POLL_SECONDS,
+			last = lastSequence(lines),
+			empty = onlyVariant && isEmptyPlaylist(text),
 		)
 	}
 
 	private fun lines(
 		address: URI,
-		headers: Map<String, String>,
+		options: LoadOptions,
 	): List<String> {
 		val connection: URLConnection = address.toURL().openConnection()
 		connection.connectTimeout = TIMEOUT_MILLIS
 		connection.readTimeout = TIMEOUT_MILLIS
-		val allowed: Map<String, String> = gate?.headersFor(address.toString(), headers) ?: headers
+		val allowed = options.headersAt(address.toString())
 		for ((name, value) in allowed) connection.setRequestProperty(name, value)
 
-		return connection.getInputStream().bufferedReader().use { reader -> reader.readLines().map(String::trim) }
+		return connection.playlistLines()
 	}
 }

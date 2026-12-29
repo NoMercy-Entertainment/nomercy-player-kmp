@@ -127,7 +127,7 @@ public object CanonicalBackendEvent {
 	/** Part of the picture or sound is lost and playback goes on. The payload is a [Damage]. */
 	internal const val SOURCE_DAMAGED: String = "source:damaged"
 
-	/** The engine stepped over a piece that is not there. The payload is the place in seconds. */
+	/** A [SkippedPiece] when the engine continued, or an [EngineFailure] when it needs help. */
 	internal const val SOURCE_PIECE_LOST: String = "source:piece-lost"
 
 	// The relative order every engine must produce. Not everything an engine

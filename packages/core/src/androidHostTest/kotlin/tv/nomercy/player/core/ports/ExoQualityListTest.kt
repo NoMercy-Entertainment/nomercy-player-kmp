@@ -21,6 +21,8 @@ import org.robolectric.annotation.Config
 import tv.nomercy.player.core.device.ExoVariants
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.VideoRange
+import tv.nomercy.player.core.events.LevelSwitchedPayload
+import tv.nomercy.player.core.events.StreamLevelSwitchedPayload
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,6 +43,37 @@ class ExoQualityListTest {
 			.setPeakBitrate(bitrate)
 			.setRoleFlags(roleFlags)
 			.build()
+
+	@Test
+	fun theDecoderReportsOnlyChangesInTheVisibleList() {
+		val first = rung(4_000_000)
+		val hidden = rung(6_000_000)
+		val last = rung(8_000_000)
+		val group = TrackGroup(first, hidden, last)
+		val support = intArrayOf(C.FORMAT_HANDLED, C.FORMAT_UNSUPPORTED_SUBTYPE, C.FORMAT_HANDLED)
+		val tracks = Tracks(listOf(Tracks.Group(group, true, support, booleanArrayOf(true, false, true))))
+		val bus = StringEventBus()
+		val levels = PlayingLevel(bus)
+		val heard = mutableListOf<Any?>()
+		bus.on(CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED) { heard += it }
+		bus.on(CanonicalBackendEvent.LEVEL_SWITCHED) { heard += it }
+
+		for (format in listOf(first, hidden, last, last, first)) {
+			levels.inputFormat(tracks, format)
+		}
+
+		assertEquals(
+			listOf<Any?>(
+				LevelSwitchedPayload(0.0),
+				StreamLevelSwitchedPayload(0.0, "1080p"),
+				LevelSwitchedPayload(1.0),
+				StreamLevelSwitchedPayload(1.0, "1080p"),
+				LevelSwitchedPayload(0.0),
+				StreamLevelSwitchedPayload(0.0, "1080p"),
+			),
+			heard,
+		)
+	}
 
 	@Test
 	fun aKeyFrameOnlyTrackIsNoQuality() {

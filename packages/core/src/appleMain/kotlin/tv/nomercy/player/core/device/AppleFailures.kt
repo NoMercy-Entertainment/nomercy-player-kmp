@@ -18,6 +18,8 @@ import platform.AVFoundation.AVErrorFileFormatNotRecognized
 import platform.AVFoundation.AVErrorFormatUnsupported
 import platform.AVFoundation.AVErrorMediaServicesWereReset
 import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMediaTypeVideo
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorFileDoesNotExist
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
@@ -31,10 +33,6 @@ import tv.nomercy.player.core.ports.EngineFailure
 
 private val AV_REASONS: Map<Long, ReasonCode> =
 	mapOf(
-		AVErrorDecodeFailed to ReasonCode.MEASURED_DECODE_ERROR,
-		AVErrorDecoderNotFound to ReasonCode.VIDEO_CODEC_MISSING,
-		AVErrorDecoderTemporarilyUnavailable to ReasonCode.DECODERS_IN_USE,
-		AVErrorFormatUnsupported to ReasonCode.VIDEO_COMBINATION_UNSUPPORTED,
 		AVErrorFileFormatNotRecognized to ReasonCode.CONTAINER_UNSUPPORTED,
 		AVErrorContentIsProtected to ReasonCode.SOURCE_PROTECTED,
 		AVErrorContentIsNotAuthorized to ReasonCode.SOURCE_PROTECTED,
@@ -44,6 +42,12 @@ private val AV_REASONS: Map<Long, ReasonCode> =
 
 private val REFUSING_STATUSES: IntRange = 400..599
 private const val FORBIDDEN_STATUS = 403
+
+// VideoToolbox's kVTVideoDecoderBadDataErr, also carried as an underlying NSError.
+private const val BAD_VIDEO_DATA = -12909L
+private const val OS_STATUS = "NSOSStatusErrorDomain"
+
+internal fun AppleError.badVideoData(): Boolean = domain == OS_STATUS && code == BAD_VIDEO_DATA
 
 /** AVFoundation says these when it takes a format on, so no damage in the middle of a file causes them. */
 private val REFUSED_AT_START_CODES: Set<Long> = setOf(AVErrorDecoderNotFound, AVErrorFormatUnsupported)
@@ -73,18 +77,38 @@ private fun failureOf(
 	error: AppleError?,
 ): EngineFailure {
 	val failure = EngineFailure(word, status, reason)
+	failure.part = partOf(reason, error?.decoder() == Part.SOUND_DECODER)
 	failure.facts =
 		ErrorFacts(
-			part = partOf(reason, error?.isAboutSound() == true),
+			part = failure.part,
 			platform = PlatformAnswer(code = word, text = error?.let(::textOf), httpStatus = status.takeIf { it != 0 }),
 		)
 	return failure
 }
 
-private fun AppleError.isAboutSound(): Boolean {
-	if (audioOnly) return true
-	val audioDomain = underlying.orEmpty().startsWith("AudioToolbox")
-	return audioDomain || text.orEmpty().contains("audio decoder", ignoreCase = true)
+internal fun AppleError.decoder(): Part? =
+	when {
+		mediaType != null && mediaType == AVMediaTypeAudio -> Part.SOUND_DECODER
+		mediaType != null && mediaType == AVMediaTypeVideo -> Part.VIDEO_DECODER
+		underlying.orEmpty().startsWith("AudioToolbox") -> Part.SOUND_DECODER
+		underlying.orEmpty().startsWith("VideoToolbox") -> Part.VIDEO_DECODER
+		badVideoData() || underlying == "$OS_STATUS $BAD_VIDEO_DATA" -> Part.VIDEO_DECODER
+		text.orEmpty().contains("audio decoder", ignoreCase = true) -> Part.SOUND_DECODER
+		text.orEmpty().contains("video decoder", ignoreCase = true) -> Part.VIDEO_DECODER
+		else -> null
+	}
+
+private fun AppleError.decoderReason(): ReasonCode {
+	val part = decoder() ?: return ReasonCode.UNEXPLAINED_ERROR
+	val sound = part == Part.SOUND_DECODER
+	return when (code) {
+		AVErrorDecodeFailed -> ReasonCode.MEASURED_DECODE_ERROR
+		AVErrorDecoderNotFound -> if (sound) ReasonCode.SOUND_CODEC_MISSING else ReasonCode.VIDEO_CODEC_MISSING
+		AVErrorDecoderTemporarilyUnavailable -> ReasonCode.DECODERS_IN_USE
+		AVErrorFormatUnsupported ->
+			if (sound) ReasonCode.SOUND_COMBINATION_UNSUPPORTED else ReasonCode.VIDEO_COMBINATION_UNSUPPORTED
+		else -> ReasonCode.UNEXPLAINED_ERROR
+	}
 }
 
 private fun textOf(error: AppleError): String? {
@@ -95,9 +119,9 @@ private fun textOf(error: AppleError): String? {
 
 private fun reasonOfCode(error: AppleError): ReasonCode =
 	when (error.domain) {
-		AVFoundationErrorDomain -> AV_REASONS[error.code] ?: ReasonCode.UNEXPLAINED_ERROR
+		AVFoundationErrorDomain -> AV_REASONS[error.code] ?: error.decoderReason()
 		NSURLErrorDomain -> reasonOfUrlError(error.code)
-		else -> ReasonCode.UNEXPLAINED_ERROR
+		else -> if (error.badVideoData()) ReasonCode.MEASURED_DECODE_ERROR else ReasonCode.UNEXPLAINED_ERROR
 	}
 
 private fun reasonOfUrlError(code: Long): ReasonCode =

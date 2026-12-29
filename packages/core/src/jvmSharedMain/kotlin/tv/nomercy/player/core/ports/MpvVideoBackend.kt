@@ -187,6 +187,8 @@ public class MpvVideoBackend internal constructor(
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
+	private val playingLevel = PlayingLevel(bus)
+	private var lastEdition: Int? = null
 
 	private val mpv = ReleasableLibMpv(library)
 
@@ -282,6 +284,8 @@ public class MpvVideoBackend internal constructor(
 	override val isLineAway: Boolean get() = signs.isLineAway
 
 	private fun forgetFile() {
+		playingLevel.restart()
+		lastEdition = null
 		signs.restart()
 		watching.newSource()
 		picture.newSource()
@@ -350,8 +354,22 @@ public class MpvVideoBackend internal constructor(
 		opts: LoadOptions,
 	) {
 		if (released) return
-		val address: String = firstAddress.of(url, opts)?.takeUnless { released } ?: return
+		openPlaylist.stop()
+		val source = firstAddress.of(url, opts)?.takeUnless { released } ?: return
 		bus.emit(BackendEvents.LOAD_START)
+		val playable = openPlaylist.watch(source, opts)?.takeUnless { released } ?: return
+		if (playable) {
+			open(source.url, opts)
+		} else {
+			stop()
+			bus.emit(CanonicalBackendEvent.ERROR, emptyPlaylistFailure())
+		}
+	}
+
+	private fun open(
+		address: String,
+		opts: LoadOptions,
+	) {
 		forgetFile()
 
 		// Headers before the file, because mpv reads them when it opens the
@@ -375,7 +393,6 @@ public class MpvVideoBackend internal constructor(
 		opened = address to headers
 		chip.load(address)
 		mpv.mpv_command(handle, arrayOf("loadfile", address, "replace", null))
-		openPlaylist.watch(address, opts.headers, opts.headerGate)
 	}
 
 	override suspend fun play() {
@@ -644,7 +661,7 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
-			signs.tellPending()
+			signs.tellPending(openPlaylist.last)
 			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(nowMs())
 			announceMissingPicture()
@@ -743,7 +760,18 @@ public class MpvVideoBackend internal constructor(
 		if (now == lastTime) return
 
 		lastTime = now
+		if (lastPaused == false) announceEdition()
 		bus.emit(BackendEvents.TIME_UPDATE, now)
+	}
+
+	private fun announceEdition() {
+		val edition = tracks.currentEdition() ?: return
+		if (edition == lastEdition) return
+		val levels = tracks.renditions()
+		if (edition in levels.indices && levels[edition].height > 0) {
+			lastEdition = edition
+			playingLevel.seen(levels, edition)
+		}
 	}
 
 	private fun announceEnd() {

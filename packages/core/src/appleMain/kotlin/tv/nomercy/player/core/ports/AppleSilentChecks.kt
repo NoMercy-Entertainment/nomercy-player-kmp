@@ -10,10 +10,8 @@ package tv.nomercy.player.core.ports
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import platform.AVFoundation.AVErrorUnknown
 import platform.AVFoundation.AVFoundationErrorDomain
@@ -22,15 +20,18 @@ import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.appleFailure
 import tv.nomercy.player.core.device.isProtectedMp4
 
-// An empty playlist keeps an item loading with no error for as long as it is left.
-private const val SILENT_PLAYLIST_MILLIS = 5_000L
 private const val PLAYLIST_BYTES_MOST = 65_536
+
+internal suspend fun readApplePlaylist(
+	address: String,
+	headers: Map<String, String>,
+): String? =
+	NSURL.URLWithString(address)?.let { appleSourceBytes(it, headers, 0L, PLAYLIST_BYTES_MOST) }?.decodeToString()
 
 /** Reads the source itself where AVFoundation says too little about it. */
 internal class AppleSilentChecks(
-	private val isOpened: () -> Boolean,
-	private val stop: () -> Unit,
 	private val failed: (EngineFailure) -> Unit,
+	private val growing: () -> Unit,
 ) {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 	private var checks = SupervisorJob()
@@ -38,16 +39,28 @@ internal class AppleSilentChecks(
 	private var headers: Map<String, String> = emptyMap()
 	private var isAsked = false
 
-	fun newSource(
+	suspend fun newSource(
 		url: NSURL,
-		headers: Map<String, String>,
-	) {
+		options: LoadOptions,
+		read: suspend (String, Map<String, String>) -> String?,
+	): Boolean {
 		checks.cancel()
 		checks = SupervisorJob()
 		this.url = url
-		this.headers = headers
+		headers = options.headers
 		isAsked = false
-		if (isPlaylist(url)) watchPlaylist(url, checks)
+		val address = url.absoluteString?.takeIf { isPlaylist(url) } ?: return true
+		val mine = checks
+		return !playlistIsEmpty(address) { at ->
+			val text = read(at, options.headersAt(at))
+			if (text != null && mine.isActive) noteOpenPlaylist(text)
+			text
+		}
+	}
+
+	private fun noteOpenPlaylist(text: String) {
+		// A partial read can leave a finished playlist's end mark out.
+		if (text.encodeToByteArray().size < PLAYLIST_BYTES_MOST && isGrowingPlaylist(text)) growing()
 	}
 
 	/** Reports [error], after a look into the file when the error does not say what is wrong with it. */
@@ -71,32 +84,6 @@ internal class AppleSilentChecks(
 	fun release() {
 		checks.cancel()
 		scope.cancel()
-	}
-
-	private fun watchPlaylist(
-		address: NSURL,
-		job: Job,
-	) {
-		val text: String = address.absoluteString ?: return
-		val asked: Map<String, String> = headers
-		scope.launch(job) {
-			delay(SILENT_PLAYLIST_MILLIS)
-			if (!isOpened()) endIfEmpty(text, asked)
-		}
-	}
-
-	private suspend fun endIfEmpty(
-		text: String,
-		asked: Map<String, String>,
-	) {
-		val isEmpty: Boolean =
-			playlistIsEmpty(text) { at ->
-				NSURL.URLWithString(at)?.let { appleSourceBytes(it, asked, 0L, PLAYLIST_BYTES_MOST) }?.decodeToString()
-			}
-		if (isEmpty && !isOpened()) {
-			stop()
-			failed.invoke(emptyPlaylistFailure())
-		}
 	}
 
 	private fun isPlaylist(address: NSURL): Boolean = address.path?.endsWith(".m3u8", ignoreCase = true) == true

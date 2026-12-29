@@ -25,6 +25,14 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Android, Apple and desktop report the playing quality through `level-switched` and `stream:level-switched` using the visible quality index.
+- On desktop, a skipped middle segment no longer turns a slightly short title into a missing-media error.
+- Apple reports `source_missing` when refused segments cut a finished title short.
+- Apple updates `duration()` before sending `duration`, including when the first length arrives after metadata.
+- Apple reports `core:media/decode-skip` when playback continues after a logged decode error.
+- Apple identifies sound decoder failures and reports `unexplained_error` when the decoder is unknown.
+- Apple and desktop reject an empty finished playlist with `core:media/empty-playlist` before opening it again.
+
 - An HLS title starts on a slow line on Android, in the quality the line carries. Before, the player could ask for the first piece again and again and show no picture.
 - On an uneven line the quality no longer goes up and down all the time on Android.
 - `time()` stands still while the player waits for data, and is 0 after `stop()`.

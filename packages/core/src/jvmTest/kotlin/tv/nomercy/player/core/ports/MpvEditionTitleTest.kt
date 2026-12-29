@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.runBlocking
+import tv.nomercy.player.core.events.LevelSwitchedPayload
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,13 +29,49 @@ private val BIPBOP: List<String> =
 		"Bitrate: 41 kbps (aac [LC] 2ch 22050 Hz 6 kbps)",
 	)
 
+private const val CURRENT_EDITION = "current-edition"
+private const val POSITION = "time-pos"
+private const val WAIT_FOR_LEVEL_MS = 3_000L
+
 class MpvEditionTitleTest {
+	@Test
+	fun onlyTheEditionThatPlaysChangesTheLevel() =
+		runBlocking {
+			val properties = ConcurrentHashMap<String, String>()
+			properties["edition-list/count"] = "2"
+			properties["edition-list/0/title"] = BIPBOP[0]
+			properties["edition-list/1/title"] = BIPBOP[1]
+			val mpv = FakeLibMpv(builtIn = properties)
+			val backend = MpvVideoBackend(mpv.library, witness = null)
+			val heard = CopyOnWriteArrayList<Any?>()
+			val times = CopyOnWriteArrayList<Any?>()
+			backend.on(CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED) { heard += it }
+			backend.on(CanonicalBackendEvent.TIME_UPDATE) { times += it }
+			try {
+				backend.load("film.mkv", LoadOptions(autoplay = true))
+				properties[CURRENT_EDITION] = "0"
+				properties[POSITION] = "1"
+				awaitUpTo(WAIT_FOR_LEVEL_MS) { heard.isNotEmpty() }
+				properties["edition"] = "1"
+				properties[POSITION] = "2"
+				awaitUpTo(WAIT_FOR_LEVEL_MS) { 2.0 in times }
+				assertEquals(2.0, times.last())
+				assertEquals(listOf<Any?>(LevelSwitchedPayload(0.0)), heard)
+				properties[CURRENT_EDITION] = "1"
+				properties[POSITION] = "3"
+				awaitUpTo(WAIT_FOR_LEVEL_MS) { heard.size == 2 }
+				assertEquals(listOf<Any?>(LevelSwitchedPayload(0.0), LevelSwitchedPayload(1.0)), heard)
+			} finally {
+				backend.release()
+			}
+		}
+
 	@Test
 	fun automaticQualityReadsThePlayingEdition() {
 		val properties: Map<String, String> =
 			mapOf(
 				"edition" to "auto",
-				"current-edition" to "1",
+				CURRENT_EDITION to "1",
 				"edition-list/count" to "2",
 				"edition-list/0/title" to BIPBOP[0],
 				"edition-list/1/title" to BIPBOP[1],

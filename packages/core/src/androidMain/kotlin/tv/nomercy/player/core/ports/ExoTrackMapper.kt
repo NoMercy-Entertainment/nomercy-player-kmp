@@ -182,6 +182,31 @@ public object ExoTrackMapper {
 	private const val COMMENTARY_ROLES: Int = C.ROLE_FLAG_COMMENTARY or C.ROLE_FLAG_DESCRIBES_VIDEO
 }
 
+internal fun PlayingLevel.inputFormat(
+	tracks: Tracks,
+	format: Format,
+) {
+	if (ExoTrackMapper.isKeyFrameOnly(format)) return
+	val slots = ExoTrackMapper.qualitySlots(tracks)
+	val formats = slots.map { (group, index) -> group.getTrackFormat(index) }
+	val exact = formats.indexOf(format)
+	// Media3 may add decoder details to the manifest format. Never choose between ambiguous rows.
+	val index =
+		if (exact >= 0) {
+			exact
+		} else {
+			formats.indices.singleOrNull { formats[it].matchesInput(format) }
+		}
+	if (index != null) seen(ExoTrackMapper.qualityLevels(tracks), index)
+}
+
+private fun Format.matchesInput(input: Format): Boolean {
+	val sameSize = width == input.width && height == input.height
+	val sameRate = bitrate == input.bitrate && sampleMimeType == input.sampleMimeType
+	val sameFormat = sameSize && sameRate
+	return sameFormat && (input.id == null || id == input.id)
+}
+
 private fun QualityLevel.markedFor(support: Int): QualityLevel {
 	val refusal: ReasonCode? =
 		when (support) {

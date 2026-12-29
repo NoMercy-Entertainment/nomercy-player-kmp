@@ -24,6 +24,25 @@ import kotlin.test.assertNull
 // The real engine against a real server: only what arrives on the wire counts.
 class MpvHeaderFieldsTest {
 	@Test
+	fun anEmptyPlaylistIsReadOnceWithoutOpeningItAgainInMpv() {
+		val requests = LinkedBlockingQueue<Headers>()
+		val server = serving(requests) { it.answer("#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-ENDLIST\n") }
+		val mpv = FakeLibMpv()
+		val engine = MpvVideoBackend(mpv.library, witness = null)
+		val errors = mutableListOf<Any?>()
+		engine.on(CanonicalBackendEvent.ERROR) { errors += it }
+		try {
+			runBlocking { engine.load(addressOf(server), LoadOptions()) }
+			assertEquals(emptyPlaylistFailure(), errors.single())
+			assertEquals(1, requests.size)
+			assertEquals(0, mpv.commands.count { it.first() == "loadfile" })
+		} finally {
+			engine.release()
+			server.stop(0)
+		}
+	}
+
+	@Test
 	fun theHeadersOfALoadReachTheServerAsTheyWereGiven() {
 		assumeLibMpv()
 
@@ -162,7 +181,8 @@ class MpvHeaderFieldsTest {
 		val onlyMaster =
 			HeaderGate { url, carried -> if (url.startsWith(originOf(master))) carried else emptyMap() }
 		try {
-			playlist.watch(addressOf(master), mapOf(AUTHORIZATION to TOKEN), onlyMaster)
+			val options = LoadOptions(headers = mapOf(AUTHORIZATION to TOKEN)).also { it.headerGate = onlyMaster }
+			runBlocking { playlist.watch(MpvAddress(addressOf(master)), options) }
 			check()
 		} finally {
 			playlist.close()

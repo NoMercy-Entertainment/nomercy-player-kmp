@@ -20,6 +20,8 @@ import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
 import platform.AVFoundation.AVAsset
+import platform.AVFoundation.AVErrorMediaTypeKey
+import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
@@ -70,15 +72,18 @@ internal fun loadStateOf(
 internal fun appleError(
 	error: NSError?,
 	item: AVPlayerItem? = null,
+	audioOnly: Boolean = false,
 ): AppleError {
 	val logged: AVPlayerItemErrorLogEvent? = item?.errorLog()?.events?.lastOrNull() as? AVPlayerItemErrorLogEvent
 	val under: NSError? = error?.userInfo?.get(NSUnderlyingErrorKey) as? NSError
+	val media = error?.userInfo?.get(AVErrorMediaTypeKey) ?: under?.userInfo?.get(AVErrorMediaTypeKey)
 	return AppleError(
 		domain = error?.domain,
 		code = error?.code ?: 0L,
 		httpStatus = logged?.errorStatusCode?.toInt() ?: 0,
 		text = error?.localizedDescription,
 		underlying = under?.let { "${it.domain} ${it.code}" },
+		mediaType = media as? String ?: AVMediaTypeAudio.takeIf { audioOnly },
 	)
 }
 

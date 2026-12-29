@@ -10,7 +10,9 @@ package tv.nomercy.player.core.device
 
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVErrorDecoderNotFound
+import platform.AVFoundation.AVErrorFormatUnsupported
 import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVMediaTypeAudio
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
 import tv.nomercy.player.core.errors.CoreErrorCodes
@@ -24,8 +26,22 @@ class AppleFailureFactsTest {
 	fun audioDecodeFailureNamesTheSoundDecoder() {
 		val error = AppleError(AVFoundationErrorDomain, AVErrorDecodeFailed)
 
-		assertEquals(Part.SOUND_DECODER, appleFailure(error.copy(audioOnly = true)).facts?.part)
-		assertEquals(Part.VIDEO_DECODER, appleFailure(error).facts?.part)
+		assertEquals(Part.SOUND_DECODER, appleFailure(error.copy(mediaType = AVMediaTypeAudio)).facts?.part)
+		assertEquals(Part.VIDEO_DECODER, appleFailure(error.copy(text = "video decoder")).facts?.part)
+		assertEquals(null, appleFailure(error).facts?.part)
+		assertEquals(ReasonCode.UNEXPLAINED_ERROR, appleFailure(error).reason)
+	}
+
+	@Test
+	fun aRefusedSoundFormatNamesTheSoundReasonToo() {
+		val error = AppleError(AVFoundationErrorDomain, AVErrorDecoderNotFound, mediaType = AVMediaTypeAudio)
+		val missing = appleFailure(error)
+		assertEquals(Part.SOUND_DECODER, missing.part)
+		assertEquals(Part.SOUND_DECODER, missing.facts?.part)
+		assertEquals(ReasonCode.SOUND_CODEC_MISSING, missing.reason)
+		val unsupported = appleFailure(error.copy(code = AVErrorFormatUnsupported))
+		assertEquals(ReasonCode.SOUND_COMBINATION_UNSUPPORTED, unsupported.reason)
+		assertEquals(ReasonCode.UNEXPLAINED_ERROR, appleFailure(error.copy(mediaType = null)).reason)
 	}
 
 	@Test

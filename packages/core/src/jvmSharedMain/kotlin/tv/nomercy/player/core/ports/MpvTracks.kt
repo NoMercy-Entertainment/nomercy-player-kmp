@@ -50,10 +50,9 @@ internal class MpvTracks(
 		}
 	}
 
-	fun rendition(): QualityLevel? {
-		val current: Int = property("current-edition")?.toIntOrNull() ?: return null
-		return renditions().getOrNull(current)
-	}
+	fun currentEdition(): Int? = property("current-edition")?.toIntOrNull()
+
+	fun rendition(): QualityLevel? = currentEdition()?.let { renditions().getOrNull(it) }
 
 	// Only 16 bits is certain: mpv decodes both 24 and 32 bits into 32-bit samples.
 	private fun losslessDepth(
