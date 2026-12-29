@@ -37,12 +37,12 @@ internal class PictureCheck {
 		sample: PlaybackSample,
 		framesPerSecond: Double,
 	): PictureTrouble? {
-		val frames: FrameCount? = sample.frames
-		if (!sample.isWatchable || frames == null) {
+		val presented: Int? = sample.frames?.presented
+		if (!sample.isWatchable || presented == null) {
 			restart()
 			return null
 		}
-		return if (frames.presented == 0) nothingShown(sample) else framesMissing(sample, framesPerSecond)
+		return if (presented == 0) nothingShown(sample) else framesMissing(sample, framesPerSecond)
 	}
 
 	// Counted on the clock: a file that shows nothing may not move the position either.
@@ -73,6 +73,8 @@ internal class PictureCheck {
 	): Int {
 		val before: FrameCount = start.frames ?: return 0
 		val after: FrameCount = sample.frames ?: return 0
-		return after.presented + after.dropped - before.presented - before.dropped
+		return arrivedBy(after) - arrivedBy(before)
 	}
+
+	private fun arrivedBy(count: FrameCount): Int = (count.presented ?: 0) + count.dropped
 }

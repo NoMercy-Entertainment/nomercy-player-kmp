@@ -19,7 +19,7 @@ class PictureCheckTest {
 	/** One look each second; [shown] frames reach the screen in each second. */
 	private fun looks(
 		seconds: Int,
-		shown: Int,
+		shown: Int?,
 		moves: Boolean = true,
 		dropped: Int = 0,
 	): List<PictureTrouble> =
@@ -30,7 +30,7 @@ class PictureCheckTest {
 					nowMs = second * 1_000L,
 					isWatchable = true,
 					bufferedAheadSeconds = 10.0,
-					frames = FrameCount(second * shown, second * dropped),
+					frames = FrameCount(shown?.let { second * it }, second * dropped),
 				)
 			check.take(sample, FPS)
 		}
@@ -48,6 +48,11 @@ class PictureCheckTest {
 	@Test
 	fun droppedFramesArrivedSoTheyAreStutterAndNoLoss() {
 		assertEquals(emptyList(), looks(seconds = 20, shown = 10, dropped = 20))
+	}
+
+	@Test
+	fun framesThatNobodyCountsAreNoTrouble() {
+		assertEquals(emptyList(), looks(seconds = 20, shown = null, dropped = 20))
 	}
 
 	@Test
