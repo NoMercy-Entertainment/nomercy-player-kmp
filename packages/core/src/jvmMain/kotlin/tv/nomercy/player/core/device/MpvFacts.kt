@@ -11,8 +11,8 @@ package tv.nomercy.player.core.device
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.property
-import tv.nomercy.player.core.ports.mpvDecodingOptions
 import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
+import tv.nomercy.player.core.ports.mpvDecodingOptions
 
 /** One decoder of mpv: the codec by its ffmpeg name, and the driver that decodes it. */
 internal data class MpvDecoder(
@@ -34,7 +34,7 @@ internal fun readMpvFacts(mpv: LibMpv): MpvFacts? {
 	val handle: MpvHandle = mpv.mpv_create() ?: return null
 	return try {
 		for ((name, value) in mpvDecodingOptions) mpv.mpv_set_option_string(handle, name, value)
-		if(mpv.mpv_initialize(handle) < 0) null else mpv.factsOf(handle)
+		if (mpv.mpv_initialize(handle) < 0) null else mpv.factsOf(handle)
 	} finally {
 		mpv.mpv_terminate_destroy(handle)
 	}

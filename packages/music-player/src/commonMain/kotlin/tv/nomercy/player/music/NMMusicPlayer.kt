@@ -211,14 +211,10 @@ public open class NMMusicPlayer(
 
 	public open fun crossfadeEnabled(): Boolean = crossfadeSeconds > 0.0
 
-	// A manual crossfade without a length. Only configureCrossfade moves it, never setup, as on web.
-	private var manualSeconds: Double = MANUAL_CROSSFADE_SECONDS
-
 	// Configured rather than exposed as a getter and setter, matching the web,
 	// where it lives in crossfadeDefaults. Zero means off.
 	public open fun configureCrossfade(seconds: Double) {
 		crossfadeSeconds = seconds.coerceAtLeast(0.0)
-		manualSeconds = crossfadeSeconds
 	}
 
 	private var transitioning: Boolean = false
@@ -397,7 +393,7 @@ public open class NMMusicPlayer(
 			val outcome =
 				dispatchBefore(
 					MusicEvents.BeforeCrossfade,
-					Crossfade(from = item(), to = next, duration = seconds ?: manualSeconds),
+					Crossfade(from = item(), to = next, duration = seconds ?: crossfadeSeconds),
 				)
 			val resolved: Crossfade = outcome.data
 			val engine: TransitionBackend? = transitions
@@ -493,7 +489,7 @@ public open class NMMusicPlayer(
 			}
 		}
 
-		val fadeMs: Long = ((opts.duration ?: manualSeconds) * MILLIS_PER_SECOND).toLong()
+		val fadeMs: Long = ((opts.duration ?: crossfadeSeconds) * MILLIS_PER_SECOND).toLong()
 		if (at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, at)
 		if (generation != crossfadeGeneration) return
 
@@ -674,7 +670,6 @@ public open class NMMusicPlayer(
 }
 
 private const val MILLIS_PER_SECOND = 1000.0
-private const val MANUAL_CROSSFADE_SECONDS = 5.0
 
 private const val ALREADY_TRANSITIONING = "already-transitioning"
 

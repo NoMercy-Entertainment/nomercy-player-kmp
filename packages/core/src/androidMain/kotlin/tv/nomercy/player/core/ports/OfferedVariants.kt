@@ -53,8 +53,7 @@ internal class OfferedVariants {
 
 	/** Null without an offer, for a refused variant, and when nothing tells which of several versions this is. */
 	@Synchronized
-	fun sourceOf(formatId: String?): PlayableSource? =
-		if (named.isEmpty()) sources.singleOrNull() else named[formatId]
+	fun sourceOf(formatId: String?): PlayableSource? = if (named.isEmpty()) sources.singleOrNull() else named[formatId]
 
 	/** Never true when no variant is named: then the playlist is not the one of the offer. */
 	@Synchronized

@@ -2445,6 +2445,7 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     open fun pip(tv.nomercy.player.video/PipState) // tv.nomercy.player.video/NMVideoPlayer.pip|pip(tv.nomercy.player.video.PipState){}[0]
     open fun prefetchAt(kotlin/Double, kotlin/Double? = ...) // tv.nomercy.player.video/NMVideoPlayer.prefetchAt|prefetchAt(kotlin.Double;kotlin.Double?){}[0]
     open fun prerollAt(kotlin/Double) // tv.nomercy.player.video/NMVideoPlayer.prerollAt|prerollAt(kotlin.Double){}[0]
+    open fun quality(kotlin/Int) // tv.nomercy.player.video/NMVideoPlayer.quality|quality(kotlin.Int){}[0]
     open fun quality(tv.nomercy.player.core.ports/QualityLevel?) // tv.nomercy.player.video/NMVideoPlayer.quality|quality(tv.nomercy.player.core.ports.QualityLevel?){}[0]
     open fun registerStream(tv.nomercy.player.core.ports/StreamFactory, kotlin/Boolean): tv.nomercy.player.video/NMVideoPlayer // tv.nomercy.player.video/NMVideoPlayer.registerStream|registerStream(tv.nomercy.player.core.ports.StreamFactory;kotlin.Boolean){}[0]
     open fun subtitle(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.video/NMVideoPlayer.subtitle|subtitle(){}[0]
@@ -2470,6 +2471,7 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     open suspend fun restoreSubtitle(tv.nomercy.player.core.ports/SubtitleTrack?) // tv.nomercy.player.video/NMVideoPlayer.restoreSubtitle|restoreSubtitle(tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
     open suspend fun setDescriptionTrack(kotlin/String?) // tv.nomercy.player.video/NMVideoPlayer.setDescriptionTrack|setDescriptionTrack(kotlin.String?){}[0]
     open suspend fun setup(tv.nomercy.player.core.player/PlayerConfig): tv.nomercy.player.video/NMVideoPlayer // tv.nomercy.player.video/NMVideoPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig){}[0]
+    open suspend fun subtitle(kotlin/Int) // tv.nomercy.player.video/NMVideoPlayer.subtitle|subtitle(kotlin.Int){}[0]
     open suspend fun subtitle(tv.nomercy.player.core.ports/SubtitleTrack?) // tv.nomercy.player.video/NMVideoPlayer.subtitle|subtitle(tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
 
     final object Companion { // tv.nomercy.player.video/NMVideoPlayer.Companion|null[0]

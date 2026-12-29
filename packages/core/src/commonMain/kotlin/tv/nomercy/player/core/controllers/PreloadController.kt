@@ -102,7 +102,7 @@ public class PreloadController(
 				rememberPosition()
 				resetCycle()
 			}
-		subscriptions += ctx.on(CoreEvents.Queue) { followReorder() }
+		subscriptions += ctx.on(CoreEvents.QueueMutated) { followReorder() }
 		subscriptions += ctx.on(CoreEvents.Time) { update -> orchestrate(update.time) }
 	}
 

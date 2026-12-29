@@ -41,45 +41,49 @@ private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
 
 /** Known bugs of the video player. A fixed bug fails the test. */
 private val KNOWN_BUGS: Map<String, List<String>> =
-	BUGS_OF_EVERY_PLAYER + mapOf(
-		// MediaList.kt:297 tells no "item" when the current item is picked again.
-		"queue/chapters-told-again" to
-			listOf("""event {"name":"item"} did not come in order; "item" came with []"""),
-		// VideoSubsystems.kt:60 keeps the chapters of the item before when the next one has none.
-		"queue/item-change-resets-place" to listOf("chapters should be 0, is 2"),
-		// QueueController.kt:161, an item picked before ready is never loaded.
-		"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
-		// PlayerContext.kt:271, nothing keeps the sound language the viewer picked.
-		"subtitles/sound-language-stays-on-next-title" to listOf("audio should be nl, is en"),
-		// NMVideoPlayer.kt:361 carries a pick only from the item just before.
-		"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
-		// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
-		"container/empty-playlist AVPLAYER" to
-			listOf("$EMPTY unexplained_error / null, media/decode-fatal-all / unexplained_error / null]", OPENED_TWICE),
-		"container/empty-playlist MPV" to
-			listOf(
-				"error should be core:media/empty-playlist / source_corrupt / container, got " +
-					"[$DAMAGED, $DAMAGED]",
-				OPENED_TWICE,
-			),
-		// Only ExoPlayerVideoBackend.kt marks a lost piece; the Apple and mpv backends do not.
-		"server/one-piece-missing AVPLAYER" to listOf(NOT_WARNED, NOT_MISSED),
-		"server/one-piece-missing MPV" to listOf(NOT_WARNED, NOT_MISSED),
-		// AppleFailures.kt, a sound that cannot be decoded is blamed on the picture decoder.
-		"sound_decoder/broken-sound AVPLAYER" to
-			listOf(
-				"error should be $SOUND / sound_decoder, got " +
-					"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
-			),
-		// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
-		"video_decoder/damaged-place MPV" to
-			listOf(
-				"""event {"name":"playing"} did not come in order; "playing" came with [kotlin.Unit]""",
-				"seconds should be 4, is 3",
-			),
-	)
+	BUGS_OF_EVERY_PLAYER +
+		mapOf(
+			// MediaList.kt:297 tells no "item" when the current item is picked again.
+			"queue/chapters-told-again" to
+				listOf("""event {"name":"item"} did not come in order; "item" came with []"""),
+			// VideoSubsystems.kt:60 keeps the chapters of the item before when the next one has none.
+			"queue/item-change-resets-place" to listOf("chapters should be 0, is 2"),
+			// QueueController.kt:161, an item picked before ready is never loaded.
+			"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
+			// PlayerContext.kt:271, nothing keeps the sound language the viewer picked.
+			"subtitles/sound-language-stays-on-next-title" to listOf("audio should be nl, is en"),
+			// NMVideoPlayer.kt:361 carries a pick only from the item just before.
+			"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
+			// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
+			"container/empty-playlist AVPLAYER" to
+				listOf("$EMPTY unexplained_error / null, media/decode-fatal-all / unexplained_error / null]", OPENED_TWICE),
+			"container/empty-playlist MPV" to
+				listOf(
+					"error should be core:media/empty-playlist / source_corrupt / container, got " +
+						"[$DAMAGED, $DAMAGED]",
+					OPENED_TWICE,
+				),
+			// Only ExoPlayerVideoBackend.kt marks a lost piece; the Apple and mpv backends do not.
+			"server/one-piece-missing AVPLAYER" to listOf(NOT_WARNED, NOT_MISSED),
+			"server/one-piece-missing MPV" to listOf(NOT_WARNED, NOT_MISSED),
+			// AppleFailures.kt, a sound that cannot be decoded is blamed on the picture decoder.
+			"sound_decoder/broken-sound AVPLAYER" to
+				listOf(
+					"error should be $SOUND / sound_decoder, got " +
+						"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
+				),
+			// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
+			"video_decoder/damaged-place MPV" to
+				listOf(
+					"""event {"name":"playing"} did not come in order; "playing" came with [kotlin.Unit]""",
+					"seconds should be 4, is 3",
+				),
+		)
 
-private class Film(override val source: JsonObject) : VideoPlaylistItem, ScenarioSource {
+private class Film(
+	override val source: JsonObject,
+) : VideoPlaylistItem,
+	ScenarioSource {
 	override val id: String = source.text("id").orEmpty()
 	override val url: String = source.text("url").orEmpty()
 	override val title: String? = source.text("title")
@@ -116,25 +120,26 @@ class VideoScenarioTest {
 	}
 
 	@Test
-	fun theSharedScenarios() = runTest {
-		checkScenarios("video", KNOWN_BUGS) { engine, scope ->
-			val backend = ScriptedVideoBackend(engine)
-			val player =
-				NMVideoPlayer(
-					backend = backend,
-					video = backend,
-					scope = scope,
-					fetcher = engine.server,
-					storage = FakeStorage(),
-					castSender = otherScreen,
+	fun theSharedScenarios() =
+		runTest {
+			checkScenarios("video", KNOWN_BUGS) { engine, scope ->
+				val backend = ScriptedVideoBackend(engine)
+				val player =
+					NMVideoPlayer(
+						backend = backend,
+						video = backend,
+						scope = scope,
+						fetcher = engine.server,
+						storage = FakeStorage(),
+						castSender = otherScreen,
+					)
+				ScenarioPlayer(
+					player,
+					::Film,
+					subtitle = { index -> player.subtitle(index) },
+					cycleSubtitles = { player.cycleSubtitles() },
+					playSegment = { end -> player.playSegment(SegmentBoundary("s", "intro", 0.0, end)) },
 				)
-			ScenarioPlayer(
-				player,
-				::Film,
-				subtitle = { index -> player.subtitle(player.subtitles().getOrNull(index)) },
-				cycleSubtitles = { player.cycleSubtitles() },
-				playSegment = { end -> player.playSegment(SegmentBoundary("s", "intro", 0.0, end)) },
-			)
+			}
 		}
-	}
 }

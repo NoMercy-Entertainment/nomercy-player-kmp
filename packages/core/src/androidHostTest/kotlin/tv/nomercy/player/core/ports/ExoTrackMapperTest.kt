@@ -97,7 +97,11 @@ class ExoTrackMapperTest {
 		// Row numbers count from the bottom when negative, and the mapped cue does not keep them.
 		val rows =
 			listOf(-1f to "third", -5f to "first", -3f to "second").map { (row, text) ->
-				Cue.Builder().setText(text).setLine(row, Cue.LINE_TYPE_NUMBER).build()
+				Cue
+					.Builder()
+					.setText(text)
+					.setLine(row, Cue.LINE_TYPE_NUMBER)
+					.build()
 			}
 
 		assertEquals(listOf("first", "second", "third"), ExoCueMapper.cuesOf(rows).map { it.text })

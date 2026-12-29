@@ -132,11 +132,16 @@ class QueueControllerTest {
 
 	@Test
 	fun anEditInFrontOfThePlayingItemIsHeardAsAQueueChangeOnly() {
-		assertEquals(listOf("queue:insert" to 3, "queue" to 3), heardDuring { queueInsert(items("x", "y"), 0) })
-		assertEquals(listOf("queue:prepend" to 2, "queue" to 2), heardDuring { queuePrepend(items("x")) })
-		assertEquals(listOf("queue:move" to 0, "queue" to 0), heardDuring { queueMove(0, 2) })
-		assertEquals(listOf("queue:remove" to 0, "queue" to 0), heardDuring { queueRemove("a") })
+		assertEquals(queueChange("queue:insert", 3), heardDuring { queueInsert(items("x", "y"), 0) })
+		assertEquals(queueChange("queue:prepend", 2), heardDuring { queuePrepend(items("x")) })
+		assertEquals(queueChange("queue:move", 0), heardDuring { queueMove(0, 2) })
+		assertEquals(queueChange("queue:remove", 0), heardDuring { queueRemove("a") })
 	}
+
+	private fun queueChange(
+		name: String,
+		index: Int,
+	): List<Pair<String, Int>> = listOf(name to index, "queue" to index, "queue:mutated" to index)
 
 	@Test
 	fun removingReportsWhatWentAndFromWhere() =

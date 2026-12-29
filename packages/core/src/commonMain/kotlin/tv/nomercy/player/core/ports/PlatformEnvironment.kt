@@ -65,6 +65,6 @@ internal fun contextMissing(processName: String?): StateError {
 		CoreErrorCodes.PLATFORM_CONTEXT_MISSING,
 		"The Android application context is missing. $cause " +
 			"Call PlatformEnvironment.install(PlatformContext(applicationContext)) before building a player.",
-		mapOf(ERROR_FACTS to ErrorFacts(part = Part.ENGINE,processName = processName)),
+		mapOf(ERROR_FACTS to ErrorFacts(part = Part.ENGINE, processName = processName)),
 	)
 }

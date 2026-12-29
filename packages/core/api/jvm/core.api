@@ -110,6 +110,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun audioOutput (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioOutputs (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
+	public fun audioTrack (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrack (Ltv/nomercy/player/core/ports/AudioTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrackMode ()Ltv/nomercy/player/core/player/AudioTrackState;
 	public fun audioTrackMode (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -252,6 +253,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun previousChapter (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun previousChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun quality ()Ltv/nomercy/player/core/ports/QualityLevel;
+	public fun quality (I)V
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
 	public fun qualityLevels (Z)Ljava/util/List;
 	public static synthetic fun qualityLevels$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ZILjava/lang/Object;)Ljava/util/List;
@@ -335,6 +337,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun streamState ()Ltv/nomercy/player/core/ports/BackendState;
 	public fun streams ()Ljava/util/List;
 	public fun subtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public fun subtitle (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitles ()Ljava/util/List;
 	public fun t (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
@@ -380,6 +383,12 @@ public final class tv/nomercy/player/core/controllers/FailureKind : java/lang/En
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/controllers/FailureKind;
 	public static fun values ()[Ltv/nomercy/player/core/controllers/FailureKind;
+}
+
+public final class tv/nomercy/player/core/controllers/GeneratedPlaybackMethodsKt {
+	public static final field CROSSFADE_SECONDS D
+	public static final field SKIP_SECONDS D
+	public static final field VOLUME_STEP I
 }
 
 public final class tv/nomercy/player/core/controllers/InMemoryStorage : tv/nomercy/player/core/ports/Storage {
@@ -2398,6 +2407,7 @@ public final class tv/nomercy/player/core/drm/DrmConfig {
 public final class tv/nomercy/player/core/drm/DrmErrorCodes {
 	public static final field INSTANCE Ltv/nomercy/player/core/drm/DrmErrorCodes;
 	public static final field KEY_REQUEST_FAILED Ljava/lang/String;
+	public static final field LICENSE_EMPTY Ljava/lang/String;
 	public static final field LICENSE_REFUSED Ljava/lang/String;
 	public static final field LICENSE_REQUEST_FAILED Ljava/lang/String;
 	public static final field LICENSE_URL_MISSING Ljava/lang/String;
@@ -3454,6 +3464,7 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getQueueExhausted ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQueueInsert ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQueueMove ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getQueueMutated ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQueuePrepend ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQueueRemove ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQueueShuffle ()Ltv/nomercy/player/core/events/EventKey;
@@ -4073,88 +4084,109 @@ public final class tv/nomercy/player/core/events/QualityStatePayload {
 }
 
 public final class tv/nomercy/player/core/events/QueueAppend {
-	public fun <init> (Ljava/util/List;I)V
+	public fun <init> (Ljava/util/List;ILjava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()I
-	public final fun copy (Ljava/util/List;I)Ltv/nomercy/player/core/events/QueueAppend;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueAppend;Ljava/util/List;IILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueAppend;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;ILjava/lang/String;)Ltv/nomercy/player/core/events/QueueAppend;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueAppend;Ljava/util/List;ILjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueAppend;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFrom ()I
 	public final fun getItems ()Ljava/util/List;
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueueChange {
-	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/core/events/QueueChange;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueChange;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueChange;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ltv/nomercy/player/core/events/QueueChange;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueChange;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueChange;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Ljava/util/List;
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueueClear {
-	public fun <init> (I)V
+	public fun <init> (ILjava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
-	public final fun copy (I)Ltv/nomercy/player/core/events/QueueClear;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueClear;IILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueClear;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Ltv/nomercy/player/core/events/QueueClear;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueClear;ILjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueClear;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPreviousLength ()I
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueueInsert {
-	public fun <init> (Ljava/util/List;I)V
+	public fun <init> (Ljava/util/List;ILjava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()I
-	public final fun copy (Ljava/util/List;I)Ltv/nomercy/player/core/events/QueueInsert;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueInsert;Ljava/util/List;IILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueInsert;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;ILjava/lang/String;)Ltv/nomercy/player/core/events/QueueInsert;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueInsert;Ljava/util/List;ILjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueInsert;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIndex ()I
 	public final fun getItems ()Ljava/util/List;
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueueMove {
-	public fun <init> (II)V
+	public fun <init> (IILjava/lang/String;)V
+	public synthetic fun <init> (IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun copy (II)Ltv/nomercy/player/core/events/QueueMove;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueMove;IIILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueMove;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Ltv/nomercy/player/core/events/QueueMove;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueMove;IILjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueMove;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFrom ()I
+	public final fun getSource ()Ljava/lang/String;
 	public final fun getTo ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueuePrepend {
-	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/core/events/QueuePrepend;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueuePrepend;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueuePrepend;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ltv/nomercy/player/core/events/QueuePrepend;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueuePrepend;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueuePrepend;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Ljava/util/List;
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/events/QueueRemove {
-	public fun <init> (Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;)V
+	public fun <init> (Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun copy (Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/events/QueueRemove;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueRemove;Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueRemove;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;)Ltv/nomercy/player/core/events/QueueRemove;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/QueueRemove;Ljava/lang/String;ILtv/nomercy/player/core/media/PlaylistItem;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/QueueRemove;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
 	public final fun getIndex ()I
 	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public final fun getSource ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -108,7 +108,9 @@ public class AndroidGoogleCast(
 		cast.addCastStateListener { state -> events?.onAvailability(state != CastState.NO_DEVICES_AVAILABLE) }
 		cast.sessionManager.addSessionManagerListener(sessions, CastSession::class.java)
 		events?.onAvailability(cast.castState != CastState.NO_DEVICES_AVAILABLE)
-		cast.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let(::joined)
+		cast.sessionManager.currentCastSession
+			?.takeIf { it.isConnected }
+			?.let(::joined)
 	}
 
 	override fun stop(): Unit =
@@ -209,10 +211,11 @@ public class AndroidGoogleCast(
 
 	private fun joined(session: CastSession) {
 		leaveClient()
-		client = session.remoteMediaClient?.also {
-			it.registerCallback(status)
-			it.addProgressListener(progress, PROGRESS_INTERVAL_MS)
-		}
+		client =
+			session.remoteMediaClient?.also {
+				it.registerCallback(status)
+				it.addProgressListener(progress, PROGRESS_INTERVAL_MS)
+			}
 		session.setMessageReceivedCallbacks(customReceiverNamespace) { _, from, message -> events?.onMessage(from, message) }
 		events?.onSession(session.castDevice?.friendlyName, client?.mediaInfo?.contentId)
 		// The television's own volume keys change no media status.

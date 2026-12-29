@@ -26,7 +26,12 @@ internal object WebSignature {
 		val parameters: List<String> = split(text.substring(opened + 1, closed), ',')
 		val optional: Int = parameters.count { it.substringBefore(':').endsWith("?") || it.startsWith("...") }
 		val answered: String =
-			text.substring(closed + 1).trim().removePrefix("=>").removePrefix(":").trim()
+			text
+				.substring(closed + 1)
+				.trim()
+				.removePrefix("=>")
+				.removePrefix(":")
+				.trim()
 
 		return split(answered, '|').map { ContractShape.Accepts(parameters.size - optional..parameters.size, answer(it)) }
 	}

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.thumbnails.frameIndexAt
@@ -355,10 +356,9 @@ internal const val SEEK_TAG = "tv-seek-container"
 // position off the end of one.
 private const val NO_FRAME = -1
 
-// Ten seconds a press, for the sheetless fallback only. Short enough to land on
-// a scene, and the coloured buttons on the same remote already cover the long
-// jumps.
-private const val STEP_SECONDS = 10.0
+// One press, for the sheetless fallback only. The colored buttons on the same
+// remote already cover the long jumps.
+private const val STEP_SECONDS = SKIP_SECONDS
 
 // `itemWidthDp = 280.dp`, from TvUiPlugin.kt where his strip is mounted. The
 // height is not a second number: it comes from what the sheet declares a frame

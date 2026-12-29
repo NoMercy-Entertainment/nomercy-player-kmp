@@ -35,7 +35,9 @@ class GoogleCastLifecycleTest {
 		backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runCatching { block() } }
 
 	private fun FakeGoogleCast.launched(room: Room): List<String> =
-		room.playback.commands.filterIsInstance<ReceiverCommand.Launch>().map { it.url }
+		room.playback.commands
+			.filterIsInstance<ReceiverCommand.Launch>()
+			.map { it.url }
 
 	// cast-behavior 3
 	@Test
@@ -188,7 +190,12 @@ class GoogleCastLifecycleTest {
 			room.sender.configure(CastConfig(credentials = { CastCredentials("from-the-player") }), null)
 			room.sender.connect()
 
-			assertEquals("from-the-player", room.cast.launchCredentials.single()?.credentials)
+			assertEquals(
+				"from-the-player",
+				room.cast.launchCredentials
+					.single()
+					?.credentials,
+			)
 		}
 
 	@Test

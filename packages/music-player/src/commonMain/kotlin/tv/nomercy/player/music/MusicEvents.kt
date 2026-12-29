@@ -21,7 +21,7 @@ public object MusicEvents {
 	 * Fires before `crossfadeTo(item, opts)` starts the dual-buffer fade.
 	 * `data` mirrors `crossfadeStart`'s payload (`from` is the outgoing item,
 	 * `duration` is already resolved from `opts.duration` /
-	 * `options.crossfadeDefaults.duration` / the 5s fallback). The unit of
+	 * `options.crossfadeDefaults.duration` / `CROSSFADE_SECONDS`, 3 s). The unit of
 	 * `duration` differs per platform (web: milliseconds, native: seconds); read
 	 * `durationSeconds`, which is seconds on both. A listener may
 	 * `preventDefault()` to cancel — no buffers are touched, `from` keeps

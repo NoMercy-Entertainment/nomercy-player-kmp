@@ -113,7 +113,12 @@ class DeviceChangeTest {
 			change()
 
 			assertEquals(listOf(smooth.url, rough.url), urls())
-			assertEquals(42_000, engine.loads.last().second.startPositionMs)
+			assertEquals(
+				42_000,
+				engine.loads
+					.last()
+					.second.startPositionMs,
+			)
 			assertEquals(listOf("v:1" to 42.0), refused.map { it.id to it.atSeconds })
 			assertEquals(listOf("v:1" to "v:0"), switched.map { it.from to it.to })
 			assertEquals(emptyList(), errors)
@@ -147,7 +152,12 @@ class DeviceChangeTest {
 			change()
 
 			assertEquals(listOf(rough.url, smooth.url), urls())
-			assertEquals(10_000, engine.loads.last().second.startPositionMs)
+			assertEquals(
+				10_000,
+				engine.loads
+					.last()
+					.second.startPositionMs,
+			)
 			// The move back is a change the viewer did not pick: told as switched, never as chosen.
 			assertEquals(listOf("v:0"), chosen.map { it.id })
 			assertEquals(listOf("v:0" to "v:1"), switched.map { it.from to it.to })
@@ -204,7 +214,12 @@ class DeviceChangeTest {
 			host.blocked = true
 			change()
 
-			assertEquals(false, engine.loads.last().second.autoplay)
+			assertEquals(
+				false,
+				engine.loads
+					.last()
+					.second.autoplay,
+			)
 			assertEquals(1.5, engine.playbackRate())
 		}
 

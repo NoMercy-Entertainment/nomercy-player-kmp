@@ -15,6 +15,7 @@ package tv.nomercy.player.music.lyrics
 public object LyricsErrorCodes {
 	/** The lyrics file could not be fetched. */
 	public const val FETCH_FAILED: String = "plugin:lyrics/fetch-failed"
+
 	/** No parser is registered for this lyrics format. */
 	public const val NO_PARSER: String = "plugin:lyrics/no-parser"
 

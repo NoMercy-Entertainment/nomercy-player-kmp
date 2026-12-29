@@ -9,10 +9,10 @@
 package tv.nomercy.player.scenarios
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -20,7 +20,9 @@ import kotlinx.serialization.json.jsonPrimitive
 private const val ITEMS_FILE = "items.json"
 
 /** One scenario as the shared files hold it. */
-internal class Scenario(source: JsonObject) {
+internal class Scenario(
+	source: JsonObject,
+) {
 	val id: String = source.text("id").orEmpty()
 	val players: List<String> = source.strings("players")
 	private val needs: List<String> = source.strings("needs")
@@ -67,7 +69,12 @@ internal fun scenariosFor(player: String): List<Scenario> =
 
 /** How many scenarios the lock says this player has. */
 internal fun lockedCount(player: String): Int? =
-	parse(SCENARIO_LOCK).jsonObject.getValue("players").jsonObject.number(player)?.toInt()
+	parse(SCENARIO_LOCK)
+		.jsonObject
+		.getValue("players")
+		.jsonObject
+		.number(player)
+		?.toInt()
 
 private val SCENARIO_ITEMS: Map<String, JsonObject> =
 	parse(SCENARIO_SOURCES.getValue(ITEMS_FILE))
@@ -75,8 +82,7 @@ private val SCENARIO_ITEMS: Map<String, JsonObject> =
 		.map { it.jsonObject }
 		.associateBy { it.text("id").orEmpty() }
 
-internal fun scenarioItem(id: String): JsonObject =
-	requireNotNull(SCENARIO_ITEMS[id]) { "items.json has no item $id" }
+internal fun scenarioItem(id: String): JsonObject = requireNotNull(SCENARIO_ITEMS[id]) { "items.json has no item $id" }
 
 internal fun scenarioItemAt(url: String): JsonObject? = SCENARIO_ITEMS.values.firstOrNull { it.text("url") == url }
 

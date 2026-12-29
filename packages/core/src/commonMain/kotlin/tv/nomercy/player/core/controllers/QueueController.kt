@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.controllers
 
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.QueueAppend
 import tv.nomercy.player.core.events.QueueChange
@@ -20,6 +21,7 @@ import tv.nomercy.player.core.events.QueueRemove
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions
 
@@ -47,6 +49,7 @@ public open class QueueController(
 	private var epoch: Int = 0
 	internal var itemSubtitle: (() -> SubtitlePayload)? = null
 	private var itemSubtitleAnnouncement: SubtitlePayload? = null
+	private var call: ActionOptions? = null
 
 	/** During a Subtitle listener, identifies the current item's selection replay, including an empty selection. */
 	public fun isItemSubtitleAnnouncement(payload: SubtitlePayload): Boolean = payload === itemSubtitleAnnouncement
@@ -70,8 +73,8 @@ public open class QueueController(
 	public fun wireQueue() {
 		if (ctx.queueWired) return
 		ctx.queueWired = true
-		wire(ctx.queue, backlog = false)
-		wire(ctx.backlog, backlog = true)
+		wire(ctx.queue)
+		wireBacklog(ctx.backlog)
 	}
 
 	public fun queue(): List<PlaylistItem> = ctx.queue.get()
@@ -189,36 +192,47 @@ public open class QueueController(
 	// has nothing to normalise against.
 	protected open fun ingest(item: PlaylistItem): PlaylistItem = item
 
-	private fun wire(
-		list: PlayerMediaList<PlaylistItem>,
-		backlog: Boolean,
-	) {
-		list.onChange { ctx.emit(if (backlog) CoreEvents.Backlog else CoreEvents.Queue, QueueChange(it.items)) }
-		list.onAppend {
-			ctx.emit(
-				if (backlog) CoreEvents.BacklogAppend else CoreEvents.QueueAppend,
-				QueueAppend(it.items, it.from),
-			)
+	/** Runs one queue change under the options of its call, which its events read. */
+	internal fun <T> asCalled(
+		opts: ActionOptions,
+		change: () -> T,
+	): T {
+		val previous: ActionOptions? = call
+		call = opts
+		try {
+			return change()
+		} finally {
+			call = previous
 		}
-		list.onRemove {
-			ctx.emit(
-				if (backlog) CoreEvents.BacklogRemove else CoreEvents.QueueRemove,
-				QueueRemove(it.id, it.index, it.item),
-			)
-		}
-		list.onClear {
-			ctx.emit(
-				if (backlog) CoreEvents.BacklogClear else CoreEvents.QueueClear,
-				QueueClear(it.previousLength),
-			)
-		}
-		if (backlog) return
+	}
 
-		list.onPrepend { ctx.emit(CoreEvents.QueuePrepend, QueuePrepend(it.items)) }
-		list.onInsert { ctx.emit(CoreEvents.QueueInsert, QueueInsert(it.items, it.index)) }
-		list.onMove { ctx.emit(CoreEvents.QueueMove, QueueMove(it.from, it.to)) }
-		list.onShuffle { ctx.emit(CoreEvents.QueueShuffle, QueueChange(it.items)) }
-		list.onSort { ctx.emit(CoreEvents.QueueSort, QueueChange(it.items)) }
+	private fun <T> tell(
+		key: EventKey<T>,
+		payload: (source: String?) -> T,
+	) {
+		if (call?.silent != true) ctx.emit(key, payload(call?.source))
+	}
+
+	private fun wireBacklog(list: PlayerMediaList<PlaylistItem>) {
+		list.onChange { ctx.emit(CoreEvents.Backlog, QueueChange(it.items)) }
+		list.onAppend { ctx.emit(CoreEvents.BacklogAppend, QueueAppend(it.items, it.from)) }
+		list.onRemove { ctx.emit(CoreEvents.BacklogRemove, QueueRemove(it.id, it.index, it.item)) }
+		list.onClear { ctx.emit(CoreEvents.BacklogClear, QueueClear(it.previousLength)) }
+	}
+
+	private fun wire(list: PlayerMediaList<PlaylistItem>) {
+		list.onChange { change ->
+			tell(CoreEvents.Queue) { QueueChange(change.items, it) }
+			ctx.emit(CoreEvents.QueueMutated, Unit)
+		}
+		list.onAppend { added -> tell(CoreEvents.QueueAppend) { QueueAppend(added.items, added.from, it) } }
+		list.onRemove { gone -> tell(CoreEvents.QueueRemove) { QueueRemove(gone.id, gone.index, gone.item, it) } }
+		list.onClear { cleared -> tell(CoreEvents.QueueClear) { QueueClear(cleared.previousLength, it) } }
+		list.onPrepend { added -> tell(CoreEvents.QueuePrepend) { QueuePrepend(added.items, it) } }
+		list.onInsert { added -> tell(CoreEvents.QueueInsert) { QueueInsert(added.items, added.index, it) } }
+		list.onMove { moved -> tell(CoreEvents.QueueMove) { QueueMove(moved.from, moved.to, it) } }
+		list.onShuffle { change -> tell(CoreEvents.QueueShuffle) { QueueChange(change.items, it) } }
+		list.onSort { change -> tell(CoreEvents.QueueSort) { QueueChange(change.items, it) } }
 
 		// Another item became current. A reorder that only shifts the index is
 		// heard as the queue change above, as on the web.

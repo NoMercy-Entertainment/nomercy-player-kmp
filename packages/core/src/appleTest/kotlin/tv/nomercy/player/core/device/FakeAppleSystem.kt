@@ -26,7 +26,11 @@ internal class FakeAppleSystem(
 	override fun identity(): String = "a phone, version 1"
 
 	override fun plays(mimeType: String): Boolean =
-		mimeType.substringAfter("codecs=\"").substringBefore('"').split(", ").all(codecs::contains)
+		mimeType
+			.substringAfter("codecs=\"")
+			.substringBefore('"')
+			.split(", ")
+			.all(codecs::contains)
 
 	override fun containerTypes(): List<String> = types
 

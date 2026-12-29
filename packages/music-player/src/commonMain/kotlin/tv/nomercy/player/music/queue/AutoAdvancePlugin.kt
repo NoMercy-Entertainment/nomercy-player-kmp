@@ -176,8 +176,7 @@ public open class AutoAdvancePlugin(
 	}
 
 	// A track that played out was playing: a pause or a stop by the user leaves the ended phase.
-	private fun isSounding(): Boolean =
-		player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
+	private fun isSounding(): Boolean = player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
 
 	// For a move that is announced already: next() would announce it twice.
 	private suspend fun loadComingTrack(autoplay: Boolean) {
@@ -273,7 +272,7 @@ public open class AutoAdvancePlugin(
 		}
 
 		// An edit inside the window changes who is next, and may take the fading track away.
-		on(CoreEvents.Queue) {
+		on(CoreEvents.QueueMutated) {
 			pendingNext = null
 			val target: String? = fadeTo
 			if (target != null && player.queue().none { it.id == target }) dropFade()

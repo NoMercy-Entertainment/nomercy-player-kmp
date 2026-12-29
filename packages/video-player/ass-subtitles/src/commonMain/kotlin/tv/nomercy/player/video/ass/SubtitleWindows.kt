@@ -187,6 +187,5 @@ internal class SubtitleWindows(
 		if (events.isNotEmpty() && !closed) ports.shown()
 	}
 
-	private fun jumpTo(positionMs: Long): WindowRequest =
-		WindowRequest(max(0, positionMs), positionMs, jump = true)
+	private fun jumpTo(positionMs: Long): WindowRequest = WindowRequest(max(0, positionMs), positionMs, jump = true)
 }

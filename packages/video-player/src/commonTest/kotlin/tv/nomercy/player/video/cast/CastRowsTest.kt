@@ -16,8 +16,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
 import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
@@ -71,7 +71,8 @@ class CastRowsTest {
 	}
 
 	private fun TestScope.televisionEnds(cast: Cast) {
-		cast.room.cast.tv.finished()
+		cast.room.cast.tv
+			.finished()
 		runCurrent()
 	}
 
@@ -82,7 +83,12 @@ class CastRowsTest {
 			val cast = casting()
 
 			assertEquals(listOf("a.m3u8"), cast.loaded())
-			assertEquals(0.0, cast.room.cast.loads.single().positionSeconds)
+			assertEquals(
+				0.0,
+				cast.room.cast.loads
+					.single()
+					.positionSeconds,
+			)
 		}
 
 	// cast-behavior 13
@@ -91,7 +97,12 @@ class CastRowsTest {
 		runTest {
 			val cast = casting(at = END_SECONDS)
 
-			assertEquals(END_SECONDS, cast.room.cast.loads.single().positionSeconds)
+			assertEquals(
+				END_SECONDS,
+				cast.room.cast.loads
+					.single()
+					.positionSeconds,
+			)
 		}
 
 	// cast-behavior 35
@@ -102,7 +113,12 @@ class CastRowsTest {
 
 			val cast = casting(at = 30.0)
 
-			assertEquals(30.0, cast.room.cast.loads.single().positionSeconds)
+			assertEquals(
+				30.0,
+				cast.room.cast.loads
+					.single()
+					.positionSeconds,
+			)
 		}
 
 	// cast-behavior 18
@@ -117,7 +133,9 @@ class CastRowsTest {
 
 			assertEquals(
 				listOf(0.2, 0.8, 0.4),
-				cast.room.cast.controls.filterIsInstance<GoogleCastControl.Volume>().map { it.level },
+				cast.room.cast.controls
+					.filterIsInstance<GoogleCastControl.Volume>()
+					.map { it.level },
 			)
 		}
 
@@ -155,7 +173,10 @@ class CastRowsTest {
 			runCurrent()
 
 			assertEquals(listOf("a.m3u8"), cast.loaded())
-			assertTrue(cast.room.cast.controls.none { it == GoogleCastControl.Stop })
+			assertTrue(
+				cast.room.cast.controls
+					.none { it == GoogleCastControl.Stop },
+			)
 		}
 
 	// cast-behavior 20, cast-behavior 37
@@ -199,7 +220,11 @@ class CastRowsTest {
 			runCurrent()
 
 			assertEquals(listOf(intro), closed)
-			assertEquals(ReceiverCommand.Seek((SKIP_TO * 1000).toLong()), cast.room.playback.commands.last())
+			assertEquals(
+				ReceiverCommand.Seek((SKIP_TO * 1000).toLong()),
+				cast.room.playback.commands
+					.last(),
+			)
 		}
 
 	// cast-behavior 26
@@ -210,13 +235,20 @@ class CastRowsTest {
 			cast.room.receiver.broadcast(state(positionMs = 42_000))
 			runCurrent()
 
-			cast.room.cast.senderEvents?.onSessionEnded("cast-session-lost-2005")
+			cast.room.cast.senderEvents
+				?.onSessionEnded("cast-session-lost-2005")
 			runCurrent()
 			cast.room.cast.join()
 			runCurrent()
 
 			assertEquals(listOf("a.m3u8", "a.m3u8"), cast.loaded())
-			assertEquals(42.0, cast.room.cast.loads.last().positionSeconds, CLOCK_SLACK_SECONDS)
+			assertEquals(
+				42.0,
+				cast.room.cast.loads
+					.last()
+					.positionSeconds,
+				CLOCK_SLACK_SECONDS,
+			)
 		}
 
 	// cast-behavior 31
@@ -230,8 +262,17 @@ class CastRowsTest {
 			cast.player.time(SKIP_TO)
 			runCurrent()
 
-			assertTrue(cast.room.cast.senderSent.last().second.contains("data-$asked"))
-			assertEquals(ReceiverCommand.Seek((SKIP_TO * 1000).toLong()), cast.room.playback.commands.last())
+			assertTrue(
+				cast.room.cast.senderSent
+					.last()
+					.second
+					.contains("data-$asked"),
+			)
+			assertEquals(
+				ReceiverCommand.Seek((SKIP_TO * 1000).toLong()),
+				cast.room.playback.commands
+					.last(),
+			)
 		}
 
 	// cast-behavior 32
@@ -242,8 +283,10 @@ class CastRowsTest {
 			val cast = casting(config = CastConfig(credentials = { CastCredentials("data-${++asked}") }))
 			val before: Int = asked
 
-			cast.room.cast.tv.send(null, """{"type":"some-later-thing","more":1}""")
-			cast.room.cast.tv.send(null, """{"type":"credentials","more":1}""")
+			cast.room.cast.tv
+				.send(null, """{"type":"some-later-thing","more":1}""")
+			cast.room.cast.tv
+				.send(null, """{"type":"credentials","more":1}""")
 			runCurrent()
 
 			assertEquals(before + 1, asked)
@@ -256,11 +299,17 @@ class CastRowsTest {
 			val cast = casting()
 			val told: MutableList<String> = mutableListOf()
 			cast.player.on(CastSenderEventKeys.MediaChangedOnPlayer) { told += it.contentId }
-			val own: String = cast.room.cast.loads.single().contentId
+			val own: String =
+				cast.room.cast.loads
+					.single()
+					.contentId
 
-			cast.room.cast.senderEvents?.onMediaChanged(own)
-			cast.room.cast.senderEvents?.onMediaChanged(OTHER_TITLE)
-			cast.room.cast.senderEvents?.onMediaChanged(OTHER_TITLE)
+			cast.room.cast.senderEvents
+				?.onMediaChanged(own)
+			cast.room.cast.senderEvents
+				?.onMediaChanged(OTHER_TITLE)
+			cast.room.cast.senderEvents
+				?.onMediaChanged(OTHER_TITLE)
 			runCurrent()
 
 			assertEquals(listOf(OTHER_TITLE), told)
@@ -375,7 +424,8 @@ class CastRowsTest {
 	fun aTrackTheTelevisionDoesNotHaveIsSaidAndTakenBack() =
 		runTest {
 			val cast = casting(local = twoLanguages())
-			cast.room.cast.senderEvents?.onSettings(CastReceiverSettings(tracks = emptyList()))
+			cast.room.cast.senderEvents
+				?.onSettings(CastReceiverSettings(tracks = emptyList()))
 			runCurrent()
 			val reasons = refusals(cast)
 
@@ -396,7 +446,8 @@ class CastRowsTest {
 			cast.player.on(CoreEvents.Volume) { levels += it.level }
 			cast.player.on(CoreEvents.Mute) { mutes += it.muted }
 
-			cast.room.cast.senderEvents?.onSettings(CastReceiverSettings(volume = 0.3, muted = true))
+			cast.room.cast.senderEvents
+				?.onSettings(CastReceiverSettings(volume = 0.3, muted = true))
 			runCurrent()
 
 			assertEquals(listOf(30), levels)

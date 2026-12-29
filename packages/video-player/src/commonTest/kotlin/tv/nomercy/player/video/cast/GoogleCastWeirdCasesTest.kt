@@ -164,7 +164,12 @@ class GoogleCastWeirdCasesTest {
 			room.receiver.requestCredentials()
 			runCurrent()
 
-			assertTrue(room.cast.senderSent.last().second.contains("data-2"))
+			assertTrue(
+				room.cast.senderSent
+					.last()
+					.second
+					.contains("data-2"),
+			)
 		}
 
 	// cast-behavior 32

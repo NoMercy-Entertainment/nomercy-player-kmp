@@ -261,7 +261,13 @@ class NextSourceTest {
 			measure(ReasonCode.MEASURED_NO_SOUND, "v:0")
 
 			assertEquals(listOf("refused v:0", "load master.m3u8 at 61500", "switched v:0 to v:1"), steps)
-			assertEquals(listOf("v:1"), engine.loads.last().sources.map { it.id })
+			assertEquals(
+				listOf("v:1"),
+				engine.loads
+					.last()
+					.sources
+					.map { it.id },
+			)
 		}
 
 	@Test
@@ -342,7 +348,12 @@ class NextSourceTest {
 			val player = playing(large.copy(sound = sound), small.copy(sound = sound))
 			fail(ReasonCode.MEASURED_DECODE_ERROR, "v:0")
 			// What the system answered for v:1 while it still played.
-			val said = player.playbackReport().chosen?.verdicts?.get(Part.SOUND_OUTPUT)
+			val said =
+				player
+					.playbackReport()
+					.chosen
+					?.verdicts
+					?.get(Part.SOUND_OUTPUT)
 			assertNotNull(said)
 			measure(ReasonCode.MEASURED_NO_SOUND, "v:1")
 
@@ -381,7 +392,15 @@ class NextSourceTest {
 			val kept: PlayerErrorEvent = report.failed.single()
 			assertEquals(3 to "trace-7", kept.count to kept.traceId)
 			assertTrue("trace-7" in report.asText() && "3 times" in report.asText(), report.asText())
-			assertEquals(null, player.playbackReport().failed.single().count, "counting starts again after a report")
+			assertEquals(
+				null,
+				player
+					.playbackReport()
+					.failed
+					.single()
+					.count,
+				"counting starts again after a report",
+			)
 		}
 
 	@Test

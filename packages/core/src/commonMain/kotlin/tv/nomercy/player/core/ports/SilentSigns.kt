@@ -22,18 +22,15 @@ internal data class Damage(
 )
 
 /** A finished playlist that names no piece. It stays so, so no reload helps. */
-internal fun emptyPlaylistFailure(): EngineFailure =
-	finalFailure(EMPTY_PLAYLIST_CODE, ReasonCode.SOURCE_CORRUPT)
+internal fun emptyPlaylistFailure(): EngineFailure = finalFailure(EMPTY_PLAYLIST_CODE, ReasonCode.SOURCE_CORRUPT)
 
 /** An encrypted file with no key. */
-internal fun protectedFileFailure(): EngineFailure =
-	finalFailure(PROTECTED_FILE_CODE, ReasonCode.SOURCE_PROTECTED)
+internal fun protectedFileFailure(): EngineFailure = finalFailure(PROTECTED_FILE_CODE, ReasonCode.SOURCE_PROTECTED)
 
 internal const val STUCK_PICTURE_CODE: String = "core:media/stalled"
 
 /** The picture stands although the engine has nothing left to ask for. */
-internal fun stuckPictureFailure(): EngineFailure =
-	finalFailure(STUCK_PICTURE_CODE, ReasonCode.SOURCE_CORRUPT)
+internal fun stuckPictureFailure(): EngineFailure = finalFailure(STUCK_PICTURE_CODE, ReasonCode.SOURCE_CORRUPT)
 
 private fun finalFailure(
 	code: String,
@@ -48,5 +45,4 @@ private fun finalFailure(
 private val PIECE_TAGS: List<String> = listOf("#EXTINF:", "#EXT-X-PART:", "#EXT-X-STREAM-INF:")
 
 // One without its end mark is still being made.
-internal fun isEmptyPlaylist(text: String): Boolean =
-	"#EXT-X-ENDLIST" in text && PIECE_TAGS.none { it in text }
+internal fun isEmptyPlaylist(text: String): Boolean = "#EXT-X-ENDLIST" in text && PIECE_TAGS.none { it in text }

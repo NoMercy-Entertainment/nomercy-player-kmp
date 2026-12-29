@@ -62,11 +62,13 @@ class PlatformContextCaptureTest {
 			)
 
 		val missed: List<String> =
-			calls.filter { (_, call) ->
-				PlatformEnvironment.reset()
-				call()
-				!PlatformEnvironment.isInstalled()
-			}.keys.toList()
+			calls
+				.filter { (_, call) ->
+					PlatformEnvironment.reset()
+					call()
+					!PlatformEnvironment.isInstalled()
+				}.keys
+				.toList()
 
 		assertEquals(emptyList(), missed)
 	}

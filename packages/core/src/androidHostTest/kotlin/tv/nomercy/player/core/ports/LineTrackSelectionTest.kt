@@ -225,6 +225,7 @@ class LineTrackSelectionTest {
 	fun onlyTheSlowCurrentPieceRestartsAndTheNextSelectionUsesTheMeasurement() {
 		var restarts = 0
 		val start = LineStart { restarts++ }
+
 		fun fresh() = LineTrackSelection(group, intArrayOf(0, 1, 2), meter, meter, { start })
 
 		val first = fresh()

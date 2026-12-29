@@ -106,6 +106,17 @@ private val NATIVE_ONLY_CODES =
 // from it without the subsystem arriving is a regression this test catches.
 private val NOT_YET_PORTED: Set<String> = emptySet()
 
+// Core raises these; the contract gives them no constant name, so no code object holds them.
+private val RAISED_WITHOUT_A_CONSTANT =
+	setOf(
+		"core:media/empty-playlist",
+		"core:media/no-key",
+		"core:media/stalled",
+		"core:network/slow-line",
+		"core:network/stalled",
+		"core:stream/playlist",
+	)
+
 // The error catalog against the contract that names it.
 //
 // An error code is not an implementation detail: it is the string a consumer
@@ -150,7 +161,7 @@ class ErrorCatalogConformanceTest {
 	@Test
 	fun everyContractCodeCoreDoesNotRaiseHasAStatedReason() {
 		val missing: Set<String> = contractCoreCodes() - declared()
-		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
+		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED + RAISED_WITHOUT_A_CONSTANT
 
 		assertEquals(
 			emptySet(),
@@ -166,7 +177,7 @@ class ErrorCatalogConformanceTest {
 		// that is not one, and the port's remaining work would look larger than
 		// it is. A code that has left the contract entirely reads as a promise
 		// to no one.
-		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED
+		val accounted: Set<String> = WEB_ONLY + NOT_THE_PLAYER + NOT_YET_PORTED + RAISED_WITHOUT_A_CONSTANT
 
 		assertEquals(
 			emptySet(),

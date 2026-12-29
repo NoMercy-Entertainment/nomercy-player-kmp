@@ -300,7 +300,8 @@ internal class NextSource(
 				return leave(move, MeasuredFailure(sourceId = "", ReasonCode.UNEXPLAINED_ERROR, options.startSeconds))
 			}
 		if (!isLoaded) return
-		move.offer.session.targets.left()
+		move.offer.session.targets
+			.left()
 		ctx.offers?.loaded()
 	}
 

@@ -19,8 +19,8 @@ import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.FactValue
 import tv.nomercy.player.core.device.HostAnswer
 import tv.nomercy.player.core.device.Part
-import tv.nomercy.player.core.device.PropertyName
 import tv.nomercy.player.core.device.Proof
+import tv.nomercy.player.core.device.PropertyName
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.Restriction
 import tv.nomercy.player.core.device.SoundCodec

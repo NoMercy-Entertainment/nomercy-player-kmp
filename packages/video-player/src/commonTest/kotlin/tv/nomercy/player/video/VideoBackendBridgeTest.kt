@@ -9,11 +9,11 @@
 package tv.nomercy.player.video
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.events.BackendStalledPayload
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.BackendState
-import tv.nomercy.player.core.events.BackendStalledPayload
-import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend

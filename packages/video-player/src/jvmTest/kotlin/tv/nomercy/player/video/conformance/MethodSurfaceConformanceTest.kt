@@ -86,7 +86,7 @@ class MethodSurfaceConformanceTest {
 	@Test
 	fun everyContractedMethodHasTheWebShape() {
 		val checked: Set<String> = ContractFixture.methods(library) - notYetPorted - webOnly - leftAlone
-		val differences: List<String> = ContractShape.differences(library,NMVideoPlayer::class, checked)
+		val differences: List<String> = ContractShape.differences(library, NMVideoPlayer::class, checked)
 
 		assertEquals("", differences.joinToString("\n"), "${differences.size} video method(s) differ in shape")
 	}

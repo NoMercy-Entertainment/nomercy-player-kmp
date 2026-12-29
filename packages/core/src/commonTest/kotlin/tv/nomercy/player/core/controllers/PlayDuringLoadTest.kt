@@ -14,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import tv.nomercy.player.core.events.BeforeLoadPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions

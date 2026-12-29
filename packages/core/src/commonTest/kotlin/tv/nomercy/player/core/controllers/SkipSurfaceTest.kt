@@ -41,7 +41,7 @@ class SkipSurfaceTest {
 		}
 
 	@Test
-	fun skippingUsesFiveSecondsWhenNobodySaysOtherwise() =
+	fun skippingUsesTenSecondsWhenNobodySaysOtherwise() =
 		runTest {
 			// The default is part of the API, so it is the web player's value.
 			val (subject, _) = player()
@@ -49,7 +49,7 @@ class SkipSurfaceTest {
 
 			subject.rewind()
 
-			assertEquals(25.0, subject.time())
+			assertEquals(20.0, subject.time())
 		}
 
 	@Test

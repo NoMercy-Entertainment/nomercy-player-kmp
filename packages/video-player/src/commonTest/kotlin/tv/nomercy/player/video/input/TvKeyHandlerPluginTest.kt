@@ -62,7 +62,7 @@ class TvKeyHandlerPluginTest {
 			plugin.handle(PlayerKey.Right)
 			plugin.handle(PlayerKey.Left)
 
-			assertEquals(listOf(5f, -5f), commands.seeks)
+			assertEquals(listOf(10f, -10f), commands.seeks)
 		}
 
 	@Test

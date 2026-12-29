@@ -808,8 +808,7 @@ public open class MusicConnectPlugin(
 	}
 
 	// The server's frames still see a track that played out as playing, so a late one cannot replay it.
-	private fun isSounding(): Boolean =
-		player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
+	private fun isSounding(): Boolean = player.playState() == PlayState.PLAYING || player.phase() == PlayerPhase.ENDED
 
 	// Only the device the server considers active, and only while it is really
 	// playing: a paused device is not stale, and a passive one reporting would

@@ -159,7 +159,12 @@ internal class CastChoices(
 		choice: CastChoice,
 		value: Double,
 	): CastException {
-		val file: String? = player.subtitles().getOrNull(value.toInt())?.url.takeIf { choice == CastChoice.SUBTITLE }
+		val file: String? =
+			player
+				.subtitles()
+				.getOrNull(value.toInt())
+				?.url
+				.takeIf { choice == CastChoice.SUBTITLE }
 		return if (file != null && subtitleFormat(file) != VTT) {
 			CastException(CastErrorCodes.UNSUPPORTED, "cast-tracks-failed-unsupported-kind")
 		} else {

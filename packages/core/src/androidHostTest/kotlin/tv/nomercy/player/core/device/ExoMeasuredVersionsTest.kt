@@ -45,7 +45,12 @@ class ExoMeasuredVersionsTest {
 			memory = { memory },
 		)
 
-	private val tenBits: ColorInfo = ColorInfo.Builder().setLumaBitdepth(10).setChromaBitdepth(10).build()
+	private val tenBits: ColorInfo =
+		ColorInfo
+			.Builder()
+			.setLumaBitdepth(10)
+			.setChromaBitdepth(10)
+			.build()
 
 	private val playedPicture: Format =
 		Format
@@ -83,7 +88,12 @@ class ExoMeasuredVersionsTest {
 		picture: Format = playedPicture,
 		soundType: String = MimeTypes.AUDIO_E_AC3,
 	) {
-		val sound: Format = Format.Builder().setSampleMimeType(soundType).setChannelCount(2).build()
+		val sound: Format =
+			Format
+				.Builder()
+				.setSampleMimeType(soundType)
+				.setChannelCount(2)
+				.build()
 		val groups: List<Tracks.Group> =
 			listOf(picture, sound).map { format ->
 				Tracks.Group(TrackGroup(format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(true))

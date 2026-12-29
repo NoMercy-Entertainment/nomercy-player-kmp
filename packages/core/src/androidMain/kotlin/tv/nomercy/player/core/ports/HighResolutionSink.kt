@@ -105,7 +105,11 @@ internal class HighResolutionSink(
 	/** In the middle of a song: nothing may be trimmed from its start again. */
 	private fun changePath() {
 		val current: Asked = asked ?: return
-		val format: Format = current.format.buildUpon().setEncoderDelay(0).build()
+		val format: Format =
+			current.format
+				.buildUpon()
+				.setEncoderDelay(0)
+				.build()
 		try {
 			configureFor(format, current.bufferSize, current.channels)
 		} catch (refused: AudioSink.ConfigurationException) {

@@ -19,8 +19,14 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.ports.TimeRange
 
-internal const val SKIP_SECONDS: Double = 5.0
-internal const val VOLUME_STEP: Int = 5
+/** Rewind, forward and every control that skips move this many seconds without a number. */
+public const val SKIP_SECONDS: Double = 10.0
+
+/** Volume up and down move this many points without a step. */
+public const val VOLUME_STEP: Int = 5
+
+/** A crossfade a person starts without a length takes this many seconds. */
+public const val CROSSFADE_SECONDS: Double = 3.0
 
 internal interface TransportMethods {
 	/** Start or resume playback. */

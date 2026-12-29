@@ -82,7 +82,7 @@ public open class LifecycleRegistry(
 	// display refresh — commonMain has no such thing — so a visualiser that
 	// needs true vsync takes it from its own platform surface and uses this
 	// only as the fallback.
-	public open fun frame(fn:(deltaMs: Long) -> Unit): Job =
+	public open fun frame(fn: (deltaMs: Long) -> Unit): Job =
 		launch {
 			var last = TimeSource.Monotonic.markNow()
 			while (isActive) {

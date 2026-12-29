@@ -87,7 +87,9 @@ class MethodSurfaceConformanceTest {
 				.filter { it.visibility == KVisibility.PUBLIC }
 				.map { it.name }
 
-		return (functions + properties).toSet() - OBJECT_METHODS
+		val extensions: List<String> = ContractShape.EXTENSIONS.map { it.name }
+
+		return (functions + properties + extensions).toSet() - OBJECT_METHODS
 	}
 
 	@Test

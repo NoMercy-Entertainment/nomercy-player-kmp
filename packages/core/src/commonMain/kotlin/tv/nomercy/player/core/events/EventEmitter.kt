@@ -237,8 +237,7 @@ public class EventEmitter<E> {
 	// dispatchBefore, which needs to call listeners directly rather than
 	// through emit() so stopImmediatePropagation can end the loop. Plugin
 	// authors: do not call this — use on(event, fn) to listen.
-	internal fun listenersOf(name: String): List<(Any?) -> Unit> =
-		synchronized(listenersLock) { bus.listenersOf(name) }
+	internal fun listenersOf(name: String): List<(Any?) -> Unit> = synchronized(listenersLock) { bus.listenersOf(name) }
 
 	// The single place every Subscription is minted. Same userFn reference
 	// registered twice is deduplicated by identity, matching the web Set. A

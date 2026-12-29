@@ -35,8 +35,7 @@ class CauseRedactionTest {
 	private fun errorFrom(
 		cause: Throwable? = null,
 		context: Map<String, Any?> = emptyMap(),
-	): PlayerError =
-		PlayerError(CoreErrorCodes.LOAD_FAILED, ErrorScope.core(), cause = cause, context = context)
+	): PlayerError = PlayerError(CoreErrorCodes.LOAD_FAILED, ErrorScope.core(), cause = cause, context = context)
 
 	// Everything a logger or a crash reporter reads from a throwable.
 	private fun everythingOf(error: Throwable): String =

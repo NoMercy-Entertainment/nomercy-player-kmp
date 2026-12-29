@@ -15,7 +15,6 @@ import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
@@ -241,6 +240,7 @@ public open class NMVideoPlayer(
 		SidecarSubtitleCues(this, playerScope) { getPlugin("ass-subtitles") != null }
 	private val descriptionCues: SidecarSubtitleCues =
 		SidecarSubtitleCues(this, playerScope, CoreEvents.DescriptionCue)
+	private val segments = SegmentWatch(this, playerScope)
 
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {
@@ -529,52 +529,11 @@ public open class NMVideoPlayer(
 	// the queue means a refused seek refuses the whole thing and the viewer
 	// stays where they were.
 	//
-	// Replaces any window already open. Two watchers on one playhead both fire,
-	// and the second one's boundary is about a region the viewer has left.
-	// [onEnd] decides what the boundary does, which the caller has always been
-	// entitled to say and this always ignored: every window behaved as Advance,
-	// so a preview loop ran once and a hold ran straight past the frame it was
-	// supposed to stop on.
+	// [onEnd] decides what the boundary does.
 	public open suspend fun playSegment(
 		segment: SegmentBoundary,
 		onEnd: SegmentEndBehaviour = SegmentEndBehaviour.Advance,
-	) {
-		clearSegment()
-		time(segment.startTime)
-
-		val generation: Long = ++segmentGeneration
-		segmentWatch =
-			on(CoreEvents.Time) { update ->
-				if (update.time >= segment.endTime) closeWindow(segment, onEnd, generation)
-			}
-	}
-
-	// Announced first, then acted on — the reference's order, and the one a
-	// chrome needs: a "skip intro" button has to come down at the boundary
-	// whether the window loops, holds or lets playback run on.
-	//
-	// Loop leaves the window open, so it repeats until something clears it.
-	// The other two close it, but only if the listener that just ran did not
-	// open a window of its own — hence the generation check, which is the whole
-	// reason the old code cleared before announcing.
-	private fun closeWindow(
-		segment: SegmentBoundary,
-		onEnd: SegmentEndBehaviour,
-		generation: Long,
-	) {
-		emit(VideoEvents.SegmentBoundary, segment)
-
-		playerScope.launch {
-			when (onEnd) {
-				SegmentEndBehaviour.Loop -> time(segment.startTime)
-				SegmentEndBehaviour.Hold -> pause()
-				SegmentEndBehaviour.Advance -> Unit
-			}
-			if (onEnd != SegmentEndBehaviour.Loop && generation == segmentGeneration) clearSegment()
-		}
-	}
-
-	private var segmentGeneration: Long = 0L
+	): Unit = segments.open(segment, onEnd)
 
 	// Stops watching for the end of the current region.
 	//
@@ -582,12 +541,7 @@ public open class NMVideoPlayer(
 	// anything that changed the item underneath a window that is still open —
 	// a watcher left running across a track change fires on a timestamp that
 	// means something else now.
-	public open fun clearSegment() {
-		segmentWatch?.dispose()
-		segmentWatch = null
-	}
-
-	private var segmentWatch: Subscription? = null
+	public open fun clearSegment(): Unit = segments.clear()
 
 	// ── Subtitles ────────────────────────────────────────────────────────────
 
@@ -811,6 +765,15 @@ public open class NMVideoPlayer(
 		ownSubtitle(track)
 	}
 
+	override suspend fun subtitle(index: Int) {
+		// A row that is not there shows nothing, so a file that draws stops too.
+		if (index >= subtitles().size) {
+			viewerAsk = SubtitleAsk(null)
+			sidecarCues.select(null)
+		}
+		super.subtitle(index)
+	}
+
 	override suspend fun restoreSubtitle(track: SubtitleTrack?): Unit = ownSubtitle(track)
 
 	// The selection the player makes by itself.
@@ -912,6 +875,12 @@ public open class NMVideoPlayer(
 		super.quality(level)
 		val chosen: Int? = level?.let { pick: QualityLevel -> qualityLevels().indexOf(pick).takeIf { it >= 0 } }
 		emit(VideoEvents.QualityRequested, QualityRequest(chosen))
+	}
+
+	override fun quality(index: Int) {
+		super.quality(index)
+		// Inside the list the pick by level has already said it.
+		if (qualityLevels().getOrNull(index) == null) emit(VideoEvents.QualityRequested, QualityRequest(index))
 	}
 
 	// The seam every item passes through on the way into the queue.

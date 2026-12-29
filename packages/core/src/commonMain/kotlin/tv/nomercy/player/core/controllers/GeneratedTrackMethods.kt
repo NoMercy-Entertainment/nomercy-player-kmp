@@ -21,6 +21,8 @@ internal interface AudioTrackMethods {
 	fun audioTracks(): List<AudioTrack>
 
 	/** The selected audio track; with a track, select it. */
+	suspend fun audioTrack(index: Int)
+
 	fun audioTrack(): AudioTrack?
 
 	suspend fun audioTrack(track: AudioTrack)
@@ -68,6 +70,8 @@ internal class TrackMethodsProof(
 	private val player: ComposedPlayer,
 ) : TrackMethods {
 	override fun audioTracks(): List<AudioTrack> = player.audioTracks()
+
+	override suspend fun audioTrack(index: Int): Unit = player.audioTrack(index)
 
 	override fun audioTrack(): AudioTrack? = player.audioTrack()
 

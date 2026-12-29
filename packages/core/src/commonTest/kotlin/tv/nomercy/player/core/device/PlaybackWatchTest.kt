@@ -61,18 +61,20 @@ class PlaybackWatchTest {
 
 	@Test
 	fun waitingForDataIsNoTimeStandingStill() {
-		val seen = play(0..14) { second, sample ->
-			val ahead = if (second < 12) 0.5 else 20.0
-			sample.copy(seconds = minOf(second, 3).toDouble(), bufferedAheadSeconds = ahead)
-		}
+		val seen =
+			play(0..14) { second, sample ->
+				val ahead = if (second < 12) 0.5 else 20.0
+				sample.copy(seconds = minOf(second, 3).toDouble(), bufferedAheadSeconds = ahead)
+			}
 		assertNull(seen)
 	}
 
 	@Test
 	fun droppedFramesCountOnlyWhenTheyStayTooMany() {
-		val oneBadMoment = play(0..60) { second, sample ->
-			sample.copy(frames = FrameCount(second * 24, dropped = if (second >= 5) 40 else 0))
-		}
+		val oneBadMoment =
+			play(0..60) { second, sample ->
+				sample.copy(frames = FrameCount(second * 24, dropped = if (second >= 5) 40 else 0))
+			}
 		assertNull(oneBadMoment)
 
 		watch.restart()
@@ -86,10 +88,11 @@ class PlaybackWatchTest {
 		assertEquals(true, watch.isFromStart)
 
 		watch.restart()
-		val later = play(0..99) { second, sample ->
-			val bad = maxOf(second - 80, 0)
-			sample.copy(frames = FrameCount(second * 24 - bad * 6, bad * 6))
-		}
+		val later =
+			play(0..99) { second, sample ->
+				val bad = maxOf(second - 80, 0)
+				sample.copy(frames = FrameCount(second * 24 - bad * 6, bad * 6))
+			}
 		assertEquals(ReasonCode.MEASURED_DROPPED_FRAMES, later?.second)
 		assertEquals(false, watch.isFromStart)
 	}
@@ -121,10 +124,11 @@ class PlaybackWatchTest {
 
 	private fun proofAt(hasPicture: Boolean?): PlaybackProof {
 		watch.restart()
-		val samples = (0..20).map { second ->
-			PlaybackSample(second.toDouble(), second * 1_000L, true, 20.0, soundBuffers = second * 40)
-				.copy(hasPicture = hasPicture)
-		}
+		val samples =
+			(0..20).map { second ->
+				PlaybackSample(second.toDouble(), second * 1_000L, true, 20.0, soundBuffers = second * 40)
+					.copy(hasPicture = hasPicture)
+			}
 		return samples.firstNotNullOf { sample ->
 			watch.take(sample)
 			watch.proof(sample)
@@ -133,9 +137,10 @@ class PlaybackWatchTest {
 
 	@Test
 	fun stutterIsJudgedByTheFramesDueWhereNoneAreCounted() {
-		val stutters = play(0..60) { second, sample ->
-			sample.copy(frames = FrameCount(presented = null, dropped = second * 6, due = second * 24))
-		}
+		val stutters =
+			play(0..60) { second, sample ->
+				sample.copy(frames = FrameCount(presented = null, dropped = second * 6, due = second * 24))
+			}
 
 		assertEquals(10 to ReasonCode.MEASURED_DROPPED_FRAMES, stutters)
 	}
@@ -151,14 +156,16 @@ class PlaybackWatchTest {
 	// Apple and desktop do not restart the watch on a seek: a resume jumps before the first picture is there.
 	@Test
 	fun aJumpInThePositionIsNoPlaybackWithoutAPicture() {
-		val jumped = play(0..4) { second, sample ->
-			uncounted(sample, hasPicture = false).copy(seconds = if (second == 0) 0.0 else 600.0 + second)
-		}
+		val jumped =
+			play(0..4) { second, sample ->
+				uncounted(sample, hasPicture = false).copy(seconds = if (second == 0) 0.0 else 600.0 + second)
+			}
 		assertNull(jumped)
 
-		val staysBlank = play(5..30) { second, sample ->
-			uncounted(sample, hasPicture = false).copy(seconds = 600.0 + second)
-		}
+		val staysBlank =
+			play(5..30) { second, sample ->
+				uncounted(sample, hasPicture = false).copy(seconds = 600.0 + second)
+			}
 		assertEquals(6 to ReasonCode.MEASURED_BLACK_PICTURE, staysBlank)
 	}
 
@@ -171,9 +178,10 @@ class PlaybackWatchTest {
 
 	@Test
 	fun aPauseOrSeekStartsTheMeasurementAgain() {
-		val seen = play(0..9) { second, sample ->
-			sample.copy(isWatchable = second != 4, frames = FrameCount(presented = 0, dropped = 0))
-		}
+		val seen =
+			play(0..9) { second, sample ->
+				sample.copy(isWatchable = second != 4, frames = FrameCount(presented = 0, dropped = 0))
+			}
 		assertNull(seen)
 	}
 }

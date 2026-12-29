@@ -93,11 +93,16 @@ private class RenditionReader(
 
 	private fun note(playlist: HlsPlaylist) {
 		if (playlist !is HlsMultivariantPlaylist || playlist.variants.none { hasPicture(it.format) }) return
-		renditions.sound = playlist.audios.filter { it.url != null }.mapNotNull { it.format.id }.toSet()
+		renditions.sound =
+			playlist.audios
+				.filter { it.url != null }
+				.mapNotNull { it.format.id }
+				.toSet()
 	}
 
 	private fun hasPicture(format: Format): Boolean =
-		format.height > 0 || Util.getCodecsOfType(format.codecs, C.TRACK_TYPE_VIDEO) != null ||
+		format.height > 0 ||
+			Util.getCodecsOfType(format.codecs, C.TRACK_TYPE_VIDEO) != null ||
 			MimeTypes.isVideo(format.sampleMimeType)
 }
 

@@ -129,7 +129,7 @@ class OfferedSourcesTest {
 	@Test
 	fun aSmallPictureBoxTakesNoTallerVersion() =
 		runTest {
-			engine.pictureBox =VideoSize(width = 1080, height = 2400)
+			engine.pictureBox = VideoSize(width = 1080, height = 2400)
 			player().load(files)
 
 			assertEquals(small.url, engine.loads.single().first)

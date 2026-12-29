@@ -83,7 +83,13 @@ internal class DecodeProfileReader(
 		return DeviceDecodeProfile(
 			video = video,
 			audio = SOUND_NAMES.mapNotNull { (codec, name) -> soundOf(codec, name) },
-			containers = host.containers().orNull().orEmpty().mapNotNull(CONTAINER_NAMES::get).distinct(),
+			containers =
+				host
+					.containers()
+					.orNull()
+					.orEmpty()
+					.mapNotNull(CONTAINER_NAMES::get)
+					.distinct(),
 			supportsHdr = video.any { it.hdrFormats.isNotEmpty() },
 		)
 	}
@@ -93,7 +99,11 @@ internal class DecodeProfileReader(
 		codec: VideoCodec,
 		name: String,
 	): VideoCodecCapability? {
-		val decoders: List<VideoDecoderFacts> = host.videoDecoders.decoders(codec).orNull().orEmpty()
+		val decoders: List<VideoDecoderFacts> =
+			host.videoDecoders
+				.decoders(codec)
+				.orNull()
+				.orEmpty()
 		val first: VideoDecoderFacts = decoders.firstOrNull() ?: return null
 		return VideoCodecCapability(
 			codec = name,
@@ -105,7 +115,11 @@ internal class DecodeProfileReader(
 			maxBitDepth = decoders.flatMap { it.bitDepths.orNull().orEmpty() }.maxOrNull() ?: untold.bitDepth,
 			maxWidth = first.limits.longestSide(isPortrait = false).orNull() ?: untold.picture.first,
 			maxHeight = first.limits.longestSide(isPortrait = true).orNull() ?: untold.picture.second,
-			maxFramerate = first.limits.frameRate().orNull()?.toInt() ?: untold.frameRate,
+			maxFramerate =
+				first.limits
+					.frameRate()
+					.orNull()
+					?.toInt() ?: untold.frameRate,
 			hdrFormats = HDR_NAMES.filterKeys { range -> playsHdr(codec, range) }.values.toList(),
 			maxBitrateKbps = first.maxBitrate.orNull()?.div(BITS_PER_KILOBIT) ?: DeviceDecodeProfile.NO_CAP,
 		)
@@ -125,7 +139,11 @@ internal class DecodeProfileReader(
 		codec: SoundCodec,
 		name: String,
 	): AudioCodecCapability? {
-		val decoders: List<SoundDecoderFacts> = host.soundDecoders.decoders(codec).orNull().orEmpty()
+		val decoders: List<SoundDecoderFacts> =
+			host.soundDecoders
+				.decoders(codec)
+				.orNull()
+				.orEmpty()
 		val output: Verdict? = judge.judge(askedSource(sound = SoundFacts(codec)))[Part.SOUND_OUTPUT]
 		val untouched: PassthroughFormat? =
 			passthrough

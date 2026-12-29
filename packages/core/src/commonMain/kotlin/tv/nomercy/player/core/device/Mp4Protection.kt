@@ -43,8 +43,7 @@ internal suspend fun isProtectedMp4(read: suspend (from: Long, length: Int) -> B
 private suspend fun boxAt(
 	read: suspend (from: Long, length: Int) -> ByteArray?,
 	at: Long,
-): ByteArray? =
-	read(at, HEADER_BYTES)?.takeIf { it.size >= SHORT_HEADER_BYTES && sizeOfBox(it) >= SHORT_HEADER_BYTES }
+): ByteArray? = read(at, HEADER_BYTES)?.takeIf { it.size >= SHORT_HEADER_BYTES && sizeOfBox(it) >= SHORT_HEADER_BYTES }
 
 private fun typeOf(head: ByteArray): String = head.decodeToString(TYPE_AT, TYPE_END)
 
