@@ -74,10 +74,26 @@ public sealed interface GoogleCastControl {
 	public data class Muted(
 		val muted: Boolean,
 	) : GoogleCastControl
+
+	/** EDIT_TRACKS_INFO: exactly these tracks play. */
+	public data class ActiveTracks(
+		val trackIds: List<Long>,
+	) : GoogleCastControl
+
+	/** SET_PLAYBACK_RATE. */
+	public data class PlaybackRate(
+		val rate: Double,
+	) : GoogleCastControl
+}
+
+/** What the SDK reports about the receiver's own settings. */
+public interface GoogleCastSettingsEvents {
+	/** The receiver's tracks, speed and volume; told with every status. */
+	public fun onSettings(settings: CastReceiverSettings) {}
 }
 
 /** What the SDK reports. */
-public interface GoogleCastEvents {
+public interface GoogleCastEvents : GoogleCastSettingsEvents {
 	public fun onAvailability(available: Boolean)
 
 	/** A session started or was found again. [contentId] is what it already plays. */

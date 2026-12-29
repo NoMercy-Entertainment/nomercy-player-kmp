@@ -100,6 +100,9 @@ public abstract class Plugin<O : Any> {
 
 	protected val resolvedOptions: O? get() = wired.options ?: options
 
+	// For a plugin of this library that needs the whole player, not only the host port.
+	internal val attachedHost: PluginHost? get() = wiring?.host
+
 	// Called by the registry after construction and before use(). Not for
 	// plugin authors: it is internal, and calling it twice replaces the wiring
 	// of a plugin that may already be running.

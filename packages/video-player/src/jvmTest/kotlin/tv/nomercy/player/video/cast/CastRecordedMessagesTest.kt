@@ -28,14 +28,22 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastMediaInfo
 import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
+import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
+import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
+import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.cast.receiver.ReceiverCommand
@@ -104,7 +112,62 @@ class CastRecordedMessagesTest {
 		val bytes: ByteArray = recording.readText().replace("\r\n", "\n").encodeToByteArray()
 		val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-		assertEquals("0ae726850f6a84d0e2096fc6521613b88529f2f81f2173cc37453922bce3a06f", hash)
+		assertEquals("f08d5957bfe5880db0f518d539b3068b4a416459b200cb43634f92dfb9536c1b", hash)
+	}
+
+	// cast-behavior 19, cast-behavior 18
+	@Test
+	fun theSenderShowsTheRecordedTelevisionPicks() =
+		runTest {
+			val casting = castingChoices()
+			val volume: JsonObject = choices().part("volume")
+			val heard: MutableList<Any> = mutableListOf()
+			casting.hears(choices().part(STATUS))
+			casting.player.on(CoreEvents.Volume) { heard += it.level }
+			casting.player.on(CoreEvents.Mute) { heard += it.muted }
+
+			casting.hears(choices().part("television"), volume)
+
+			assertEquals("en", casting.player.subtitle()?.language)
+			assertEquals("en", casting.player.audioTrack()?.language)
+			assertEquals(1.25, casting.player.playbackRate())
+			assertEquals(listOf<Any>(50, true), heard)
+		}
+
+	private suspend fun TestScope.castingChoices(): CastingChoices {
+		val room = Room(this)
+		val backend =
+			FakeVideoBackend().apply {
+				subtitleTracks = listOf(SubtitleTrack("s0", "en", "English"), SubtitleTrack("s1", "nl", "Dutch"))
+				audio = listOf(AudioTrack("a0", "en", "English"), AudioTrack("a1", "nl", "Dutch"))
+			}
+		val player = NMVideoPlayer(backend, backend, scope = backgroundScope)
+		player.setup()
+		player.queue(listOf(RecordedEpisode()))
+		player.addPlugin(CastSenderPlugin(player, backgroundScope, room.sender))
+		runCurrent()
+		room.cast.join()
+		runCurrent()
+		return CastingChoices(this, room, player)
+	}
+
+	// The recorded status and picks, with what this sender asked for in place of the recorded asks.
+	private suspend fun TestScope.recordedChoices(): JsonObject {
+		val casting = castingChoices()
+		casting.hears(choices().part(STATUS))
+		casting.player.subtitle(casting.player.subtitles()[1])
+		runCurrent()
+		casting.player.audioTrack(casting.player.audioTracks()[1])
+		casting.player.playbackRate(1.5)
+		runCurrent()
+
+		val asked: List<GoogleCastControl> = casting.room.cast.controls
+		val tracks = asked.filterIsInstance<GoogleCastControl.ActiveTracks>().last().trackIds
+		val rate = asked.filterIsInstance<GoogleCastControl.PlaybackRate>().single().rate
+		val editTracks = buildJsonObject { putJsonArray(ACTIVE_TRACKS) { tracks.forEach { add(it) } } }
+		val speed = JsonObject(choices().part(SET_RATE) + (RATE_KEY to JsonPrimitive(rate)))
+
+		return JsonObject(choices() + ("editTracks" to editTracks) + (SET_RATE to speed))
 	}
 
 	@Test
@@ -176,6 +239,7 @@ class CastRecordedMessagesTest {
 		runCurrent()
 		room.receiver.reportError("cannot-play", 905)
 		val episodeLoad: GoogleCastLoad = loadOfTheEpisode()
+		val picks: JsonObject = recordedChoices()
 
 		val file: JsonObject =
 			buildJsonObject {
@@ -189,6 +253,7 @@ class CastRecordedMessagesTest {
 				putJsonObject(EPISODE) {
 					put(MEDIA_KEY, episodeLoad.toJson().getValue(MEDIA_KEY))
 				}
+				put("choices", picks)
 			}
 		return format.encodeToString(JsonObject.serializer(), file) + "\n"
 	}
@@ -230,6 +295,54 @@ class CastRecordedMessagesTest {
 
 	private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
 }
+
+private const val STATUS = "status"
+private const val ACTIVE_TRACKS = "activeTrackIds"
+private const val SET_RATE = "setPlaybackRate"
+private const val RATE_KEY = "playbackRate"
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private class CastingChoices(
+	val scope: TestScope,
+	val room: Room,
+	val player: NMVideoPlayer,
+) {
+	// The media status and receiver volume of the recorded file, as the Cast SDK hands them over.
+	fun hears(
+		status: JsonObject,
+		volume: JsonObject? = null,
+	) {
+		val tracks =
+			((choices().part(STATUS)[MEDIA_KEY] as? JsonObject)?.get("tracks") as? JsonArray).orEmpty().map {
+				val track = it.jsonObject
+				CastTrack(
+					track.getValue("trackId").jsonPrimitive.long,
+					CastTrackType.valueOf(track.string("type").orEmpty()),
+					track.string("language"),
+					track.string("name"),
+				)
+			}
+		room.cast.senderEvents?.onSettings(
+			CastReceiverSettings(
+				volume = volume?.getValue("level")?.jsonPrimitive?.double,
+				muted = volume?.getValue("muted")?.jsonPrimitive?.boolean,
+				playbackRate = status.getValue(RATE_KEY).jsonPrimitive.double,
+				tracks = tracks,
+				activeTrackIds = status.getValue(ACTIVE_TRACKS).jsonArray.map { it.jsonPrimitive.long },
+			),
+		)
+		scope.runCurrent()
+	}
+}
+
+private fun choices(): JsonObject =
+	format
+		.parseToJsonElement(recording.readText())
+		.jsonObject
+		.getValue("choices")
+		.jsonObject
+
+private fun JsonObject.part(name: String): JsonObject = getValue(name).jsonObject
 
 // The load in the field names of Google's LoadRequestData, which the web library sends.
 private fun GoogleCastLoad.toJson(): JsonObject =

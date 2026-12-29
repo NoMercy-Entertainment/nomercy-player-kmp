@@ -17,9 +17,15 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.plugins.cast.CastConfig
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugins.cast.CastCredentials
+import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
 import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
 import tv.nomercy.player.core.plugins.cast.GoogleCastControl
+import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.SegmentBoundary
@@ -45,8 +51,8 @@ class CastRowsTest {
 		items: List<VideoItem> = listOf(VideoItem("a"), VideoItem("b"), VideoItem("c")),
 		at: Double = 0.0,
 		config: CastConfig = CastConfig(),
+		local: FakeVideoBackend = FakeVideoBackend(),
 	): Cast {
-		val local = FakeVideoBackend()
 		val player = NMVideoPlayer(local, local, scope = backgroundScope)
 		player.setup()
 		player.queue(items)
@@ -260,6 +266,159 @@ class CastRowsTest {
 			assertEquals(listOf(OTHER_TITLE), told)
 		}
 
+	private fun twoLanguages(): FakeVideoBackend =
+		FakeVideoBackend().apply {
+			subtitleTracks = listOf(SubtitleTrack("s0", "en", "English"), SubtitleTrack("s1", "nl", "Dutch"))
+			audio = listOf(AudioTrack("a0", "en", "English"), AudioTrack("a1", "nl", "Dutch"))
+		}
+
+	private fun TestScope.televisionSays(
+		cast: Cast,
+		active: List<Long> = listOf(AUDIO_EN),
+		rate: Double = 1.0,
+	) {
+		val tracks =
+			listOf(
+				CastTrack(TEXT_EN, CastTrackType.TEXT, "en-US", "English"),
+				CastTrack(TEXT_NL, CastTrackType.TEXT, "nl", "Dutch"),
+				CastTrack(AUDIO_EN, CastTrackType.AUDIO, "en", "English"),
+				CastTrack(AUDIO_NL, CastTrackType.AUDIO, "nl", "Dutch"),
+			)
+		cast.room.cast.senderEvents?.onSettings(
+			CastReceiverSettings(playbackRate = rate, tracks = tracks, activeTrackIds = active),
+		)
+		runCurrent()
+	}
+
+	private fun refusals(cast: Cast): MutableList<String?> {
+		val reasons: MutableList<String?> = mutableListOf()
+		cast.player.on(CastSenderEventKeys.FailedOnPlayer) { reasons += it.reason }
+		return reasons
+	}
+
+	private inline fun <reified T : GoogleCastControl> Cast.sent(): List<T> = room.cast.controls.filterIsInstance<T>()
+
+	// cast-behavior 19
+	@Test
+	fun aSubtitlePickedWhileCastingPlaysOnTheTelevision() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			televisionSays(cast)
+
+			cast.player.subtitle(cast.player.subtitles()[1])
+			runCurrent()
+
+			assertEquals(listOf(TEXT_NL, AUDIO_EN), cast.sent<GoogleCastControl.ActiveTracks>().last().trackIds)
+		}
+
+	// cast-behavior 19
+	@Test
+	fun anAudioTrackAndASpeedPickedWhileCastingGoToTheTelevision() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			televisionSays(cast)
+
+			cast.player.audioTrack(cast.player.audioTracks()[1])
+			cast.player.playbackRate(FASTER)
+			runCurrent()
+
+			assertEquals(listOf(AUDIO_NL), cast.sent<GoogleCastControl.ActiveTracks>().last().trackIds)
+			assertEquals(FASTER, cast.sent<GoogleCastControl.PlaybackRate>().single().rate)
+		}
+
+	// cast-behavior 19
+	@Test
+	fun aPickMadeBeforeTheCastGoesWithIt() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			cast.player.playbackRate(FASTER)
+
+			televisionSays(cast)
+
+			assertEquals(FASTER, cast.sent<GoogleCastControl.PlaybackRate>().single().rate)
+		}
+
+	// cast-behavior 19
+	@Test
+	fun aPickOnTheTelevisionShowsAtTheSenderAndIsNotSentBack() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			televisionSays(cast)
+
+			televisionSays(cast, active = listOf(TEXT_NL, AUDIO_NL), rate = FASTER)
+
+			assertEquals("nl", cast.player.subtitle()?.language)
+			assertEquals("nl", cast.player.audioTrack()?.language)
+			assertEquals(FASTER, cast.player.playbackRate())
+			assertTrue(cast.sent<GoogleCastControl.ActiveTracks>().isEmpty())
+			assertTrue(cast.sent<GoogleCastControl.PlaybackRate>().isEmpty())
+		}
+
+	// cast-behavior 19
+	@Test
+	fun aRefusedPickSaysSoAndThePlayerKeepsItsOldValue() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			televisionSays(cast)
+			val reasons = refusals(cast)
+			cast.room.cast.refusal = "cast-rate-failed-2001"
+
+			cast.player.playbackRate(FASTER)
+			runCurrent()
+
+			assertEquals(listOf<String?>("cast-rate-failed-2001"), reasons)
+			assertEquals(1.0, cast.player.playbackRate())
+		}
+
+	// cast-behavior 19
+	@Test
+	fun aTrackTheTelevisionDoesNotHaveIsSaidAndTakenBack() =
+		runTest {
+			val cast = casting(local = twoLanguages())
+			cast.room.cast.senderEvents?.onSettings(CastReceiverSettings(tracks = emptyList()))
+			runCurrent()
+			val reasons = refusals(cast)
+
+			cast.player.subtitle(cast.player.subtitles()[1])
+			runCurrent()
+
+			assertEquals(listOf<String?>("cast-tracks-failed-no-track"), reasons)
+			assertEquals(null, cast.player.subtitle())
+		}
+
+	// cast-behavior 18
+	@Test
+	fun aVolumeChangeOnTheTelevisionShowsAtTheSenderWithoutAnEcho() =
+		runTest {
+			val cast = casting()
+			val levels: MutableList<Int> = mutableListOf()
+			val mutes: MutableList<Boolean> = mutableListOf()
+			cast.player.on(CoreEvents.Volume) { levels += it.level }
+			cast.player.on(CoreEvents.Mute) { mutes += it.muted }
+
+			cast.room.cast.senderEvents?.onSettings(CastReceiverSettings(volume = 0.3, muted = true))
+			runCurrent()
+
+			assertEquals(listOf(30), levels)
+			assertEquals(listOf(true), mutes)
+			assertTrue(cast.sent<GoogleCastControl.Volume>().isEmpty())
+			assertTrue(cast.sent<GoogleCastControl.Muted>().isEmpty())
+		}
+
+	// cast-behavior 18
+	@Test
+	fun thePlayersOwnVolumeAndMuteGoToTheTelevision() =
+		runTest {
+			val cast = casting()
+
+			cast.player.volume(40)
+			cast.player.mute()
+			runCurrent()
+
+			assertEquals(listOf(0.4), cast.sent<GoogleCastControl.Volume>().map { it.level })
+			assertEquals(listOf(true), cast.sent<GoogleCastControl.Muted>().map { it.muted })
+		}
+
 	private fun state(positionMs: Long): ReceiverStateEvent =
 		ReceiverStateEvent(
 			playbackState = "playing",
@@ -277,6 +436,11 @@ class CastRowsTest {
 		)
 
 	private companion object {
+		const val TEXT_EN: Long = 1
+		const val TEXT_NL: Long = 2
+		const val AUDIO_EN: Long = 3
+		const val AUDIO_NL: Long = 4
+		const val FASTER: Double = 1.5
 		const val DURATION_MS: Long = 600_000
 		const val END_SECONDS: Double = 599.0
 		const val INTRO_END: Double = 90.0

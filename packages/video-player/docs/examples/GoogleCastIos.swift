@@ -96,6 +96,9 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
             request = media?.seek(with: options)
         case let volume as GoogleCastControlVolume: request = session?.setDeviceVolume(Float(volume.level))
         case let muted as GoogleCastControlMuted: request = session?.setDeviceMuted(muted.muted)
+        case let picked as GoogleCastControlActiveTracks:
+            request = media?.setActiveTrackIDs(picked.trackIds.map { NSNumber(value: $0.int64Value) })
+        case let speed as GoogleCastControlPlaybackRate: request = media?.setPlaybackRate(Float(speed.rate))
         default: break
         }
         guard let request else {
@@ -103,7 +106,40 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
             return
         }
         request.delegate = self
-        answers[request.requestID] = done
+        // The delegate below words every failure as a load; name the command that was refused.
+        let name: String
+        switch command {
+        case is GoogleCastControlActiveTracks: name = "tracks"
+        case is GoogleCastControlPlaybackRate: name = "rate"
+        default: name = "command"
+        }
+        answers[request.requestID] = { reason in
+            done(reason?.replacingOccurrences(of: "cast-load-", with: "cast-\(name)-"))
+        }
+    }
+
+    // Call it from every status update and from the session's device volume callback.
+    private func reportSettings() {
+        guard let session else { return }
+        let status = session.remoteMediaClient?.mediaStatus
+        let tracks = status?.mediaInformation.map { information in
+            (information.mediaTracks ?? []).compactMap { track -> CastTrack? in
+                let type: CastTrackType
+                switch track.type {
+                case .audio: type = .audio
+                case .text: type = .text
+                default: return nil
+                }
+                return CastTrack(id: Int64(track.identifier), type: type, language: track.languageCode, name: track.name)
+            }
+        }
+        events?.onSettings(settings: CastReceiverSettings(
+            volume: KotlinDouble(value: Double(session.currentDeviceVolume)),
+            muted: KotlinBoolean(value: session.currentDeviceMuted),
+            playbackRate: status.map { KotlinDouble(value: Double($0.playbackRate)) },
+            tracks: tracks,
+            activeTrackIds: (status?.activeTrackIDs ?? []).map { KotlinLong(value: $0.int64Value) }
+        ))
     }
 
     func send(namespace: String, json: String, done: @escaping (String?) -> Void) {
@@ -139,6 +175,10 @@ extension GoogleCastIos: GCKSessionManagerListener {
         joined(session)
     }
 
+    func sessionManager(_ sessionManager: GCKSessionManager, castSession session: GCKCastSession, didReceiveDeviceVolume volume: Float, muted: Bool) {
+        reportSettings()
+    }
+
     func sessionManager(_ sessionManager: GCKSessionManager, didFailToStart session: GCKCastSession, withError error: Error) {
         events?.onSessionFailed(reason: "cast-start-failed-\((error as NSError).code)")
     }
@@ -154,6 +194,7 @@ extension GoogleCastIos: GCKRemoteMediaClientListener {
         if let playing = status.mediaInformation?.contentURL?.absoluteString {
             events?.onMediaChanged(contentId: playing)
         }
+        reportSettings()
         let state: CastPlaybackState
         switch status.playerState {
         case .playing: state = .playing
