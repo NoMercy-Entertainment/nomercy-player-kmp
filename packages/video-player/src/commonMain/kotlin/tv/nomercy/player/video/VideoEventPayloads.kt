@@ -135,6 +135,11 @@ public data class PreviewsChange(
 	val url: String?,
 )
 
+/** A live stream started or stopped being live. */
+public data class LiveChange(
+	val live: Boolean,
+)
+
 // Fullscreen, picture-in-picture and theater all answer the same question, so
 // they share a payload rather than each having a one-field class.
 public data class ViewModeChange(

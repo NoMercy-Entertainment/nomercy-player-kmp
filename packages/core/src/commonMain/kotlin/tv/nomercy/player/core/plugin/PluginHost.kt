@@ -25,6 +25,11 @@ import tv.nomercy.player.core.ports.RealtimeFactoryOptions
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.SubtitleTrack
 
+/** Whether a live stream plays. Null from a player that has no such signal: the length decides then. */
+public interface LiveReport {
+	public fun live(): Boolean? = null
+}
+
 // The slice of the player a plugin can reach, and nothing else.
 //
 // A concrete player implements this. The plugin runtime depends on this and not
@@ -44,7 +49,9 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 // implementing two or three where one contract was the point. The width is the
 // design, documented above; ComplexInterface flags width, not a mistake.
 @Suppress("ComplexInterface")
-public interface PluginHost : HostOptions {
+public interface PluginHost :
+	LiveReport,
+	HostOptions {
 	// Root, unscoped. The Plugin base narrows both to the plugin before a
 	// plugin author ever sees them.
 	public val rootLogger: Logger

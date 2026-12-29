@@ -62,7 +62,7 @@ public interface CueParser<T> {
 // that resolved a parser for a url it chose (an `.lrc` a lyrics plugin asked
 // for) knows what T it expects and narrows at that one seam, the same way the
 // web's own LyricsPlugin does with `as CueList<LyricPayload>`.
-public class CueParserRegistry {
+public open class CueParserRegistry {
 	private val parsers: MutableList<CueParser<*>> = mutableListOf()
 
 	// Re-registering an id replaces the existing entry rather than shadowing it,
@@ -71,7 +71,7 @@ public class CueParserRegistry {
 	// atLowestPriority puts it where a built-in belongs: seeded so anything a
 	// consumer registers later wins without them having to know what was
 	// already there.
-	public fun register(
+	public open fun register(
 		parser: CueParser<*>,
 		atLowestPriority: Boolean = false,
 	) {
@@ -79,7 +79,7 @@ public class CueParserRegistry {
 		if (atLowestPriority) parsers.add(0, parser) else parsers.add(parser)
 	}
 
-	public fun unregister(id: String) {
+	public open fun unregister(id: String) {
 		parsers.removeAll { it.id == id }
 	}
 
@@ -87,16 +87,16 @@ public class CueParserRegistry {
 	// unparseable subtitle is an error or a shrug is the caller's call: a
 	// missing lyric file is nothing, a missing subtitle the viewer just chose is
 	// something.
-	public fun resolve(
+	public open fun resolve(
 		url: String,
 		contentType: String? = null,
 	): CueParser<*>? = parsers.lastOrNull { it.canParse(url, contentType) }
 
-	public fun findById(id: String): CueParser<*>? = parsers.firstOrNull { it.id == id }
+	public open fun findById(id: String): CueParser<*>? = parsers.firstOrNull { it.id == id }
 
-	public fun list(): List<String> = parsers.map { it.id }
+	public open fun list(): List<String> = parsers.map { it.id }
 
-	public fun dispose() {
+	public open fun dispose() {
 		parsers.clear()
 	}
 }

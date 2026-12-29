@@ -43,6 +43,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
@@ -482,7 +483,10 @@ public class BackendBridge(
 				message = engineWord ?: "the engine reported a failure and did not say which",
 				severity = Severity.ERROR,
 				scope = ErrorScope.backend(kind),
-				context = mapOf("engine" to kind, "reported" to engineWord),
+				context =
+					mapOf("engine" to kind, "reported" to engineWord) +
+						listOfNotNull(failure?.part?.let { "part" to it.id }) +
+						failure.factsContext(),
 				reason = failure?.reason,
 			),
 		)

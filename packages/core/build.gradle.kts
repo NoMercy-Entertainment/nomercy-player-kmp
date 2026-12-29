@@ -700,7 +700,10 @@ kotlin {
 			}
 		}
 		// The shared cases of the contract, read by the tests of both JVM targets.
-		jvmTest { kotlin.srcDir("src/jvmSharedTest/kotlin") }
+		jvmTest {
+			kotlin.srcDir("src/jvmSharedTest/kotlin")
+			kotlin.srcDir("src/shapeCheck/kotlin")
+		}
 		getByName("androidHostTest") {
 			kotlin.srcDir("src/jvmSharedTest/kotlin")
 			resources.srcDir("src/jvmTest/resources")

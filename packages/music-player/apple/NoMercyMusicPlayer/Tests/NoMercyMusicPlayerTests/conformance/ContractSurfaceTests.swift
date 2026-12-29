@@ -29,6 +29,12 @@ final class ContractSurfaceTests: XCTestCase {
         let errors: [String]
     }
 
+    // Raised by core on a native engine only; the video package and the Kotlin
+    // gate waive the same code.
+    private let nativeOnlyCodes: Set<String> = [
+        "core:stream/no-video-track",
+    ]
+
     private func contract() throws -> Contract {
         let url = try XCTUnwrap(
             Bundle.module.url(forResource: "contract", withExtension: "json"),
@@ -70,9 +76,18 @@ final class ContractSurfaceTests: XCTestCase {
 
     func testTheFrameworkInventsNoErrorCode() throws {
         let documented = Set(try contract().errors)
-        let stray = Set(ContractSurfaceExport.shared.errorCodes).subtracting(documented)
+        let stray = Set(ContractSurfaceExport.shared.errorCodes)
+            .subtracting(documented)
+            .subtracting(nativeOnlyCodes)
 
         XCTAssertTrue(stray.isEmpty, "error codes no other client recognises: \(stray.sorted())")
+    }
+
+    func testEveryWaivedCodeIsStillOneTheFrameworkRaises() {
+        let declared = Set(ContractSurfaceExport.shared.errorCodes)
+        let orphaned = nativeOnlyCodes.subtracting(declared)
+
+        XCTAssertTrue(orphaned.isEmpty, "waived and then never raised — delete these: \(orphaned.sorted())")
     }
 
     func testTheCatalogueIsActuallyPopulated() {

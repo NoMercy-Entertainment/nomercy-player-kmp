@@ -12,6 +12,7 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.UriUtil
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -71,17 +72,18 @@ internal class SeekPrefetcher(
 
 	fun prefetch(
 		manifest: HlsManifest,
-		audioFormatId: String?,
-		audioLanguage: String?,
+		selectedAudio: Format?,
 		seconds: Double,
+		windowSeconds: Double?,
 	) {
 		val pending: Job? = clearing
 		scope.launch {
 			pending?.join()
 			val fromUs: Long = (seconds * MICROS_PER_SECOND).toLong()
-			val audio: HlsMediaPlaylist? = audioPlaylist(manifest, audioFormatId, audioLanguage)
+			val windowUs: Long = windowSeconds?.let { (it * MICROS_PER_SECOND).toLong() } ?: WINDOW_US
+			val audio: HlsMediaPlaylist? = audioPlaylist(manifest, selectedAudio?.id, selectedAudio?.language)
 			listOfNotNull(manifest.mediaPlaylist, audio)
-				.flatMap { playlist -> specsNear(playlist, fromUs) }
+				.flatMap { playlist -> specsNear(playlist, fromUs, windowUs) }
 				.forEach(::write)
 		}
 	}
@@ -118,9 +120,10 @@ internal class SeekPrefetcher(
 	private fun specsNear(
 		playlist: HlsMediaPlaylist,
 		fromUs: Long,
+		windowUs: Long,
 	): List<DataSpec> {
 		val spans: List<SegmentSpan> = playlist.segments.map { SegmentSpan(it.relativeStartTimeUs, it.durationUs) }
-		return segmentsCovering(spans, fromUs, WINDOW_US)
+		return segmentsCovering(spans, fromUs, windowUs)
 			.map { index -> playlist.segments[index] }
 			.flatMap { segment -> listOfNotNull(segment.initializationSegment, segment) }
 			.distinct()

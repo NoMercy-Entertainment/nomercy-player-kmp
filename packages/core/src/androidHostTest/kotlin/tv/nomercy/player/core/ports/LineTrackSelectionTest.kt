@@ -120,4 +120,13 @@ class LineTrackSelectionTest {
 		assertFalse(letsGoOf(small, secondsAhead = 10L), "the smallest variant")
 		assertFalse(letsGoOf(middle, secondsAhead = 40L), "enough is ready")
 	}
+
+	// A resume lands inside a piece, so nothing is ready before it. Letting go of it there on a fast
+	// line only loads the same variant again, for ever.
+	@Test
+	fun thePieceThatHoldsTheResumePointIsKeptWhenTheLineCarriesItsVariant() {
+		load(FAST_BYTES_PER_STEP, forMs = 3_000)
+
+		assertFalse(letsGoOf(middle, secondsAhead = -1L))
+	}
 }

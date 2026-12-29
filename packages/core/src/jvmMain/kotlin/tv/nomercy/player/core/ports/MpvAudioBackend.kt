@@ -32,6 +32,8 @@ public class MpvAudioBackend internal constructor(
 	private var current: MpvVideoBackend = create()
 	private var standby: MpvVideoBackend? = null
 
+	@Volatile private var isReleased: Boolean = false
+
 	override val deviceHost: DeviceHost? get() = current.deviceHost
 
 	private val crossfader = EqualPowerCrossfader()
@@ -114,6 +116,7 @@ public class MpvAudioBackend internal constructor(
 		url: String,
 		headers: Map<String, String>,
 	) {
+		if (isReleased) return
 		val next: MpvVideoBackend = standby ?: create().also { standby = it }
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
@@ -187,6 +190,7 @@ public class MpvAudioBackend internal constructor(
 	// process is a slow leak and in a test run is the previous test's audio
 	// deciding the next one's result.
 	override fun release() {
+		isReleased = true
 		crossfader.cancel()
 		standby?.release()
 		standby = null

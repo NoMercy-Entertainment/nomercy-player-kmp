@@ -14,8 +14,16 @@ import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer
 import tv.nomercy.player.core.ports.SourceOutage
+import java.io.EOFException
+import java.io.FileNotFoundException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 private val REASONS: Map<Int, ReasonCode> =
 	mapOf(
@@ -34,6 +42,23 @@ private val REASONS: Map<Int, ReasonCode> =
 		PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED to ReasonCode.VIDEO_CODEC_MISSING,
 		PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED to ReasonCode.MEASURED_NO_SOUND,
 		PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED to ReasonCode.MEASURED_NO_SOUND,
+		PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED to ReasonCode.MEASURED_NO_SOUND,
+		PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_WRITE_FAILED to ReasonCode.MEASURED_NO_SOUND,
+		PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE to ReasonCode.SERVER_ERROR,
+		PlaybackException.ERROR_CODE_IO_NO_PERMISSION to ReasonCode.ACCESS_DENIED,
+		PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED to ReasonCode.NETWORK_UNREACHABLE,
+		PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE to ReasonCode.SOURCE_CORRUPT,
+		PlaybackException.ERROR_CODE_TIMEOUT to ReasonCode.ENGINE_FAILED,
+		PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK to ReasonCode.ENGINE_FAILED,
+		PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED to ReasonCode.ENGINE_FAILED,
+		PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED to ReasonCode.ENGINE_FAILED,
+	)
+
+/** A licence that did not come says nothing about the file until the reason it did not come is known. */
+private val LICENCE_CODES: Set<Int> =
+	setOf(
+		PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED,
+		PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED,
 	)
 
 /** Media3 keeps all its codes about protected files in this range. */
@@ -57,12 +82,43 @@ internal fun reasonOf(error: PlaybackException): ReasonCode {
 			isRefusedByScreen(error) -> ReasonCode.SCREEN_HDCP_MISSING
 			error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
 				reasonOfStatus(SourceOutage.httpStatusOf(error))
+			error.errorCode in LICENCE_CODES -> reasonOfLicence(error)
 			error.errorCode in PROTECTION_CODES -> ReasonCode.SOURCE_PROTECTED
 			isWithoutFreeDecoder(error) -> ReasonCode.DECODERS_IN_USE
+			hasNoDecoder(error) -> ReasonCode.VIDEO_CODEC_MISSING
+			error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ->
+				reasonOfThrown(error) ?: ReasonCode.UNEXPLAINED_ERROR
 			else -> REASONS[error.errorCode] ?: ReasonCode.UNEXPLAINED_ERROR
 		}
 	return if (isAboutSound(error)) SOUND_REASONS[reason] ?: reason else reason
 }
+
+/** What the thrown causes say when the code of Media3 does not. Null when they say nothing either. */
+private fun reasonOfThrown(error: PlaybackException): ReasonCode? =
+	causesOf(error).firstNotNullOfOrNull { cause ->
+		when (cause) {
+			is UnknownHostException, is ConnectException, is SocketTimeoutException, is SSLException ->
+				ReasonCode.NETWORK_UNREACHABLE
+			is FileNotFoundException -> ReasonCode.SOURCE_MISSING
+			is EOFException -> ReasonCode.SOURCE_CORRUPT
+			else -> null
+		}
+	}
+
+@OptIn(UnstableApi::class)
+private fun reasonOfLicence(error: PlaybackException): ReasonCode {
+	val answered: HttpDataSource.InvalidResponseCodeException? =
+		causesOf(error).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+	if (answered != null) return reasonOfStatus(answered.responseCode)
+	return reasonOfThrown(error) ?: ReasonCode.SOURCE_PROTECTED
+}
+
+/** The device has no decoder at all for the format, which is not a decoder that failed. */
+@OptIn(UnstableApi::class)
+private fun hasNoDecoder(error: PlaybackException): Boolean =
+	causesOf(error)
+		.filterIsInstance<MediaCodecRenderer.DecoderInitializationException>()
+		.any { it.codecInfo == null }
 
 /** What ExoPlayer says about a picture it does not play, as one of its `C.FORMAT_` answers. */
 internal fun reasonOfSupport(support: Int?): ReasonCode =

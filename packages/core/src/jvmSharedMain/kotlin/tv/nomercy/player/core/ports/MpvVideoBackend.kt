@@ -12,6 +12,11 @@ import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
@@ -19,13 +24,87 @@ import tv.nomercy.player.core.natives.libmpv.MpvEventPump
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
-import tv.nomercy.player.core.natives.libmpv.property
+import tv.nomercy.player.core.natives.libmpv.ReleasableLibMpv
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 // Null on Android: only a desktop host answers for what mpv decodes.
 internal expect val mpvDeviceHost: DeviceHost?
+
+// mpv_error number from client.h: the file could not be opened or read.
+private const val MPV_LOADING_FAILED: Int = -13
+
+// How mpv decodes here. Empty on Android, where its own default stays.
+internal expect val mpvDecodingOptions: Map<String, String>
+
+private const val YES: String = "yes"
+
+private const val NO: String = "no"
+
+// No window system, no terminal, no OSD and no config file from the home directory.
+private val HEADLESS_OPTIONS: List<Pair<String, String>> =
+	listOf(
+		// Not "null": the software render API draws only through "libmpv", else the picture stays black.
+		"vo" to "libmpv",
+		"terminal" to NO,
+		"osc" to NO,
+		"osd-level" to "0",
+		"config" to NO,
+		"load-scripts" to NO,
+		"idle" to YES,
+		"keep-open" to YES,
+		// With no deadline an unreachable server never ends. Ten seconds still lets a slow LAN mount open.
+		"network-timeout" to "10",
+	)
+
+private val RENDITION_PROPERTIES: List<String> =
+	listOf(
+		"edition-list/count",
+		"editions",
+		"current-edition",
+		"track-list/count",
+		"hls-bitrate",
+		"video-params/w",
+		"video-params/h",
+		"file-format",
+		"path",
+	)
+
+private fun StringEventBus.announce(
+	message: String,
+	failure: EngineFailure,
+) {
+	emit(BackendEvents.STREAM_ERROR, message)
+	emit(CanonicalBackendEvent.ERROR, failure)
+}
+
+// Why the picture does not move, printed once per reason: the render loop asks sixty times a second.
+private class RenderLog {
+	private val told: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+	fun report(reason: String) {
+		if (told.add(reason)) println("[mpv-render] $reason")
+	}
+}
+
+// Read once before the engine goes, so what was never asked for is known too.
+private fun VideoBackend.rememberLastAnswers() {
+	currentTime()
+	duration()
+	volume()
+	playbackRate()
+	buffered()
+	bandwidthEstimate()
+	videoSize()
+	audioTracks()
+	audioTrack()
+	subtitleTracks()
+	subtitleTrack()
+	qualityLevels()
+	quality()
+}
 
 /**
  * libmpv as a [VideoBackend].
@@ -49,12 +128,17 @@ internal expect val mpvDeviceHost: DeviceHost?
  */
 @Suppress("TooManyFunctions")
 public class MpvVideoBackend internal constructor(
-	private val mpv: LibMpv,
+	library: LibMpv,
+	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
+	pictureWaitMs: Long? = mpvPictureWaitMs,
+	silentPieceSeconds: Int? = mpvSilentPieceSeconds,
 ) : VideoBackend,
 	FrameSourceBackend {
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
+
+	private val mpv = ReleasableLibMpv(library)
 
 	override val deviceHost: DeviceHost? get() = mpvDeviceHost
 
@@ -66,7 +150,8 @@ public class MpvVideoBackend internal constructor(
 	// window system: the conformance gate runs headless, and a desktop client
 	// attaches its own frame path afterwards.
 	init {
-		for ((name, value) in HEADLESS_OPTIONS) mpv.mpv_set_option_string(handle, name, value)
+		val options: List<Pair<String, String>> = HEADLESS_OPTIONS + mpvDecodingOptions.toList()
+		for ((name, value) in options) mpv.mpv_set_option_string(handle, name, value)
 		val started: Int = mpv.mpv_initialize(handle)
 		require(started >= 0) { "libmpv would not initialise: ${mpv.mpv_error_string(started)}" }
 	}
@@ -99,7 +184,58 @@ public class MpvVideoBackend internal constructor(
 	// through END_FILE and nowhere else.
 	private val events = MpvEventPump(mpv, handle, ::announceEndFile)
 
-	private val watching = MpvWatching(::property) { event, payload -> bus.emit(event, payload) }
+	private val decoding = MpvDecodingReport(::property, witness)
+
+	private val chip =
+		MpvChipFallback(
+			set = { name, value -> mpv.mpv_set_property_string(handle, name, value) },
+			command = { words -> mpv.mpv_command(handle, words) },
+		)
+
+	private val watching: MpvWatching =
+		MpvWatching(::property) { event, payload ->
+			if (!startedOverOffChip(payload as? MeasuredFailure)) bus.emit(event, payload)
+		}
+
+	private val picture = MpvPictureWatch(::property, pictureWaitMs)
+	private val opening = MpvLoadWatch(::property, silentPieceSeconds)
+
+	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
+		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) forgetFile() }
+
+	private fun forgetFile() {
+		watching.newSource()
+		picture.newSource()
+		opening.newSource()
+	}
+
+	override fun measuredMemory(memory: MeasuredMemory) {
+		chip.memory = memory
+	}
+
+	private val openPlaylist = MpvOpenPlaylist(::followLive)
+
+	@Volatile private var liveSync: LiveSyncOptions = LiveSyncOptions()
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSync = options
+	}
+
+	// What libmpv buffers for a film, kept while a live stream has its own.
+	private var filmCacheSeconds: String? = null
+
+	override fun isLive(): Boolean = openPlaylist.isOpen
+
+	// libmpv has no catch-up of its own; only the forward buffer is followed here.
+	private fun followLive() {
+		if (openPlaylist.isOpen) {
+			filmCacheSeconds = filmCacheSeconds ?: property(CACHE_SECONDS)
+			mpv.mpv_set_property_string(handle, CACHE_SECONDS, liveSync.forwardBuffer.toString())
+		} else {
+			filmCacheSeconds?.let { mpv.mpv_set_property_string(handle, CACHE_SECONDS, it) }
+		}
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
 
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
@@ -115,9 +251,13 @@ public class MpvVideoBackend internal constructor(
 		error: Int,
 	) {
 		if (released || reason != MpvEndFileReason.ERROR) return
+		opening.settle()
+		// A file that never loaded says nothing about the decoder.
+		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
 		val message: String = mpv.mpv_error_string(error)
-		bus.emit(BackendEvents.STREAM_ERROR, message)
-		bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(message, 0, reasonOfMpvError(error)))
+		val failure = EngineFailure(message, 0, reasonOfMpvError(error))
+		failure.part = partOfMpvError(error)
+		bus.announce(message, failure)
 	}
 
 	// ---- loading -----------------------------------------------------------
@@ -126,8 +266,9 @@ public class MpvVideoBackend internal constructor(
 		url: String,
 		opts: LoadOptions,
 	) {
+		if (released) return
 		bus.emit(BackendEvents.LOAD_START)
-		watching.newSource()
+		forgetFile()
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
@@ -151,7 +292,9 @@ public class MpvVideoBackend internal constructor(
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
+		chip.load(url)
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+		openPlaylist.watch(url, opts.headers)
 	}
 
 	override suspend fun play() {
@@ -163,12 +306,14 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	override fun stop() {
+		opening.settle()
 		mpv.mpv_command(handle, arrayOf("stop", null))
+		openPlaylist.stop()
 	}
 
 	// ---- the playhead ------------------------------------------------------
 
-	override fun currentTime(): Double = number("time-pos") ?: 0.0
+	override fun currentTime(): Double = number(TIME_POSITION) ?: 0.0
 
 	override fun currentTime(seconds: Double) {
 		mpv.mpv_command(handle, arrayOf("seek", seconds.toString(), "absolute", null))
@@ -246,28 +391,9 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- tracks ------------------------------------------------------------
 
-	override fun audioTracks(): List<AudioTrack> =
-		tracksOfType("audio").map { index ->
-			val codec: String? = trackField(index, "codec")
-			AudioTrack(
-				id = trackField(index, "id").orEmpty(),
-				language = trackField(index, "lang") ?: "und",
-				label = trackField(index, "title") ?: trackField(index, "lang") ?: "Audio",
-				channels = trackField(index, "audio-channels")?.toIntOrNull() ?: DEFAULT_CHANNELS,
-				codec = codec,
-				sampleRateHz = trackField(index, "demux-samplerate")?.toIntOrNull(),
-				bitDepth = losslessDepth(index, codec),
-			)
-		}
+	private val tracks = MpvTracks(::property)
 
-	// Only 16 bits is certain: mpv decodes both 24 and 32 bits into 32-bit samples.
-	private fun losslessDepth(
-		index: Int,
-		codec: String?,
-	): Int? {
-		val isPlaying: Boolean = isLosslessCodec(codec) && trackField(index, "selected") == YES
-		return SHORT_DEPTH.takeIf { isPlaying && property("audio-params/format") in SHORT_SAMPLES }
-	}
+	override fun audioTracks(): List<AudioTrack> = tracks.audio()
 
 	override fun audioTrack(): AudioTrack? {
 		val selected: String = property("aid") ?: return null
@@ -278,16 +404,7 @@ public class MpvVideoBackend internal constructor(
 		mpv.mpv_set_property_string(handle, "aid", track.id)
 	}
 
-	override fun subtitleTracks(): List<SubtitleTrack> =
-		tracksOfType("sub").map { index ->
-			SubtitleTrack(
-				id = trackField(index, "id").orEmpty(),
-				language = trackField(index, "lang") ?: "und",
-				label = trackField(index, "title") ?: trackField(index, "lang") ?: "Subtitle",
-				format = trackField(index, "codec") ?: "vtt",
-				forced = trackField(index, "forced") == YES,
-			)
-		}
+	override fun subtitleTracks(): List<SubtitleTrack> = tracks.subtitles()
 
 	override fun subtitleTrack(): SubtitleTrack? {
 		val selected: String = property("sid")?.takeIf { it != "no" } ?: return null
@@ -383,6 +500,7 @@ public class MpvVideoBackend internal constructor(
 	 * renders the NEXT file rather than this one.
 	 */
 	override fun videoFrameSink(sink: VideoFrameSink) {
+		if (released) return
 		require(renderContext == null) { "a frame sink is attached once, before playback" }
 		this.sink = sink
 
@@ -429,16 +547,20 @@ public class MpvVideoBackend internal constructor(
 	 */
 	override fun release() {
 		if (released) return
+		rememberLastAnswers()
 		released = true
 		renderer.shutdown()
 		renderer.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
-		renderContext?.let(mpv::mpv_render_context_free)
-		renderContext = null
-		renderParams = null
 		events.stop()
+		openPlaylist.close()
 		poller.shutdown()
 		poller.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
-		mpv.mpv_terminate_destroy(handle)
+		mpv.shut {
+			renderContext?.let(::mpv_render_context_free)
+			mpv_terminate_destroy(handle)
+		}
+		renderContext = null
+		renderParams = null
 		bus.clear()
 	}
 
@@ -454,7 +576,14 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
-			watching.look(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
+			chip.saw(decoding.look(), number(TIME_POSITION))
+			watching.look(nowMs())
+			announceMissingPicture()
+			// Stopped first, so a file that opens after all does not play behind the error.
+			opening.failure(nowMs())?.let { failure ->
+				stop()
+				bus.announce("mpv could not open the file in time", failure)
+			}
 			announceSubtitleTracks()
 			announceAudioTrack()
 			announceTime()
@@ -468,6 +597,20 @@ public class MpvVideoBackend internal constructor(
 		} catch (failure: RuntimeException) {
 			bus.emit(BackendEvents.STREAM_ERROR, failure.message)
 		}
+	}
+
+	private fun nowMs(): Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
+
+	// Without the chip first. The code is a whole one, so the player reports it instead of loading the
+	// same file again each time the wait runs out.
+	private fun announceMissingPicture() {
+		if (sink == null || !picture.isMissing(nowMs())) return
+		val reason: ReasonCode = ReasonCode.MEASURED_BLACK_PICTURE
+		if (startedOverOffChip(MeasuredFailure("", reason, currentTime()))) return
+
+		val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason)
+		failure.part = Part.VIDEO_DECODER
+		bus.announce("mpv showed no picture", failure)
 	}
 
 	private fun announceMetadataOnce() {
@@ -518,7 +661,7 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	private fun announceTime() {
-		val now: Double = number("time-pos") ?: return
+		val now: Double = number(TIME_POSITION) ?: return
 		if (now == lastTime) return
 
 		lastTime = now
@@ -580,7 +723,7 @@ public class MpvVideoBackend internal constructor(
 		context: Pointer,
 		target: VideoFrameSink,
 	) {
-		val (width: Int, height: Int) = videoSize() ?: return report("no picture yet: mpv has no display size")
+		val (width: Int, height: Int) = videoSize() ?: return renderLog.report("no picture yet: mpv has no display size")
 
 		val buffer: Memory = bufferFor(width, height, target)
 		if (!announcedVideoSize) {
@@ -597,40 +740,22 @@ public class MpvVideoBackend internal constructor(
 
 		val drawn: Int = mpv.mpv_render_context_render(context, params.pack())
 		if (drawn < 0) {
-			return report("render refused: ${mpv.mpv_error_string(drawn)} at ${width}x$height stride $stride")
+			return renderLog.report("render refused: ${mpv.mpv_error_string(drawn)} at ${width}x$height stride $stride")
 		}
 
 		target.display(buffer.getByteBuffer(0, buffer.size()))
+		picture.drawn(nowMs())
 	}
 
-	// Why the picture is not moving, said once per distinct reason.
-	//
-	// Sixty times a second is not a log, so each reason is printed the first
-	// time it happens and never again. Without this the render loop had exactly
-	// two observable states — a picture and a black rectangle — and the black
-	// one covers "no video track", "mpv refused the render", "the sink was
-	// never attached" and "the video output is null", which is the one it
-	// actually was.
-	private val reported: MutableSet<String> =
-		java.util.concurrent.ConcurrentHashMap
-			.newKeySet()
-
-	private fun report(reason: String) {
-		if (reported.add(reason)) println("[mpv-render] $reason")
-	}
-
-	private fun sameSize(
-		width: Int,
-		height: Int,
-	): Boolean = width == pixelWidth && height == pixelHeight
+	private val renderLog = RenderLog()
 
 	private fun bufferFor(
 		width: Int,
 		height: Int,
 		target: VideoFrameSink,
 	): Memory {
-		val existing: Memory? = pixels
-		if (existing != null && sameSize(width, height)) return existing
+		val sameSize: Memory? = pixels?.takeIf { width == pixelWidth && height == pixelHeight }
+		if (sameSize != null) return sameSize
 
 		pixelWidth = width
 		pixelHeight = height
@@ -641,100 +766,30 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- property helpers --------------------------------------------------
 
-	private fun property(name: String): String? = mpv.property(handle, name)
+	internal fun property(name: String): String? = mpv.answer(handle, name)
 
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
 	private fun flag(name: String): Boolean = property(name) == YES
 
-	// The indices in `track-list` of one type, so the mapping below reads a
-	// field at a time rather than parsing a node structure this binding
-	// deliberately does not decode.
-	private fun tracksOfType(type: String): List<Int> {
-		val count: Int = property("track-list/count")?.toIntOrNull() ?: 0
-		return (0 until count).filter { index -> trackField(index, "type") == type }
-	}
-
-	private fun trackField(
-		index: Int,
-		field: String,
-	): String? = property("track-list/$index/$field")
-
 	private companion object {
+		const val CACHE_SECONDS: String = "cache-secs"
 		const val POLL_MS: Long = 250L
 		const val SHUTDOWN_POLLS: Long = 4L
 		const val MILLIS_PER_SECOND: Double = 1000.0
 		const val VOLUME_SCALE: Double = 100.0
 		const val BITS_PER_BYTE: Double = 8.0
-		const val DEFAULT_CHANNELS: Int = 2
-		const val SHORT_DEPTH: Int = 16
-		val SHORT_SAMPLES: Set<String> = setOf("s16", "s16p")
 
 		// mpv's booleans are the strings, and its pause property is read and
 		// written in six places.
 		const val PAUSE: String = "pause"
 		const val DURATION: String = "duration"
-		const val YES: String = "yes"
-		const val NO: String = "no"
+		const val TIME_POSITION: String = "time-pos"
 		const val BYTES_PER_PIXEL: Int = 4
 
 		// ~60 a second. mpv renders the frame that is due, so asking more often
 		// than the display refreshes costs a memcpy and asking less often drops
 		// frames the decoder produced.
 		const val FRAME_MS: Long = 16L
-
-		val RENDITION_PROPERTIES: List<String> =
-			listOf(
-				"edition-list/count",
-				"editions",
-				"current-edition",
-				"track-list/count",
-				"hls-bitrate",
-				"video-params/w",
-				"video-params/h",
-				"file-format",
-				"path",
-			)
-
-		// A variant's own attributes, as mpv puts them in the edition title:
-		// "1280x720" and a bandwidth in bits per second. Five digits or more so
-		// a resolution cannot be read as a bitrate.
-		val WIDTH = Regex("""(\d+)x\d+""")
-		val HEIGHT = Regex("""\d+x(\d+)""")
-		val BITRATE = Regex("""(\d{5,})""")
-
-		// No window system, no terminal, no OSD, and no config file from the
-		// host's home directory — a player whose behaviour depends on the
-		// developer's ~/.config/mpv is a player nobody can reproduce a bug on.
-		val HEADLESS_OPTIONS: List<Pair<String, String>> =
-			listOf(
-				// libmpv, not null. The software render API draws through the
-				// "libmpv" video output and nothing else: with vo=null mpv decodes,
-				// reports its playhead and renders subtitles into the audio-only
-				// path, and mpv_render_context_render returns success having drawn
-				// nothing — a black picture with a running clock and live captions,
-				// photographed exactly once before this line was written.
-				//
-				// It still touches no window system. vo=libmpv displays through
-				// whatever render context is attached, and until one is it displays
-				// nowhere, which is what the headless gate needs.
-				"vo" to "libmpv",
-				"terminal" to NO,
-				"osc" to NO,
-				"osd-level" to "0",
-				"config" to NO,
-				"load-scripts" to NO,
-				"idle" to YES,
-				"keep-open" to YES,
-				// A host that never answers must not be an endless spinner.
-				//
-				// With no deadline, an unreachable server leaves mpv holding a
-				// connection that never opens: video-params stays 0x0, the playhead
-				// never moves, and nothing is ever reported — which reads as a
-				// player that cannot play the file rather than a server that is
-				// down. Ten seconds is long enough for a slow LAN mount and short
-				// enough that somebody watching learns something.
-				"network-timeout" to "10",
-			)
 	}
 }

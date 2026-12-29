@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.conformance
 
 import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.conformance.ContractShape
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberFunctions
@@ -22,12 +23,7 @@ import kotlin.test.assertTrue
 // them to satisfy a count would be worse than not having them.
 private val WEB_ONLY_METHODS =
 	setOf(
-		"addClasses",
-		"removeClasses",
 		"container",
-		"createButton",
-		"createElement",
-		"createSVG",
 		"audioContext",
 		// The browser's own output-device picker, Chrome only. No native platform
 		// has a picker to open — routing to a device you already know is
@@ -136,6 +132,17 @@ class MethodSurfaceConformanceTest {
 			missing - accounted,
 			"contract methods core neither has nor accounts for: each needs a reason, not a blank",
 		)
+	}
+
+	@Test
+	fun everyContractMethodOnCoreHasTheWebShape() {
+		// Their shape waits for the separate audio output design.
+		val leftAlone: Set<String> = setOf("audioOutput", "audioOutputs")
+		val checked: Set<String> =
+			contractBaseMethods() - WEB_ONLY_METHODS - NOT_YET_PORTED_METHODS - leftAlone
+		val differences: List<String> = ContractShape.differences("video", ComposedPlayer::class, checked)
+
+		assertEquals("", differences.joinToString("\n"), "${differences.size} core method(s) differ in shape")
 	}
 
 	@Test

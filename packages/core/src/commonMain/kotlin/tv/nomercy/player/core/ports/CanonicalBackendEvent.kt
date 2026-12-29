@@ -31,6 +31,9 @@ public object CanonicalBackendEvent {
 	// The picture's size changed. VideoBackend.videoSize() answers the new one.
 	public const val VIDEO_SIZE: String = "videosize"
 
+	// The playlist turned open or closed. VideoBackend.isLive() answers which.
+	public const val LIVE: String = "live"
+
 	// The length, once an engine knows it.
 	//
 	// A browser knows it by loadedmetadata, which is why the reference never

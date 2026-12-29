@@ -212,6 +212,21 @@ class AVPlayerVideoBackendTest {
 		assertTrue(CanonicalBackendEvent.ENDED !in recorder.names(), "ended: ${recorder.names()}")
 	}
 
+	@Test
+	fun aReleasedBackendLoadsAndPlaysNothing() =
+		withBackend { backend, recorder, url ->
+			backend.release()
+
+			kotlinx.coroutines.runBlocking {
+				backend.load(url, LoadOptions())
+				backend.play()
+			}
+			settle(SETTLE_SECONDS)
+
+			assertTrue(recorder.names().isEmpty(), "said: ${recorder.names()}")
+			assertTrue(backend.avPlayer.currentItem == null, "an item went back into the released player")
+		}
+
 	private fun postPlayedToEnd(item: AVPlayerItem?) {
 		NSNotificationCenter.defaultCenter.postNotificationName(AVPlayerItemDidPlayToEndTimeNotification, item)
 	}

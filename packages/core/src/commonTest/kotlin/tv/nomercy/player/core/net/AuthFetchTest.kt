@@ -302,7 +302,7 @@ class AuthFetchTest {
 		}
 
 	@Test
-	fun aTransformUrlHookThatThrowsIsAnAuthErrorWithItsCause() =
+	fun aTransformUrlHookThatThrowsMakesTheRequestInvalid() =
 		runTest {
 			val boom = IllegalStateException("transform broke")
 			val auth =
@@ -311,10 +311,11 @@ class AuthFetchTest {
 				}
 
 			val raised =
-				assertFailsWith<AuthError> {
+				assertFailsWith<NetworkError> {
 					pipeline(ScriptedFetcher(200), auth).fetch("https://example.test/a", retry = NO_WAIT)
 				}
 
+			assertEquals("core:network/invalid-request", raised.code)
 			assertEquals(boom, raised.cause)
 		}
 
@@ -335,6 +336,7 @@ class AuthFetchTest {
 					pipeline(ScriptedFetcher(200), auth).fetch("https://example.test/a", retry = NO_WAIT)
 				}
 
+			assertEquals("core:auth/request-build-failed", raised.code)
 			assertEquals(boom, raised.cause)
 		}
 

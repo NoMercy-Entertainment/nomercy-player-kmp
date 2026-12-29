@@ -10,6 +10,7 @@ package tv.nomercy.player.core.events
 
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import tv.nomercy.player.core.errors.cleanedEvent
 
 // Kotlin mirror of the web EventEmitter
 // (packages/player-web/nomercy-player-core/src/adapters/event-bus/default.ts). Listeners
@@ -27,6 +28,10 @@ public class EventEmitter<E> {
 
 	private val listeners: MutableMap<String, MutableList<Listener>> = mutableMapOf()
 	private val firehose: MutableList<(String, Any?) -> Unit> = mutableListOf()
+
+	// Carries the calls. The list above only remembers who registered what, so
+	// off() and a repeat on() work the same on any bus.
+	private var bus: PlayerEventBus = MapEventBus()
 
 	// The events being dispatched right now, outermost first, because a
 	// listener that emits is inside two of them.
@@ -210,16 +215,30 @@ public class EventEmitter<E> {
 		}
 	}
 
-	public fun hasListeners(name: String): Boolean = synchronized(listenersLock) { listeners[name]?.isNotEmpty() == true }
+	public fun hasListeners(name: String): Boolean = synchronized(listenersLock) { bus.hasListeners(name) }
 
-	public fun listenerCount(): Int = synchronized(listenersLock) { firehose.size + listeners.values.sumOf { it.size } }
+	public fun listenerCount(): Int = synchronized(listenersLock) { firehose.size + bus.listenerCount() }
+
+	// Listeners registered before setup move along, so none of them goes quiet.
+	internal fun useBus(next: PlayerEventBus) {
+		synchronized(listenersLock) {
+			if (next === bus) return
+			for ((name, list) in listeners) {
+				for (listener in list) {
+					bus.off(name, listener.invoke)
+					next.on(name, listener.invoke)
+				}
+			}
+			bus = next
+		}
+	}
 
 	// Ordered live invokers for name, already snapshotted. Used by
 	// dispatchBefore, which needs to call listeners directly rather than
 	// through emit() so stopImmediatePropagation can end the loop. Plugin
 	// authors: do not call this — use on(event, fn) to listen.
 	internal fun listenersOf(name: String): List<(Any?) -> Unit> =
-		synchronized(listenersLock) { listeners[name]?.map { it.invoke } ?: emptyList() }
+		synchronized(listenersLock) { bus.listenersOf(name) }
 
 	// The single place every Subscription is minted. Same userFn reference
 	// registered twice is deduplicated by identity, matching the web Set. A
@@ -247,7 +266,10 @@ public class EventEmitter<E> {
 					} else {
 						invoke
 					}
-				list.add(Listener(userFn, call))
+				// Guarded here, so one listener that throws cannot stop the rest on any bus.
+				val guarded: (Any?) -> Unit = { data -> guard(name) { call(data) } }
+				list.add(Listener(userFn, guarded))
+				bus.on(name, guarded)
 			}
 		}
 		return idempotent { removeByReference(name, userFn) }
@@ -259,15 +281,12 @@ public class EventEmitter<E> {
 	) {
 		synchronized(listenersLock) {
 			val list = listeners[name] ?: return
+			list.filter { it.userFn === userFn }.forEach { bus.off(name, it.invoke) }
 			list.removeAll { it.userFn === userFn }
 			if (list.isEmpty()) listeners.remove(name)
 		}
 	}
 
-	// Listener throws are isolated here and in dispatchBefore by design — every
-	// registered handler, however it fails, must not stop the remaining ones.
-	// Broad Throwable is intentional, not an oversight.
-	@Suppress("TooGenericExceptionCaught")
 	public fun dispatching(): List<String> = synchronized(dispatchLock) { dispatchStack.toList() }
 
 	// removeAt(lastIndex) rather than removeLast(), and this is not a style
@@ -287,7 +306,7 @@ public class EventEmitter<E> {
 	) {
 		pushDispatch(name)
 		try {
-			deliver(name, data)
+			deliver(name, cleanedEvent(data))
 		} finally {
 			// Guarded, because this stack is not the only writer's.
 			//
@@ -320,24 +339,27 @@ public class EventEmitter<E> {
 			if (dispatchStack.isNotEmpty()) dispatchStack.removeAt(dispatchStack.lastIndex)
 		}
 
-	@Suppress("TooGenericExceptionCaught")
 	private fun deliver(
 		name: String,
 		data: Any?,
 	) {
-		for (listener in listenersOf(name)) {
-			try {
-				listener(data)
-			} catch (err: Throwable) {
-				onListenerError?.invoke(name, err)
-			}
-		}
+		synchronized(listenersLock) { bus }.emit(name, data)
 		for (fn in synchronized(listenersLock) { firehose.toList() }) {
-			try {
-				fn(name, data)
-			} catch (err: Throwable) {
-				onListenerError?.invoke(name, err)
-			}
+			guard(name) { fn(name, data) }
+		}
+	}
+
+	// Every registered handler, however it fails, must not stop the remaining
+	// ones. Broad Throwable is intentional.
+	@Suppress("TooGenericExceptionCaught")
+	private inline fun guard(
+		name: String,
+		call: () -> Unit,
+	) {
+		try {
+			call()
+		} catch (err: Throwable) {
+			onListenerError?.invoke(name, err)
 		}
 	}
 

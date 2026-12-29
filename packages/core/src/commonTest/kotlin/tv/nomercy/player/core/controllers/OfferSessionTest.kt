@@ -223,6 +223,7 @@ class OfferSessionTest {
 
 			assertNull(session.open(0.0))
 			assertEquals(1, requests.size)
+			assertEquals(ReasonCode.SYSTEM_NO_ANSWER, session.because)
 		}
 
 	@Test

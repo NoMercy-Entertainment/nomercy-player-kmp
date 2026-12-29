@@ -79,13 +79,9 @@ private val NATIVE_ONLY_CODES =
 		// and every layer above saw ordinary playback while the screen stayed
 		// black — so the desktop needs a code the reference never had to name.
 		"core:stream/no-video-track",
-	)
-
-// In both players, newer than the pinned contract. An entry goes when the pin moves.
-private val NEWER_THAN_PINNED_CONTRACT: Set<String> =
-	setOf(
-		"core:media/decode-fatal-all",
-		"core:media/nothing-left",
+		// The web needs no context to start: a page is its own context. Android does, and
+		// a second process of an app starts without the one androidx.startup captures.
+		"core:state/platform-context-missing",
 	)
 
 // `plugin:canvas/not-mounted` used to be waived here, in a set documented as
@@ -128,8 +124,7 @@ class ErrorCatalogConformanceTest {
 
 	@Test
 	fun coreDeclaresNoCodeTheEcosystemHasNeverHeardOf() {
-		val invented: Set<String> =
-			declared() - contractCoreCodes() - NATIVE_ONLY_CODES - NEWER_THAN_PINNED_CONTRACT
+		val invented: Set<String> = declared() - contractCoreCodes() - NATIVE_ONLY_CODES
 
 		assertEquals(
 			emptySet(),
@@ -169,20 +164,6 @@ class ErrorCatalogConformanceTest {
 			emptySet(),
 			accounted - contractCoreCodes(),
 			"these codes are excused but no longer in the contract",
-		)
-	}
-
-	@Test
-	fun noEntryNewerThanThePinStaysAfterThePinMoves() {
-		assertEquals(
-			emptySet(),
-			NEWER_THAN_PINNED_CONTRACT intersect contractCoreCodes(),
-			"the pinned contract names these now: take them off the list",
-		)
-		assertEquals(
-			emptySet(),
-			NEWER_THAN_PINNED_CONTRACT - declared(),
-			"these are listed as raised here and core does not declare them",
 		)
 	}
 

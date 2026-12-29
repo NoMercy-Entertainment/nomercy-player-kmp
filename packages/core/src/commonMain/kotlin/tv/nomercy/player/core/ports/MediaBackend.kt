@@ -122,6 +122,12 @@ public interface MediaBackend {
 	// wait on the network. A backend with nowhere to keep it does nothing.
 	public fun prefetchAt(seconds: Double) {}
 
+	/** The same, fetching [windowSeconds] of media from [seconds] rather than the engine's own window. */
+	public fun prefetchAt(
+		seconds: Double,
+		windowSeconds: Double,
+	): Unit = prefetchAt(seconds)
+
 	// Prepare a seek to [seconds] ahead of time, so the seek shows its first frame
 	// at once. [isPrerolled] says whether that preparation finished.
 	public fun prerollAt(seconds: Double) {}

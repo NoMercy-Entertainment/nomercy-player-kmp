@@ -56,7 +56,7 @@ internal class RequestedTargets(
 			asking = null
 		}
 		(reply as? SourceAnswer.Ready)?.let { ready -> current = ready }
-		return reply ?: SourceAnswer.Refused(ReasonCode.SERVER_ERROR, offer = null).takeIf { isTooLate }
+		return reply ?: SourceAnswer.Refused(ReasonCode.SYSTEM_NO_ANSWER, offer = null).takeIf { isTooLate }
 	}
 
 	/** Another item is wanted: nobody waits for the open request. */

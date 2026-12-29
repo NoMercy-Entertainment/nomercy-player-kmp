@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -46,7 +47,9 @@ import tv.nomercy.player.core.events.ALIGN_START
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.core.ports.SubtitleRenderer
 import tv.nomercy.player.core.ports.VideoSize
+import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
 
 /**
@@ -125,7 +128,8 @@ public fun PlainSubtitleLayer(
 						),
 				verticalArrangement = Arrangement.Bottom,
 			) {
-				cues.forEach { cue -> CueRow(cue, paint) }
+				val renderer = if (player is NMVideoPlayer) player.subtitleRenderer else null
+				cues.forEach { cue -> CueRow(cue, cueText(cue, renderer), paint) }
 			}
 		}
 	}
@@ -151,6 +155,7 @@ private fun cueBox(
 @Composable
 private fun CueRow(
 	cue: SubtitleCue,
+	text: AnnotatedString,
 	paint: CuePaint,
 ) {
 	Box(
@@ -166,18 +171,28 @@ private fun CueRow(
 			val pad = Modifier.padding(horizontal = TEXT_PADDING_DP.dp)
 			paint.outline?.let { stroke ->
 				BasicText(
-					text = cue.plainText,
+					text = text,
 					style = stroke.copy(textAlign = align),
 					modifier = pad.clearAndSetSemantics { },
 				)
 			}
 			BasicText(
-				text = cue.plainText,
+				text = text,
 				style = paint.fill.copy(textAlign = align),
 				modifier = pad,
 			)
 		}
 	}
+}
+
+// What the app's renderer makes of the cue; without one, the words with the markup stripped.
+private fun cueText(
+	cue: SubtitleCue,
+	renderer: SubtitleRenderer<CharSequence>?,
+): AnnotatedString {
+	if (renderer == null) return AnnotatedString(cue.plainText)
+	val built: CharSequence = renderer.render(cue.text)
+	return if (built is AnnotatedString) built else AnnotatedString(built.toString())
 }
 
 private fun String.toTextAlign(): TextAlign =

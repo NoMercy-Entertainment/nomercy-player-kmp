@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -140,6 +141,31 @@ class ItemFailedTest {
 			assertSame(cause, error.cause)
 			assertTrue(error.message?.contains("Format error") == true, "the cause's words reach the message")
 			assertEquals("a", error.context["id"])
+		}
+
+	@Test
+	fun theThrownLoadFailureKeepsWhatTheEngineThrew() =
+		runTest {
+			val rig: Rig = rig("a")
+			val cause = IllegalStateException("Format error")
+			rig.backend.rejection = cause
+
+			val thrown: PlayerError = assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+
+			assertSame(cause, thrown.cause)
+		}
+
+	@Test
+	fun aPlayerErrorFromTheEngineIsThrownAsItIs() =
+		runTest {
+			val rig: Rig = rig("a")
+			val error: PlayerError = stateError(CoreErrorCodes.PLATFORM_CONTEXT_MISSING, "no context")
+			rig.backend.rejection = error
+
+			val thrown: PlayerError = assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+
+			assertSame(error, thrown)
+			assertSame(error, rig.failed.single().error)
 		}
 
 	@Test

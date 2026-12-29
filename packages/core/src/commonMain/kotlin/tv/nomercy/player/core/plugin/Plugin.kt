@@ -360,6 +360,9 @@ public abstract class Plugin<O : Any> {
 	// nothing is, or when the host has no queue at all — see PluginHost.item.
 	protected fun item(): PlaylistItem? = wired.host.item()
 
+	// Null from a player that has no live signal — see LiveReport.
+	protected fun live(): Boolean? = wired.host.live()
+
 	// See PluginHost.options.
 	protected fun playerOptions(): PlayerConfig = wired.host.options()
 

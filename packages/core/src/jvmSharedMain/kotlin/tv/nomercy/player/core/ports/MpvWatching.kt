@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlaybackSample
 import tv.nomercy.player.core.device.PlaybackWatch
 import tv.nomercy.player.core.device.PlayedPicture
@@ -76,6 +77,15 @@ internal fun reasonOfMpvError(error: Int): ReasonCode? =
 		MPV_UNKNOWN_FORMAT -> ReasonCode.CONTAINER_UNSUPPORTED
 		MPV_NOTHING_TO_PLAY -> ReasonCode.SOURCE_CORRUPT
 		MPV_AUDIO_OUTPUT_FAILED, MPV_VIDEO_OUTPUT_FAILED, MPV_UNSUPPORTED -> ReasonCode.ENGINE_FAILED
+		else -> null
+	}
+
+/** Which part the error that ended a file blames. Null: mpv does not tell. */
+internal fun partOfMpvError(error: Int): Part? =
+	when (error) {
+		MPV_UNKNOWN_FORMAT, MPV_NOTHING_TO_PLAY -> Part.CONTAINER
+		MPV_AUDIO_OUTPUT_FAILED -> Part.SOUND_OUTPUT
+		MPV_VIDEO_OUTPUT_FAILED -> Part.SCREEN
 		else -> null
 	}
 

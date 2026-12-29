@@ -42,6 +42,8 @@ public class AVPlayerAudioBackend : AudioBackend {
 	private var current: AVPlayerVideoBackend = withGraph(AVPlayerVideoBackend())
 	private var standby: AVPlayerVideoBackend? = null
 
+	@kotlin.concurrent.Volatile private var isReleased: Boolean = false
+
 	override val deviceHost: DeviceHost get() = current.deviceHost
 
 	private fun withGraph(backend: AVPlayerVideoBackend): AVPlayerVideoBackend =
@@ -128,6 +130,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 		url: String,
 		headers: Map<String, String>,
 	) {
+		if (isReleased) return
 		val next: AVPlayerVideoBackend = standby ?: withGraph(AVPlayerVideoBackend()).also { standby = it }
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
@@ -199,6 +202,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 	// Both engines. Without it a caller can dispose the standby and stop the
 	// current one and still leave two AVPlayers holding their items.
 	override fun release() {
+		isReleased = true
 		crossfader.cancel()
 		standby?.release()
 		standby = null

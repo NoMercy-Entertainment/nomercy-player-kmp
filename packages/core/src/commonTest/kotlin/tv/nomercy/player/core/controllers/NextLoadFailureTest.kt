@@ -224,6 +224,20 @@ class NextLoadFailureTest {
 		}
 
 	@Test
+	fun aStreamThatTheServerFailsOnIsFatalAndSkipsNothing() =
+		runTest {
+			val rig: Rig = rig("a", "b", "c")
+			rig.backend.fail("b", EngineFailure("core:stream/server-error", 500))
+
+			rig.player.next()
+			advanceUntilIdle()
+
+			assertEquals(listOf("core:stream/server-error"), rig.fatals)
+			assertEquals(emptyList(), rig.skipped)
+			assertEquals(0, rig.backend.loadedUrls.count { it == url("c") })
+		}
+
+	@Test
 	fun aLoadThatIsStillWorkingIsNotCutOffByAClock() =
 		runTest {
 			val rig: Rig = rig("a", "b")

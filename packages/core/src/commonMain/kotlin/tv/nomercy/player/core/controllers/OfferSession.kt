@@ -107,6 +107,9 @@ private fun OfferAnswer.startOf(
 	return SourceStart(source, url, atSeconds, variants.ifEmpty { listOf(source) })
 }
 
+private fun answered(verdicts: Map<Part, Verdict>?): String =
+	verdicts.orEmpty().entries.joinToString { "${it.key.id}=${it.value.reason.id}" }
+
 /** The sources of one item: which one plays, which ones failed, and which one is next. */
 internal class OfferSession(
 	private var offer: SourceOffer,
@@ -186,7 +189,7 @@ internal class OfferSession(
 		wantedSeconds = failure.atSeconds
 		if (failure.reason != ReasonCode.MEASURED_DROPPED_FRAMES) firstReason = firstReason ?: failure.reason
 		if (reasonFor(failure) != null) failures += failure
-		(from as? SourceVersion)?.let { version -> device.memory?.add(version, failure) }
+		(from as? SourceVersion)?.let { version -> device.memory?.add(version, failure, answered(verdicts[version.id])) }
 		if (failure.reason in PLAYS_ON) return nextBetterThan(from, failure.reason)
 		failed += from.id
 		targets.release()

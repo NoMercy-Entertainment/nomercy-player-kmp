@@ -72,6 +72,9 @@ public open class MediaSessionPlugin(
 	// "not measured yet" below.
 	private var durationKnown: Boolean = false
 
+	// The live signal the last push went out with, so a stream that ends is pushed again.
+	private var pushedLive: Boolean? = null
+
 	override fun use() {
 		val opened: SystemTransport = openTransport()
 		transport = opened
@@ -119,7 +122,8 @@ public open class MediaSessionPlugin(
 			val firstTickForItem = !durationKnown
 			durationKnown = true
 			durationMs = newDurationMs
-			if (firstTickForItem || changed) {
+			val isNews: Boolean = changed || live() != pushedLive
+			if (firstTickForItem || isNews) {
 				item()?.let { pushNowPlaying(it) }
 			}
 		}
@@ -213,7 +217,7 @@ public open class MediaSessionPlugin(
 			durationMs = durationMs,
 			// Live only once a real update has confirmed there is no duration —
 			// never on the transient durationMs==0 every item starts at.
-			isLive = durationKnown && durationMs <= 0L,
+			isLive = live() ?: (durationKnown && durationMs <= 0L),
 		)
 
 	// The lego-brick custom buttons for this item — favorite, or whatever
@@ -303,6 +307,7 @@ public open class MediaSessionPlugin(
 		val opened: SystemTransport = liveTransport() ?: return
 		val playing: NowPlaying = nowPlayingFor(item)
 		announced = playing
+		pushedLive = live()
 		opened.setNowPlaying(playing)
 		pushNeighbours()
 		emit(MediaSessionEventKeys.Metadata, playing.toSessionMetadata())
