@@ -880,6 +880,17 @@ public class ExoPlayerVideoBackend internal constructor(
 				player.videoFormat?.let { format -> sourceEvents.firstPicture(shownPicture(format)) }
 			}
 
+			override fun onPositionDiscontinuity(
+				oldPosition: Player.PositionInfo,
+				newPosition: Player.PositionInfo,
+				reason: Int,
+			) {
+				if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+				// The ticker stops with the picture, so a paused seek is reported here or never.
+				refreshCache()
+				bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+			}
+
 			override fun onIsPlayingChanged(isPlaying: Boolean) {
 				refreshCache()
 				if (isPlaying) {
