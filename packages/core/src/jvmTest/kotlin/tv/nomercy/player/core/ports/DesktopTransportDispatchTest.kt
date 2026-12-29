@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 // Which desktop this is, and what it gets.
@@ -78,6 +79,7 @@ class DesktopTransportDispatchTest {
 		// are not built yet still plays; it simply does not appear on them.
 		val transport: SystemTransport = desktopTransportFor(DesktopFamily.LINUX) { null }
 
+		assertIs<NoSystemTransport>(transport)
 		transport.setNowPlaying(NowPlaying(title = "anything"))
 		transport.setPlaybackState(TransportPlaybackState.PLAYING, 0, 1.0)
 		transport.release()

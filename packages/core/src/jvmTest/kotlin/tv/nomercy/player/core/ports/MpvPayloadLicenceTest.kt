@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.core.ports
 
+import org.junit.Assume.assumeTrue
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.property
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -20,9 +20,8 @@ import kotlin.test.assertTrue
 class MpvPayloadLicenceTest {
 	@Test
 	fun theWindowsLibmpvIsTheLgplBuild() {
-		if (!System.getProperty("os.name").startsWith("Windows")) return println("SKIPPED: the pin is for Windows")
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeTrue("the pin is for Windows", System.getProperty("os.name").startsWith("Windows"))
+		assumeLibMpv()
 
 		val mpv: LibMpv = LibMpv.load()
 		val handle: MpvHandle = checkNotNull(mpv.mpv_create()) { "mpv_create returned null" }

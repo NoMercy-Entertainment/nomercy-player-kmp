@@ -9,9 +9,11 @@
 package tv.nomercy.player.core.benchmark
 
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import tv.nomercy.player.core.ports.engines.VideoEngineProvider
 import tv.nomercy.player.core.ports.engines.VideoEngines
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * Every registered desktop engine, over every testbed fixture, side by side.
@@ -32,10 +34,11 @@ class EnginePlaybackBenchmarkTest {
 	@Test
 	fun everyEngineOverEveryFixture() {
 		val fixtures: List<BenchmarkFixture>? = BenchmarkFixtures.fromProperty()
-		if (fixtures == null) return println("SKIPPED: no -D${BenchmarkFixtures.PROPERTY}=<tsv of id and url>")
+		assumeTrue("no -D${BenchmarkFixtures.PROPERTY}=<tsv of id and url>", fixtures != null)
 
-		val chosen: List<BenchmarkFixture> = BenchmarkFixtures.narrow(fixtures, System.getProperty(ONLY))
-		if (chosen.isEmpty()) return println("SKIPPED: no fixture matched -D$ONLY")
+		val chosen: List<BenchmarkFixture> =
+			BenchmarkFixtures.narrow(checkNotNull(fixtures), System.getProperty(ONLY))
+		assertTrue(chosen.isNotEmpty(), "no fixture listed, or none matched -D$ONLY")
 
 		val engines: List<VideoEngineProvider> =
 			VideoEngines.registered.filter { engine ->
@@ -43,7 +46,7 @@ class EnginePlaybackBenchmarkTest {
 					if (!available) println("engine ${engine.id}: unavailable here — ${engine.whyUnavailable()}")
 				}
 			}
-		if (engines.isEmpty()) return println("SKIPPED: no registered engine is available here")
+		assumeTrue("no registered engine is available here", engines.isNotEmpty())
 
 		engines.forEach { engine -> report(engine, chosen) }
 	}
@@ -69,6 +72,9 @@ class EnginePlaybackBenchmarkTest {
 		println(EngineBenchmarkResult.header())
 		results.forEach { result -> println(result.row()) }
 		println(summarise(engine.id, results))
+
+		// No speed threshold, but a table where nothing played compares nothing.
+		assertTrue(results.any(EngineBenchmarkResult::playable), "${engine.id} played no fixture")
 	}
 
 	// Median rather than mean, because one fixture that never opens would

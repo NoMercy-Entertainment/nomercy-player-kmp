@@ -11,7 +11,6 @@ package tv.nomercy.player.core.ports
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,8 +55,7 @@ class MpvDisplaySizeTest {
 		aspect: String,
 		shown: VideoSize,
 	) {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeLibMpv()
 
 		val engine = MpvVideoBackend()
 		val sink = CornerSink()
