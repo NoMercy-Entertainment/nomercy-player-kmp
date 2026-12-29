@@ -7,7 +7,7 @@
       "promise": "Next asks its listeners first, then opens and plays the next item.",
       "players": ["video", "music"],
       "queue": ["a", "b"],
-      "steps": [{ "call": "play" }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "next" }],
       "then": {
         "events": [{ "name": "beforeNext" }, { "name": "next" }, { "name": "item" }],
         "state": { "item": "b" },
@@ -32,10 +32,10 @@
       "promise": "Previous goes back to the item before this one.",
       "players": ["video", "music"],
       "queue": ["a", "b"],
-      "steps": [{ "call": "play" }, { "call": "next" }, { "call": "previous" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "next" }, { "engine": "playing" }, { "call": "previous" }],
       "then": {
         "events": [{ "name": "next" }, { "name": "beforePrevious" }, { "name": "previous" }],
-        "state": { "item": "a" },
+        "state": { "item": "a", "playing": true },
         "opened": ["a", "b", "a"]
       }
     },
@@ -126,6 +126,7 @@
       "promise": "An item loaded directly, not from the queue, is opened again by recovery too.",
       "players": ["video"],
       "history": ["picture/direct-load-recovers"],
+      "fault": "playlist-silent-once",
       "queue": ["a"],
       "steps": [
         { "call": "play" },
@@ -225,7 +226,7 @@
       "players": ["video", "music"],
       "history": ["sound-queue/queue-seek-index-cursor-only"],
       "queue": ["a", "b", "chapters"],
-      "steps": [{ "call": "play" }, { "call": "seekToIndex", "value": 3 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "seekToIndex", "value": 3 }],
       "then": {
         "events": [{ "name": "item" }],
         "state": { "playing": true, "item": "chapters" },

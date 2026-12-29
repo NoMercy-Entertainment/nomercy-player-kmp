@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.nextChapterStart
 import tv.nomercy.player.video.tv.previousChapterStart
@@ -779,7 +780,7 @@ private val REMAINING_PADDING: Dp = 4.dp
 private val DIVIDER_MIN_WIDTH = 16.dp
 
 // The web's own step, and the number its tooltip says out loud.
-private const val SEEK_STEP_SECONDS = 10f
+private const val SEEK_STEP_SECONDS = SKIP_SECONDS.toFloat()
 
 // desktop-ui/helpers/buttonState.ts: `volume < 30` is low and `volume <= 60` is
 // medium. These were 33 and 66, which is the same idea and not the same

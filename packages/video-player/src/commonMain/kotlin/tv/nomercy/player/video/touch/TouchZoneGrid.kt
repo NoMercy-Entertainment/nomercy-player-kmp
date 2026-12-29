@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.touch
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
+
 /**
  * Where a tap lands, and what it means.
  *
@@ -138,7 +140,7 @@ public fun doubleTapAction(zone: TouchZone): TouchAction =
 public const val DOUBLE_TAP_THRESHOLD_MS: Long = 300
 
 /** The web's `seekSeconds` default, and the step its indicator counts in. */
-public const val TOUCH_SEEK_SECONDS: Double = 10.0
+public const val TOUCH_SEEK_SECONDS: Double = SKIP_SECONDS
 
 /**
  * How much one volume double-tap moves, as a percentage.

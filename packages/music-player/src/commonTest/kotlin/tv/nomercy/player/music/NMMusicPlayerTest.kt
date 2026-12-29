@@ -161,7 +161,7 @@ class NMMusicPlayerTest {
 			subject.crossfadeTo(Track("b"))
 			subject.crossfadeTo(Track("b"), 1.0)
 
-			assertEquals(listOf(5.0, 2.0, 1.0), lengths)
+			assertEquals(listOf(3.0, 2.0, 1.0), lengths)
 		}
 
 	@Test

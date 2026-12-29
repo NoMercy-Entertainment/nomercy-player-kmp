@@ -10,6 +10,7 @@
       "queue": ["subtitled"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "engine": "time", "seconds": 12 },
         { "engine": "time", "seconds": 70 }
@@ -56,7 +57,7 @@
       "players": ["video"],
       "history": ["sound-queue/tracks-event-before-switch"],
       "queue": ["two-sounds"],
-      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "audioTrack", "value": 1 }],
       "then": {
         "events": [{ "name": "audioTrack" }],
         "never": ["error"],
@@ -69,7 +70,7 @@
       "players": ["video"],
       "history": ["sound-queue/lang-remembered-by-index"],
       "queue": ["two-sounds", "three-sounds"],
-      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
       "then": {
         "events": [{ "name": "audioTrack" }],
         "never": ["error"],
@@ -83,7 +84,7 @@
       "history": [],
       "setup": { "signedIn": true },
       "queue": ["subtitled"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }],
       "then": {
         "events": [{ "name": "subtitle", "with": { "track": 0 } }],
         "never": ["error"],
@@ -97,7 +98,7 @@
       "players": ["video"],
       "history": ["subtitles/font-subtitle-urls-encoded"],
       "queue": ["words-spaced"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }],
       "then": {
         "events": [{ "name": "subtitle", "with": { "track": 0 } }],
         "never": ["error", "warning"],
@@ -137,7 +138,7 @@
       "players": ["video"],
       "history": ["sound-queue/lang-engine-default-saved-as-choice"],
       "queue": ["two-sounds", "dutch-sound-first"],
-      "steps": [{ "call": "play" }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "next" }],
       "then": {
         "events": [{ "name": "item" }],
         "never": ["error"],
@@ -150,7 +151,7 @@
       "players": ["video"],
       "history": ["sound-queue/lang-two-vs-three-letter"],
       "queue": ["dutch-sound-first", "three-letter-sounds"],
-      "steps": [{ "call": "play" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "audioTrack", "value": 1 }, { "call": "next" }],
       "then": {
         "events": [{ "name": "audioTrack" }],
         "never": ["error"],
@@ -166,6 +167,7 @@
       "queue": ["subtitled"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "call": "subtitle", "value": 0 }
       ],
@@ -184,6 +186,7 @@
       "queue": ["tracks"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": -1 },
         { "call": "cycleSubtitles" },
         { "call": "cycleSubtitles" },
@@ -206,7 +209,7 @@
       "players": ["video"],
       "history": ["subtitles/full-track-before-sign"],
       "queue": ["subtitled", "tracks"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
       "then": {
         "events": [{ "name": "subtitle", "with": { "track": 0 } }, { "name": "item" }],
         "state": { "item": "tracks", "subtitle": "English" }
@@ -220,6 +223,7 @@
       "queue": ["subtitled"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "engine": "time", "seconds": 12 },
         { "call": "time", "value": 70 }
@@ -268,6 +272,7 @@
       "queue": ["subtitled"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "engine": "time", "seconds": 12 },
         { "call": "subtitle", "value": -1 },
@@ -289,7 +294,7 @@
       "players": ["video"],
       "history": ["subtitles/index-convention-off-is-minus-one", "subtitles/enable-subtitles-works"],
       "queue": ["tracks"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "subtitle", "value": -1 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }, { "call": "subtitle", "value": -1 }],
       "then": {
         "events": [
           { "name": "subtitle", "with": { "track": 0 } },
@@ -306,6 +311,7 @@
       "queue": ["subtitled", "b"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "engine": "time", "seconds": 12 },
         { "call": "next" }
@@ -339,7 +345,7 @@
       "players": ["video"],
       "history": ["subtitles/language-memory-keeps-variant-and-format"],
       "queue": ["tracks", "tracks-other"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }, { "call": "next" }],
       "then": {
         "events": [{ "name": "subtitle", "with": { "track": 0 } }, { "name": "item" }],
         "state": { "item": "tracks-other", "subtitle": "English signs" }
@@ -358,6 +364,7 @@
       "queue": ["tracks", "b", "tracks-other"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 2 },
         { "call": "next" },
         { "call": "next" }
@@ -373,7 +380,7 @@
       "players": ["video"],
       "history": ["subtitles/index-matches-shown-list"],
       "queue": ["a", "tracks-twice"],
-      "steps": [{ "call": "play" }, { "call": "next" }, { "call": "subtitle", "value": 1 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "next" }, { "engine": "ready" }, { "call": "subtitle", "value": 1 }],
       "then": {
         "events": [{ "name": "item" }, { "name": "subtitle", "with": { "track": 1 } }],
         "state": { "item": "tracks-twice", "subtitle": "Nederlands" }
@@ -387,6 +394,7 @@
       "queue": ["tracks"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 1 },
         { "engine": "time", "seconds": 12 }
       ],
@@ -417,7 +425,7 @@
       "players": ["video"],
       "history": ["subtitles/chosen-sidecar-failure-told"],
       "queue": ["words-missing"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }],
       "then": {
         "events": [{ "name": "playing" }, { "name": "warning" }],
         "never": ["error", "itemFailed"],
@@ -445,6 +453,7 @@
       "queue": ["words-late"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "wait_seconds": 8 },
         { "engine": "time", "seconds": 12 }
@@ -463,6 +472,7 @@
       "queue": ["words-late"],
       "steps": [
         { "call": "play" },
+        { "engine": "ready" },
         { "call": "subtitle", "value": 0 },
         { "call": "subtitle", "value": -1 },
         { "wait_seconds": 8 },
@@ -480,7 +490,7 @@
       "players": ["video"],
       "history": ["subtitles/chosen-sidecar-failure-told"],
       "queue": ["words-broken"],
-      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "subtitle", "value": 0 }],
       "then": {
         "events": [{ "name": "playing" }, { "name": "warning" }],
         "never": ["error", "itemFailed"],

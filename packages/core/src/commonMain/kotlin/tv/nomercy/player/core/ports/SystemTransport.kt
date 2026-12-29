@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
+
 // The operating system's own transport: a lock screen, a notification, a car's
 // steering wheel, a keyboard's play key.
 //
@@ -249,13 +251,9 @@ public data class TransportActions(
 	val isVolumeRemote: (() -> Boolean)? = null,
 )
 
-// How far a skip button goes when the system has no opinion of its own.
-//
-// Five seconds because that is the web plugin's fallback for a browser that
-// hands `seekbackward` no seekOffset, and the two are the same control. It is
-// also what each platform is told to advertise, so the interval a viewer sees
-// on the button is the interval the player moves by.
-public const val DEFAULT_SKIP_OFFSET_MS: Long = 5_000
+// How far a skip button of the system goes. Each platform is told to advertise
+// it, so the interval on the button is the one the player moves by.
+public const val DEFAULT_SKIP_OFFSET_MS: Long = (SKIP_SECONDS * 1000).toLong()
 
 // The transport this platform actually has.
 //

@@ -37,7 +37,6 @@ than any other during this campaign, and it is not covered below.
 - `audioTrack(index)`, `subtitle(index)` and `quality(index)` pick by position, as on web. The forms that take the track or level stay.
 
 ### Breaking (0.4.0)
-- `rewind()` and `forward()` without a number skip 5 seconds, as on web, not 10. Write `rewind(10.0)` to keep 10.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
 - `addSubtitleTrack()` answers the added track, as web does, not `Unit`. A function declared `: Unit = player.addSubtitleTrack(track)` needs a block body.
 - `PlaybackMetrics.droppedFrames` and `totalFrames` are `Double?`: null where the engine cannot count them. Write `?: 0.0` to read them as before.
@@ -72,7 +71,7 @@ than any other during this campaign, and it is not covered below.
 - After a title ends, `playState` is `paused`, not `playing`. No `pause` is sent for it, and `togglePlayback()` plays again.
 - A seek past a known length lands on the end. A live or unknown length is not limited.
 - The chapter restart window of `previous()` is 1 second, not 3, the same as the television and web.
-- Music: a manual crossfade without a length now takes 5 seconds, was 3. A length set with `configureCrossfade` still wins. `crossfadeTailSeconds` does not set it.
+- Arrow keys, media keys, TV arrows and the system's skip buttons move 10 seconds, the same as `rewind()` without a number. They moved 5.
 - A title whose load a `beforeLoad` listener refused is not played.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.

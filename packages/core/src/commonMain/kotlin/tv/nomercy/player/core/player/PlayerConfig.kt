@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.player
 
 import kotlinx.coroutines.CoroutineScope
+import tv.nomercy.player.core.controllers.CROSSFADE_SECONDS
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.events.PlayerEventBus
@@ -85,7 +86,7 @@ public data class PlayerConfig(
 	val itemEndingSoonThreshold: Double = 10.0,
 	val preloadLeadSeconds: Double = 10.0,
 	val crossfadeLeadSeconds: Double = 3.0,
-	val crossfadeTailSeconds: Double = 3.0,
+	val crossfadeTailSeconds: Double = CROSSFADE_SECONDS,
 	val crossfadeEnabled: Boolean = false,
 	/** Off: play goes on with the screen off or the app behind, a video without its picture (not on TV). */
 	val pauseWhenHidden: Boolean = SettingDefaults.PAUSE_WHEN_HIDDEN,

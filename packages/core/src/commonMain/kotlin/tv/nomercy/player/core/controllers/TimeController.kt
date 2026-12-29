@@ -64,10 +64,6 @@ private const val DEFAULT_CADENCE_MS = 500L
 
 private val OFFERED_RATES: List<Double> = listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 
-// Ten seconds, which is what every player's skip button does and what a viewer
-// expects without being told.
-private const val DEFAULT_SKIP = 10.0
-
 // Where the playhead is, how fast it is moving, and how close to the end.
 //
 // Seeking goes through the transport rather than being reimplemented here: a
@@ -353,14 +349,14 @@ public class TimeController(
 	// platform and refuse on another, and a forward skip past the end is a seek
 	// into nothing that some engines answer by ending the item.
 	public suspend fun forward(
-		seconds: Double = DEFAULT_SKIP,
+		seconds: Double = SKIP_SECONDS,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		if (seconds.isSafeSeek()) time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
 	}
 
 	public suspend fun rewind(
-		seconds: Double = DEFAULT_SKIP,
+		seconds: Double = SKIP_SECONDS,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		if (seconds.isSafeSeek()) time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
@@ -369,7 +365,7 @@ public class TimeController(
 	// The duration when it is known, and the current position when it is not.
 	// Clamping against zero would make every forward skip a no-op on a live
 	// stream, which is where the duration is most often unknown.
-	private fun endOfItem(): Double = if (duration() > 0.0) duration() else time() + DEFAULT_SKIP
+	private fun endOfItem(): Double = if (duration() > 0.0) duration() else time() + SKIP_SECONDS
 
 	public fun playbackRate(): Double = ctx.playbackRate
 
