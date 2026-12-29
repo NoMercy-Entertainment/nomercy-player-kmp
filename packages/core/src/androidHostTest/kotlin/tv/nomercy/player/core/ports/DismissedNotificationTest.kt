@@ -41,31 +41,47 @@ class DismissedNotificationTest {
 		return intent
 	}
 
+	private fun isIgnored(
+		isDismissal: Boolean = true,
+		isAppShown: Boolean,
+	): Boolean = context.isDismissalToIgnore(stopKey(isDismissal), isAppShown)
+
 	@Test
 	fun aDismissalWithTheScreenOffIsNotTheUsers() {
 		screenOn(false)
 
-		assertTrue(context.isDismissalNobodyMade(stopKey(isDismissal = true)))
+		assertTrue(isIgnored(isAppShown = false))
+		assertTrue(isIgnored(isAppShown = true))
 	}
 
 	@Test
-	fun aSwipeWithTheScreenOnIsTheUsers() {
+	fun clearingAllNotificationsWhileWatchingInTheAppPlaysOn() {
 		screenOn(true)
 
-		assertFalse(context.isDismissalNobodyMade(stopKey(isDismissal = true)))
+		assertTrue(isIgnored(isAppShown = true))
 	}
 
 	@Test
-	fun aStopButtonWithTheScreenOffIsTheUsers() {
-		screenOn(false)
+	fun aSwipeWhileTheAppIsAwayStops() {
+		screenOn(true)
 
-		assertFalse(context.isDismissalNobodyMade(stopKey(isDismissal = false)))
+		assertFalse(isIgnored(isAppShown = false))
+	}
+
+	@Test
+	fun aStopButtonAlwaysStops() {
+		listOf(true, false).forEach { isOn ->
+			screenOn(isOn)
+
+			assertFalse(isIgnored(isDismissal = false, isAppShown = true))
+			assertFalse(isIgnored(isDismissal = false, isAppShown = false))
+		}
 	}
 
 	@Test
 	fun aStartWithoutAnIntentIsNoDismissal() {
 		screenOn(false)
 
-		assertFalse(context.isDismissalNobodyMade(null))
+		assertFalse(context.isDismissalToIgnore(null, isAppShown = true))
 	}
 }

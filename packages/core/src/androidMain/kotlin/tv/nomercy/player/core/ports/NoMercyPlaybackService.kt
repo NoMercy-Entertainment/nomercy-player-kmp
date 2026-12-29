@@ -155,9 +155,11 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 		mainHandler.postDelayed(promoteIfMedia3HasNot, BACKSTOP_PROMOTION_MS)
 		mainHandler.removeCallbacks(stopIfNeverPromoted)
 		mainHandler.postDelayed(stopIfNeverPromoted, PROMOTION_GRACE_MS)
-		if (isDismissalNobodyMade(intent)) {
-			// Media3 never sees this key, so it still counts the notification as wanted and posts it again.
-			triggerNotificationUpdate()
+		val isAppShown: Boolean = defaultVisibilityMonitor().isVisible()
+		if (isDismissalToIgnore(intent, isAppShown)) {
+			// Media3 never sees this key, so it posts the notification again at the next play state change.
+			// In the dark nobody saw it go, so it comes back at once.
+			if (!isAppShown) triggerNotificationUpdate()
 			return START_STICKY
 		}
 		return super.onStartCommand(intent, flags, startId)
@@ -352,12 +354,16 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 	}
 }
 
-// A swipe sends the stop key. Nobody can swipe with the screen off, so that one is not the user's.
-internal fun Context.isDismissalNobodyMade(intent: Intent?): Boolean {
+// A swipe sends the stop key. It stops only an app that is away with the screen on, where the
+// notification is all the viewer sees: in the app the picture is there, in the dark nobody swiped.
+internal fun Context.isDismissalToIgnore(
+	intent: Intent?,
+	isAppShown: Boolean,
+): Boolean {
 	if (intent?.action != Intent.ACTION_MEDIA_BUTTON) return false
 	// Media3's own key for the delete intent of its notification; the constant is not public.
 	val isDismissal: Boolean = intent.getBooleanExtra("androidx.media3.session.NOTIFICATION_DISMISSED_EVENT_KEY", false)
-	return isDismissal && !getSystemService(PowerManager::class.java).isInteractive
+	return isDismissal && (isAppShown || !getSystemService(PowerManager::class.java).isInteractive)
 }
 
 // Each startForegroundService starts a new platform clock; a notification
