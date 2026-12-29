@@ -76,6 +76,70 @@ class ExoQualityListTest {
 	}
 
 	@Test
+	fun hlsReportsThePlayingLevelWhenVideoBitratesDifferFromPlaylistPeaks() {
+		val low = hlsChoice("0", 640, 360, 577_360)
+		val middle = hlsChoice("1", 960, 540, 1_202_358)
+		val high = hlsChoice("2", 1280, 720, 2_385_363)
+		val tracks = adaptiveTracks(TrackGroup(low, middle, high))
+		val top = high.decoderInput(2_200_000)
+		val heard = playingLevels(tracks, top, low.decoderInput(450_000), middle.decoderInput(1_050_000), top, top)
+
+		assertEquals(listOf(2.0, 0.0, 1.0, 2.0).map(::LevelSwitchedPayload), heard)
+	}
+
+	@Test
+	fun aSharedIdNeedsAnUnambiguousBitrate() {
+		val first = hlsChoice("shared", 1920, 1080, 4_000_000)
+		val second = first.buildUpon().setPeakBitrate(8_000_000).build()
+		val tracks = adaptiveTracks(TrackGroup(first, second))
+		val heard = playingLevels(tracks, first.decoderInput(3_000_000), second.decoderInput(8_000_000))
+
+		assertEquals(listOf(LevelSwitchedPayload(1.0)), heard)
+	}
+
+	private fun playingLevels(
+		tracks: Tracks,
+		vararg inputs: Format,
+	): List<Any?> {
+		val bus = StringEventBus()
+		val levels = PlayingLevel(bus)
+		val heard = mutableListOf<Any?>()
+		bus.on(CanonicalBackendEvent.ADAPTIVE_LEVEL_SWITCHED) { heard += it }
+		for (input in inputs) levels.inputFormat(tracks, input)
+		return heard
+	}
+
+	private fun adaptiveTracks(group: TrackGroup): Tracks {
+		val support = IntArray(group.length) { C.FORMAT_HANDLED }
+		return Tracks(listOf(Tracks.Group(group, true, support, BooleanArray(group.length) { true })))
+	}
+
+	private fun hlsChoice(
+		id: String,
+		width: Int,
+		height: Int,
+		peak: Int,
+	): Format =
+		rung(peak)
+			.buildUpon()
+			.setId(id)
+			.setCodecs(if (height == 360) "avc1.4d401e" else "avc1.4d401f")
+			.setContainerMimeType(MimeTypes.APPLICATION_M3U8)
+			.setWidth(width)
+			.setHeight(height)
+			.build()
+
+	private fun Format.decoderInput(bitrate: Int): Format =
+		buildUpon()
+			.setId(null)
+			.setCodecs(codecs?.replace('d', 'D'))
+			.setContainerMimeType(MimeTypes.VIDEO_MP4)
+			.setAverageBitrate(bitrate)
+			.setPeakBitrate(bitrate)
+			.build()
+			.withManifestFormatInfo(buildUpon().setSampleMimeType(null).build())
+
+	@Test
 	fun aKeyFrameOnlyTrackIsNoQuality() {
 		val group = TrackGroup(rung(bitrate = 6_000_000), rung(bitrate = 400_000, roleFlags = C.ROLE_FLAG_TRICK_PLAY))
 		val support = intArrayOf(C.FORMAT_HANDLED, C.FORMAT_HANDLED)
