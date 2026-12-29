@@ -683,8 +683,13 @@ public class BackendBridge(
 		event: String,
 		handler: (Any?) -> Unit,
 	) {
-		backend.on(event, handler)
-		handlers.add(event to handler)
+		val active: (Any?) -> Unit = { data ->
+			val stopped: Boolean = ctx.phase == PlayerPhase.STOPPED && ctx.engineItem == null
+			val disposing: Boolean = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
+			if (!stopped && !disposing) handler(data)
+		}
+		backend.on(event, active)
+		handlers.add(event to active)
 	}
 }
 

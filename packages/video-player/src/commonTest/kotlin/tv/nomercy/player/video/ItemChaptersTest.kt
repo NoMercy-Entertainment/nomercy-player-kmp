@@ -11,6 +11,7 @@ package tv.nomercy.player.video
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeFetcher
@@ -34,6 +35,7 @@ class ItemChaptersTest {
 		override val subtitles: List<SubtitleTrack> = emptyList(),
 		override val chapters: List<Chapter> = emptyList(),
 		override val chapterFile: String? = null,
+		override val previewSpriteUrl: String? = null,
 	) : VideoPlaylistItem
 
 	private val chapterVtt =
@@ -51,6 +53,44 @@ class ItemChaptersTest {
 		val backend = FakeVideoBackend()
 		return NMVideoPlayer(backend, backend, scope = backgroundScope, fetcher = fetcher)
 	}
+
+	@Test
+	fun aTitleWithoutChaptersOrPreviewsClearsBoth() =
+		runTest {
+			val player = playerWith()
+			player.setup()
+			val chapters = listOf(Chapter(startTime = 0.0, title = "Intro"))
+			val first = Episode(chapters = chapters, previewSpriteUrl = "https://example.com/preview.vtt")
+			val previews = mutableListOf<String?>()
+			player.on(VideoEvents.Previews) { previews += it.url }
+			player.queue(listOf(first, Episode(id = "ep-2", url = "https://example.com/second.mp4")))
+			assertEquals(chapters, player.chapters())
+			val counts = mutableListOf<Int>()
+			player.on(CoreEvents.Chapters) { counts += it.chapters.size }
+
+			player.next()
+
+			assertEquals(emptyList(), player.chapters())
+			assertEquals(listOf(0), counts)
+			assertEquals(listOf(first.previewSpriteUrl, null), previews)
+		}
+
+	@Test
+	fun reopeningAnnouncesTheItemThenItsChaptersOnce() =
+		runTest {
+			val player = playerWith()
+			player.setup()
+			val episode = Episode(chapters = listOf(Chapter(startTime = 0.0, title = "Intro")))
+			player.queue(listOf(episode))
+			player.play()
+			val events = mutableListOf<String>()
+			player.onAll { name, _ -> if (name == "item" || name == "chapters") events += name }
+
+			player.item(episode.id)
+
+			assertEquals(listOf("item", "chapters"), events)
+			assertEquals(episode.chapters, player.chapters())
+		}
 
 	@Test
 	fun anItemsOwnChaptersBecomeThePlayersWithoutTheHostAskingTwice() =

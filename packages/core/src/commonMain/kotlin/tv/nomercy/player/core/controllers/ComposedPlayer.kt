@@ -9,13 +9,10 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -364,28 +361,7 @@ public open class ComposedPlayer(
 	@InternalPlayerApi
 	public val state: StateController = StateController(context, queue, time)
 
-	// Protected rather than private: a per-library player has its own event
-	// handlers that need to start suspending work — a segment window seeking
-	// back on a loop, a crossfade handing over — and a second scope built beside
-	// this one would outlive the player that owns the work.
-	// With a handler, because a library's scope must not be able to kill its
-	// host. A bare SupervisorJob sends an uncaught failure to the thread's
-	// default handler, and on a Compose Desktop app that is the thread the UI
-	// is drawn on — logic keeps running and nothing paints again, which reads
-	// as a dead window rather than as a coroutine that threw.
-	//
-	// Reported through the same error channel a listener throw uses, so it
-	// arrives somewhere a consumer is already looking.
-	protected val playerScope: CoroutineScope =
-		scope ?: CoroutineScope(
-			SupervisorJob() +
-				CoroutineExceptionHandler { _, failure ->
-					context.emit(CoreEvents.Error, coroutineFailure(failure).asEvent())
-				},
-		)
-
-	// Whether dispose may cancel it. A scope handed in belongs to the caller.
-	private val ownsScope: Boolean = scope == null
+	protected val playerScope: CoroutineScope = scope ?: context.ownedScope.value
 
 	public val plugins: PluginRegistry = PluginRegistry(this, KIT_VERSION, playerScope)
 
@@ -470,6 +446,8 @@ public open class ComposedPlayer(
 			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
 		}
 		queue.transport = transport
+		queue.scope = playerScope
+		lifecycle.onCleanup("backend events") { context.backend?.let(bridge::detach) }
 		state.followPausedBuffer(playerScope)
 		queue.itemSubtitle = {
 			val selected = if (item() == null) null else subtitle()
@@ -499,6 +477,13 @@ public open class ComposedPlayer(
 		// app has been open.
 		context.on(CoreEvents.Item) { metrics.startSession() }
 		context.on(CoreEvents.Item) { bridge.forgetVideoSize() }
+		context.on(CoreEvents.Item) { change ->
+			chapterController.clear()
+			if (change.item?.id == context.loadedItemId) chapterController.durationChanged(context.internalDuration)
+			chapterTrack = ChapterTrack(emptyList())
+			announcedChapterStart = null
+			queue.afterItem = null
+		}
 
 		// The counters, connected to the events that move them.
 		//
@@ -629,19 +614,6 @@ public open class ComposedPlayer(
 			deviceWatch.stop()
 			context.offers?.leaveItem()
 		}
-
-		// The scope dies with the player, and nothing was cancelling it.
-		//
-		// Every launch on it — an auto-advance, a default-track selection, a
-		// sidecar fetch — outlived the player that started it, so work carried
-		// on against a disposed one and a failure surfaced wherever that
-		// coroutine happened to land. In tests that is the NEXT test, as
-		// "uncaught exceptions before the test started"; in an app it is a
-		// handler firing after the screen it belonged to is gone.
-		//
-		// Only when this player owns it. A scope passed in belongs to the
-		// caller and cancelling it would take down whatever else is on it.
-		if (ownsScope) playerScope.cancel()
 	}
 
 	public open fun phase(): PlayerPhase = context.phase
@@ -1188,7 +1160,9 @@ public open class ComposedPlayer(
 	// identical list were treated as nothing to say. The web's `alwaysEmit`.
 	private fun publishChapters() {
 		chapterTrack = ChapterTrack(chapterController.chapters())
-		context.emit(CoreEvents.Chapters, ChaptersPayload(chapterTrack.chapters))
+		// Nested events reach onAll before their parent. Keep the data current but announce it after item.
+		val tell = { context.emit(CoreEvents.Chapters, ChaptersPayload(chapterTrack.chapters)) }
+		if (CoreEvents.Item.name in context.dispatching()) queue.afterItem = tell else tell()
 	}
 
 	public open fun chapter(): Chapter? = chapterTrack.at(time())

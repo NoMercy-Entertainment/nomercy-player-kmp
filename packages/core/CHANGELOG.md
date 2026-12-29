@@ -27,6 +27,12 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Stopping during a load prevents a late start.
+- Disposing the player stops playback and cancels pending play requests.
+- `seekToIndex()` opens and plays the title, as on web. Before, it only moved the place in the queue.
+- Removing the current item opens the next one, and a paused player stays paused.
+- Opening the current item again emits `item` before its chapter announcement.
+- On Android, startup server errors such as HTTP 500 reach the player without extra Media3 retries.
 - Android asks for a refused or missing playlist once. Before, it asked up to eight times. An expired token is still refreshed.
 - Android no longer loads the master playlist again when it skips a missing piece of a finished stream.
 - Android waits the time a busy server names before it asks again.

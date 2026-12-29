@@ -9,6 +9,13 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.RequestableSource
@@ -70,6 +77,16 @@ public class PlayerContext(
 ) {
 	/** What the report of this player needs from the events that passed. */
 	internal val reportLog: ReportLog = ReportLog().also { log -> emitter.onAll(log::note) }
+
+	internal val ownedScope: Lazy<CoroutineScope> =
+		lazy {
+			CoroutineScope(
+				SupervisorJob() +
+					CoroutineExceptionHandler { _, failure ->
+						emit(CoreEvents.Error, coroutineFailure(failure).asEvent())
+					},
+			)
+		}
 
 	public fun <T> emit(
 		key: EventKey<T>,
@@ -368,6 +385,22 @@ public class PlayerContext(
 	// Loads run one at a time in call order; a call that a newer one replaced
 	// is dropped when its turn comes, so the engine ends on the latest item.
 	private var loadEpoch: Int = 0
+	private var opening: Job? = null
+	internal var halts: Int = 0
+
+	internal fun endPlayback() {
+		playState = PlayState.STOPPED
+		halts++
+		loadEpoch++
+		loadingItem = null
+		isReadyOwed = false
+		isOpening = false
+		loadFailureHandler = null
+		failedOpen = null
+		loadedItemId = null
+		loadedItem = null
+		opening?.cancel()
+	}
 
 	// How many loads were asked for so far; a changed count means someone loaded.
 	internal val loadsRequested: Int get() = loadEpoch
@@ -532,9 +565,26 @@ public class PlayerContext(
 		val turn = LoadTurn(++loadEpoch, kind)
 		offers?.stopAsking()
 		return loadTurn.withLock {
-			if (turn.number != loadEpoch) false else loadNow(item, opts, turn)
+			if (turn.number != loadEpoch) false else openSource(item, opts, turn)
 		}
 	}
+
+	// Stop owns the open operation, never the caller's coroutine.
+	private suspend fun openSource(
+		item: PlaylistItem,
+		opts: LoadOptions,
+		turn: LoadTurn,
+	): Boolean =
+		coroutineScope {
+			val load = async(start = CoroutineStart.UNDISPATCHED) { loadNow(item, opts, turn) }
+			opening = load
+			try {
+				load.join()
+				turn.number == loadEpoch && load.await()
+			} finally {
+				opening = null
+			}
+		}
 
 	// The start a beforeLoad listener left on the event wins over the caller's,
 	// startFresh included. A 0 is a real start, so it keeps saved progress out.
@@ -547,26 +597,13 @@ public class PlayerContext(
 		return opts.copy(startPositionMs = startMs, startFresh = opts.startFresh || startMs == 0L)
 	}
 
-	@Suppress("ReturnCount")
-	private suspend fun loadNow(
+	private suspend fun acceptedLoad(
 		item: PlaylistItem,
 		opts: LoadOptions,
 		turn: LoadTurn,
-	): Boolean {
+	): BeforeLoadPayload? {
 		isLoadRefused = false
-		// Announced before the engine sees anything, and refusable.
-		//
-		// CoreEvents.BeforeLoad was declared, catalogued and given a payload,
-		// and dispatched by no code path at all, so a consumer following the
-		// documentation to cancel or rewrite a load had nothing to hook.
-		//
-		// The listener may replace the item as well as refuse it — a plugin
-		// that resolves the media URL late does it here.
 		val decision: BeforeDispatchResult<BeforeLoadPayload> =
-			// `source` stays null until LoadOptions carries one. The reference
-			// forwards opts.source here; the native LoadOptions has no such
-			// field yet, and inventing a value would be worse than the absence
-			// — a listener switching on it would branch on a fiction.
 			dispatchBefore(
 				CoreEvents.BeforeLoad,
 				BeforeLoadPayload(
@@ -575,29 +612,34 @@ public class PlayerContext(
 					startAt = opts.startPositionMs.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
 				),
 			)
+		if (turn.number != loadEpoch) return null
+		if (!decision.prevented) return decision.data
 
-		if (decision.prevented) {
-			isLoadRefused = true
-			emit(
-				CoreEvents.LoadPrevented,
-				LoadPreventedPayload(reason = decision.reason ?: PreventReason.ListenerPrevented),
-			)
-			return false
-		}
+		isLoadRefused = true
+		val reason = decision.reason ?: PreventReason.ListenerPrevented
+		emit(CoreEvents.LoadPrevented, LoadPreventedPayload(reason = reason))
+		return null
+	}
 
-		@Suppress("NAME_SHADOWING")
-		val item: PlaylistItem = decision.data.item
+	private suspend fun loadNow(
+		requested: PlaylistItem,
+		opts: LoadOptions,
+		turn: LoadTurn,
+	): Boolean {
+		val accepted: BeforeLoadPayload = acceptedLoad(requested, opts, turn) ?: return false
+		val item: PlaylistItem = accepted.item
 
 		failedOpen = null
 		if (turn.kind == LoadKind.ITEM) playedItemId = null
 		loadingItem = item
 		val isStarted: Boolean =
 			try {
-				startEngine(item, startingAt(opts, decision.data.startAt), turn)
+				startEngine(item, startingAt(opts, accepted.startAt), turn)
 			} finally {
 				loadingItem = null
 			}
-		if (!isStarted || gaveUp == turn.number) return false
+		val obsolete: Boolean = gaveUp == turn.number || turn.number != loadEpoch
+		if (!isStarted || obsolete) return false
 
 		loadedItemId = item.id
 		loadedItem = item

@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.ItemChange
@@ -22,6 +26,7 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions
 
@@ -47,6 +52,8 @@ public open class QueueController(
 	// load overwrite the newer choice. Every load carries the epoch it started
 	// in and drops out if it is no longer current.
 	private var epoch: Int = 0
+	internal var scope: CoroutineScope? = null
+	internal var afterItem: (() -> Unit)? = null
 	internal var itemSubtitle: (() -> SubtitlePayload)? = null
 	private var itemSubtitleAnnouncement: SubtitlePayload? = null
 	private var call: ActionOptions? = null
@@ -97,9 +104,14 @@ public open class QueueController(
 		index: Int,
 	): Unit = ctx.queue.insert(items.map(::ingest), index)
 
-	public fun queueRemove(id: String): Unit = ctx.queue.remove(id)
+	public fun queueRemove(id: String): Unit = queueRemoveAt(ctx.queue.indexOf(id))
 
-	public fun queueRemoveAt(index: Int): Unit = ctx.queue.removeAt(index)
+	public fun queueRemoveAt(index: Int) {
+		val wasCurrent: Boolean = index >= 0 && index == ctx.queue.currentIndex()
+		val wasPlaying: Boolean = ctx.playState == PlayState.PLAYING
+		ctx.queue.removeAt(index)
+		if (wasCurrent && ctx.engineItem != null) openSelected(wasPlaying)
+	}
 
 	public fun queueMove(
 		from: Int,
@@ -136,7 +148,6 @@ public open class QueueController(
 	// Moves the cursor and, once the player is running, loads what it landed
 	// on. Before setup it only moves the cursor: a host building a queue ahead
 	// of time should not trigger playback by choosing a starting track.
-	@Suppress("ReturnCount") // An unknown id, a refusal and a no-op are three different stops.
 	public suspend fun item(
 		id: String,
 		autoplay: Boolean = true,
@@ -147,27 +158,29 @@ public open class QueueController(
 		val index: Int = ctx.queue.indexOf(id)
 		if (index < 0) return
 
-		// Announced, and refusable. The reference guards exactly one queue
-		// method and guards it from both entry points — `current`, from
-		// item(target) and from seekToIndex. Natively the guard was wired to
-		// repeatState, shuffleState and recordMetric and to nothing in the
-		// queue at all, so an advisory plugin refusing a track change had
-		// nothing to refuse and beforeMutation never fired on the path a viewer
-		// actually takes.
-		//
-		// After the id resolves, so a refusal is about a move that could have
-		// happened rather than about a track that is not in the queue.
 		if (!ctx.guardMutation("current", listOf(id))) return
 
-		ctx.queue.setCurrent(index)
+		select(index)
+		loadSelected(autoplay, opts)
+	}
+
+	private fun select(index: Int) {
+		if (index == ctx.queue.currentIndex()) announceCursorMove(item(), index) else ctx.queue.setCurrent(index)
+	}
+
+	private suspend fun loadSelected(
+		autoplay: Boolean,
+		opts: LoadOptions,
+	) {
 		val chosen: PlaylistItem = ctx.queue.current() ?: return
-		if (ctx.phase == PlayerPhase.IDLE || ctx.phase == PlayerPhase.DISPOSED) return
+		if (ctx.phase in setOf(PlayerPhase.IDLE, PlayerPhase.DISPOSING, PlayerPhase.DISPOSED)) return
 
 		val startedIn: Int = ++epoch
-		// The transport starts playback below, so the engine is not asked to.
-		ctx.load(chosen, opts.copy(autoplay = false))
-		val isWanted: Boolean = autoplay && startedIn == epoch
-		if (isWanted && !ctx.isLoadRefused) transport?.play()
+		val asked: Int = ctx.halts
+		if (!ctx.loadQuietly(chosen, opts.copy(autoplay = false))) return
+		ctx.announceReady()
+		val isWanted: Boolean = startedIn == epoch && asked == ctx.halts
+		if (autoplay && isWanted) transport?.play()
 	}
 
 	public suspend fun playItem(id: String): Unit = item(id, autoplay = true)
@@ -184,7 +197,26 @@ public open class QueueController(
 		// entry points.
 		if (!ctx.guardMutation("current", listOf(position - 1))) return
 
-		ctx.queue.setCurrent(position - 1)
+		select(position - 1)
+		openSelected(autoplay = true)
+	}
+
+	private fun openSelected(autoplay: Boolean) {
+		val owner: CoroutineScope = scope ?: ctx.ownedScope.value
+		owner.launch(start = CoroutineStart.UNDISPATCHED) {
+			try {
+				if (item() == null) stopEmptyQueue() else loadSelected(autoplay, LoadOptions())
+			} catch (failure: PlayerError) {
+				ctx.emit(CoreEvents.Error, failure.asEvent())
+			}
+		}
+	}
+
+	private suspend fun stopEmptyQueue() {
+		ctx.endPlayback()
+		ctx.transitionPhase(PlayerPhase.STOPPED)
+		ctx.backend?.stop()
+		ctx.offers?.leaveItem()
 	}
 
 	// The seam a library uses to normalise an item on the way in — resolving
@@ -253,6 +285,9 @@ public open class QueueController(
 			ctx.internalDuration = 0.0
 		}
 		ctx.emit(CoreEvents.Item, ItemChange(item, index))
+		val pending = afterItem
+		afterItem = null
+		if (item === item()) pending?.invoke()
 		if (item === item()) announceItemSubtitle()
 	}
 }

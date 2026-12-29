@@ -75,6 +75,7 @@ internal class PendingSegmentRetryPolicy(
 
 	private fun isDefinite(error: InvalidResponseCodeException?): Boolean {
 		val status: Int = error?.responseCode ?: return false
+		if (SourceOutage.endsLoadAtOnce(status, loading = !pieces.canPlay)) return true
 		val code: Int = PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
 		return SourceOutage.retryLimitFor(code, status, sawConnectionFailure = false) == SourceOutage.NO_RETRIES
 	}
@@ -158,6 +159,8 @@ internal object PendingSegment {
 
 /** What the source in one engine is, and the piece it lost. Read on the engine's playback thread. */
 internal class PieceState {
+	@Volatile var canPlay: Boolean = false
+
 	@Volatile var master = MasterForSkip()
 		private set
 
@@ -217,6 +220,7 @@ internal class PieceState {
 			master = MasterForSkip()
 		}
 		source = next
+		canPlay = false
 		isGrowing = false
 		lost = null
 		progress(0.0, 0.0, 0.0)

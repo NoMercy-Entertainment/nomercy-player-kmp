@@ -82,6 +82,9 @@ class ExoPausedSeekTest {
 	fun aForbiddenPlaylistIsAskedForOnlyOnce() = refused(403)
 
 	@Test
+	fun aServerErrorOpensThePlaylistOnlyOnce() = refused(500)
+
+	@Test
 	fun aMissingPlaylistIsAskedForOnlyOnce() = refused(404)
 
 	@Test
@@ -121,6 +124,37 @@ class ExoPausedSeekTest {
 		assertTrue(idleUntil { video.duration() > 0.0 })
 		assertEquals(2, server.playlistRequests())
 		assertTrue(failures.isEmpty())
+	}
+
+	@OptIn(UnstableApi::class)
+	@Test
+	fun aServerFaultGoesStraightToThePlayerOnlyWhileOpening() {
+		val pieces = PieceState()
+		val policy = PendingSegmentRetryPolicy(pieces = pieces)
+		val spec = DataSpec(android.net.Uri.parse("https://example.com/film.m3u8"))
+
+		fun delayFor(
+			status: Int,
+			type: Int = C.DATA_TYPE_MANIFEST,
+		): Long {
+			val error = InvalidResponseCodeException(status, null, null, emptyMap(), spec, byteArrayOf())
+			val info = LoadErrorInfo(LoadEventInfo(1L, spec, 0L), MediaLoadData(type), error, 1)
+			return policy.getRetryDelayMsFor(info)
+		}
+
+		for (status in listOf(401, 403, 404, 410, 500, 501, 505)) {
+			assertEquals(C.TIME_UNSET, delayFor(status), "HTTP $status")
+		}
+		for (status in listOf(429, 502, 503, 504, 522)) {
+			assertTrue(delayFor(status) >= 0L, "HTTP $status")
+		}
+		pieces.canPlay = true
+		assertTrue(delayFor(500, C.DATA_TYPE_MEDIA) >= 0L)
+		assertTrue(delayFor(404, C.DATA_TYPE_MEDIA) > 0L)
+		assertTrue(delayFor(410, C.DATA_TYPE_MEDIA) > 0L)
+		assertEquals(C.TIME_UNSET, delayFor(403, C.DATA_TYPE_MEDIA))
+		pieces.newSource(SourceNow())
+		assertEquals(C.TIME_UNSET, delayFor(500))
 	}
 
 	@OptIn(UnstableApi::class)

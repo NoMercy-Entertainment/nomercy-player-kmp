@@ -48,6 +48,16 @@ class EnginePlayStateBridgeTest {
 	}
 
 	@Test
+	fun aLateEngineStartCannotUndoStop() =
+		runTest {
+			val (player, backend) = playing()
+			player.stop()
+			backend.fire(CanonicalBackendEvent.PLAY)
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(PlayState.STOPPED, player.playState())
+		}
+
+	@Test
 	fun anEnginePausingByItselfIsAnnounced() =
 		runTest {
 			val (player, backend) = playing()

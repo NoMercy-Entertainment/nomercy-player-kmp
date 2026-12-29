@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -23,7 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // An engine whose load for each url finishes only when the test says so.
-private class GatedLoadBackend : FakeMediaBackend() {
+internal class GatedLoadBackend : FakeMediaBackend() {
 	val gates: MutableMap<String, CompletableDeferred<Unit>> = mutableMapOf()
 
 	fun gate(url: String): CompletableDeferred<Unit> = gates.getOrPut(url) { CompletableDeferred() }
@@ -38,6 +39,45 @@ private class GatedLoadBackend : FakeMediaBackend() {
 }
 
 class QueueControllerTest {
+	@Test
+	fun removingTheLastPlayingTitleStopsTheEngine() =
+		runTest {
+			val rig = Rig().ready()
+			rig.queue.queue(items("a", "b"))
+			rig.transport.play()
+			rig.queue.queueRemoveAt(0)
+			assertEquals("b", rig.ctx.loadedItemId)
+			rig.queue.queueRemoveAt(0)
+
+			assertNull(rig.ctx.loadedItemId)
+			assertEquals(PlayState.STOPPED, rig.ctx.playState)
+			assertEquals(1, rig.backend.stopCount)
+		}
+
+	@Test
+	fun aJumpPlaysAndARemovedCurrentItemGivesWayWithoutStartingAPausedPlayer() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup()
+			player.queue(items("a", "b", "c"))
+			player.play()
+
+			player.seekToIndex(2)
+			assertEquals("https://example.test/b", backend.loadedUrls.last())
+			assertEquals(2, backend.playCount)
+
+			player.pause()
+			player.queueRemove("b")
+			assertEquals("https://example.test/c", backend.loadedUrls.last())
+			assertEquals(PlayState.PAUSED, player.playState())
+
+			player.seekToIndex(1)
+			assertEquals("https://example.test/a", backend.loadedUrls.last())
+			assertEquals(3, backend.playCount)
+			assertEquals(PlayState.PLAYING, player.playState())
+		}
+
 	@Test
 	fun anOlderSlowLoadCannotLeaveTheWrongMediaLoaded() =
 		runTest {

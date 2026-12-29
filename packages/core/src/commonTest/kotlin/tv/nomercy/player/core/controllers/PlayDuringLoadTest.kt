@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -59,6 +60,24 @@ class PlayDuringLoadTest {
 		val play = launch(start = CoroutineStart.UNDISPATCHED) { transport.play() }
 		return load to play
 	}
+
+	@Test
+	fun stopDuringTheFirstLoadWithdrawsPlayAndReadiness() =
+		runTest {
+			queue.queue(items("a"))
+			val ready = EventLog().capture(ctx, CoreEvents.MediaReady)
+			val opening = launch(start = CoroutineStart.UNDISPATCHED) { transport.play() }
+			assertEquals(1, backend.asked)
+
+			transport.stop()
+			backend.opened.complete(Unit)
+			opening.join()
+
+			assertEquals(PlayState.STOPPED, ctx.playState)
+			assertEquals(0, backend.playCount)
+			assertEquals(0, ready.size)
+			assertEquals(null, ctx.loadedItemId)
+		}
 
 	@Test
 	fun playWaitsForTheOpenLoadThenPlays() =
