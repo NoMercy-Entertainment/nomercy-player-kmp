@@ -82,6 +82,9 @@ public data class SubtitleTrack(
 	// `subtitles` or `descriptions`, the web's `kind`. A descriptions track is
 	// spoken by a plugin and never listed as a normal subtitle.
 	val kind: String = SUBTITLE_KIND_SUBTITLES,
+	// Where the server hands this file out in time windows, the web's `windows`.
+	// Resolved and authorized like url. Null: only the whole file exists.
+	val windows: String? = null,
 )
 
 public const val SUBTITLE_KIND_SUBTITLES: String = "subtitles"
