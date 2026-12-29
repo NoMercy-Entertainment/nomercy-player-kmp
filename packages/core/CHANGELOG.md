@@ -75,7 +75,7 @@ than any other during this campaign, and it is not covered below.
 - A length that changes after the title opened now sends `durationchange`.
 - After a title ends, `playState` is `paused`, not `playing`. No `pause` is sent for it, and `togglePlayback()` plays again.
 - A seek past a known length lands on the end. A live or unknown length is not limited.
-- The chapter restart window of `previous()` is 1 second, not 3, the same as the television and web.
+- `CHAPTER_RESTART_SECONDS` (3) is the restart window of `previousChapter()`, unchanged from 0.3.7.
 - Arrow keys, media keys, TV arrows and the system's skip buttons move 10 seconds, the same as `rewind()` without a number. They moved 5.
 - A title whose load a `beforeLoad` listener refused is not played.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.

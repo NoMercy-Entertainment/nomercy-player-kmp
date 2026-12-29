@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.media
 
+import tv.nomercy.player.core.controllers.CHAPTER_RESTART_SECONDS
+
 // A named stretch of an item. Chapters in a film, tracks in an audiobook, parts
 // of a long mix — the same shape serves all three, which is why this is in core
 // rather than in the video library.
@@ -87,6 +89,6 @@ public class ChapterTrack(
 	}
 
 	public companion object {
-		public const val DEFAULT_RESTART_WINDOW: Double = 1.0
+		public const val DEFAULT_RESTART_WINDOW: Double = CHAPTER_RESTART_SECONDS
 	}
 }

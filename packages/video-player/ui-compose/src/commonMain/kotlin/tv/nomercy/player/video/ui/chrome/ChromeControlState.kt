@@ -74,7 +74,7 @@ public fun isControlEnabled(
 		ChromeControl.SEEK_BACK -> state.positionSeconds > 0.0
 		ChromeControl.SEEK_FORWARD -> !endOfItem(state)
 		ChromeControl.CHAPTER_PREV ->
-			state.chapterStarts.any { it < state.positionSeconds - CHAPTER_GRACE_SECONDS }
+			state.chapterStarts.any { it < state.positionSeconds - ChapterTrack.DEFAULT_RESTART_WINDOW }
 		ChromeControl.CHAPTER_NEXT ->
 			state.chapterStarts.any { it > state.positionSeconds + CHAPTER_GRACE_SECONDS }
 		else -> true
@@ -142,8 +142,8 @@ public const val DEFAULT_ASPECT: String = "uniform"
  */
 public const val END_OF_ITEM_TOLERANCE: Double = 0.25
 
-/** The same one second the chapter jumps themselves use. */
-public const val CHAPTER_GRACE_SECONDS: Double = ChapterTrack.DEFAULT_RESTART_WINDOW
+/** The same one second the forward chapter jump uses. */
+public const val CHAPTER_GRACE_SECONDS: Double = 1.0
 
 private const val VOLUME_LOW_MAX = 30
 private const val VOLUME_MEDIUM_MAX = 60

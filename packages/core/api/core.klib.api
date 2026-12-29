@@ -12039,6 +12039,8 @@ final object tv.nomercy.player.core/ContractSurfaceExport { // tv.nomercy.player
         final fun <get-eventNames>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core/ContractSurfaceExport.eventNames.<get-eventNames>|<get-eventNames>(){}[0]
 }
 
+final const val tv.nomercy.player.core.controllers/CHAPTER_RESTART_SECONDS // tv.nomercy.player.core.controllers/CHAPTER_RESTART_SECONDS|{}CHAPTER_RESTART_SECONDS[0]
+    final fun <get-CHAPTER_RESTART_SECONDS>(): kotlin/Double // tv.nomercy.player.core.controllers/CHAPTER_RESTART_SECONDS.<get-CHAPTER_RESTART_SECONDS>|<get-CHAPTER_RESTART_SECONDS>(){}[0]
 final const val tv.nomercy.player.core.controllers/CROSSFADE_SECONDS // tv.nomercy.player.core.controllers/CROSSFADE_SECONDS|{}CROSSFADE_SECONDS[0]
     final fun <get-CROSSFADE_SECONDS>(): kotlin/Double // tv.nomercy.player.core.controllers/CROSSFADE_SECONDS.<get-CROSSFADE_SECONDS>|<get-CROSSFADE_SECONDS>(){}[0]
 final const val tv.nomercy.player.core.controllers/SKIP_SECONDS // tv.nomercy.player.core.controllers/SKIP_SECONDS|{}SKIP_SECONDS[0]

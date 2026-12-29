@@ -16,6 +16,9 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.ports.AudioTrack
 
+/** Previous chapter goes to the chapter before up to this many seconds into one, and restarts it later. */
+public const val CHAPTER_RESTART_SECONDS: Double = 3.0
+
 internal interface AudioTrackMethods {
 	/** The audio tracks of the item. */
 	fun audioTracks(): List<AudioTrack>

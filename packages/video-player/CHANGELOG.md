@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The previous chapter buttons of the TV, Compose and SwiftUI chrome go to the chapter before up to 3 seconds into a chapter, as `previousChapter()` does. They used 1.
 - A failure shows on one panel; the message band no longer repeats it.
 - Phone, tablet, desktop and TV show the translated playback sentence and support code without the engine message.
 - Subtitle load warnings use the same translations as playback errors.

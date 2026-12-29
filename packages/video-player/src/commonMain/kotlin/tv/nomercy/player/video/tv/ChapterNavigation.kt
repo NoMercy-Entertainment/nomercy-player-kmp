@@ -16,21 +16,17 @@ import tv.nomercy.player.core.media.ChapterTrack
  * From `desktop-ui/helpers/chapters.ts`. Written out because the first native
  * version got both rules wrong in ways that only show up under a finger:
  *
- * - The grace is **one second**, not three, and it works the way a CD player
- *   works rather than the way it first reads. More than a second into a
- *   chapter, back RESTARTS that chapter. Within a second of its start, back
- *   goes to the previous one. So pressing back twice in quick succession moves
- *   back a chapter, and pressing it once after a while restarts what you are
- *   watching. A three-second window makes the second press land in the same
- *   place as the first.
+ * - Back works the way a CD player works. Past the restart window it restarts
+ *   the chapter; within it, it goes to the previous one. So pressing back twice
+ *   in quick succession moves back a chapter.
  * - Forward **does nothing** past the last boundary. The obvious alternative,
  *   seeking to the end, turns a dead button into one that ends the episode.
  */
 
 /**
- * Where back goes: the start of the current chapter when more than a second
- * into it, the previous chapter's start when within that second, and **null**
- * when there is no boundary behind this position at all.
+ * Where back goes: the start of the current chapter when more than
+ * [ChapterTrack.DEFAULT_RESTART_WINDOW] into it, the previous chapter's start up
+ * to there, and **null** when there is no boundary behind this position at all.
  *
  * Null rather than 0, which is what it used to answer. A back button with a
  * target is a back button that is never disabled, and the web disables it —
@@ -41,7 +37,7 @@ import tv.nomercy.player.core.media.ChapterTrack
 public fun previousChapterStart(
 	starts: List<Double>,
 	timeSeconds: Double,
-): Double? = starts.sorted().lastOrNull { it < timeSeconds - CHAPTER_GRACE_SECONDS }
+): Double? = starts.sorted().lastOrNull { it < timeSeconds - ChapterTrack.DEFAULT_RESTART_WINDOW }
 
 /**
  * The chapter to jump forward to, or null when the position is past the last
@@ -53,7 +49,7 @@ public fun nextChapterStart(
 ): Double? = starts.sorted().firstOrNull { it > timeSeconds + CHAPTER_GRACE_SECONDS }
 
 /**
- * One second either side. The web's number, and the reason both directions
- * have it: a press landing exactly on a boundary should move, not stay.
+ * How far ahead a boundary must be for forward to jump to it, as on web: a
+ * press landing on a boundary moves. Back has the restart window.
  */
-public const val CHAPTER_GRACE_SECONDS: Double = ChapterTrack.DEFAULT_RESTART_WINDOW
+public const val CHAPTER_GRACE_SECONDS: Double = 1.0
