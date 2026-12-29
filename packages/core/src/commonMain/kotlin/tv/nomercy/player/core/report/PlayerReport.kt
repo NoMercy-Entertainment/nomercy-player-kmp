@@ -97,8 +97,7 @@ public data class PlayerReport(
 			error.reason?.id,
 			error.message,
 			error.facts?.toString(),
-			error.where,
-			error.count?.let { "$it times" },
+			error.count?.takeIf { it > 1 }?.let { "$it times" },
 			error.traceId?.let { "trace $it" },
 		).joinToString(" | ")
 

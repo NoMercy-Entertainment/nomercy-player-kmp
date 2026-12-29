@@ -37,14 +37,14 @@ public data class PlayerErrorEvent(
 ) {
 	// In the body, so the released constructor and copy stay as they are.
 
-	/** Where it happened, as a short name. Null: not known. */
-	public var where: String? = null
+	/** The typed place where it happened. The same value as [scope]. */
+	public var where: ErrorScope? = scope
 
-	/** How many times it happened before this was told. */
+	/** How many times in a row it came. Set on the failures of a report, not on a live event. */
 	public var count: Int? = null
 
-	/** The id of the server answer. It links to the server log. */
-	public var traceId: String? = null
+	/** The id of the server answer. It links to the server log. Null: the server sent none. */
+	public var traceId: String? = context["traceId"] as? String
 }
 
 // A subtitle or chapter cue crossing the playhead.

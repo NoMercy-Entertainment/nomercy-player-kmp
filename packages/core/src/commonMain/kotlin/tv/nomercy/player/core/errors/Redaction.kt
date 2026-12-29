@@ -47,10 +47,10 @@ private fun StreamError.redactedCopy(): StreamError {
 	return clean
 }
 
-private fun PlayerErrorEvent.redactedCopy(): PlayerErrorEvent {
+internal fun PlayerErrorEvent.redactedCopy(): PlayerErrorEvent {
 	val clean: PlayerErrorEvent =
 		copy(message = redacted(message), suggestion = suggestion?.let(::redacted), context = redacted(context))
-	clean.where = where?.let(::redacted)
+	clean.where = where?.let { place -> place.copy(id = place.id?.let(::redacted)) }
 	clean.count = count
 	clean.traceId = traceId
 	return clean
