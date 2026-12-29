@@ -160,7 +160,7 @@ class LineTrackSelectionTest {
 			measure(3_280_000)
 			val pieces: List<MediaChunk> = queue(low)
 			if (adaptive.evaluateQueueSize(0L, pieces) < pieces.size) return
-			assertEquals(false, select(pieces) == high, "a better piece came behind the low ones")
+			assertEquals(low, select(pieces), "a better piece came behind the low ones")
 		}
 		fail("the low pieces stayed")
 	}
