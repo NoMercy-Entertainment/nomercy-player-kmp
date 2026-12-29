@@ -929,17 +929,21 @@ public abstract interface class tv/nomercy/player/video/cast/receiver/ReceiverCo
 }
 
 public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
-	public fun <init> (Ljava/lang/String;ZJLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ZJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;)V
+	public synthetic fun <init> (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
 	public final fun component3 ()J
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;ZJLjava/lang/String;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;Ljava/lang/String;ZJLjava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public final fun copy (Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;Ljava/lang/String;ZJLjava/lang/String;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$Launch;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAutoplay ()Z
 	public final fun getPositionMs ()J
+	public final fun getSubtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public final fun getSubtitles ()Ljava/util/List;
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -985,6 +989,17 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$Seek : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetActiveTracks;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTrackIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -992,6 +1007,17 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudi
 	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetAudioTrack;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getTrackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate : tv/nomercy/player/video/cast/receiver/ReceiverCommand {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;DILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverCommand$SetPlaybackRate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRate ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1106,11 +1132,15 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverSession {
 }
 
 public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEvent {
-	public fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZII)V
+	public fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;D)V
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()I
 	public final fun component12 ()I
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()D
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()Ljava/lang/String;
@@ -1119,20 +1149,23 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEvent {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZII)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIIILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
+	public final fun copy (Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;D)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZIILjava/util/List;Ljava/util/List;DILjava/lang/Object;)Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveTrackIds ()Ljava/util/List;
 	public final fun getAudioTrackId ()Ljava/lang/String;
 	public final fun getDurationMs ()J
 	public final fun getItemId ()Ljava/lang/String;
 	public final fun getItemTitle ()Ljava/lang/String;
 	public final fun getMuted ()Z
+	public final fun getPlaybackRate ()D
 	public final fun getPlaybackState ()Ljava/lang/String;
 	public final fun getPlaylistActiveIndex ()I
 	public final fun getPlaylistLength ()I
 	public final fun getPositionMs ()J
 	public final fun getQualityLabel ()Ljava/lang/String;
 	public final fun getSubtitleTrackId ()Ljava/lang/String;
+	public final fun getTracks ()Ljava/util/List;
 	public final fun getVolumeLevel ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

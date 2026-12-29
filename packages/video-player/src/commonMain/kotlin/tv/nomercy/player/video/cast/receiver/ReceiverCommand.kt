@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.cast.receiver
 
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.cast.RemoteQualityLevel
 
 // One decoded command, whatever it arrived as — the receiver's half of the
@@ -22,6 +23,20 @@ public sealed interface ReceiverCommand {
 		/** Where to start, for a sender that hands over what it was playing. */
 		val positionMs: Long = 0L,
 		val title: String? = null,
+		/** The subtitle files the sender gave with the load. */
+		val subtitles: List<SubtitleTrack> = emptyList(),
+		/** The one of [subtitles] that plays from the start. */
+		val subtitle: SubtitleTrack? = null,
+	) : ReceiverCommand
+
+	/** Google's `EDIT_TRACKS_INFO`: the tracks that are to play, by the ids of [ReceiverStateEvent.tracks]. */
+	public data class SetActiveTracks(
+		val trackIds: List<Long>,
+	) : ReceiverCommand
+
+	/** Google's `SET_PLAYBACK_RATE`. */
+	public data class SetPlaybackRate(
+		val rate: Double,
 	) : ReceiverCommand
 
 	public data object Play : ReceiverCommand
