@@ -96,6 +96,7 @@ internal object SharedLibrarySession {
 		if (!slot.detach(player)) return
 		controls = null
 		runCatching { slot.obtain().setCustomLayout(emptyList()) }
+			.onFailure { Log.w(LOG_TAG, "the custom buttons were not cleared (${it::class.simpleName})", it) }
 	}
 
 	fun isAttached(player: TransportSimpleBasePlayer): Boolean = slot.isAttached(player)

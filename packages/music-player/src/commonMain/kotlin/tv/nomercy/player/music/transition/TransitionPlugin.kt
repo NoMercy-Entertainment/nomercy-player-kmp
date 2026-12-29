@@ -238,6 +238,7 @@ public open class TransitionPlugin(
 					} catch (
 						@Suppress("TooGenericExceptionCaught", "SwallowedException") cause: Throwable,
 					) {
+						logger.warn("the next file did not start (${cause::class.simpleName})")
 						false
 					}
 				if (ran) onNextStarted(planned) else onNextFailed(planned)

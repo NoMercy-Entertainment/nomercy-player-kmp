@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -252,6 +253,7 @@ public class BiquadEqAudioProcessor(
 				val deltaMs: Double = FFT_SIZE * MILLIS_PER_SECOND / sampleRate
 				tap?.let {
 					runCatching { analyzer.analyze(windows[index], sampleRate, deltaMs, readyElapsedSeconds, history) }
+						.onFailure { logOnce("the spectrum could not be read", it) }
 						.getOrNull()
 				}
 			} finally {
@@ -259,9 +261,23 @@ public class BiquadEqAudioProcessor(
 				ready.set(NO_WINDOW)
 			}
 		// A throwing listener must not end the thread that feeds every other one.
-		if (tap != null && frame != null) runCatching { tap(frame) }
+		if (tap != null && frame != null) {
+			runCatching { tap(frame) }.onFailure { logOnce("a spectrum listener failed", it) }
+		}
 		return true
 	}
+
+	// Once per processor: it runs for every window, and a flood hides the rest.
+	private fun logOnce(
+		what: String,
+		cause: Throwable,
+	) {
+		if (spectrumFailureLogged) return
+		spectrumFailureLogged = true
+		Log.w("BiquadEqAudioProcessor", "$what (${cause::class.simpleName})", cause)
+	}
+
+	private var spectrumFailureLogged: Boolean = false
 
 	private fun rebuild() {
 		if (sampleRate <= 0 || channels <= 0) return

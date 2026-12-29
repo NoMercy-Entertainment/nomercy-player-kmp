@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import android.os.Build
+import android.util.Log
 import android.view.Surface
 import android.view.Window
 import kotlin.math.abs
@@ -91,6 +92,7 @@ internal class AndroidFrameRateTarget(
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
 		val live: Surface = surface?.takeIf { it.isValid } ?: return
 		runCatching { live.setFrameRate(fps, compatibility, strategy) }
+			.onFailure { Log.w("FrameRateMatcher", "the screen refused $fps fps (${it::class.simpleName})", it) }
 	}
 
 	override fun setPreferredMode(modeId: Int) {

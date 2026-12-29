@@ -75,7 +75,10 @@ private fun NMVideoPlayer.publishChapters(
 	load: suspend () -> List<Chapter>,
 ) {
 	scope.launch {
-		val loaded: List<Chapter> = runCatching { load() }.getOrElse { emptyList() }
+		val loaded: List<Chapter> =
+			runCatching { load() }
+				.onFailure { rootLogger.warn("chapters did not load (${it::class.simpleName})") }
+				.getOrElse { emptyList() }
 		val publishes: Boolean = keepEmpty || loaded.isNotEmpty()
 		if (publishes && item() === current) chapters(loaded)
 	}
