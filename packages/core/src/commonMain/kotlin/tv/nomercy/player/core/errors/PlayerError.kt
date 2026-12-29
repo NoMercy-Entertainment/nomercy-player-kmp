@@ -20,15 +20,20 @@ private const val STATUS_CODES_PER_CENTURY = 100
 // [context] is an untyped bag on purpose — it carries whatever the failing
 // layer knew (an HTTP status, a fragment index, a key-system name) to whoever
 // reads the log, and typing it would mean a subclass per shape.
+//
+// Message and context are cleaned here: an error is copied into logs and
+// reports, so no address in it may still sign somebody in.
 public open class PlayerError(
 	public val code: String,
 	public val scope: ErrorScope,
 	public val severity: Severity = Severity.ERROR,
 	message: String? = null,
 	cause: Throwable? = null,
-	public val context: Map<String, Any?> = emptyMap(),
+	context: Map<String, Any?> = emptyMap(),
 	public val suggestion: String? = null,
-) : Exception(message ?: code, cause) {
+) : Exception(redacted(message ?: code), cause) {
+	public val context: Map<String, Any?> = redacted(context)
+
 	private var handled: Boolean = false
 
 	// Whether a listener has already dealt with this.

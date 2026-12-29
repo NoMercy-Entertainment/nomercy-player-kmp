@@ -10,6 +10,7 @@ package tv.nomercy.player.core.events
 
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import tv.nomercy.player.core.errors.cleanedEvent
 
 // Kotlin mirror of the web EventEmitter
 // (packages/player-web/nomercy-player-core/src/adapters/event-bus/default.ts). Listeners
@@ -287,7 +288,7 @@ public class EventEmitter<E> {
 	) {
 		pushDispatch(name)
 		try {
-			deliver(name, data)
+			deliver(name, cleanedEvent(data))
 		} finally {
 			// Guarded, because this stack is not the only writer's.
 			//
