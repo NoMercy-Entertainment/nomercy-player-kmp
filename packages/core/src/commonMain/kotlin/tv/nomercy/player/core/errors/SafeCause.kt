@@ -61,9 +61,27 @@ private fun copyOf(
 	below: Throwable?,
 	beside: List<Throwable>,
 ): Throwable {
-	val copy = RedactedCause(cause::class.simpleName ?: "Throwable", cause.message?.let(::redacted), below)
-	copy.trace = keepStack(cause, copy)
+	val message: String? = cause.message?.let(::redacted)
+	val copy: Throwable =
+		if (cause is PlayerError) {
+			playerErrorCopy(cause, message, below).also { keepStack(cause, it) }
+		} else {
+			RedactedCause(cause::class.simpleName ?: "Throwable", message, below)
+				.also { it.trace = keepStack(cause, it) }
+		}
 	beside.forEach { copy.addSuppressed(it) }
+	return copy
+}
+
+// A reader still asks a player error for its code and its part.
+private fun playerErrorCopy(
+	error: PlayerError,
+	message: String?,
+	below: Throwable?,
+): PlayerError {
+	val copy =
+		PlayerError(error.code, error.scope, error.severity, message, below, error.context, error.suggestion)
+	if (error.isHandled()) copy.markHandled()
 	return copy
 }
 

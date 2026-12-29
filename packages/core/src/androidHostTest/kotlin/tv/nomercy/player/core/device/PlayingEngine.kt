@@ -33,6 +33,7 @@ internal class PlayingEngine : WatchedEngine {
 	var speed: Float = 1f
 	var view: Size = Size(1920, 1080)
 	var framesPerSecond: Int = 24
+	var fedPerSecond: Int = 24
 	var droppedPerSecond: Int = 0
 	var soundPerSecond: Int = 40
 	var isStandingStill: Boolean = false
@@ -48,6 +49,7 @@ internal class PlayingEngine : WatchedEngine {
 	fun playOneSecond() {
 		if (isStandingStill) return
 		positionMs += MILLIS_PER_SECOND
+		picture.queuedInputBufferCount += fedPerSecond
 		picture.renderedOutputBufferCount += framesPerSecond
 		picture.droppedBufferCount += droppedPerSecond
 		sound.renderedOutputBufferCount += soundPerSecond

@@ -30,9 +30,10 @@ public open class PlayerError(
 	message: String? = null,
 	cause: Throwable? = null,
 	context: Map<String, Any?> = emptyMap(),
-	public val suggestion: String? = null,
+	suggestion: String? = null,
 ) : Exception(redacted(message ?: code), cause?.let(::safeCause)) {
 	public val context: Map<String, Any?> = redacted(context)
+	public val suggestion: String? = suggestion?.let(::redacted)
 
 	private var handled: Boolean = false
 

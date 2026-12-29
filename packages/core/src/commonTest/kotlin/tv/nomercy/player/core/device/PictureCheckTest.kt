@@ -13,6 +13,14 @@ import kotlin.test.assertEquals
 
 private const val FPS = 30.0
 
+// Frames per second of 90 s of a test library episode, made variable rate with ffmpeg mpdecimate.
+private val VARIABLE_RATE_FRAMES =
+	listOf(
+		4, 6, 3, 2, 3, 1, 2, 3, 10, 10, 1, 4, 0, 1, 7, 14, 17, 3, 6, 11, 19, 24, 24, 24, 24, 4, 2, 1, 2, 8,
+		4, 4, 5, 4, 1, 2, 1, 4, 4, 2, 15, 16, 17, 18, 10, 10, 18, 16, 18, 17, 15, 23, 24, 24, 24, 24, 21, 20, 24, 12,
+		15, 8, 12, 3, 19, 16, 9, 8, 8, 21, 10, 8, 8, 8, 17, 24, 18, 8, 8, 10, 12, 8, 9, 15, 16, 17, 24, 24, 24, 24,
+	)
+
 class PictureCheckTest {
 	private val check = PictureCheck()
 
@@ -32,7 +40,7 @@ class PictureCheckTest {
 					bufferedAheadSeconds = 10.0,
 					frames = FrameCount(shown?.let { second * it }, second * dropped),
 				)
-			check.take(sample, FPS)
+			check.take(sample, second * FPS.toInt())
 		}
 
 	@Test
@@ -53,6 +61,26 @@ class PictureCheckTest {
 	@Test
 	fun framesThatNobodyCountsAreNoTrouble() {
 		assertEquals(emptyList(), looks(seconds = 20, shown = null, dropped = 20))
+	}
+
+	@Test
+	fun aFilmAtAVariableRateIsNotDamaged() {
+		var frames = 0
+		val told: List<PictureTrouble> =
+			VARIABLE_RATE_FRAMES.mapIndexedNotNull { index, inThisSecond ->
+				frames += inThisSecond
+				val sample =
+					PlaybackSample(
+						seconds = index + 1.0,
+						nowMs = (index + 1) * 1_000L,
+						isWatchable = true,
+						bufferedAheadSeconds = 10.0,
+						frames = FrameCount(frames, 0),
+					)
+				check.take(sample, frames)
+			}
+
+		assertEquals(emptyList(), told)
 	}
 
 	@Test

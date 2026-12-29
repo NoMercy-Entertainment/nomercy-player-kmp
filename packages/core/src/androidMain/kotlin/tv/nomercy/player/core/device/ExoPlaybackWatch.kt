@@ -96,8 +96,8 @@ internal class ExoPlaybackWatch(
 		if (gapMs > LONGEST_GAP_MS) restart()
 		val reason: ReasonCode? = watch.take(sample)
 		if (reason != null) found(reason, sample.seconds)
-		val declared: Double = engine.player.videoFormat?.frameRate?.toDouble() ?: 0.0
-		picture.take(sample, declared)?.let { seen -> trouble(seen, sample.seconds) }
+		val fed: Int = engine.player.videoDecoderCounters?.queuedInputBufferCount ?: 0
+		picture.take(sample, fed)?.let { seen -> trouble(seen, sample.seconds) }
 		if (reason == null) watch.proof(sample)?.let(proven)
 	}
 

@@ -61,5 +61,10 @@ sha256sum "$here/contract/contract.json" | awk '{print $1}' > "$here/contract.lo
 # asserts is whatever somebody typed.
 sha256sum "$here/scenarios/scenarios.json" | awk '{print $1}' > "$here/scenarios.lock"
 
+# The sign-in cases web and native share. Core alone has them: the cleaner lives there.
+if [ -f "$here/scenarios/redaction-cases.json" ]; then
+  sha256sum "$here/scenarios/redaction-cases.json" | awk '{print $1}' > "$here/redaction-cases.lock"
+fi
+
 echo "vendored $(ls "$kit_dst" | wc -l | tr -d ' ') kit file(s)"
 echo "locked contract $(cut -c1-16 < "$here/contract.lock") scenarios $(cut -c1-16 < "$here/scenarios.lock")"

@@ -1,0 +1,36 @@
+{
+	"about": "Sign-in data that no error, event or log line may hold. Web and native run the same cases in every place. token is made up.",
+	"token": "madeUpToken123",
+	"places": [
+		"message",
+		"suggestion",
+		"cause",
+		"nested cause",
+		"suppressed",
+		"toString",
+		"context text",
+		"context header map",
+		"context error",
+		"backend error event",
+		"engine request fields",
+		"log line"
+	],
+	"cases": [
+		{ "name": "a later cookie", "text": "refused, Cookie: lang=nl; session=madeUpToken123", "kept": ["refused"] },
+		{ "name": "set-cookie", "text": "Set-Cookie: sid=1; refresh=madeUpToken123; Path=/; HttpOnly", "kept": [] },
+		{ "name": "upper case cookie", "text": "COOKIE: a=1; B=madeUpToken123", "kept": [] },
+		{ "name": "bearer", "text": "refused, Authorization: Bearer madeUpToken123", "kept": ["refused"] },
+		{ "name": "digest", "text": "authorization: Digest username=\"a\", response=\"madeUpToken123\"", "kept": [] },
+		{ "name": "upper case with =", "text": "AUTHORIZATION=madeUpToken123", "kept": [] },
+		{ "name": "proxy", "text": "Proxy-Authorization: Negotiate madeUpToken123", "kept": [] },
+		{ "name": "api key of two words", "text": "x-api-key: key madeUpToken123", "kept": [] },
+		{ "name": "api key in braces", "text": "refused, {X-Api-Key=madeUpToken123}", "kept": ["refused"] },
+		{ "name": "cookie in JSON", "text": "{\"Cookie\":\"lang=nl; session=madeUpToken123\",\"accept\":\"text/plain\"}", "kept": ["text/plain"] },
+		{ "name": "authorization in JSON", "text": "{\"authorization\": \"Token madeUpToken123\", \"accept\": \"text/plain\"}", "kept": ["text/plain"] },
+		{ "name": "JSON in JSON", "text": "{\"body\":\"{\\\"Cookie\\\":\\\"a=1; b=madeUpToken123\\\"}\"}", "kept": [] },
+		{ "name": "the next line stays", "text": "Cookie: a=1; s=madeUpToken123\nstatus 403", "kept": ["status 403"] },
+		{ "name": "user and password in a URL", "text": "no answer from https://viewer:madeUpToken123@example.com/film.mp4", "kept": ["https://example.com/film.mp4"] },
+		{ "name": "query", "text": "no answer from https://example.com/film.mp4?token=madeUpToken123", "kept": ["https://example.com/film.mp4"] },
+		{ "name": "fragment", "text": "no answer from https://example.com/film.mp4#access_token=madeUpToken123", "kept": ["https://example.com/film.mp4"] }
+	]
+}
