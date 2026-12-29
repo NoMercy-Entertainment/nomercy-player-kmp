@@ -33,16 +33,33 @@ internal class FrameRateMatcher(
 	private val supportedModes: () -> List<PanelMode>,
 	private val activeMode: () -> PanelMode?,
 	private val target: FrameRateTarget,
+	// False when the system switches only without a black screen, or not at all.
+	private val mayBlank: () -> Boolean = { true },
 ) {
 	private var requested: Float = NONE
 	private var requestedMode: Boolean = false
 
-	fun onContentFrameRate(fps: Float) {
-		if (!(fps > 0f) || abs(fps - requested) < SAME_RATE_HZ) return
-		when {
-			sdkInt >= Build.VERSION_CODES.S -> requestFromSurface(fps)
-			sdkInt >= Build.VERSION_CODES.Q && isTv -> requestFromWindow(fps)
+	// True when this asked for a rate the screen has to switch for.
+	fun onContentFrameRate(fps: Float): Boolean {
+		if (!(fps > 0f) || abs(fps - requested) < SAME_RATE_HZ) return false
+		val changes: Boolean = switchesScreen(fps)
+		return when {
+			sdkInt >= Build.VERSION_CODES.S -> {
+				requestFromSurface(fps)
+				changes
+			}
+			sdkInt >= Build.VERSION_CODES.Q && isTv -> {
+				requestFromWindow(fps)
+				changes
+			}
+			else -> false
 		}
+	}
+
+	private fun switchesScreen(fps: Float): Boolean {
+		val active: PanelMode = activeMode() ?: return false
+		val shownAlready: Boolean = DisplayModeMatcher.pick(fps, active, listOf(active)) != null
+		return mayBlank() && !shownAlready && DisplayModeMatcher.pick(fps, active, supportedModes()) != null
 	}
 
 	// Safe to call when nothing was asked: the display is then already free.

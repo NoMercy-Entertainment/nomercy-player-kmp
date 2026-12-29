@@ -27,6 +27,18 @@ Platform caveat: the update runs through `CastSession.updateNowPlaying`. Only a
 session backed by the Android Cast framework implements it; every other
 platform keeps the default no-op.
 
+## Screen rate: the film waits for the switch
+
+A screen is black for about a second while it changes its refresh rate. The
+video backend holds picture and sound for that time, and the player reads as
+waiting. `matchFrameRate = false` turns the switching off, and then nothing
+waits. `screenChangeLimitMs` is the longest wait (2000 by default).
+
+| Platform | |
+|---|---|
+| Android TV and phone | holds when the system switches with a black screen |
+| Web | no such API: a page cannot change the screen's rate |
+
 ## Targets
 
 | Target | Consumed by |

@@ -54,6 +54,15 @@ class FrameRateMatcherTest {
 	}
 
 	@Test
+	fun onlyARateTheScreenHasToSwitchForReadsAsAChange() {
+		val target = RecordingTarget()
+
+		assertEquals(true, matcher(target).onContentFrameRate(23.976f))
+		assertEquals(false, matcher(target).onContentFrameRate(29.97f), "the panel runs a whole multiple already")
+		assertEquals(false, matcher(target).onContentFrameRate(48.5f), "no mode can show this rate")
+	}
+
+	@Test
 	fun androidTwelveAsksTheSurfaceToo() {
 		val target = RecordingTarget()
 		matcher(target, sdk = Build.VERSION_CODES.S).onContentFrameRate(25f)
