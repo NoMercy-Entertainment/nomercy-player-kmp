@@ -30,6 +30,7 @@ import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
 import tv.nomercy.player.core.natives.libmpv.ReleasableLibMpv
+import tv.nomercy.player.core.player.RecoveryLimits
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -136,9 +137,10 @@ public class MpvVideoBackend internal constructor(
 	library: LibMpv,
 	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
 	pictureWaitMs: Long? = mpvPictureWaitMs,
-	silentPieceSeconds: Int? = mpvSilentPieceSeconds,
+	private val watchesSilentFiles: Boolean = mpvWatchesSilentFiles,
 ) : VideoBackend,
-	FrameSourceBackend {
+	FrameSourceBackend,
+	RecoveryLimited {
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
@@ -208,7 +210,14 @@ public class MpvVideoBackend internal constructor(
 		}
 
 	private val picture = MpvPictureWatch(::property, pictureWaitMs)
-	private val opening = MpvLoadWatch(::property, silentPieceSeconds)
+	@Volatile private var limits: () -> RecoveryLimits = ::RecoveryLimits
+
+	private val opening =
+		MpvLoadWatch(::property) { limits().silentPieceSeconds.takeIf { watchesSilentFiles } }
+
+	override fun useRecoveryLimits(limits: () -> RecoveryLimits) {
+		this.limits = limits
+	}
 
 	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
 		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) forgetFile() }

@@ -135,6 +135,9 @@ public data class PlayerConfig(
 
 /** Web's `recoveryLimits`, with its names and defaults. Holds only the limits this player keeps. */
 public class RecoveryLimits {
+	/** Desktop: a file that does not open for this long ends. Android keeps its engine's own wait. */
+	public var silentPieceSeconds: Int = 45
+
 	/** A sign-in that ran out halfway is renewed for this long. */
 	public var signInSeconds: Int = 40
 

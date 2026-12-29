@@ -17,7 +17,7 @@ internal actual val mpvDecodingOptions: Map<String, String> = emptyMap()
 
 internal actual val mpvPictureWaitMs: Long? = null
 
-internal actual val mpvSilentPieceSeconds: Int? = null
+internal actual val mpvWatchesSilentFiles: Boolean = false
 
 public actual fun defaultPlatform(): Platform =
 	object : Platform {

@@ -133,6 +133,7 @@ import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.core.ports.RealtimeChannel
 import tv.nomercy.player.core.ports.RealtimeFactoryOptions
+import tv.nomercy.player.core.ports.RecoveryLimited
 import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
@@ -471,7 +472,10 @@ public open class ComposedPlayer(
 				scope = playerScope,
 			)
 		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
-		bridge.onAttached = { engine -> deviceWatch.watch(platform.deviceHost ?: engine.deviceHost) }
+		bridge.onAttached = { engine ->
+			(engine as? RecoveryLimited)?.useRecoveryLimits { configuration.recoveryLimits }
+			deviceWatch.watch(platform.deviceHost ?: engine.deviceHost)
+		}
 		queue.wireQueue()
 		backend?.let { bridge.attach(it) }
 

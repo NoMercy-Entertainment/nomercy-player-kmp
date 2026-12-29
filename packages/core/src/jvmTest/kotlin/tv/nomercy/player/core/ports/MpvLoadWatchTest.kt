@@ -16,6 +16,7 @@ import tv.nomercy.player.core.natives.libmpv.MpvEndFile
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
 import tv.nomercy.player.core.natives.libmpv.MpvEvent
 import tv.nomercy.player.core.natives.libmpv.MpvEventId
+import tv.nomercy.player.core.player.RecoveryLimits
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -33,7 +34,8 @@ class MpvLoadWatchTest {
 	private val errors: MutableList<Any?> = CopyOnWriteArrayList()
 
 	private fun loading(mpv: FakeLibMpv): MpvVideoBackend {
-		val engine = MpvVideoBackend(mpv.library, witness = null, silentPieceSeconds = LIMIT_SECONDS)
+		val engine = MpvVideoBackend(mpv.library, witness = null)
+		engine.useRecoveryLimits { RecoveryLimits().apply { silentPieceSeconds = LIMIT_SECONDS } }
 		engine.on(CanonicalBackendEvent.ERROR) { errors += it }
 		runBlocking { engine.load("film.mkv", LoadOptions()) }
 		return engine
