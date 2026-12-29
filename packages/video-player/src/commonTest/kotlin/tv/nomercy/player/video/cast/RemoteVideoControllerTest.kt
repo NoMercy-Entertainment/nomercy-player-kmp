@@ -238,6 +238,57 @@ class RemoteVideoControllerTest {
 			assertEquals(RemoteStatus.CONNECTED, controller.status.value)
 		}
 
+	private fun RemoteVideoController.failures(): MutableList<Pair<String, String?>> =
+		mutableListOf<Pair<String, String?>>().also { seen ->
+			observeFailures { seen += it.code to it.message }
+		}
+
+	@Test
+	fun aLostEventStreamReachesTheApp() =
+		runTest {
+			val client =
+				object : TvControlClient by FakeTvControlClient() {
+					override fun events(): Flow<RemoteEvent> = flow { throw IllegalStateException("stream lost") }
+				}
+			val controller = RemoteVideoController(client, eager())
+			val seen = controller.failures()
+
+			controller.connect()
+
+			assertEquals(listOf<Pair<String, String?>>("cast:session/lost" to "cast-stream-lost"), seen)
+		}
+
+	@Test
+	fun leavingTheTelevisionIsNoFailure() =
+		runTest {
+			val controller = RemoteVideoController(FakeTvControlClient(), eager())
+			val seen = controller.failures()
+			controller.connect()
+
+			controller.disconnect()
+
+			assertEquals(emptyList(), seen)
+		}
+
+	@Test
+	fun whatTheTelevisionCallsAnErrorReachesTheApp() =
+		runTest {
+			val client = FakeTvControlClient()
+			val controller: RemoteVideoController = connected(client)
+			val seen = controller.failures()
+
+			client.emit(RemoteEvent.Failure("decoder-hiccup"))
+			client.emit(RemoteEvent.Failure("cast-event-unreadable"))
+
+			assertEquals(
+				listOf<Pair<String, String?>>(
+					"cast:command/refused" to "decoder-hiccup",
+					"cast:message/unreadable" to "cast-event-unreadable",
+				),
+				seen,
+			)
+		}
+
 	@Test
 	fun nothingIsKnownBeforeConnecting() =
 		runTest {

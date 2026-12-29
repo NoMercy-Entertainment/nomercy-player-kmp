@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.cast.receiver
 
+import tv.nomercy.player.core.plugins.cast.CastException
+
 // How a decoded ReceiverCommand reaches ReceiverSession, and how the outcome
 // gets back to whichever sender asked. P22b decided both, behind this one
 // seam: Cast for a sender that is not ours, a NoMercy-protocol transport
@@ -29,6 +31,9 @@ public interface ReceiverTransport {
 	// session can release whoever it was holding for. Mirrors
 	// ReceiverSession.release; called by the transport, never assumed by it.
 	public fun onDisconnect(handler: (senderId: String) -> Unit)
+
+	// Something a sender sent could not be read, so the app can say why nothing happened.
+	public fun onFailure(handler: (CastException) -> Unit) {}
 
 	// P22b Task 4 — the direction TvControlServer's /events SSE stream
 	// covers: told once, sent to everyone currently connected. Whichever

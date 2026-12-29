@@ -86,8 +86,9 @@ import platform.darwin.dispatch_queue_create
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.AppleWatching
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.addressFailure
 import tv.nomercy.player.core.device.appleFailure
-import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.device.hdrFailure
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.QualityDescriptor
@@ -246,7 +247,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		// true before its item is ready.
 		val asset: AVURLAsset? = assetFor(url, opts.headers)
 		if (asset == null) {
-			bus.emit(CanonicalBackendEvent.ERROR)
+			bus.emit(CanonicalBackendEvent.ERROR, addressFailure())
 			return
 		}
 
@@ -696,7 +697,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		if (refusedAsUnplayable) return
 		refusedAsUnplayable = true
 		player.pause()
-		bus.emit(CanonicalBackendEvent.ERROR, CoreErrorCodes.HDR_UNPLAYABLE)
+		bus.emit(CanonicalBackendEvent.ERROR, hdrFailure())
 	}
 
 	private fun reportTimeControlChanges() {

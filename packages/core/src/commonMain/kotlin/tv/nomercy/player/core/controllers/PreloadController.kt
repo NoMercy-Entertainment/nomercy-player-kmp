@@ -14,7 +14,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.device.reasonOfStatus
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.PreloadCompletePayload
 import tv.nomercy.player.core.events.PreloadErrorPayload
 import tv.nomercy.player.core.events.PreloadProgressPayload
@@ -250,6 +257,7 @@ public class PreloadController(
 		} catch (cause: Throwable) {
 			if (epoch == capturedEpoch) {
 				ctx.emit(CoreEvents.PreloadError, PreloadErrorPayload(nextItem, cause.message))
+				ctx.emit(CoreEvents.Warning, preloadWarning(nextItem, cause))
 			}
 			false
 		}
@@ -333,4 +341,19 @@ public class PreloadController(
 		preloadJob?.cancel()
 		preloadJob = null
 	}
+}
+
+private fun preloadWarning(
+	item: PlaylistItem,
+	cause: Throwable,
+): PlayerErrorEvent {
+	val status: Any? = (cause as? PlayerError)?.context?.get("httpStatus")
+	return PlayerErrorEvent(
+		code = CoreErrorCodes.PRELOAD_FAILED,
+		message = "the next item could not be fetched ahead: ${cause.message}",
+		severity = Severity.WARNING,
+		scope = ErrorScope.core(),
+		context = mapOf("id" to item.id, "cause" to cause::class.simpleName),
+		reason = if (status is Int) reasonOfStatus(status) else ReasonCode.UNEXPLAINED_ERROR,
+	)
 }

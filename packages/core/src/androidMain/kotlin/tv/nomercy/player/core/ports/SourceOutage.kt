@@ -153,6 +153,8 @@ public object SourceOutage {
 			sawConnectionFailure -> BACKOFF_MS.size
 			isOriginDownStatus(httpStatus) -> BACKOFF_MS.size
 			isMediaAbsentStatus(httpStatus) -> NO_RETRIES
+			// The same token is refused again: the player renews the sign-in.
+			httpStatus == HTTP_UNAUTHORIZED -> NO_RETRIES
 
 			errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
 				errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> HTTP_STATUS_RETRY_LIMIT

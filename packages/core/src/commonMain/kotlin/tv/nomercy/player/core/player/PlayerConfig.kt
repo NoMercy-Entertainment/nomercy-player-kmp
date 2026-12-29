@@ -131,4 +131,22 @@ public data class PlayerConfig(
 	val cast: CastConfig? = null,
 	/** Pause for a call, an alarm, another player or pulled headphones. Off leaves that to the app. */
 	val audioFocus: Boolean = true,
-)
+) {
+	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
+	public var recoveryLimits: RecoveryLimits = RecoveryLimits()
+}
+
+/** Web's `recoveryLimits`, with its names and defaults. Holds only the limits this player keeps. */
+public class RecoveryLimits {
+	/** Desktop: a file that does not open for this long ends. Android keeps its engine's own wait. */
+	public var silentPieceSeconds: Int = 45
+
+	/** A sign-in that ran out halfway is renewed for this long. */
+	public var signInSeconds: Int = 40
+
+	/** How far a damaged plain file is jumped past. Each next damage nearby jumps one step further. */
+	public var damagedSkipSeconds: Int = 1
+
+	/** So many jumps in one stretch, then the item ends with its reason. */
+	public var damagedSkipsInARow: Int = 5
+}

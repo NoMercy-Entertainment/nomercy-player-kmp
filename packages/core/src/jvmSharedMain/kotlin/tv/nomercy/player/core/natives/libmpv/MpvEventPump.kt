@@ -65,8 +65,24 @@ public class MpvEventPump(
 	/** False when mpv has shut down and there will be nothing more. */
 	private fun readOne(): Boolean {
 		val event: MpvEvent.ByReference = mpv.mpv_wait_event(handle, TIMEOUT_SECONDS) ?: return true
-		if (event.eventId == MpvEventId.END_FILE) readEndFile(event)
+		when (event.eventId) {
+			MpvEventId.END_FILE -> readEndFile(event)
+			LOG_MESSAGE -> readLogLine(event)
+			// What the last open said has nothing to do with this one, or with a file that opened.
+			MpvEventId.START_FILE, MpvEventId.FILE_LOADED -> onFreshFile()
+		}
 		return event.eventId != MpvEventId.SHUTDOWN
+	}
+
+	// Both are called on this pump's thread, in the order mpv queued them.
+	internal var onLogLine: (prefix: String, text: String) -> Unit = { _, _ -> }
+
+	internal var onFreshFile: () -> Unit = {}
+
+	private fun readLogLine(event: MpvEvent.ByReference) {
+		val line = MpvLogMessage(event.data ?: return)
+		line.read()
+		onLogLine(line.prefix, line.text)
 	}
 
 	private fun readEndFile(event: MpvEvent.ByReference) {
@@ -80,5 +96,8 @@ public class MpvEventPump(
 		// stopping never waits on it noticeably.
 		const val TIMEOUT_SECONDS: Double = 0.5
 		const val JOIN_MS: Long = 2_000
+
+		// `MPV_EVENT_LOG_MESSAGE` in client.h.
+		const val LOG_MESSAGE: Int = 2
 	}
 }

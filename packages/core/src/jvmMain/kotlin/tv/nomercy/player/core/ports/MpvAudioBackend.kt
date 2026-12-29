@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.player.RecoveryLimits
 
 /**
  * Two libmpv handles and a fade between them.
@@ -26,10 +27,19 @@ import tv.nomercy.player.core.device.DeviceHost
  */
 public class MpvAudioBackend internal constructor(
 	private val create: () -> MpvVideoBackend,
-) : AudioBackend {
+) : AudioBackend,
+	RecoveryLimited {
 	public constructor() : this({ MpvVideoBackend() })
 
 	private var current: MpvVideoBackend = create()
+
+	private var limits: () -> RecoveryLimits = ::RecoveryLimits
+
+	override fun useRecoveryLimits(limits: () -> RecoveryLimits) {
+		this.limits = limits
+		current.useRecoveryLimits(limits)
+		standby?.useRecoveryLimits(limits)
+	}
 	private var standby: MpvVideoBackend? = null
 
 	@Volatile private var isReleased: Boolean = false
@@ -117,7 +127,11 @@ public class MpvAudioBackend internal constructor(
 		headers: Map<String, String>,
 	) {
 		if (isReleased) return
-		val next: MpvVideoBackend = standby ?: create().also { standby = it }
+		val next: MpvVideoBackend =
+			standby ?: create().also {
+				it.useRecoveryLimits(limits)
+				standby = it
+			}
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
 		next.load(url, LoadOptions(headers = headers))

@@ -11,13 +11,14 @@ package tv.nomercy.player.core.ports
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 
-// Null on Android: the phone and TV engines keep their own waits.
-internal expect val mpvSilentPieceSeconds: Int?
+// False on Android: the phone and TV engines keep their own waits.
+internal expect val mpvWatchesSilentFiles: Boolean
 
 /** Sees a file that neither opens nor ends: mpv reports nothing for it. */
 internal class MpvLoadWatch(
 	private val property: (String) -> String?,
-	private val silentPieceSeconds: Int?,
+	/** Null: this engine watches for no silent file. */
+	private val silentPieceSeconds: () -> Int?,
 ) {
 	private var isOpening: Boolean = false
 	private var waitsSince: Long? = null
@@ -47,7 +48,7 @@ internal class MpvLoadWatch(
 		val hasSlept: Boolean = nowMs - lookedAt > SLEEP_GAP_MS
 		lookedAt = nowMs
 		if (isOpening && (property("track-list/count")?.toIntOrNull() ?: 0) > 0) isOpening = false
-		val limit: Int = silentPieceSeconds?.takeIf { isOpening } ?: return false
+		val limit: Int = silentPieceSeconds()?.takeIf { isOpening } ?: return false
 		val since: Long = waitsSince?.takeUnless { hasSlept } ?: nowMs.also { waitsSince = it }
 		return nowMs - since >= limit * MILLIS_PER_SECOND
 	}

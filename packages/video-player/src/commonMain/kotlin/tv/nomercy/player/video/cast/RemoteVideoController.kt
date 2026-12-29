@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.plugins.cast.CastErrorCodes
+import tv.nomercy.player.core.plugins.cast.CastException
 import kotlin.time.Duration.Companion.seconds
 
 // Whether this phone is talking to a television, and how far it has got.
@@ -50,6 +52,10 @@ public open class RemoteVideoController(
 
 	private var subscription: Job? = null
 	private var connectionId: Long = 0
+	private val failures = CastFailureListeners()
+
+	// Hear what goes wrong on the way to the set. The returned function stops listening.
+	public open fun observeFailures(listener: (CastException) -> Unit): () -> Unit = failures.observe(listener)
 
 	// Ask first, then listen.
 	//
@@ -77,8 +83,10 @@ public open class RemoteVideoController(
 					client.events().collect(::apply)
 				} catch (cancelled: CancellationException) {
 					throw cancelled
-				} catch (_: Exception) {
-					// A failed stream is a lost connection, just like a clean end.
+				} catch (lost: Exception) {
+					if (id == connectionId) {
+						failures.report(CastException(CastErrorCodes.SESSION_LOST, "cast-stream-lost", lost))
+					}
 				} finally {
 					if (id == connectionId) currentStatus.value = RemoteStatus.DISCONNECTED
 				}
@@ -130,9 +138,8 @@ public open class RemoteVideoController(
 			// offering control of something that stopped listening.
 			is RemoteEvent.Device -> if (event.action == DISCONNECTED) disconnect()
 
-			// Reported upward by the plugin rather than handled here; a failure
-			// does not by itself mean the session ended.
-			is RemoteEvent.Failure -> Unit
+			// Passed up to whoever listens; a failure does not by itself mean the session ended.
+			is RemoteEvent.Failure -> failures.report(failureOf(event.reason))
 
 			is RemoteEvent.Unknown -> Unit
 		}
@@ -197,6 +204,13 @@ public open class RemoteVideoController(
 	// takes the controller and a settings menu takes this, and neither can reach
 	// what the other owns.
 	public open val presentation: RemotePresentation = RemotePresentation(client)
+
+	// The set's own reason is a refusal; a frame this build could not read is its own kind.
+	private fun failureOf(reason: String): CastException =
+		CastException(
+			if (reason == EVENT_UNREADABLE) CastErrorCodes.UNREADABLE else CastErrorCodes.REFUSED,
+			reason,
+		)
 
 	// Null for a word this build does not know. Returning a default would draw
 	// a set that is doing something unfamiliar as idle, which is worse than

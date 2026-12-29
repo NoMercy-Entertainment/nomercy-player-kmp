@@ -323,11 +323,13 @@ abstract interface tv.nomercy.player.video.cast.receiver/ReceiverTransport { // 
     abstract fun onDisconnect(kotlin/Function1<kotlin/String, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.onDisconnect|onDisconnect(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
     abstract fun start(kotlin/Function2<kotlin/String, tv.nomercy.player.video.cast.receiver/ReceiverCommand, tv.nomercy.player.video.cast.receiver/ReceiverOutcome>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.start|start(kotlin.Function2<kotlin.String,tv.nomercy.player.video.cast.receiver.ReceiverCommand,tv.nomercy.player.video.cast.receiver.ReceiverOutcome>){}[0]
     abstract fun stop() // tv.nomercy.player.video.cast.receiver/ReceiverTransport.stop|stop(){}[0]
+    open fun onFailure(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>) // tv.nomercy.player.video.cast.receiver/ReceiverTransport.onFailure|onFailure(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
 }
 
 abstract interface tv.nomercy.player.video.cast/CastWaker { // tv.nomercy.player.video.cast/CastWaker|null[0]
     abstract suspend fun wake(kotlin/String): tv.nomercy.player.video.cast/WakeOutcome // tv.nomercy.player.video.cast/CastWaker.wake|wake(kotlin.String){}[0]
     abstract suspend fun warmUp() // tv.nomercy.player.video.cast/CastWaker.warmUp|warmUp(){}[0]
+    open fun observeFailures(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.video.cast/CastWaker.observeFailures|observeFailures(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
     open suspend fun wake(tv.nomercy.player.core.events/CastTarget): tv.nomercy.player.video.cast/WakeOutcome // tv.nomercy.player.video.cast/CastWaker.wake|wake(tv.nomercy.player.core.events.CastTarget){}[0]
 }
 
@@ -2118,6 +2120,7 @@ open class tv.nomercy.player.video.cast/RemoteVideoController { // tv.nomercy.pl
 
     open fun apply(tv.nomercy.player.video.cast/RemoteEvent) // tv.nomercy.player.video.cast/RemoteVideoController.apply|apply(tv.nomercy.player.video.cast.RemoteEvent){}[0]
     open fun disconnect() // tv.nomercy.player.video.cast/RemoteVideoController.disconnect|disconnect(){}[0]
+    open fun observeFailures(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastException, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.video.cast/RemoteVideoController.observeFailures|observeFailures(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastException,kotlin.Unit>){}[0]
     open suspend fun connect() // tv.nomercy.player.video.cast/RemoteVideoController.connect|connect(){}[0]
     open suspend fun launch(kotlin/String, kotlin/Double = ...): kotlin/Boolean // tv.nomercy.player.video.cast/RemoteVideoController.launch|launch(kotlin.String;kotlin.Double){}[0]
     open suspend fun next() // tv.nomercy.player.video.cast/RemoteVideoController.next|next(){}[0]

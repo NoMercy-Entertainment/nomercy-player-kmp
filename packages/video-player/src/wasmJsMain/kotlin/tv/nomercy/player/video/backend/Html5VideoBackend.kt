@@ -10,6 +10,7 @@
 
 package tv.nomercy.player.video.backend
 
+import tv.nomercy.player.core.device.mediaElementFailure
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -384,7 +385,7 @@ public class Html5VideoBackend internal constructor(
 		track(CanonicalBackendEvent.PAUSE)
 		track("error", emit = CanonicalBackendEvent.ERROR) {
 			hadError = true
-			element.error?.message?.toString()
+			mediaElementFailure(element.error?.code, element.error?.message?.toString())
 		}
 		track(CanonicalBackendEvent.ENDED)
 	}

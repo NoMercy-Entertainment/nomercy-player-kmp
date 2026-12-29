@@ -51,6 +51,9 @@ public class DefaultTranslator(
 
 	private var currentLanguage: String = options.language ?: DEFAULT_LANGUAGE
 
+	// The player that holds this translator logs it.
+	internal var onLoadFailed: (tag: String, cause: Throwable) -> Unit = { _, _ -> }
+
 	override fun t(
 		key: String,
 		vars: Map<String, String>,
@@ -93,7 +96,8 @@ public class DefaultTranslator(
 		// falls through to whatever is already loaded. Losing a translation is
 		// a cosmetic failure; an exception here would take down the surface
 		// that was mid-rebuild.
-		val strings: Map<String, String>? = runCatching { loader.load(tag) }.getOrNull()
+		val strings: Map<String, String>? =
+			runCatching { loader.load(tag) }.onFailure { onLoadFailed(tag, it) }.getOrNull()
 		bundle.putAll(strings.orEmpty())
 	}
 

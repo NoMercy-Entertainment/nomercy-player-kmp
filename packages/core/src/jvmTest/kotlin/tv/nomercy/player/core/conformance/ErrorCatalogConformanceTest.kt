@@ -82,6 +82,10 @@ private val NATIVE_ONLY_CODES =
 		// The web needs no context to start: a page is its own context. Android does, and
 		// a second process of an app starts without the one androidx.startup captures.
 		"core:state/platform-context-missing",
+		// Web to do: a preload that fails is told there only as `preload:error`.
+		"core:media/preload-failed",
+		// Web raises it too. The pinned contract does not name it yet.
+		"core:media/decode-skip",
 	)
 
 // `plugin:canvas/not-mounted` used to be waived here, in a set documented as

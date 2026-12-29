@@ -319,6 +319,8 @@ internal class Media3SystemTransport(
 					commands,
 					MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS,
 				)
+			}.onFailure {
+				android.util.Log.w("Media3SystemTransport", "the buttons were not granted (${it::class.simpleName})", it)
 			}
 		}
 	}

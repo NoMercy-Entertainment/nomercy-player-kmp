@@ -22,6 +22,9 @@ public enum class Part(
 	ENGINE("engine"),
 }
 
+/** Every part an error can name, in web's order. */
+public val ERROR_PARTS: List<Part> = Part.entries
+
 /** The parts of a source, which are the ones a verdict can be about. */
 public val SOURCE_PARTS: List<Part> = Part.entries - setOf(Part.SERVER, Part.ENGINE)
 

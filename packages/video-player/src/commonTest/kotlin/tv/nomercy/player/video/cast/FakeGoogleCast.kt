@@ -124,7 +124,7 @@ class FakeGoogleCast {
 				done: (reason: String?) -> Unit,
 			) {
 				controls += command
-				if (refusal == null) tvEvents?.onCommand(command.toReceiverCommand())
+				if (refusal == null) command.toReceiverCommand()?.let { tvEvents?.onCommand(it) }
 				done(refusal)
 			}
 
@@ -167,8 +167,10 @@ class FakeGoogleCast {
 			}
 		}
 
-	private fun GoogleCastControl.toReceiverCommand(): ReceiverCommand =
+	// The native television takes no track or speed command yet.
+	private fun GoogleCastControl.toReceiverCommand(): ReceiverCommand? =
 		when (this) {
+			is GoogleCastControl.ActiveTracks, is GoogleCastControl.PlaybackRate -> null
 			GoogleCastControl.Play -> ReceiverCommand.Play
 			GoogleCastControl.Pause -> ReceiverCommand.Pause
 			GoogleCastControl.Stop -> ReceiverCommand.Stop

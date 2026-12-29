@@ -13,6 +13,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CastTarget
+import tv.nomercy.player.core.plugins.cast.CastErrorCodes
+import tv.nomercy.player.core.plugins.cast.CastException
+import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayerConfig
@@ -327,6 +330,29 @@ class VideoCastPluginTest {
 
 			assertEquals(WakeOutcome.NO_ROUTE, outcome)
 			assertTrue(rig.plugin.casting.not(), "a cast was started against a television with no route")
+		}
+
+	@Test
+	fun whatGoesWrongOnTheWayToTheSetReachesThePlayer() =
+		runTest {
+			val waker =
+				object : CastWaker by FakeCastWaker() {
+					var listener: (CastException) -> Unit = {}
+
+					override fun observeFailures(listener: (CastException) -> Unit): () -> Unit {
+						this.listener = listener
+						return {}
+					}
+				}
+			val rig: Rig = rig(waker = waker)
+			val codes = mutableListOf<String>()
+			rig.player.on(CastSenderEventKeys.FailedOnPlayer) { codes += (it.error as CastException).code }
+			rig.plugin.startCast(device(), "https://media.example.test/a.mkv")
+
+			waker.listener(CastException(CastErrorCodes.LAUNCH_FAILED, "cast-wake-failed"))
+			rig.client.emit(RemoteEvent.Failure("cast-event-unreadable"))
+
+			assertEquals(listOf("cast:receiver/launch-failed", "cast:message/unreadable"), codes)
 		}
 
 	@Test

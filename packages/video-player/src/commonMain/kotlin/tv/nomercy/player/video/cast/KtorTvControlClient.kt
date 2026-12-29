@@ -152,8 +152,9 @@ public open class KtorTvControlClient(
 					while (line != null) {
 						accumulator
 							.feed(line)
-							?.let { frame -> decodeRemoteEvent(frame.first, frame.second, json) }
-							?.let { event -> emit(event) }
+							?.let { (name, payload) ->
+								emit(decodeRemoteEvent(name, payload, json) ?: RemoteEvent.Failure(EVENT_UNREADABLE))
+							}
 
 						line = channel.readUTF8Line()
 					}

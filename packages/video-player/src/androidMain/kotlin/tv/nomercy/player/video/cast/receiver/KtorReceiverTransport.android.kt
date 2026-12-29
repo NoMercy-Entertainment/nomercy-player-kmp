@@ -35,6 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tv.nomercy.player.core.plugins.cast.CastErrorCodes
+import tv.nomercy.player.core.plugins.cast.CastException
+import tv.nomercy.player.video.cast.CastFailureListeners
 import tv.nomercy.player.video.cast.RemoteQualityLevel
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -65,6 +68,7 @@ public class KtorReceiverTransport(
 	private var engine: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
 	private val disconnectHandlers = MutableStateFlow<List<(String) -> Unit>>(emptyList())
 	private val sessions = CopyOnWriteArrayList<DefaultWebSocketServerSession>()
+	private val failures = CastFailureListeners()
 
 	// Its own scope rather than borrowing a session's — a session's
 	// coroutine ends the moment that socket closes, and a broadcast fired
@@ -133,11 +137,15 @@ public class KtorReceiverTransport(
 		commandHandler: (senderId: String, command: ReceiverCommand) -> ReceiverOutcome,
 	) {
 		val text: Frame.Text = frame as? Frame.Text ?: return
-		val command: ReceiverCommand =
+		val command: ReceiverCommand? =
 			runCatching { Json.decodeFromString<WireCommand>(text.readText()) }
 				.getOrNull()
 				?.toDomain()
-				?: return
+		if (command == null) {
+			// No cause: a decoder's message quotes the frame, which can hold an address with a token.
+			failures.report(CastException(CastErrorCodes.UNREADABLE, "cast-command-unreadable"))
+			return
+		}
 
 		val outcome: ReceiverOutcome = commandHandler(senderId, command)
 		// Guarded like broadcast() below, against a dead socket.
@@ -156,6 +164,10 @@ public class KtorReceiverTransport(
 
 	override fun onDisconnect(handler: (senderId: String) -> Unit) {
 		disconnectHandlers.update { it + handler }
+	}
+
+	override fun onFailure(handler: (CastException) -> Unit) {
+		failures.observe(handler)
 	}
 
 	override fun broadcast(event: ReceiverStateEvent) {

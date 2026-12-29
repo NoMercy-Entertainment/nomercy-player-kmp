@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import android.util.Log
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -75,7 +76,8 @@ internal class ArtworkFiles(
 				partial.writeBytes(jpeg)
 				file.delete()
 				partial.renameTo(file)
-			}.getOrDefault(false)
+			}.onFailure { Log.w(LOG_TAG, "a cover was not stored (${it::class.simpleName})", it) }
+				.getOrDefault(false)
 		if (moved) {
 			file.setLastModified(clock())
 			prune(keep = file)
@@ -99,5 +101,6 @@ internal class ArtworkFiles(
 
 	private companion object {
 		const val DEFAULT_MAX_FILES = 64
+		const val LOG_TAG = "ArtworkFiles"
 	}
 }

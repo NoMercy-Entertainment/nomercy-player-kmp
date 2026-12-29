@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerPhase
 
@@ -59,4 +60,12 @@ public data class ItemChange(
 public data class StreamError(
 	val details: String,
 	val fatal: Boolean,
-)
+) {
+	/** Why. The player always says one; a payload built by hand has none. */
+	public var reason: ReasonCode? = null
+		internal set
+
+	/** What a developer needs, as the context of an error carries it. */
+	public var context: Map<String, Any?> = emptyMap()
+		internal set
+}

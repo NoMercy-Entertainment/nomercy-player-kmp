@@ -356,12 +356,14 @@ public final class tv/nomercy/player/video/cast/CastVideoKt {
 }
 
 public abstract interface class tv/nomercy/player/video/cast/CastWaker {
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public abstract fun wake (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun wake (Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun warmUp (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/video/cast/CastWaker$DefaultImpls {
+	public static fun observeFailures (Ltv/nomercy/player/video/cast/CastWaker;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public static fun wake (Ltv/nomercy/player/video/cast/CastWaker;Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -751,6 +753,7 @@ public class tv/nomercy/player/video/cast/RemoteVideoController {
 	public fun launch (Ljava/lang/String;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun launch$default (Ltv/nomercy/player/video/cast/RemoteVideoController;Ljava/lang/String;DLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun next (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun previous (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -811,6 +814,7 @@ public abstract interface class tv/nomercy/player/video/cast/TvTransport {
 
 public class tv/nomercy/player/video/cast/UnsupportedCastWaker : tv/nomercy/player/video/cast/CastWaker {
 	public fun <init> ()V
+	public fun observeFailures (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun wake (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun wake (Ltv/nomercy/player/core/events/CastTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun warmUp (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -877,6 +881,7 @@ public final class tv/nomercy/player/video/cast/receiver/GoogleCastReceiverTrans
 	public fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public final fun finished ()V
 	public fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public final fun reportError (Ljava/lang/String;Ljava/lang/Integer;)V
 	public static synthetic fun reportError$default (Ltv/nomercy/player/video/cast/receiver/GoogleCastReceiverTransport;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)V
 	public final fun requestCredentials ()V
@@ -906,6 +911,7 @@ public final class tv/nomercy/player/video/cast/receiver/NoReceiverTransport : t
 	public static final field INSTANCE Ltv/nomercy/player/video/cast/receiver/NoReceiverTransport;
 	public fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public fun start (Lkotlin/jvm/functions/Function2;)V
 	public fun stop ()V
 }
@@ -1139,8 +1145,13 @@ public final class tv/nomercy/player/video/cast/receiver/ReceiverStateEventKt {
 public abstract interface class tv/nomercy/player/video/cast/receiver/ReceiverTransport {
 	public abstract fun broadcast (Ltv/nomercy/player/video/cast/receiver/ReceiverStateEvent;)V
 	public abstract fun onDisconnect (Lkotlin/jvm/functions/Function1;)V
+	public fun onFailure (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun start (Lkotlin/jvm/functions/Function2;)V
 	public abstract fun stop ()V
+}
+
+public final class tv/nomercy/player/video/cast/receiver/ReceiverTransport$DefaultImpls {
+	public static fun onFailure (Ltv/nomercy/player/video/cast/receiver/ReceiverTransport;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class tv/nomercy/player/video/chapters/ChapterLabelKt {

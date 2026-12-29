@@ -32,4 +32,17 @@ public interface CastTransport {
 	public suspend fun setVolume(level: Double)
 
 	public suspend fun setMuted(muted: Boolean)
+
+	/** Plays exactly these tracks of the receiver's list. Default: refused, for a platform that cannot. */
+	public suspend fun setActiveTracks(trackIds: List<Long>) {
+		throw CastException(CastErrorCodes.REFUSED, "cast-tracks-failed-unsupported")
+	}
+
+	/** Default: refused, for a platform that cannot. */
+	public suspend fun setPlaybackRate(rate: Double) {
+		throw CastException(CastErrorCodes.REFUSED, "cast-rate-failed-unsupported")
+	}
+
+	/** Tells [listener] what the receiver is set to. Null: this platform does not report it. */
+	public fun observeSettings(listener: (CastReceiverSettings) -> Unit): (() -> Unit)? = null
 }

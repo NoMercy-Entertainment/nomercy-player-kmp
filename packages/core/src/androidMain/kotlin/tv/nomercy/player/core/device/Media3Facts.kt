@@ -44,7 +44,8 @@ internal fun factsOf(
 	val format: Format? = (error as? ExoPlaybackException)?.rendererFormat ?: moment.format
 	val decoder: NamedDecoder? = thrownDecoderOf(error) ?: moment.decoder?.let { NamedDecoder(it, isHardware(it)) }
 	return ErrorFacts(
-		part = partOf(reason, isAboutSound(error)),
+		// A decode failure that names no renderer names no stream, so no part.
+		part = partOf(reason, isAboutSound(error)).takeUnless { isStreamUnnamed(error, reason) },
 		platform =
 			PlatformAnswer(
 				code = error.errorCodeName,
@@ -59,6 +60,14 @@ internal fun factsOf(
 		tried = moment.tried,
 	)
 }
+
+@OptIn(UnstableApi::class)
+private fun isStreamUnnamed(
+	error: PlaybackException,
+	reason: ReasonCode,
+): Boolean =
+	reason == ReasonCode.MEASURED_DECODE_ERROR &&
+		(error as? ExoPlaybackException)?.type != ExoPlaybackException.TYPE_RENDERER
 
 /** ExoPlayer throws nothing for a picture no decoder takes: the tracks say it. */
 @OptIn(UnstableApi::class)
