@@ -8,10 +8,8 @@
 
 package tv.nomercy.player.video.ui.chrome
 
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
@@ -19,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.player.PlayerConfig
@@ -56,7 +53,6 @@ internal abstract class ChromeControlsScene {
 			VideoChrome(
 				player,
 				FormFactor.Desktop,
-				modifier = if (buttons.theater) Modifier.requiredWidth(THEATER_WIDTH.dp) else Modifier,
 				strings = strings,
 				buttons = buttons,
 				autoSkip = AutoSkipPreference(enabled = autoSkipOn.value, onChange = {}),
@@ -85,4 +81,3 @@ internal abstract class ChromeControlsScene {
 }
 
 private const val SETTLE_MS = 500L
-private const val THEATER_WIDTH = 1280

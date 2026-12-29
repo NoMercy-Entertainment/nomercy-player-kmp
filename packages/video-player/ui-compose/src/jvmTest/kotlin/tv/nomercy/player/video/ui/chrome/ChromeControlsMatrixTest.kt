@@ -15,12 +15,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
@@ -33,6 +35,9 @@ import tv.nomercy.player.video.ui.chrome.menus.SETTINGS_MENU_TAG
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+
+// The bar shows theater and picture-in-picture above a width of 1024.
+private val WIDE_WINDOW = Size(1280f, 768f)
 
 @OptIn(ExperimentalTestApi::class)
 internal class ChromeControlsMatrixTest : ChromeControlsScene() {
@@ -139,7 +144,7 @@ internal class ChromeControlsMatrixTest : ChromeControlsScene() {
 
 	@Test
 	fun theaterAndPipButtonsCanLeaveTheModesTheyEnter() =
-		runComposeUiTest {
+		runSkikoComposeUiTest(size = WIDE_WINDOW) {
 			val player = mount(playing = false, buttons = ChromeButtons(theater = true, pictureInPicture = true))
 			val theater = onNodeWithTag(THEATER_TAG)
 			val pip = onNodeWithTag(PIP_TAG)
