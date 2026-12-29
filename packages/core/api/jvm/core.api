@@ -7665,6 +7665,7 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume 
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEvents {
 	public abstract fun onAvailability (Z)V
+	public fun onMediaChanged (Ljava/lang/String;)V
 	public abstract fun onMessage (Ljava/lang/String;Ljava/lang/String;)V
 	public abstract fun onSession (Ljava/lang/String;Ljava/lang/String;)V
 	public abstract fun onSessionEnded (Ljava/lang/String;)V
@@ -7672,6 +7673,10 @@ public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEv
 	public abstract fun onSessionStarting ()V
 	public abstract fun onStatus (DLjava/lang/Double;Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;)V
 	public abstract fun onUnsupported (Ljava/lang/String;)V
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastEvents$DefaultImpls {
+	public static fun onMediaChanged (Ltv/nomercy/player/core/plugins/cast/GoogleCastEvents;Ljava/lang/String;)V
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastFramework {

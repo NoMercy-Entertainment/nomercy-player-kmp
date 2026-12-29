@@ -108,4 +108,7 @@ public interface GoogleCastEvents {
 		namespace: String,
 		json: String,
 	)
+
+	/** What the receiver plays, told with its status; a title opened on the television shows up here. */
+	public fun onMediaChanged(contentId: String) {}
 }

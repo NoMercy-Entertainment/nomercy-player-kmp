@@ -59,9 +59,15 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
         let info = GCKMediaInformationBuilder(contentURL: url)
         info.contentType = load.contentType
         info.streamType = load.streamType == .live ? .live : .buffered
-        let metadata = GCKMediaMetadata(metadataType: .generic)
+        let metadata = GCKMediaMetadata(metadataType: load.seriesTitle == nil ? .generic : .tvShow)
         if let title = load.title { metadata.setString(title, forKey: kGCKMetadataKeyTitle) }
         if let subtitle = load.subtitle { metadata.setString(subtitle, forKey: kGCKMetadataKeySubtitle) }
+        if let series = load.seriesTitle { metadata.setString(series, forKey: kGCKMetadataKeySeriesTitle) }
+        if let season = load.season { metadata.setInteger(season.intValue, forKey: kGCKMetadataKeySeasonNumber) }
+        if let episode = load.episode { metadata.setInteger(episode.intValue, forKey: kGCKMetadataKeyEpisodeNumber) }
+        for picture in load.images.compactMap({ URL(string: $0) }) {
+            metadata.addImage(GCKImage(url: picture, width: 0, height: 0))
+        }
         info.metadata = metadata
         info.customData = load.customData.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }
 
@@ -145,6 +151,9 @@ extension GoogleCastIos: GCKSessionManagerListener {
 extension GoogleCastIos: GCKRemoteMediaClientListener {
     func remoteMediaClient(_ client: GCKRemoteMediaClient, didUpdate mediaStatus: GCKMediaStatus?) {
         guard let status = mediaStatus else { return }
+        if let playing = status.mediaInformation?.contentURL?.absoluteString {
+            events?.onMediaChanged(contentId: playing)
+        }
         let state: CastPlaybackState
         switch status.playerState {
         case .playing: state = .playing

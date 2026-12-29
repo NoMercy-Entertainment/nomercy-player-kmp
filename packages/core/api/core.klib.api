@@ -1871,6 +1871,7 @@ abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastEvents { // tv.
     abstract fun onSessionStarting() // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionStarting|onSessionStarting(){}[0]
     abstract fun onStatus(kotlin/Double, kotlin/Double?, tv.nomercy.player.core.plugins.cast/CastPlaybackState) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onStatus|onStatus(kotlin.Double;kotlin.Double?;tv.nomercy.player.core.plugins.cast.CastPlaybackState){}[0]
     abstract fun onUnsupported(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onUnsupported|onUnsupported(kotlin.String){}[0]
+    open fun onMediaChanged(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onMediaChanged|onMediaChanged(kotlin.String){}[0]
 }
 
 abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastFramework { // tv.nomercy.player.core.plugins.cast/GoogleCastFramework|null[0]

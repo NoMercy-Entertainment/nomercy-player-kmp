@@ -205,6 +205,7 @@ public class AndroidGoogleCast(
 
 	private fun report() {
 		val target: RemoteMediaClient = client ?: return
+		target.mediaInfo?.contentId?.let { events?.onMediaChanged(it) }
 		val state: CastPlaybackState = target.mediaStatus?.toState() ?: return
 		events?.onStatus(
 			target.approximateStreamPosition / MS_PER_SECOND,

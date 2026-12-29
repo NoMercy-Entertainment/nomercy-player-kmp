@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.plugins.cast.CastCredentials
+import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
 import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.NMVideoPlayer
@@ -242,6 +243,23 @@ class CastRowsTest {
 			assertEquals(before + 1, asked)
 		}
 
+	// cast-behavior 27
+	@Test
+	fun aTitleOpenedOnTheTelevisionIsToldToTheSenderOnce() =
+		runTest {
+			val cast = casting()
+			val told: MutableList<String> = mutableListOf()
+			cast.player.on(CastSenderEventKeys.MediaChangedOnPlayer) { told += it.contentId }
+			val own: String = cast.room.cast.loads.single().contentId
+
+			cast.room.cast.senderEvents?.onMediaChanged(own)
+			cast.room.cast.senderEvents?.onMediaChanged(OTHER_TITLE)
+			cast.room.cast.senderEvents?.onMediaChanged(OTHER_TITLE)
+			runCurrent()
+
+			assertEquals(listOf(OTHER_TITLE), told)
+		}
+
 	private fun state(positionMs: Long): ReceiverStateEvent =
 		ReceiverStateEvent(
 			playbackState = "playing",
@@ -266,5 +284,6 @@ class CastRowsTest {
 		const val LONG_QUEUE: Int = 2000
 		const val ONE_DAY_MS: Long = 86_400_000
 		const val CLOCK_SLACK_SECONDS: Double = 0.5
+		const val OTHER_TITLE: String = "https://media.example/another.mp4"
 	}
 }
