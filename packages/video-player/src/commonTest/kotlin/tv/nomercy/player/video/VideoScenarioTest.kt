@@ -89,7 +89,7 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				NOT_WARNED,
 				"\"error\" came and should not",
 				"warning should be core:media/decode-skip / measured_decode_error / video_decoder, got []",
-				"seconds should be 13, is 12",
+				"seconds should be 4, is 3",
 			),
 	)
 

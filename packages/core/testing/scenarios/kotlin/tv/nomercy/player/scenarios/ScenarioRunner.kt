@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -74,7 +75,9 @@ internal class ScenarioServer : Fetcher {
 		opts: FetchOptions,
 	): FetchResponse {
 		asked += url to (opts.headers[SIGN_IN_HEADER] == "Bearer $SIGN_IN")
-		return if (url.endsWith(".vtt")) {
+		val served: String? = servedOf(url)
+		if (served == "never") awaitCancellation()
+		return if (url.endsWith(".vtt") && served != "missing") {
 			FetchResponse(status = OK, body = WORDS)
 		} else {
 			FetchResponse(status = NOT_FOUND)

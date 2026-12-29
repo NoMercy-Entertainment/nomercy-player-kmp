@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -78,6 +79,14 @@ internal fun scenarioItem(id: String): JsonObject =
 	requireNotNull(SCENARIO_ITEMS[id]) { "items.json has no item $id" }
 
 internal fun scenarioItemAt(url: String): JsonObject? = SCENARIO_ITEMS.values.firstOrNull { it.text("url") == url }
+
+/** How the server answers one subtitle file, or null when it just sends it. */
+internal fun servedOf(url: String): String? =
+	SCENARIO_ITEMS.values
+		.flatMap { (it["subtitles"] as? JsonArray).orEmpty() }
+		.filterIsInstance<JsonObject>()
+		.firstOrNull { it.text("url") == url }
+		?.text("served")
 
 /** A player's item that still knows the JSON it was made from. */
 public interface ScenarioSource {

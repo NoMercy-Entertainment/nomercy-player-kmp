@@ -25,6 +25,32 @@
       }
     },
     {
+      "id": "subtitles/every-variant-has-its-row",
+      "promise": "Two subtitle tracks of one language each get their own row, in the order the title lists them.",
+      "players": ["video"],
+      "history": ["subtitles/same-language-variants-kept"],
+      "queue": ["tracks"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error"],
+        "state": { "subtitles": ["English signs", "English", "Nederlands"] }
+      }
+    },
+    {
+      "id": "subtitles/no-empty-first-chapter",
+      "promise": "A chapter list that starts a second late adds no empty entry of its own.",
+      "players": ["video"],
+      "history": ["line-start/chapters-filler-shown", "system-setup/chapter-gaps-absorbed"],
+      "queue": ["chapters-late"],
+      "steps": [{ "call": "play" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error"],
+        "state": { "chapterTitles": ["Intro", "Main"] }
+      }
+    },
+    {
       "id": "subtitles/picked-sound-language-is-on",
       "promise": "When the viewer picks another sound language, that language is the one that plays.",
       "players": ["video"],
@@ -282,6 +308,32 @@
       "then": {
         "events": [{ "name": "subtitle", "with": { "track": 1 } }, { "name": "subtitleCue" }],
         "state": { "subtitle": "English", "cues": 1 }
+      }
+    },
+    {
+      "id": "subtitles/missing-file-is-told",
+      "promise": "When the picked subtitle file is not on the server, the viewer is told, and the film plays on.",
+      "players": ["video"],
+      "history": ["subtitles/chosen-sidecar-failure-told"],
+      "queue": ["words-missing"],
+      "steps": [{ "call": "play" }, { "call": "subtitle", "value": 0 }],
+      "then": {
+        "events": [{ "name": "playing" }, { "name": "warning" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "words-missing" }
+      }
+    },
+    {
+      "id": "subtitles/silent-file-does-not-hold-the-film",
+      "promise": "A subtitle file that never arrives does not hold the film back.",
+      "players": ["video"],
+      "history": ["line-start/start-optional-file-blocks"],
+      "queue": ["words-never"],
+      "steps": [{ "call": "subtitle", "value": 0 }, { "call": "play" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "words-never" }
       }
     }
   ]

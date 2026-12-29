@@ -28,6 +28,7 @@
       "id": "engine/waiting",
       "promise": "When the engine waits for data, the player says that it waits.",
       "players": ["video"],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "waiting" }],
       "then": {
@@ -40,6 +41,7 @@
       "id": "engine/stalled",
       "promise": "When no data comes in, the player says that it stalled.",
       "players": ["video"],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "stalled" }],
       "then": {
@@ -52,6 +54,7 @@
       "id": "engine/dry",
       "promise": "When the stream runs dry, the player says that it waits, and says when it plays again.",
       "players": ["video", "music"],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "playing" }, { "engine": "waiting" }, { "engine": "playing" }],
       "then": {
@@ -64,6 +67,7 @@
       "id": "engine/dry-engine",
       "promise": "When the stream runs dry, the player also says that its engine waits for data.",
       "players": ["video", "music"],
+      "fault": "line-stops-for-good",
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "playing" }, { "engine": "waiting" }],
       "then": {
@@ -88,19 +92,20 @@
       "promise": "A long wait for data is not reported as a frozen picture or a decode error.",
       "players": ["video"],
       "history": ["line-start/state-wait-counted-as-freeze"],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [
         { "call": "play" },
         { "engine": "playing" },
         { "engine": "waiting" },
         { "wait_seconds": 10 },
-        { "engine": "time", "seconds": 12 },
+        { "engine": "time", "seconds": 5 },
         { "engine": "playing" }
       ],
       "then": {
         "events": [{ "name": "waiting" }, { "name": "playing" }],
         "never": ["error", "itemFailed", "warning"],
-        "state": { "playing": true, "item": "a", "seconds": 12 }
+        "state": { "playing": true, "item": "a", "seconds": 5 }
       }
     },
     {
@@ -108,16 +113,17 @@
       "promise": "When the clock moves again after a wait, the player says it plays, even without a ready signal.",
       "players": ["video", "music"],
       "history": ["controls-2/buffering-not-cleared"],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [
         { "call": "play" },
         { "engine": "playing" },
         { "engine": "waiting" },
-        { "engine": "time", "seconds": 12 }
+        { "engine": "time", "seconds": 5 }
       ],
       "then": {
-        "events": [{ "name": "waiting" }, { "name": "time", "with": { "time": 12 } }],
-        "state": { "playing": true, "waiting": false, "seconds": 12 }
+        "events": [{ "name": "waiting" }, { "name": "time", "with": { "time": 5 } }],
+        "state": { "playing": true, "waiting": false, "seconds": 5 }
       }
     },
     {
@@ -129,6 +135,7 @@
         "line-start/state-buffering-while-idle",
         "line-start/state-paused-still-stalled"
       ],
+      "fault": "line-stops-10s",
       "queue": ["a"],
       "steps": [
         { "call": "play" },

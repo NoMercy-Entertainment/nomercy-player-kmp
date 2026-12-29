@@ -43,7 +43,7 @@
           "minProperties": 1,
           "properties": { "signedIn": { "type": "boolean" } }
         },
-        "queue":{ "type": "array", "items": { "type": "string" } },
+        "queue": { "type": "array", "items": { "type": "string" } },
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/step" } },
         "then": { "$ref": "#/definitions/outcome" }
       }
@@ -113,6 +113,8 @@
             "waiting": { "type": "boolean" },
             "subtitle": { "type": "string" },
             "audio": { "type": "string" },
+            "subtitles": { "type": "array", "items": { "type": "string" } },
+            "chapterTitles": { "type": "array", "items": { "type": "string" } },
             "fields": {
               "type": "object",
               "minProperties": 1,
