@@ -174,7 +174,7 @@ build_mpv() {
 	meson_setup -Ddefault_library=shared \
 		-Dgpl=false -Dlibmpv=true -Dcplayer=true \
 		-Dlua=disabled -Djavascript=disabled -Dlibarchive=disabled -Dlibbluray=disabled \
-		-Dlcms2=disabled -Djpeg=disabled -Dzimg=disabled -Drubberband=disabled \
+		-Dlcms2=disabled -Djpeg=disabled -Dzimg=enabled -Drubberband=disabled \
 		-Dvapoursynth=disabled -Dlibcurl=disabled -Dsubrandr=disabled -Dwin32-smtc=disabled \
 		-Dshaderc=disabled -Dspirv-cross=disabled -Dd3d11=disabled -Dvulkan=disabled \
 		-Dmanpage-build=disabled \
@@ -273,6 +273,14 @@ case "$step" in
 		unpack dav1d
 		meson_build -Denable_tools=false -Denable_tests=false
 		keep_licence dav1d COPYING
+		;;
+	zimg)
+		# Without zimg an HDR film is washed out on an SDR screen.
+		unpack zimg
+		./autogen.sh
+		autotools_build
+		needs_stdcxx zimg
+		keep_licence zimg COPYING
 		;;
 	headers)
 		install_headers

@@ -37,6 +37,7 @@ check_mpv_says_lgpl() {
 	if echo " $features " | grep ' gpl ' > /dev/null; then
 		fail "mpv lists the gpl feature"
 	fi
+	echo " $features " | grep ' zimg ' > /dev/null || fail "mpv lacks zimg: HDR would be washed out"
 	grep -- '-Dgpl=false' "$PROOF/mpv-config.h" > /dev/null || fail "mpv was not configured with -Dgpl=false"
 }
 
@@ -65,7 +66,7 @@ check_linked_libraries() {
 	local allowed='libass|libavcodec|libavdevice|libavfilter|libavformat|libavutil|libcharset|libdav1d'
 	allowed+='|libfreetype|libfribidi|libharfbuzz[a-z-]*|libiconv|libplacebo|libswresample|libswscale'
 	# liblinebreak is the second name libunibreak installs for itself.
-	allowed+='|libuchardet|libunibreak|liblinebreak|libxml2|libz'
+	allowed+='|libuchardet|libunibreak|liblinebreak|libxml2|libz|libzimg'
 	local library name
 	for library in /opt/prefix/lib/*.a; do
 		name="$(basename "$library" .a)"

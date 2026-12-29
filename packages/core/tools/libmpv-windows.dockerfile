@@ -41,7 +41,7 @@ RUN printf '%s\n' \
         build-essential \
         gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix \
         binutils-mingw-w64-x86-64 mingw-w64-tools mingw-w64-x86-64-dev \
-        meson ninja-build nasm pkgconf cmake make \
+        meson ninja-build nasm pkgconf cmake make autoconf automake libtool \
         python3 python3-jinja2 python3-markupsafe \
         xz-utils \
     && rm -rf /var/lib/apt/lists/*
@@ -68,6 +68,8 @@ ADD --checksum=sha256:e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a3
     https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz /uchardet.tar.xz
 ADD --checksum=sha256:ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e \
     https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz /dav1d.tar.xz
+ADD --checksum=sha256:be89390f13a5c9b2388ce0f44a5e89364a20c1c57ce46d382b1fcc3967057577 \
+    https://github.com/sekrit-twc/zimg/archive/refs/tags/release-3.0.6.tar.gz /zimg.tar.gz
 ADD --checksum=sha256:d3c12eb324edf05e214608b6a395a51dd95770ed9d45520185d6c3a206811c99 \
     https://github.com/GPUOpen-LibrariesAndSDKs/AMF/releases/download/v1.5.2/AMF-headers-v1.5.2.tar.gz /amf.tar.gz
 ADD --checksum=sha256:eab9d02d461035a4baded23d4f2e2834e5b17934820b79cea45baaf0c85383eb \
@@ -95,6 +97,7 @@ RUN bash /build.sh libunibreak
 RUN bash /build.sh libass
 RUN bash /build.sh uchardet
 RUN bash /build.sh dav1d
+RUN bash /build.sh zimg
 RUN bash /build.sh headers
 RUN bash /build.sh ffmpeg
 RUN bash /build.sh libplacebo
