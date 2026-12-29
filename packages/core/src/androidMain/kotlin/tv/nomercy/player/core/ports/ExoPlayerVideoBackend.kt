@@ -485,10 +485,11 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private val standbyStall = StuckPictureWatch(main, ::isStarvedByStandby, ::giveUpStarvingStandby)
 
-	private val pictureWatch = StuckPictureWatch(main, ::canShowPicture) {
-		Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
-		restartSource()
-	}
+	private val pictureWatch =
+		StuckPictureWatch(main, ::canShowPicture) {
+			Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
+			restartSource()
+		}
 	private var restartingForLine = false
 
 	private var loadedUrl: String? = null

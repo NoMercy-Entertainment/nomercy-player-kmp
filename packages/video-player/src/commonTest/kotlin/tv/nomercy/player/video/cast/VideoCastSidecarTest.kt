@@ -101,7 +101,12 @@ class VideoCastSidecarTest {
 		runTest {
 			val load: GoogleCastLoad = castingWith(chosen = 1).load
 			val data = Json.parseToJsonElement(load.customData.orEmpty()).jsonObject
-			val file = data.getValue("subtitles").jsonArray.single().jsonObject
+			val file =
+				data
+					.getValue("subtitles")
+					.jsonArray
+					.single()
+					.jsonObject
 
 			assertEquals("https://media.example.com/subs/nl.ass", file.getValue("url").jsonPrimitive.content)
 			assertEquals("ass", file.getValue("format").jsonPrimitive.content)
@@ -134,6 +139,10 @@ class VideoCastSidecarTest {
 				codes,
 			)
 			assertNull(casting.player.subtitle())
-			assertEquals(emptyList(), casting.room.cast.controls.filterIsInstance<GoogleCastControl.ActiveTracks>())
+			assertEquals(
+				emptyList(),
+				casting.room.cast.controls
+					.filterIsInstance<GoogleCastControl.ActiveTracks>(),
+			)
 		}
 }

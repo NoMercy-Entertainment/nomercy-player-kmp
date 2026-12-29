@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.plugins.cast.CastConfig
-import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
 import tv.nomercy.player.core.plugins.cast.GoogleCastSession
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend

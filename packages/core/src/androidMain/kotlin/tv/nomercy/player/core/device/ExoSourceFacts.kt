@@ -116,7 +116,11 @@ private fun Format.videoFacts(declaredRange: VideoRange?): VideoFacts? {
 }
 
 private fun Format.dolbyVisionVersion(): String? =
-	codecs?.split('.')?.getOrNull(1)?.toIntOrNull()?.toString()
+	codecs
+		?.split('.')
+		?.getOrNull(1)
+		?.toIntOrNull()
+		?.toString()
 
 private fun Format.dolbyVisionCodec(): VideoCodec =
 	if (codecs.orEmpty().startsWith(DOLBY_VISION_AV1)) VideoCodec.AV1 else VideoCodec.H265

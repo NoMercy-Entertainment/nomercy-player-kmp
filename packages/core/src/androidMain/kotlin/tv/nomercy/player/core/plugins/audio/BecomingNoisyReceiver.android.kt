@@ -10,10 +10,10 @@ package tv.nomercy.player.core.plugins.audio
 
 import android.content.BroadcastReceiver
 import android.content.Context
-import tv.nomercy.player.core.ports.captureApplicationContext
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 // ACTION_AUDIO_BECOMING_NOISY onto [AudioFocusPlugin.handleBecomingNoisy] —
 // the wiring the plugin itself cannot do, because it has no Context and

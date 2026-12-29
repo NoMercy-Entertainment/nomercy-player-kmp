@@ -237,7 +237,10 @@ class CastRecordedMessagesTest {
 			room.cast.tvEvents?.onLoad(recordedPart(SUBTITLED).toLoad()) {}
 			runCurrent()
 
-			val launch = room.playback.commands.filterIsInstance<ReceiverCommand.Launch>().single()
+			val launch =
+				room.playback.commands
+					.filterIsInstance<ReceiverCommand.Launch>()
+					.single()
 			assertEquals(subtitleFiles.map { it.url }, launch.subtitles.map { it.url })
 			assertEquals(subtitleFiles.first().url, launch.subtitle?.url)
 		}
@@ -252,7 +255,10 @@ class CastRecordedMessagesTest {
 			room.cast.tvEvents?.onLoad(recordedPart(QUEUED).toLoad()) {}
 			runCurrent()
 
-			val launch = room.playback.commands.filterIsInstance<ReceiverCommand.Launch>().single()
+			val launch =
+				room.playback.commands
+					.filterIsInstance<ReceiverCommand.Launch>()
+					.single()
 			assertEquals(listOf("An episode", "The next episode"), launch.queue.map { it.title })
 			assertEquals(0, launch.queueIndex)
 		}
@@ -306,9 +312,23 @@ class CastRecordedMessagesTest {
 			buildJsonObject {
 				put("contractVersion", "2.0.4")
 				putJsonArray("messages") {
-					addMessage(SENDER, "load", room.cast.loads.single().toJson())
+					addMessage(
+						SENDER,
+						"load",
+						room.cast.loads
+							.single()
+							.toJson(),
+					)
 					addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.first()))
-					addMessage(SENDER, MESSAGE, parse(room.cast.senderSent.single().second))
+					addMessage(
+						SENDER,
+						MESSAGE,
+						parse(
+							room.cast.senderSent
+								.single()
+								.second,
+						),
+					)
 					addMessage(RECEIVER, MESSAGE, parse(room.cast.tvSent.last()))
 				}
 				putJsonObject(EPISODE) {

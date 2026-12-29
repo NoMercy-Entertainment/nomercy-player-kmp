@@ -8,11 +8,6 @@
 
 package tv.nomercy.player.core.device
 
-import platform.AVFoundation.AVPlayer
-import tv.nomercy.player.core.events.Subscription
-import tv.nomercy.player.core.ports.AVSeenPicture
-import tv.nomercy.player.core.ports.seenFrame
-import tv.nomercy.player.core.ports.VisibilityMonitor
 import platform.AVFoundation.AVErrorContentIsNotAuthorized
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVErrorDecoderNotFound
@@ -20,10 +15,15 @@ import platform.AVFoundation.AVErrorDecoderTemporarilyUnavailable
 import platform.AVFoundation.AVErrorFileFormatNotRecognized
 import platform.AVFoundation.AVErrorMediaServicesWereReset
 import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVPlayer
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorNotConnectedToInternet
+import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.ports.AVSeenPicture
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.VisibilityMonitor
+import tv.nomercy.player.core.ports.seenFrame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

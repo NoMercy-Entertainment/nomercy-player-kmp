@@ -23,9 +23,9 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.PluginRegistryEntry
 import tv.nomercy.player.core.plugin.PluginRegistryStore
-import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.CueParserRegistry
+import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.PlayerStreamRegistry
 import tv.nomercy.player.core.ports.RetryConfig
 import tv.nomercy.player.core.ports.StreamFactory

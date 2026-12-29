@@ -15,7 +15,12 @@ public suspend fun ComposedPlayer.playbackReport(): PlayerReport =
 	PlayerReport(
 		device = deviceHost()?.name,
 		capabilities = capabilities(),
-		offered = context.offers?.held?.session?.verdicts.orEmpty(),
+		offered =
+			context.offers
+				?.held
+				?.session
+				?.verdicts
+				.orEmpty(),
 		chosen = context.reportLog.chosen(),
 		refused = context.reportLog.refused(),
 		switched = context.reportLog.switched(),

@@ -8,14 +8,14 @@
 
 package tv.nomercy.player.core.ports
 
+import com.sun.jna.Memory
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.natives.libmpv.MpvEndFile
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
-import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.natives.libmpv.MpvEvent
 import tv.nomercy.player.core.natives.libmpv.MpvEventId
-import com.sun.jna.Memory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit

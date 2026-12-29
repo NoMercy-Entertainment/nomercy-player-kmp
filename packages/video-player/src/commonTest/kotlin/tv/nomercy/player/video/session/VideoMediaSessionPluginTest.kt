@@ -26,7 +26,6 @@ import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 

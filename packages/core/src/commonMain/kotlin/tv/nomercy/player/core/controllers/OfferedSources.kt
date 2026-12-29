@@ -103,7 +103,11 @@ internal class HeldOffer(
 		val source = session.find(id) ?: return null
 		return when (reason?.let { partOf(it) }) {
 			Part.VIDEO_DECODER -> source.video?.codec?.id
-			Part.SOUND_DECODER -> source.sound.map { it.codec.id }.distinct().singleOrNull()
+			Part.SOUND_DECODER ->
+				source.sound
+					.map { it.codec.id }
+					.distinct()
+					.singleOrNull()
 			else -> null
 		}
 	}
@@ -170,7 +174,12 @@ internal class OfferedSources(
 		if (ctx.backend?.reportsSources == true) return
 		val kind: SourceKind = if (playing.source is RequestableSource) SourceKind.TARGET else SourceKind.VERSION
 		val id: String = playing.source.id
-		val verdicts = held?.session?.verdicts?.get(id).orEmpty()
+		val verdicts =
+			held
+				?.session
+				?.verdicts
+				?.get(id)
+				.orEmpty()
 		tell(SourceChosen(id, kind, verdicts, playing.atSeconds))
 	}
 

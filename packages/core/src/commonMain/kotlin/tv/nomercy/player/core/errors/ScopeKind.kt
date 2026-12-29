@@ -17,16 +17,22 @@ public enum class ScopeKind(
 ) {
 	/** The player itself: queue, item, state, setup. */
 	CORE("core"),
+
 	/** The part that drives the sound or picture hardware. */
 	BACKEND("backend"),
+
 	/** The stream reader. */
 	STREAM("stream"),
+
 	/** A file of timed lines: lyrics, subtitles, thumbnails. */
 	CUE("cue"),
+
 	/** A request or its answer. */
 	NETWORK("network"),
+
 	/** Sign-in and permission. */
 	AUTH("auth"),
+
 	/** A plugin. */
 	PLUGIN("plugin"),
 }

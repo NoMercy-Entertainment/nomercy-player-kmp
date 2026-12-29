@@ -29,7 +29,6 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
-import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.SubtitleTrack

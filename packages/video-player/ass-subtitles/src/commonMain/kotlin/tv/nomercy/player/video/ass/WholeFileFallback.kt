@@ -63,7 +63,11 @@ internal class WholeFileFallback(
 		val first = fetch(FetchOptions(headers = mapOf("Range" to "bytes=0-0"))).requireOk()
 		if (first.status != PARTIAL_CONTENT) return first
 		val range = first.headers.entries.firstOrNull { it.key.equals("content-range", ignoreCase = true) }
-		range?.value?.substringAfterLast('/')?.toLongOrNull()?.let { accept(url, it) }
+		range
+			?.value
+			?.substringAfterLast('/')
+			?.toLongOrNull()
+			?.let { accept(url, it) }
 		return fetch(FetchOptions()).requireOk()
 	}
 

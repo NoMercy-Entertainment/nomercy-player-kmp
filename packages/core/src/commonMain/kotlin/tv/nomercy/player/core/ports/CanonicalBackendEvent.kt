@@ -83,7 +83,6 @@ public object CanonicalBackendEvent {
 	// is turned off, or a new source is loaded.
 	public const val SUBTITLE_CUE: String = "subtitleCue"
 
-
 	// The in-container subtitle list changed after load. The web name verbatim.
 	// The bridge turns it into the player's subtitles event.
 	public const val SUBTITLE_TRACKS: String = "subtitleTracks"

@@ -20,7 +20,10 @@ import tv.nomercy.player.scenarios.text
 import tv.nomercy.player.testing.FakeStorage
 import kotlin.test.Test
 
-private class ScenarioTrack(override val source: JsonObject) : MusicPlaylistItem, ScenarioSource {
+private class ScenarioTrack(
+	override val source: JsonObject,
+) : MusicPlaylistItem,
+	ScenarioSource {
 	override val id: String = source.text("id").orEmpty()
 	override val url: String = source.text("url").orEmpty()
 	override val name: String = source.text("title").orEmpty()
@@ -29,16 +32,17 @@ private class ScenarioTrack(override val source: JsonObject) : MusicPlaylistItem
 
 class MusicScenarioTest {
 	@Test
-	fun theSharedScenarios() = runTest {
-		checkScenarios("music", BUGS_OF_EVERY_PLAYER) { engine, scope ->
-			val player =
-				NMMusicPlayer(
-					backend = ScriptedAudioBackend(engine),
-					scope = scope,
-					fetcher = engine.server,
-					storage = FakeStorage(),
-				)
-			ScenarioPlayer(player, ::ScenarioTrack, crossfadeTo = { next -> player.crossfadeTo(next) })
+	fun theSharedScenarios() =
+		runTest {
+			checkScenarios("music", BUGS_OF_EVERY_PLAYER) { engine, scope ->
+				val player =
+					NMMusicPlayer(
+						backend = ScriptedAudioBackend(engine),
+						scope = scope,
+						fetcher = engine.server,
+						storage = FakeStorage(),
+					)
+				ScenarioPlayer(player, ::ScenarioTrack, crossfadeTo = { next -> player.crossfadeTo(next) })
+			}
 		}
-	}
 }

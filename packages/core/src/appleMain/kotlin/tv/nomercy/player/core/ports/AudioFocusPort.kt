@@ -17,12 +17,12 @@ import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
-import tv.nomercy.player.core.events.Subscription
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
 import platform.darwin.NSObjectProtocol
+import tv.nomercy.player.core.events.Subscription
 
 // AVAudioSessionInterruptionNotification, the shape both iOS and tvOS answer
 // through — same observer pattern AVPlayerExternalPlayback.kt already proved

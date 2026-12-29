@@ -31,8 +31,7 @@ public data class Crossfade(
 	/** The length in seconds, the same number on every platform. */
 	public val durationSeconds: Double get() = duration
 
-	override fun toString(): String =
-		"Crossfade(from=$from, to=$to, duration=$duration, durationSeconds=$durationSeconds)"
+	override fun toString(): String = "Crossfade(from=$from, to=$to, duration=$duration, durationSeconds=$durationSeconds)"
 }
 
 public data class CrossfadeComplete(

@@ -81,7 +81,12 @@ internal fun causeOfMpvLog(
 ): MpvLogCause? {
 	if (prefix != "ffmpeg") return null
 	val line: String = text.trim()
-	val status: Int? = HTTP_STATUS.find(line)?.groupValues?.get(1)?.toInt()
+	val status: Int? =
+		HTTP_STATUS
+			.find(line)
+			?.groupValues
+			?.get(1)
+			?.toInt()
 	return when {
 		status != null -> MpvLogCause(reasonOfStatus(status), status, line)
 		UNREACHED.any(line::startsWith) -> MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, line)

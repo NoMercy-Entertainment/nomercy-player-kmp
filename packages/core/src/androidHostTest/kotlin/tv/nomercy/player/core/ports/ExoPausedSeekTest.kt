@@ -79,8 +79,12 @@ class ExoPausedSeekTest {
 		val player = video.exoPlayer
 		val selector = player.trackSelector
 		require(selector is LineTrackSelector)
-		val choices = player.trackSelectionParameters.buildUpon().setPreferredAudioLanguage("ja")
-			.setPreferredTextLanguage("en").build()
+		val choices =
+			player.trackSelectionParameters
+				.buildUpon()
+				.setPreferredAudioLanguage("ja")
+				.setPreferredTextLanguage("en")
+				.build()
 		player.trackSelectionParameters = choices
 		player.setPlaybackSpeed(1.25f)
 		player.volume = 0.4f

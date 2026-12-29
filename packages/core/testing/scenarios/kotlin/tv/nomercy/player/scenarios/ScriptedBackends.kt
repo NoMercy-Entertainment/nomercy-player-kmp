@@ -31,8 +31,7 @@ private const val MILLIS_PER_SECOND = 1000.0
 private val LASTING: Set<String> = setOf("playlist", "empty_playlist", "sound")
 
 /** The failure a step tells of, or null when the step is something else. */
-internal fun factOf(step: JsonObject): Fact? =
-	step.text("what")?.let { Fact(it, step.number("status")?.toInt() ?: 0) }
+internal fun factOf(step: JsonObject): Fact? = step.text("what")?.let { Fact(it, step.number("status")?.toInt() ?: 0) }
 
 /** A native engine; with `holdsFirstItem` the first item gets no data until a step says so. */
 internal class ScriptedEngine(
@@ -55,7 +54,10 @@ internal class ScriptedEngine(
 	// A damaged source fails on every load of it; a lost line or a damaged place only once.
 	private val lasting: MutableMap<String, Said> = mutableMapOf()
 
-	fun load(url: String, opts: LoadOptions) {
+	fun load(
+		url: String,
+		opts: LoadOptions,
+	) {
 		opened += url
 		position = opts.startPositionMs / MILLIS_PER_SECOND
 		isReady = false
@@ -171,7 +173,9 @@ internal class ScriptedEngine(
 	}
 }
 
-internal class ScriptedVideoBackend(private val engine: ScriptedEngine) : FakeVideoBackend() {
+internal class ScriptedVideoBackend(
+	private val engine: ScriptedEngine,
+) : FakeVideoBackend() {
 	init {
 		engine.fire = ::fire
 		// A new stream starts on its own first sound track, as a real engine does.
@@ -183,7 +187,10 @@ internal class ScriptedVideoBackend(private val engine: ScriptedEngine) : FakeVi
 
 	override val reportsPlayingBeforeOutput: Boolean = true
 
-	override suspend fun load(url: String, opts: LoadOptions): Unit = engine.load(url, opts)
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	): Unit = engine.load(url, opts)
 
 	override suspend fun play(): Unit = engine.play()
 
@@ -200,14 +207,19 @@ internal class ScriptedVideoBackend(private val engine: ScriptedEngine) : FakeVi
 	override fun state(): BackendState = engine.state()
 }
 
-internal class ScriptedAudioBackend(private val engine: ScriptedEngine) : FakeAudioBackend() {
+internal class ScriptedAudioBackend(
+	private val engine: ScriptedEngine,
+) : FakeAudioBackend() {
 	init {
 		engine.fire = ::fire
 	}
 
 	override val reportsPlayingBeforeOutput: Boolean = true
 
-	override suspend fun load(url: String, opts: LoadOptions): Unit = engine.load(url, opts)
+	override suspend fun load(
+		url: String,
+		opts: LoadOptions,
+	): Unit = engine.load(url, opts)
 
 	override suspend fun play(): Unit = engine.play()
 

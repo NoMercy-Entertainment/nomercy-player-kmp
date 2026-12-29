@@ -181,7 +181,11 @@ class GoogleCastBehaviorTest {
 
 			assertTrue(result.isFailure)
 			assertTrue(room.playback.commands.isEmpty())
-			assertTrue(room.cast.tvSent.single().contains("sign-in-failed"))
+			assertTrue(
+				room.cast.tvSent
+					.single()
+					.contains("sign-in-failed"),
+			)
 		}
 
 	// cast-behavior 31, cast-behavior 53

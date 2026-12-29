@@ -28,7 +28,10 @@ internal class Said(
 )
 
 /** A fact of a scenario: what fails, and the answer of the server when there was one. */
-internal data class Fact(val what: String, val status: Int = 0)
+internal data class Fact(
+	val what: String,
+	val status: Int = 0,
+)
 
 private val PLAYLIST_REFUSED = Fact("playlist", status = 403)
 private val EMPTY_PLAYLIST = Fact("empty_playlist")
@@ -43,7 +46,9 @@ private const val UNDECODED_BY_AVPLAYER = "AVFoundationErrorDomain -11821"
 private const val NOT_LOADED_BY_MPV = "loading failed"
 
 /** What each engine's mapping yields; a fact an engine cannot say is not in its table. */
-internal enum class Engine(val says: Map<Fact, Said>) {
+internal enum class Engine(
+	val says: Map<Fact, Said>,
+) {
 	EXO(
 		mapOf(
 			// Media3 reports ready before either, measured on an Android TV.

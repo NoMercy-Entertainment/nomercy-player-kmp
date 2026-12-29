@@ -373,8 +373,7 @@ public abstract class Plugin<O : Any> {
 	protected fun playerOptions(): PlayerConfig = wired.host.options()
 
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
-	protected fun sourceUrl(item: PlaylistItem): String? =
-		wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }
+	protected fun sourceUrl(item: PlaylistItem): String? = wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }
 
 	// The web's player.baseUrl() and player.resolveUrl(). Without a host there is no base to join.
 	protected fun baseUrl(): String? = wiring?.host?.baseUrl()

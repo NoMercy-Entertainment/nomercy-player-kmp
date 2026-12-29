@@ -22,7 +22,12 @@ private val OTHER_FORMATS: Set<String> = setOf("ass", "ssa", "srt", "sup", "sub"
 
 /** The format a subtitle address names; an address that names none is VTT. */
 internal fun subtitleFormat(url: String): String {
-	val end: String = url.substringBefore('?').substringBefore('#').substringAfterLast('.').lowercase()
+	val end: String =
+		url
+			.substringBefore('?')
+			.substringBefore('#')
+			.substringAfterLast('.')
+			.lowercase()
 	return if (end in OTHER_FORMATS) end else VTT
 }
 

@@ -136,7 +136,8 @@ public fun VideoChrome(
 	val error = rememberPlayerError(player)
 	val notice = rememberChromeMessage(player, strings)
 	val message: String? = notice?.takeUnless { error != null || it.kind == ChromeMessage.Kind.Failure }?.text
-	val state: ChromeState = rememberChromeState(player, message, error)
+	val state: ChromeState =
+		rememberChromeState(player, message, error)
 			.copy(autoSkipChapters = autoSkip.enabled, showRemaining = clock.showRemaining, menu = menu)
 
 	val controller: ChromeController = rememberChromeController(player, scheduler, inactivityMs)

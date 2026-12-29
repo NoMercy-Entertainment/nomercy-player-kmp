@@ -11,4 +11,8 @@ package tv.nomercy.player.core.i18n
 import platform.Foundation.NSLocale
 import platform.Foundation.preferredLanguages
 
-internal actual fun deviceLanguageTag(): String = NSLocale.preferredLanguages.firstOrNull()?.toString().orEmpty()
+internal actual fun deviceLanguageTag(): String =
+	NSLocale.preferredLanguages
+		.firstOrNull()
+		?.toString()
+		.orEmpty()

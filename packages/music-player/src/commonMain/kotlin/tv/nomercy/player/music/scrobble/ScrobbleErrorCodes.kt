@@ -15,6 +15,7 @@ package tv.nomercy.player.music.scrobble
 public object ScrobbleErrorCodes {
 	/** The service refused the "now playing" call. */
 	public const val NOW_PLAYING_FAILED: String = "plugin:scrobble/now-playing-failed"
+
 	/** The service refused the finished play. */
 	public const val SCROBBLE_FAILED: String = "plugin:scrobble/scrobble-failed"
 

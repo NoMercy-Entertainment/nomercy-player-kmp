@@ -16,10 +16,10 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.PluginHost
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
-import tv.nomercy.player.core.player.PlayerConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

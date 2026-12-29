@@ -50,7 +50,7 @@ internal class ExoVariants(
 			tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
 				(0 until group.length)
 					.filterNot { index -> ExoTrackMapper.isKeyFrameOnly(group.getTrackFormat(index)) }
-					.map{ index -> ExoVariant(group.getTrackFormat(index), group.getTrackSupport(index)) }
+					.map { index -> ExoVariant(group.getTrackFormat(index), group.getTrackSupport(index)) }
 			}
 		sound = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.getTrackFormat(0)
 	}
@@ -98,6 +98,5 @@ internal class ExoVariants(
 	fun offeredAt(index: Int): PlayableSource? = offered()?.sourceOf(listed[index].format.id)
 
 	/** The id of the offer. A variant that nothing names counts as the version that was chosen. */
-	fun idAt(index: Int): String =
-		offeredAt(index)?.id ?: offered()?.sources?.firstOrNull()?.id ?: index.toString()
+	fun idAt(index: Int): String = offeredAt(index)?.id ?: offered()?.sources?.firstOrNull()?.id ?: index.toString()
 }

@@ -288,7 +288,7 @@ public interface LibMpv : Library {
 }
 
 // What the loaded library also answers. Apart, so an implementer of [LibMpv] keeps compiling.
-@Suppress("FunctionNaming")
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
 internal interface LibMpvWithLog : LibMpv {
 	fun mpv_request_log_messages(
 		handle: MpvHandle,

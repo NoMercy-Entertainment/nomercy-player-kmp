@@ -108,5 +108,4 @@ internal fun streamError(
 	}
 
 /** The context entry an error built from this failure carries. */
-internal fun EngineFailure?.factsContext(): Map<String, Any?> =
-	this?.facts?.let { mapOf(ERROR_FACTS to it) }.orEmpty()
+internal fun EngineFailure?.factsContext(): Map<String, Any?> = this?.facts?.let { mapOf(ERROR_FACTS to it) }.orEmpty()

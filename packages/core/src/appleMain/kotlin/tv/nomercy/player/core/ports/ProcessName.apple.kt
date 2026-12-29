@@ -13,5 +13,4 @@ import platform.Foundation.NSBundle
 // Apple needs no context to start, so there is no second process to name.
 internal actual fun secondProcessName(): String? = null
 
-internal actual fun appVersion(): String? =
-	NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
+internal actual fun appVersion(): String? = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String

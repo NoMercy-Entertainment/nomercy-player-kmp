@@ -10,7 +10,6 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlin.concurrent.Volatile
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVPlayer
@@ -28,6 +27,7 @@ import platform.AVFoundation.removeOutput
 import platform.AVFoundation.tracks
 import tv.nomercy.player.core.device.ApplePlaybackLook
 import tv.nomercy.player.core.events.Subscription
+import kotlin.concurrent.Volatile
 
 /** Null where nobody can see; [hasNewFrame] is asked only where somebody can. */
 internal fun seenFrame(

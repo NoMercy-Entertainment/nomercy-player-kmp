@@ -33,14 +33,14 @@ import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeLayout
 import tv.nomercy.player.video.ui.chrome.ChromePicture
 import tv.nomercy.player.video.ui.chrome.ChromeSlotContext
-import tv.nomercy.player.video.ui.chrome.ClockPreference
-import tv.nomercy.player.video.ui.chrome.rememberVideoCommands
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
+import tv.nomercy.player.video.ui.chrome.ClockPreference
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
 import tv.nomercy.player.video.ui.chrome.VideoChrome
 import tv.nomercy.player.video.ui.chrome.VideoUiKind
 import tv.nomercy.player.video.ui.chrome.rememberChromeState
 import tv.nomercy.player.video.ui.chrome.rememberChromeStrings
+import tv.nomercy.player.video.ui.chrome.rememberVideoCommands
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.ui.tv.TvChrome
 import tv.nomercy.player.video.ui.tv.TvChromeStrings

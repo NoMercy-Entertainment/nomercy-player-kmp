@@ -104,7 +104,10 @@ internal class EngineSound(
 	fun choosePath(takes: (PcmFormat) -> Boolean) {
 		val format: PcmFormat? = decoded?.ofFile(fileBitDepth)
 		isHighResolution =
-			format?.bitDepth == HIGH_RESOLUTION_DEPTH && !isEqualized() && isNormalSpeed && takes(format)
+			format?.bitDepth == HIGH_RESOLUTION_DEPTH &&
+			!isEqualized() &&
+			isNormalSpeed &&
+			takes(format)
 	}
 
 	fun played(changes: Set<BitPerfectReason>): PlayedSound? =

@@ -27,6 +27,7 @@ class MeasuredMemoryTest {
 			video = VideoFacts(VideoCodec.H265, 3840, 2160, frameRate = 60.0, bitDepth = 10, range = VideoRange.HDR10),
 			sound = listOf(SoundFacts(SoundCodec.EAC3, channels = 6)),
 		)
+
 	// One file is enough here: these cases are about which values a result holds for.
 	private suspend fun nextSession(
 		device: String = "box|14",

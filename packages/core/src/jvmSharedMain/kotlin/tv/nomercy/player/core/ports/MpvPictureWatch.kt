@@ -18,6 +18,7 @@ internal class MpvPictureWatch(
 ) {
 	private var waitsSince: Long? = null
 	private var lookedAt: Long = 0L
+
 	/** A picture of this file reached the screen. */
 	@Volatile
 	var hasDrawn: Boolean = false
