@@ -53,6 +53,7 @@ internal expect val mpvDecodingOptions: Map<String, String>
 @Suppress("TooManyFunctions")
 public class MpvVideoBackend internal constructor(
 	private val mpv: LibMpv,
+	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
 ) : VideoBackend,
 	FrameSourceBackend {
 	public constructor() : this(LibMpv.load())
@@ -102,6 +103,8 @@ public class MpvVideoBackend internal constructor(
 	// are the same reading, and the player above spins on both. mpv says which
 	// through END_FILE and nowhere else.
 	private val events = MpvEventPump(mpv, handle, ::announceEndFile)
+
+	private val decoding = MpvDecodingReport(::property, witness)
 
 	private val watching = MpvWatching(::property) { event, payload -> bus.emit(event, payload) }
 
@@ -458,6 +461,7 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
+			decoding.look()
 			watching.look(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
 			announceSubtitleTracks()
 			announceAudioTrack()

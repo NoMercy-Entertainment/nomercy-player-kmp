@@ -13,6 +13,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import tv.nomercy.player.core.ports.DecodedPicture
+import tv.nomercy.player.core.ports.DecodingWitness
+import java.util.concurrent.ConcurrentHashMap
 
 /** The pixels of the main screen. */
 internal data class DesktopScreenSize(
@@ -28,7 +31,18 @@ internal class DesktopDeviceHost(
 	private val system: DesktopSystem = machineSystem(),
 	private val changePollMs: Long = 3_000,
 	private val facts: () -> MpvFacts? = ::machineMpvFacts,
-) : DeviceHost by UnaskedDeviceHost {
+) : DeviceHost by UnaskedDeviceHost,
+	DecodingWitness {
+	// What mpv really used for a codec, size and depth, as the films of this session showed it.
+	private val paths: MutableMap<DecodedPicture, String> = ConcurrentHashMap()
+
+	override fun decoded(
+		picture: DecodedPicture,
+		path: String,
+	) {
+		paths[picture] = path
+	}
+
 	// Only an answer is kept: the library can arrive, and the driver load, after the first question.
 	@Volatile private var mpvAnswer: MpvFacts? = null
 
@@ -40,15 +54,30 @@ internal class DesktopDeviceHost(
 		get() = "desktop/${System.getProperty("os.name")} ${System.getProperty("os.version")}/${mpv?.version ?: "no mpv"}"
 
 	override val videoDecoders: VideoDecoderHost =
-		object : VideoDecoderHost {
-			override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> {
-				val facts: MpvFacts = mpv ?: return noAnswer()
-				val wanted: String = VIDEO_CODEC_NAMES[codec] ?: return noAnswer()
-				val found: List<MpvDecoder> = facts.decoders.filter { it.codec == wanted }
-				val onBoard: HostAnswer<Boolean> = chipOnBoard(chip()?.get(codec))
-				return HostAnswer.Known(found.map { videoDecoder(it, facts, onBoard) }, decoderProof(wanted))
-			}
+		object : PictureDecoderHost {
+			override fun decoders(codec: VideoCodec): HostAnswer<List<VideoDecoderFacts>> = decodersOf(codec, path = null)
+
+			override fun decoders(video: VideoFacts): HostAnswer<List<VideoDecoderFacts>> =
+				decodersOf(video.codec, pathOf(video))
 		}
+
+	private fun pathOf(video: VideoFacts): String? {
+		val codec: String = VIDEO_CODEC_NAMES[video.codec] ?: return null
+		val depth: Int = video.bitDepth ?: return null
+		return paths[DecodedPicture(codec, video.width, video.height, depth)]
+	}
+
+	private fun decodersOf(
+		codec: VideoCodec,
+		path: String?,
+	): HostAnswer<List<VideoDecoderFacts>> {
+		val facts: MpvFacts = mpv ?: return noAnswer()
+		val wanted: String = VIDEO_CODEC_NAMES[codec] ?: return noAnswer()
+		val found: List<MpvDecoder> = facts.decoders.filter { it.codec == wanted }
+		val onBoard: HostAnswer<Boolean> = chipOnBoard(chip()?.get(codec))
+		val isChip: HostAnswer<Boolean> = chipUse(path, facts.hardwareDecoding, onBoard)
+		return HostAnswer.Known(found.map { videoDecoder(it, onBoard, isChip) }, decoderProof(wanted))
+	}
 
 	override val soundDecoders: SoundDecoderHost =
 		object : SoundDecoderHost {
@@ -167,20 +196,28 @@ private fun soundFactsOf(output: DesktopSoundOutput?): SoundOutputFacts {
 	)
 }
 
+// What played tells it. Before that, only a "no" is certain: no hardware decoding, or no chip for the codec.
+private fun chipUse(
+	path: String?,
+	hardwareDecoding: String,
+	onBoard: HostAnswer<Boolean>,
+): HostAnswer<Boolean> =
+	when {
+		path != null -> HostAnswer.Known(path != "no", Proof.Asked("mpv hwdec-current", path))
+		hardwareDecoding == "no" -> HostAnswer.Known(false, Proof.Asked("mpv hwdec", "no: decoded by the processor"))
+		onBoard is HostAnswer.Known && !onBoard.value -> onBoard
+		else -> noAnswer()
+	}
+
 private fun videoDecoder(
 	decoder: MpvDecoder,
-	facts: MpvFacts,
 	onBoard: HostAnswer<Boolean>,
+	isChip: HostAnswer<Boolean>,
 ): VideoDecoderFacts =
 	VideoDecoderFacts(
 		name = decoder.driver,
 		hasChipOnBoard = onBoard,
-		isChip =
-			if (facts.hardwareDecoding == "no") {
-				HostAnswer.Known(false, Proof.Asked("mpv hwdec", "no: decoded by the processor"))
-			} else {
-				noAnswer()
-			},
+		isChip = isChip,
 		profiles = noAnswer(),
 		bitDepths = noAnswer(),
 		chroma = noAnswer(),

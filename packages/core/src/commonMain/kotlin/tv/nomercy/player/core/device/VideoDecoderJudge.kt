@@ -8,6 +8,11 @@
 
 package tv.nomercy.player.core.device
 
+/** A host whose answer about a decoder depends on the picture, not on the codec alone. */
+internal interface PictureDecoderHost : VideoDecoderHost {
+	fun decoders(video: VideoFacts): HostAnswer<List<VideoDecoderFacts>>
+}
+
 /** Judges a picture against every decoder of its codec, and keeps the best answer. */
 internal class VideoDecoderJudge(
 	private val host: VideoDecoderHost,
@@ -15,7 +20,9 @@ internal class VideoDecoderJudge(
 ) {
 	fun judge(video: VideoFacts): Verdict {
 		if (video.codec == VideoCodec.OTHER) return notKnown(ReasonCode.SYSTEM_NO_ANSWER)
-		return when (val answer = host.decoders(video.codec)) {
+		val answered: HostAnswer<List<VideoDecoderFacts>> =
+			(host as? PictureDecoderHost)?.decoders(video) ?: host.decoders(video.codec)
+		return when (val answer = answered) {
 			is HostAnswer.NotKnown -> notKnown(answer.reason, answer.proof)
 			is HostAnswer.Known ->
 				answer.value
