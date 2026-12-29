@@ -10,6 +10,7 @@ package tv.nomercy.player.video
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
@@ -19,14 +20,13 @@ import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.events.SubtitlesPayload
-import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.SubtitleRenderer
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.Fetcher
@@ -34,10 +34,9 @@ import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
-import tv.nomercy.player.core.InternalPlayerApi
-import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
+import tv.nomercy.player.core.ports.SubtitleRenderer
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.VideoBackend
@@ -442,13 +441,11 @@ public open class NMVideoPlayer(
 
 		config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
 
-		config.defaultAudioLanguage?.let { wanted ->
-			val tracks: List<AudioTrack> = audioTracks()
-			matchLanguage(tracks.map { it.language }, wanted)
-				// Not awaited, because the reference does not await it either:
-				// _applyDefaultTracks is a void method calling an async setter.
-				?.let { index -> playerScope.launch { audioTrack(tracks[index]) } }
-		}
+		val preferred: String? = context.engineItem?.let(context.preferredAudioLanguageFor)
+		val wanted: String = preferred ?: config.defaultAudioLanguage ?: return
+		val tracks: List<AudioTrack> = audioTracks()
+		val index: Int = matchLanguage(tracks.map { it.language }, wanted) ?: return
+		if (tracks[index].id != audioTrack()?.id) audioTrack(tracks[index])
 	}
 
 	private suspend fun applyDefaultSubtitle(wanted: String) {

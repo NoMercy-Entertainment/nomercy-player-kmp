@@ -1700,6 +1700,7 @@ public open class ComposedPlayer(
 				track
 			}
 
+		selected?.let { choice -> context.rememberAudioLanguage(choice.language) }
 		audioTrackChoice = AudioTrackState.MANUAL
 		if (video == null || video.audioTrack() == selected) {
 			context.emit(CoreEvents.AudioTrack, AudioTrackPayload(selected?.let { indexIn(audioTracks(), it) }))

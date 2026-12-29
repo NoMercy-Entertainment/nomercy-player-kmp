@@ -10,11 +10,13 @@ package tv.nomercy.player.core.ports
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import kotlin.math.roundToLong
 
 /**
  * Waits out a segment that has been promised but not yet written.
@@ -55,29 +57,38 @@ internal class PendingSegmentRetryPolicy(
 			super.getMinimumLoadableRetryCount(dataType)
 		}
 
-	override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
-		when {
+	override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+		val error = loadErrorInfo.exception as? InvalidResponseCodeException
+		return when {
 			isPending(loadErrorInfo) -> waitFor(loadErrorInfo)
+			isDefinite(error) -> C.TIME_UNSET
 			// The raised count above is for pending segments alone. Everything else
 			// is held to the default's own limit for its data type, so a genuinely
 			// missing file still fails when it used to.
 			loadErrorInfo.errorCount > super.getMinimumLoadableRetryCount(loadErrorInfo.mediaLoadData.dataType) ->
 				C.TIME_UNSET
-			else -> super.getRetryDelayMsFor(loadErrorInfo)
+			else ->
+				error?.let { SourceOutage.retryAfterMs(it.responseCode, it.headerFields) }
+					?: super.getRetryDelayMsFor(loadErrorInfo)
 		}
+	}
 
-	/**
-	 * Never blacklist a variant over a pending segment.
-	 *
-	 * The default excludes the track for a minute on a 404, which for a live
-	 * session's single rendition means excluding the only thing there is to
-	 * play. Returning null sends it down the retry path instead.
-	 */
+	private fun isDefinite(error: InvalidResponseCodeException?): Boolean {
+		val status: Int = error?.responseCode ?: return false
+		val code: Int = PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+		return SourceOutage.retryLimitFor(code, status, sawConnectionFailure = false) == SourceOutage.NO_RETRIES
+	}
+
+	// A pending segment stays on its track. A refusal goes back to the player.
 	override fun getFallbackSelectionFor(
 		fallbackOptions: LoadErrorHandlingPolicy.FallbackOptions,
 		loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo,
 	): LoadErrorHandlingPolicy.FallbackSelection? =
-		if (isPending(loadErrorInfo)) null else super.getFallbackSelectionFor(fallbackOptions, loadErrorInfo)
+		if (isDefinite(loadErrorInfo.exception as? InvalidResponseCodeException)) {
+			null
+		} else {
+			super.getFallbackSelectionFor(fallbackOptions, loadErrorInfo)
+		}
 
 	private fun waitFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
 		val wait: Long = PendingSegment.waitMs(pieces.now(), info.errorCount, info.loadEventInfo.loadDurationMs)
@@ -147,6 +158,9 @@ internal object PendingSegment {
 
 /** What the source in one engine is, and the piece it lost. Read on the engine's playback thread. */
 internal class PieceState {
+	@Volatile var master = MasterForSkip()
+		private set
+
 	@Volatile var source: SourceNow = SourceNow()
 
 	/** A playlist that still grows. */
@@ -192,7 +206,16 @@ internal class PieceState {
 		return piece
 	}
 
-	fun newSource(next: SourceNow) {
+	fun newSource(
+		next: SourceNow,
+		startMs: Long = 0L,
+	) {
+		val gapEndMs = lost?.let { piece -> (piece.endSeconds * MILLIS_PER_SECOND).roundToLong() }
+		if (startMs == gapEndMs && !now().isMadeNow) {
+			master.continueAfterGap()
+		} else {
+			master = MasterForSkip()
+		}
 		source = next
 		isGrowing = false
 		lost = null

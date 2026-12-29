@@ -16,8 +16,10 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -131,6 +133,36 @@ class DefaultTracksAndSegmentsTest {
 			val subject = player(PlayerConfig(defaultSubtitleLanguage = "fr"), subtitles("en", "nl"))
 
 			assertNull(subject.subtitle())
+		}
+
+	@Test
+	fun theNextTitleStartsInTheChosenLanguageEvenWhenTheTracksMove() =
+		runTest {
+			val languages = mutableListOf<String?>()
+			val backend =
+				object : FakeVideoBackend() {
+					override suspend fun load(
+						url: String,
+						opts: LoadOptions,
+					) {
+						languages += opts.preferredAudioLanguage
+						chosenAudio = null
+						super.load(url, opts)
+					}
+				}
+			backend.audio = audio("en", "nl")
+			val subject = NMVideoPlayer(backend, backend, backgroundScope)
+			subject.queue(listOf(TestItem("first"), TestItem("second")))
+			subject.setup(PlayerConfig())
+			subject.play()
+			runCurrent()
+			subject.audioTrack(backend.audio[1])
+			backend.audio = audio("en", "fr", "nl")
+			subject.next()
+			runCurrent()
+
+			assertEquals(listOf(null, "nl"), languages)
+			assertEquals("nl", subject.audioTrack()?.language)
 		}
 
 	@Test

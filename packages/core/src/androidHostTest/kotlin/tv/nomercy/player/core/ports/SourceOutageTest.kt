@@ -17,6 +17,17 @@ import kotlin.test.assertTrue
 
 class SourceOutageTest {
 	@Test
+	fun onlyAnExplicitBoundedWaitOnABusyServerReplacesTheNormalDelay() {
+		val headers = mapOf("retry-after" to listOf("3"))
+		assertEquals(3_000L, SourceOutage.retryAfterMs(503, headers))
+		assertNull(SourceOutage.retryAfterMs(502, headers))
+		assertNull(SourceOutage.retryAfterMs(503, emptyMap()))
+		listOf("-1", "unknown", Long.MAX_VALUE.toString()).forEach { invalid ->
+			assertNull(SourceOutage.retryAfterMs(503, mapOf("Retry-After" to listOf(invalid))))
+		}
+	}
+
+	@Test
 	fun `a restarting server's bad status is transient`() {
 		assertTrue(SourceOutage.isTransient(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
 		assertTrue(SourceOutage.isTransient(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND))
@@ -57,6 +68,7 @@ class SourceOutageTest {
 		val code: Int = PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
 
 		assertEquals(SourceOutage.NO_RETRIES, SourceOutage.retryLimitFor(code, 401, sawConnectionFailure = false))
+		assertEquals(SourceOutage.NO_RETRIES, SourceOutage.retryLimitFor(code, 401, sawConnectionFailure = true))
 	}
 
 	@Test

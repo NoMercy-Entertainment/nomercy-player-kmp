@@ -485,10 +485,11 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private val standbyStall = StuckPictureWatch(main, ::isStarvedByStandby, ::giveUpStarvingStandby)
 
-	private val pictureWatch = StuckPictureWatch(main, ::canShowPicture) {
-		Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
-		restartSource()
-	}
+	private val pictureWatch =
+		StuckPictureWatch(main, ::canShowPicture) {
+			Log.w(LOG_TAG, "no picture ${StuckPictureWatch.TIMEOUT_MS}ms after the swap, decoding the source again")
+			restartSource()
+		}
 	private var restartingForLine = false
 
 	private var loadedUrl: String? = null
@@ -1198,6 +1199,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	// A server that restarts keeps its name, so an unknown one while loading is a wrong address.
 	private fun retryLimitOf(error: PlaybackException): Int {
+		if (!SourceOutage.isTransient(error.errorCode)) return SourceOutage.NO_RETRIES
 		if (!announcedCanPlay && isNameUnknown(error)) return SourceOutage.NAME_UNKNOWN_RETRY_LIMIT
 		val status: Int = SourceOutage.httpStatusOf(error)
 		return SourceOutage.retryLimitFor(error.errorCode, status, sawConnectionFailure)
@@ -1220,9 +1222,8 @@ public class ExoPlayerVideoBackend internal constructor(
 		val isPermanent: Boolean = isPermanentSourceFault(error)
 		if (!isPermanent && isConnectionFailure(error)) sawConnectionFailure = true
 
-		if (isPermanent || !SourceOutage.isTransient(error.errorCode)) return false
-
 		val limit: Int = retryLimitOf(error)
+		if (isPermanent || limit == SourceOutage.NO_RETRIES) return false
 		val attempt: Int = networkRetryAttempt
 		if (attempt >= limit) {
 			// The ladder is spent. The session stays revivable rather than
@@ -1433,7 +1434,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		loadedUrl = url
 		trackSelector.offered.newItem(opts.sources)
 		beginSource(url)
-		engine.pieces.newSource(opts.sourceNow)
+		engine.pieces.newSource(opts.sourceNow, opts.startPositionMs)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
 		// when it is configured and the ladder is not known until after. Arming it
 		// on an SDR display costs nothing on SDR content: the factory only asks

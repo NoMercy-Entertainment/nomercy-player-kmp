@@ -261,17 +261,10 @@ public class PlayerContext(
 	 */
 	public var startPositionFor: (PlaylistItem) -> Long = { 0L }
 
-	/**
-	 * The audio language the viewer last chose, before any track list exists
-	 * for this item — the same seam as [startPositionFor] and for the same
-	 * reason: a backend that only learns the preference once its own track
-	 * list has announced has already started the wrong one, and correcting it
-	 * afterward is an audible switch and a re-buffer, not a silent choice made
-	 * up front. Decision (2026-08-29): the player picks the right language
-	 * track no matter what the encode made the default, because a wrong
-	 * start is audible.
-	 */
-	public var preferredAudioLanguageFor: (PlaylistItem) -> String? = { null }
+	internal var chosenAudioLanguage: String? = null
+
+	/** Choose before prepare so the first audible frame uses the viewer's language. */
+	public var preferredAudioLanguageFor: (PlaylistItem) -> String? = { chosenAudioLanguage }
 
 	// An explicit value on the incoming LoadOptions wins over the per-item
 	// seams above. A recovery reload knows where it was, and asking the item
@@ -704,6 +697,10 @@ public class PlayerContext(
 }
 
 internal val PlayerContext.isLoadOpenWithoutSource: Boolean get() = loadedItemId == null && loadTurn.isLocked
+
+internal fun PlayerContext.rememberAudioLanguage(language: String) {
+	chosenAudioLanguage = language.takeUnless { it.isBlank() || it.equals("und", ignoreCase = true) }
+}
 
 // Queues behind every load asked for so far.
 internal suspend fun PlayerContext.awaitOpenLoad() {

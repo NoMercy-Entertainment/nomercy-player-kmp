@@ -148,15 +148,13 @@ public object SourceOutage {
 		sawConnectionFailure: Boolean,
 	): Int =
 		when {
-			// The server says this viewer may not have it, however often it is asked.
-			httpStatus == HTTP_FORBIDDEN -> NO_RETRIES
+			// Reconnecting with the same credentials cannot change either answer.
+			httpStatus == HTTP_FORBIDDEN || httpStatus == HTTP_UNAUTHORIZED -> NO_RETRIES
 			// A connection failure first means the host went away; the 404 that
 			// follows is a route table still warming up, not a missing file.
 			sawConnectionFailure -> BACKOFF_MS.size
 			isOriginDownStatus(httpStatus) -> BACKOFF_MS.size
 			isMediaAbsentStatus(httpStatus) -> NO_RETRIES
-			// The same token is refused again: the player renews the sign-in.
-			httpStatus == HTTP_UNAUTHORIZED -> NO_RETRIES
 
 			errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
 				errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> HTTP_STATUS_RETRY_LIMIT
@@ -183,6 +181,22 @@ public object SourceOutage {
 	private const val HTTP_BAD_GATEWAY = 502
 	private const val HTTP_SERVICE_UNAVAILABLE = 503
 	private const val HTTP_GATEWAY_TIMEOUT = 504
+	private const val MILLIS_PER_SECOND = 1_000L
+
+	internal fun retryAfterMs(
+		status: Int,
+		headers: Map<String, List<String>>,
+	): Long? {
+		if (status != HTTP_SERVICE_UNAVAILABLE) return null
+		val seconds: Long =
+			headers.entries
+				.firstOrNull { header -> header.key.equals("Retry-After", ignoreCase = true) }
+				?.value
+				?.singleOrNull()
+				?.trim()
+				?.toLongOrNull() ?: return null
+		return seconds.takeIf { it in 1..budgetMs() / MILLIS_PER_SECOND }?.times(MILLIS_PER_SECOND)
+	}
 
 	/** The HTTP status Media3 gave up on, or 0 when the failure carried no response. */
 	public fun httpStatusOf(error: Throwable?): Int {

@@ -11,8 +11,14 @@ package tv.nomercy.player.core.ports
 import android.content.Context
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,19 +43,95 @@ private const val SEEK_TARGET = 4.0
 private const val ROUNDS = 400
 private const val STEP_MILLIS = 100L
 private const val PAUSE_MILLIS = 10L
+private const val PLAYLIST = "/film.m3u8"
+private const val MASTER = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nmedia.m3u8\n"
 
 private val FILM: String =
 	"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-PLAYLIST-TYPE:VOD\n" +
 		(0..2).joinToString("") { index -> "#EXTINF:2.0,\nseg$index.ts\n" } +
 		"#EXT-X-ENDLIST\n"
 
-/** A seek on a paused film says where it landed; no ticker runs to say it later. */
+/** Real HLS requests with the player paused before the first frame. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ExoPausedSeekTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
 	private val server = MockWebServer()
 	private val video = ExoPlayerVideoBackend(context)
+
+	private fun openFilm(positionMs: Long = 0L) {
+		CoroutineScope(Dispatchers.Unconfined).launch {
+			video.load(server.url(PLAYLIST).toString(), LoadOptions(startPositionMs = positionMs))
+		}
+	}
+
+	private fun refused(status: Int) {
+		server.dispatcher =
+			object : Dispatcher() {
+				override fun dispatch(request: RecordedRequest): MockResponse = MockResponse().setResponseCode(status)
+			}
+		val failures = mutableListOf<EngineFailure>()
+		video.on(CanonicalBackendEvent.ERROR) { failure -> if (failure is EngineFailure) failures += failure }
+		openFilm()
+		assertTrue(idleUntil { failures.isNotEmpty() })
+		assertEquals(status, failures.single().httpStatus)
+		assertEquals(1, server.requestCount)
+	}
+
+	@Test
+	fun aForbiddenPlaylistIsAskedForOnlyOnce() = refused(403)
+
+	@Test
+	fun aMissingPlaylistIsAskedForOnlyOnce() = refused(404)
+
+	@Test
+	fun anExpiredTokenReturnsToThePlayerWithoutRepeatingIt() = refused(401)
+
+	@Test
+	fun skippingMissingPiecesDoesNotOpenTheMasterAgain() {
+		server.dispatcher =
+			object : Dispatcher() {
+				override fun dispatch(request: RecordedRequest): MockResponse =
+					when (request.path) {
+						PLAYLIST -> MockResponse().setBody(MASTER)
+						"/media.m3u8" -> MockResponse().setBody(FILM)
+						else -> MockResponse().setResponseCode(404)
+					}
+			}
+		val missing = mutableListOf<LostPiece>()
+		video.on(CanonicalBackendEvent.ERROR) { failure ->
+			(failure as? EngineFailure)?.lostPiece?.let(missing::add)
+		}
+		repeat(3) { index ->
+			openFilm(index * 2_000L)
+			assertTrue(idleUntil { missing.size > index })
+			assertEquals(index * 2.0, missing[index].startSeconds)
+		}
+		assertEquals(1, server.playlistRequests())
+	}
+
+	@Test
+	fun theBusyPlaylistOpensTwiceWithoutReportingFailure() {
+		server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "3"))
+		server.enqueue(MockResponse().setBody(FILM))
+		server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+		val failures = mutableListOf<Any?>()
+		video.on(CanonicalBackendEvent.ERROR) { failure -> failures += failure }
+		openFilm()
+		assertTrue(idleUntil { video.duration() > 0.0 })
+		assertEquals(2, server.playlistRequests())
+		assertTrue(failures.isEmpty())
+	}
+
+	@OptIn(UnstableApi::class)
+	@Test
+	fun theBusyPlaylistWaitsForTheSecondsTheServerAskedFor() {
+		val spec = DataSpec(android.net.Uri.parse("https://example.com/film.m3u8"))
+		val headers = mapOf("retry-after" to listOf("3"))
+		val error = InvalidResponseCodeException(503, null, null, headers, spec, byteArrayOf())
+		val info = LoadErrorInfo(LoadEventInfo(1L, spec, 0L), MediaLoadData(C.DATA_TYPE_MANIFEST), error, 1)
+		assertEquals(3_000L, PendingSegmentRetryPolicy().getRetryDelayMsFor(info))
+	}
 
 	@AfterTest
 	fun close() {
@@ -72,15 +155,17 @@ class ExoPausedSeekTest {
 	@Test
 	fun restartingTheCurrentPieceKeepsTheResumeAndChoicesWithoutAnnouncingAnotherLoad() {
 		serveFilm()
-		CoroutineScope(Dispatchers.Unconfined).launch {
-			video.load(server.url("/film.m3u8").toString(), LoadOptions(startPositionMs = 2_500L))
-		}
+		openFilm(2_500L)
 		assertTrue(idleUntil { video.duration() > 0.0 })
 		val player = video.exoPlayer
 		val selector = player.trackSelector
 		require(selector is LineTrackSelector)
-		val choices = player.trackSelectionParameters.buildUpon().setPreferredAudioLanguage("ja")
-			.setPreferredTextLanguage("en").build()
+		val choices =
+			player.trackSelectionParameters
+				.buildUpon()
+				.setPreferredAudioLanguage("ja")
+				.setPreferredTextLanguage("en")
+				.build()
 		player.trackSelectionParameters = choices
 		player.setPlaybackSpeed(1.25f)
 		player.volume = 0.4f
@@ -123,9 +208,7 @@ class ExoPausedSeekTest {
 		serveFilm()
 		val times: MutableList<Any?> = mutableListOf()
 		video.on(CanonicalBackendEvent.TIME_UPDATE) { time -> times += time }
-		CoroutineScope(Dispatchers.Unconfined).launch {
-			video.load(server.url("/film.m3u8").toString(), LoadOptions())
-		}
+		openFilm()
 		assertTrue(idleUntil { video.duration() > 0.0 }, "the film never loaded")
 		times.clear()
 
@@ -144,3 +227,6 @@ class ExoPausedSeekTest {
 		return condition()
 	}
 }
+
+private fun MockWebServer.playlistRequests(): Int =
+	List(requestCount) { requireNotNull(takeRequest(1, TimeUnit.SECONDS)).path }.count { it == PLAYLIST }

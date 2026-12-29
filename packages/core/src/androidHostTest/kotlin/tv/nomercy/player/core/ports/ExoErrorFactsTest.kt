@@ -23,9 +23,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.errors.part
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** An error of ExoPlayer arrives with what a developer needs to solve it. */
@@ -77,6 +81,25 @@ class ExoErrorFactsTest {
 			"3840x2160",
 			"Android",
 		).forEach { expected -> assertTrue(expected in facts, "$expected not in $facts") }
+	}
+
+	@Test
+	fun anAudioRendererThatReportsADecodeFailureNamesTheSoundDecoder() {
+		val failure =
+			ExoPlaybackException.createForRenderer(
+				IllegalStateException("invalid audio frame"),
+				"MediaCodecAudioRenderer",
+				1,
+				Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).build(),
+				C.FORMAT_HANDLED,
+				null,
+				false,
+				PlaybackException.ERROR_CODE_DECODING_FAILED,
+			)
+		val ending = heardAfter(failure)
+		assertEquals("core:media/decode-fatal-all", ending.code)
+		assertEquals(ReasonCode.MEASURED_DECODE_ERROR, ending.reason)
+		assertEquals(Part.SOUND_DECODER, ending.part)
 	}
 
 	@Test

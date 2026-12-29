@@ -163,8 +163,10 @@ internal fun buildEngine(
 	// too: an AVR that wakes after the app started, or a changed surround
 	// setting, re-applies it to the selector the player already holds.
 	renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
-	val prefetcher = SeekPrefetcher(context, dataSourceFactory(context, auth, onVariants, selector.offered::listed))
 	val pieces = PieceState()
+	val client = engineHttpClient(auth, selector.offered::listed, pieces, onVariants)
+	val data = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(client))
+	val prefetcher = SeekPrefetcher(context, data)
 	val media: MediaSource.Factory = mediaSourceFactory(prefetcher.playback, processor == null, pieces)
 	val player: ExoPlayer =
 		playerBuilder(context, renderers, selector)
@@ -383,17 +385,10 @@ private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloa
 // a 256MB heap and is not comfortable on a phone either. Sidecar ASS is drawn
 // by the subtitle overlay, which streams it, and NoMercy serves HLS rather than
 // MKV-embedded ASS, so nothing is lost by leaving the extractor path alone.
-private fun dataSourceFactory(
-	context: Context,
-	auth: AuthHeaders,
-	onVariants: (List<QualityDescriptor>) -> Unit,
-	onAddresses: (VariantAddresses) -> Unit,
-): DataSource.Factory =
-	DefaultDataSource.Factory(context, OkHttpDataSource.Factory(engineHttpClient(auth, onAddresses, onVariants)))
-
 internal fun engineHttpClient(
 	auth: AuthHeaders,
 	onAddresses: ((VariantAddresses) -> Unit)? = null,
+	pieces: PieceState? = null,
 	onVariants: (List<QualityDescriptor>) -> Unit,
 ): OkHttpClient =
 	SharedHttpClient.derive {
@@ -415,7 +410,10 @@ internal fun engineHttpClient(
 			BandwidthSanitizingInterceptor(
 				ceiling = Long.MAX_VALUE,
 				onVariants = onVariants,
-			).also { reader -> reader.onAddresses = onAddresses },
+			).also { reader ->
+				reader.onAddresses = onAddresses
+				reader.pieces = pieces
+			},
 		)
 	}
 

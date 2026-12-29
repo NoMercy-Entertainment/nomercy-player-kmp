@@ -21,6 +21,7 @@ import kotlin.test.assertTrue
 
 private const val CEILING = 4_000_000L
 private const val SHORT_RUNG = 720
+private const val MASTER_PATH = "/master.m3u8"
 
 private val PLAYLIST =
 	"""
@@ -58,6 +59,49 @@ class BandwidthSanitizingInterceptorTest {
 		return client.newCall(request).execute().use { it.body?.string().orEmpty() }
 	}
 
+	private fun clientFor(pieces: PieceState): OkHttpClient {
+		val reader = BandwidthSanitizingInterceptor(Long.MAX_VALUE).also { it.pieces = pieces }
+		return OkHttpClient.Builder().addInterceptor(reader).build()
+	}
+
+	private fun skipGap(pieces: PieceState) {
+		pieces.lost = LostPiece(0.0, 2.0)
+		pieces.newSource(SourceNow(), startMs = 2_000L)
+	}
+
+	@Test
+	fun onlyAContinuationAfterAGapCanReuseTheMaster() {
+		val pieces = PieceState()
+		val client = clientFor(pieces)
+		repeat(3) { server.enqueue(MockResponse().setBody(PLAYLIST)) }
+		val original = fetch(client, MASTER_PATH)
+		skipGap(pieces)
+		assertEquals(original, fetch(client, MASTER_PATH))
+		assertEquals(1, server.requestCount)
+
+		pieces.newSource(SourceNow())
+		assertEquals(original, fetch(client, MASTER_PATH))
+		assertEquals(2, server.requestCount)
+	}
+
+	@Test
+	fun aChangedRequestMustGetItsOwnServerAnswerAfterAGap() {
+		val pieces = PieceState()
+		val client = clientFor(pieces)
+		server.enqueue(MockResponse().setBody(PLAYLIST))
+		server.enqueue(MockResponse().setResponseCode(403))
+		fetch(client, MASTER_PATH)
+		skipGap(pieces)
+		val request =
+			Request
+				.Builder()
+				.url(server.url(MASTER_PATH))
+				.header("Accept-Language", "nl")
+				.build()
+		assertEquals(403, client.newCall(request).execute().use { it.code })
+		assertEquals(2, server.requestCount)
+	}
+
 	@Test
 	fun aPlaylistArrivesSanitizedAndStillReadable() {
 		// The failure this catches is the classic interceptor mistake: reading a
@@ -70,7 +114,7 @@ class BandwidthSanitizingInterceptorTest {
 		)
 		val adjustments: MutableList<BandwidthSanitizer.Adjustment> = mutableListOf()
 
-		val body: String = fetch(clientFor(adjustments), "/master.m3u8")
+		val body: String = fetch(clientFor(adjustments), MASTER_PATH)
 
 		assertTrue(body.contains("BANDWIDTH=4000000"), "the playlist was not sanitized: $body")
 		assertTrue(body.contains("1080p/index.m3u8"), "the variant URI did not survive")

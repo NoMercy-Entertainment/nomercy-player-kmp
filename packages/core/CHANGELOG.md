@@ -25,6 +25,11 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Android stops repeating refused or missing playlist requests and lets the player refresh an expired token.
+- Android keeps the master playlist while skipping missing pieces of a finished stream.
+- Android waits for the seconds a busy server requests before trying the playlist again.
+- The next title uses the selected audio language even when the tracks change order.
+
 - A failure that mpv or a media element does not explain has the reason `unexplained_error`, not an empty one.
 - When no version of a title plays, the error names the codec if the offer names it.
 - An HLS title starts on a slow line on Android, in the quality the line carries. Before, the player could ask for the first piece again and again and show no picture.
