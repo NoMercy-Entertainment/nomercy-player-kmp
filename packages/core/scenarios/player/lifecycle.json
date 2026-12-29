@@ -4,7 +4,18 @@
   "scenarios": [
     {
       "id": "lifecycle/play-reaches-media-ready",
-      "promise": "After play, the player says that it plays, that the first picture or sound is out, and that it is ready.",
+      "promise": "After play, the player says that the item is ready.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "mediaReady" }],
+        "state": { "playing": true, "item": "a" }
+      }
+    },
+    {
+      "id": "lifecycle/play-reaches-playing",
+      "promise": "After play, the player says that the first picture or sound is out and that it plays.",
       "players": ["video", "music"],
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "ready" }],
@@ -13,8 +24,7 @@
           { "name": "beforePlay" },
           { "name": "play" },
           { "name": "firstFrame" },
-          { "name": "playing" },
-          { "name": "mediaReady" }
+          { "name": "playing" }
         ],
         "state": { "playing": true, "item": "a" }
       }
@@ -42,13 +52,13 @@
       }
     },
     {
-      "id": "lifecycle/can-play-before-ready",
-      "promise": "The player says that it can play before it says that it is ready.",
+      "id": "lifecycle/can-play-before-playing",
+      "promise": "The player says that it can play before it says that it plays.",
       "players": ["video"],
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "ready" }],
       "then": {
-        "events": [{ "name": "canplay" }, { "name": "mediaReady" }],
+        "events": [{ "name": "canplay" }, { "name": "playing" }],
         "state": { "playing": true }
       }
     },

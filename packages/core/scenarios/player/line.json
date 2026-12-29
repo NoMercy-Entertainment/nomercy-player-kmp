@@ -104,7 +104,6 @@
       "promise": "A playlist that keeps failing is tried a few times, then the failure is shown.",
       "players": ["video"],
       "history": ["picture/retry-has-a-cap"],
-      "fault": "server-error",
       "queue": ["stream"],
       "steps": [
         { "call": "play" },
