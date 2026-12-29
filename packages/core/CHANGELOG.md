@@ -32,6 +32,7 @@ than any other during this campaign, and it is not covered below.
 - Live streams keep an unbounded length out of time updates. Empty DRM licenses fail with `core:drm/license-empty`.
 - Apple reports audio-only decoder failures against sound.
 - The queue methods obey `source` and `silent`: `source` is on the queue event, `silent` sends none. The new `queue:mutated` event follows every change.
+- `audioTrack(index)`, `subtitle(index)` and `quality(index)` pick by position, as on web. The forms that take the track or level stay.
 
 ### Breaking (0.4.0)
 - The seven queue event payloads have a new `source` field. Code compiled against their constructors or `copy` must be rebuilt.

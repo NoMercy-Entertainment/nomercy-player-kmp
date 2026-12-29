@@ -24,6 +24,8 @@ internal interface QualityLevelMethods {
 	fun qualityLevels(includeUnsupported: Boolean): List<QualityLevel>
 
 	/** The selected quality level; with a choice, pin it or go back to automatic. */
+	fun quality(index: Int)
+
 	fun quality(): QualityLevel?
 
 	fun quality(level: QualityLevel?)
@@ -66,6 +68,8 @@ internal class QualityMethodsProof(
 	private val player: ComposedPlayer,
 ) : QualityMethods {
 	override fun qualityLevels(includeUnsupported: Boolean): List<QualityLevel> = player.qualityLevels(includeUnsupported)
+
+	override fun quality(index: Int): Unit = player.quality(index)
 
 	override fun quality(): QualityLevel? = player.quality()
 

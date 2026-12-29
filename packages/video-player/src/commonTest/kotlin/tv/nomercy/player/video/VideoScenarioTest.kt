@@ -131,7 +131,7 @@ class VideoScenarioTest {
 			ScenarioPlayer(
 				player,
 				::Film,
-				subtitle = { index -> player.subtitle(player.subtitles().getOrNull(index)) },
+				subtitle = { index -> player.subtitle(index) },
 				cycleSubtitles = { player.cycleSubtitles() },
 				playSegment = { end -> player.playSegment(SegmentBoundary("s", "intro", 0.0, end)) },
 			)

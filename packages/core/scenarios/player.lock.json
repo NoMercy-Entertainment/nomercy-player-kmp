@@ -1,6 +1,6 @@
 {
   "players": {
-    "video": 123,
+    "video": 124,
     "music": 59
   },
   "files": {
@@ -17,7 +17,7 @@
     "server.json": "9f26207360b93cc1b43b37ff941be66047d4068a13724739d4cffd663cf528a4",
     "sound_decoder.json": "91b2ef028fcde1d3a7bec649915482b712c5f86e69f589ef2fd7fd6da5596adb",
     "sound_output.json": "e52b32b598958ed63380dbf9828671209df52a50f96e0587e753fa393fa7e2a5",
-    "subtitles.json": "05026ba7de3d021abcb7e3c499b8716082b408edd812f47a046ceb55a8cf4a6b",
+    "subtitles.json": "aa3c13638261e9ef539ec152913e28a286ff9643c0aab3508bce9b90b4efec96",
     "video_decoder.json": "076178df7cbcfceb92ac9506eaa6f258b9a38cc1e7b881c498222ebef52f0354"
   }
 }

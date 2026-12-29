@@ -22,6 +22,8 @@ internal interface SubtitleMethods {
 	fun subtitles(): List<SubtitleTrack>
 
 	/** The selected subtitle track; with a choice, select it or turn subtitles off. */
+	suspend fun subtitle(index: Int)
+
 	fun subtitle(): SubtitleTrack?
 
 	suspend fun subtitle(track: SubtitleTrack?)
@@ -80,6 +82,8 @@ internal class VideoTrackMethodsProof(
 	private val player: NMVideoPlayer,
 ) : VideoTrackMethods {
 	override fun subtitles(): List<SubtitleTrack> = player.subtitles()
+
+	override suspend fun subtitle(index: Int): Unit = player.subtitle(index)
 
 	override fun subtitle(): SubtitleTrack? = player.subtitle()
 

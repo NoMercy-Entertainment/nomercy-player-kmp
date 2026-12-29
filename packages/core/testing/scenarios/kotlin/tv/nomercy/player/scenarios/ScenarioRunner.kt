@@ -226,7 +226,7 @@ private class Run(
 			"transferTo" -> player.transferTo(CastTarget(id = "cast", name = "cast"))
 			"subtitle" -> built.subtitle(requireNotNull(value).toInt())
 			"cycleSubtitles" -> built.cycleSubtitles()
-			"audioTrack" -> player.audioTracks().getOrNull(requireNotNull(value).toInt())?.let { player.audioTrack(it) }
+			"audioTrack" -> player.audioTrack(requireNotNull(value).toInt())
 			"restart" -> player.restart()
 			"rewind" -> player.rewind()
 			"forward" -> player.forward()

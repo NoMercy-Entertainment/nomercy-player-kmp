@@ -110,6 +110,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun audioOutput (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioOutputs (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
+	public fun audioTrack (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrack (Ltv/nomercy/player/core/ports/AudioTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun audioTrackMode ()Ltv/nomercy/player/core/player/AudioTrackState;
 	public fun audioTrackMode (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -246,6 +247,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun previousChapter (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun previousChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun quality ()Ltv/nomercy/player/core/ports/QualityLevel;
+	public fun quality (I)V
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
 	public fun qualityLevels (Z)Ljava/util/List;
 	public static synthetic fun qualityLevels$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ZILjava/lang/Object;)Ljava/util/List;
@@ -329,6 +331,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun streamState ()Ltv/nomercy/player/core/ports/BackendState;
 	public fun streams ()Ljava/util/List;
 	public fun subtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public fun subtitle (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitles ()Ljava/util/List;
 	public fun t (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
