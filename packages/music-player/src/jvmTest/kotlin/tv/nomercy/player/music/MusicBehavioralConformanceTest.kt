@@ -79,7 +79,7 @@ class MusicBehavioralConformanceTest {
 		val here = File("scenarios/scenarios.json")
 		val core = File("../core/scenarios/scenarios.json")
 
-		if (!core.exists()) return
+		assertTrue(core.exists(), "no core scenarios at ${core.absolutePath}, so nothing was compared")
 
 		assertEquals(
 			core.readText().replace("\r\n", "\n"),
