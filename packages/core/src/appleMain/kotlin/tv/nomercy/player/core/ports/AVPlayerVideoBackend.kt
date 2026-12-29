@@ -22,6 +22,7 @@ import platform.AVFoundation.AVMediaCharacteristicLegible
 import platform.AVFoundation.AVMediaSelectionGroup
 import platform.AVFoundation.AVMediaSelectionOption
 import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMediaTypeClosedCaption
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
@@ -483,6 +484,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 				id = "text:$index",
 				language = AVTrackMapper.languageOf(option.extendedLanguageTag),
 				label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
+				format = if (option.mediaType == AVMediaTypeClosedCaption) "cea-608" else "vtt",
 				// Asked of the option rather than read off a list, because
 				// AVFoundation exposes the characteristics as a predicate and
 				// the list form is not in the generated interop.

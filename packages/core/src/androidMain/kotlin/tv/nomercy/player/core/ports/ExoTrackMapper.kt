@@ -99,7 +99,7 @@ public object ExoTrackMapper {
 				id = "text:$index",
 				language = format.language ?: UNKNOWN_LANGUAGE,
 				label = resolveSubtitleLabel(format.label, format.language),
-				format = ExoFormatMapper.subtitleFormatOf(format.sampleMimeType),
+				format = ExoFormatMapper.subtitleFormatOf(format.sampleMimeType, format.codecs),
 				// Forced is a flag on the track rather than a separate one, and
 				// a chrome that ignored it shows two identical-looking English
 				// entries the viewer has to guess between.
@@ -242,8 +242,13 @@ internal object ExoFormatMapper {
 	// same bare-kind-word ambiguity from the server's wire response rather
 	// than from a Media3 Format.
 
-	internal fun subtitleFormatOf(mimeType: String?): String =
-		when (mimeType) {
+	internal fun subtitleFormatOf(
+		mimeType: String?,
+		codecs: String? = null,
+	): String =
+		when (if (mimeType == MimeTypes.APPLICATION_MEDIA3_CUES) captionType(codecs) ?: mimeType else mimeType) {
+			MimeTypes.APPLICATION_CEA608, MimeTypes.APPLICATION_MP4CEA608 -> "cea-608"
+			MimeTypes.APPLICATION_CEA708 -> "cea-708"
 			MimeTypes.TEXT_VTT -> "vtt"
 			MimeTypes.APPLICATION_SUBRIP -> "srt"
 			MimeTypes.TEXT_SSA -> "ass"
@@ -251,6 +256,10 @@ internal object ExoFormatMapper {
 			MimeTypes.APPLICATION_PGS -> "pgs"
 			else -> mimeType?.substringAfter('/') ?: "vtt"
 		}
+
+	// Media3 parses subtitles while it reads them and keeps the first type in the codecs field.
+	private fun captionType(codecs: String?): String? =
+		codecs?.takeIf { it == MimeTypes.APPLICATION_CEA608 || it == MimeTypes.APPLICATION_CEA708 }
 
 	private const val UNKNOWN_LANGUAGE = "und"
 	private const val UNKNOWN_CODEC = "unknown"

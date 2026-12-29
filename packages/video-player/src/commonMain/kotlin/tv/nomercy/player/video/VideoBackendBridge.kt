@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.VideoBackend
 
 // The video half of what the engine says.
 //
@@ -65,7 +66,8 @@ public class VideoBackendBridge(
 		// fabricated empty change would tell a renderer to clear the picture on
 		// an engine that never had anything to say.
 		listen(backend, CanonicalBackendEvent.SUBTITLE_CUE) { payload ->
-			(payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it) }
+			val format: String? = (backend as? VideoBackend)?.subtitleTrack()?.format
+			(payload as? SubtitleCueChange)?.let { ctx.emit(CoreEvents.SubtitleCue, it.asShown(format)) }
 		}
 	}
 
