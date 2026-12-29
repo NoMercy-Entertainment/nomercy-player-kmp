@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.core.ports
 
-import android.app.Application
 import android.content.Context
 import androidx.startup.Initializer
 
@@ -19,11 +18,9 @@ import androidx.startup.Initializer
 // mode for forgetting it is a crash on first playback.
 public class PlayerCoreInitializer : Initializer<PlatformContext> {
 	override fun create(context: Context): PlatformContext {
-		val platformContext = PlatformContext(context.applicationContext)
-		PlatformEnvironment.install(platformContext)
-		// Before any activity exists, so the count of started screens is right from the first one.
-		(context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(ApplicationVisibility)
-		return platformContext
+		// Before any activity exists, so the visibility count is right from the first one.
+		captureApplicationContext(context)
+		return PlatformContext(context.applicationContext)
 	}
 
 	override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()

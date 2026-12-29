@@ -24,6 +24,7 @@ import com.google.android.gms.cast.tv.media.MediaManager
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import tv.nomercy.player.core.plugins.cast.CAST_RECEIVER_NAMESPACE
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 /**
  * [GoogleCastTv] over Cast Connect.
@@ -38,6 +39,10 @@ public class AndroidGoogleCastTv(
 ) : GoogleCastTv {
 	private var events: GoogleCastTvEvents? = null
 	private var session: MediaSessionCompat? = null
+
+	init {
+		captureApplicationContext(context)
+	}
 
 	private val stopped =
 		object : CastReceiverContext.EventCallback() {

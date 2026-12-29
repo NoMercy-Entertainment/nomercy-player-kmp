@@ -230,8 +230,10 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 		public fun create(
 			context: Context,
 			isTvForm: Boolean,
-		): AudioPassthroughRenderersFactory =
-			withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+		): AudioPassthroughRenderersFactory {
+			captureApplicationContext(context)
+			return withDecoderFallback(AudioPassthroughRenderersFactory(context = context, enablePassthrough = isTvForm))
+		}
 
 		internal fun create(
 			context: Context,

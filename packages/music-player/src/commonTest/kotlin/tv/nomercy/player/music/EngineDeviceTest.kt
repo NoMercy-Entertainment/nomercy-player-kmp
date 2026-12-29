@@ -63,11 +63,12 @@ class EngineDeviceTest {
 	private suspend fun TestScope.playing(
 		backend: MediaBackend,
 		storage: Storage,
+		item: AskedTrack = track,
 	): NMMusicPlayer {
 		val player = NMMusicPlayer(backend, scope = backgroundScope, storage = storage)
 		player.setup()
 		player.ready().await()
-		player.queue(listOf(track))
+		player.queue(listOf(item))
 		player.play()
 		runCurrent()
 		return player
@@ -89,11 +90,15 @@ class EngineDeviceTest {
 	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
 		runTest {
 			val storage = InMemoryStorage()
-			val backend = DeviceEngine(FakeDeviceHost())
-			playing(backend, storage)
 			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
-			backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
-			runCurrent()
+			val other = lossless.copy(url = "https://example.com/other-flac")
+			// One file can be damaged, so two different files have to show the same failure.
+			for (item in listOf(track, AskedTrack(SourceOffer("offer-2", listOf(other, small), emptyList())))) {
+				val backend = DeviceEngine(FakeDeviceHost())
+				playing(backend, storage, item)
+				backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
+				runCurrent()
+			}
 
 			val next = playing(DeviceEngine(FakeDeviceHost()), storage)
 

@@ -65,12 +65,13 @@ class EngineDeviceTest {
 		backend: VideoBackend,
 		storage: Storage,
 		refused: MutableList<String> = mutableListOf(),
+		item: AskedFilm = film,
 	): NMVideoPlayer {
 		val player = NMVideoPlayer(backend, video = backend, scope = backgroundScope, storage = storage)
 		player.on(SourceEvents.Refused) { refused += "${it.id} ${it.verdict.reason}" }
 		player.setup()
 		player.ready().await()
-		player.queue(listOf(film))
+		player.queue(listOf(item))
 		player.play()
 		runCurrent()
 		return player
@@ -90,11 +91,15 @@ class EngineDeviceTest {
 	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
 		runTest {
 			val storage = InMemoryStorage()
-			val backend = DeviceEngine(FakeDeviceHost())
-			playing(backend, storage)
 			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
-			backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
-			runCurrent()
+			val other = hevc.copy(url = "https://example.com/other-hevc")
+			// One file can be damaged, so two different files have to show the same failure.
+			for (item in listOf(film, AskedFilm(SourceOffer("offer-2", listOf(other, avc), emptyList())))) {
+				val backend = DeviceEngine(FakeDeviceHost())
+				playing(backend, storage, item = item)
+				backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
+				runCurrent()
+			}
 
 			val next = playing(DeviceEngine(FakeDeviceHost()), storage)
 

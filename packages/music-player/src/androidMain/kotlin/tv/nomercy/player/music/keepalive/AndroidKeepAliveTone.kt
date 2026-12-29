@@ -16,6 +16,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import kotlin.math.PI
 import kotlin.math.sin
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 // Keeps an `AudioTrack` open with a continuous near-inaudible 19 kHz sine so
 // an AV receiver or soundbar does not read a signal dropout as "nothing to
@@ -31,6 +32,10 @@ import kotlin.math.sin
 public class AndroidKeepAliveTone(
 	private val context: Context,
 ) : KeepAliveTone {
+	init {
+		captureApplicationContext(context)
+	}
+
 	private val toneBuffer: ShortArray =
 		ShortArray(SAMPLE_RATE) { i ->
 			val angle = 2.0 * PI * TONE_FREQ_HZ * i / SAMPLE_RATE

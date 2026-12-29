@@ -47,6 +47,10 @@ public class AndroidAudioFocusPort(
 
 	private val appContext: Context = context.applicationContext
 
+	init {
+		captureApplicationContext(context)
+	}
+
 	override fun watchOutputRemoved(onRemoved: () -> Unit): Subscription {
 		val receiver = BecomingNoisyReceiver(onRemoved)
 		receiver.register(appContext)
