@@ -11,7 +11,10 @@ package tv.nomercy.player.core.ports
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -152,6 +155,11 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 		mainHandler.postDelayed(promoteIfMedia3HasNot, BACKSTOP_PROMOTION_MS)
 		mainHandler.removeCallbacks(stopIfNeverPromoted)
 		mainHandler.postDelayed(stopIfNeverPromoted, PROMOTION_GRACE_MS)
+		if (isDismissalNobodyMade(intent)) {
+			// Media3 never sees this key, so it still counts the notification as wanted and posts it again.
+			triggerNotificationUpdate()
+			return START_STICKY
+		}
 		return super.onStartCommand(intent, flags, startId)
 	}
 
@@ -342,6 +350,14 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 		scopeJob = null
 		super.onDestroy()
 	}
+}
+
+// A swipe sends the stop key. Nobody can swipe with the screen off, so that one is not the user's.
+internal fun Context.isDismissalNobodyMade(intent: Intent?): Boolean {
+	if (intent?.action != Intent.ACTION_MEDIA_BUTTON) return false
+	// Media3's own key for the delete intent of its notification; the constant is not public.
+	val isDismissal: Boolean = intent.getBooleanExtra("androidx.media3.session.NOTIFICATION_DISMISSED_EVENT_KEY", false)
+	return isDismissal && !getSystemService(PowerManager::class.java).isInteractive
 }
 
 // Each startForegroundService starts a new platform clock; a notification
