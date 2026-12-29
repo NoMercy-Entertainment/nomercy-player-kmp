@@ -64,6 +64,8 @@ than any other during this campaign, and it is not covered below.
 - Deprecated, still working: `pluginList()` (use `plugins()`), `transferToExternal()` (use `transferTo()`), `message()` and `clearMessage()` (use `MessagePlugin`).
 
 ### Changed
+- Automatic video quality rises sooner on Android and desktop when the connection and buffer have room.
+- On unmetered connections, Android can reload the end of the buffer in higher quality. Live streams and viewer picks keep their buffer.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added

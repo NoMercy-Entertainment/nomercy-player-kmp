@@ -35,6 +35,13 @@ public class LineRate {
 	private var loads: Int = 0
 	private var sinceMs: Long = 0L
 	private var bytes: Long = 0L
+	private var lastByteMs: Long = 0L
+	private var shortBytes: Long = 0L
+	private var shortMs: Long = 0L
+	private var previous: Long? = null
+
+	// A single burst cannot overrule the long average. A drop takes effect immediately.
+	internal fun estimate(average: Long): Long? = bitrate?.let { minOf(it, maxOf(average, previous ?: 0L)) }
 
 	/** In bits per second. Null until enough was loaded. */
 	public var bitrate: Long? = null
@@ -50,13 +57,29 @@ public class LineRate {
 		nowMs: Long,
 	) {
 		bytes += count
+		lastByteMs = nowMs
 		if (bytes < ENOUGH_BYTES && nowMs - sinceMs < ENOUGH_MS) return
-		bitrate = rateAt(nowMs)
+		record(rateAt(nowMs))
 		startCount(nowMs)
 	}
 
 	public fun ended() {
 		loads = (loads - 1).coerceAtLeast(0)
+		if (loads != 0 || bytes == 0L) return
+		// Low renditions can finish every request below both thresholds. Count only active time.
+		shortBytes += bytes
+		shortMs += lastByteMs - sinceMs
+		if (shortBytes >= ENOUGH_BYTES || shortMs >= ENOUGH_MS) {
+			record(shortBytes * BITS_PER_BYTE * MILLIS_PER_SECOND / shortMs.coerceAtLeast(1L))
+		}
+		bytes = 0L
+	}
+
+	private fun record(rate: Long) {
+		previous = bitrate
+		bitrate = rate
+		shortBytes = 0L
+		shortMs = 0L
 	}
 
 	/**
