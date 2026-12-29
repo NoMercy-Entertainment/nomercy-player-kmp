@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 // which is the part that makes this an override rather than an escape hatch. A
 // replacement transport row still drives the engine through the same seam, so it
 // cannot drift into reading the player directly and going stale.
+// A television draws only backdrop, overlays and styledSubtitles: the bars have
+// their own D-pad focus machine that a host's composable is not part of, and
+// subtitleExtras and artwork belong to the phone and desktop menus.
 public data class ChromeSlots(
 	val topBar: ChromeSlot? = null,
 	val transport: ChromeSlot? = null,
