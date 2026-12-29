@@ -146,7 +146,7 @@ internal class ExoSourceEvents(
 		val failed: Format? = renderer?.rendererFormat?.takeUnless { isSound } ?: shown
 		val index: Int? = loadingIndex.takeIf { isSource } ?: variants.indexOf(failed)
 		val source: PlayableSource? = index?.let(variants::offeredAt)
-		return source?.let { MeasuredFailure(it.id, reasonOf(error), atSeconds, isSound) }
+		return source?.let { MeasuredFailure(it.id, reasonOf(error), atSeconds, isSound, isRefusedAtStart(error)) }
 	}
 
 	/** What the watching saw while [shown] played, one time per item. Stutter plays on, so it is only remembered. */
@@ -160,20 +160,33 @@ internal class ExoSourceEvents(
 		if (hasFailedLoad || !seen.add(index to reason)) return
 		if (hasOffer) {
 			val id: String = variants.offeredAt(index)?.id.orEmpty()
-			return emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure(id, reason, atSeconds))
+			emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure(id, reason, atSeconds))
+		} else if (reason != ReasonCode.MEASURED_DROPPED_FRAMES) {
+			refusalOf(index, MeasuredFailure(index.toString(), reason, atSeconds))?.let(::refuse)
 		}
-		val failure = MeasuredFailure(index.toString(), reason, atSeconds)
-		if (reason == ReasonCode.MEASURED_DROPPED_FRAMES) remember(failure) else refusalOf(index, failure)?.let(::refuse)
 	}
 
-	/** Tells one time per item that this source is refused for this reason. What was measured is remembered. */
+	/** Tells one time per item that this source is refused for this reason. */
 	fun refuse(refusal: SourceRefused) {
-		val reason: ReasonCode = refusal.verdict.reason
-		if (!told.add(refusal.id to reason)) return
-		refusal.atSeconds?.let { atSeconds ->
-			remember(MeasuredFailure(refusal.id, reason, atSeconds, isSoundDecoder = refusal.part in SOUND_PARTS))
-		}
+		if (!told.add(refusal.id to refusal.verdict.reason)) return
 		emit(CanonicalBackendEvent.SOURCE_REFUSED, refusal)
+	}
+
+	/** The player gave up on [refusal] after [error]. A format refused at the start is remembered. */
+	fun givenUp(
+		refusal: SourceRefused,
+		error: PlaybackException,
+	) {
+		refuse(refusal)
+		val memory: MeasuredMemory = memory() ?: return
+		val index: Int? = refusal.id.toInt().takeIf { it in variants.listed.indices }
+		if (index == null || !isRefusedAtStart(error)) return
+		val isSound: Boolean = refusal.part in SOUND_PARTS
+		val atSeconds: Double = refusal.atSeconds ?: 0.0
+		val failure = MeasuredFailure(refusal.id, refusal.verdict.reason, atSeconds, isSound, isRefusedAtStart = true)
+		val sources: List<SourceVersion> =
+			if (isSound) variants.soundSources(index) else listOfNotNull(variants.source(index))
+		scope.launch { sources.forEach { source -> memory.add(source, failure) } }
 	}
 
 	/** Why ExoPlayer plays none of the variants. */
@@ -189,14 +202,6 @@ internal class ExoSourceEvents(
 		index: Int,
 		failure: MeasuredFailure,
 	): SourceRefused? = variants.judged(index, judgeNow(memory = null))?.refusalAfter(failure)
-
-	private fun remember(failure: MeasuredFailure) {
-		val memory: MeasuredMemory = memory() ?: return
-		val index: Int = failure.sourceId.toInt().takeIf { it in variants.listed.indices } ?: return
-		val sources: List<SourceVersion> =
-			if (failure.isSound) variants.soundSources(index) else listOfNotNull(variants.source(index))
-		scope.launch { sources.forEach { source -> memory.add(source, failure) } }
-	}
 
 	private fun judgeNow(memory: MeasuredMemory? = this.memory()): SourceJudge {
 		val usable: Int? = measuredBitrate?.let { (it * AdaptiveTrackSelection.DEFAULT_BANDWIDTH_FRACTION).toInt() }

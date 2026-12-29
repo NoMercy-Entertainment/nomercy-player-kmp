@@ -54,6 +54,16 @@ private val REASONS: Map<Int, ReasonCode> =
 		PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED to ReasonCode.ENGINE_FAILED,
 	)
 
+/** A decoder says these before it plays anything, so a damaged piece cannot be the cause. */
+private val REFUSED_AT_START_CODES: Set<Int> =
+	setOf(
+		PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+		PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+		PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+	)
+
+internal fun isRefusedAtStart(error: PlaybackException): Boolean = error.errorCode in REFUSED_AT_START_CODES
+
 /** A licence that did not come says nothing about the file until the reason it did not come is known. */
 private val LICENCE_CODES: Set<Int> =
 	setOf(

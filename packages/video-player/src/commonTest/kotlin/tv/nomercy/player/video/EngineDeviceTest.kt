@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.InMemoryStorage
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceContainer
@@ -22,8 +24,6 @@ import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.CanonicalBackendEvent
-import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.testing.FakeDeviceHost
@@ -59,7 +59,13 @@ class EngineDeviceTest {
 	private class DeviceEngine(
 		override val deviceHost: DeviceHost,
 		val engine: FakeVideoBackend = FakeVideoBackend(),
-	) : VideoBackend by engine
+	) : VideoBackend by engine {
+		var memory: MeasuredMemory? = null
+
+		override fun measuredMemory(memory: MeasuredMemory) {
+			this.memory = memory
+		}
+	}
 
 	private suspend fun TestScope.playing(
 		backend: VideoBackend,
@@ -91,13 +97,14 @@ class EngineDeviceTest {
 	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
 		runTest {
 			val storage = InMemoryStorage()
-			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
+			val failure =
+				MeasuredFailure(hevc.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isRefusedAtStart = true)
 			val other = hevc.copy(url = "https://example.com/other-hevc")
 			// One file can be damaged, so two different files have to show the same failure.
-			for (item in listOf(film, AskedFilm(SourceOffer("offer-2", listOf(other, avc), emptyList())))) {
+			for (file in listOf(hevc, other)) {
 				val backend = DeviceEngine(FakeDeviceHost())
-				playing(backend, storage, item = item)
-				backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
+				playing(backend, storage)
+				checkNotNull(backend.memory).add(file, failure)
 				runCurrent()
 			}
 

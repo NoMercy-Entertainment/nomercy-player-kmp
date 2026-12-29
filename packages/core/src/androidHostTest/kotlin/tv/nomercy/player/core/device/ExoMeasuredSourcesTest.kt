@@ -112,11 +112,13 @@ class ExoMeasuredSourcesTest {
 	private fun playing(format: Format) =
 		Tracks.Group(TrackGroup(format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(true))
 
-	private fun stopWith(format: Format) {
+	private fun stopWith(
+		format: Format,
+		code: Int = PlaybackException.ERROR_CODE_DECODING_FAILED,
+	) {
 		val cause = IllegalStateException("test")
-		val code: Int = PlaybackException.ERROR_CODE_DECODING_FAILED
 		val error = ExoPlaybackException.createForRenderer(cause, "test", 0, format, C.FORMAT_HANDLED, false, code)
-		events.refusalAfter(error, shown, atSeconds = 312.0)?.let(events::refuse)
+		events.refusalAfter(error, shown, atSeconds = 312.0)?.let { events.givenUp(it, error) }
 	}
 
 	private fun remembered(): List<ReasonCode> = memory.find(offered).map(MeasuredFailure::reason)
@@ -125,45 +127,43 @@ class ExoMeasuredSourcesTest {
 		refused.map { Triple(it.part, it.verdict.reason, it.atSeconds) }
 
 	@Test
-	fun aBlackPictureIsToldOneTimeAndFoundForTheSameItemOfAnOffer() {
+	fun aBlackPictureIsToldOneTimeAndNotKeptForTheNextFile() {
 		repeat(3) { second -> events.measured(ReasonCode.MEASURED_BLACK_PICTURE, shown, atSeconds = 5.0 + second) }
 
 		assertEquals(listOf(Triple(Part.VIDEO_DECODER, ReasonCode.MEASURED_BLACK_PICTURE, 5.0)), told())
-		assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE), remembered())
+		assertEquals(emptyList(), remembered())
 	}
 
 	@Test
-	fun stutterIsRememberedAndNotTold() {
+	fun stutterIsNeitherToldNorKept() {
 		events.measured(ReasonCode.MEASURED_DROPPED_FRAMES, shown, atSeconds = 10.0)
 
 		assertEquals(emptyList(), told())
-		assertEquals(listOf(ReasonCode.MEASURED_DROPPED_FRAMES), remembered())
+		assertEquals(emptyList(), remembered())
 	}
 
 	@Test
-	fun silenceBlamesTheSoundAndStaysBesideTheStutter() {
-		events.measured(ReasonCode.MEASURED_NO_SOUND, shown, atSeconds = 5.0)
-		events.measured(ReasonCode.MEASURED_DROPPED_FRAMES, shown, atSeconds = 10.0)
-
-		assertEquals(listOf(Triple(Part.SOUND_OUTPUT, ReasonCode.MEASURED_NO_SOUND, 5.0)), told())
-		assertEquals(listOf(ReasonCode.MEASURED_DROPPED_FRAMES, ReasonCode.MEASURED_NO_SOUND), remembered())
-	}
-
-	@Test
-	fun aSoundDecoderThatStoppedIsRememberedForTheSound() {
-		events.measured(ReasonCode.MEASURED_DROPPED_FRAMES, shown, atSeconds = 10.0)
+	fun aDecoderThatStoppedInTheFileIsNotKept() {
 		stopWith(sound)
 
 		assertEquals(listOf(Triple(Part.SOUND_DECODER, ReasonCode.MEASURED_DECODE_ERROR, 312.0)), told())
-		assertEquals(listOf(false, true), memory.find(offered).map(MeasuredFailure::isSoundDecoder))
+		assertEquals(emptyList(), remembered())
+	}
+
+	@Test
+	fun aSoundDecoderThatRefusesTheFormatIsKeptForTheSound() {
+		stopWith(sound, PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+
+		assertEquals(listOf(true), memory.find(offered).map(MeasuredFailure::isSoundDecoder))
 	}
 
 	@Test
 	fun anOldAnswerIsKnownWhenTheItemOpensAgainAndNeverExplainsANewFailure() {
-		runBlocking { memory.add(offered, MeasuredFailure(offered.id, ReasonCode.MEASURED_BLACK_PICTURE, 5.0)) }
+		val old = MeasuredFailure(offered.id, ReasonCode.MEASURED_DECODE_ERROR, 0.0, isRefusedAtStart = true)
+		runBlocking { memory.add(offered, old) }
 		open()
 		events.firstPicture(ShownPicture(shown, atSeconds = 0.0, isPicked = false))
-		assertEquals(ReasonCode.MEASURED_BLACK_PICTURE, chosen.single().verdicts[Part.VIDEO_DECODER]?.reason)
+		assertEquals(ReasonCode.MEASURED_DECODE_ERROR, chosen.single().verdicts[Part.VIDEO_DECODER]?.reason)
 
 		stopWith(shown)
 		assertEquals(listOf(Triple(Part.VIDEO_DECODER, ReasonCode.MEASURED_DECODE_ERROR, 312.0)), told())

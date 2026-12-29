@@ -10,10 +10,12 @@ package tv.nomercy.player.core.device
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.InMemoryStorage
+import tv.nomercy.player.core.ports.Clock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 class MeasuredMemoryTest {
 	private val storage = InMemoryStorage()
@@ -25,8 +27,6 @@ class MeasuredMemoryTest {
 			video = VideoFacts(VideoCodec.H265, 3840, 2160, frameRate = 60.0, bitDepth = 10, range = VideoRange.HDR10),
 			sound = listOf(SoundFacts(SoundCodec.EAC3, channels = 6)),
 		)
-	private val blackAt = MeasuredFailure(film.id, ReasonCode.MEASURED_BLACK_PICTURE, atSeconds = 12.0)
-
 	// One file is enough here: these cases are about which values a result holds for.
 	private suspend fun nextSession(
 		device: String = "box|14",
@@ -35,21 +35,68 @@ class MeasuredMemoryTest {
 
 	private suspend fun appSession(): MeasuredMemory = MeasuredMemory("box|14", storage, "1").also { it.load() }
 
+	private val refused =
+		MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isRefusedAtStart = true)
+
+	/** A clock the test moves by hand. */
+	private class SetClock(
+		var millis: Long = 1_000,
+	) : Clock {
+		override fun now(): Long = millis
+	}
+
+	private suspend fun twoBadFiles(
+		memory: MeasuredMemory,
+		failure: MeasuredFailure,
+	) {
+		memory.add(film.copy(id = "v:one", url = "/one/master.m3u8"), failure)
+		memory.add(film.copy(id = "v:two", url = "/two/master.m3u8"), failure)
+	}
+
+	@Test
+	fun whatADamagedFileCanCauseIsNeverKept() =
+		runTest {
+			val fromTheFile =
+				listOf(
+					refused.copy(isRefusedAtStart = false, atSeconds = 300.0),
+					MeasuredFailure(film.id, ReasonCode.MEASURED_BLACK_PICTURE, atSeconds = 12.0),
+					MeasuredFailure(film.id, ReasonCode.MEASURED_NO_SOUND, atSeconds = 12.0),
+					MeasuredFailure(film.id, ReasonCode.MEASURED_DROPPED_FRAMES, atSeconds = 12.0),
+				)
+			fromTheFile.forEach { failure -> twoBadFiles(appSession(), failure) }
+
+			assertEquals(emptyList(), appSession().find(film))
+		}
+
+	@Test
+	fun aRefusalIsAskedAgainAfterSevenDays() =
+		runTest {
+			val clock = SetClock()
+			val memory = MeasuredMemory("box|14", storage, "1", clock = clock)
+			twoBadFiles(memory, refused)
+
+			clock.millis += 7.days.inWholeMilliseconds - 1
+			assertEquals(1, memory.find(film).size)
+
+			clock.millis += 1
+			assertEquals(emptyList(), memory.find(film))
+		}
+
 	@Test
 	fun twoDifferentFilesMakeTheShapeRefused() =
 		runTest {
-			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), blackAt)
-			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), blackAt)
+			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), refused)
+			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), refused)
 
-			assertEquals(listOf(blackAt), appSession().find(film))
+			assertEquals(listOf(refused), appSession().find(film))
 		}
 
 	@Test
 	fun aFileThatPlaysClearsTheShape() =
 		runTest {
-			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), blackAt)
+			appSession().add(film.copy(id = "v:one", url = "/one/master.m3u8"), refused)
 			appSession().played(film, PlaybackProof(picture = true, sound = true))
-			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), blackAt)
+			appSession().add(film.copy(id = "v:two", url = "/two/master.m3u8"), refused)
 
 			assertEquals(emptyList(), appSession().find(film))
 		}
@@ -58,8 +105,8 @@ class MeasuredMemoryTest {
 	fun oneBadFileNeverBlocksAnotherOne() =
 		runTest {
 			val bad = film.copy(id = "v:bad", url = "/bad/master.m3u8?token=1")
-			appSession().add(bad, blackAt)
-			appSession().add(bad.copy(url = "/bad/master.m3u8?token=2"), blackAt)
+			appSession().add(bad, refused)
+			appSession().add(bad.copy(url = "/bad/master.m3u8?token=2"), refused)
 
 			assertEquals(emptyList(), appSession().find(film))
 		}
@@ -69,36 +116,38 @@ class MeasuredMemoryTest {
 		runTest {
 			val entry = """{"reason":"measured_black_picture","atSeconds":1.0}"""
 			val key = """|hls_fmp4|[h265, 3840, 2160, 60, 10, hdr10, null, null, null]"""
-			storage.set("nm-measured-sources", """{"measuredOn":"1|box|14","results":{"$key":$entry}}""")
+			val kept = """{"measuredOn":"1|box|14","results":{"$key":$entry}}"""
+			storage.set("nm-measured-sources", kept)
+			storage.set("nm-measured-sources-2", kept)
 
 			assertEquals(emptyList(), nextSession().find(film))
 			assertNull(storage.get("nm-measured-sources"))
+			assertNull(storage.get("nm-measured-sources-2"))
 		}
 
 	@Test
 	fun aMeasuredPictureIsKnownInTheNextSessionForEveryFileWithTheSameValues() =
 		runTest {
-			nextSession().add(film, blackAt)
+			nextSession().add(film, refused)
 
 			val sameValues = film.copy(id = "v:other", url = "/other/master.m3u8")
-			assertEquals(listOf(blackAt.copy(sourceId = "v:other")), nextSession().find(sameValues))
+			assertEquals(listOf(refused.copy(sourceId = "v:other")), nextSession().find(sameValues))
 		}
 
 	@Test
 	fun whatTheSystemHadAnsweredIsKeptWithWhatHappened() =
 		runTest {
-			nextSession().add(film, blackAt, answered = "video_decoder=supported")
+			nextSession().add(film, refused, answered = "video_decoder=supported")
 
-			val stored: String = storage.get("nm-measured-sources-2").orEmpty()
+			val stored: String = storage.get("nm-measured-sources-3").orEmpty()
 			assertTrue("video_decoder=supported" in stored, stored)
-			assertTrue(ReasonCode.MEASURED_BLACK_PICTURE.id in stored, stored)
 		}
 
 	@Test
 	fun anotherValueIsNotMeasuredYet() =
 		runTest {
 			val memory = nextSession()
-			memory.add(film, blackAt)
+			memory.add(film, refused)
 
 			assertEquals(emptyList(), memory.find(film.copy(video = film.video?.copy(frameRate = 24.0))))
 			assertEquals(emptyList(), memory.find(film.copy(container = SourceContainer.MKV)))
@@ -107,7 +156,7 @@ class MeasuredMemoryTest {
 	@Test
 	fun anUpdateOfThePlayerOrTheSystemAsksAgain() =
 		runTest {
-			nextSession().add(film, blackAt)
+			nextSession().add(film, refused)
 
 			assertEquals(emptyList(), nextSession(playerVersion = "2").find(film))
 			assertEquals(emptyList(), nextSession(device = "box|15").find(film))
@@ -119,38 +168,28 @@ class MeasuredMemoryTest {
 			val bedroom = OutputNames(screen = "bedroom tv", sound = "tv speakers")
 			var names: OutputNames = bedroom
 			val memory = MeasuredMemory("box|14", storage, outputNames = { names }, filesToBelieve = 1)
-			memory.add(film, blackAt)
-			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
+			memory.add(film, refused)
+			memory.add(film, refused.copy(isSoundDecoder = true))
 
-			fun found(): List<ReasonCode> = memory.find(film).map { it.reason }
+			// True: a result of the sound.
+			fun found(): List<Boolean> = memory.find(film).map { it.isSoundDecoder }
 			names = bedroom.copy(screen = "living room tv")
-			assertEquals(listOf(ReasonCode.MEASURED_NO_SOUND), found())
+			assertEquals(listOf(true), found())
 			names = bedroom.copy(sound = "receiver")
-			assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE), found())
+			assertEquals(listOf(false), found())
 			names = bedroom
-			assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE, ReasonCode.MEASURED_NO_SOUND), found())
+			assertEquals(listOf(false, true), found())
 		}
 
 	@Test
 	fun silenceIsKeptForTheSoundAndNotForThePicture() =
 		runTest {
 			val memory = nextSession()
-			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
+			memory.add(film, refused.copy(isSoundDecoder = true))
 
 			val sameSound = film.copy(video = film.video?.copy(codec = VideoCodec.H264))
-			assertEquals(listOf(ReasonCode.MEASURED_NO_SOUND), memory.find(sameSound).map { it.reason })
+			assertEquals(listOf(true), memory.find(sameSound).map { it.isSoundDecoder })
 			assertEquals(emptyList(), memory.find(film, SoundFacts(SoundCodec.AAC, channels = 2)))
-		}
-
-	@Test
-	fun stutterDoesNotHideTheSilenceOfTheSameSource() =
-		runTest {
-			val memory = nextSession()
-			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
-			memory.add(film, blackAt.copy(reason = ReasonCode.MEASURED_DROPPED_FRAMES))
-
-			val found: List<ReasonCode> = nextSession().find(film).map { it.reason }
-			assertEquals(listOf(ReasonCode.MEASURED_DROPPED_FRAMES, ReasonCode.MEASURED_NO_SOUND), found)
 		}
 
 	@Test
@@ -158,21 +197,18 @@ class MeasuredMemoryTest {
 		runTest {
 			val memory = nextSession()
 			val played = VideoFacts(VideoCodec.H264, 1920, 1080, frameRate = 23.976, bitDepth = 8, range = null)
-			memory.add(film.copy(video = played), blackAt)
+			memory.add(film.copy(video = played), refused)
 
 			val offered =
 				played.copy(frameRate = 24.0, range = VideoRange.SDR, codecTag = "avc1.640028", bitrate = 8_000_000)
-			assertEquals(listOf(blackAt), memory.find(film.copy(video = offered)))
+			assertEquals(listOf(refused), memory.find(film.copy(video = offered)))
 		}
 
 	/** The versions of a DTS track that count as silent after [silent] gave no sound. */
 	private suspend fun silentVersionsAfter(silent: String?): List<String?> {
 		val memory = nextSession(device = "$silent")
 		val track = SoundFacts(SoundCodec.DTS, channels = 6)
-		memory.add(
-			film.copy(sound = listOf(track.copy(version = silent))),
-			blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND),
-		)
+		memory.add(film.copy(sound = listOf(track.copy(version = silent))), refused.copy(isSoundDecoder = true))
 		return listOf(null, "core", "hra", "hd_ma", "x").filter { version ->
 			memory.find(film, track.copy(version = version)).isNotEmpty()
 		}
@@ -190,7 +226,7 @@ class MeasuredMemoryTest {
 		runTest {
 			val memory = nextSession()
 			val unnamed = film.copy(sound = listOf(SoundFacts(SoundCodec.OTHER, channels = 6)))
-			memory.add(unnamed, blackAt.copy(reason = ReasonCode.MEASURED_NO_SOUND))
+			memory.add(unnamed, refused.copy(isSoundDecoder = true))
 
 			assertEquals(emptyList(), memory.find(unnamed))
 		}
@@ -209,9 +245,9 @@ class MeasuredMemoryTest {
 				)
 			incomplete.forEach { picture ->
 				val memory = nextSession(device = "$picture")
-				memory.add(film.copy(video = picture), blackAt)
+				memory.add(film.copy(video = picture), refused)
 
-				assertEquals(listOf(blackAt), memory.find(film.copy(video = picture)), "$picture")
+				assertEquals(listOf(refused), memory.find(film.copy(video = picture)), "$picture")
 				assertEquals(emptyList(), memory.find(film), "$picture")
 			}
 		}
@@ -220,7 +256,7 @@ class MeasuredMemoryTest {
 	fun aSoundDecoderThatStoppedIsNotKeptForThePicture() =
 		runTest {
 			val memory = nextSession()
-			val stopped = blackAt.copy(reason = ReasonCode.MEASURED_DECODE_ERROR, isSoundDecoder = true)
+			val stopped = refused.copy(reason = ReasonCode.MEASURED_DECODE_ERROR, isSoundDecoder = true)
 			memory.add(film, stopped)
 
 			assertEquals(listOf(stopped), memory.find(film))
@@ -231,10 +267,10 @@ class MeasuredMemoryTest {
 	fun aFaultOfThisMomentIsNeverKept() =
 		runTest {
 			val memory = nextSession()
-			memory.add(film, blackAt.copy(reason = ReasonCode.DECODERS_IN_USE))
-			memory.add(film, blackAt.copy(reason = ReasonCode.NETWORK_UNREACHABLE))
+			memory.add(film, refused.copy(reason = ReasonCode.DECODERS_IN_USE))
+			memory.add(film, refused.copy(reason = ReasonCode.NETWORK_UNREACHABLE))
 
 			assertEquals(emptyList(), memory.find(film))
-			assertNull(storage.get("nm-measured-sources-2"))
+			assertNull(storage.get("nm-measured-sources-3"))
 		}
 }

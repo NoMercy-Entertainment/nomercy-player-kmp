@@ -1011,7 +1011,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		val refusal: SourceRefused? = sourceEvents.refusalAfter(error, player.videoFormat, seconds)
 		val reason: ReasonCode = refusal?.verdict?.reason ?: reasonOf(error)
 		return EngineFailure(code, status, reason).also { failure ->
-			failure.givenUp = { refusal?.let(sourceEvents::refuse) }
+			failure.givenUp = { refusal?.let { sourceEvents.givenUp(it, error) } }
 			failure.facts = factsOf(error, reason, moment, deviceHost)
 		}
 	}

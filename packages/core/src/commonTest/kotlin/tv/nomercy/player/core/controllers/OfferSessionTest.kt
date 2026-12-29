@@ -171,7 +171,7 @@ class OfferSessionTest {
 		runTest {
 			session().run {
 				open(0.0)
-				next(ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 5.0)
+				next(MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 5.0, isRefusedAtStart = true))
 			}
 
 			val start = session().open(0.0)
@@ -253,7 +253,8 @@ class OfferSessionTest {
 
 	/** The large version is the only file, and this device could not decode it before. */
 	private suspend fun originalRefused(): SourceOffer {
-		memory.add(large, MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 5.0))
+		val refused = MeasuredFailure(large.id, ReasonCode.MEASURED_DECODE_ERROR, 0.0, isRefusedAtStart = true)
+		memory.add(large, refused)
 		return offer.copy(versions = listOf(large))
 	}
 

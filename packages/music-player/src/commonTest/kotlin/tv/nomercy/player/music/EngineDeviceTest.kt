@@ -28,6 +28,7 @@ import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.testing.FakeDeviceHost
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 private data class AskedTrack(
 	override val offer: SourceOffer,
@@ -87,12 +88,11 @@ class EngineDeviceTest {
 		}
 
 	@Test
-	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
+	fun aDecodeErrorWithoutProofOfARefusalAtTheStartIsNotKept() =
 		runTest {
 			val storage = InMemoryStorage()
 			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
 			val other = lossless.copy(url = "https://example.com/other-flac")
-			// One file can be damaged, so two different files have to show the same failure.
 			for (item in listOf(track, AskedTrack(SourceOffer("offer-2", listOf(other, small), emptyList())))) {
 				val backend = DeviceEngine(FakeDeviceHost())
 				playing(backend, storage, item)
@@ -102,6 +102,6 @@ class EngineDeviceTest {
 
 			val next = playing(DeviceEngine(FakeDeviceHost()), storage)
 
-			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, next.judge(lossless)[Part.SOUND_DECODER]?.reason)
+			assertNotEquals(ReasonCode.MEASURED_DECODE_ERROR, next.judge(lossless)[Part.SOUND_DECODER]?.reason)
 		}
 }

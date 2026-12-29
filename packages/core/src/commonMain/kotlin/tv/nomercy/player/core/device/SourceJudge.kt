@@ -39,6 +39,8 @@ public data class MeasuredFailure(
 	val atSeconds: Double,
 	/** True when the decoder that failed is the one of the sound. */
 	val isSoundDecoder: Boolean = false,
+	/** The decoder refused the format before it played. A damaged file cannot cause that. */
+	val isRefusedAtStart: Boolean = false,
 ) {
 	/** A failure of the sound never blames the picture. */
 	internal val isSound: Boolean get() = isSoundDecoder || reason == ReasonCode.MEASURED_NO_SOUND
