@@ -77,6 +77,16 @@ had already been superseded.
 **Tag and version agreement.** Publishing checks that the git tag matches
 `VERSION_NAME` before it uploads anything.
 
+## Web methods with no native twin
+
+| Web | What to use on native |
+|---|---|
+| `audioContext` | No Web Audio graph. Use the player's equalizer and audio-processor plugins. |
+| `container` | No DOM element. Put the video surface composable from `ui-compose` in your own layout. |
+| `videoElement` | No `<video>`. Use the video surface to draw, and `videoSize` and the player's own methods to read. |
+| `selectAudioOutput` | No browser picker. Call `audioOutput(id)` with a device you list. |
+| `experimental` | No run-time method table. Subclass the player and override the method. |
+
 ## Publishing
 
 Through CI only, triggered by a `v*` tag, from the macOS runner. A multiplatform

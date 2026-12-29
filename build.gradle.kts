@@ -24,6 +24,12 @@ val klibNameRoots: Map<String, String> =
 
 subprojects {
 	val project = this
+	// Our own modules are the players of the internal wiring; the detekt rules do not see core.
+	if (project.path != ":core:detekt-player") {
+		project.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+			compilerOptions.optIn.add("tv.nomercy.player.core.InternalPlayerApi")
+		}
+	}
 	val owner: String? =
 		klibNameRoots.keys.firstOrNull { root ->
 			project.path == root ||

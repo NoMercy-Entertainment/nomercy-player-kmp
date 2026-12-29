@@ -23,6 +23,21 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+### Breaking (0.4.0)
+- `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
+- `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
+- `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.
+- `GoogleCastLoad` has three more constructor parameters.
+- Code compiled against `ComposedPlayer.resolveUrl` must be rebuilt.
+- The subsystems chosen at setup changed `PlayerContext.queue` and `backlog`, `streamFactories` and the `AuthFetch` retry types. Code compiled against them must be rebuilt.
+- `PlayerConfig` has a new `audioFocus` constructor parameter.
+
+### Changed (0.4.0)
+- An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
+- `transferTo()` with a target of kind `airplay` opens the platform's route picker.
+- The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.
+- Deprecated, still working: `pluginList()` (use `plugins()`), `transferToExternal()` (use `transferTo()`), `message()` and `clearMessage()` (use `MessagePlugin`).
+
 ### Changed
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 

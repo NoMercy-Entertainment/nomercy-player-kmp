@@ -1809,7 +1809,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		when (
 			val decision: HdrDecision =
 				hdrDecision(
-					levels = cachedQualityLevels,
+					levels = cachedQualityLevels.filter { it.supported },
 					displayHdr = displayIsHdr,
 					backendCanToneMap = canToneMapHdrToSdr,
 					fallback = hdrFallback,

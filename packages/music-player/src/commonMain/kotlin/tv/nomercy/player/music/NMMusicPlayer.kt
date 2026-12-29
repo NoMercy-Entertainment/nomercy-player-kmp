@@ -10,6 +10,7 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
@@ -564,6 +565,7 @@ public open class NMMusicPlayer(
 		}
 	}
 
+	@InternalPlayerApi
 	public open fun announceBackend(kind: String) {
 		emit(MusicEvents.BackendChanged, AudioBackendChange(kind))
 	}

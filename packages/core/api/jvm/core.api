@@ -5,6 +5,9 @@ public final class tv/nomercy/player/core/ContractSurfaceExport {
 	public final fun getEventNames ()Ljava/util/List;
 }
 
+public abstract interface annotation class tv/nomercy/player/core/InternalPlayerApi : java/lang/annotation/Annotation {
+}
+
 public final class tv/nomercy/player/core/KitVersionKt {
 	public static final field CONTRACT_VERSION Ljava/lang/String;
 	public static final field KIT_VERSION Ljava/lang/String;
@@ -328,7 +331,9 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun subtitles ()Ljava/util/List;
 	public fun t (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
 	public final fun t (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public final fun t (Ltv/nomercy/player/core/plugin/PluginManifest;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
 	public static synthetic fun t$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun t$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/plugin/PluginManifest;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/String;
 	public fun time ()D
 	public fun time (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun time$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -10102,22 +10107,26 @@ public abstract interface class tv/nomercy/player/core/ports/PreloadStrategy {
 }
 
 public final class tv/nomercy/player/core/ports/QualityLevel {
-	public fun <init> (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;)V
-	public synthetic fun <init> (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ZLtv/nomercy/player/core/device/ReasonCode;)V
+	public synthetic fun <init> (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ZLtv/nomercy/player/core/device/ReasonCode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ltv/nomercy/player/core/ports/DynamicRange;
 	public final fun component5 ()Ljava/lang/Integer;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;)Ltv/nomercy/player/core/ports/QualityLevel;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/QualityLevel;IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/QualityLevel;
+	public final fun component7 ()Z
+	public final fun component8 ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun copy (IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ZLtv/nomercy/player/core/device/ReasonCode;)Ltv/nomercy/player/core/ports/QualityLevel;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/QualityLevel;IILjava/lang/String;Ltv/nomercy/player/core/ports/DynamicRange;Ljava/lang/Integer;Ljava/lang/String;ZLtv/nomercy/player/core/device/ReasonCode;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/QualityLevel;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBitrate ()I
 	public final fun getCodec ()Ljava/lang/String;
 	public final fun getDynamicRange ()Ltv/nomercy/player/core/ports/DynamicRange;
 	public final fun getHeight ()I
 	public final fun getLabel ()Ljava/lang/String;
+	public final fun getRefusal ()Ltv/nomercy/player/core/device/ReasonCode;
+	public final fun getSupported ()Z
 	public final fun getWidth ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

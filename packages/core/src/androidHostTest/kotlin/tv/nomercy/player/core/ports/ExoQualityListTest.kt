@@ -20,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import tv.nomercy.player.core.device.ExoVariants
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.VideoRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +50,21 @@ class ExoQualityListTest {
 		val tracks = Tracks(listOf(Tracks.Group(group, false, support, booleanArrayOf(true, false))))
 
 		assertEquals(listOf(6_000_000), ExoTrackMapper.qualityLevels(tracks).map { level -> level.bitrate })
+	}
+
+	@Test
+	fun aRungTheDeviceCannotPlayIsMarkedWithWhy() {
+		val group = TrackGroup(rung(bitrate = 6_000_000), rung(bitrate = 8_000_000), rung(bitrate = 9_000_000))
+		val support = intArrayOf(C.FORMAT_HANDLED, C.FORMAT_UNSUPPORTED_SUBTYPE, C.FORMAT_EXCEEDS_CAPABILITIES)
+		val tracks = Tracks(listOf(Tracks.Group(group, false, support, booleanArrayOf(true, false, false))))
+
+		val levels = ExoTrackMapper.qualityLevels(tracks)
+
+		assertEquals(listOf(true, false, false), levels.map { level -> level.supported })
+		assertEquals(
+			listOf(null, ReasonCode.VIDEO_CODEC_MISSING, ReasonCode.VIDEO_PROPERTY_UNSUPPORTED),
+			levels.map { level -> level.refusal },
+		)
 	}
 
 	@Test

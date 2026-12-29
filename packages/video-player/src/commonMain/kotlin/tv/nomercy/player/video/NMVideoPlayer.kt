@@ -33,6 +33,7 @@ import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
@@ -226,6 +227,7 @@ public open class NMVideoPlayer(
 
 	// The video half of what the engine reports. Core's bridge handles the
 	// transport events; these are the ones only a video player has a name for.
+	@InternalPlayerApi
 	public val videoBridge: VideoBackendBridge = VideoBackendBridge(context)
 
 	private val liveSignal: LiveSignal = LiveSignal(context)
@@ -451,7 +453,9 @@ public open class NMVideoPlayer(
 		ownSubtitle(tracks[preferFullVariant(tracks, index)])
 	}
 
-	public open fun fullscreen(): Boolean = fullscreenActive
+	public open fun fullscreen(): FullscreenState = if (fullscreenActive) FullscreenState.ON else FullscreenState.OFF
+
+	public open fun fullscreen(state: FullscreenState): Unit = fullscreen(state == FullscreenState.ON)
 
 	public open fun fullscreen(active: Boolean) {
 		if (fullscreenActive == active) return
@@ -465,7 +469,9 @@ public open class NMVideoPlayer(
 
 	public open fun toggleFullscreen(): Unit = fullscreen(!fullscreenActive)
 
-	public open fun pip(): Boolean = pipActive
+	public open fun pip(): PipState = if (pipActive) PipState.ON else PipState.OFF
+
+	public open fun pip(state: PipState): Unit = pip(state == PipState.ON)
 
 	public open fun pip(active: Boolean) {
 		if (pipActive == active) return
@@ -475,7 +481,9 @@ public open class NMVideoPlayer(
 
 	public open fun togglePip(): Unit = pip(!pipActive)
 
-	public open fun theater(): Boolean = theaterActive
+	public open fun theater(): TheaterState = if (theaterActive) TheaterState.ON else TheaterState.OFF
+
+	public open fun theater(state: TheaterState): Unit = theater(state == TheaterState.ON)
 
 	public open fun theater(active: Boolean) {
 		if (theaterActive == active) return
@@ -932,16 +940,14 @@ public open class NMVideoPlayer(
 	@kotlin.concurrent.Volatile
 	private var itemEpoch: Long = 0
 
+	@Deprecated("Add MessagePlugin and call show(), as on web.")
 	public open fun message(
 		text: String,
 		ms: Double? = null,
-	) {
-		emit(VideoEvents.DisplayMessage, DisplayMessage(text, ms))
-	}
+	): Unit = postMessage(text, ms)
 
-	public open fun clearMessage() {
-		emit(VideoEvents.RemoveMessage, Unit)
-	}
+	@Deprecated("Call hide() on MessagePlugin, as on web.")
+	public open fun clearMessage(): Unit = dropMessage()
 
 	/**
 	 * Where [item] should start, from its own saved progress.

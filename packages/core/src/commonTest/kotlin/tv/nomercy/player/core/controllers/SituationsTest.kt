@@ -112,7 +112,7 @@ class SituationsTest {
 			later.addPlugin(replacement)
 
 			assertSame(replacement, later.getPlugin(AudioFocusPlugin.id))
-			assertEquals(1, later.pluginList().count { it.id == AudioFocusPlugin.id })
+			assertEquals(1, later.plugins().count { it.id == AudioFocusPlugin.id })
 
 			val first = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
 			val own = audioFocusPlugin(first, backgroundScope)

@@ -141,7 +141,7 @@ class NMVideoPlayerTest {
 
 			// The player cannot put itself fullscreen — that belongs to the window
 			// or the Activity — so it says so and the chrome does it.
-			assertTrue(subject.fullscreen())
+			assertEquals(FullscreenState.ON, subject.fullscreen())
 			assertEquals(true, announced)
 		}
 
@@ -168,8 +168,8 @@ class NMVideoPlayerTest {
 			subject.theater(true)
 			subject.fullscreen(true)
 
-			assertTrue(subject.fullscreen())
-			assertFalse(subject.theater())
+			assertEquals(FullscreenState.ON, subject.fullscreen())
+			assertEquals(TheaterState.OFF, subject.theater())
 		}
 
 	@Test
@@ -178,12 +178,12 @@ class NMVideoPlayerTest {
 			val (subject, _) = player()
 
 			subject.toggleFullscreen()
-			assertTrue(subject.fullscreen())
+			assertEquals(FullscreenState.ON, subject.fullscreen())
 			subject.toggleFullscreen()
-			assertFalse(subject.fullscreen())
+			assertEquals(FullscreenState.OFF, subject.fullscreen())
 
 			subject.togglePip()
-			assertTrue(subject.pip())
+			assertEquals(PipState.ON, subject.pip())
 		}
 
 	@Test

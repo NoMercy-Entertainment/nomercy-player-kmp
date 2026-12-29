@@ -35,6 +35,7 @@ internal object WebSignature {
 		when (type.removePrefix("Promise<").removeSuffix(">").trim()) {
 			"void" -> ContractShape.Answer.NOTHING
 			"this" -> ContractShape.Answer.PLAYER
+			"boolean" -> ContractShape.Answer.FLAG
 			else -> ContractShape.Answer.VALUE
 		}
 
