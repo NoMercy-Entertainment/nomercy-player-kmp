@@ -12,6 +12,8 @@ import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
@@ -26,6 +28,9 @@ import java.util.concurrent.TimeUnit
 
 // Null on Android: only a desktop host answers for what mpv decodes.
 internal expect val mpvDeviceHost: DeviceHost?
+
+// mpv_error number from client.h: the file could not be opened or read.
+private const val MPV_LOADING_FAILED: Int = -13
 
 // How mpv decodes here. Empty on Android, where its own default stays.
 internal expect val mpvDecodingOptions: Map<String, String>
@@ -106,7 +111,23 @@ public class MpvVideoBackend internal constructor(
 
 	private val decoding = MpvDecodingReport(::property, witness)
 
-	private val watching = MpvWatching(::property) { event, payload -> bus.emit(event, payload) }
+	private val chip =
+		MpvChipFallback(
+			set = { name, value -> mpv.mpv_set_property_string(handle, name, value) },
+			command = { words -> mpv.mpv_command(handle, words) },
+		)
+
+	private val watching: MpvWatching =
+		MpvWatching(::property) { event, payload ->
+			if (!startedOverOffChip(payload as? MeasuredFailure)) bus.emit(event, payload)
+		}
+
+	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
+		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) watching.newSource() }
+
+	override fun measuredMemory(memory: MeasuredMemory) {
+		chip.memory = memory
+	}
 
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
@@ -122,6 +143,8 @@ public class MpvVideoBackend internal constructor(
 		error: Int,
 	) {
 		if (released || reason != MpvEndFileReason.ERROR) return
+		// A file that never loaded says nothing about the decoder.
+		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
 		val message: String = mpv.mpv_error_string(error)
 		bus.emit(BackendEvents.STREAM_ERROR, message)
 		bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(message, 0, reasonOfMpvError(error)))
@@ -158,6 +181,7 @@ public class MpvVideoBackend internal constructor(
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
+		chip.load(url)
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
 	}
 
@@ -175,7 +199,7 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- the playhead ------------------------------------------------------
 
-	override fun currentTime(): Double = number("time-pos") ?: 0.0
+	override fun currentTime(): Double = number(TIME_POSITION) ?: 0.0
 
 	override fun currentTime(seconds: Double) {
 		mpv.mpv_command(handle, arrayOf("seek", seconds.toString(), "absolute", null))
@@ -461,7 +485,7 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
-			decoding.look()
+			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
 			announceSubtitleTracks()
 			announceAudioTrack()
@@ -526,7 +550,7 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	private fun announceTime() {
-		val now: Double = number("time-pos") ?: return
+		val now: Double = number(TIME_POSITION) ?: return
 		if (now == lastTime) return
 
 		lastTime = now
@@ -682,6 +706,7 @@ public class MpvVideoBackend internal constructor(
 		// written in six places.
 		const val PAUSE: String = "pause"
 		const val DURATION: String = "duration"
+		const val TIME_POSITION: String = "time-pos"
 		const val YES: String = "yes"
 		const val NO: String = "no"
 		const val BYTES_PER_PIXEL: Int = 4
