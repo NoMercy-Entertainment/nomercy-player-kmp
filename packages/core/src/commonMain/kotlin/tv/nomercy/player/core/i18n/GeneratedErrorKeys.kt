@@ -19,7 +19,6 @@ private const val CORE_NETWORK_TIMEOUT = "core.network.timeout"
 private const val CORE_REASON_SERVER_ERROR = "core.reason.server_error"
 private const val CORE_REASON_SOURCE_MISSING = "core.reason.source_missing"
 private const val CORE_SUBTITLES_UNAVAILABLE = "core.subtitles.unavailable"
-private const val CORE_LYRICS_UNAVAILABLE = "core.lyrics.unavailable"
 
 internal const val PLAYER_PROBLEM_KEY: String = "core.player.problem"
 
@@ -96,12 +95,10 @@ internal val errorKeys: Map<String, String> =
 		"video:media/hdr-unplayable" to "core.reason.screen_no_hdr",
 		"video:subtitles/too-large" to CORE_SUBTITLES_UNAVAILABLE,
 		"video:subtitles/windows-failed" to CORE_SUBTITLES_UNAVAILABLE,
-		"core:policy/autoplay-blocked" to "core.policy.autoplayBlocked",
 		"core:policy/setSinkIdUnsupported" to "core.policy.outputPickUnavailable",
 		"core:policy/audioOutputPickerUnsupported" to "core.policy.outputPickUnavailable",
-		"plugin:lyrics/fetch-failed" to CORE_LYRICS_UNAVAILABLE,
-		"plugin:lyrics/no-parser" to CORE_LYRICS_UNAVAILABLE,
-		"lyrics:parse/bad-lrc" to CORE_LYRICS_UNAVAILABLE,
+		"plugin:lyrics/fetch-failed" to "core.lyrics.unavailable",
+		"plugin:lyrics/no-parser" to "core.lyrics.unavailable",
 		"core:stream/no-video-track" to "core.media.video",
 		"core:media/no-key" to CORE_REASON_SOURCE_PROTECTED,
 		"core:drm/unsupported-scheme" to "core.drm.keySystemUnsupported",
@@ -163,8 +160,6 @@ internal val playerProblems: Set<String> =
 		"visualization:render/failed",
 		"core:not-implemented",
 		"core:state/platform-context-missing",
-		"core:resource/worker-init-failed",
-		"viz:render/canvas-init-failed",
 		"core:lifecycle/setupStart-failed",
 		"core:lifecycle/configResolved-failed",
 		"core:lifecycle/pluginsRegistering-failed",
