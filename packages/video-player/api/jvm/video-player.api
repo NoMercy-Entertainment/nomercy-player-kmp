@@ -95,10 +95,9 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun dispose (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fullscreen ()Z
 	public fun fullscreen (Z)V
-	public fun getLiveStream ()Ljava/lang/Boolean;
 	public final fun getVideoBridge ()Ltv/nomercy/player/video/VideoBackendBridge;
 	public fun isPrerolled (D)Z
-	public final fun live ()Z
+	public fun live ()Ljava/lang/Boolean;
 	public fun message (Ljava/lang/String;Ljava/lang/Double;)V
 	public static synthetic fun message$default (Ltv/nomercy/player/video/NMVideoPlayer;Ljava/lang/String;Ljava/lang/Double;ILjava/lang/Object;)V
 	public fun normalizePlaylistItem (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;

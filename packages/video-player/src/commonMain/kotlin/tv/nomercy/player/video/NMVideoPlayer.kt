@@ -811,10 +811,7 @@ public open class NMVideoPlayer(
 	override fun subtitle(): SubtitleTrack? = sidecarCues.active ?: super.subtitle()
 
 	/** Whether a live stream plays. */
-	public fun live(): Boolean = liveSignal.value()
-
-	override val liveStream: Boolean
-		get() = live()
+	override fun live(): Boolean = liveSignal.value()
 
 	// The sidecar's fetch and its subscription to the playhead die with the
 	// player. The scope they run on is the player's, so nothing would leak past

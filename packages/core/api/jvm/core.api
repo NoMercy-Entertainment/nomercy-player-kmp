@@ -154,7 +154,6 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public final fun getContext ()Ltv/nomercy/player/core/controllers/PlayerContext;
 	public final fun getCueParsers ()Ltv/nomercy/player/core/ports/CueParserRegistry;
 	public final fun getLifecycle ()Ltv/nomercy/player/core/controllers/LifecycleController;
-	public fun getLiveStream ()Ljava/lang/Boolean;
 	public final fun getMetrics ()Ltv/nomercy/player/core/controllers/MetricsController;
 	public final fun getPlayerId ()Ljava/lang/String;
 	protected final fun getPlayerScope ()Lkotlinx/coroutines/CoroutineScope;
@@ -182,6 +181,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun judge (Ltv/nomercy/player/core/device/PlayableSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun language ()Ljava/lang/String;
 	public fun language (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun live ()Ljava/lang/Boolean;
 	public fun load (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun load$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun loadQueue (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -5670,6 +5670,14 @@ public class tv/nomercy/player/core/plugin/LifecycleRegistry {
 	public final fun timeout (JLkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/Job;
 }
 
+public abstract interface class tv/nomercy/player/core/plugin/LiveReport {
+	public fun live ()Ljava/lang/Boolean;
+}
+
+public final class tv/nomercy/player/core/plugin/LiveReport$DefaultImpls {
+	public static fun live (Ltv/nomercy/player/core/plugin/LiveReport;)Ljava/lang/Boolean;
+}
+
 public class tv/nomercy/player/core/plugin/MediaSessionPlugin : tv/nomercy/player/core/plugin/Plugin {
 	public static final field Manifest Ltv/nomercy/player/core/plugin/MediaSessionPlugin$Manifest;
 	public fun <init> (Ltv/nomercy/player/core/plugin/TransportCommands;Lkotlin/jvm/functions/Function0;)V
@@ -5860,12 +5868,11 @@ public final class tv/nomercy/player/core/plugin/PluginErrorCodes {
 	public final fun getAll ()Ljava/util/Set;
 }
 
-public abstract interface class tv/nomercy/player/core/plugin/PluginHost {
+public abstract interface class tv/nomercy/player/core/plugin/PluginHost : tv/nomercy/player/core/plugin/LiveReport {
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public abstract fun dispatchBefore (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun emit (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;)V
 	public abstract fun fetch (Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getLiveStream ()Ljava/lang/Boolean;
 	public abstract fun getRootLogger ()Ltv/nomercy/player/core/ports/Logger;
 	public abstract fun getRootStorage ()Ltv/nomercy/player/core/ports/Storage;
 	public fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
@@ -5884,8 +5891,8 @@ public abstract interface class tv/nomercy/player/core/plugin/PluginHost {
 
 public final class tv/nomercy/player/core/plugin/PluginHost$DefaultImpls {
 	public static fun audioTrack (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/ports/AudioTrack;
-	public static fun getLiveStream (Ltv/nomercy/player/core/plugin/PluginHost;)Ljava/lang/Boolean;
 	public static fun item (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
+	public static fun live (Ltv/nomercy/player/core/plugin/PluginHost;)Ljava/lang/Boolean;
 	public static fun peekNext (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public static fun peekPrevious (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public static fun resolveCueParser (Ltv/nomercy/player/core/plugin/PluginHost;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;

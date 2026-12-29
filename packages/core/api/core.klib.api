@@ -1692,13 +1692,15 @@ abstract interface tv.nomercy.player.core.plugin/ChromeContribution { // tv.nome
         open fun <get-replaces>(): kotlin/Boolean // tv.nomercy.player.core.plugin/ChromeContribution.replaces.<get-replaces>|<get-replaces>(){}[0]
 }
 
-abstract interface tv.nomercy.player.core.plugin/PluginHost { // tv.nomercy.player.core.plugin/PluginHost|null[0]
+abstract interface tv.nomercy.player.core.plugin/LiveReport { // tv.nomercy.player.core.plugin/LiveReport|null[0]
+    open fun live(): kotlin/Boolean? // tv.nomercy.player.core.plugin/LiveReport.live|live(){}[0]
+}
+
+abstract interface tv.nomercy.player.core.plugin/PluginHost : tv.nomercy.player.core.plugin/LiveReport { // tv.nomercy.player.core.plugin/PluginHost|null[0]
     abstract val rootLogger // tv.nomercy.player.core.plugin/PluginHost.rootLogger|{}rootLogger[0]
         abstract fun <get-rootLogger>(): tv.nomercy.player.core.ports/Logger // tv.nomercy.player.core.plugin/PluginHost.rootLogger.<get-rootLogger>|<get-rootLogger>(){}[0]
     abstract val rootStorage // tv.nomercy.player.core.plugin/PluginHost.rootStorage|{}rootStorage[0]
         abstract fun <get-rootStorage>(): tv.nomercy.player.core.ports/Storage // tv.nomercy.player.core.plugin/PluginHost.rootStorage.<get-rootStorage>|<get-rootStorage>(){}[0]
-    open val liveStream // tv.nomercy.player.core.plugin/PluginHost.liveStream|{}liveStream[0]
-        open fun <get-liveStream>(): kotlin/Boolean? // tv.nomercy.player.core.plugin/PluginHost.liveStream.<get-liveStream>|<get-liveStream>(){}[0]
 
     abstract fun <#A1: kotlin/Any?> emit(tv.nomercy.player.core.events/EventKey<#A1>, #A1) // tv.nomercy.player.core.plugin/PluginHost.emit|emit(tv.nomercy.player.core.events.EventKey<0:0>;0:0){0§<kotlin.Any?>}[0]
     abstract fun <#A1: kotlin/Any?> on(tv.nomercy.player.core.events/EventKey<#A1>, kotlin/Function1<#A1, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.plugin/PluginHost.on|on(tv.nomercy.player.core.events.EventKey<0:0>;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any?>}[0]
