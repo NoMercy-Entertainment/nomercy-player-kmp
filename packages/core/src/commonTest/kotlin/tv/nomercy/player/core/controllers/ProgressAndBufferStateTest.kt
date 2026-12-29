@@ -8,7 +8,13 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.ErrorScope
+import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.errors.Severity
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -97,6 +103,49 @@ class ProgressAndBufferStateTest {
 			assertEquals(0.0, snapshot.percentage)
 			assertEquals(0.0, snapshot.remaining)
 			assertEquals(240.0, snapshot.time, "a live stream still has a position")
+		}
+
+	@Test
+	fun aPausedSnapshotFollowsTheBufferWithoutMovingTheClock() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend, scope = backgroundScope)
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+			backend.tick(10.0, 60.0, 20.0)
+			player.pause()
+			backend.bufferedValue = 40.0
+			delay(1_000L)
+
+			assertEquals(40.0, player.stateFlow.value.buffered)
+			assertEquals(10.0, player.stateFlow.value.time)
+		}
+
+	@Test
+	fun anUnboundedDurationNeverEscapesOnTime() =
+		runTest {
+			val (player, backend) = playing()
+			val lengths = mutableListOf<Double>()
+			player.on(CoreEvents.Time) { lengths += it.duration }
+			backend.tick(10.0, Double.POSITIVE_INFINITY)
+			assertEquals(listOf(0.0), lengths)
+			assertEquals(0.0, player.duration())
+		}
+
+	@Test
+	fun stoppingDisposingAndFatalErrorsClearLoading() =
+		runTest {
+			val (player, backend) = playing()
+			backend.fire(CanonicalBackendEvent.LOAD_START)
+			player.report(PlayerError(CoreErrorCodes.LOAD_FAILED, scope = ErrorScope.core(), severity = Severity.FATAL))
+			assertEquals(BufferState.IDLE, player.stateFlow.value.bufferState)
+			backend.fire(CanonicalBackendEvent.LOAD_START)
+			player.stop()
+			assertEquals(BufferState.IDLE, player.stateFlow.value.bufferState)
+			backend.fire(CanonicalBackendEvent.LOAD_START)
+			player.dispose()
+			assertEquals(BufferState.IDLE, player.bufferState())
 		}
 
 	@Test

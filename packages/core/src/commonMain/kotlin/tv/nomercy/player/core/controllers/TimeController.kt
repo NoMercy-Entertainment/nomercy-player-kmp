@@ -29,6 +29,11 @@ private const val DEFAULT_ENDING_SOON_SECONDS = 10.0
 private const val DEFAULT_PROGRESS_INTERVAL_MS = 5_000L
 private const val MILLIS_PER_SECOND = 1_000.0
 
+// Keep the same safe integer boundary as the web API before clamping or converting to milliseconds.
+private const val MAX_SEEK_SECONDS = 9_007_199_254_740_991.0
+
+internal fun Double.isSafeSeek(): Boolean = absoluteValue <= MAX_SEEK_SECONDS
+
 // How far the playhead may be carried past the engine's last word.
 //
 // The floor keeps a chatty engine from pinning the carry to nothing between two
@@ -337,7 +342,7 @@ public class TimeController(
 		percent: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		if (ctx.internalDuration <= 0.0) return
+		if (!percent.isSafeSeek() || ctx.internalDuration <= 0.0) return
 		time(ctx.internalDuration * percent.coerceIn(0.0, PERCENT) / PERCENT, opts)
 	}
 
@@ -351,14 +356,14 @@ public class TimeController(
 		seconds: Double = DEFAULT_SKIP,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
+		if (seconds.isSafeSeek()) time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
 	}
 
 	public suspend fun rewind(
 		seconds: Double = DEFAULT_SKIP,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
+		if (seconds.isSafeSeek()) time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
 	}
 
 	// The duration when it is known, and the current position when it is not.

@@ -8,10 +8,10 @@
 
 package tv.nomercy.player.core.ports
 
+import platform.Foundation.NSURLErrorDomain
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.appleFailure
-import platform.Foundation.NSURLErrorDomain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,6 +31,11 @@ class AppleSignsTest {
 		assertEquals(0, signs.lostPieces(listOf(SKIPPED)))
 		assertEquals(1, signs.lostPieces(listOf(SKIPPED, GONE)))
 		assertEquals(0, signs.lostPieces(listOf(SKIPPED, GONE, UNREACHED)))
+	}
+
+	@Test
+	fun anUnavailableServerGetsTheLineDeadline() {
+		assertTrue(signs.isLineAway(listOf(AppleLogEntry(null, 503L, "HTTP 503"))))
 	}
 
 	@Test

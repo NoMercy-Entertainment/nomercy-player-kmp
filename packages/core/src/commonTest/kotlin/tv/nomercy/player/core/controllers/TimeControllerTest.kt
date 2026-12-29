@@ -264,6 +264,29 @@ class TimeControllerTest {
 	}
 
 	@Test
+	fun anUnsafePositionNeverReachesTheEngineOrTheSeekChannel() =
+		runTest {
+			val rig = TimeRig().ready()
+			rig.ctx.internalCurrentTime = 12.0
+			rig.ctx.internalDuration = 60.0
+			val seeks = EventLog().capture(rig.ctx, CoreEvents.Seek)
+			for (seconds in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.MAX_VALUE)) {
+				rig.time.time(seconds)
+				rig.time.seekByPercentage(seconds)
+				rig.time.forward(seconds)
+				rig.time.rewind(seconds)
+				rig.transport.rewind(seconds)
+				rig.transport.forward(seconds)
+			}
+			rig.ctx.on(CoreEvents.BeforeSeek) { it.data = it.data.copy(time = Double.NaN) }
+			rig.transport.restart()
+
+			assertEquals(12.0, rig.ctx.internalCurrentTime)
+			assertTrue(rig.backend.seekedTo.isEmpty())
+			assertTrue(seeks.isEmpty())
+		}
+
+	@Test
 	fun seekingClampsBelowZeroAndAnnouncesSeekThenSeeked() =
 		runTest {
 			val rig = TimeRig().ready()

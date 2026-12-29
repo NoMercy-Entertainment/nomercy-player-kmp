@@ -27,8 +27,8 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
-import tv.nomercy.player.core.ports.LostPiece
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.LostPiece
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
@@ -204,7 +204,7 @@ internal class FailureRecovery(
 	// The queue's item when there is a queue, and otherwise whatever was
 	// actually loaded. An app that hands an item straight to load() had no
 	// recovery at all, because current() answers null for it.
-	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
+	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.engineItem
 
 	// Frames are flowing again, so the retries that got here are spent budget
 	// rather than a running total.
@@ -219,16 +219,25 @@ internal class FailureRecovery(
 	private val damage = DamageSkips()
 	private val samePlace = SamePlaceReloads()
 	private val missing = MissingPieces()
+	val tail = MissingTail(ctx)
 
-	/** False: the failure is no lost piece, or nothing is left to step to. */
+	/** True when the player can step over the piece or finish at its boundary. */
 	fun skipPiece(failure: EngineFailure): Boolean {
 		val piece: LostPiece? = failure.lostPiece
 		val item: PlaylistItem? = reloadTarget()
 		if (piece == null || item == null) return false
-		val duration: Double = ctx.backend?.duration() ?: 0.0
-		val next: Double = missing.next(item.id, piece, duration, ctx.recoveryLimits()) ?: return false
-		ctx.emit(CoreEvents.Warning, pieceWarning(failure, piece))
-		scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+		if (tail.includes(piece)) return true
+		val engine = ctx.backend
+		val duration: Double = engine?.duration() ?: 0.0
+		val next: Double? = missing.next(item.id, piece, duration, ctx.recoveryLimits())
+		ctx.emit(CoreEvents.Warning, pieceWarning(failure, piece, next))
+		if (next == null) {
+			val now = engine?.currentTime() ?: 0.0
+			val buffered = engine?.buffered() ?: now
+			tail.remember(if (buffered > now) minOf(piece.startSeconds, buffered) else now)
+		} else {
+			scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+		}
 		return true
 	}
 
@@ -264,6 +273,7 @@ internal class FailureRecovery(
 	}
 
 	// A load that works again does not give the tries back, a long time without a refusal does.
+
 	/** A sign-in that ran out halfway is renewed and the source loaded again, for a known time. */
 	private fun renewSignIn(): Boolean {
 		val seconds: Int = ctx.recoveryLimits().signInSeconds
@@ -367,9 +377,9 @@ internal class FailureRecovery(
 
 		val kind: FailureKind = failureKindOf(engineWord)
 		// The connection has its own count; the place counts for the bytes and the decoder.
-		return policy.stepFor(kind, clock.now()) == RecoveryStep.RELOAD &&
-			(kind == FailureKind.NETWORK ||
-				samePlace.allows(item.id, ctx.backend?.currentTime() ?: 0.0, ctx.loadsRequested, ctx.recoveryLimits()))
+		if (policy.stepFor(kind, clock.now()) != RecoveryStep.RELOAD) return false
+		return kind == FailureKind.NETWORK ||
+			samePlace.allows(item.id, ctx.backend?.currentTime() ?: 0.0, ctx.loadsRequested, ctx.recoveryLimits())
 	}
 }
 
@@ -378,6 +388,7 @@ private fun PlayerContext.placeMs(): Long = ((backend?.currentTime() ?: 0.0) * M
 private const val MS_PER_SECOND = 1_000.0
 private const val HTTP_UNAUTHORIZED = 401
 private const val SIGN_IN_RETRY_SECONDS = 5
+
 // A playlist has its own pieces to step over; this is for one file that played.
 private fun isDamagedFile(
 	failure: EngineFailure,
@@ -391,10 +402,11 @@ private fun isDamagedFile(
 private fun pieceWarning(
 	failure: EngineFailure,
 	piece: LostPiece,
+	next: Double?,
 ): PlayerErrorEvent =
 	PlayerErrorEvent(
 		code = CoreErrorCodes.MEDIA_ABSENT,
-		message = "the piece at ${piece.startSeconds} s is not there, playback goes on at ${piece.endSeconds} s",
+		message = "Missing piece at ${piece.startSeconds} s." + (next?.let { " Continuing at $it s." } ?: ""),
 		severity = Severity.WARNING,
 		scope = ErrorScope.core(),
 		context = failure.factsContext(),

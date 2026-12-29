@@ -45,6 +45,13 @@ private val SETTLE = 8.seconds
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AVPlayerLiveStreamTest {
 	@Test
+	fun aReadyItemWithNoEndHasAnOpenDuration() {
+		assertTrue(isOpenDuration(Double.POSITIVE_INFINITY))
+		assertTrue(isOpenDuration(Double.NaN))
+		assertFalse(isOpenDuration(60.0))
+	}
+
+	@Test
 	fun anOpenPlaylistIsLive() =
 		playing("open.m3u8") { engine, _ ->
 			assertTrue(within(PATIENCE) { engine.isLive() }, "a window without an end is live")

@@ -105,6 +105,18 @@ class TouchZonesOverlayTest {
 	}
 
 	@Test
+	fun bothSeekIndicatorsAreCenteredOnTheHeightOfThePicture() {
+		mount(startVisible = false)
+		val picture = zones().fetchSemanticsNode().boundsInRoot
+		for ((side, tag) in listOf(LEFT to INDICATOR_BACK, RIGHT to INDICATOR_FORWARD)) {
+			doubleTapAt(side, MIDDLE)
+			val indicator = compose.onNodeWithTag(tag)
+			val bounds = indicator.fetchSemanticsNode().boundsInRoot
+			assertEquals(picture.center.y, bounds.center.y, absoluteTolerance = 1f)
+		}
+	}
+
+	@Test
 	fun theIndicatorPicksTheSideThatWasTapped() {
 		// On the wrong side it reads as the other direction, which on a control
 		// with no label is the entire message.

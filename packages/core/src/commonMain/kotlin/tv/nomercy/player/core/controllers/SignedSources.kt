@@ -17,8 +17,11 @@ import kotlin.math.roundToLong
 private const val MILLIS_PER_SECOND = 1000.0
 
 internal fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
-	copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)
-		.also { it.sourceNow = SourceNow(start.isMadeNow) }
+	copy(
+		startPositionMs =
+			if (start.atSeconds.isSafeSeek()) (start.atSeconds * MILLIS_PER_SECOND).roundToLong() else startPositionMs,
+		sources = start.sources,
+	).also { it.sourceNow = SourceNow(start.isMadeNow) }
 
 internal suspend fun PlayerContext.signedSource(
 	item: PlaylistItem,

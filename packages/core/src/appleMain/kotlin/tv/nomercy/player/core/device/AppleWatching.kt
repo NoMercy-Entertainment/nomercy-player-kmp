@@ -20,6 +20,7 @@ internal data class AppleError(
 	val text: String? = null,
 	/** Domain and code of the error under this one. */
 	val underlying: String? = null,
+	val audioOnly: Boolean = false,
 )
 
 /** One look at the player. */

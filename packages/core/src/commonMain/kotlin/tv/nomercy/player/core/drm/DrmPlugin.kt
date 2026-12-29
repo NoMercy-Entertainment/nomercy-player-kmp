@@ -14,6 +14,8 @@ import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse
 
+private const val LICENSE_EMPTY = "core:drm/license-empty"
+
 // Playing content that is protected.
 //
 // It carries the configuration and it degrades. An engine that cannot run the
@@ -76,7 +78,13 @@ public open class DrmPlugin(
 				mapOf("status" to fetched.status),
 			)
 
-		return config.transformLicenseResponse?.invoke(response) ?: response
+		response.requireLicense()
+		return config.transformLicenseResponse?.invoke(response)?.requireLicense() ?: response
+	}
+
+	private fun ByteArray.requireLicense(): ByteArray {
+		if (isEmpty()) throw stateError(LICENSE_EMPTY, "The license server returned an empty license.")
+		return this
 	}
 
 	override fun use() {

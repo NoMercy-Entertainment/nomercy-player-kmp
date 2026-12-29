@@ -21,6 +21,7 @@ import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
@@ -240,7 +241,8 @@ class ItemFailedTest {
 			rig.player.next()
 			pump()
 
-			assertEquals("b", rig.player.context.queue.current()?.id)
+			val current = rig.player.context.queue
+			assertEquals("b", current.current()?.id)
 			assertEquals(PlayState.PLAYING, rig.player.context.playState)
 		}
 
@@ -268,8 +270,40 @@ class ItemFailedTest {
 			pump()
 
 			assertEquals(listOf("itemFailed b"), rig.said.filter { it != "play" })
-			assertEquals("c", rig.player.context.queue.current()?.id)
+			val current = rig.player.context.queue
+			assertEquals("c", current.current()?.id)
 			assertEquals(PlayState.PLAYING, rig.player.context.playState)
+		}
+
+	@Test
+	fun aDirectFailedLoadCannotPlayAnEmptyEngine() =
+		runTest {
+			val rig = rig()
+			rig.backend.rejection = IllegalStateException("File unavailable")
+			rig.backend.fire(CanonicalBackendEvent.LOAD_START)
+			assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+			assertEquals(BufferState.IDLE, rig.player.bufferState())
+
+			rig.backend.rejection = null
+			rig.player.play()
+			assertEquals(listOf(url("a")), rig.backend.loadedUrls)
+			assertEquals(1, rig.backend.playCount)
+		}
+
+	@Test
+	fun aFailedOpenClearsLoadingAndPlayTriesTheItemAgain() =
+		runTest {
+			val rig = rig("a")
+			rig.backend.isNeverReady = true
+			rig.player.load(TestItem("a"))
+			rig.backend.fire(CanonicalBackendEvent.LOAD_START)
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+			assertEquals(BufferState.IDLE, rig.player.bufferState())
+
+			rig.backend.isNeverReady = false
+			rig.player.play()
+			assertEquals(listOf(url("a"), url("a")), rig.backend.loadedUrls)
 		}
 
 	@Test

@@ -70,6 +70,29 @@ class LiveSignalTest {
 		}
 
 	@Test
+	fun anEngineThatReportsInfinityHasNoEndEvenWithoutAPlaylistFlag() =
+		runTest {
+			val stream =
+				object : FakeVideoBackend() {
+					override fun duration(): Double = Double.POSITIVE_INFINITY
+				}
+			val player = NMVideoPlayer(backend = stream, video = stream, scope = backgroundScope)
+			player.setup()
+			player.load(Watched())
+			assertTrue(player.live())
+			assertEquals(0.0, player.duration())
+		}
+
+	@Test
+	fun anInfiniteLengthIsNotAKnownEnd() =
+		runTest {
+			val player = playing(Watched(durationSeconds = Double.POSITIVE_INFINITY))
+			engineSays(true)
+			assertTrue(player.live())
+			assertEquals(listOf(true), heard)
+		}
+
+	@Test
 	fun anOpenStreamIsLiveAndSaysSoOnce() =
 		runTest {
 			val player = playing(Watched())

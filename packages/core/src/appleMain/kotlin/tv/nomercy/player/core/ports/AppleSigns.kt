@@ -14,6 +14,7 @@ import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorNetworkConnectionLost
 import platform.Foundation.NSURLErrorNotConnectedToInternet
 import platform.Foundation.NSURLErrorTimedOut
+import tv.nomercy.player.core.net.HttpStatus
 
 /** One line of an item's error log. */
 internal data class AppleLogEntry(
@@ -71,5 +72,10 @@ internal class AppleSigns {
 
 	/** True while a request failed to reach the server since data last arrived. */
 	fun isLineAway(log: List<AppleLogEntry>): Boolean =
-		log.drop(answeredPast).any { it.domain == NSURLErrorDomain && it.code in UNREACHED_CODES }
+		log.drop(answeredPast).any { entry ->
+			val unreachable = entry.domain == NSURLErrorDomain && entry.code in UNREACHED_CODES
+			val status = HttpStatus.SERVICE_UNAVAILABLE
+			val unavailable = entry.code == status.toLong() || "HTTP $status" in entry.comment.orEmpty()
+			unreachable || unavailable
+		}
 }

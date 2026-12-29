@@ -29,9 +29,9 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
-import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.factsContext
 
 // Play, pause, stop, and moving between items.
 //
@@ -109,9 +109,9 @@ public class TransportController(
 	// announcement for a load it caused and must not make one for a track that
 	// was already in the engine.
 	private suspend fun loadCurrentItemIfTheEngineHasNothing(): LoadStart {
-		if (ctx.loadedItemId != null || ctx.queue.length() == 0) return LoadStart.NOT_NEEDED
-		if (ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
-		val item: PlaylistItem = ctx.queue.current() ?: return LoadStart.NOT_NEEDED
+		if (ctx.loadedItemId != null) return LoadStart.NOT_NEEDED
+		if (ctx.queue.length() > 0 && ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
+		val item: PlaylistItem = ctx.queue.current() ?: ctx.failedOpen ?: return LoadStart.NOT_NEEDED
 		return if (ctx.loadQuietly(item)) LoadStart.LOADED else LoadStart.REFUSED
 	}
 
@@ -144,6 +144,7 @@ public class TransportController(
 		halts++
 		ctx.loadFailureHandler = null
 		ctx.playState = PlayState.STOPPED
+		ctx.failedOpen = null
 		ctx.transitionPhase(PlayerPhase.STOPPED)
 		ctx.internalCurrentTime = 0.0
 		ctx.backend?.stop()
@@ -283,14 +284,14 @@ public class TransportController(
 		seconds: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		seek((ctx.internalCurrentTime - seconds).coerceAtLeast(0.0), opts)
+		if (seconds.isSafeSeek()) seek(ctx.internalCurrentTime - seconds, opts)
 	}
 
 	public suspend fun forward(
 		seconds: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		seek(ctx.internalCurrentTime + seconds, opts)
+		if (seconds.isSafeSeek()) seek(ctx.internalCurrentTime + seconds, opts)
 	}
 
 	// Back to the start and playing again. A refused seek stops the whole
@@ -305,13 +306,14 @@ public class TransportController(
 		opts: ActionOptions = ActionOptions(),
 	): Boolean {
 		ctx.assertReady()
+		if (!seconds.isSafeSeek()) return false
 		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
 		if (outcome.prevented) {
 			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome.reason, opts.source))
-			return false
 		}
 
+		if (outcome.prevented || !outcome.data.time.isSafeSeek()) return false
 		val resolved: Double = ctx.seekTarget(outcome.data.time)
 		seekingTransition {
 			ctx.internalCurrentTime = resolved

@@ -25,6 +25,21 @@ import kotlin.test.assertTrue
  */
 class PendingSegmentTest {
 	@Test
+	fun aRefusedPieceDoesNotStopThePictureAlreadyInTheBuffer() {
+		val pieces = PieceState()
+		val tail = LostPiece(54.0, 60.0)
+		pieces.progress(45.0, 54.0, 60.0)
+		assertTrue(pieces.canPlayUntil(tail))
+		assertFalse(pieces.canPlayUntil(LostPiece(48.0, 54.0)))
+		pieces.lost = tail
+		assertTrue(pieces.deferTail())
+		assertEquals(tail, pieces.takeDeferred())
+		assertEquals(null, pieces.takeDeferred())
+		pieces.progress(54.0, 54.0, 60.0)
+		assertFalse(pieces.canPlayUntil(tail))
+	}
+
+	@Test
 	fun `a media segment 404 is a promise the encoder has not reached`() {
 		assertTrue(PendingSegment.isPending(C.DATA_TYPE_MEDIA, 404))
 	}

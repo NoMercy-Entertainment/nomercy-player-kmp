@@ -21,10 +21,12 @@ internal class LiveSignal(
 	private var told: Boolean = false
 
 	fun value(): Boolean {
-		val open: Boolean = (context.backend as? VideoBackend)?.isLive() == true
+		val backend = context.backend as? VideoBackend ?: return false
+		val open = backend.isLive() || backend.duration() == Double.POSITIVE_INFINITY
 		val length: Double = (context.engineItem as? VideoPlaylistItem)?.durationSeconds ?: 0.0
 
-		return open && length <= 0.0 && !context.playsRequestedSource
+		val hasEnd = length.isFinite() && length > 0.0
+		return open && !hasEnd && !context.playsRequestedSource
 	}
 
 	fun refresh() {

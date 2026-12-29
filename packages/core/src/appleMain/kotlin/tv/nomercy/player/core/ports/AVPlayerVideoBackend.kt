@@ -10,11 +10,12 @@ package tv.nomercy.player.core.ports
 
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
-import platform.AVFoundation.AVAsset
 import platform.AVFAudio.AVAudioSessionMediaServicesWereResetNotification
+import platform.AVFoundation.AVAsset
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVErrorDecodeFailed
+import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVKeyValueStatusLoaded
 import platform.AVFoundation.AVMediaCharacteristicAudible
 import platform.AVFoundation.AVMediaCharacteristicContainsOnlyForcedSubtitles
@@ -23,15 +24,10 @@ import platform.AVFoundation.AVMediaSelectionGroup
 import platform.AVFoundation.AVMediaSelectionOption
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeClosedCaption
-import platform.AVFoundation.AVErrorDecodeFailed
-import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
 import platform.AVFoundation.AVPlayerItem
-import platform.AVFoundation.setAudiovisualBackgroundPlaybackPolicy
-import platform.UIKit.UIDevice
-import platform.UIKit.UIUserInterfaceIdiomTV
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
@@ -40,7 +36,6 @@ import platform.AVFoundation.AVPlayerTimeControlStatusPaused
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.AVURLAsset
-import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.accessLog
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.AVFoundation.asset
@@ -65,6 +60,7 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.seekableTimeRanges
 import platform.AVFoundation.selectMediaOption
+import platform.AVFoundation.setAudiovisualBackgroundPlaybackPolicy
 import platform.AVFoundation.setAutomaticallyPreservesTimeOffsetFromLive
 import platform.AVFoundation.setConfiguredTimeOffsetFromLive
 import platform.AVFoundation.setPreferredForwardBufferDuration
@@ -81,13 +77,13 @@ import platform.Foundation.NSError
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
-import platform.Foundation.NSValue
+import platform.UIKit.UIDevice
+import platform.UIKit.UIUserInterfaceIdiomTV
 import platform.darwin.dispatch_queue_create
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.AppleWatching
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.addressFailure
-import tv.nomercy.player.core.device.appleFailure
 import tv.nomercy.player.core.device.hdrFailure
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
@@ -164,6 +160,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private val watchingStarted = TimeSource.Monotonic.markNow()
 	private val seenPicture = AVSeenPicture()
 	private val signs = AppleSigns()
+	internal var audioOnly: Boolean = false
+
 	private val silentChecks =
 		AppleSilentChecks(isOpened = { announcedCanPlay }, stop = ::stop, failed = watching::failed)
 
@@ -572,7 +570,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		if (asset !== requestedAsset) return
 		val (status: Long, error: NSError?) = loadStateOf(asset, PLAYABLE_KEY)
 		if (status != AVKeyValueStatusLoaded || !asset.playable) {
-			silentChecks.failed(appleError(error))
+			silentChecks.failed(appleError(error).copy(audioOnly = audioOnly))
 			return
 		}
 		loadedAsset = asset
@@ -605,7 +603,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 			}
 			AVPlayerItemStatusFailed -> {
 				val error: AppleError = appleError(item.error, item)
-				if (!restartAfterDecodeError(error)) silentChecks.failed(error)
+				if (!restartAfterDecodeError(error)) silentChecks.failed(error.copy(audioOnly = audioOnly))
 			}
 			else -> Unit
 		}
@@ -716,7 +714,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		val item: AVPlayerItem? = player.currentItem?.takeIf { it.asset == requestedAsset }
 		// An item that is opening or failed says nothing, so the last answer stands.
 		if (item != null && item.status != AVPlayerItemStatusReadyToPlay) return
-		val isOpen: Boolean = item != null && item != endedItem && CMTimeGetSeconds(item.duration).isNaN()
+		val isOpen: Boolean = item != null && item != endedItem && isOpenDuration(CMTimeGetSeconds(item.duration))
 		if (isOpen == cachedLive) return
 
 		cachedLive = isOpen
@@ -761,6 +759,8 @@ private fun subtitleTrackOf(
 
 // Zero while the item has no length of its own, a live one included.
 @OptIn(ExperimentalForeignApi::class)
+internal fun isOpenDuration(seconds: Double): Boolean = seconds.isNaN() || seconds == Double.POSITIVE_INFINITY
+
 private fun knownSeconds(item: AVPlayerItem?): Double =
 	item
 		?.duration

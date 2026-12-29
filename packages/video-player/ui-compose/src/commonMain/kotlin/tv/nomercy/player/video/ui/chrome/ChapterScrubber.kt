@@ -143,7 +143,7 @@ private class ScrubTrack(
 
 	val hunted: Double? get() = drag ?: hover
 
-	fun at(x: Float): Double = secondsAt(x, width, duration)
+	fun at(x: Float): Double? = secondsAt(x, width, duration)
 }
 
 // The five things a pointer on the strip can say.
@@ -197,7 +197,7 @@ private fun scrubGestures(
 		// between: `finalizeScrub` runs and seeks to where the pointer was let go.
 		// detectDragGestures never fires for that, because a tap does not move far
 		// enough to be a drag — so pressing the bar here did nothing whatsoever.
-		tap = { x -> commands.seekTo(track.at(x)) },
+		tap = { x -> track.at(x)?.let(commands::seekTo) },
 	)
 
 // Three detectors on one strip, keyed on everything the handlers close over.
@@ -280,11 +280,9 @@ internal fun secondsAt(
 	x: Float,
 	width: Float,
 	durationSeconds: Double,
-): Double {
-	if (durationSeconds <= 0.0 || width <= 0f) return 0.0
-
-	val fraction: Double = (x / width).toDouble().coerceIn(0.0, 1.0)
-	return fraction * durationSeconds
+): Double? {
+	if (width <= 0f) return null
+	return scrubTarget(x / width, durationSeconds)
 }
 
 internal const val SCRUBBER_TAG = "nm-scrubber"

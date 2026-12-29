@@ -219,6 +219,20 @@ class AudioRoutingTest {
 		}
 
 	@Test
+	fun anEngineDefaultIsReportedWithoutMakingItAManualPick() {
+		val backend = TrackedBackend(delayedSelections = true)
+		val player = ComposedPlayer(backend = backend, video = backend)
+		val picks = mutableListOf<String>()
+		player.on(CoreEvents.AudioTrackState) { picks += it.state }
+		backend.audioTrack(TRACKS.last())
+		backend.applySelections()
+
+		assertEquals(TRACKS.last(), player.audioTrack())
+		assertEquals(AudioTrackState.DEFAULT, player.audioTrackMode())
+		assertEquals(emptyList(), picks)
+	}
+
+	@Test
 	fun anAudioTrackStartsOutTheEnginesChoiceNotTheViewers() {
 		// The distinction a chrome needs to decide whether to show a tick beside
 		// a language: DEFAULT means the engine picked, which is usually the

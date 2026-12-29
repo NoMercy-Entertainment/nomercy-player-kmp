@@ -30,7 +30,7 @@ class MissingPieceRecoveryTest {
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
 	private val warnings: MutableList<PlayerErrorEvent> = mutableListOf()
 
-	private suspend fun TestScope.loaded(item: PlaylistItem = TestItem("a")) {
+	private suspend fun TestScope.loaded(item: PlaylistItem = TestItem("a")): ComposedPlayer {
 		val player = ComposedPlayer(backend = backend, scope = backgroundScope)
 		player.on(CoreEvents.Error) { errors += it }
 		player.on(CoreEvents.Warning) { warnings += it }
@@ -39,6 +39,7 @@ class MissingPieceRecoveryTest {
 		player.play()
 		backend.durationValue = 60.0
 		runCurrent()
+		return player
 	}
 
 	private fun TestScope.lose(
@@ -73,7 +74,7 @@ class MissingPieceRecoveryTest {
 			lose(12.0, 18.0)
 
 			assertEquals(ReasonCode.SOURCE_MISSING, errors.single().reason)
-			assertEquals(2, warnings.size)
+			assertEquals(3, warnings.size)
 		}
 
 	@Test
@@ -89,13 +90,85 @@ class MissingPieceRecoveryTest {
 		}
 
 	@Test
+	fun aMissingTailPlaysUpToTheGapOnEveryPass() =
+		runTest {
+			val player = loaded()
+			val failed = mutableListOf<String>()
+			player.on(CoreEvents.ItemFailed) { failed += it.error.code }
+			backend.currentTimeValue = 45.0
+			backend.bufferedValue = 54.0
+			lose(54.0, 60.0)
+			assertEquals(listOf(MEDIA_ABSENT), warnings.map { it.code })
+			assertEquals(emptyList(), failed)
+			assertEquals(0, backend.pauseCount)
+
+			repeat(2) { pass ->
+				backend.currentTimeValue = 53.0
+				backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+				assertEquals(pass, failed.size)
+				backend.currentTimeValue = 54.0
+				backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+				backend.fire(CanonicalBackendEvent.ENDED)
+				assertEquals(pass + 1, backend.pauseCount)
+				assertEquals(List(pass + 1) { MEDIA_ABSENT }, failed)
+				if (pass == 0) {
+					player.time(30.0)
+					player.play()
+				}
+			}
+			assertTrue(errors.all { it.reason == ReasonCode.SOURCE_MISSING })
+		}
+
+	@Test
+	fun aRepeatedRefusalWhilePlayingTheBufferWarnsOnce() =
+		runTest {
+			loaded()
+			backend.bufferedValue = 54.0
+			lose(54.0, 60.0)
+			lose(54.0, 60.0)
+			assertEquals(listOf(MEDIA_ABSENT), warnings.map { it.code })
+			assertEquals(emptyList(), errors)
+		}
+
+	@Test
+	fun aNewLoadForgetsTheGapEvenForTheSameItem() =
+		runTest {
+			val player = loaded()
+			backend.bufferedValue = 54.0
+			lose(54.0, 60.0)
+			player.load(TestItem("a"))
+			backend.currentTimeValue = 55.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			assertEquals(emptyList(), errors)
+		}
+
+	@Test
+	fun aSkippedPieceOnlyFailsAnEngineThatEndsShort() =
+		runTest {
+			val player = loaded()
+			var ends = 0
+			player.on(CoreEvents.Ended) { ends++ }
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, 20.0)
+			backend.currentTimeValue = 60.0
+			backend.fire(CanonicalBackendEvent.ENDED)
+			assertEquals(1, ends)
+			player.load(TestItem("a"))
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, 30.0)
+			backend.currentTimeValue = 54.0
+			backend.fire(CanonicalBackendEvent.ENDED)
+			assertEquals(1, ends)
+			assertEquals(listOf(MEDIA_ABSENT), errors.map { it.code })
+		}
+
+	@Test
 	fun theLastPieceEndsTheItem() =
 		runTest {
 			loaded()
 			lose(54.0, 60.0)
 
 			assertEquals(ReasonCode.SOURCE_MISSING, errors.single().reason)
-			assertEquals(emptyList(), warnings)
+			assertEquals(listOf(MEDIA_ABSENT), warnings.map { it.code })
+			assertEquals(1, backend.pauseCount)
 		}
 
 	@Test
@@ -103,7 +176,8 @@ class MissingPieceRecoveryTest {
 		runTest {
 			loaded(LiveItem())
 
-			assertTrue(backend.loadedOptions.last().sourceNow.isMadeNow)
+			val options = backend.loadedOptions.last()
+			assertTrue(options.sourceNow.isMadeNow)
 		}
 
 	private class LiveItem : PlaylistItem by TestItem("live") {

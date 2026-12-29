@@ -301,7 +301,7 @@ public class MpvVideoBackend internal constructor(
 		liveBuffer.options = options
 	}
 
-	override fun isLive(): Boolean = openPlaylist.isOpen
+	override fun isLive(): Boolean = openPlaylist.isOpen || isUnbounded(property(DURATION))
 
 	private fun followLive() {
 		liveBuffer.follow(openPlaylist.isOpen)
@@ -401,7 +401,7 @@ public class MpvVideoBackend internal constructor(
 		mpv.mpv_command(handle, arrayOf("seek", seconds.toString(), "absolute", null))
 	}
 
-	override fun duration(): Double = number(DURATION) ?: 0.0
+	override fun duration(): Double = number(DURATION)?.takeIf { it.isFinite() } ?: 0.0
 
 	// mpv's own scale is 0..100 and this contract's is 0..1. One conversion,
 	// here, rather than at every call site.
@@ -465,7 +465,7 @@ public class MpvVideoBackend internal constructor(
 		when {
 			released -> BackendState.IDLE
 			flag("eof-reached") -> BackendState.IDLE
-			number(DURATION) == null -> BackendState.LOADING
+			number(DURATION) == null && !isLive() -> BackendState.LOADING
 			flag(PAUSE) -> BackendState.PAUSED
 			flag("core-idle") -> BackendState.READY
 			else -> BackendState.PLAYING
@@ -687,8 +687,8 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	private fun announceMetadataOnce() {
-		val duration: Double = number(DURATION) ?: 0.0
-		if (duration <= 0.0) return
+		val duration: Double = duration()
+		if (duration <= 0.0 && !isUnbounded(property(DURATION))) return
 		if (announcedMetadata) {
 			if (!CanonicalBackendEvent.isNewLength(lastDuration, duration)) return
 			lastDuration = duration
@@ -698,6 +698,7 @@ public class MpvVideoBackend internal constructor(
 
 		announcedMetadata = true
 		lastDuration = duration
+		if (duration == 0.0) bus.emit(CanonicalBackendEvent.LIVE)
 		bus.emit(BackendEvents.LOADED_METADATA)
 		bus.emit(BackendEvents.CAN_PLAY)
 	}
