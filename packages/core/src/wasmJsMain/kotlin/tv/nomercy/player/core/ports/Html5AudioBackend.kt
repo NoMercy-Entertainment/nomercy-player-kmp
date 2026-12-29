@@ -58,7 +58,11 @@ public class Html5AudioBackend internal constructor(
 	// Both elements. A retired one is kept as the standby for the next
 	// crossfade, so releasing only `current` would leave a live element, and the
 	// connection it holds open, behind every torn-down player.
+	private var isReleased = false
+
 	override fun release() {
+		if (isReleased) return
+		isReleased = true
 		crossfader.cancel()
 		current.release()
 		standby?.release()

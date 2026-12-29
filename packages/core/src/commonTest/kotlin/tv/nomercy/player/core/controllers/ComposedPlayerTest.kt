@@ -135,7 +135,7 @@ class ComposedPlayerTest {
 		runTest {
 			val subject = player()
 			val plugin = NotePlugin()
-			subject.setup()
+			subject.setup(PlayerConfig(audioFocus = false))
 			subject.ready().await()
 			subject.queue(items("a"))
 
@@ -168,7 +168,7 @@ class ComposedPlayerTest {
 		runTest {
 			val subject = player()
 			val plugin = NotePlugin("gone")
-			subject.setup()
+			subject.setup(PlayerConfig(audioFocus = false))
 			subject.ready().await()
 			subject.queue(items("a"))
 			subject.addPlugin(plugin)

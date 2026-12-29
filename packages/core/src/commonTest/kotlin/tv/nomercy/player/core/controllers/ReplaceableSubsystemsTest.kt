@@ -174,6 +174,7 @@ class ReplaceableSubsystemsTest {
 			val player = player()
 			player.setup(
 				PlayerConfig(
+					audioFocus = false,
 					lifecycleRegistry = { scope ->
 						made += 1
 						LifecycleRegistry(scope)
@@ -194,7 +195,7 @@ class ReplaceableSubsystemsTest {
 			val player = player()
 			player.addPlugin(plugin)
 
-			player.setup(PlayerConfig(pluginRegistry = { store }))
+			player.setup(PlayerConfig(audioFocus = false, pluginRegistry = { store }))
 
 			val entries: List<PluginRegistryEntry> = store.entries()
 			assertEquals(1, entries.size)

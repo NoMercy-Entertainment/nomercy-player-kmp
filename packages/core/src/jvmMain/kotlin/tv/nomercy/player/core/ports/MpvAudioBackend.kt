@@ -190,6 +190,7 @@ public class MpvAudioBackend internal constructor(
 	// process is a slow leak and in a test run is the previous test's audio
 	// deciding the next one's result.
 	override fun release() {
+		if (isReleased) return
 		isReleased = true
 		crossfader.cancel()
 		standby?.release()

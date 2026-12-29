@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlaySource
+import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugin.Plugin
@@ -59,12 +60,15 @@ public open class AudioFocusPlugin(
 
 	private var port: AudioFocusPort? = null
 
+	private var outputWatch: Subscription? = null
+
 	// A port may answer "granted" from its standing request while another app still holds a short turn.
 	private var isAwaitingGain: Boolean = false
 
 	override fun use() {
 		val opened: AudioFocusPort = openPort()
 		port = opened
+		outputWatch = opened.watchOutputRemoved(::handleBecomingNoisy)
 
 		on(CoreEvents.Play) { source: PlaySource ->
 			// Claimed on every play, self-initiated resumes included: a grant
@@ -117,6 +121,8 @@ public open class AudioFocusPlugin(
 	override fun dispose() {
 		abandon()
 		focusLost(false)
+		outputWatch?.dispose()
+		outputWatch = null
 		port = null
 		ProcessPlaybackOwner.release(pause)
 	}

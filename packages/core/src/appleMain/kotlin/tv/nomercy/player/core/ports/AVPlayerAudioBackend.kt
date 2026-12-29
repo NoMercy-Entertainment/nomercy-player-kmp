@@ -202,6 +202,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 	// Both engines. Without it a caller can dispose the standby and stop the
 	// current one and still leave two AVPlayers holding their items.
 	override fun release() {
+		if (isReleased) return
 		isReleased = true
 		crossfader.cancel()
 		standby?.release()

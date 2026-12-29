@@ -23,9 +23,11 @@ import android.media.AudioManager
 // lifetime a foreground service or an Activity already manages, and a
 // manifest receiver would wake the whole app for a headphone unplug with
 // nothing playing to pause.
-public class BecomingNoisyReceiver(
-	private val plugin: AudioFocusPlugin,
+public class BecomingNoisyReceiver internal constructor(
+	private val onNoisy: () -> Unit,
 ) : BroadcastReceiver() {
+	public constructor(plugin: AudioFocusPlugin) : this(plugin::handleBecomingNoisy)
+
 	private var registeredIn: Context? = null
 
 	override fun onReceive(
@@ -33,7 +35,7 @@ public class BecomingNoisyReceiver(
 		intent: Intent,
 	) {
 		if (intent.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
-		plugin.handleBecomingNoisy()
+		onNoisy()
 	}
 
 	public fun register(context: Context) {

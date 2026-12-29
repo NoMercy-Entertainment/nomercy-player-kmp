@@ -126,6 +126,7 @@ public class ExoPlayerAudioBackend(
 	// would leave a whole ExoPlayer — and the codec it holds — behind every
 	// time a player is torn down.
 	override fun release() {
+		if (isReleased) return
 		isReleased = true
 		crossfader.cancel()
 		current.release()

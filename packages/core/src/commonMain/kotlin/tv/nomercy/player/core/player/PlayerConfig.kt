@@ -85,6 +85,7 @@ public data class PlayerConfig(
 	val crossfadeLeadSeconds: Double = 3.0,
 	val crossfadeTailSeconds: Double = 3.0,
 	val crossfadeEnabled: Boolean = false,
+	/** Off: play goes on with the screen off or the app behind, a video without its picture (not on TV). */
 	val pauseWhenHidden: Boolean = false,
 	val controls: Boolean = false,
 	val wakeLock: WakeLockPolicy = WakeLockPolicy.AUTO,
@@ -125,4 +126,6 @@ public data class PlayerConfig(
 	val pluginRegistry: (() -> PluginRegistryStore)? = null,
 	/** For every request without its own retry. A 4xx is never retried. */
 	val retryPolicy: RetryPolicy? = null,
+	/** Pause for a call, an alarm, another player or pulled headphones. Off leaves that to the app. */
+	val audioFocus: Boolean = true,
 )

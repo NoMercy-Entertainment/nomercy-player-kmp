@@ -166,6 +166,9 @@ public interface SystemTransport {
 	 */
 	public val isReleased: Boolean get() = false
 
+	/** Calls [onRefused] when the system refuses the background service. Playback goes on. */
+	public fun onServiceRefused(onRefused: (reason: String, cause: Throwable) -> Unit) {}
+
 	public fun release()
 }
 

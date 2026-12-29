@@ -78,7 +78,7 @@ public open class MediaSessionPlugin(
 	override fun use() {
 		val opened: SystemTransport = openTransport()
 		transport = opened
-		opened.setActionHandlers(handlers())
+		wire(opened)
 
 		on(CoreEvents.Item) { change -> announce(change.item) }
 		// The rows either side of the playing one change when the queue does,
@@ -184,9 +184,21 @@ public open class MediaSessionPlugin(
 		if (!current.isReleased) return current
 		val reopened: SystemTransport = openTransport()
 		transport = reopened
-		reopened.setActionHandlers(handlers())
+		wire(reopened)
 		replay(reopened)
 		return reopened
+	}
+
+	private fun wire(target: SystemTransport) {
+		target.setActionHandlers(handlers())
+		target.onServiceRefused { reason, cause ->
+			report(
+				code = "plugin:$id/service-refused",
+				message = "The system did not start the background playback service.",
+				cause = cause,
+				context = mapOf("reason" to reason, "part" to "background-service"),
+			)
+		}
 	}
 
 	// A fresh session starts empty and would stay so until the next item change.

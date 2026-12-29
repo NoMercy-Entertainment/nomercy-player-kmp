@@ -131,6 +131,7 @@ public class LifecycleController(
 		for ((step, teardown) in policyCleanup) cleanUp(step, teardown)
 		policyCleanup.clear()
 		cleanUp("backend") { ctx.backend?.stop() }
+		cleanUp("engine") { ctx.backend?.release() }
 		ctx.transitionPhase(PlayerPhase.DISPOSED)
 		ctx.emit(CoreEvents.Dispose, Unit)
 

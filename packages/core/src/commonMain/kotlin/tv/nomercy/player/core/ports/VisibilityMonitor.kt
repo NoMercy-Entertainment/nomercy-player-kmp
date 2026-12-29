@@ -17,3 +17,6 @@ public interface VisibilityMonitor {
 
 	public fun subscribe(fn: (Boolean) -> Unit): Subscription
 }
+
+/** Whether the app is on screen, as far as this platform can tell. */
+public expect fun defaultVisibilityMonitor(): VisibilityMonitor

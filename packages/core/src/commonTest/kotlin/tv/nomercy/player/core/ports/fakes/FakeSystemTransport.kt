@@ -19,6 +19,12 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 // conversation the plugin owns — what it pushes and when — because the other
 // half is a lock screen, and nothing on a build machine has one of those.
 class FakeSystemTransport : SystemTransport {
+	var refuse: ((String, Throwable) -> Unit)? = null
+
+	override fun onServiceRefused(onRefused: (reason: String, cause: Throwable) -> Unit) {
+		refuse = onRefused
+	}
+
 	var lastNowPlaying: NowPlaying? = null
 		private set
 

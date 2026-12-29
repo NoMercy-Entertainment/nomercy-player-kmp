@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.events.Subscription
+
 // The operating system's own gatekeeper for who is allowed to make sound.
 //
 // Android calls this audio focus; the concept exists in some form everywhere
@@ -29,6 +31,9 @@ public interface AudioFocusPort {
 	// AudioManager entry, in particular — does not outlive the playback it
 	// was for.
 	public fun abandon()
+
+	/** Calls [onRemoved] when headphones are pulled. A platform that cannot tell never calls it. */
+	public fun watchOutputRemoved(onRemoved: () -> Unit): Subscription = Subscription {}
 }
 
 // What changed about this app's standing to make sound.

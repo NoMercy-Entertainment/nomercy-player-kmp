@@ -27,7 +27,11 @@ import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
 import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.setAudiovisualBackgroundPlaybackPolicy
+import platform.UIKit.UIDevice
+import platform.UIKit.UIUserInterfaceIdiomTV
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
@@ -135,7 +139,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// this private could decode a film and show no one. Nothing above the UI
 	// layer touches it: every playback call goes through MediaBackend, and this
 	// is the render target alone.
-	public val avPlayer: AVPlayer = AVPlayer()
+	public val avPlayer: AVPlayer = AVPlayer().also(::playOnUnseen)
 
 	private val player: AVPlayer = avPlayer
 
@@ -356,6 +360,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	): Unit = bus.off(event, fn)
 
 	override fun release() {
+		if (isReleased) return
 		isReleased = true
 		requestedAsset = null
 		timeObserver?.let { player.removeTimeObserver(it) }
@@ -519,17 +524,11 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// empty for the moment between the item arriving and the key landing, and
 	// the state flow above re-reads when it does.
 	private fun groupFor(characteristic: String): AVMediaSelectionGroup? {
-		val asset: AVAsset = currentAsset() ?: return null
+		val asset: AVAsset = loadedAsset ?: return null
 		if (asset.statusOfValueForKey(SELECTION_KEY, null) != AVKeyValueStatusLoaded) return null
 
 		return asset.mediaSelectionGroupForMediaCharacteristic(characteristic)
 	}
-
-	// Kept from the load rather than read back off the item. The interop does
-	// not surface AVPlayerItem's asset, and the backend already had it —
-	// holding the one it loaded is both simpler and unambiguous about which
-	// asset the selection groups belong to.
-	private fun currentAsset(): AVAsset? = loadedAsset
 
 	private fun optionsIn(characteristic: String): List<AVMediaSelectionOption> =
 		groupFor(characteristic)?.options.orEmpty().mapNotNull { it as? AVMediaSelectionOption }
@@ -558,6 +557,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		option?.let { player.currentItem?.selectMediaOption(it, group) }
 	}
 
+	// Kept from the load: the interop does not surface AVPlayerItem's asset.
 	@Volatile private var loadedAsset: AVAsset? = null
 
 	// The asset of the latest load(); a slower earlier one must not reach the player.
@@ -800,3 +800,9 @@ private val FORCED_SUBTITLES: String? = AVMediaCharacteristicContainsOnlyForcedS
 // allowed.
 private const val WIDEST_RATIO_NUMERATOR = 21
 private const val WIDEST_RATIO_DENOMINATOR = 9
+
+// A film plays on behind the lock screen. A television keeps its own standby.
+private fun playOnUnseen(player: AVPlayer) {
+	if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomTV) return
+	player.setAudiovisualBackgroundPlaybackPolicy(AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible)
+}

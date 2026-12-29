@@ -24,7 +24,7 @@ public actual fun defaultPlatform(): Platform =
 		override val wakeLock: WakeLock = AndroidScreenWakeLock.shared
 		override val network: NetworkMonitor =
 			AndroidNetworkMonitor(PlatformEnvironment.requireContext().androidContext)
-		override val visibility: VisibilityMonitor = AlwaysVisible
+		override val visibility: VisibilityMonitor = defaultVisibilityMonitor()
 		override val capabilities: CapabilitiesProbe = PermissiveCapabilitiesProbe
 		override val deviceHost: DeviceHost by lazy {
 			androidDeviceHost(PlatformEnvironment.requireContext().androidContext)

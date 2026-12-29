@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import android.app.Application
 import android.content.Context
 import androidx.startup.Initializer
 
@@ -20,6 +21,8 @@ public class PlayerCoreInitializer : Initializer<PlatformContext> {
 	override fun create(context: Context): PlatformContext {
 		val platformContext = PlatformContext(context.applicationContext)
 		PlatformEnvironment.install(platformContext)
+		// Before any activity exists, so the count of started screens is right from the first one.
+		(context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(ApplicationVisibility)
 		return platformContext
 	}
 
