@@ -12,3 +12,8 @@ import tv.nomercy.libass.AssPlatformContext
 import tv.nomercy.player.core.ports.PlatformContext
 
 internal expect fun PlatformContext.forEngine(): AssPlatformContext
+
+/** The largest subtitle file this device can hold while the engine reads it. */
+internal expect fun deviceWholeFileBudgetBytes(): Long
+
+internal expect fun Throwable.isFailedAllocation(): Boolean
