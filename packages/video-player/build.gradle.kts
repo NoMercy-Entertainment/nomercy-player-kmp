@@ -228,6 +228,18 @@ detekt {
 		"ui-compose/src/androidDeviceTest/kotlin",
 		"ass-subtitles/src/commonMain/kotlin",
 		"ass-subtitles/src/androidMain/kotlin",
+		"ass-subtitles/src/androidDeviceTest/kotlin",
+		"ass-subtitles/src/androidHostTest/kotlin",
+		"ass-subtitles/src/appleMain/kotlin",
+		"ass-subtitles/src/appleTest/kotlin",
+		"ass-subtitles/src/commonTest/kotlin",
+		"ass-subtitles/src/jvmMain/kotlin",
+		"ass-subtitles/src/jvmTest/kotlin",
+		"ui-compose/src/jvmSharedMain/kotlin",
+		"src/androidDeviceTest/kotlin",
+		"src/androidHostTest/kotlin",
+		"src/wasmJsMain/kotlin",
+		"src/wasmJsTest/kotlin",
 	)
 	config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 	buildUponDefaultConfig = true

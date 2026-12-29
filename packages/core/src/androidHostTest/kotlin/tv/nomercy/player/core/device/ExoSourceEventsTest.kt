@@ -44,9 +44,9 @@ class ExoSourceEventsTest {
 	private val chosen: MutableList<SourceChosen> = mutableListOf()
 	private val switched: MutableList<SourceSwitched> = mutableListOf()
 
-	private val small: Format = variant("0", "avc1.64001f", 1280, 720, 3_000_000)
-	private val large: Format = variant("1", "avc1.640028", 1920, 1080, 8_000_000)
-	private val av1: Format = variant("2", "av01.0.08M.08", 1920, 1080, 5_000_000)
+	private val small: Format = variant("0", "avc1.64001f", 720, 3_000_000)
+	private val large: Format = variant("1", "avc1.640028", 1080, 8_000_000)
+	private val av1: Format = variant("2", "av01.0.08M.08", 1080, 5_000_000)
 
 	private val events: ExoSourceEvents =
 		FakeMediaBackend().let { backend ->
@@ -75,7 +75,6 @@ class ExoSourceEventsTest {
 	private fun variant(
 		id: String,
 		codecs: String,
-		width: Int,
 		height: Int,
 		bitrate: Int,
 	): Format =
@@ -84,7 +83,7 @@ class ExoSourceEventsTest {
 			.setId(id)
 			.setCodecs(codecs)
 			.setSampleMimeType(MimeTypes.getMediaMimeType(codecs))
-			.setWidth(width)
+			.setWidth(height * 16 / 9)
 			.setHeight(height)
 			.setPeakBitrate(bitrate)
 			.build()

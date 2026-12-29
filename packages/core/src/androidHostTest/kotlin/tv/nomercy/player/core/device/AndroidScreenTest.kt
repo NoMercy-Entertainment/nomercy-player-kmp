@@ -27,7 +27,7 @@ import kotlin.test.assertIs
 
 /** The system setting that turns every HDR picture into normal color. */
 @Implements(DisplayManager::class)
-class ForcedToSdrDisplayManager : ShadowDisplayManager() {
+class ForcedToSdrDisplays : ShadowDisplayManager() {
 	@Implementation(minSdk = 34)
 	fun getHdrConversionMode(): HdrConversionMode =
 		HdrConversionMode(HdrConversionMode.HDR_CONVERSION_FORCE, HdrCapabilities.HDR_TYPE_INVALID)
@@ -74,7 +74,7 @@ class AndroidScreenTest {
 	}
 
 	@Test
-	@Config(sdk = [34], shadows = [ForcedToSdrDisplayManager::class])
+	@Config(sdk = [34], shadows = [ForcedToSdrDisplays::class])
 	fun hdrTheUserForcesToNormalColorIsMappedAndNotRefused() {
 		val forced: ScreenFacts = facts(HdrCapabilities.HDR_TYPE_HDR10)
 

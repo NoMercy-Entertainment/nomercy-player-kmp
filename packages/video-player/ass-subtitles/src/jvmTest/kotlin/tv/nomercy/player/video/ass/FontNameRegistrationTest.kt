@@ -38,41 +38,41 @@ class FontNameRegistrationTest {
 			// Segoe UI Bold reports full name "Segoe UI Bold" and family "Segoe
 			// UI", the same shape as Fontin Sans reporting "FontinSans-Bold" and
 			// "Fontin Sans Rg".
-			val bytes: ByteArray =
-				systemFont(BOLD_FONT_FILE) ?: run {
-					println("segoeuib.ttf not installed — skipping the real-font registration gate")
-					return@runTest
-				}
-
-			val renderer = RecordingRenderer()
-			val player =
-				ComposedPlayer(
-					backend = null,
-					fetcher = { url, _ ->
-						when (url) {
-							SUBTITLE_URL -> FetchResponse(status = OK, body = skeletonAss(FAMILY))
-							MANIFEST_URL -> FetchResponse(status = OK, body = """["segoeuib.ttf"]""")
-							FONT_URL -> FetchResponse(status = OK, bytes = bytes)
-							else -> FetchResponse(status = NOT_FOUND)
-						}
-					},
-				)
-			val plugin = AssSubtitlesPlugin(renderer)
-			player.setup(PlayerConfig())
-			player.addPlugin(plugin)
-
-			plugin.load(SUBTITLE_URL, MANIFEST_URL)
-
-			// Read from the call log rather than the map: the map is what libass
-			// holds NOW, and a reconcile arriving after the load would empty it
-			// without saying that the registration never happened.
-			// One call: libass indexes the face's own names ($FAMILY, $FULL_NAME)
-			// from the bytes, so the label is not what a style matches.
-			assertTrue(
-				renderer.calls.count { it.startsWith("addFont:") } == 1,
-				"the face went to libass once per file, calls were ${renderer.calls}",
-			)
+			val bytes: ByteArray? = systemFont(BOLD_FONT_FILE)
+			if (bytes == null) {
+				println("segoeuib.ttf not installed — skipping the real-font registration gate")
+			} else {
+				assertRegisteredOnce(bytes)
+			}
 		}
+
+	private suspend fun assertRegisteredOnce(bytes: ByteArray) {
+		val renderer = RecordingRenderer()
+		val player =
+			ComposedPlayer(
+				backend = null,
+				fetcher = { url, _ ->
+					when (url) {
+						SUBTITLE_URL -> FetchResponse(status = OK, body = skeletonAss(FAMILY))
+						MANIFEST_URL -> FetchResponse(status = OK, body = """["segoeuib.ttf"]""")
+						FONT_URL -> FetchResponse(status = OK, bytes = bytes)
+						else -> FetchResponse(status = NOT_FOUND)
+					}
+				},
+			)
+		val plugin = AssSubtitlesPlugin(renderer)
+		player.setup(PlayerConfig())
+		player.addPlugin(plugin)
+
+		plugin.load(SUBTITLE_URL, MANIFEST_URL)
+
+		// Read from the call log, not the map: a reconcile after the load would empty it.
+		// One call: libass indexes the face's family and full name from the bytes.
+		assertTrue(
+			renderer.calls.count { it.startsWith("addFont:") } == 1,
+			"the face went to libass once per file, calls were ${renderer.calls}",
+		)
+	}
 }
 
 private const val OK = 200
@@ -82,4 +82,3 @@ private const val MANIFEST_URL = "https://media.example.test/show/1/fonts/fonts.
 private const val FONT_URL = "https://media.example.test/show/1/fonts/segoeuib.ttf"
 private const val BOLD_FONT_FILE = "segoeuib.ttf"
 private const val FAMILY = "Segoe UI"
-private const val FULL_NAME = "Segoe UI Bold"

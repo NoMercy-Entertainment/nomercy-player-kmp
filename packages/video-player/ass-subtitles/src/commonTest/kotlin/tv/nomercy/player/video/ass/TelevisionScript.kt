@@ -44,6 +44,17 @@ private fun signPath(): ByteArray =
 		}
 	}.encodeToByteArray()
 
+private fun eventSize(
+	index: Int,
+	drawingsEnd: Int,
+	at: Int,
+): Int =
+	when {
+		index == 0 -> LONGEST_LINE + 1
+		index < TV_DRAWINGS -> (drawingsEnd - at) / (TV_DRAWINGS - index)
+		else -> (TV_TRACK_SIZE - at) / (TV_EVENTS - index)
+	}
+
 // Keep only the original bytes and one line of working memory. Each 50 ms
 // cue has its own time slot so the native test can render the loaded track.
 private fun televisionScript(): ByteArray {
@@ -60,12 +71,7 @@ private fun televisionScript(): ByteArray {
 	var at = header.size
 	repeat(TV_EVENTS) { index ->
 		val vector = index < TV_DRAWINGS
-		val size =
-			when {
-				index == 0 -> LONGEST_LINE + 1
-				vector -> (header.size + DRAWING_BYTES - at) / (TV_DRAWINGS - index)
-				else -> (bytes.size - at) / (TV_EVENTS - index)
-			}
+		val size = eventSize(index, drawingsEnd = header.size + DRAWING_BYTES, at = at)
 		val start = FIRST_MS + index * CUE_MS
 		val x = if (index % 2 == 0) 100 else 1200
 		val tags = if (vector) "{\\an7\\pos($x,100)\\bord0\\shad0\\1a&H00&\\p1}" else ""

@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,7 @@ import kotlin.test.assertTrue
 private const val SAMPLE_RATE = 44_100
 private const val SECONDS = 10
 
-private data class Clip(
+private data class TracedClip(
 	override val id: String,
 	override val url: String,
 	override val title: String? = null,
@@ -42,33 +43,21 @@ class SeekedOrderingTraceTest {
 		val media = File(context.cacheDir, "seeked-order.wav").also { it.writeBytes(silentWav(SECONDS)) }
 
 		val events: MutableList<Pair<String, Long>> = CopyOnWriteArrayList()
-		var player: ComposedPlayer? = null
+		var built: ComposedPlayer? = null
 
-		instrumentation.runOnMainSync {
-			val backend = ExoPlayerVideoBackend(context)
-			val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-			val built = ComposedPlayer(backend = backend, video = backend, scope = scope)
-			built.on(CoreEvents.Seeked) { events += "Seeked" to System.nanoTime() }
-			built.on(CoreEvents.Play) { payload ->
-				events += "Play:${(payload as? PlaySource)?.source}" to System.nanoTime()
-			}
-			built.on(CoreEvents.Pause) { payload ->
-				events += "Pause:${(payload as? PlaySource)?.source}" to System.nanoTime()
-			}
-			player = built
-		}
-		val p: ComposedPlayer = requireNotNull(player) { "player was not built on the main thread" }
+		instrumentation.runOnMainSync { built = tracingPlayer(context, events) }
+		val player: ComposedPlayer = requireNotNull(built) { "player was not built on the main thread" }
 
 		try {
 			runBlocking {
-				p.setup(PlayerConfig())
-				p.queue(listOf(Clip("a", media.toURI().toString())))
-				p.item("a", autoplay = true)
+				player.setup(PlayerConfig())
+				player.queue(listOf(TracedClip("a", media.toURI().toString())))
+				player.item("a", autoplay = true)
 			}
 			Thread.sleep(1_000)
 
 			events.clear()
-			runBlocking { p.time(4.0) }
+			runBlocking { player.time(4.0) }
 			Thread.sleep(1_500)
 
 			val seekedAt: Long? = events.firstOrNull { it.first == "Seeked" }?.second
@@ -87,8 +76,25 @@ class SeekedOrderingTraceTest {
 				"CoreEvents.Seeked never fired at all — a seek() call is broken, not just its ordering",
 			)
 		} finally {
-			instrumentation.runOnMainSync { runBlocking { p.dispose() } }
+			instrumentation.runOnMainSync { runBlocking { player.dispose() } }
 		}
+	}
+
+	private fun tracingPlayer(
+		context: Context,
+		events: MutableList<Pair<String, Long>>,
+	): ComposedPlayer {
+		val backend = ExoPlayerVideoBackend(context)
+		val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+		val player = ComposedPlayer(backend = backend, video = backend, scope = scope)
+		player.on(CoreEvents.Seeked) { events += "Seeked" to System.nanoTime() }
+		player.on(CoreEvents.Play) { payload ->
+			events += "Play:${(payload as? PlaySource)?.source}" to System.nanoTime()
+		}
+		player.on(CoreEvents.Pause) { payload ->
+			events += "Pause:${(payload as? PlaySource)?.source}" to System.nanoTime()
+		}
+		return player
 	}
 
 	private fun silentWav(seconds: Int): ByteArray {

@@ -73,6 +73,8 @@ complexity:
         ignoreDeprecated: false
         ignorePrivate: false
         ignoreOverridden: true
+        # detekt's own test excludes do not know the multiplatform test source set names.
+        excludes: &testSources ['**/test/**', '**/commonTest/**', '**/jvmTest/**', '**/androidTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/appleTest/**', '**/iosTest/**', '**/wasmJsTest/**']
 
     ComplexInterface:
         active: true
@@ -91,12 +93,13 @@ complexity:
         active: true
         threshold: 3
         ignoreAnnotation: true
-        excludes: ['**/test/**', '**/commonTest/**', '**/androidTest/**']
+        excludes: *testSources
 
 exceptions:
     active: true
     TooGenericExceptionCaught:
         active: true
+        excludes: *testSources
     SwallowedException:
         active: true                           # a caught error that vanishes is a bug with no symptom
     ThrowingExceptionsWithoutMessageOrCause:
@@ -120,6 +123,13 @@ potential-bugs:
         active: true
     LateinitUsage:
         active: true                           # hidden construction order; inject it
+        excludes: *testSources
+
+performance:
+    ForEachOnRange:
+        excludes: *testSources
+    SpreadOperator:
+        excludes: *testSources
 
 coroutines:
     active: true
@@ -141,6 +151,7 @@ naming:
         # A composable is a noun the caller writes like a tag, and Compose's own API
         # is PascalCase throughout.
         ignoreAnnotated: ['Composable']
+        excludes: *testSources
     ClassNaming:
         active: true
     ForbiddenClassName:
@@ -155,6 +166,7 @@ style:
         ignoreHashCodeFunction: true
         ignorePropertyDeclaration: true
         ignoreEnums: true
+        excludes: *testSources
     ReturnCount:
         active: true
         max: 3

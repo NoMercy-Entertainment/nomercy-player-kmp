@@ -20,6 +20,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val HEVC_LEVEL = CodecProfileLevel.HEVCMainTierLevel51
+
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -64,7 +66,7 @@ class AndroidDecodersTest {
 	@Test
 	fun aMainDecoderNamesTheBitDepthOfAMain10FileAndNotItsProfile() {
 		val deep = film.copy(codec = VideoCodec.H265, bitDepth = 10, profile = "Main 10")
-		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain, HEVC_LEVEL)
 
 		val verdict: Verdict = judge(deep)
 		assertEquals(ReasonCode.VIDEO_BIT_DEPTH_UNSUPPORTED, verdict.reason)
@@ -75,7 +77,7 @@ class AndroidDecodersTest {
 
 		// The platform reads its list of decoders once.
 		forgetTheDecoders()
-		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, HEVC_LEVEL)
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(deep).reason)
 	}
 
@@ -92,7 +94,7 @@ class AndroidDecodersTest {
 	fun dolbyVision8PlaysThroughThePlainDecoderAnd7NeedsItsOwn() {
 		val dolbyVision =
 			film.copy(codec = VideoCodec.H265, bitDepth = 10, range = VideoRange.DOLBY_VISION, hdrVersion = "8.1")
-		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel51)
+		InstalledDecoders.video(MimeTypes.VIDEO_H265, CodecProfileLevel.HEVCProfileMain10, HEVC_LEVEL)
 
 		assertEquals(ReasonCode.SYSTEM_SAYS_SMOOTH, judge(dolbyVision).reason)
 		assertEquals(ReasonCode.VIDEO_HDR_FORMAT_UNSUPPORTED, judge(dolbyVision.copy(hdrVersion = "7")).reason)

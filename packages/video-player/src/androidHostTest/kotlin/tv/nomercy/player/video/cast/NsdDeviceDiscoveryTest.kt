@@ -144,12 +144,13 @@ class NsdDeviceDiscoveryTest {
 			protocolType: Int,
 			listener: NsdManager.DiscoveryListener,
 		) {
+			browsed = serviceType to protocolType
 			discoveryListener = listener
 		}
 
 		@Implementation
 		fun stopServiceDiscovery(listener: NsdManager.DiscoveryListener) {
-			discoveryListener = null
+			if (discoveryListener === listener) discoveryListener = null
 		}
 
 		@Implementation
@@ -166,11 +167,13 @@ class NsdDeviceDiscoveryTest {
 		}
 
 		companion object {
+			var browsed: Pair<String, Int>? = null
 			var discoveryListener: NsdManager.DiscoveryListener? = null
 			var active: Pair<NsdServiceInfo, NsdManager.ResolveListener>? = null
 			var resolveCalls: Int = 0
 
 			fun reset() {
+				browsed = null
 				discoveryListener = null
 				active = null
 				resolveCalls = 0

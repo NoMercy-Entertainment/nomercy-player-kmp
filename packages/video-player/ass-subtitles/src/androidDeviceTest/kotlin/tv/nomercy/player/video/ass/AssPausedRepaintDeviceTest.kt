@@ -47,48 +47,82 @@ class AssPausedRepaintDeviceTest {
 		val clip = File.createTempFile("paused-", ".mp4", context.cacheDir)
 		val native = nativeRenderer()
 		val frames = AssVideoEffect(Long.MAX_VALUE).also { it.renderer = native }
-		var backend: ExoPlayerVideoBackend? = null
+		var screen: Screen? = null
 		val scenario = ActivityScenario.launch(ComponentActivity::class.java)
-		lateinit var view: SurfaceView
 		try {
-			checkNotNull(javaClass.getResourceAsStream("/tone10s.mp4")).use { input ->
-				clip.outputStream().use { input.copyTo(it) }
-			}
+			copyTone(clip)
 			val script =
 				AssDeviceScripts.BOUNDARIES
 					.substringBefore("Dialogue: 0,0:00:08.08")
 					.replace("0:00:08.03", "0:00:00.00")
 			native.loadTrack(script)
-			scenario.onActivity { activity ->
-				view = SurfaceView(activity)
-				activity.setContentView(view)
-				// The clip has no playlist item to enable the effect, so the factory is always on.
-				val always = { frames() }
-				backend = playPaused(ExoPlayerVideoBackend(activity, videoEffect = always), view, clip)
-			}
-			awaitColor(view, red = true)
-			val player = checkNotNull(backend)
-			waitUntil { onMain { player.exoPlayer.playbackState == Player.STATE_READY } }
-			val pausedAt = onMain { player.exoPlayer.currentPosition }
-			val picture = checkNotNull(player.presentedTime())
-			val beforeRedraw = releases.toList()
-			assertTrue(beforeRedraw.isNotEmpty())
+			val shown = showPaused(scenario, frames, clip).also { screen = it }
+			awaitColor(shown.view, red = true)
+			val paused = pausedPicture(shown.backend)
 			native.loadTrack(script.replace("H0000FF", "HFF0000"))
 			frames.invalidate()
-			onMain { player.redrawVideoEffect() }
-			awaitColor(view, red = false)
-			onMain {
-				assertEquals(pausedAt, player.exoPlayer.currentPosition)
-				assertEquals(picture, player.presentedTime())
-				assertEquals(beforeRedraw, releases.toList())
-				assertTrue(!player.exoPlayer.playWhenReady && errors.isEmpty())
-			}
+			onMain { shown.backend.redrawVideoEffect() }
+			awaitColor(shown.view, red = false)
+			assertSamePicture(shown.backend, paused)
 		} finally {
-			onMain { backend?.release() }
+			onMain { screen?.backend?.release() }
 			scenario.close()
 			frames.detach()
 			native.release()
 			clip.delete()
+		}
+	}
+
+	private class Screen(
+		val view: SurfaceView,
+		val backend: ExoPlayerVideoBackend,
+	)
+
+	private data class PausedPicture(
+		val position: Long,
+		val presented: Double,
+		val releases: List<Long>,
+	)
+
+	private fun copyTone(clip: File) {
+		checkNotNull(javaClass.getResourceAsStream("/tone10s.mp4")).use { input ->
+			clip.outputStream().use { input.copyTo(it) }
+		}
+	}
+
+	private fun showPaused(
+		scenario: ActivityScenario<ComponentActivity>,
+		frames: AssVideoEffect,
+		clip: File,
+	): Screen {
+		var screen: Screen? = null
+		scenario.onActivity { activity ->
+			val view = SurfaceView(activity)
+			activity.setContentView(view)
+			// The clip has no playlist item to enable the effect, so the factory is always on.
+			val always = { frames() }
+			screen = Screen(view, playPaused(ExoPlayerVideoBackend(activity, videoEffect = always), view, clip))
+		}
+		return checkNotNull(screen)
+	}
+
+	private fun pausedPicture(player: ExoPlayerVideoBackend): PausedPicture {
+		waitUntil { onMain { player.exoPlayer.playbackState == Player.STATE_READY } }
+		val position = onMain { player.exoPlayer.currentPosition }
+		val paused = PausedPicture(position, checkNotNull(player.presentedTime()), releases.toList())
+		assertTrue(paused.releases.isNotEmpty())
+		return paused
+	}
+
+	private fun assertSamePicture(
+		player: ExoPlayerVideoBackend,
+		paused: PausedPicture,
+	) {
+		onMain {
+			assertEquals(paused.position, player.exoPlayer.currentPosition)
+			assertEquals(paused.presented, player.presentedTime())
+			assertEquals(paused.releases, releases.toList())
+			assertTrue(!player.exoPlayer.playWhenReady && errors.isEmpty())
 		}
 	}
 
@@ -122,21 +156,29 @@ class AssPausedRepaintDeviceTest {
 		try {
 			waitUntil {
 				if (errors.isNotEmpty()) throw AssertionError("Paused video failed", errors.first())
-				if (!view.holder.surface.isValid) return@waitUntil false
-				val copied = CountDownLatch(1)
-				var status = PixelCopy.ERROR_UNKNOWN
-				PixelCopy.request(view, pixel, {
-					status = it
-					copied.countDown()
-				}, handler)
-				check(copied.await(2, TimeUnit.SECONDS))
-				val color = pixel.getPixel(0, 0)
-				val difference = Color.red(color) - Color.blue(color)
-				status == PixelCopy.SUCCESS && (if (red) difference > 190 else difference < -190)
+				view.holder.surface.isValid && showsColor(view, pixel, handler, red)
 			}
 		} finally {
 			pixel.recycle()
 		}
+	}
+
+	private fun showsColor(
+		view: SurfaceView,
+		pixel: Bitmap,
+		handler: Handler,
+		red: Boolean,
+	): Boolean {
+		val copied = CountDownLatch(1)
+		var status = PixelCopy.ERROR_UNKNOWN
+		PixelCopy.request(view, pixel, {
+			status = it
+			copied.countDown()
+		}, handler)
+		check(copied.await(2, TimeUnit.SECONDS))
+		val color = pixel.getPixel(0, 0)
+		val difference = Color.red(color) - Color.blue(color)
+		return status == PixelCopy.SUCCESS && (if (red) difference > 190 else difference < -190)
 	}
 
 	private fun waitUntil(condition: () -> Boolean) {

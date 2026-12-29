@@ -46,7 +46,7 @@ class SubtitleClearsOnTrackSwitchTest {
 
 			plugin.load(ASS, null)
 			assertEquals(SCRIPT, renderer.content)
-			emitSelection(plugin, track = null)
+			emitSelection(track = null)
 			assertNull(plugin.subtitle(), "captions were turned off and the track is still loaded")
 
 			// Only the work already waiting: no virtual time may pass.
@@ -65,7 +65,7 @@ class SubtitleClearsOnTrackSwitchTest {
 			// plugin's side it is indistinguishable from any other selection it was
 			// not asked to load — which is exactly why the rule is "anything I was
 			// not handed, I stop drawing".
-			emitSelection(plugin, track = 1.0)
+			emitSelection(track = 1.0)
 
 			assertNull(plugin.subtitle(), "another renderer's track is showing and this one is still drawn")
 		}
@@ -98,10 +98,7 @@ class SubtitleClearsOnTrackSwitchTest {
 
 	private var held: ComposedPlayer? = null
 
-	private fun emitSelection(
-		plugin: AssSubtitlesPlugin,
-		track: Double?,
-	) {
+	private fun emitSelection(track: Double?) {
 		held?.emit(CoreEvents.Subtitle, SubtitlePayload(track = track))
 	}
 

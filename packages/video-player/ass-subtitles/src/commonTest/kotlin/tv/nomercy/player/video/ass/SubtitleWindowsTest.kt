@@ -62,14 +62,22 @@ class SubtitleWindowsTest {
 		runTest {
 			for (case in Json.parseToJsonElement(SHARED_WINDOW_CASES).jsonArray) {
 				for (window in case.jsonObject.getValue("windows").jsonArray) {
-					val from = window.jsonObject.getValue("from").jsonPrimitive.long
+					val from =
+						window.jsonObject
+							.getValue("from")
+							.jsonPrimitive.long
 					val answer = window.jsonObject.getValue("answer").jsonObject
 					val server = Server()
 					server.window(from, versioned(answer, "v1"))
 					val session = open(server, at = from)
 
 					assertEquals(listOf(PARTS, "$PARTS?from=$from"), server.asked, "$case")
-					assertEquals(events(answer), session.renderer.held.values.toList(), "$case")
+					assertEquals(
+						events(answer),
+						session.renderer.held.values
+							.toList(),
+						"$case",
+					)
 					session.close()
 				}
 			}
@@ -462,7 +470,7 @@ class SubtitleWindowsTest {
 		fun header(version: String = "v1") {
 			answers[PARTS] =
 				"""{"contract":1,"version":"$version","header":"$HEADER_TEXT","duration_ms":900000,""" +
-					""""events":2,"skipped_lines":0,"bytes":4000}"""
+				""""events":2,"skipped_lines":0,"bytes":4000}"""
 		}
 
 		fun window(
@@ -485,7 +493,8 @@ class SubtitleWindowsTest {
 		): FetchResponse {
 			val body = answers[url]
 			held[url]?.await()
-			if (ranges && body != null && "Range" in opts.headers) {
+			val isRanged: Boolean = ranges && "Range" in opts.headers
+			if (isRanged && body != null) {
 				return FetchResponse(206, mapOf("content-range" to "bytes 0-0/${body.length}"), body.take(1))
 			}
 			asked += url
@@ -555,8 +564,7 @@ private fun line(
 	number: Int,
 	start: Long,
 	lasts: Long = 2_000,
-): String =
-	"""{"number":$number,"start_ms":$start,"duration_ms":$lasts,"data":"$number,0,Default,,0,0,0,,text"}"""
+): String = """{"number":$number,"start_ms":$start,"duration_ms":$lasts,"data":"$number,0,Default,,0,0,0,,text"}"""
 
 private fun window(
 	from: Long,

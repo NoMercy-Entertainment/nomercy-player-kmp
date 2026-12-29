@@ -26,11 +26,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
 class BitPerfectMixerTest {
 	private val manager: AudioManager =
 		ApplicationProvider.getApplicationContext<Context>().getSystemService(AudioManager::class.java)
-	private val system: UsbConverterAudioManager = Shadow.extract(manager)
+	private val system: UsbConverterAudio = Shadow.extract(manager)
 	private val music: AudioAttributes =
 		AudioAttributes
 			.Builder()

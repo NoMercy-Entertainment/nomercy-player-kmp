@@ -236,7 +236,7 @@ public class Html5AudioBackend internal constructor(
 		// Deliberately nothing: this backend reuses the retired element as the
 		// next standby, so tearing it down here would mean building a fresh one
 		// for every track.
-		override fun releaseAfterFade() {}
+		override fun releaseAfterFade(): Unit = Unit
 	}
 
 	private companion object {

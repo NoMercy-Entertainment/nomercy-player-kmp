@@ -11,16 +11,23 @@ package tv.nomercy.player.core.ports
 import kotlin.test.Test
 
 class OutputTimesTest {
+	private val delivered = mutableListOf<Long>()
+	private val output = OutputTimes(announce = delivered::add)
+
+	private fun expect(vararg expected: Long) {
+		check(delivered == expected.toList()) { "expected=${expected.toList()} actual=$delivered" }
+		delivered.clear()
+	}
+
+	// One queue through all three parts: each starts where the one before it ends.
 	@Test
 	fun queueOrderingAndDeadlines() {
-		val delivered = mutableListOf<Long>()
-		val output = OutputTimes(announce = delivered::add)
+		checkWakeupDeadlines()
+		checkPausesAndResets()
+		checkSpeedAndDrain()
+	}
 
-		fun expect(vararg expected: Long) {
-			check(delivered == expected.toList()) { "expected=${expected.toList()} actual=$delivered" }
-			delivered.clear()
-		}
-
+	private fun checkWakeupDeadlines() {
 		check(output.nextCheckUs(0L, 1f, 10_000L) == 10_000L)
 		output.advance(0L, true, 1f)
 		output.offer(0L)
@@ -41,7 +48,9 @@ class OutputTimesTest {
 		expect(41_708L)
 		output.advance(56_417L, true, 1f)
 		expect(83_417L)
+	}
 
+	private fun checkPausesAndResets() {
 		output.offer(3_503_500L)
 		output.offer(3_545_208L)
 		output.advance(3_505_000L, true, 1f)
@@ -63,7 +72,9 @@ class OutputTimesTest {
 		output.advance(50_000_000L, true, 1f)
 		output.offer(50_091_000L)
 		expect(50_091_000L)
+	}
 
+	private fun checkSpeedAndDrain() {
 		output.offer(50_133_000L)
 		output.advance(50_100_000L, true, 1f)
 		expect()

@@ -251,12 +251,8 @@ public class Html5VideoBackend internal constructor(
 		for (index in 0 until list.length) jsAudioTrackAt(list, index).enabled = index == wanted
 	}
 
-	override fun subtitleTracks(): List<SubtitleTrack> {
-		val list: JsTextTrackList = element.textTracks
-		return (0 until list.length).mapNotNull { index ->
-			val track: JsTextTrack = jsTextTrackAt(list, index)
-			val kind: String = track.kind.toString()
-			if (kind != "subtitles" && kind != "captions") return@mapNotNull null
+	override fun subtitleTracks(): List<SubtitleTrack> =
+		subtitleElements().map { (index, track) ->
 			SubtitleTrack(
 				id = "subtitle-$index",
 				language = track.language?.toString()?.ifEmpty { null } ?: "und",
@@ -264,53 +260,25 @@ public class Html5VideoBackend internal constructor(
 				forced = false,
 			)
 		}
+
+	// Indexed by the place in `textTracks`, which also holds tracks that are not
+	// subtitles; the place in this list is what subtitleTracks() reports.
+	private fun subtitleElements(): List<IndexedValue<JsTextTrack>> {
+		val list: JsTextTrackList = element.textTracks
+		return (0 until list.length)
+			.map { index -> IndexedValue(index, jsTextTrackAt(list, index)) }
+			.filter { (_, track) -> track.kind.toString().let { kind -> kind == "subtitles" || kind == "captions" } }
 	}
 
 	override fun subtitleTrack(): SubtitleTrack? {
-		val list: JsTextTrackList = element.textTracks
-		val showing: Int =
-			(0 until list.length).indexOfFirst { index ->
-				val kind: String = jsTextTrackAt(list, index).kind.toString()
-				(kind == "subtitles" || kind == "captions") && jsTextTrackAt(list, index).mode.toString() == "showing"
-			}
-		return if (showing < 0) null else subtitleTracks().getOrNull(subtitleIndexOf(list, showing))
-	}
-
-	// `subtitleTracks()` skips non-subtitle/caption entries, so the Nth
-	// matching element in `textTracks` is not necessarily the Nth entry this
-	// backend reports — this converts a raw `textTracks` index into that
-	// filtered position.
-	private fun subtitleIndexOf(
-		list: JsTextTrackList,
-		rawIndex: Int,
-	): Int {
-		var seen = -1
-		for (index in 0..rawIndex) {
-			val kind: String = jsTextTrackAt(list, index).kind.toString()
-			if (kind == "subtitles" || kind == "captions") seen += 1
-		}
-		return seen
+		val showing: Int = subtitleElements().indexOfFirst { (_, track) -> track.mode.toString() == MODE_SHOWING }
+		return if (showing < 0) null else subtitleTracks().getOrNull(showing)
 	}
 
 	override fun subtitleTrack(track: SubtitleTrack?) {
-		val list: JsTextTrackList = element.textTracks
-		if (track == null) {
-			for (index in 0 until list.length) {
-				val jsTrack: JsTextTrack = jsTextTrackAt(list, index)
-				val kind: String = jsTrack.kind.toString()
-				if (kind == "subtitles" || kind == "captions") jsTrack.mode = "disabled".toJsString()
-			}
-			return
-		}
-
-		val wanted: Int = subtitleTracks().indexOf(track)
-		var seen = -1
-		for (index in 0 until list.length) {
-			val jsTrack: JsTextTrack = jsTextTrackAt(list, index)
-			val kind: String = jsTrack.kind.toString()
-			if (kind != "subtitles" && kind != "captions") continue
-			seen += 1
-			jsTrack.mode = if (seen == wanted) "showing".toJsString() else "disabled".toJsString()
+		val wanted: Int = if (track == null) -1 else subtitleTracks().indexOf(track)
+		subtitleElements().forEachIndexed { position, (_, jsTrack) ->
+			jsTrack.mode = (if (position == wanted) MODE_SHOWING else MODE_DISABLED).toJsString()
 		}
 	}
 
@@ -332,7 +300,7 @@ public class Html5VideoBackend internal constructor(
 	// Auto is the only state a source-less engine has, so pinning a specific
 	// level is a no-op — the same shape MediaBackend's own bandwidthEstimate()
 	// default takes for "cannot say" rather than throwing.
-	override fun quality(level: QualityLevel?) {}
+	override fun quality(level: QualityLevel?): Unit = Unit
 
 	// A `<video>` element lays itself out in the DOM; the ladder decision this
 	// exists for on mpv and libVLC has nothing to act on without hls.js's
@@ -341,7 +309,7 @@ public class Html5VideoBackend internal constructor(
 	override fun surfaceSize(
 		widthPx: Int,
 		heightPx: Int,
-	) {}
+	): Unit = Unit
 
 	// ---- events -------------------------------------------------------
 
@@ -400,10 +368,12 @@ public class Html5VideoBackend internal constructor(
 		// equivalent available through this element's OWN surface is disabling
 		// every track, which stops it painting stale cues natively.
 		val list: JsTextTrackList = element.textTracks
-		for (index in 0 until list.length) jsTextTrackAt(list, index).mode = "disabled".toJsString()
+		for (index in 0 until list.length) jsTextTrackAt(list, index).mode = MODE_DISABLED.toJsString()
 	}
 
 	private companion object {
+		const val MODE_SHOWING: String = "showing"
+		const val MODE_DISABLED: String = "disabled"
 		const val MILLIS_PER_SECOND: Double = 1000.0
 		const val READY_STATE_HAVE_METADATA: Int = 1
 		const val READY_STATE_HAVE_CURRENT_DATA: Int = 2

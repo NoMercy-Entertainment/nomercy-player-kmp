@@ -34,7 +34,7 @@ private fun output(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuild
 
 /** Media goes to headphones. */
 @Implements(AudioManager::class, minSdk = 33)
-class HeadphonesAudioManager : ShadowAudioManager() {
+class HeadphonesAudio : ShadowAudioManager() {
 	private val headphones: AudioDeviceInfo = output(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
 
 	@Implementation
@@ -44,17 +44,24 @@ class HeadphonesAudioManager : ShadowAudioManager() {
 /** Makes six channels spatial, and no more. */
 @Implements(Spatializer::class, minSdk = 33)
 class SixChannelSpatializer {
-	@Implementation
-	fun isAvailable(): Boolean = true
+	private var isSpatialOn: Boolean = true
 
 	@Implementation
-	fun isEnabled(): Boolean = true
+	fun isAvailable(): Boolean = isSpatialOn
+
+	@Implementation
+	fun isEnabled(): Boolean = isSpatialOn
+
+	var askedWith: AudioAttributes? = null
 
 	@Implementation
 	fun canBeSpatialized(
 		attributes: AudioAttributes,
 		format: AudioFormat,
-	): Boolean = format.channelCount == 6
+	): Boolean {
+		askedWith = attributes
+		return format.channelCount == 6
+	}
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -77,14 +84,14 @@ class AndroidSoundRouteTest {
 	}
 
 	@Test
-	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class, SixChannelSpatializer::class])
+	@Config(sdk = [34], shadows = [HeadphonesAudio::class, StereoOutput::class, SixChannelSpatializer::class])
 	fun surroundThatTheSystemMakesSpatialIsNotPlayedAsFewerChannels() {
 		assertEquals(ReasonCode.OUTPUT_PLAYS, reasonFor(channels = 6))
 		assertEquals(ReasonCode.OUTPUT_DOWNMIXED, reasonFor(channels = 8))
 	}
 
 	@Test
-	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class, SixChannelSpatializer::class])
+	@Config(sdk = [34], shadows = [HeadphonesAudio::class, StereoOutput::class, SixChannelSpatializer::class])
 	fun monoSoundOfTheViewerMakesOneChannelOfStereoAndSurround() {
 		assertEquals(ReasonCode.OUTPUT_PLAYS, reasonFor(channels = 2))
 
@@ -94,7 +101,7 @@ class AndroidSoundRouteTest {
 	}
 
 	@Test
-	@Config(sdk = [34], shadows = [HeadphonesAudioManager::class, StereoOutput::class])
+	@Config(sdk = [34], shadows = [HeadphonesAudio::class, StereoOutput::class])
 	fun aStereoTvPlaysSurroundAsFewerChannels() {
 		val facts: SoundOutputFacts = AndroidSoundOutput(manager, SurroundReceiver(), isTv = true).facts()
 		assertEquals(2, (facts.maxChannels as HostAnswer.Known).value)

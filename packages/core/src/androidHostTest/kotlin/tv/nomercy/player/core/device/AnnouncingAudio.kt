@@ -33,8 +33,11 @@ class AnnouncingSpatializer {
 		executor: Executor,
 		listener: OnSpatializerStateChangedListener,
 	) {
+		executors += executor
 		listeners += listener
 	}
+
+	val executors: MutableList<Executor> = mutableListOf()
 
 	@Implementation
 	fun removeOnSpatializerStateChangedListener(listener: OnSpatializerStateChangedListener) {
@@ -46,7 +49,8 @@ class AnnouncingSpatializer {
 
 /** Announces a call and another mixer, as Android 14 does; the stock shadow announces neither. */
 @Implements(AudioManager::class)
-class AnnouncingAudioManager : ShadowAudioManager() {
+class AnnouncingAudio : ShadowAudioManager() {
+	val executors: MutableList<Executor> = mutableListOf()
 	private val modeListeners = mutableSetOf<OnModeChangedListener>()
 	private val mixerListeners = mutableSetOf<OnPreferredMixerAttributesChangedListener>()
 
@@ -69,6 +73,7 @@ class AnnouncingAudioManager : ShadowAudioManager() {
 		executor: Executor,
 		listener: OnModeChangedListener,
 	) {
+		executors += executor
 		modeListeners += listener
 	}
 
@@ -82,6 +87,7 @@ class AnnouncingAudioManager : ShadowAudioManager() {
 		executor: Executor,
 		listener: OnPreferredMixerAttributesChangedListener,
 	) {
+		executors += executor
 		mixerListeners += listener
 	}
 

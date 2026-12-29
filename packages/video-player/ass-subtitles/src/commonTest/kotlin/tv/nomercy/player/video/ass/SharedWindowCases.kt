@@ -11,7 +11,7 @@ package tv.nomercy.player.video.ass
 // The "subtitles in time windows" contract's shared cases, copied from
 // subtitle-windows.cases.json without the scripts and caps only a server needs.
 // Kept as source so that every target reads the same text.
-internal val SHARED_WINDOW_CASES: String =
+internal const val SHARED_WINDOW_CASES: String =
 	"""
 [
   {

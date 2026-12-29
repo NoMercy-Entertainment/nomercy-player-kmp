@@ -11,10 +11,11 @@ package tv.nomercy.player.core.ports
 import kotlin.test.Test
 
 class ShortSlotsTest {
+	private var nowNs = 1_000_000_000L
+	private val emitted = mutableListOf<Long>()
+
 	@Test
 	fun checkShortSlots() {
-		var nowNs = 1_000_000_000L
-		val emitted = mutableListOf<Long>()
 		val q = OutputTimes({ nowNs }, emitted::add)
 
 		fun prime() {
@@ -112,6 +113,10 @@ class ShortSlotsTest {
 		check(!eligible())
 	}
 
+	private val previous = 52L * 1_001_000L / 24L
+	private val next = 53L * 1_001_000L / 24L
+	private val tick = 2_203_000L
+
 	@Test
 	fun checkGraphDeadline() {
 		val watch = FilmOutputWatch(OutputTimes {})
@@ -123,9 +128,6 @@ class ShortSlotsTest {
 		) = watch.nextCheckUs(position, speed, normal)
 		// The v50 trace has an empty output queue with a submitted 2210 ms
 		// picture. Waiting for the regular tick can carry the clock past it.
-		val previous = 52L * 1_001_000L / 24L
-		val next = 53L * 1_001_000L / 24L
-		val tick = 2_203_000L
 		val queue = OutputTimes {}
 		queue.advance(tick, true, 1f)
 		val normal = queue.nextCheckUs(tick, 1f, 10_000L)

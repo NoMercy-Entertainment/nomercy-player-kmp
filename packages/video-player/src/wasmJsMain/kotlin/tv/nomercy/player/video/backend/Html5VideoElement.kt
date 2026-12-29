@@ -71,35 +71,33 @@ internal external interface JsMediaError : JsAny {
 	val message: JsString?
 }
 
-// The subset of HTMLVideoElement this backend touches. `audioTracks` is a
-// non-standard Chrome/Edge extension (absent from lib.dom's own strict
-// surface too) — nullable so a browser without it degrades to zero audio
-// tracks rather than throwing.
-internal external interface JsVideoElement : JsAny {
-	var src: JsString
-	var currentTime: Double
-	val duration: Double
+internal external interface JsVideoSettings : JsAny {
 	var volume: Double
 	var muted: Boolean
 	var playbackRate: Double
 	var preload: JsString
+}
+
+internal external interface JsVideoState : JsAny {
+	val duration: Double
 	val paused: Boolean
 	val ended: Boolean
 	val readyState: Int
-	val videoWidth: Int
-	val videoHeight: Int
 	val buffered: JsTimeRanges
 	val seekable: JsTimeRanges
+	val error: JsMediaError?
+}
+
+// `audioTracks` is a non-standard Chrome/Edge extension, nullable so a browser
+// without it degrades to zero audio tracks rather than throwing.
+internal external interface JsVideoPicture : JsAny {
+	val videoWidth: Int
+	val videoHeight: Int
 	val textTracks: JsTextTrackList
 	val audioTracks: JsAudioTrackList?
-	val error: JsMediaError?
+}
 
-	fun play(): JsAny?
-
-	fun pause()
-
-	fun load()
-
+internal external interface JsVideoEvents : JsAny {
 	fun addEventListener(
 		type: JsString,
 		listener: (JsAny) -> Unit,
@@ -109,6 +107,22 @@ internal external interface JsVideoElement : JsAny {
 		type: JsString,
 		listener: (JsAny) -> Unit,
 	)
+}
+
+// The subset of HTMLVideoElement this backend touches.
+internal external interface JsVideoElement :
+	JsVideoSettings,
+	JsVideoState,
+	JsVideoPicture,
+	JsVideoEvents {
+	var src: JsString
+	var currentTime: Double
+
+	fun play(): JsAny?
+
+	fun pause()
+
+	fun load()
 
 	fun removeAttribute(name: JsString)
 }

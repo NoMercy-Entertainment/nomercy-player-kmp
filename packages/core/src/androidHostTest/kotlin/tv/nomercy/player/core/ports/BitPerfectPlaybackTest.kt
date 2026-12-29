@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAudioTrack
 import tv.nomercy.player.core.device.BitPerfectReason
 import tv.nomercy.player.core.device.StereoOutput
-import tv.nomercy.player.core.device.UsbConverterAudioManager
+import tv.nomercy.player.core.device.UsbConverterAudio
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -40,7 +40,7 @@ private const val FRAME_BYTES = 2 * PCM_24_BYTES
 
 /** A real ExoPlayer plays real files to a converter that takes 24 bits at 96 kHz. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class, PacedAudioTrack::class])
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class, PacedAudioTrack::class])
 class BitPerfectPlaybackTest {
 	@get:Rule
 	val folder = TemporaryFolder()
@@ -73,7 +73,11 @@ class BitPerfectPlaybackTest {
 		val file: ByteBuffer = ByteBuffer.allocate(WAV_HEADER_BYTES + data.size).order(ByteOrder.LITTLE_ENDIAN)
 		file.put("RIFF".toByteArray()).putInt(WAV_HEADER_BYTES - 8 + data.size).put("WAVEfmt ".toByteArray())
 		file.putInt(16).putShort(1).putShort(2)
-		file.putInt(STUDIO_RATE).putInt(STUDIO_RATE * FRAME_BYTES).putShort(FRAME_BYTES.toShort()).putShort(24)
+		file
+			.putInt(STUDIO_RATE)
+			.putInt(STUDIO_RATE * FRAME_BYTES)
+			.putShort(FRAME_BYTES.toShort())
+			.putShort(24)
 		file.put("data".toByteArray()).putInt(data.size).put(data)
 		val target: File = folder.newFile(name)
 		target.writeBytes(file.array())

@@ -35,62 +35,60 @@ private external fun jsScreenHeight(): Double
 private fun supported(mime: String): Boolean = jsIsTypeSupported(mime.toJsString())
 
 public actual fun platformDecodeProfile(): DeviceDecodeProfile {
-	val maxWidth: Int =
-		runCatching {
-			DecodeResolution.clamp(
-				jsScreenWidth().toInt(),
-			)
-		}.getOrDefault(DecodeResolution.HD)
-	val maxHeight: Int =
-		runCatching {
-			DecodeResolution.clamp(
-				jsScreenHeight().toInt(),
-			)
-		}.getOrDefault(DecodeResolution.HD)
+	val maxWidth: Int = screenPixels { jsScreenWidth() }
+	val maxHeight: Int = screenPixels { jsScreenHeight() }
 
-	val video: List<VideoCodecCapability> =
-		VIDEO_CODEC_PROBES.mapNotNull { entry ->
-			val profiles: List<String> =
-				entry.profiles
-					.filter { (probe, _) ->
-						supported(probe)
-					}.map { (_, name) -> name }
-			if (profiles.isEmpty()) return@mapNotNull null
+	// No MediaSource probe for these: HLS/DASH are manifest formats MSE
+	// consumes segment-by-segment and accepts no MIME type for, so they are
+	// declared as what the same browser engine already plays.
+	val containers = listOf(DecodeContainer.HLS, DecodeContainer.MP4, DecodeContainer.DASH)
 
-			val maxBitDepth: Int = if (entry.tenBitProbes.any(::supported)) 10 else 8
-			val hdr: List<String> =
-				HDR_PROBES
-					.filter { (probe, _) ->
-						supported(probe)
-					}.map { (_, format) -> format }
-					.distinct()
+	return DeviceDecodeProfile(
+		video = VIDEO_CODEC_PROBES.mapNotNull { entry -> videoCapability(entry, maxWidth, maxHeight) },
+		audio = audioCapabilities(),
+		containers = containers,
+		// Not probed. No browser API answers whether the attached TV panel
+		// itself does HDR — same "say no rather than guess" call every other
+		// actual of this port makes for the same reason.
+		supportsHdr = false,
+		maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
+	)
+}
 
-			VideoCodecCapability(
-				codec = entry.codec,
-				profiles = profiles,
-				maxBitDepth = maxBitDepth,
-				maxWidth = maxWidth,
-				maxHeight = maxHeight,
-				maxFramerate = MAX_FRAMERATE,
-				// Codec/HDR interplay MSE cannot answer directly: a browser that
-				// reports the profile string at all is asked to decode it, so the
-				// codecs known to carry HDR metadata get the display-level probe,
-				// the way the Android/Apple actuals restrict HDR to HEVC/AV1/VP9.
-				hdrFormats =
-					if (entry.codec == DecodeCodec.H265 ||
-						entry.codec == DecodeCodec.AV1
-					) {
-						hdr
-					} else {
-						emptyList()
-					},
-				maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
-			)
-		}
+private fun screenPixels(read: () -> Double): Int =
+	runCatching { DecodeResolution.clamp(read().toInt()) }.getOrDefault(DecodeResolution.HD)
 
-	val audio: List<AudioCodecCapability> =
-		AUDIO_PROBES.mapNotNull { (probe, codec) ->
-			if (!supported(probe)) return@mapNotNull null
+private fun videoCapability(
+	entry: CodecProbe,
+	maxWidth: Int,
+	maxHeight: Int,
+): VideoCodecCapability? {
+	val profiles: List<String> = entry.profiles.filter { (probe, _) -> supported(probe) }.map { (_, name) -> name }
+	if (profiles.isEmpty()) return null
+
+	return VideoCodecCapability(
+		codec = entry.codec,
+		profiles = profiles,
+		maxBitDepth = if (entry.tenBitProbes.any(::supported)) TEN_BIT else EIGHT_BIT,
+		maxWidth = maxWidth,
+		maxHeight = maxHeight,
+		maxFramerate = MAX_FRAMERATE,
+		hdrFormats = hdrFormats(entry.codec),
+		maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
+	)
+}
+
+// MSE cannot answer codec/HDR interplay, so only the codecs known to carry HDR
+// metadata get the display-level probe, as the Android and Apple actuals do.
+private fun hdrFormats(codec: String): List<String> {
+	if (codec != DecodeCodec.H265 && codec != DecodeCodec.AV1) return emptyList()
+	return HDR_PROBES.filter { (probe, _) -> supported(probe) }.map { (_, format) -> format }.distinct()
+}
+
+private fun audioCapabilities(): List<AudioCodecCapability> =
+	AUDIO_PROBES
+		.filter { (probe, _) -> supported(probe) }
+		.map { (_, codec) ->
 			AudioCodecCapability(
 				codec = codec,
 				maxChannels = if (codec == DecodeCodec.AAC) DeviceDecodeProfile.STEREO else MAX_SURROUND_CHANNELS,
@@ -102,33 +100,18 @@ public actual fun platformDecodeProfile(): DeviceDecodeProfile {
 			)
 		}
 
-	// No MediaSource probe for these: HLS/DASH are manifest formats MSE
-	// consumes segment-by-segment (there is no "video/vnd.apple.mpegurl" MIME
-	// MSE itself accepts), so declaring them tracks what nomercy-video-player's
-	// existing JS library already ships against, the same browser engine.
-	val containers = listOf(DecodeContainer.HLS, DecodeContainer.MP4, DecodeContainer.DASH)
-
-	return DeviceDecodeProfile(
-		video = video,
-		audio = audio,
-		containers = containers,
-		// Not probed. No browser API answers whether the attached TV panel
-		// itself does HDR — same "say no rather than guess" call every other
-		// actual of this port makes for the same reason.
-		supportsHdr = false,
-		maxBitrateKbps = DeviceDecodeProfile.NO_CAP,
-	)
-}
-
+private const val EIGHT_BIT: Int = 8
+private const val TEN_BIT: Int = 10
 private const val MAX_FRAMERATE: Int = 60
 private const val MAX_SURROUND_CHANNELS: Int = 6
+private const val HEVC_MAIN10_PROBE: String = """video/mp4; codecs="hvc1.2.4.L93.B0""""
 
 // The MIME string each HDR format is asked with, so a browser that reports
 // HLG but not Dolby Vision names only HLG rather than losing that to a single
 // flag.
 private val HDR_PROBES: List<Pair<String, String>> =
 	listOf(
-		"""video/mp4; codecs="hvc1.2.4.L93.B0"""" to HdrFormat.HDR10,
+		HEVC_MAIN10_PROBE to HdrFormat.HDR10,
 		"""video/mp4; codecs="dvh1.05.03"""" to HdrFormat.DOLBY_VISION,
 		"""video/mp4; codecs="hvc1.2.20.L93.B0"""" to HdrFormat.HLG,
 	)
@@ -157,9 +140,9 @@ private val VIDEO_CODEC_PROBES: List<CodecProbe> =
 			profiles =
 				listOf(
 					"""video/mp4; codecs="hvc1.1.6.L93.B0"""" to "main",
-					"""video/mp4; codecs="hvc1.2.4.L93.B0"""" to "main10",
+					HEVC_MAIN10_PROBE to "main10",
 				),
-			tenBitProbes = listOf("""video/mp4; codecs="hvc1.2.4.L93.B0""""),
+			tenBitProbes = listOf(HEVC_MAIN10_PROBE),
 		),
 		CodecProbe(
 			codec = DecodeCodec.AV1,

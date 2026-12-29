@@ -78,7 +78,12 @@ private fun output(
 private fun line(
 	reason: ReasonCode,
 	measured: Int?,
-) = ReasonCase(reason, Part.LINE, file(), judgeOf = { host -> SourceJudge(host, PlaybackWishes(lineBitrate = measured)) })
+) = ReasonCase(
+	reason,
+	Part.LINE,
+	file(),
+	judgeOf = { host -> SourceJudge(host, PlaybackWishes(lineBitrate = measured)) },
+)
 
 private fun measured(
 	reason: ReasonCode,
@@ -102,7 +107,7 @@ private fun turnIntoATv(context: Context) =
 	shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
 
 private fun turnSurroundOff(context: Context) {
-	Shadow.extract<MixingAudioManager>(audio(context)).surroundMode = AudioManager.ENCODED_SURROUND_OUTPUT_NEVER
+	Shadow.extract<MixingAudio>(audio(context)).surroundMode = AudioManager.ENCODED_SURROUND_OUTPUT_NEVER
 }
 
 /** The receiver on HDMI takes E-AC-3 at 48 kHz only. */
@@ -117,7 +122,11 @@ private fun connectTheReceiver(context: Context) {
 			.setEncapsulationType(AudioProfile.AUDIO_ENCAPSULATION_TYPE_NONE)
 			.build()
 	val hdmi: AudioDeviceInfo =
-		AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_HDMI).setProfiles(listOf(profile)).build()
+		AudioDeviceInfoBuilder
+			.newBuilder()
+			.setType(AudioDeviceInfo.TYPE_HDMI)
+			.setProfiles(listOf(profile))
+			.build()
 	shadowOf(audio(context)).addOutputDeviceWithDirectProfiles(hdmi)
 }
 
@@ -220,7 +229,8 @@ internal val REASONS_ANDROID_NEVER_GIVES: Map<ReasonCode, String> =
 		ReasonCode.SOUND_PROPERTY_UNSUPPORTED to FROM_A_NEWER_MAKER,
 		ReasonCode.OUTPUT_PROPERTY_UNSUPPORTED to FROM_A_NEWER_MAKER,
 		ReasonCode.DECODERS_IN_USE to "only making a decoder shows that it is taken; no question before playback does",
-		ReasonCode.SCREEN_HDCP_MISSING to "only a protected picture that is refused shows it; no question before playback does",
+		ReasonCode.SCREEN_HDCP_MISSING to
+			"only a protected picture that is refused shows it; no question before playback does",
 		ReasonCode.MEASURED_SMOOTH to NO_RECORD,
 		ReasonCode.SYSTEM_UNRELIABLE to "the platform does not mark its own answers as wrong",
 	)

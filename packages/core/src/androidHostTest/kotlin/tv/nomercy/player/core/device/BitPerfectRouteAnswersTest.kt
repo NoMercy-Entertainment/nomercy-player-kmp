@@ -9,21 +9,18 @@
 package tv.nomercy.player.core.device
 
 import android.content.Context
-import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadow.api.Shadow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What the session says about the output before anything plays. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
 class BitPerfectRouteAnswersTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
-	private val system: UsbConverterAudioManager = Shadow.extract(context.getSystemService(AudioManager::class.java))
 	private val session = BitPerfectSession(context) { throw it }
 
 	@Test

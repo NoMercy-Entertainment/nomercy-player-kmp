@@ -24,10 +24,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
 class WiredOutputTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
-	private val system: UsbConverterAudioManager = Shadow.extract(context.getSystemService(AudioManager::class.java))
+	private val system: UsbConverterAudio = Shadow.extract(context.getSystemService(AudioManager::class.java))
 
 	private fun track(): AudioTrack =
 		AudioTrack

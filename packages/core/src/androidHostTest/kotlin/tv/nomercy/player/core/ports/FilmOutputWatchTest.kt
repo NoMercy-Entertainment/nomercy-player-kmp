@@ -11,23 +11,35 @@ package tv.nomercy.player.core.ports
 import kotlin.test.Test
 
 class FilmOutputWatchTest {
+	private val watch = FilmOutputWatch(OutputTimes {})
+
+	private fun waiting(
+		position: Long = 120_000L,
+		now: Long = 100L,
+		playing: Boolean = true,
+		speed: Float = 1f,
+	) = watch.waiting(position, playing, speed, now)
+
+	private fun stall() {
+		watch.reset()
+		watch.submit(0L)
+		watch.available(0L)
+		watch.submit(41_708L)
+	}
+
+	// A real 24000/1001 stream, by picture number.
+	private fun filmPts(picture: Long) = picture * 1_001_000L / 24L
+
 	@Test
 	fun checkFilmOutputWatch() {
-		val watch = FilmOutputWatch(OutputTimes {})
+		checkAStall()
+		checkTheGapSizes()
+		checkADecoderLead()
+		checkRepeatedPauses()
+		checkTheTimerIsInvalidated()
+	}
 
-		fun waiting(
-			position: Long = 120_000L,
-			now: Long = 100L,
-			playing: Boolean = true,
-			speed: Float = 1f,
-		) = watch.waiting(position, playing, speed, now)
-
-		fun stall() {
-			watch.reset()
-			watch.submit(0L)
-			watch.available(0L)
-			watch.submit(41_708L)
-		}
+	private fun checkAStall() {
 		check(!waiting())
 		watch.submit(0L)
 		check(!waiting())
@@ -46,6 +58,9 @@ class FilmOutputWatchTest {
 		check(!waiting(now = 6_000L))
 		watch.available(41_708L)
 		check(!waiting(now = 7_000L))
+	}
+
+	private fun checkTheGapSizes() {
 		stall()
 		check(!waiting(now = 0L))
 		check(waiting(141_708L))
@@ -69,16 +84,19 @@ class FilmOutputWatchTest {
 			watch.submit(delta)
 			check(!waiting(delta + 1_000_000L))
 		}
+	}
 
-		// A real 24000/1001 stream with a six-picture decoder lead.
-		fun pts(n: Long) = n * 1_001_000L / 24L
+	private fun checkADecoderLead() {
 		watch.reset()
-		for (i in 0L..5L) watch.submit(pts(i))
-		for (n in 0L..120_000L) {
-			watch.available(pts(n))
-			watch.submit(pts(n + 6))
-			check(!waiting(pts(n + 1) - 1L, pts(n) / 1000L))
+		for (index in 0L..5L) watch.submit(filmPts(index))
+		for (picture in 0L..120_000L) {
+			watch.available(filmPts(picture))
+			watch.submit(filmPts(picture + 6))
+			check(!waiting(filmPts(picture + 1) - 1L, filmPts(picture) / 1000L))
 		}
+	}
+
+	private fun checkRepeatedPauses() {
 		// Model the repeated pause sites in Nokia 8010 E10 (7939808130).
 		// Durations here are synthetic. The device report gave no individual
 		// raw callback times. Exercise both clocks and an isolated late poll.
@@ -95,24 +113,30 @@ class FilmOutputWatchTest {
 			344.4,
 			390.8,
 		)) {
-			val n = (second * 24 / 1.001).toLong()
-			watch.reset()
-			watch.available(pts(n - 7))
-			for (i in n - 6 until n) {
-				watch.position(pts(i) - 52_000L, true, 1f)
-				watch.submit(pts(i))
-				watch.available(pts(i))
-			}
-			val due = pts(n)
-			watch.submit(due)
-			check(!waiting(due - 16_000L, 0L))
-			check(!waiting(due, 16L))
-			check(!waiting(due + 29_000L, 45L))
-			check(!watch.available(due))
-			watch.submit(pts(n + 1))
-			check(!waiting(pts(n + 1) + 142_787L, 200L))
-			check(!watch.available(pts(n + 1)))
+			checkOnePause((second * 24 / 1.001).toLong())
 		}
+	}
+
+	private fun checkOnePause(picture: Long) {
+		watch.reset()
+		watch.available(filmPts(picture - 7))
+		for (index in picture - 6 until picture) {
+			watch.position(filmPts(index) - 52_000L, true, 1f)
+			watch.submit(filmPts(index))
+			watch.available(filmPts(index))
+		}
+		val due = filmPts(picture)
+		watch.submit(due)
+		check(!waiting(due - 16_000L, 0L))
+		check(!waiting(due, 16L))
+		check(!waiting(due + 29_000L, 45L))
+		check(!watch.available(due))
+		watch.submit(filmPts(picture + 1))
+		check(!waiting(filmPts(picture + 1) + 142_787L, 200L))
+		check(!watch.available(filmPts(picture + 1)))
+	}
+
+	private fun checkTheTimerIsInvalidated() {
 		// A pause, speed change, new output or flush must invalidate the timer.
 		stall()
 		check(!waiting(50_000L, 0L))
@@ -129,7 +153,7 @@ class FilmOutputWatchTest {
 		check(waiting(552_000L, 502L))
 		// A paused or blocked decoder must not retain an unbounded queue.
 		stall()
-		repeat(1000) { watch.submit(pts(it + 2L)) }
+		repeat(1000) { watch.submit(filmPts(it + 2L)) }
 		check(!waiting(50_000_000L))
 	}
 

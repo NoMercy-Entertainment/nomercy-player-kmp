@@ -19,12 +19,14 @@ class PluginMakesItsEngineTest {
 	@Test
 	fun thePluginBringsAnEngineThatTakesAFont() =
 		runTest {
-			LibassRequirement.rendererOrSkip()?.release() ?: return@runTest
+			val probe = LibassRequirement.rendererOrSkip()
+			if (probe != null) {
+				probe.release()
+				val plugin = assertNotNull(AssSubtitlesPlugin.create(PlatformContext()), AssSubtitlesPlugin.whyUnavailable())
+				plugin.addFontLate("face.ttf", fontWithNames("Family", "Family"))
 
-			val plugin = assertNotNull(AssSubtitlesPlugin.create(PlatformContext()), AssSubtitlesPlugin.whyUnavailable())
-			plugin.addFontLate("face.ttf", fontWithNames("Family", "Family"))
-
-			assertEquals(listOf("face.ttf"), plugin.loadedFonts)
-			plugin.dispose()
+				assertEquals(listOf("face.ttf"), plugin.loadedFonts)
+				plugin.dispose()
+			}
 		}
 }

@@ -29,7 +29,7 @@ import tv.nomercy.player.core.device.BitPerfectSession
 import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.PcmFormat
 import tv.nomercy.player.core.device.StereoOutput
-import tv.nomercy.player.core.device.UsbConverterAudioManager
+import tv.nomercy.player.core.device.UsbConverterAudio
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Duration
@@ -52,7 +52,7 @@ private val SHORTENED = STUDIO.copy(bitDepth = 16)
 /** The sink of the music engine, with the real one of Media3 inside, at a converter that takes 24 bits. */
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
 class HighResolutionSinkTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
 	private val session = BitPerfectSession(context) { throw it }
@@ -185,7 +185,12 @@ class HighResolutionSinkTest {
 			BitPerfectOutputProvider(AudioTrackAudioOutputProvider.Builder(context).build(), sound) { floats, _ ->
 				watched += floats.remaining() / Float.SIZE_BYTES
 			}
-		sink = DefaultAudioSink.Builder(context).setEnableFloatOutput(true).setAudioOutputProvider(outputs).build()
+		sink =
+			DefaultAudioSink
+				.Builder(context)
+				.setEnableFloatOutput(true)
+				.setAudioOutputProvider(outputs)
+				.build()
 		val samples: IntArray = studioSamples(FRAMES)
 		open(fileBitDepth = 24)
 
@@ -193,7 +198,12 @@ class HighResolutionSinkTest {
 		// The sink says yes when it holds the last part, before the output took that.
 		repeat(MOST_OFFERS) { sink.playToEndOfStream() }
 
-		assertEquals(samples.size * PCM_24_BYTES, written.tracks.single().bytes.size)
+		assertEquals(
+			samples.size * PCM_24_BYTES,
+			written.tracks
+				.single()
+				.bytes.size,
+		)
 		assertEquals(samples.size, watched)
 	}
 

@@ -58,56 +58,65 @@ class FullPipelineGateTest {
 	@Test
 	fun aPlayerAPluginAndLibassDrawOneCueBetweenThem() =
 		runTest {
-			val renderer: AssRenderer = LibassRequirement.rendererOrSkip() ?: return@runTest
-
-			// A font is the other thing this needs and the other way it can go
-			// quietly. On a host that required libass, a machine with no fonts at
-			// all is a broken image rather than an acceptable environment.
-			val font: File =
-				systemFont() ?: run {
-					if (LibassRequirement.isRequired()) {
-						fail("libass was required here and the host has no usable system font")
-					}
-					println("skipped: no system font to feed the pipeline")
-					return@runTest
-				}
-			val responses: Map<String, FetchResponse> =
-				mapOf(
-					SUBTITLE_URL to FetchResponse(status = OK, body = skeletonAss()),
-					MANIFEST_URL to FetchResponse(status = OK, body = """["Skeleton.ttf"]"""),
-					FONT_URL to FetchResponse(status = OK, bytes = font.readBytes()),
-				)
-			val player =
-				ComposedPlayer(
-					backend = null,
-					fetcher = { url, _ -> responses[url] ?: FetchResponse(status = NOT_FOUND) },
-				)
-			player.setup(PlayerConfig())
-
-			val plugin = AssSubtitlesPlugin(renderer)
-			player.addPlugin(plugin)
-
-			try {
-				val loaded: Boolean = plugin.load(SUBTITLE_URL, MANIFEST_URL)
-				renderer.frameSize(FRAME_WIDTH, FRAME_HEIGHT)
-
-				assertTrue(loaded, "the plugin could not load a subtitle it was handed")
-				assertTrue(
-					plugin.loadedFonts.contains("skeleton.ttf"),
-					"the manifest's font never made it through: ${plugin.loadedFonts}",
-				)
-
-				val frame: AssFrame =
-					assertNotNull(
-						renderer.render(INSIDE_CUE_MILLIS),
-						"the pipeline assembled and then drew nothing",
-					)
-				assertTrue(
-					frame.images.any { image -> image.pixels.any { it.toInt() != 0 } },
-					"the cue laid out but never rasterized: every image was transparent",
-				)
-			} finally {
-				player.dispose()
-			}
+			val renderer: AssRenderer? = LibassRequirement.rendererOrSkip()
+			val font: File? = renderer?.let { fontOrSkip() }
+			if (renderer != null && font != null) drawOneCue(renderer, font)
 		}
+
+	// A font is the other thing this needs and the other way it can go quietly.
+	// A host that requires libass and has no fonts is a broken image.
+	private fun fontOrSkip(): File? {
+		val font: File? = systemFont()
+		if (font == null) {
+			if (LibassRequirement.isRequired()) {
+				fail("libass was required here and the host has no usable system font")
+			}
+			println("skipped: no system font to feed the pipeline")
+		}
+		return font
+	}
+
+	private suspend fun drawOneCue(
+		renderer: AssRenderer,
+		font: File,
+	) {
+		val responses: Map<String, FetchResponse> =
+			mapOf(
+				SUBTITLE_URL to FetchResponse(status = OK, body = skeletonAss()),
+				MANIFEST_URL to FetchResponse(status = OK, body = """["Skeleton.ttf"]"""),
+				FONT_URL to FetchResponse(status = OK, bytes = font.readBytes()),
+			)
+		val player =
+			ComposedPlayer(
+				backend = null,
+				fetcher = { url, _ -> responses[url] ?: FetchResponse(status = NOT_FOUND) },
+			)
+		player.setup(PlayerConfig())
+
+		val plugin = AssSubtitlesPlugin(renderer)
+		player.addPlugin(plugin)
+
+		try {
+			val loaded: Boolean = plugin.load(SUBTITLE_URL, MANIFEST_URL)
+			renderer.frameSize(FRAME_WIDTH, FRAME_HEIGHT)
+
+			assertTrue(loaded, "the plugin could not load a subtitle it was handed")
+			assertTrue(
+				plugin.loadedFonts.contains("skeleton.ttf"),
+				"the manifest's font never made it through: ${plugin.loadedFonts}",
+			)
+
+			val frame: AssFrame =
+				assertNotNull(
+					renderer.render(INSIDE_CUE_MILLIS),
+					"the pipeline assembled and then drew nothing",
+				)
+			assertTrue(
+				frame.images.any { image -> image.pixels.any { it.toInt() != 0 } },
+				"the cue laid out but never rasterized: every image was transparent",
+			)
+		} finally {
+			player.dispose()
+		}
+	}
 }

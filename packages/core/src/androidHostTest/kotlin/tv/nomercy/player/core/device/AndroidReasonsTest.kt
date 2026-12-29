@@ -55,7 +55,7 @@ private fun phone(): DeviceHost =
 
 /** Every reason Android can give comes out of the real host, asked about a real kind of file. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(sdk = [33], shadows = [MixingAudioManager::class])
+@Config(sdk = [33], shadows = [MixingAudio::class])
 internal class AndroidReasonsTest(
 	private val case: ReasonCase,
 ) {
@@ -88,7 +88,10 @@ class SlowPictures {
 	fun getAchievableFrameRatesFor(
 		width: Int,
 		height: Int,
-	): Range<Double> = Range(5.0, 10.0)
+	): Range<Double> {
+		require(width > 0 && height > 0)
+		return Range(5.0, 10.0)
+	}
 }
 
 @OptIn(UnstableApi::class)
@@ -110,7 +113,7 @@ class AndroidOwnDeviceReasonsTest {
 	}
 
 	@Test
-	@Config(shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+	@Config(shadows = [UsbConverterAudio::class, StereoOutput::class])
 	fun aUsbConverterPlaysTheRateOfTheFileUnchangedWhenTheViewerWantsThat() {
 		val song = SoundFacts(SoundCodec.AAC, channels = 2, sampleRateHz = 96_000)
 		val source = SourceVersion("song", "https://example.com/song", SourceContainer.M4A, sound = listOf(song))

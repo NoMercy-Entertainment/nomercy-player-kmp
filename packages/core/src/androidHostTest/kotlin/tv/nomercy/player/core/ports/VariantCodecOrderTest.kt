@@ -106,7 +106,8 @@ class VariantCodecOrderTest {
 				SourceVersion("v:$height", PLAYLIST_URL, SourceContainer.HLS_FMP4, video = picture, variantUri = "$height.m3u8")
 			}
 		selector.offered.newItem(open)
-		val addresses: Map<String, String> = mapOf("avc 720" to "720.m3u8", "av01 1080" to "1080.m3u8", "avc 2160" to "2160.m3u8")
+		val addresses: Map<String, String> =
+			mapOf("avc 720" to "720.m3u8", "av01 1080" to "1080.m3u8", "avc 2160" to "2160.m3u8")
 		selector.offered.listed(VariantAddresses(PLAYLIST_URL, addresses))
 		val variants =
 			arrayOf(variant(MimeTypes.VIDEO_H264, 720), variant(MimeTypes.VIDEO_AV1, 1080), variant(MimeTypes.VIDEO_H264, 2160))

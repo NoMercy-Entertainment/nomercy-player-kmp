@@ -789,6 +789,14 @@ detekt {
 		"testing/src/commonTest/kotlin",
 		"ui-compose/src/commonMain/kotlin",
 		"ui-compose/src/jvmTest/kotlin",
+		"src/androidDeviceTest/kotlin",
+		"src/androidHostTest/kotlin",
+		"src/appleTest/kotlin",
+		"src/iosTest/kotlin",
+		"src/wasmJsMain/kotlin",
+		"src/wasmJsTest/kotlin",
+		"detekt-player/src/main/kotlin",
+		"detekt-player/src/test/kotlin",
 	)
 	config.setFrom(rootProject.file("config/detekt/detekt-core.yml"))
 	buildUponDefaultConfig = true
@@ -986,7 +994,9 @@ tasks.withType<Test>().configureEach {
 
 // What the simulator tests need from this machine: the streams over HTTP, and a booted simulator,
 // because AVPlayer has no media service in one that Gradle starts standalone.
-abstract class SimulatorHost : BuildService<SimulatorHost.Params>, AutoCloseable {
+abstract class SimulatorHost :
+	BuildService<SimulatorHost.Params>,
+	AutoCloseable {
 	interface Params : BuildServiceParameters {
 		val streams: DirectoryProperty
 	}

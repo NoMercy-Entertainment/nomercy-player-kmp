@@ -168,10 +168,10 @@ class AndroidOutputTest {
 	}
 
 	@Test
-	@Config(sdk = [34], shadows = [UsbConverterAudioManager::class, StereoOutput::class])
+	@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
 	fun onlyRatesOfAFormatThatIsSentUnmixedAreNamed() {
 		val manager: AudioManager = context.getSystemService(AudioManager::class.java)
-		(shadowOf(manager) as UsbConverterAudioManager).hasFloatWay = true
+		(shadowOf(manager) as UsbConverterAudio).hasFloatWay = true
 
 		val output: SoundOutputFacts = AndroidSoundOutput(manager, SurroundReceiver(), isTv = false).facts()
 

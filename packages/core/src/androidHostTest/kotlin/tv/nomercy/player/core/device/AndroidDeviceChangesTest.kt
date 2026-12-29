@@ -131,7 +131,7 @@ class AndroidDeviceChangesTest {
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudio::class, AnnouncingSpatializer::class])
 	fun spatialSoundThatIsTurnedOnIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
 			val platform: AnnouncingSpatializer = Shadow.extract(audio.spatializer)
@@ -143,21 +143,21 @@ class AndroidDeviceChangesTest {
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudio::class, AnnouncingSpatializer::class])
 	fun aCallIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
 			val listener = Listener(this)
 			assertTrue(listener.hears { audio.mode = AudioManager.MODE_IN_CALL })
 
 			listener.stop()
-			assertEquals(0, Shadow.extract<AnnouncingAudioManager>(audio).listenerCount)
+			assertEquals(0, Shadow.extract<AnnouncingAudio>(audio).listenerCount)
 		}
 
 	@Test
-	@Config(sdk = [34], shadows = [AnnouncingAudioManager::class, AnnouncingSpatializer::class])
+	@Config(sdk = [34], shadows = [AnnouncingAudio::class, AnnouncingSpatializer::class])
 	fun anotherMixerIsAnnouncedUntilTheCollectorStops() =
 		runTest(UnconfinedTestDispatcher()) {
-			val platform: AnnouncingAudioManager = Shadow.extract(audio)
+			val platform: AnnouncingAudio = Shadow.extract(audio)
 			val listener = Listener(this)
 			assertTrue(listener.hears { platform.changeTheMixer(speaker) })
 

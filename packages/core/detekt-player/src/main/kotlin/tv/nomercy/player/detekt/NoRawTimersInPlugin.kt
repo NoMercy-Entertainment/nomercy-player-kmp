@@ -1,3 +1,10 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
 
 package tv.nomercy.player.detekt
 
@@ -32,10 +39,9 @@ class NoRawTimersInPlugin(
 		super.visitCallExpression(expression)
 		val callee: String = expression.calleeExpression?.text ?: return
 		val replacement: String = SUGGESTIONS[callee] ?: return
-		if (!expression.inPluginSubclass()) return
 		// this.timeout(...) and this.launch(...) on the base are the sanctioned
 		// forms; only an unscoped call is the problem.
-		if (expression.receiverText() == "this") return
+		if (!expression.inPluginSubclass() || expression.receiverText() == "this") return
 
 		report(
 			CodeSmell(

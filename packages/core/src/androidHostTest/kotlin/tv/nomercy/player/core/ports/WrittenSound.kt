@@ -96,7 +96,10 @@ class NearlyFullAudioTrack : ShadowAudioTrack() {
 		sizeInBytes: Int,
 		format: Int,
 		blocking: Boolean,
-	): Int = super.native_write_native_bytes(audioData, positionInBytes, minOf(sizeInBytes, LARGEST_WRITE), format, blocking)
+	): Int {
+		val accepted: Int = minOf(sizeInBytes, LARGEST_WRITE)
+		return super.native_write_native_bytes(audioData, positionInBytes, accepted, format, blocking)
+	}
 
 	private companion object {
 		const val LARGEST_WRITE = 100 * STEREO * PCM_24_BYTES

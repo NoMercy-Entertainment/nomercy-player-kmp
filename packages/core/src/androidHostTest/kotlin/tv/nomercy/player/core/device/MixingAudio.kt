@@ -21,7 +21,7 @@ import java.util.concurrent.Executor
 
 /** Mixes at 48 kHz and has a surround setting; the stock shadow tells neither. */
 @Implements(AudioManager::class)
-class MixingAudioManager : ShadowAudioManager() {
+class MixingAudio : ShadowAudioManager() {
 	var surroundMode: Int = AudioManager.ENCODED_SURROUND_OUTPUT_AUTO
 
 	@Implementation
@@ -34,8 +34,10 @@ class MixingAudioManager : ShadowAudioManager() {
 /** The stock builder leaves the name and both lists out, which no real output does. */
 @Implements(AudioDeviceInfo::class)
 class StereoOutput {
+	private var shownName: CharSequence = "Television"
+
 	@Implementation
-	fun getProductName(): CharSequence = "Television"
+	fun getProductName(): CharSequence = shownName
 
 	@Implementation
 	fun getChannelCounts(): IntArray = intArrayOf(2)
@@ -46,7 +48,7 @@ class StereoOutput {
 
 /** Media goes to a USB converter that plays 96 kHz without mixing. */
 @Implements(AudioManager::class, minSdk = 34)
-class UsbConverterAudioManager : ShadowAudioManager() {
+class UsbConverterAudio : ShadowAudioManager() {
 	var output: AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_USB_DEVICE).build()
 
 	@Implementation
@@ -98,8 +100,11 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 		executor: Executor,
 		listener: AudioManager.OnPreferredMixerAttributesChangedListener,
 	) {
+		mixerExecutors += executor
 		mixerListeners += listener
 	}
+
+	val mixerExecutors: MutableList<Executor> = mutableListOf()
 
 	@Implementation
 	fun removeOnPreferredMixerAttributesChangedListener(
@@ -121,6 +126,7 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 		mixerAttributes: AudioMixerAttributes,
 	): Boolean {
 		askedWith = attributes
+		askedFor = device
 		requests++
 		failure?.let { throw it }
 		if (!isRefusing) granted = mixerAttributes
@@ -131,7 +137,7 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 	fun getPreferredMixerAttributes(
 		attributes: AudioAttributes,
 		device: AudioDeviceInfo,
-	): AudioMixerAttributes? = granted.takeIf { attributes == askedWith }
+	): AudioMixerAttributes? = granted.takeIf { attributes == askedWith && device.type == askedFor?.type }
 
 	@Implementation
 	fun clearPreferredMixerAttributes(
@@ -139,7 +145,11 @@ class UsbConverterAudioManager : ShadowAudioManager() {
 		device: AudioDeviceInfo,
 	): Boolean {
 		givenBack++
+		givenBackFor = attributes to device
 		granted = null
 		return true
 	}
+
+	var askedFor: AudioDeviceInfo? = null
+	var givenBackFor: Pair<AudioAttributes, AudioDeviceInfo>? = null
 }

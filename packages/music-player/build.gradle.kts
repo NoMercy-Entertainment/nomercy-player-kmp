@@ -163,6 +163,8 @@ detekt {
 		"ui-compose/src/commonTest/kotlin",
 		"ui-compose/src/androidHostTest/kotlin",
 		"ui-compose/src/jvmTest/kotlin",
+		"src/androidDeviceTest/kotlin",
+		"src/wasmJsMain/kotlin",
 	)
 	config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 	buildUponDefaultConfig = true

@@ -1,3 +1,10 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
 
 package tv.nomercy.player.detekt
 
@@ -42,13 +49,8 @@ class NoRawPlayerBus(
 
 	override fun visitCallExpression(expression: KtCallExpression) {
 		super.visitCallExpression(expression)
-		val method: String = expression.calleeExpression?.text ?: return
-		if (method !in BUS_METHODS) return
-
-		val receiver: String = expression.receiverText() ?: return
-		val enclosing: KtClassOrObject = expression.getStrictParentOfType<KtClassOrObject>() ?: return
-		if (!enclosing.extendsPlugin()) return
-		if (!enclosing.reachesThePlayerThrough(receiver)) return
+		val method: String = expression.calleeExpression?.text?.takeIf { it in BUS_METHODS } ?: return
+		val receiver: String = expression.leakingReceiver() ?: return
 
 		report(
 			CodeSmell(
@@ -58,6 +60,13 @@ class NoRawPlayerBus(
 					"Use this.$method(...) instead.",
 			),
 		)
+	}
+
+	// The receiver of a call that reaches the player from inside a plugin.
+	private fun KtCallExpression.leakingReceiver(): String? {
+		val receiver: String = receiverText() ?: return null
+		val plugin: KtClassOrObject? = getStrictParentOfType<KtClassOrObject>()?.takeIf { it.extendsPlugin() }
+		return receiver.takeIf { plugin?.reachesThePlayerThrough(receiver) == true }
 	}
 
 	// Both spellings of the same reach: a field or parameter typed as the

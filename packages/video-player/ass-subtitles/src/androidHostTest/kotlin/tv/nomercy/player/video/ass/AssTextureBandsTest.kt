@@ -16,6 +16,13 @@ import org.junit.Test
 import kotlin.random.Random
 
 class AssTextureBandsTest {
+	private data class Box(
+		val x: Int,
+		val y: Int,
+		val width: Int,
+		val height: Int,
+	)
+
 	private class Texture(
 		val width: Int,
 		val height: Int,
@@ -30,15 +37,12 @@ class AssTextureBandsTest {
 		}
 
 		fun ink(
-			x: Int,
-			y: Int,
-			w: Int,
-			h: Int,
+			box: Box,
 			value: Int,
 		) {
-			bands.cover(x, y, w, h)
-			for (row in maxOf(0, y) until minOf(height, y + h)) {
-				for (col in maxOf(0, x) until minOf(width, x + w)) {
+			bands.cover(box.x, box.y, box.width, box.height)
+			for (row in maxOf(0, box.y) until minOf(height, box.y + box.height)) {
+				for (col in maxOf(0, box.x) until minOf(width, box.x + box.width)) {
 					frame[row * width + col] = value
 				}
 			}
@@ -61,11 +65,11 @@ class AssTextureBandsTest {
 	@Test
 	fun firstUseInitializesEveryPixelThenClipsBothEdgesOfEachBand() {
 		val texture = Texture(1920, 1080)
-		texture.ink(200, 61, 400, 6, 1)
+		texture.ink(Box(200, 61, 400, 6), 1)
 		assertEquals(1920 * 1080, texture.upload())
 		assertEquals(400 * 6, texture.upload())
 		texture.clear()
-		texture.ink(0, 1079, 1920, 6, 2)
+		texture.ink(Box(0, 1079, 1920, 6), 2)
 		assertEquals(400 * 6 + 1920, texture.upload())
 		texture.clear()
 		assertEquals(1920, texture.upload(blank = true))
@@ -76,12 +80,12 @@ class AssTextureBandsTest {
 	fun discardedSeekPreviewDoesNotChangeTheRegionToErase() {
 		val texture = Texture(16, 130)
 		assertEquals(16 * 130, texture.upload(blank = true))
-		texture.ink(1, 2, 4, 3, 5)
+		texture.ink(Box(1, 2, 4, 3), 5)
 		assertEquals(12, texture.upload())
 		texture.clear()
-		texture.ink(0, 0, 16, 130, 99)
+		texture.ink(Box(0, 0, 16, 130), 99)
 		texture.clear()
-		texture.ink(2, 11, 6, 3, 7)
+		texture.ink(Box(2, 11, 6, 3), 7)
 		assertEquals(7 * 12, texture.upload())
 		texture.clear()
 		assertEquals(18, texture.upload(blank = true))
@@ -160,7 +164,7 @@ class AssTextureBandsTest {
 		val texture = Texture(1920, 257)
 		texture.upload(blank = true)
 		val widths = listOf(71, 1, 1919, 64, 1900)
-		for ((band, width) in widths.withIndex()) texture.ink(1, band * 64, width, 64, -1)
+		for ((band, width) in widths.withIndex()) texture.ink(Box(1, band * 64, width, 64), -1)
 		val transferred = texture.upload()
 		texture.clear()
 		assertEquals(transferred, texture.upload(blank = true))
@@ -177,13 +181,14 @@ class AssTextureBandsTest {
 				val blank = frame % 7 == 0
 				if (!blank) {
 					repeat(random.nextInt(1, 8)) {
-						texture.ink(
-							random.nextInt(-40, 100),
-							random.nextInt(-70, height + 10),
-							random.nextInt(1, 130),
-							random.nextInt(1, 95),
-							random.nextInt(),
-						)
+						val box =
+							Box(
+								random.nextInt(-40, 100),
+								random.nextInt(-70, height + 10),
+								random.nextInt(1, 130),
+								random.nextInt(1, 95),
+							)
+						texture.ink(box, random.nextInt())
 					}
 				}
 				if (frame % 5 != 3) texture.upload(blank)

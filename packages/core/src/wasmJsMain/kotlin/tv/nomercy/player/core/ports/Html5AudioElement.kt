@@ -36,29 +36,25 @@ internal external interface JsAudioMediaError : JsAny {
 	val message: JsString?
 }
 
-// The subset of HTMLAudioElement this engine touches.
-internal external interface JsAudioElement : JsAny {
-	var src: JsString
-	var currentTime: Double
-	val duration: Double
+internal external interface JsAudioSettings : JsAny {
 	var volume: Double
 	var muted: Boolean
 	var playbackRate: Double
 	var preload: JsString
 	var crossOrigin: JsString?
+}
+
+internal external interface JsAudioState : JsAny {
+	val duration: Double
 	val paused: Boolean
 	val ended: Boolean
 	val readyState: Int
 	val buffered: JsAudioTimeRanges
 	val seekable: JsAudioTimeRanges
 	val error: JsAudioMediaError?
+}
 
-	fun play(): JsAny?
-
-	fun pause()
-
-	fun load()
-
+internal external interface JsAudioEvents : JsAny {
 	fun addEventListener(
 		type: JsString,
 		listener: (JsAny) -> Unit,
@@ -68,6 +64,21 @@ internal external interface JsAudioElement : JsAny {
 		type: JsString,
 		listener: (JsAny) -> Unit,
 	)
+}
+
+// The subset of HTMLAudioElement this engine touches.
+internal external interface JsAudioElement :
+	JsAudioSettings,
+	JsAudioState,
+	JsAudioEvents {
+	var src: JsString
+	var currentTime: Double
+
+	fun play(): JsAny?
+
+	fun pause()
+
+	fun load()
 }
 
 @JsFun("() => new Audio()")

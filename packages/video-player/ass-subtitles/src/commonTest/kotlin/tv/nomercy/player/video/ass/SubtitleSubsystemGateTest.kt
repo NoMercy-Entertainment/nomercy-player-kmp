@@ -84,13 +84,13 @@ class SubtitleSubsystemGateTest {
 			// 11 seconds is inside the 9.03 to 13.95 cue and well past its 150ms
 			// fade-in, so the text is up and solid. A subsystem that loaded the
 			// track and drew nothing passes every other test in this module.
-			val images: List<AssImage> = rendered(11_000) ?: return@runTest
-
-			assertTrue(images.isNotEmpty(), "the first verse rendered no images at all")
-			assertTrue(
-				coverage(images) > 500,
-				"only ${coverage(images)} covered pixels: that is a stray mark, not styled text",
-			)
+			rendered(11_000)?.let { images ->
+				assertTrue(images.isNotEmpty(), "the first verse rendered no images at all")
+				assertTrue(
+					coverage(images) > 500,
+					"only ${coverage(images)} covered pixels: that is a stray mark, not styled text",
+				)
+			}
 		}
 
 	@Test
@@ -99,9 +99,9 @@ class SubtitleSubsystemGateTest {
 			// Two seconds in, before anything starts. A renderer answering with the
 			// same images at every timestamp would satisfy the test above and be
 			// completely broken.
-			val images: List<AssImage> = rendered(2_000) ?: return@runTest
-
-			assertTrue(images.isEmpty(), "${images.size} images were drawn before the first cue")
+			rendered(2_000)?.let { images ->
+				assertTrue(images.isEmpty(), "${images.size} images were drawn before the first cue")
+			}
 		}
 
 	@Test
@@ -110,14 +110,13 @@ class SubtitleSubsystemGateTest {
 			// The two styles differ only in alignment — 8 against 2 — and both are
 			// on screen together at 11 seconds. Glyphs in one half only means
 			// positioning was ignored and everything stacked at the default.
-			val images: List<AssImage> = rendered(11_000) ?: return@runTest
-			if (images.isEmpty()) return@runTest
+			rendered(11_000)?.takeIf { it.isNotEmpty() }?.let { images ->
+				val top: Boolean = images.any { it.y + it.height < MID_FRAME }
+				val bottom: Boolean = images.any { it.y > MID_FRAME }
 
-			val top: Boolean = images.any { it.y + it.height < MID_FRAME }
-			val bottom: Boolean = images.any { it.y > MID_FRAME }
-
-			assertTrue(top, "nothing rendered in the top half, where the romaji is aligned")
-			assertTrue(bottom, "nothing rendered in the bottom half, where the english is aligned")
+				assertTrue(top, "nothing rendered in the top half, where the romaji is aligned")
+				assertTrue(bottom, "nothing rendered in the bottom half, where the english is aligned")
+			}
 		}
 
 	@Test
@@ -126,10 +125,10 @@ class SubtitleSubsystemGateTest {
 			// The 18.99 to 23.46 cue carries a \t colour transform. At 21 seconds it
 			// is past the transform's own timestamp, which is where a renderer that
 			// mishandles \t goes blank rather than wrong.
-			val images: List<AssImage> = rendered(21_000) ?: return@runTest
-
-			assertTrue(images.isNotEmpty(), "the transformed verse rendered nothing at 21s")
-			assertTrue(coverage(images) > 500, "the transformed verse rendered ${coverage(images)} pixels")
+			rendered(21_000)?.let { images ->
+				assertTrue(images.isNotEmpty(), "the transformed verse rendered nothing at 21s")
+				assertTrue(coverage(images) > 500, "the transformed verse rendered ${coverage(images)} pixels")
+			}
 		}
 
 	@Test
@@ -138,9 +137,9 @@ class SubtitleSubsystemGateTest {
 			// A server that lost its fonts.json. A subtitle in a fallback face is
 			// worse than the right one and far better than none, and the failure
 			// must not be an exception on a path a viewer is waiting on.
-			val images: List<AssImage> = rendered(11_000, MANIFEST_URL) ?: return@runTest
-
-			assertTrue(images.isNotEmpty(), "a missing font manifest took the whole track down")
+			rendered(11_000, MANIFEST_URL)?.let { images ->
+				assertTrue(images.isNotEmpty(), "a missing font manifest took the whole track down")
+			}
 		}
 
 	@Test
@@ -149,13 +148,12 @@ class SubtitleSubsystemGateTest {
 			// libass emits a run per glyph group rather than one bitmap per line.
 			// A single image covering the frame would mean something upstream
 			// flattened them, and the positions this pipeline relies on are gone.
-			val images: List<AssImage> = rendered(11_000) ?: return@runTest
-			if (images.isEmpty()) return@runTest
-
-			assertTrue(images.size > 1, "the whole cue arrived as one image")
-			assertTrue(
-				images.none { it.width >= FRAME_WIDTH && it.height >= FRAME_HEIGHT },
-				"a run covered the entire frame, which is a flattened composite",
-			)
+			rendered(11_000)?.takeIf { it.isNotEmpty() }?.let { images ->
+				assertTrue(images.size > 1, "the whole cue arrived as one image")
+				assertTrue(
+					images.none { it.width >= FRAME_WIDTH && it.height >= FRAME_HEIGHT },
+					"a run covered the entire frame, which is a flattened composite",
+				)
+			}
 		}
 }

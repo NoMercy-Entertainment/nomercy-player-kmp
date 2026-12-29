@@ -65,4 +65,7 @@ private val THREE_TO_TWO: Map<String, String> =
 		"wel" to "cy",
 	)
 
-private fun threeToTwo(code: String): String? = code.takeIf { it.length == 3 }?.lowercase()?.let { THREE_TO_TWO[it] }
+private const val ISO_639_2_LENGTH = 3
+
+private fun threeToTwo(code: String): String? =
+	code.takeIf { it.length == ISO_639_2_LENGTH }?.lowercase()?.let { THREE_TO_TWO[it] }
