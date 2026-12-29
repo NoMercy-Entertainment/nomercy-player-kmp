@@ -1,0 +1,34 @@
+{
+	"about": "Which addresses get the bearer token. listed: auth.mediaOrigins; no key = not set. listedBy function: the list comes from a function; listed null = it returns nothing, which still counts as set. base: the player's baseUrl, its origin always counts when a list is set. page: the address of the web page, native players have none. sends: what a player does on its own requests and on media requests; mediaSends: only where a media request differs on web; nativeSends: only where native differs.",
+	"token": "test-token",
+	"cases": [
+		{ "id": "listed", "listed": ["https://media.example.org"], "url": "https://media.example.org/a.vtt", "sends": true },
+		{ "id": "listed-one-string", "listed": "https://media.example.org", "url": "https://media.example.org/a.vtt", "sends": true },
+		{ "id": "listed-by-function", "listedBy": "function", "listed": ["https://media.example.org"], "url": "https://media.example.org/a.vtt", "sends": true },
+		{ "id": "look-alike-host", "listed": ["https://media.example.org"], "url": "https://media.example.org.evil.test/a.vtt", "sends": false },
+		{ "id": "look-alike-suffix", "listed": ["https://example.org"], "url": "https://badexample.org/a.vtt", "sends": false },
+		{ "id": "sub-domain", "listed": ["https://example.org"], "url": "https://media.example.org/a.vtt", "sends": false },
+		{ "id": "other-port", "listed": ["https://media.example.org"], "url": "https://media.example.org:8443/a.vtt", "sends": false },
+		{ "id": "default-port", "listed": ["https://media.example.org:443"], "url": "https://media.example.org/a.vtt", "sends": true },
+		{ "id": "other-scheme", "listed": ["https://media.example.org"], "url": "http://media.example.org/a.vtt", "sends": false },
+		{ "id": "upper-case-host", "listed": ["https://Media.Example.org"], "url": "HTTPS://MEDIA.EXAMPLE.ORG/a.vtt", "sends": true },
+		{ "id": "entry-with-path", "listed": ["https://media.example.org/library/"], "url": "https://media.example.org/other/a.vtt", "sends": true },
+		{ "id": "userinfo", "listed": ["https://media.example.org"], "url": "https://media.example.org@evil.test/a.vtt", "sends": false },
+		{ "id": "unparseable", "listed": ["https://media.example.org"], "url": "https://[not-a-host/a.vtt", "sends": false },
+		{ "id": "relative-address", "listed": ["https://media.example.org"], "url": "a.vtt", "sends": false },
+		{ "id": "relative-with-base", "listed": ["https://media.example.org"], "base": "https://api.example.org", "url": "/a.vtt", "sends": true },
+		{ "id": "page-relative-listed", "listed": ["https://app.example.org"], "page": "https://app.example.org/watch", "url": "a.vtt", "sends": true, "nativeSends": false, "why": "A native player has no page to resolve a relative address against." },
+		{ "id": "page-relative-unlisted", "listed": ["https://media.example.org"], "page": "https://app.example.org/watch", "url": "a.vtt", "sends": false },
+		{ "id": "own-base", "listed": ["https://media.example.org"], "base": "https://api.example.org", "url": "https://api.example.org/items", "sends": true },
+		{ "id": "empty-list", "listed": [], "url": "https://media.example.org/a.vtt", "sends": false },
+		{ "id": "empty-list-own-base", "listed": [], "base": "https://api.example.org", "url": "https://api.example.org/items", "sends": true },
+		{ "id": "function-returns-nothing", "listedBy": "function", "listed": null, "url": "https://media.example.org/a.vtt", "sends": false },
+		{ "id": "function-returns-nothing-own-base", "listedBy": "function", "listed": null, "base": "https://api.example.org", "url": "https://api.example.org/items", "sends": true },
+		{ "id": "no-list", "url": "https://media.example.org/a.vtt", "sends": true, "mediaSends": false, "nativeSends": false, "why": "The list is how an app opts its media in: web sends it on its own fetches only. Native players sent this token nowhere before the list existed; an app must not start sending it by updating." }
+	],
+	"nativeLimits": [
+		"`credentials` is not read by native players: they keep no cookie jar.",
+		"Apple and desktop engines filter the loaded address and the playlist the player reads itself; the engine's own later requests keep the headers of the load.",
+		"An address rewritten by `transformUrl` is not preloaded ahead of its turn."
+	]
+}

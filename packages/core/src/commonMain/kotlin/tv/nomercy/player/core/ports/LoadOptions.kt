@@ -39,13 +39,20 @@ public data class LoadOptions(
 	/** Whether the server still makes this source, and how long to wait for its pieces. */
 	internal var sourceNow: SourceNow = SourceNow()
 
+	/** Which of [headers] each request of the engine carries. Null: all of them go with every request. */
+	internal var headerGate: HeaderGate? = null
+
+	internal fun headersAt(url: String): Map<String, String> = headerGate?.headersFor(url, headers) ?: headers
+
 	internal fun forItem(
 		source: PlaylistItem,
 		now: SourceNow = sourceNow,
+		gate: HeaderGate? = headerGate,
 	): LoadOptions =
 		copy().also {
 			it.item = source
 			it.sourceNow = now
+			it.headerGate = gate
 		}
 }
 

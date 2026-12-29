@@ -43,11 +43,17 @@ internal class MpvOpenPlaylist(
 			Thread(runnable, "nomercy-mpv-playlist").apply { isDaemon = true }
 		}
 
+	// Set by [watch]: a variant on another host must not get what the master got.
+	@Volatile
+	private var gate: HeaderGate? = null
+
 	fun watch(
 		url: String,
 		headers: Map<String, String>,
+		limit: HeaderGate? = null,
 	) {
 		val mine: Int = stop()
+		gate = limit
 		if (PLAYLIST_URL.matches(url)) worker.execute { look(url, headers, mine) }
 	}
 
@@ -134,7 +140,8 @@ internal class MpvOpenPlaylist(
 		val connection: URLConnection = address.toURL().openConnection()
 		connection.connectTimeout = TIMEOUT_MILLIS
 		connection.readTimeout = TIMEOUT_MILLIS
-		for ((name, value) in headers) connection.setRequestProperty(name, value)
+		val allowed: Map<String, String> = gate?.headersFor(address.toString(), headers) ?: headers
+		for ((name, value) in allowed) connection.setRequestProperty(name, value)
 
 		return connection.getInputStream().bufferedReader().use { reader -> reader.readLines().map(String::trim) }
 	}

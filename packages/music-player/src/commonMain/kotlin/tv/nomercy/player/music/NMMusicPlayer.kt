@@ -28,24 +28,24 @@ import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
-import tv.nomercy.player.music.queue.SimilarityEngine
-import tv.nomercy.player.music.queue.SimilarityQuery
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.ALWAYS_MIXED
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
-import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.LoadOptions
-import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.music.cast.CastBackend
+import tv.nomercy.player.music.queue.SimilarityEngine
+import tv.nomercy.player.music.queue.SimilarityQuery
 
 // A music player.
 //
@@ -254,8 +254,7 @@ public open class NMMusicPlayer(
 
 	// A cursor off the loaded track means a change is under way: the slot is its to use.
 	// In a fade or a gapless change the other track may carry the sound.
-	private fun soundGoesOn(): Boolean =
-		(transitioning || sourcePlanned) && (transitions?.secondaryGain() ?: 0f) > 0f
+	private fun soundGoesOn(): Boolean = (transitioning || sourcePlanned) && (transitions?.secondaryGain() ?: 0f) > 0f
 
 	private fun slotIsTaken(): Boolean = transitioning || sourcePlanned || context.mediaMovedOn()
 
@@ -694,8 +693,8 @@ private suspend fun TransitionBackend.loadAuthorized(
 	auth: AuthController?,
 	url: String,
 ) {
-	val resolved: String = auth?.transformUrl(url) ?: url
-	val headers: Map<String, String> = auth?.requestHeaders(resolved).orEmpty()
+	val resolved: String = auth?.resolveUrl(url) ?: url
+	val headers: Map<String, String> = auth?.mediaHeaders(resolved).orEmpty()
 	if (headers.isEmpty()) loadSecondary(resolved) else loadSecondary(resolved, headers)
 }
 

@@ -36,14 +36,12 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.source.LoadEventInfo
-import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
-import java.io.IOException
-import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,32 +59,34 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.player.core.device.DeviceHost
-import tv.nomercy.player.core.device.androidDeviceHost
+import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
-import tv.nomercy.player.core.device.played
 import tv.nomercy.player.core.device.FailureMoment
-import tv.nomercy.player.core.device.factsOf
-import tv.nomercy.player.core.device.factsWithoutPicture
-import tv.nomercy.player.core.device.PictureTrouble
-import tv.nomercy.player.core.device.isProtectedMp4
-import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
-import tv.nomercy.player.core.device.SourceRefused
-import tv.nomercy.player.core.device.ShownPicture
+import tv.nomercy.player.core.device.PictureTrouble
 import tv.nomercy.player.core.device.ReasonCode
-import tv.nomercy.player.core.device.WatchedEngine
-import tv.nomercy.player.core.device.reasonOf
-import tv.nomercy.player.core.device.isPermanentSourceFault
+import tv.nomercy.player.core.device.ShownPicture
+import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.VariantCodecs
 import tv.nomercy.player.core.device.VideoCodec
+import tv.nomercy.player.core.device.WatchedEngine
+import tv.nomercy.player.core.device.androidDeviceHost
+import tv.nomercy.player.core.device.factsOf
+import tv.nomercy.player.core.device.factsWithoutPicture
+import tv.nomercy.player.core.device.isPermanentSourceFault
+import tv.nomercy.player.core.device.isProtectedMp4
+import tv.nomercy.player.core.device.played
 import tv.nomercy.player.core.device.rangeOf
+import tv.nomercy.player.core.device.reasonOf
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.QualityDescriptor
+import java.io.IOException
+import java.net.SocketTimeoutException
 
 private const val LOG_TAG = "nm-video-backend"
 private const val MILLIS_PER_SECOND = 1000.0
@@ -705,7 +705,14 @@ public class ExoPlayerVideoBackend internal constructor(
 		val source: DataSource = engine.prefetcher.playback.createDataSource()
 		return withContext(Dispatchers.IO) {
 			try {
-				source.open(DataSpec.Builder().setUri(url).setPosition(from).setLength(length.toLong()).build())
+				source.open(
+					DataSpec
+						.Builder()
+						.setUri(url)
+						.setPosition(from)
+						.setLength(length.toLong())
+						.build(),
+				)
 				DataSourceUtil.readToEnd(source)
 			} catch (cause: IOException) {
 				Log.w(LOG_TAG, "the index of a file that shows nothing could not be read", cause)
@@ -1473,7 +1480,9 @@ public class ExoPlayerVideoBackend internal constructor(
 	// interceptor already applies to every manifest and segment request. A host that
 	// set its own provider keeps it when a load carries no headers.
 	private fun carryHeaders(opts: LoadOptions) {
-		if (opts.headers.isEmpty()) return
+		authHeaders.gate = opts.headerGate
+		// With a gate an empty load replaces too, so an earlier token is not left behind.
+		if (opts.headers.isEmpty() && opts.headerGate == null) return
 		authHeaders.carried = opts.headers
 	}
 

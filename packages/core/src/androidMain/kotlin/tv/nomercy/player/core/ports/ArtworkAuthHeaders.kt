@@ -53,10 +53,18 @@ public val PlatformEnvironment.artworkAuthHeaders: (() -> Map<String, String>)?
 internal fun clearArtworkHeaderProviders() {
 	installedArtworkAuthHeaders = null
 	installedArtworkRequestHeaders = null
+	artworkAllows = null
 }
 
 internal fun artworkHeadersFor(url: String): Map<String, String> =
-	installedArtworkRequestHeaders?.invoke(url) ?: installedArtworkAuthHeaders?.invoke().orEmpty()
+	installedArtworkRequestHeaders?.invoke(url) ?: unaddressedArtworkHeaders(url)
+
+// The provider that does not get the url: held to the origin list when the app set one.
+private fun unaddressedArtworkHeaders(url: String): Map<String, String> =
+	installedArtworkAuthHeaders
+		?.takeIf { artworkAllows?.invoke(url) != false }
+		?.invoke()
+		.orEmpty()
 
 // Adds the provider's headers for this request's URL; a header the request
 // already carries is never overwritten.

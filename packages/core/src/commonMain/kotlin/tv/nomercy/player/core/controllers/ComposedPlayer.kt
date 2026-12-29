@@ -77,13 +77,13 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitlePreventedPayload
 import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.events.TransferPreventedPayload
-import tv.nomercy.player.core.i18n.DefaultTranslator
 import tv.nomercy.player.core.events.TransitionCancelledPayload
+import tv.nomercy.player.core.i18n.DefaultTranslator
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterTrack
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.media.parsePlainPlaylist
 import tv.nomercy.player.core.media.TitleTokens
+import tv.nomercy.player.core.media.parsePlainPlaylist
 import tv.nomercy.player.core.net.AuthFetch
 import tv.nomercy.player.core.net.FetchSignal
 import tv.nomercy.player.core.player.ActionOptions
@@ -112,8 +112,8 @@ import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
 import tv.nomercy.player.core.ports.AudioOutput
-import tv.nomercy.player.core.ports.appVersion
 import tv.nomercy.player.core.ports.AudioTrack
+import tv.nomercy.player.core.ports.AuthConfig
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.Clock
@@ -131,8 +131,8 @@ import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.Logger
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
-import tv.nomercy.player.core.ports.PreloadAsset
 import tv.nomercy.player.core.ports.PlayerStreamRegistry
+import tv.nomercy.player.core.ports.PreloadAsset
 import tv.nomercy.player.core.ports.PreloadStrategy
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
@@ -158,6 +158,8 @@ import tv.nomercy.player.core.ports.UrlResolver
 import tv.nomercy.player.core.ports.UrlResolverContext
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.VideoSize
+import tv.nomercy.player.core.ports.appVersion
+import tv.nomercy.player.core.ports.artworkAllows
 import tv.nomercy.player.core.ports.currentDevice
 import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.core.ports.defaultStorage
@@ -349,10 +351,12 @@ public open class ComposedPlayer(
 	public val context: PlayerContext = PlayerContext(backend = backend)
 
 	public val queue: QueueController = QueueController(context)
+
 	@InternalPlayerApi
 	public val transport: TransportController = TransportController(context, queue)
 	public val volume: VolumeController = VolumeController(context)
 	public val time: TimeController = TimeController(context, queue, transport, clock)
+
 	@InternalPlayerApi
 	public val state: StateController = StateController(context, queue, time)
 
@@ -390,7 +394,7 @@ public open class ComposedPlayer(
 	public open fun plugins(): List<Plugin<*>> = plugins.plugins()
 
 	@InternalPlayerApi
-	public val lifecycle: LifecycleController =LifecycleController(context, plugins, ::report)
+	public val lifecycle: LifecycleController = LifecycleController(context, plugins, ::report)
 
 	// What the engine reports, turned into what the player says. Without it
 	// the controllers drive the engine and nothing listens to it come back.
@@ -437,7 +441,7 @@ public open class ComposedPlayer(
 	// Built at setup, when the configured inactivity window is known. Until
 	// then there is nothing to count down from.
 	@InternalPlayerApi
-	public var activity: ActivityController =ActivityController(context, playerScope, PlayerConfig().inactivityMs)
+	public var activity: ActivityController = ActivityController(context, playerScope, PlayerConfig().inactivityMs)
 		private set
 
 	private val deviceWatch =
@@ -566,6 +570,7 @@ public open class ComposedPlayer(
 		configuredBaseUrl = config.baseUrl
 		configuredImageBaseUrl = config.baseImageUrl
 		configuration = config
+		adoptAuth(config)
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
 		adoptSubsystems(config)
@@ -662,6 +667,16 @@ public open class ComposedPlayer(
 
 	public open fun auth(controller: AuthController?) {
 		context.auth = controller
+	}
+
+	// A controller the app set itself wins over the settings.
+	private fun adoptAuth(config: PlayerConfig) {
+		val settings: AuthConfig = config.auth ?: return
+		if (context.auth == null || context.auth is ConfigAuthController) {
+			val controller = ConfigAuthController(settings, ::baseUrl, logger)
+			context.auth = controller
+			artworkAllows = controller.artworkFilter()
+		}
 	}
 
 	// Ask for a new token, because the one in use stopped working.
@@ -1916,7 +1931,7 @@ public open class ComposedPlayer(
 	// setup; here they arrive with the player, so resolving one does not depend
 	// on how far through its lifecycle it is.
 	@InternalPlayerApi
-	public var cueParsers: CueParserRegistry =CueParserRegistry().registerBuiltIns()
+	public var cueParsers: CueParserRegistry = CueParserRegistry().registerBuiltIns()
 		internal set
 
 	// ── Stream factories ─────────────────────────────────────────────────────
@@ -1950,8 +1965,7 @@ public open class ComposedPlayer(
 	public open fun resolveCustomStream(
 		url: String,
 		contentType: String? = null,
-	): StreamSource? =
-		streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
+	): StreamSource? = streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
 
 	public var streamFactories: PlayerStreamRegistry = StreamRegistry()
 		internal set
@@ -2031,6 +2045,7 @@ public open class ComposedPlayer(
 			auth = context.auth,
 			onSignal = ::announceFetch,
 			policy = configuration.retryPolicy,
+			maxRefreshes = (context.auth as? ConfigAuthController)?.retryAfterRefresh()?.coerceAtMost(1) ?: 1,
 		).fetch(url, opts)
 	}
 
@@ -2077,6 +2092,7 @@ public open class ComposedPlayer(
 	// A translator answering with the key it was given is a miss, and it is
 	// reported the same way as having no translator at all: from the outside
 	// the two are one thing, a string that never got translated.
+
 	/** A plugin's own text, from the `plugin.<id>.` part of the catalog. */
 	public fun t(
 		plugin: Plugin<*>,
@@ -2201,6 +2217,7 @@ public open class ComposedPlayer(
 // One error, one payload. Written out twice — once for a playlist failure and
 // once for the fatal channel — is two places for a field to be forgotten in, and
 // the second copy is how a `suggestion` reaches one listener and not the other.
+
 /** The error a failed player coroutine is reported as. A player error keeps its own code. */
 internal fun coroutineFailure(failure: Throwable): PlayerError =
 	failure as? PlayerError ?: PlayerError(

@@ -17,6 +17,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // Headers a load carries sit on top of the host's provider and leave it asking.
 class AuthHeadersCarriedTest {
@@ -69,5 +70,42 @@ class AuthHeadersCarriedTest {
 		auth.carried = mapOf("Authorization" to "Bearer load")
 
 		assertEquals("Bearer load", fetch().getHeader("Authorization"))
+	}
+
+	// What a player with an origin list puts on the engine: all of it for this server, nothing else.
+	private fun limitToTheServer() {
+		val listed: String = server.url("/").toString()
+		auth.gate = HeaderGate { url, carried -> if (url.startsWith(listed)) carried else emptyMap() }
+		auth.carried = mapOf("Authorization" to "Bearer load")
+	}
+
+	@Test
+	fun aRequestToAnotherPortGetsNothingTheLoadCarried() {
+		limitToTheServer()
+		MockWebServer().use { other ->
+			other.enqueue(MockResponse())
+			client.newCall(Request.Builder().url(other.url("/segment.ts")).build()).execute().close()
+
+			assertNull(other.takeRequest().getHeader("Authorization"))
+		}
+		assertEquals("Bearer load", fetch().getHeader("Authorization"))
+	}
+
+	@Test
+	fun aRedirectToAnotherPortLeavesTheTokenBehind() {
+		limitToTheServer()
+		MockWebServer().use { other ->
+			other.enqueue(MockResponse())
+			val target: String = other.url("/segment.ts").toString()
+			server.enqueue(MockResponse().setResponseCode(FOUND).setHeader("Location", target))
+			client.newCall(Request.Builder().url(server.url("/segment.ts")).build()).execute().close()
+
+			assertEquals("Bearer load", server.takeRequest().getHeader("Authorization"))
+			assertNull(other.takeRequest().getHeader("Authorization"))
+		}
+	}
+
+	private companion object {
+		const val FOUND = 302
 	}
 }

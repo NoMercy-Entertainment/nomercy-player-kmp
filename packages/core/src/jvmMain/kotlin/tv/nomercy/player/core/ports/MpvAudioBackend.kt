@@ -40,6 +40,7 @@ public class MpvAudioBackend internal constructor(
 		current.useRecoveryLimits(limits)
 		standby?.useRecoveryLimits(limits)
 	}
+
 	private var standby: MpvVideoBackend? = null
 
 	@Volatile private var isReleased: Boolean = false
@@ -134,7 +135,7 @@ public class MpvAudioBackend internal constructor(
 			}
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
-		next.load(url, LoadOptions(headers = headers))
+		next.load(url, LoadOptions(headers = headers).also { it.headerGate = current.loadGate })
 	}
 
 	override fun audioClock(): Double = plannedStart.now()

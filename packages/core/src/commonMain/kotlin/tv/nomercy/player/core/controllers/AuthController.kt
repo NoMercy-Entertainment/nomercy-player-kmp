@@ -22,6 +22,9 @@ import tv.nomercy.player.core.ports.FetchOptions
 public open class AuthController {
 	public open fun transformUrl(url: String): String = url
 
+	/** [transformUrl] for a rewrite that has to wait for something. The player asks this one. */
+	public open suspend fun resolveUrl(url: String): String = transformUrl(url)
+
 	// The escape hatch, for a scheme that signs the REQUEST rather than the url.
 	//
 	// HMAC over the body, AWS Signature v4, a challenge-response: none of them
@@ -60,6 +63,9 @@ public open class AuthController {
 	// Empty by default, and merged with whatever the caller passed rather than
 	// replacing it.
 	public open fun requestHeaders(url: String): Map<String, String> = emptyMap()
+
+	/** [requestHeaders] for a value that has to be fetched. A load asks this one. */
+	public open suspend fun mediaHeaders(url: String): Map<String, String> = requestHeaders(url)
 
 	// Get a fresh token, when the one held has stopped working.
 	//

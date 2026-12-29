@@ -66,5 +66,10 @@ if [ -f "$here/scenarios/redaction-cases.json" ]; then
   sha256sum "$here/scenarios/redaction-cases.json" | awk '{print $1}' > "$here/redaction-cases.lock"
 fi
 
+# Where the token may go, the cases web and native share. Core alone has them.
+if [ -f "$here/contract/media-origins.json" ]; then
+  sha256sum "$here/contract/media-origins.json" | awk '{print $1}' > "$here/media-origins.lock"
+fi
+
 echo "vendored $(ls "$kit_dst" | wc -l | tr -d ' ') kit file(s)"
 echo "locked contract $(cut -c1-16 < "$here/contract.lock") scenarios $(cut -c1-16 < "$here/scenarios.lock")"

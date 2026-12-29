@@ -35,8 +35,10 @@ than any other during this campaign, and it is not covered below.
 - The television's `ReceiverCommand` has two new types, so an exhaustive `when` over it must handle them.
 - `Launch` and `ReceiverStateEvent` have new fields with defaults. An app must be rebuilt.
 - `PlayerErrorEvent` has a new `reason` constructor parameter. Code compiled against it must be rebuilt.
+- `PlayerConfig` has a new `auth` parameter and `AuthConfig` a new `mediaOrigins`. Code compiled against them must be rebuilt.
 
 ### Changed (0.4.0)
+- `PlayerConfig(auth = ...)` is read: token, headers, address rewrite and refresh. The token goes only to `auth.mediaOrigins`.
 - The subtitle engine is nomercy-libass 0.20.0, from `repo.nomercy.tv`.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.

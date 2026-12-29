@@ -46,6 +46,7 @@ import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
+import tv.nomercy.player.core.ports.HeaderGate
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.SourceNow
@@ -441,40 +442,50 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions,
 	): Pair<String, LoadOptions>? {
+		if ((auth as? ConfigAuthController)?.rewritesUrls == true) return null
 		val effective: LoadOptions = effectiveLoadOptions(item, opts)
 		val offer: SourceOffer =
-			item.offer ?: return item.url.ifBlank { null }?.let { url -> signedSource(item, url, effective) }
+			item.offer ?: return item.url.ifBlank { null }?.let { url -> signedNow(item, url, effective) }
 		return offers
 			?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
-			?.let { start -> signedSource(item, start.url, effective.startingWith(start)) }
+			?.let { start -> signedNow(item, start.url, effective.startingWith(start)) }
 	}
 
 	private fun LoadOptions.startingWith(start: SourceStart): LoadOptions =
 		copy(startPositionMs = (start.atSeconds * MILLIS_PER_SECOND).roundToLong(), sources = start.sources)
 			.also { it.sourceNow = SourceNow(start.isMadeNow) }
 
-	private fun signedSource(
+	private suspend fun signedSource(
+		item: PlaylistItem,
+		address: String,
+		effective: LoadOptions,
+	): Pair<String, LoadOptions> {
+		val url: String = auth?.resolveUrl(address) ?: address
+		return url to withHeaders(item, auth?.mediaHeaders(url).orEmpty(), effective)
+	}
+
+	// A pre-roll cannot wait, so it takes what the controller knows now.
+	private fun signedNow(
 		item: PlaylistItem,
 		address: String,
 		effective: LoadOptions,
 	): Pair<String, LoadOptions> {
 		val url: String = auth?.transformUrl(address) ?: address
+		return url to withHeaders(item, auth?.requestHeaders(url).orEmpty(), effective)
+	}
 
-		// The engine's own requests, signed as well.
-		//
-		// The url is signed above and that covers exactly one request: an HLS
-		// engine resolves the child playlists and segments named inside the
-		// manifest relative to it, which drops a query parameter, so everything
-		// after the first request goes out bare. Asked per url so a public item
-		// in the same queue is fetched with nothing attached.
-		val authorised: LoadOptions =
-			auth
-				?.requestHeaders(url)
-				?.takeIf { headers -> headers.isNotEmpty() }
-				?.let { headers -> effective.copy(headers = effective.headers + headers) }
-				?: effective
+	// A signed url covers one request: what a manifest names relative to it drops the query,
+	// so the engine gets headers too. Asked per url, so a public item gets none.
+	private fun withHeaders(
+		item: PlaylistItem,
+		headers: Map<String, String>,
+		effective: LoadOptions,
+	): LoadOptions {
+		val carried: LoadOptions =
+			if (headers.isEmpty()) effective else effective.copy(headers = effective.headers + headers)
 		val isMadeNow: Boolean = effective.sourceNow.isMadeNow || item.madeWhilePlaying
-		return url to authorised.forItem(item, SourceNow(isMadeNow, recoveryLimits().noLineSeconds))
+		val gate: HeaderGate? = (auth as? ConfigAuthController)?.headerGate()
+		return carried.forItem(item, SourceNow(isMadeNow, recoveryLimits().noLineSeconds), gate)
 	}
 
 	/** The url for a second engine that opens [item] before it plays. Null: there is none before its load. */
@@ -486,7 +497,11 @@ public class PlayerContext(
 	// What plays now from the item's offer, else the version a load would ask for.
 	internal fun sourceUrl(item: PlaylistItem): String? {
 		val offer: SourceOffer = item.offer ?: return item.url.ifBlank { null }
-		return offers?.held?.takeIf { it.offer == offer }?.start?.url
+		return offers
+			?.held
+			?.takeIf { it.offer == offer }
+			?.start
+			?.url
 			?: offers?.versionOf(offer, 0.0, null)?.url
 			?: item.url.ifBlank { null }
 	}

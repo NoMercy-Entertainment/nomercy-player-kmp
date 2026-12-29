@@ -37,6 +37,10 @@ public class AuthHeaders {
 	@Volatile
 	internal var carried: Map<String, String> = emptyMap()
 
+	// Set when the app limits its token to origins: which of [carried] one request gets.
+	@Volatile
+	internal var gate: HeaderGate? = null
+
 	internal fun asInterceptor(): Interceptor =
 		Interceptor { chain ->
 			chain.proceed(authorized(chain.request()))
@@ -46,7 +50,8 @@ public class AuthHeaders {
 	// request meant it, and a blanket provider overwriting it would be the
 	// engine quietly disagreeing with the code that asked for the fetch.
 	private fun authorized(request: Request): Request {
-		val headers: Map<String, String> = provider() + carried
+		val loaded: Map<String, String> = gate?.headersFor(request.url.toString(), carried) ?: carried
+		val headers: Map<String, String> = provider() + loaded
 		if (headers.isEmpty()) return request
 
 		val builder: Request.Builder = request.newBuilder()

@@ -45,6 +45,18 @@ private const val YES: String = "yes"
 
 private const val NO: String = "no"
 
+// One append per header: it takes the text as it is, so a comma in a value stays in it.
+private fun LibMpv.sendHeaders(
+	handle: MpvHandle,
+	property: String,
+	headers: Map<String, String>,
+) {
+	mpv_command(handle, arrayOf("change-list", property, "clr", "", null))
+	for ((name, value) in headers) {
+		mpv_command(handle, arrayOf("change-list", property, "append", "$name: $value", null))
+	}
+}
+
 // No window system, no terminal, no OSD and no config file from the home directory.
 private val HEADLESS_OPTIONS: List<Pair<String, String>> =
 	listOf(
@@ -195,6 +207,10 @@ public class MpvVideoBackend internal constructor(
 	// The file asked for last, so a failure without a line can ask its address.
 	@Volatile private var opened: Pair<String, Map<String, String>>? = null
 
+	// What the last load may send where. A second engine loaded beside this one takes it over.
+	internal var loadGate: HeaderGate? = null
+		private set
+
 	private val decoding = MpvDecodingReport(::property, witness)
 
 	private val chip =
@@ -209,6 +225,7 @@ public class MpvVideoBackend internal constructor(
 		}
 
 	private val picture = MpvPictureWatch(::property, pictureWaitMs)
+
 	@Volatile private var limits: () -> RecoveryLimits = ::RecoveryLimits
 
 	private val opening =
@@ -296,11 +313,9 @@ public class MpvVideoBackend internal constructor(
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
-		// One append per header: it takes the text as it is, so a comma in a value stays in it.
-		mpv.mpv_command(handle, arrayOf("change-list", HEADER_FIELDS, "clr", "", null))
-		for ((name, value) in opts.headers) {
-			mpv.mpv_command(handle, arrayOf("change-list", HEADER_FIELDS, "append", "$name: $value", null))
-		}
+		loadGate = opts.headerGate
+		val headers: Map<String, String> = opts.headersAt(url)
+		mpv.sendHeaders(handle, HEADER_FIELDS, headers)
 
 		// Paused unless asked otherwise, and the start position given to the
 		// open rather than seeked to afterwards. A seek issued before the
@@ -314,10 +329,10 @@ public class MpvVideoBackend internal constructor(
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
-		opened = url to opts.headers
+		opened = url to headers
 		chip.load(url)
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
-		openPlaylist.watch(url, opts.headers)
+		openPlaylist.watch(url, opts.headers, opts.headerGate)
 	}
 
 	override suspend fun play() {

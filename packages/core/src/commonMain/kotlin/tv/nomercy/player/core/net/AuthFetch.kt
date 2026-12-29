@@ -224,7 +224,7 @@ public class AuthFetch(
 		try {
 			signed =
 				hook({ netError(CoreErrorCodes.INVALID_REQUEST, null, "auth.transformUrl threw", it) }) {
-					auth?.transformUrl(url) ?: url
+					auth?.resolveUrl(url) ?: url
 				}
 			request =
 				hook({ authError(CoreErrorCodes.REQUEST_BUILD_FAILED, null, "auth.signRequest threw", it) }) {

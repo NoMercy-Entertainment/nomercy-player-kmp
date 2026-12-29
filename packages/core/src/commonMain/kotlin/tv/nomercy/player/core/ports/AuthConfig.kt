@@ -44,25 +44,27 @@ public enum class RequestCredentials(
  *
  * [mediaAuthorization] is separate from [headers] and that separation is
  * load-bearing: a manifest and its segments go out through the engine rather
- * than through our fetch, and on several engines the only thing that can be
- * attached to them is one header value computed per URL.
+ * than through our fetch, and the only thing attached to them is one
+ * `Authorization` value computed per URL.
  *
  * [refreshOnUnauthenticated] with [retryAfterRefresh] is the whole reason a
- * player survives a token expiring mid-film. Without them a 401 on segment four
- * hundred ends playback, and the viewer sees a stall with no message.
+ * player survives a token expiring mid-film. Without them a 401 ends playback.
  */
 public data class AuthConfig(
-	/** Bearer token for requests the player itself makes. */
+	/** `Authorization: Bearer` for [mediaOrigins]. Apple and desktop check only the loaded address. */
 	val bearerToken: AuthHeaderValue? = null,
-	/** A value for the media request at this URL, or null to send none. */
+	/** The `Authorization` of one media request, or null to send none. Replaces [mediaOrigins] for media. */
 	val mediaAuthorization: ((url: String) -> String?)? = null,
-	/** Extra headers, each of which may also be fetched per request. */
+	/** Extra headers on the requests the player itself makes. */
 	val headers: Map<String, AuthHeaderValue> = emptyMap(),
+	/** Not read by the native players: they keep no browser cookies. */
 	val credentials: RequestCredentials? = null,
-	/** Rewrites a URL before it is requested — a signed CDN path, a proxy. */
+	/** Rewrites a URL before it is requested. While this is set a load is not pre-rolled. */
 	val transformUrl: (suspend (url: String) -> String)? = null,
 	/** Called on a 401, to refresh whatever expired. */
 	val refreshOnUnauthenticated: (suspend () -> Unit)? = null,
-	/** How many times to retry after a refresh before giving up. */
+	/** Retries after a refresh, 1 when not set. */
 	val retryAfterRefresh: Int? = null,
+	/** The origins that get [bearerToken], plus the base url's for the player's own requests. Unset: none. */
+	val mediaOrigins: (() -> List<String>?)? = null,
 )

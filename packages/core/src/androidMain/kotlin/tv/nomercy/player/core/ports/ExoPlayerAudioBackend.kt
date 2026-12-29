@@ -193,7 +193,7 @@ public class ExoPlayerAudioBackend(
 		if (isReleased) return
 		val next: ExoPlayerVideoBackend = standby ?: newStandby()
 		next.volume(0f)
-		next.load(url, LoadOptions(headers = headers))
+		next.load(url, LoadOptions(headers = headers).also { it.headerGate = current.authHeaders.gate })
 	}
 
 	private fun newStandby(): ExoPlayerVideoBackend {

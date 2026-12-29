@@ -17,6 +17,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.PluginRegistryStore
 import tv.nomercy.player.core.plugins.cast.CastConfig
+import tv.nomercy.player.core.ports.AuthConfig
 import tv.nomercy.player.core.ports.CueParserRegistry
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
@@ -131,6 +132,8 @@ public data class PlayerConfig(
 	val cast: CastConfig? = null,
 	/** Pause for a call, an alarm, another player or pulled headphones. Off leaves that to the app. */
 	val audioFocus: Boolean = SettingDefaults.AUDIO_FOCUS,
+	/** Who gets the token and the headers of this player. Null: nothing is added to a request. */
+	val auth: AuthConfig? = null,
 ) {
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()
