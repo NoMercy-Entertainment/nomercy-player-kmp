@@ -15,3 +15,5 @@ import tv.nomercy.libass.AssRenderer
 // libass gates for Android run on hardware, where a decoder and a font provider
 // are real.
 internal actual fun newTestRenderer(): AssRenderer? = null
+
+internal actual fun failedAllocation(): Throwable = OutOfMemoryError("Java heap space")

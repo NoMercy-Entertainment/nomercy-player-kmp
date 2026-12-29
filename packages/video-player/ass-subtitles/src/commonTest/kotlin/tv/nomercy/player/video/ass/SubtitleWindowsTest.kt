@@ -294,6 +294,35 @@ class SubtitleWindowsTest {
 		}
 
 	@Test
+	fun aWholeAnswerToTheRangeRequestIsRefusedWithOrWithoutAContentLength() =
+		runTest {
+			for (headers in listOf(emptyMap(), mapOf("content-length" to SCRIPT.length.toString()))) {
+				val server = Server()
+				server.headers = headers
+				val session = open(server, windows = null, limit = 10, budget = 20)
+
+				assertEquals(listOf("video:subtitles/too-large"), session.codes, "$headers")
+				assertEquals(SCRIPT.length.toLong(), session.facts.single()["sizeBytes"], "$headers")
+				assertEquals(0, session.renderer.wholeFiles, "$headers")
+				session.close()
+			}
+		}
+
+	// ktor reports a body that did not fit as an IOException with the memory failure as its cause.
+	@Test
+	fun aWholeAnswerThatDidNotFitTheDeviceIsToldAsTooLargeAndAskedOnce() =
+		runTest {
+			val server = Server()
+			server.failure = IllegalStateException("Java heap space", failedAllocation())
+			val session = open(server, windows = null, limit = 10, budget = 20)
+
+			assertEquals(listOf("video:subtitles/too-large"), session.codes)
+			assertEquals(listOf(FILE), server.asked)
+			assertNull(session.plugin.subtitle())
+			session.close()
+		}
+
+	@Test
 	fun aFileInsideTheFloorLoadsHoweverSmallTheDeviceIs() =
 		runTest {
 			val server = Server()
@@ -447,6 +476,8 @@ class SubtitleWindowsTest {
 
 		var ranges: Boolean = false
 		var fullReads: Int = 0
+		var headers: Map<String, String> = emptyMap()
+		var failure: Throwable? = null
 
 		suspend fun answer(
 			url: String,
@@ -459,7 +490,9 @@ class SubtitleWindowsTest {
 			}
 			asked += url
 			if (url == FILE) fullReads++
-			return if (body == null) FetchResponse(status = 404, body = "{}") else FetchResponse(status = 200, body = body)
+			failure?.takeIf { url == FILE }?.let { throw it }
+			if (body == null) return FetchResponse(status = 404, body = "{}")
+			return FetchResponse(status = 200, headers = headers, body = body)
 		}
 	}
 

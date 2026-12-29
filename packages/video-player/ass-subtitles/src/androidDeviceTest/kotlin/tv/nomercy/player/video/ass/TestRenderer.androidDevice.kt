@@ -15,6 +15,8 @@ import tv.nomercy.libass.AssRenderers
 
 // The instrumentation's own context, because libass on Android reaches the
 // system font directory through it.
+internal actual fun failedAllocation(): Throwable = OutOfMemoryError("Java heap space")
+
 internal actual fun newTestRenderer(): AssRenderer? =
 	AssRenderers.create(
 		AssPlatformContext(InstrumentationRegistry.getInstrumentation().targetContext),

@@ -118,6 +118,23 @@ class AuthFetchTest {
 		}
 
 	@Test
+	fun aWrappedErrorComesOutAsItIsAndNothingIsSentAgain() =
+		runTest {
+			val exhausted = Error("Java heap space")
+			var calls = 0
+			val fetcher =
+				Fetcher { _, _ ->
+					calls++
+					throw IllegalStateException("closed", IllegalStateException("closed", exhausted))
+				}
+
+			val thrown = assertFailsWith<Error> { pipeline(fetcher).fetch("https://example.test/a", retry = NO_WAIT) }
+
+			assertEquals("Java heap space", thrown.message)
+			assertEquals(1, calls)
+		}
+
+	@Test
 	fun aClientFailureIsNotRetried() =
 		runTest {
 			// Asking again for something that is gone is the same answer and a
