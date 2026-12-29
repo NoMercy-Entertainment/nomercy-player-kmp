@@ -84,6 +84,10 @@ public interface PluginHost {
 
 	public fun report(error: PlayerError)
 
+	/** Whether a live stream plays. Null from a player that has no such signal: the length decides then. */
+	public val liveStream: Boolean?
+		get() = null
+
 	// The parser for a subtitle, lyric or sprite url — the host's own registry,
 	// not a second one the plugin keeps to itself.
 	//

@@ -489,6 +489,8 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	@Volatile private var cachedDuration: Double = 0.0
 
+	@Volatile private var cachedLive: Boolean = false
+
 	@Volatile private var cachedBuffered: Double = 0.0
 
 	@Volatile private var cachedVolume: Float = 1.0f
@@ -1682,7 +1684,18 @@ public class ExoPlayerVideoBackend internal constructor(
 				Player.STATE_ENDED -> BackendState.READY
 				else -> BackendState.IDLE
 			}
+		// Live alone stays true after the end tag: Media3 decides it from the first playlist only.
+		followLive(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
 	}
+
+	private fun followLive(isOpen: Boolean) {
+		if (isOpen == cachedLive) return
+
+		cachedLive = isOpen
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
+
+	override fun isLive(): Boolean = cachedLive
 
 	// The manifest's word about a rung's dynamic range, over the engine's.
 	//

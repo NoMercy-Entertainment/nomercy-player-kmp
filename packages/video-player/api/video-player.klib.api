@@ -1862,6 +1862,19 @@ final class tv.nomercy.player.video/LevelsChange { // tv.nomercy.player.video/Le
     final fun toString(): kotlin/String // tv.nomercy.player.video/LevelsChange.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.video/LiveChange { // tv.nomercy.player.video/LiveChange|null[0]
+    constructor <init>(kotlin/Boolean) // tv.nomercy.player.video/LiveChange.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val live // tv.nomercy.player.video/LiveChange.live|{}live[0]
+        final fun <get-live>(): kotlin/Boolean // tv.nomercy.player.video/LiveChange.live.<get-live>|<get-live>(){}[0]
+
+    final fun component1(): kotlin/Boolean // tv.nomercy.player.video/LiveChange.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): tv.nomercy.player.video/LiveChange // tv.nomercy.player.video/LiveChange.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video/LiveChange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.video/LiveChange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.video/LiveChange.toString|toString(){}[0]
+}
+
 final class tv.nomercy.player.video/PreviewsChange { // tv.nomercy.player.video/PreviewsChange|null[0]
     constructor <init>(kotlin/String?) // tv.nomercy.player.video/PreviewsChange.<init>|<init>(kotlin.String?){}[0]
 
@@ -2242,7 +2255,10 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
 
     final val videoBridge // tv.nomercy.player.video/NMVideoPlayer.videoBridge|{}videoBridge[0]
         final fun <get-videoBridge>(): tv.nomercy.player.video/VideoBackendBridge // tv.nomercy.player.video/NMVideoPlayer.videoBridge.<get-videoBridge>|<get-videoBridge>(){}[0]
+    open val liveStream // tv.nomercy.player.video/NMVideoPlayer.liveStream|{}liveStream[0]
+        open fun <get-liveStream>(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.liveStream.<get-liveStream>|<get-liveStream>(){}[0]
 
+    final fun live(): kotlin/Boolean // tv.nomercy.player.video/NMVideoPlayer.live|live(){}[0]
     open fun addSubtitleTrack(tv.nomercy.player.core.ports/SubtitleTrack) // tv.nomercy.player.video/NMVideoPlayer.addSubtitleTrack|addSubtitleTrack(tv.nomercy.player.core.ports.SubtitleTrack){}[0]
     open fun aspectRatio(): tv.nomercy.player.video/Stretching // tv.nomercy.player.video/NMVideoPlayer.aspectRatio|aspectRatio(){}[0]
     open fun aspectRatio(tv.nomercy.player.video/Stretching) // tv.nomercy.player.video/NMVideoPlayer.aspectRatio|aspectRatio(tv.nomercy.player.video.Stretching){}[0]
@@ -2391,6 +2407,8 @@ final object tv.nomercy.player.video/VideoEvents { // tv.nomercy.player.video/Vi
         final fun <get-Fullscreen>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.video/ViewModeChange> // tv.nomercy.player.video/VideoEvents.Fullscreen.<get-Fullscreen>|<get-Fullscreen>(){}[0]
     final val Levels // tv.nomercy.player.video/VideoEvents.Levels|{}Levels[0]
         final fun <get-Levels>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.video/LevelsChange> // tv.nomercy.player.video/VideoEvents.Levels.<get-Levels>|<get-Levels>(){}[0]
+    final val Live // tv.nomercy.player.video/VideoEvents.Live|{}Live[0]
+        final fun <get-Live>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.video/LiveChange> // tv.nomercy.player.video/VideoEvents.Live.<get-Live>|<get-Live>(){}[0]
     final val Pip // tv.nomercy.player.video/VideoEvents.Pip|{}Pip[0]
         final fun <get-Pip>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.video/ViewModeChange> // tv.nomercy.player.video/VideoEvents.Pip.<get-Pip>|<get-Pip>(){}[0]
     final val Previews // tv.nomercy.player.video/VideoEvents.Previews|{}Previews[0]

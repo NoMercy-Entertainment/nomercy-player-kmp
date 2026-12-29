@@ -65,6 +65,17 @@ public final class tv/nomercy/player/video/LevelsChange {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/video/LiveChange {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ltv/nomercy/player/video/LiveChange;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/LiveChange;ZILjava/lang/Object;)Ltv/nomercy/player/video/LiveChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLive ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/controllers/ComposedPlayer {
 	public static final field Companion Ltv/nomercy/player/video/NMVideoPlayer$Companion;
 	public fun <init> ()V
@@ -84,8 +95,10 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun dispose (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fullscreen ()Z
 	public fun fullscreen (Z)V
+	public fun getLiveStream ()Ljava/lang/Boolean;
 	public final fun getVideoBridge ()Ltv/nomercy/player/video/VideoBackendBridge;
 	public fun isPrerolled (D)Z
+	public final fun live ()Z
 	public fun message (Ljava/lang/String;Ljava/lang/Double;)V
 	public static synthetic fun message$default (Ltv/nomercy/player/video/NMVideoPlayer;Ljava/lang/String;Ljava/lang/Double;ILjava/lang/Object;)V
 	public fun normalizePlaylistItem (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
@@ -220,6 +233,7 @@ public final class tv/nomercy/player/video/VideoEvents {
 	public final fun getDisplayMessage ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getFullscreen ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getLevels ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getLive ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPip ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPreviews ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getQualityRequested ()Ltv/nomercy/player/core/events/EventKey;

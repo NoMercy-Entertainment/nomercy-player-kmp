@@ -84,6 +84,9 @@ public interface VideoBackend : MediaBackend {
 	/** Where an engine that watches its own playback keeps what failed. Another engine ignores it. */
 	public fun measuredMemory(memory: MeasuredMemory) {}
 
+	/** Whether the playlist that plays is still open. False from an engine that cannot tell. */
+	public fun isLive(): Boolean = false
+
 	/**
 	 * How big the space the picture is drawn in is, in device pixels.
 	 *

@@ -36,6 +36,7 @@ import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.accessLog
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.asset
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentMediaSelection
@@ -163,6 +164,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// synchronous and callable from anywhere.
 	private var cachedTime: Double = 0.0
 	private var cachedDuration: Double = 0.0
+	private var cachedLive: Boolean = false
 	private var cachedVolume: Float = 1.0f
 	private var cachedRate: Double = 1.0
 	private var cachedState: BackendState = BackendState.IDLE
@@ -724,7 +726,23 @@ public class AVPlayerVideoBackend : VideoBackend {
 			?: 0.0
 		cachedVolume = player.volume
 		cachedRate = player.rate.toDouble()
+		followLive()
 	}
+
+	// A ready item with an indefinite duration. The item of the load before this one does not count.
+	private fun followLive() {
+		val item: AVPlayerItem? = player.currentItem?.takeIf { it.asset == requestedAsset }
+		val isOpen: Boolean =
+			item != null &&
+				item.status == AVPlayerItemStatusReadyToPlay &&
+				CMTimeGetSeconds(item.duration).isNaN()
+		if (isOpen == cachedLive) return
+
+		cachedLive = isOpen
+		bus.emit(CanonicalBackendEvent.LIVE)
+	}
+
+	override fun isLive(): Boolean = cachedLive
 }
 
 // Non-null copies of AVFoundation's characteristic constants.

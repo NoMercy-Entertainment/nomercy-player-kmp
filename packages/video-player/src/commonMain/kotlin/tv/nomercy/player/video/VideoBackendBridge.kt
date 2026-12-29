@@ -28,7 +28,12 @@ public class VideoBackendBridge(
 ) {
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
+	// The player decides what an open playlist means, because only it knows the item.
+	internal var onLiveChanged: () -> Unit = {}
+
 	public fun attach(backend: MediaBackend) {
+		listen(backend, CanonicalBackendEvent.LIVE) { onLiveChanged() }
+
 		// Decoded enough to start, which is not the same as playing. A chrome
 		// enabling its play button reacts to this rather than to `playing`,
 		// because by then the viewer has already waited.

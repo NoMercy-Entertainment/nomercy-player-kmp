@@ -359,6 +359,9 @@ public abstract class Plugin<O : Any> {
 	// nothing is, or when the host has no queue at all — see PluginHost.item.
 	protected fun item(): PlaylistItem? = wired.host.item()
 
+	// Null from a player that has no live signal — see PluginHost.live.
+	protected fun live(): Boolean? = wired.host.liveStream
+
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
 	protected fun sourceUrl(item: PlaylistItem): String? =
 		wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }

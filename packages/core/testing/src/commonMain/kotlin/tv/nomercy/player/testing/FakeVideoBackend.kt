@@ -21,6 +21,11 @@ public open class FakeVideoBackend : VideoBackend {
 	public var audio: List<AudioTrack> = emptyList()
 	public var levels: List<QualityLevel> = emptyList()
 
+	/** What the engine says of its playlist: still open or not. */
+	public var live: Boolean = false
+
+	override fun isLive(): Boolean = live
+
 	public val seekedTo: MutableList<Double> = mutableListOf()
 
 	// Counted, because "did this engine advance at all" is the question the cast

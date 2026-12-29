@@ -101,6 +101,10 @@ public class MpvVideoBackend internal constructor(
 
 	private val watching = MpvWatching(::property) { event, payload -> bus.emit(event, payload) }
 
+	private val openPlaylist = MpvOpenPlaylist { bus.emit(CanonicalBackendEvent.LIVE) }
+
+	override fun isLive(): Boolean = openPlaylist.isOpen
+
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
 		events.start()
@@ -152,6 +156,7 @@ public class MpvVideoBackend internal constructor(
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
 		mpv.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+		openPlaylist.watch(url, opts.headers)
 	}
 
 	override suspend fun play() {
@@ -164,6 +169,7 @@ public class MpvVideoBackend internal constructor(
 
 	override fun stop() {
 		mpv.mpv_command(handle, arrayOf("stop", null))
+		openPlaylist.stop()
 	}
 
 	// ---- the playhead ------------------------------------------------------
@@ -436,6 +442,7 @@ public class MpvVideoBackend internal constructor(
 		renderContext = null
 		renderParams = null
 		events.stop()
+		openPlaylist.close()
 		poller.shutdown()
 		poller.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
 		mpv.mpv_terminate_destroy(handle)
