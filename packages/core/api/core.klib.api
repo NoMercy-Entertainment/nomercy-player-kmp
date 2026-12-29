@@ -1778,7 +1778,7 @@ abstract interface tv.nomercy.player.core.plugins.cast/CastSession : tv.nomercy.
     abstract suspend fun connect() // tv.nomercy.player.core.plugins.cast/CastSession.connect|connect(){}[0]
     abstract suspend fun disconnect() // tv.nomercy.player.core.plugins.cast/CastSession.disconnect|disconnect(){}[0]
     abstract suspend fun load(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSession.load|load(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
-    open fun configure(tv.nomercy.player.core.plugins.cast/CastConfig) // tv.nomercy.player.core.plugins.cast/CastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig){}[0]
+    open fun configure(tv.nomercy.player.core.plugins.cast/CastConfig?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/CastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig?;kotlin.String?){}[0]
     open suspend fun disconnect(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSession.disconnect|disconnect(kotlin.Boolean){}[0]
     open suspend fun updateNowPlaying(kotlin/String, tv.nomercy.player.core.plugins.cast/CastMediaMetadata) // tv.nomercy.player.core.plugins.cast/CastSession.updateNowPlaying|updateNowPlaying(kotlin.String;tv.nomercy.player.core.plugins.cast.CastMediaMetadata){}[0]
 }
@@ -8065,7 +8065,7 @@ final class tv.nomercy.player.core.plugins.cast/GoogleCastLoad { // tv.nomercy.p
 final class tv.nomercy.player.core.plugins.cast/GoogleCastSession : tv.nomercy.player.core.plugins.cast/CastSession { // tv.nomercy.player.core.plugins.cast/GoogleCastSession|null[0]
     constructor <init>(tv.nomercy.player.core.plugins.cast/GoogleCastFramework, tv.nomercy.player.core.plugins.cast/CastConfig = ..., kotlinx.coroutines/CoroutineScope, kotlin/String = ...) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.<init>|<init>(tv.nomercy.player.core.plugins.cast.GoogleCastFramework;tv.nomercy.player.core.plugins.cast.CastConfig;kotlinx.coroutines.CoroutineScope;kotlin.String){}[0]
 
-    final fun configure(tv.nomercy.player.core.plugins.cast/CastConfig) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig){}[0]
+    final fun configure(tv.nomercy.player.core.plugins.cast/CastConfig?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig?;kotlin.String?){}[0]
     final fun deviceName(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastSession.deviceName|deviceName(){}[0]
     final fun isConnected(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastSession.isConnected|isConnected(){}[0]
     final fun observe(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastSenderEvents, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/GoogleCastSession.observe|observe(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastSenderEvents,kotlin.Unit>){}[0]

@@ -185,7 +185,7 @@ class GoogleCastLifecycleTest {
 		runTest {
 			val room = Room(this)
 
-			room.sender.configure(CastConfig(credentials = { CastCredentials("from-the-player") }))
+			room.sender.configure(CastConfig(credentials = { CastCredentials("from-the-player") }), null)
 			room.sender.connect()
 
 			assertEquals("from-the-player", room.cast.launchCredentials.single()?.credentials)
@@ -196,7 +196,7 @@ class GoogleCastLifecycleTest {
 		runTest {
 			val room = Room(this)
 
-			room.sender.configure(CastConfig(receiverApplicationId = "LATE1234"))
+			room.sender.configure(CastConfig(receiverApplicationId = "LATE1234"), null)
 
 			assertEquals("LATE1234", room.cast.receiverApplicationId)
 		}

@@ -222,8 +222,8 @@ public open class CastSenderPlugin(
 			}
 
 		// A plugin added before setup has no settings yet, so they are read again at ready.
-		playerOptions().cast?.let(remote::configure)
-		on(CoreEvents.Ready) { playerOptions().cast?.let(remote::configure) }
+		remote.configure(playerOptions().cast, opts.chromecastAppId)
+		on(CoreEvents.Ready) { remote.configure(playerOptions().cast, opts.chromecastAppId) }
 		val stopEvents: () -> Unit = remote.observe(::onRemote)
 		val stopMessages: () -> Unit =
 			remote.observeMessages(opts.customReceiverNamespace ?: CAST_RECEIVER_NAMESPACE, ::onReceiverMessage)

@@ -57,8 +57,11 @@ public interface CastSession :
 		disconnect()
 	}
 
-	/** The player's own cast settings, handed over before the session is used. Default: ignored. */
-	public fun configure(config: CastConfig) {}
+	/** The player's cast settings; the plugin's receiver app wins. Null keeps the session's. Default: ignored. */
+	public fun configure(
+		config: CastConfig?,
+		receiverApplicationId: String?,
+	) {}
 
 	/** Sends media to the receiver and starts it at [positionSeconds]. */
 	public suspend fun load(

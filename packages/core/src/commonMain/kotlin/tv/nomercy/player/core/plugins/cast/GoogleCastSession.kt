@@ -113,12 +113,16 @@ public class GoogleCastSession(
 	}
 
 	// The receiver app is chosen when discovery starts, so an idle one starts again for another.
-	override fun configure(config: CastConfig) {
+	override fun configure(
+		config: CastConfig?,
+		receiverApplicationId: String?,
+	) {
 		val before: CastConfig = this.config
-		this.config = config
+		val next: CastConfig = config ?: before
+		this.config = next.copy(receiverApplicationId = receiverApplicationId ?: next.receiverApplicationId)
 		val moved: Boolean =
-			config.receiverApplicationId != before.receiverApplicationId ||
-				config.androidReceiverCompatible != before.androidReceiverCompatible
+			this.config.receiverApplicationId != before.receiverApplicationId ||
+				this.config.androidReceiverCompatible != before.androidReceiverCompatible
 		val idle: Boolean = started && !connected
 		if (moved && idle) {
 			framework.stop()

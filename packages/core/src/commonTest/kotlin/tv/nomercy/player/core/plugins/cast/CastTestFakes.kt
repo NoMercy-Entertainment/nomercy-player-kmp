@@ -43,7 +43,10 @@ internal class FakeSession : CastSession {
 		disconnect()
 	}
 
-	override fun configure(config: CastConfig) {
+	override fun configure(
+		config: CastConfig?,
+		receiverApplicationId: String?,
+	) {
 		configured = config
 	}
 
@@ -119,6 +122,36 @@ internal class FakeSession : CastSession {
 	) {
 		messageListeners.filter { it.first == namespace }.forEach { it.second(json) }
 	}
+}
+
+internal class StartedFramework : GoogleCastFramework {
+	val receiverApplicationIds: MutableList<String> = mutableListOf()
+
+	override fun start(
+		receiverApplicationId: String,
+		androidReceiverCompatible: Boolean,
+		events: GoogleCastEvents,
+	) {
+		receiverApplicationIds += receiverApplicationId
+	}
+
+	override fun stop(): Unit = Unit
+
+	override fun pickDevice(credentials: CastCredentials?): Unit = Unit
+
+	override fun endSession(stopReceiver: Boolean): Unit = Unit
+
+	override fun load(
+		load: GoogleCastLoad,
+		done: (reason: String?) -> Unit,
+	): Unit = Unit
+
+	override fun control(command: GoogleCastControl): Unit = Unit
+
+	override fun send(
+		namespace: String,
+		json: String,
+	): Unit = Unit
 }
 
 internal class RecordingTransport : TransportCommands {

@@ -147,6 +147,29 @@ class CastSenderBehaviorTest {
 			assertEquals(settings, session.configured)
 		}
 
+	// The web plugin's `chromecastAppId` wins over the player's `cast.receiverApplicationId`.
+	@Test
+	fun theReceiverAppNamedOnThePluginWinsOverThePlayersSetting() =
+		runTest {
+			val framework = StartedFramework()
+			val players = FakePluginHost()
+			var settings: CastConfig? = null
+			val host =
+				object : PluginHost by players {
+					override fun options(): PlayerConfig = PlayerConfig(cast = settings)
+				}
+			val options = CastSenderOptions(chromecastAppId = "PLUGIN01")
+			val session = GoogleCastSession(framework, scope = eager())
+			val sender = CastSenderPlugin(RecordingTransport(), RecordingVolume(), session, options)
+			sender.initialize(host, options, LifecycleRegistry(backgroundScope))
+			sender.use()
+
+			settings = CastConfig(receiverApplicationId = "PLAYER01")
+			players.emit(CoreEvents.Ready, Unit)
+
+			assertEquals("PLUGIN01", framework.receiverApplicationIds.last())
+		}
+
 	// cast-behavior 14
 	@Test
 	fun theItemThatWasStoppedLoadsAgainOnTheNextCast() =
