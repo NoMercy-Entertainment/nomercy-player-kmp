@@ -119,12 +119,14 @@ class ExoQualitySwitchTest {
 			val short: QualityLevel = assertNotNull(backend.qualityLevels().firstOrNull { it.height == SHORT_RUNG })
 			backend.quality(short)
 			Thread.sleep(SETTLE_MS)
+			assertEquals(SHORT_RUNG, backend.quality()?.height, "nothing was pinned for automatic to release")
 
 			backend.quality(null)
 			Thread.sleep(SETTLE_MS)
 
+			val chosenByTheEngine: QualityLevel = assertNotNull(backend.quality(), "automatic left no rung playing")
 			assertTrue(
-				backend.quality()?.height != SHORT_RUNG,
+				chosenByTheEngine.height != SHORT_RUNG,
 				"the engine stayed pinned to the rung automatic was supposed to release",
 			)
 		} finally {
@@ -157,8 +159,11 @@ class ExoHdrConstraintTest {
 
 			// Both rungs are SDR, so nothing is capped and the engine is free to
 			// adapt — which on two tracks means it has not pinned either.
-			val ceiling: QualityLevel? = HdrAbrConstraint.abrCeiling(backend.qualityLevels(), displayHdr = false)
-			assertEquals(null, ceiling, "an SDR-only ladder was capped")
+			val levels: List<QualityLevel> = backend.qualityLevels()
+			assertEquals(2, levels.size, "an empty ladder is never capped, so it proves nothing")
+			for (displayHdr in listOf(false, true)) {
+				assertEquals(null, HdrAbrConstraint.abrCeiling(levels, displayHdr), "an SDR-only ladder was capped")
+			}
 		} finally {
 			backend.release()
 			media.delete()
@@ -166,9 +171,9 @@ class ExoHdrConstraintTest {
 	}
 
 	@Test
-	fun anExplicitChoiceSurvivesTheConstraint() {
-		// The constraint runs on every tracks change. A viewer who picked a rung
-		// must still be on it afterwards, or the player is arguing with them.
+	fun anExplicitChoiceIsStillSelectedAfterTheTracksSettle() {
+		// A viewer who picked a rung must still be on it, or the player is
+		// arguing with them. This SDR ladder gives the HDR cap nothing to do.
 		val context = InstrumentationRegistry.getInstrumentation().targetContext
 		val media: File = writeLadderClip(File(context.cacheDir, "hdr-pin.mp4"))
 		val backend = ExoPlayerVideoBackend(context)
@@ -187,7 +192,7 @@ class ExoHdrConstraintTest {
 			Thread.sleep(SETTLE_MS)
 			Thread.sleep(SETTLE_MS)
 
-			assertEquals(SHORT_RUNG, backend.quality()?.height, "the constraint overrode a viewer's choice")
+			assertEquals(SHORT_RUNG, backend.quality()?.height, "a viewer's choice was overridden")
 		} finally {
 			backend.release()
 			media.delete()

@@ -27,7 +27,8 @@ class AndroidKeepAliveToneDeviceTest {
 		tone.stop()
 		Thread.sleep(100)
 
+		check(currentlyRunning) { "start() never got the tone running" }
 		check(!tone.isRunning) { "stop() left the tone marked running" }
-		println("F7 device trace: ranWithoutCrashing=true wasRunningAfterStart=$currentlyRunning route=$route")
+		println("F7 device trace: route=$route")
 	}
 }

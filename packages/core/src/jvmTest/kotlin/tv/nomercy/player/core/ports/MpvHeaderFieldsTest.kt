@@ -11,7 +11,6 @@ package tv.nomercy.player.core.ports
 import com.sun.net.httpserver.Headers
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -23,8 +22,7 @@ import kotlin.test.assertNotNull
 class MpvHeaderFieldsTest {
 	@Test
 	fun theHeadersOfALoadReachTheServerAsTheyWereGiven() {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		if (reason != null) return println("SKIPPED: libmpv unavailable — $reason")
+		assumeLibMpv()
 
 		val received = LinkedBlockingQueue<Headers>()
 		val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

@@ -30,16 +30,29 @@ class Media3SystemTransportTest {
 	}
 
 	@Test
-	fun aSessionIsBuiltAndReleasedWithTheTransport() {
-		// The single-owner claim, at its simplest. Two sessions in one process
-		// is what the app has today and why a notification's buttons reach
-		// whichever service registered last.
+	fun aTransportSpeaksThroughTheOneSharedSession() {
+		// Two sessions in one process send a notification's buttons to whichever
+		// service registered last.
 		var transport: SystemTransport? = null
+		var controller: android.media.session.MediaController? = null
 
-		onMainThread { transport = Media3SystemTransport(context()) }
-		assertNotNull(transport)
+		onMainThread {
+			transport = Media3SystemTransport(context())
+			val shared = SharedLibrarySession.obtain(context())
+			controller = android.media.session.MediaController(context(), shared.platformToken)
+			transport?.setNowPlaying(NowPlaying(title = "First Light", durationMs = 110_000))
+		}
+
+		var title: String? = null
+		val deadline = android.os.SystemClock.elapsedRealtime() + 5_000
+		while (title == null && android.os.SystemClock.elapsedRealtime() < deadline) {
+			Thread.sleep(100)
+			title = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
+		}
 
 		onMainThread { transport?.release() }
+
+		assertEquals("First Light", title, "the shared session never heard from the transport")
 	}
 
 	@Test

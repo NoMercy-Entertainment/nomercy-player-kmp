@@ -66,8 +66,14 @@ class AudioGraphPluginTest {
 	fun togglingWithoutAGraphDoesNothing() {
 		val plugin = AudioGraphPlugin(graph = null)
 
-		testPlugin(plugin, FakePlayer()) { _, _ ->
+		testPlugin(plugin, FakePlayer()) { player, _ ->
+			val heard: MutableList<String> = mutableListOf()
+			val watching = player.onAll { name, _ -> heard += name }
+
 			plugin.eqEnabled(true)
+			watching.dispose()
+
+			assertEquals(emptyList<String>(), heard, "a toggle that changed nothing was announced")
 		}
 	}
 }

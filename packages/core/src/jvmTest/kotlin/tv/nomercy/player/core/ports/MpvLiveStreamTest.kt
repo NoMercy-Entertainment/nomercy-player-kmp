@@ -10,8 +10,6 @@ package tv.nomercy.player.core.ports
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
-import tv.nomercy.player.core.natives.libmpv.LibMpv
-import tv.nomercy.player.core.ports.engines.MpvVideoEngineProvider
 import java.io.File
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
@@ -38,7 +36,7 @@ class MpvLiveStreamTest {
 
 	@Test
 	fun aSlidingWindowIsLiveUntilItEnds() {
-		val film: File = stream() ?: return
+		val film: File = stream()
 		playlist = cut(film, type = "", ended = false)
 		val engine: MpvVideoBackend = playing(film)
 
@@ -51,7 +49,7 @@ class MpvLiveStreamTest {
 
 	@Test
 	fun aGrowingPlaylistIsOpen() {
-		val film: File = stream() ?: return
+		val film: File = stream()
 		playlist = cut(film, type = "EVENT", ended = false)
 
 		val engine: MpvVideoBackend = playing(film)
@@ -61,7 +59,7 @@ class MpvLiveStreamTest {
 
 	@Test
 	fun aLiveStreamBuffersAsFarAheadAsAsked() {
-		val film: File = stream() ?: return
+		val film: File = stream()
 		playlist = cut(film, type = "EVENT", ended = false)
 		val engine: MpvVideoBackend = playing(film)
 
@@ -70,7 +68,7 @@ class MpvLiveStreamTest {
 
 	@Test
 	fun aFilmIsNeverLive() {
-		val film: File = stream() ?: return
+		val film: File = stream()
 		playlist = film.resolve("vod.m3u8").readText()
 		val said: MutableList<Boolean> = mutableListOf()
 
@@ -81,15 +79,10 @@ class MpvLiveStreamTest {
 		assertEquals(emptyList(), said)
 	}
 
-	private fun stream(): File? {
-		val reason: String? = MpvVideoEngineProvider.whyUnavailable()
-		val folder: String? = System.getProperty("nomercy.mpv.live")
-		if (reason != null || folder == null) {
-			println("SKIPPED: ${LibMpv.SONAME} or -Dnomercy.mpv.live missing — $reason")
-			return null
-		}
+	private fun stream(): File {
+		assumeLibMpv()
 
-		return File(folder)
+		return File(assumedProperty("nomercy.mpv.live"))
 	}
 
 	// The first six segments, as a server that is still writing would offer them.
