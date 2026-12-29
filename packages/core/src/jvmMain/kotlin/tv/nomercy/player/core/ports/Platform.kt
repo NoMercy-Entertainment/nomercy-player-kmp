@@ -16,6 +16,9 @@ internal actual val mpvDeviceHost: DeviceHost? get() = desktopDeviceHost
 // The software renderer draws from memory, so only a decoder that copies the picture back can serve it.
 internal actual val mpvDecodingOptions: Map<String, String> = mapOf("hwdec" to "auto-copy-safe")
 
+// Above mpv's own network timeout of 10 seconds, so a slow server is reported as what it is.
+internal actual val mpvPictureWaitMs: Long? = 15_000L
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = NoopWakeLock

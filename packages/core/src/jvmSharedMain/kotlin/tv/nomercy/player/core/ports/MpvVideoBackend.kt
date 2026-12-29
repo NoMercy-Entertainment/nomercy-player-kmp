@@ -14,6 +14,9 @@ import com.sun.jna.ptr.PointerByReference
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MPV_RENDER_API_TYPE_SW
 import tv.nomercy.player.core.natives.libmpv.MpvEndFileReason
@@ -59,6 +62,7 @@ internal expect val mpvDecodingOptions: Map<String, String>
 public class MpvVideoBackend internal constructor(
 	private val mpv: LibMpv,
 	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
+	pictureWaitMs: Long? = mpvPictureWaitMs,
 ) : VideoBackend,
 	FrameSourceBackend {
 	public constructor() : this(LibMpv.load())
@@ -122,8 +126,15 @@ public class MpvVideoBackend internal constructor(
 			if (!startedOverOffChip(payload as? MeasuredFailure)) bus.emit(event, payload)
 		}
 
+	private val picture = MpvPictureWatch(::property, pictureWaitMs)
+
 	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
-		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) watching.newSource() }
+		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) forgetFile() }
+
+	private fun forgetFile() {
+		watching.newSource()
+		picture.newSource()
+	}
 
 	override fun measuredMemory(memory: MeasuredMemory) {
 		chip.memory = memory
@@ -157,7 +168,7 @@ public class MpvVideoBackend internal constructor(
 		opts: LoadOptions,
 	) {
 		bus.emit(BackendEvents.LOAD_START)
-		watching.newSource()
+		forgetFile()
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
@@ -486,7 +497,8 @@ public class MpvVideoBackend internal constructor(
 			val paused: Boolean = announcePlayState()
 			announceStall()
 			chip.saw(decoding.look(), number(TIME_POSITION))
-			watching.look(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()))
+			watching.look(nowMs())
+			announceMissingPicture()
 			announceSubtitleTracks()
 			announceAudioTrack()
 			announceTime()
@@ -500,6 +512,21 @@ public class MpvVideoBackend internal constructor(
 		} catch (failure: RuntimeException) {
 			bus.emit(BackendEvents.STREAM_ERROR, failure.message)
 		}
+	}
+
+	private fun nowMs(): Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
+
+	// Without the chip first. The code is a whole one, so the player reports it instead of loading the
+	// same file again each time the wait runs out.
+	private fun announceMissingPicture() {
+		if (sink == null || !picture.isMissing(nowMs())) return
+		val reason: ReasonCode = ReasonCode.MEASURED_BLACK_PICTURE
+		if (startedOverOffChip(MeasuredFailure("", reason, currentTime()))) return
+
+		val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason)
+		failure.part = Part.VIDEO_DECODER
+		bus.emit(BackendEvents.STREAM_ERROR, "mpv showed no picture")
+		bus.emit(CanonicalBackendEvent.ERROR, failure)
 	}
 
 	private fun announceMetadataOnce() {
@@ -633,6 +660,7 @@ public class MpvVideoBackend internal constructor(
 		}
 
 		target.display(buffer.getByteBuffer(0, buffer.size()))
+		picture.drawn(nowMs())
 	}
 
 	// Why the picture is not moving, said once per distinct reason.

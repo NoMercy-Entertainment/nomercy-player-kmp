@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -69,6 +70,23 @@ class FailureReasonEventTest {
 			failToDecode()
 
 			assertEquals(listOf("core:media/decode-fatal-all"), codes)
+		}
+
+	@Test
+	fun thePartAnEngineBlamesReachesTheApp() =
+		runTest {
+			val player = playing()
+			val parts: MutableList<Any?> = mutableListOf()
+			player.on(CoreEvents.Error) { parts += it.context["part"] }
+			val code = "core:media/decode-fatal-all"
+			val failure = EngineFailure(code, httpStatus = 0, ReasonCode.MEASURED_BLACK_PICTURE)
+			failure.part = Part.VIDEO_DECODER
+
+			// Once: a whole code is reported at once, with no reload in between.
+			backend.fire(CanonicalBackendEvent.ERROR, failure)
+			runCurrent()
+
+			assertEquals(listOf<Any?>(Part.VIDEO_DECODER.id), parts)
 		}
 
 	@Test
