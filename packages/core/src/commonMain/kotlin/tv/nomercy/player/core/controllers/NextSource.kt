@@ -49,6 +49,20 @@ private val STAYING_REASONS: Set<ReasonCode> =
 /** Another source may well have this trouble too, so one other source is tried, and no more. */
 private val ONE_MORE_SOURCE_REASONS: Set<ReasonCode> = setOf(ReasonCode.SERVER_ERROR, ReasonCode.SOURCE_PROTECTED)
 
+/** A failure the engine did not measure itself, with what it did say about the part. */
+private fun unnamedMeasure(
+	reason: ReasonCode,
+	part: Part?,
+	atSeconds: Double,
+): MeasuredFailure =
+	MeasuredFailure(
+		sourceId = "",
+		reason,
+		atSeconds,
+		isSoundDecoder = part == Part.SOUND_DECODER,
+		isStreamUnknown = part == null,
+	)
+
 /** From the failure of one source until another one plays, or nothing is left. */
 private class Move(
 	val offer: HeldOffer,
@@ -68,7 +82,7 @@ internal suspend fun HeldOffer.after(
 ): SourceStart? {
 	val id: String = if (isNamed) failure.sourceId else session.playing?.id ?: return null
 	val found: MeasuredFailure = failure.copy(sourceId = id)
-	val because: Pair<Part, Verdict>? = session.reasonFor(found)
+	val because: Pair<Part?, Verdict>? = session.reasonFor(found)
 	noteLeft(id, because?.second, failure)
 	(because?.second as? Verdict.Refused)?.let { verdict ->
 		ctx.emit(SourceEvents.Refused, SourceRefused(id, because.first, verdict, failure.atSeconds))
@@ -127,7 +141,7 @@ internal class NextSource(
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
 		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
-		move(offer, engine?.measured ?: MeasuredFailure(sourceId = "", reason, currentSeconds()), engine)
+		move(offer, engine?.measured ?: unnamedMeasure(reason, engine?.part, currentSeconds()), engine)
 		return true
 	}
 

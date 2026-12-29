@@ -35,7 +35,8 @@ public data class SourceChosen(
 
 public data class SourceRefused(
 	val id: String,
-	val part: Part,
+	/** Null: nothing proves which part it is. */
+	val part: Part?,
 	val verdict: Verdict,
 	/** Null: refused before it played. */
 	val atSeconds: Double? = null,

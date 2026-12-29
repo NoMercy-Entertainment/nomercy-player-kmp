@@ -11,10 +11,12 @@ package tv.nomercy.player.core.report
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import tv.nomercy.player.core.controllers.asEvent
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.SourceSwitched
+import tv.nomercy.player.core.device.Verdict
 import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 
@@ -31,6 +33,17 @@ private val MEASURED: Set<ReasonCode> =
 		ReasonCode.MEASURED_NO_SOUND,
 		ReasonCode.MEASURED_DROPPED_FRAMES,
 	)
+
+/** The answer of the part the fault is about. Null: the fault names no part. */
+private fun answeredFor(
+	verdicts: Map<Part, Verdict>,
+	reason: ReasonCode,
+): Verdict? =
+	when (reason) {
+		ReasonCode.MEASURED_NO_SOUND -> verdicts[Part.SOUND_OUTPUT] ?: verdicts[Part.SOUND_DECODER]
+		ReasonCode.MEASURED_BLACK_PICTURE, ReasonCode.MEASURED_DROPPED_FRAMES -> verdicts[Part.VIDEO_DECODER]
+		else -> null
+	}
 
 /** What a report needs from the events that passed, kept short. */
 internal class ReportLog {
@@ -69,6 +82,9 @@ internal class ReportLog {
 
 	fun chosen(): SourceChosen? = synchronized(lock) { playing }
 
+	/** A switch is told without a new choice, so the source on screen is set here. */
+	fun nowPlaying(source: SourceChosen): Unit = synchronized(lock) { playing = source }
+
 	/** A failed item and its error are one failure, told two times. */
 	private fun failed(error: PlayerErrorEvent) {
 		val last: PlayerErrorEvent? = failures.lastOrNull()
@@ -80,14 +96,18 @@ internal class ReportLog {
 		// Refused while it played: the system had said it would play.
 		val at: Double = refusal.atSeconds ?: return
 		if (refusal.verdict.reason !in MEASURED) return
-		val answered = playing?.takeIf { it.id == refusal.id }?.verdicts?.get(refusal.part)
+		// The part named may be one the source was never asked about.
+		val answered =
+			playing?.takeIf { it.id == refusal.id }?.verdicts?.let { verdicts ->
+				refusal.part?.let(verdicts::get) ?: answeredFor(verdicts, refusal.verdict.reason)
+			}
 		seenLies.keep(PlatformLie(refusal.id, refusal.verdict.reason, answered, at), KEPT_FAILURES)
 	}
 
 	private fun switched(move: SourceSwitched) {
 		switches.keep(move, KEPT_FAILURES)
 		if (move.because.reason !in MEASURED) return
-		val answered = playing?.takeIf { it.id == move.from }?.verdicts?.values?.firstOrNull()
+		val answered = playing?.takeIf { it.id == move.from }?.verdicts?.let { answeredFor(it, move.because.reason) }
 		val lie = PlatformLie(move.from, move.because.reason, answered, move.atSeconds)
 		if (seenLies.none { it.sourceId == lie.sourceId && it.happened == lie.happened }) {
 			seenLies.keep(lie, KEPT_FAILURES)

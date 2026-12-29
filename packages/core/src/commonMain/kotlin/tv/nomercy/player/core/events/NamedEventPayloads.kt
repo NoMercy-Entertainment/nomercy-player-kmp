@@ -34,7 +34,18 @@ public data class PlayerErrorEvent(
 	val context: Map<String, Any?> = emptyMap(),
 	/** Why playback failed. Null when the engine does not know it, or when no source failed. */
 	val reason: ReasonCode? = null,
-)
+) {
+	// In the body, so the released constructor and copy stay as they are.
+
+	/** Where it happened, as a short name. Null: not known. */
+	public var where: String? = null
+
+	/** How many times it happened before this was told. */
+	public var count: Int? = null
+
+	/** The id of the server answer. It links to the server log. */
+	public var traceId: String? = null
+}
 
 // A subtitle or chapter cue crossing the playhead.
 public data class CueEvent(

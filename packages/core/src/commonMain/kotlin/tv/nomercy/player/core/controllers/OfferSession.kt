@@ -171,7 +171,7 @@ internal class OfferSession(
 	}
 
 	/** Why [failure] happened: the part to blame, or the stutter. Null when no part of the device is to blame. */
-	fun reasonFor(failure: MeasuredFailure): Pair<Part, Verdict>? {
+	fun reasonFor(failure: MeasuredFailure): Pair<Part?, Verdict>? {
 		val source: PlayableSource = find(failure.sourceId) ?: return null
 		if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES) {
 			return measuredVerdict(failure, source, source.sound.firstOrNull())
