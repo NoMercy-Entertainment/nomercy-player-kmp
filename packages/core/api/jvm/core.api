@@ -9807,18 +9807,6 @@ public final class tv/nomercy/player/core/ports/MpvEditionTitle {
 }
 
 public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/RecoveryLimited, tv/nomercy/player/core/ports/VideoBackend {
-	public static final field BITS_PER_BYTE D
-	public static final field BYTES_PER_PIXEL I
-	public static final field CACHE_SECONDS Ljava/lang/String;
-	public static final field DURATION Ljava/lang/String;
-	public static final field FRAME_MS J
-	public static final field HEADER_FIELDS Ljava/lang/String;
-	public static final field MILLIS_PER_SECOND D
-	public static final field PAUSE Ljava/lang/String;
-	public static final field POLL_MS J
-	public static final field SHUTDOWN_POLLS J
-	public static final field TIME_POSITION Ljava/lang/String;
-	public static final field VOLUME_SCALE D
 	public fun <init> ()V
 	public fun audioFocusLost (Z)V
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;

@@ -14,6 +14,7 @@ import tv.nomercy.player.core.errors.ErrorFacts
 import tv.nomercy.player.core.errors.PlatformAnswer
 import tv.nomercy.player.core.errors.partOf
 import tv.nomercy.player.core.errors.redacted
+import tv.nomercy.player.core.net.HttpStatus
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.ProtocolException
@@ -38,6 +39,7 @@ internal fun mpvFailure(
 ): EngineFailure {
 	val failure = EngineFailure(message, cause?.httpStatus ?: 0, cause?.reason ?: reasonOfMpvError(error))
 	failure.part = cause?.let { partOf(it.reason) } ?: partOfMpvError(error)
+	failure.isFinal = cause?.httpStatus == HttpStatus.FORBIDDEN
 	val answer = PlatformAnswer("mpv $error", cause?.line?.let(::redacted), httpStatus = cause?.httpStatus)
 	failure.facts = ErrorFacts(failure.part, answer)
 	return failure

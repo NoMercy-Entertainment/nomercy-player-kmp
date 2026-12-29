@@ -309,6 +309,11 @@ public class PlayerContext(
 
 	private var loadingItem: PlaylistItem? = null
 
+	// A title that never played fails without a pause.
+	internal var playedItemId: String? = null
+	internal var gaveUp: Int? = null
+	internal var pausedForFailure: Int? = null
+
 	/** The item the engine works on: the one a load is opening, else the one it holds. */
 	public val engineItem: PlaylistItem?
 		get() = loadingItem ?: loadedItem
@@ -408,6 +413,11 @@ public class PlayerContext(
 		item: PlaylistItem,
 		cause: Throwable,
 	) {
+		// The thrown load and the engine's own error can both name one failed load.
+		if (item.id == (queue.current() ?: loadedItem)?.id) {
+			if (gaveUp == loadsRequested) return
+			gaveUp = loadsRequested
+		}
 		val error: PlayerError =
 			cause as? PlayerError ?: MediaFormatError(
 				code = CoreErrorCodes.LOAD_FAILED,
@@ -415,6 +425,7 @@ public class PlayerContext(
 				cause = cause,
 				context = mapOf("id" to item.id),
 			)
+		if (item.id == playedItemId) stopSayingPlaying()
 		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
 	}
 

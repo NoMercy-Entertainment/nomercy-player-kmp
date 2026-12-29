@@ -36,6 +36,18 @@ than any other during this campaign, and it is not covered below.
 - `PlayerErrorEvent` has a new `reason` constructor parameter. Code compiled against it must be rebuilt.
 
 ### Changed (0.4.0)
+- Some failures now carry the code web gives. The `reason` stays the same, so an app should decide on the reason, not on the code. Old string for each of these was `media/decode-fatal-all`:
+  - A cut-off or corrupt source (`source_corrupt`): now `core:media/decode-fatal-all`.
+  - A format this device cannot play: now `core:media/decode-fatal-all`.
+  - A refused viewer (403, `access_denied`): now `core:auth/forbidden`.
+  - A redirect loop or another server fault (`server_error`): now `core:stream/server-error`.
+  - A line that stops for good during playback (`network_unreachable`): now `core:network/stalled`.
+  - A playlist that never arrived, such as a name not found, a refused certificate or refused plain http: now `core:stream/playlist`.
+  - A failure nobody can name keeps `media/decode-fatal-all`.
+- A refused certificate and refused plain http end at once on Android, with no retry. A server name that is not found while loading ends within about 30 seconds.
+- A slow line is warned about after 5 seconds of waiting added up over the title, as web counts it.
+- A title that gives up while it plays now sends `pause` and then `itemFailed`. If the line comes back and the engine plays on, `play` is sent again.
+- A title that fails while it loads, from an error of the engine, now sends `itemFailed` too and is no longer marked as playing. No `pause` is sent for it.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.
 - The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.
@@ -45,6 +57,7 @@ than any other during this campaign, and it is not covered below.
 - `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 
 ### Added
+- A picture that stands while its data is already here is told as a warning `core:media/stalled` (`source_corrupt`) after 5 s and ends with that error after 45 s, as in web.
 - Music: `waiting` and `stalled`, as in web. Video and music raise `stalled` on every engine after 3 s without data.
 - Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
 - Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.

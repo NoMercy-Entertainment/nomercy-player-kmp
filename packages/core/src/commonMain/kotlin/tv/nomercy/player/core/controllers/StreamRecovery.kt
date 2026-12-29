@@ -210,13 +210,12 @@ internal class FailureRecovery(
 	// rather than a running total.
 	fun progressed() {
 		policy.progressed()
-		playedItemId = reloadTarget()?.id
+		ctx.playedItemId = reloadTarget()?.id
 	}
 
 	private var signInTries = 0
 	private var firstRefusalMs = 0L
 	private var lastRefusalMs = 0L
-	private var playedItemId: String? = null
 	private val damage = DamageSkips()
 	private val samePlace = SamePlaceReloads()
 	private val missing = MissingPieces()
@@ -245,7 +244,9 @@ internal class FailureRecovery(
 			else -> tryRecover(engineWord, failure)
 		}
 
-	private fun playedItem(): PlaylistItem? = reloadTarget()?.takeIf { it.id == playedItemId }
+	private fun playedItem(): PlaylistItem? = reloadTarget()?.takeIf { it.id == ctx.playedItemId }
+
+	val hasPlayed: Boolean get() = playedItem() != null
 
 	private fun isExpiredSignIn(failure: EngineFailure): Boolean =
 		failure.httpStatus == HTTP_UNAUTHORIZED && ctx.authRefresher != null && playedItem() != null
@@ -377,17 +378,14 @@ private fun PlayerContext.placeMs(): Long = ((backend?.currentTime() ?: 0.0) * M
 private const val MS_PER_SECOND = 1_000.0
 private const val HTTP_UNAUTHORIZED = 401
 private const val SIGN_IN_RETRY_SECONDS = 5
-private val PLAYLIST_ENDINGS: List<String> = listOf(".m3u8", ".mpd")
-
 // A playlist has its own pieces to step over; this is for one file that played.
 private fun isDamagedFile(
 	failure: EngineFailure,
 	played: PlaylistItem?,
 	duration: Double?,
 ): Boolean {
-	val path: String = played?.url?.substringBefore('?')?.lowercase() ?: return false
-	val isPlaylist: Boolean = PLAYLIST_ENDINGS.any { path.endsWith(it) }
-	return failure.reason == ReasonCode.MEASURED_DECODE_ERROR && !isPlaylist && (duration ?: 0.0) > 0.0
+	val url: String = played?.url ?: return false
+	return failure.reason == ReasonCode.MEASURED_DECODE_ERROR && !isPlaylistUrl(url) && (duration ?: 0.0) > 0.0
 }
 
 private fun pieceWarning(

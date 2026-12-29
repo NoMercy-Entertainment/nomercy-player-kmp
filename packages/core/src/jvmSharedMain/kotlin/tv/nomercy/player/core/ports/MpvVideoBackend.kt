@@ -45,6 +45,23 @@ private const val YES: String = "yes"
 
 private const val NO: String = "no"
 
+private const val CACHE_SECONDS: String = "cache-secs"
+private const val POLL_MS: Long = 250L
+private const val SHUTDOWN_POLLS: Long = 4L
+private const val MILLIS_PER_SECOND: Double = 1000.0
+private const val VOLUME_SCALE: Double = 100.0
+private const val BITS_PER_BYTE: Double = 8.0
+
+// mpv's booleans are the strings, and its pause property is read and written in six places.
+private const val PAUSE: String = "pause"
+private const val HEADER_FIELDS: String = "http-header-fields"
+private const val DURATION: String = "duration"
+private const val TIME_POSITION: String = "time-pos"
+private const val BYTES_PER_PIXEL: Int = 4
+
+// ~60 a second: asking more often than the display refreshes costs a memcpy, less often drops frames.
+private const val FRAME_MS: Long = 16L
+
 // No window system, no terminal, no OSD and no config file from the home directory.
 private val HEADLESS_OPTIONS: List<Pair<String, String>> =
 	listOf(
@@ -74,7 +91,26 @@ private val RENDITION_PROPERTIES: List<String> =
 		"path",
 	)
 
-private fun StringEventBus.announce(
+private fun missingPicture(hasDrawn: Boolean): EngineFailure {
+	val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, ReasonCode.MEASURED_BLACK_PICTURE)
+	failure.part = Part.VIDEO_DECODER
+	failure.isFromStart = !hasDrawn
+	return failure
+}
+
+private fun softwareRender(
+	size: Pair<Int, Int>,
+	stride: Long,
+	format: String,
+	buffer: Memory,
+): MpvRenderParams =
+	MpvRenderParams()
+		.ints(MpvRenderParamType.SW_SIZE, size.first, size.second)
+		.string(MpvRenderParamType.SW_FORMAT, format)
+		.size(MpvRenderParamType.SW_STRIDE, stride)
+		.pointer(MpvRenderParamType.SW_POINTER, buffer)
+
+internal fun StringEventBus.announce(
 	message: String,
 	failure: EngineFailure,
 ) {
@@ -221,7 +257,12 @@ public class MpvVideoBackend internal constructor(
 	private fun startedOverOffChip(failure: MeasuredFailure?): Boolean =
 		chip.takeOver(failure).also { isStartedOver -> if (isStartedOver) forgetFile() }
 
+	private val signs = MpvSignTeller(bus, source = { opened }, position = ::currentTime, stop = ::stop)
+
+	override val isLineAway: Boolean get() = signs.isLineAway
+
 	private fun forgetFile() {
+		signs.restart()
 		watching.newSource()
 		picture.newSource()
 		opening.newSource()
@@ -257,7 +298,10 @@ public class MpvVideoBackend internal constructor(
 
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
-		events.onLogLine = { prefix, text -> causeOfMpvLog(prefix, text)?.let { loggedCause = it } }
+		events.onLogLine = { prefix, text ->
+			causeOfMpvLog(prefix, text)?.let { loggedCause = it }
+			signs.heard(prefix, text)
+		}
 		events.onFreshFile = { loggedCause = null }
 		events.start()
 	}
@@ -273,7 +317,10 @@ public class MpvVideoBackend internal constructor(
 		if (released || reason != MpvEndFileReason.ERROR) return
 		opening.settle()
 		// A file that never loaded says nothing about the decoder.
-		if (error != MPV_LOADING_FAILED && startedOverOffChip(null)) return
+		val isAnswered: Boolean =
+			signs.endedAsEmptyPlaylist { mpv.mpv_error_string(error) } ||
+				(error != MPV_LOADING_FAILED && startedOverOffChip(null))
+		if (isAnswered) return
 		val message: String = mpv.mpv_error_string(error)
 		val source: Pair<String, Map<String, String>>? = opened
 		val cause: MpvLogCause? =
@@ -454,17 +501,9 @@ public class MpvVideoBackend internal constructor(
 	 * a rung with zeroes rather than no rung at all — a selectable stream the
 	 * menu labels poorly beats a stream the viewer cannot reach.
 	 */
-	override fun qualityLevels(): List<QualityLevel> {
-		val count: Int = property("edition-list/count")?.toIntOrNull() ?: 0
-		return (0 until count).map { index ->
-			MpvEditionTitle.parse(property("edition-list/$index/title").orEmpty())
-		}
-	}
+	override fun qualityLevels(): List<QualityLevel> = tracks.renditions()
 
-	override fun quality(): QualityLevel? {
-		val current: Int = property("edition")?.toIntOrNull() ?: return null
-		return qualityLevels().getOrNull(current)
-	}
+	override fun quality(): QualityLevel? = tracks.rendition()
 
 	/**
 	 * Pin a rendition, or hand adaptation back with null.
@@ -599,6 +638,7 @@ public class MpvVideoBackend internal constructor(
 			announceMetadataOnce()
 			val paused: Boolean = announcePlayState()
 			announceStall()
+			signs.tellPending()
 			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(nowMs())
 			announceMissingPicture()
@@ -631,10 +671,7 @@ public class MpvVideoBackend internal constructor(
 		val reason: ReasonCode = ReasonCode.MEASURED_BLACK_PICTURE
 		if (startedOverOffChip(MeasuredFailure("", reason, currentTime()))) return
 
-		val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason)
-		failure.part = Part.VIDEO_DECODER
-		failure.isFromStart = !picture.hasDrawn
-		bus.announce("mpv showed no picture", failure)
+		bus.announce("mpv showed no picture", missingPicture(picture.hasDrawn))
 	}
 
 	private fun announceMetadataOnce() {
@@ -667,6 +704,7 @@ public class MpvVideoBackend internal constructor(
 		if (waiting && !lastWaiting) bus.emit(BackendEvents.WAITING)
 		// mpv raises nothing when the cache is full again.
 		val isFilledAgain: Boolean = !waiting && lastWaiting
+		if (isFilledAgain) signs.dataCameBack()
 		if (isFilledAgain && lastPaused != true) bus.emit(BackendEvents.PLAYING)
 		lastWaiting = waiting
 	}
@@ -758,13 +796,7 @@ public class MpvVideoBackend internal constructor(
 			bus.emit(CanonicalBackendEvent.VIDEO_SIZE)
 		}
 		val stride: Long = width.toLong() * BYTES_PER_PIXEL
-		val params =
-			MpvRenderParams()
-				.ints(MpvRenderParamType.SW_SIZE, width, height)
-				.string(MpvRenderParamType.SW_FORMAT, target.pixelOrder.mpvSwFormat)
-				.size(MpvRenderParamType.SW_STRIDE, stride)
-				.pointer(MpvRenderParamType.SW_POINTER, buffer)
-
+		val params = softwareRender(width to height, stride, target.pixelOrder.mpvSwFormat, buffer)
 		val drawn: Int = mpv.mpv_render_context_render(context, params.pack())
 		if (drawn < 0) {
 			return renderLog.report("render refused: ${mpv.mpv_error_string(drawn)} at ${width}x$height stride $stride")
@@ -798,26 +830,4 @@ public class MpvVideoBackend internal constructor(
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
 	private fun flag(name: String): Boolean = property(name) == YES
-
-	private companion object {
-		const val CACHE_SECONDS: String = "cache-secs"
-		const val POLL_MS: Long = 250L
-		const val SHUTDOWN_POLLS: Long = 4L
-		const val MILLIS_PER_SECOND: Double = 1000.0
-		const val VOLUME_SCALE: Double = 100.0
-		const val BITS_PER_BYTE: Double = 8.0
-
-		// mpv's booleans are the strings, and its pause property is read and
-		// written in six places.
-		const val PAUSE: String = "pause"
-		const val HEADER_FIELDS: String = "http-header-fields"
-		const val DURATION: String = "duration"
-		const val TIME_POSITION: String = "time-pos"
-		const val BYTES_PER_PIXEL: Int = 4
-
-		// ~60 a second. mpv renders the frame that is due, so asking more often
-		// than the display refreshes costs a memcpy and asking less often drops
-		// frames the decoder produced.
-		const val FRAME_MS: Long = 16L
-	}
 }

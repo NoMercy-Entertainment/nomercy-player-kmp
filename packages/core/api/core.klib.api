@@ -12200,6 +12200,8 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
         final fun <get-canToneMapHdrToSdr>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.canToneMapHdrToSdr.<get-canToneMapHdrToSdr>|<get-canToneMapHdrToSdr>(){}[0]
     final val deviceHost // tv.nomercy.player.core.ports/AVPlayerVideoBackend.deviceHost|{}deviceHost[0]
         final fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost // tv.nomercy.player.core.ports/AVPlayerVideoBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
+    final val isLineAway // tv.nomercy.player.core.ports/AVPlayerVideoBackend.isLineAway|{}isLineAway[0]
+        final fun <get-isLineAway>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.isLineAway.<get-isLineAway>|<get-isLineAway>(){}[0]
 
     final var playableLadder // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder|{}playableLadder[0]
         final fun <get-playableLadder>(): kotlin.collections/Collection<tv.nomercy.player.core.media/QualityDescriptor> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder.<get-playableLadder>|<get-playableLadder>(){}[0]

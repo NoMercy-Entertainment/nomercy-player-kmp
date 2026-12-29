@@ -1,0 +1,81 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.ports
+
+import tv.nomercy.player.core.device.Part
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+private const val PICTURE_LINE: String = "NULL: non-existing PPS 2 referenced"
+private const val SOUND_LINE: String = "Error decoding audio."
+private const val FFMPEG: String = "ffmpeg"
+private const val DEMUXER: String = "ffmpeg/demuxer"
+
+/** The lines are what libmpv logged on the testbed's fault clips. */
+class MpvSignsTest {
+	private val signs = MpvSigns()
+
+	private fun told(
+		prefix: String,
+		line: String,
+		times: Int,
+	): List<MpvSign> = List(times) { signs.take(prefix, line) }.filterNotNull()
+
+	@Test
+	fun manyDecodeErrorsAreOneDamageForEachSource() {
+		assertEquals(listOf<MpvSign>(MpvSign.Damaged(Part.VIDEO_DECODER)), told(FFMPEG, PICTURE_LINE, 40))
+		assertEquals(emptyList(), told("ad", SOUND_LINE, 40))
+
+		signs.restart()
+
+		assertEquals(listOf<MpvSign>(MpvSign.Damaged(Part.SOUND_DECODER)), told("ad", SOUND_LINE, 76))
+	}
+
+	@Test
+	fun theFewErrorsOfACutOffFileAreNoDamage() {
+		assertEquals(emptyList(), told("ad", SOUND_LINE, 2))
+	}
+
+	@Test
+	fun aSkippedSegmentIsALostPiece() {
+		val line = "hls: Segment 1 of playlist 0 failed too many times, skipping"
+
+		assertEquals(MpvSign.PieceLost, signs.take(DEMUXER, line))
+	}
+
+	@Test
+	fun anEmptyPlaylistIsKept() {
+		signs.take(DEMUXER, "hls: Empty segment [http://films.test/media.m3u8]")
+
+		assertTrue(signs.isPlaylistEmpty)
+	}
+
+	@Test
+	fun aConnectionThatIsRefusedIsTheLineAwayUntilDataComes() {
+		signs.take(FFMPEG, "http: HTTP error 404 File not found")
+		assertFalse(signs.isLineAway)
+
+		signs.take(FFMPEG,"tcp: Connection to tcp://127.0.0.1:8766 failed: Connection refused")
+		assertTrue(signs.isLineAway)
+
+		signs.dataCameBack()
+		assertFalse(signs.isLineAway)
+	}
+
+	@Test
+	fun aRefusedViewerIsFinal() {
+		val refused = causeOfMpvLog(FFMPEG, "http: HTTP error 403 Forbidden")
+		val missing = causeOfMpvLog(FFMPEG, "http: HTTP error 404 Not Found")
+
+		assertTrue(mpvFailure("loading failed", -13, refused).isFinal)
+		assertFalse(mpvFailure("loading failed", -13, missing).isFinal)
+	}
+}

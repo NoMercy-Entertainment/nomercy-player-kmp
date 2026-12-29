@@ -43,6 +43,19 @@ internal class MpvTracks(
 			)
 		}
 
+	/** The variants of an HLS master, which mpv lists as editions. */
+	fun renditions(): List<QualityLevel> {
+		val count: Int = property("edition-list/count")?.toIntOrNull() ?: 0
+		return (0 until count).map { index ->
+			MpvEditionTitle.parse(property("edition-list/$index/title").orEmpty())
+		}
+	}
+
+	fun rendition(): QualityLevel? {
+		val current: Int = property("edition")?.toIntOrNull() ?: return null
+		return renditions().getOrNull(current)
+	}
+
 	// Only 16 bits is certain: mpv decodes both 24 and 32 bits into 32-bit samples.
 	private fun losslessDepth(
 		index: Int,

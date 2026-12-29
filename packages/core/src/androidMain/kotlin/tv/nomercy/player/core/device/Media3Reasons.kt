@@ -23,7 +23,10 @@ import java.io.FileNotFoundException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.net.UnknownServiceException
+import java.security.cert.CertificateException
 import javax.net.ssl.SSLException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 private val REASONS: Map<Int, ReasonCode> =
 	mapOf(
@@ -110,9 +113,24 @@ private fun isRedirectLoop(error: PlaybackException): Boolean =
 		.mapNotNull { it.message }
 		.any { message -> REDIRECT_LOOP_WORDS.any(message::startsWith) }
 
-/** A redirect loop, or a file that ends early on the server: asking again gives the same. */
-internal fun isPermanentSourceFault(error: PlaybackException): Boolean =
-	isRedirectLoop(error) || (error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && isCutShort(error))
+/** A redirect loop, a refused certificate or plain http, or a file cut short: asking again gives the same. */
+internal fun isPermanentSourceFault(error: PlaybackException): Boolean {
+	// The data source of Android wears the code of a failed connection for a refused certificate and plain http.
+	val isRefusedByPolicy: Boolean =
+		causesOf(error).any { cause ->
+			cause is CertificateException ||
+				cause is SSLPeerUnverifiedException ||
+				(cause is UnknownServiceException && cause.message.orEmpty().startsWith(CLEARTEXT_WORD))
+		}
+	return isRedirectLoop(error) ||
+		isRefusedByPolicy ||
+		(error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && isCutShort(error))
+}
+
+/** The server's name has no address. */
+internal fun isNameUnknown(error: PlaybackException): Boolean = causesOf(error).any { it is UnknownHostException }
+
+private const val CLEARTEXT_WORD = "CLEARTEXT"
 
 // A line that closed early comes wrapped by the data source; the bare one comes from reading the file.
 private fun isCutShort(error: PlaybackException): Boolean =

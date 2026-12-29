@@ -108,8 +108,11 @@ public object CanonicalBackendEvent {
 	// The source came out long enough to show that the device can play it.
 	internal const val SOURCE_PLAYED: String = "source:played"
 
-	/** Part of the picture is lost and playback goes on. The payload is the place in seconds. */
+	/** Part of the picture or sound is lost and playback goes on. The payload is a [Damage]. */
 	internal const val SOURCE_DAMAGED: String = "source:damaged"
+
+	/** The engine stepped over a piece that is not there. The payload is the place in seconds. */
+	internal const val SOURCE_PIECE_LOST: String = "source:piece-lost"
 
 	// The relative order every engine must produce. Not everything an engine
 	// emits — just the five points that have to happen in this sequence for the
