@@ -1803,17 +1803,19 @@ abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastEvents { // tv.
     abstract fun onAvailability(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onAvailability|onAvailability(kotlin.Boolean){}[0]
     abstract fun onMessage(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onMessage|onMessage(kotlin.String;kotlin.String){}[0]
     abstract fun onSession(kotlin/String?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSession|onSession(kotlin.String?;kotlin.String?){}[0]
-    abstract fun onSessionEnded() // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionEnded|onSessionEnded(){}[0]
+    abstract fun onSessionEnded(kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionEnded|onSessionEnded(kotlin.String?){}[0]
     abstract fun onSessionFailed(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionFailed|onSessionFailed(kotlin.String){}[0]
+    abstract fun onSessionStarting() // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionStarting|onSessionStarting(){}[0]
     abstract fun onStatus(kotlin/Double, kotlin/Double?, tv.nomercy.player.core.plugins.cast/CastPlaybackState) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onStatus|onStatus(kotlin.Double;kotlin.Double?;tv.nomercy.player.core.plugins.cast.CastPlaybackState){}[0]
+    abstract fun onUnsupported(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onUnsupported|onUnsupported(kotlin.String){}[0]
 }
 
 abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastFramework { // tv.nomercy.player.core.plugins.cast/GoogleCastFramework|null[0]
-    abstract fun control(tv.nomercy.player.core.plugins.cast/GoogleCastControl) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.control|control(tv.nomercy.player.core.plugins.cast.GoogleCastControl){}[0]
+    abstract fun control(tv.nomercy.player.core.plugins.cast/GoogleCastControl, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.control|control(tv.nomercy.player.core.plugins.cast.GoogleCastControl;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
     abstract fun endSession(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.endSession|endSession(kotlin.Boolean){}[0]
     abstract fun load(tv.nomercy.player.core.plugins.cast/GoogleCastLoad, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.load|load(tv.nomercy.player.core.plugins.cast.GoogleCastLoad;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
     abstract fun pickDevice(tv.nomercy.player.core.plugins.cast/CastCredentials?) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.pickDevice|pickDevice(tv.nomercy.player.core.plugins.cast.CastCredentials?){}[0]
-    abstract fun send(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.send|send(kotlin.String;kotlin.String){}[0]
+    abstract fun send(kotlin/String, kotlin/String, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.send|send(kotlin.String;kotlin.String;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
     abstract fun start(kotlin/String, kotlin/Boolean, tv.nomercy.player.core.plugins.cast/GoogleCastEvents) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.start|start(kotlin.String;kotlin.Boolean;tv.nomercy.player.core.plugins.cast.GoogleCastEvents){}[0]
     abstract fun stop() // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.stop|stop(){}[0]
 }
@@ -7874,6 +7876,10 @@ final class tv.nomercy.player.core.plugins.cast/CastCredentials { // tv.nomercy.
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastCredentials.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.core.plugins.cast/CastException : tv.nomercy.player.core.errors/PlayerError { // tv.nomercy.player.core.plugins.cast/CastException|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Throwable? = ...) // tv.nomercy.player.core.plugins.cast/CastException.<init>|<init>(kotlin.String;kotlin.String;kotlin.Throwable?){}[0]
+}
+
 final class tv.nomercy.player.core.plugins.cast/CastFeedEntry { // tv.nomercy.player.core.plugins.cast/CastFeedEntry|null[0]
     constructor <init>(kotlin/Double? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastFeedRange? = ..., tv.nomercy.player.core.plugins.cast/CastFeedNext? = ...) // tv.nomercy.player.core.plugins.cast/CastFeedEntry.<init>|<init>(kotlin.Double?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastFeedRange?;tv.nomercy.player.core.plugins.cast.CastFeedNext?){}[0]
 
@@ -8016,10 +8022,6 @@ final class tv.nomercy.player.core.plugins.cast/CastSenderOptions { // tv.nomerc
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/CastSenderOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastSenderOptions.toString|toString(){}[0]
-}
-
-final class tv.nomercy.player.core.plugins.cast/GoogleCastException : kotlin/RuntimeException { // tv.nomercy.player.core.plugins.cast/GoogleCastException|null[0]
-    constructor <init>(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastException.<init>|<init>(kotlin.String){}[0]
 }
 
 final class tv.nomercy.player.core.plugins.cast/GoogleCastLoad { // tv.nomercy.player.core.plugins.cast/GoogleCastLoad|null[0]
@@ -11111,6 +11113,23 @@ final object tv.nomercy.player.core.plugins.canvas/CanvasEvents { // tv.nomercy.
         final fun <get-Resized>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.canvas/CanvasSize> // tv.nomercy.player.core.plugins.canvas/CanvasEvents.Resized.<get-Resized>|<get-Resized>(){}[0]
     final val ResizedOnPlayer // tv.nomercy.player.core.plugins.canvas/CanvasEvents.ResizedOnPlayer|{}ResizedOnPlayer[0]
         final fun <get-ResizedOnPlayer>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.canvas/CanvasSize> // tv.nomercy.player.core.plugins.canvas/CanvasEvents.ResizedOnPlayer.<get-ResizedOnPlayer>|<get-ResizedOnPlayer>(){}[0]
+}
+
+final object tv.nomercy.player.core.plugins.cast/CastErrorCodes { // tv.nomercy.player.core.plugins.cast/CastErrorCodes|null[0]
+    final const val DISCOVERY_FAILED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.DISCOVERY_FAILED|{}DISCOVERY_FAILED[0]
+        final fun <get-DISCOVERY_FAILED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.DISCOVERY_FAILED.<get-DISCOVERY_FAILED>|<get-DISCOVERY_FAILED>(){}[0]
+    final const val LAUNCH_FAILED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_FAILED|{}LAUNCH_FAILED[0]
+        final fun <get-LAUNCH_FAILED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_FAILED.<get-LAUNCH_FAILED>|<get-LAUNCH_FAILED>(){}[0]
+    final const val LAUNCH_TIMEOUT // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_TIMEOUT|{}LAUNCH_TIMEOUT[0]
+        final fun <get-LAUNCH_TIMEOUT>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_TIMEOUT.<get-LAUNCH_TIMEOUT>|<get-LAUNCH_TIMEOUT>(){}[0]
+    final const val NO_ANSWER // tv.nomercy.player.core.plugins.cast/CastErrorCodes.NO_ANSWER|{}NO_ANSWER[0]
+        final fun <get-NO_ANSWER>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.NO_ANSWER.<get-NO_ANSWER>|<get-NO_ANSWER>(){}[0]
+    final const val REFUSED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.REFUSED|{}REFUSED[0]
+        final fun <get-REFUSED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.REFUSED.<get-REFUSED>|<get-REFUSED>(){}[0]
+    final const val SESSION_LOST // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST|{}SESSION_LOST[0]
+        final fun <get-SESSION_LOST>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST.<get-SESSION_LOST>|<get-SESSION_LOST>(){}[0]
+    final const val UNSUPPORTED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED|{}UNSUPPORTED[0]
+        final fun <get-UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED.<get-UNSUPPORTED>|<get-UNSUPPORTED>(){}[0]
 }
 
 final object tv.nomercy.player.core.plugins.cast/CastSenderEventKeys { // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys|null[0]

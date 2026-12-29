@@ -11,12 +11,13 @@ package tv.nomercy.player.video.cast
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 
-// The SDK's ten callbacks as the three the library acts on. A suspended session
+// The SDK's ten callbacks as the four the library acts on. A suspended session
 // is left alone: the SDK connects it again by itself.
 internal class CastSessionListener(
+	private val starting: () -> Unit,
 	private val joined: (CastSession) -> Unit,
 	private val failed: (code: Int) -> Unit,
-	private val ended: () -> Unit,
+	private val ended: (code: Int) -> Unit,
 ) : SessionManagerListener<CastSession> {
 	override fun onSessionStarted(
 		session: CastSession,
@@ -36,14 +37,14 @@ internal class CastSessionListener(
 	override fun onSessionResumeFailed(
 		session: CastSession,
 		error: Int,
-	) = ended()
+	) = ended(error)
 
 	override fun onSessionEnded(
 		session: CastSession,
 		error: Int,
-	) = ended()
+	) = ended(error)
 
-	override fun onSessionStarting(session: CastSession) = Unit
+	override fun onSessionStarting(session: CastSession) = starting()
 
 	override fun onSessionEnding(session: CastSession) = Unit
 

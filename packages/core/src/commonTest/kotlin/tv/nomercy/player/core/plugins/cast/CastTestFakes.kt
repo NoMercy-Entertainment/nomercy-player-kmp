@@ -146,11 +146,15 @@ internal class StartedFramework : GoogleCastFramework {
 		done: (reason: String?) -> Unit,
 	): Unit = Unit
 
-	override fun control(command: GoogleCastControl): Unit = Unit
+	override fun control(
+		command: GoogleCastControl,
+		done: (reason: String?) -> Unit,
+	): Unit = Unit
 
 	override fun send(
 		namespace: String,
 		json: String,
+		done: (reason: String?) -> Unit,
 	): Unit = Unit
 }
 

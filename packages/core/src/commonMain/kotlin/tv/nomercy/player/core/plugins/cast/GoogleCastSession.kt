@@ -11,6 +11,8 @@ package tv.nomercy.player.core.plugins.cast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import tv.nomercy.player.core.errors.CoreErrorCodes
 
 /**
  * [CastSession] over Google Cast, for a web receiver and for a native television app alike.
@@ -46,6 +49,11 @@ public class GoogleCastSession(
 	// The answer of an older load changes nothing once a newer one was asked.
 	private var loadNumber: Int = 0
 	private var pendingAnswer: CompletableDeferred<String?>? = null
+	private var startWait: Job? = null
+
+	// Set when the sender gave a start up, so what the SDK says about it later is not told twice.
+	private var gaveUp: Boolean = false
+	private var secret: String? = null
 
 	private val events: GoogleCastEvents =
 		object : GoogleCastEvents {
@@ -56,9 +64,16 @@ public class GoogleCastSession(
 				contentId: String?,
 			) = joined(deviceName, contentId)
 
-			override fun onSessionFailed(reason: String) = failed(reason)
+			override fun onSessionStarting() = starting()
 
-			override fun onSessionEnded() = ended()
+			override fun onSessionFailed(reason: String) = startFailed(reason)
+
+			override fun onSessionEnded(reason: String?) = ended(reason)
+
+			override fun onUnsupported(reason: String) {
+				failed(CastErrorCodes.DISCOVERY_FAILED, reason)
+				tell(CastSenderEvents.Unsupported(reason))
+			}
 
 			override fun onStatus(
 				positionSeconds: Double,
@@ -90,6 +105,7 @@ public class GoogleCastSession(
 	/** Stops discovery and drops every listener. A running session on the receiver plays on. */
 	public fun release() {
 		if (started) framework.stop()
+		startWait?.cancel()
 		started = false
 		connected = false
 		device = null
@@ -144,34 +160,24 @@ public class GoogleCastSession(
 		val credentials: CastCredentials? = askCredentials()
 		if (number != loadNumber || !connected) return
 		pendingAnswer = answer
-		send(media.toLoad(positionSeconds, credentials), answer)
+		framework.load(media.toLoad(positionSeconds, credentials)) { reason ->
+			answer.complete(reason?.let { scrub(it, secret, "cast-load-failed") })
+		}
 		val result: LoadAnswer? = withTimeoutOrNull(CAST_ANSWER_MS) { LoadAnswer(answer.await()) }
 
 		if (number != loadNumber || !connected) return
 		loading = false
-		if (result == null) throw GoogleCastException("cast load got no answer")
-		result.reason?.let { throw GoogleCastException(it) }
+		if (result == null) throw CastException(CastErrorCodes.NO_ANSWER, "cast-load-no-answer")
+		result.reason?.let { throw CastException(CastErrorCodes.REFUSED, it) }
 		heldSeek?.let(::seek)
 		heldSeek = null
-	}
-
-	// A reason that repeats the sign-in data is not passed on.
-	private fun send(
-		load: GoogleCastLoad,
-		answer: CompletableDeferred<String?>,
-	) {
-		val secret: String? = load.credentials?.credentials?.takeIf { it.isNotEmpty() }
-		framework.load(load) { reason ->
-			val leaks: Boolean = secret != null && reason?.contains(secret) == true
-			answer.complete(if (leaks) "cast load failed" else reason)
-		}
 	}
 
 	override suspend fun sendMessage(
 		namespace: String,
 		json: String,
 	) {
-		if (connected) framework.send(namespace, json)
+		if (connected) framework.send(namespace, json) { refused(it, "cast-message-failed") }
 	}
 
 	override fun observeMessages(
@@ -209,7 +215,32 @@ public class GoogleCastSession(
 	override suspend fun setMuted(muted: Boolean): Unit = control(GoogleCastControl.Muted(muted))
 
 	private fun control(command: GoogleCastControl) {
-		if (connected) framework.control(command)
+		if (connected) framework.control(command) { refused(it, "cast-command-failed") }
+	}
+
+	private fun refused(
+		reason: String?,
+		instead: String,
+	) {
+		if (reason != null && connected) failed(CastErrorCodes.REFUSED, scrub(reason, secret, instead))
+	}
+
+	// The SDK never has to answer a start, so the wait is ours.
+	private fun starting() {
+		gaveUp = false
+		startWait?.cancel()
+		startWait =
+			scope.launch {
+				delay(CAST_ANSWER_MS)
+				gaveUp = true
+				failed(CastErrorCodes.LAUNCH_TIMEOUT, "cast-start-timeout")
+				framework.endSession(true)
+			}
+	}
+
+	private fun startFailed(reason: String) {
+		startWait?.cancel()
+		if (!gaveUp) failed(CastErrorCodes.LAUNCH_FAILED, reason)
 	}
 
 	private fun seek(positionSeconds: Double) {
@@ -221,6 +252,8 @@ public class GoogleCastSession(
 		deviceName: String?,
 		contentId: String?,
 	) {
+		startWait?.cancel()
+		gaveUp = false
 		if (connected) return
 		connected = true
 		device = deviceName
@@ -229,11 +262,16 @@ public class GoogleCastSession(
 		tell(CastSenderEvents.Connected(deviceName.orEmpty()))
 	}
 
-	private fun failed(reason: String) {
-		tell(CastSenderEvents.Failed(GoogleCastException(reason), reason))
+	private fun failed(
+		code: String,
+		reason: String,
+	) {
+		tell(CastSenderEvents.Failed(CastException(code, reason), reason))
 	}
 
-	private fun ended() {
+	private fun ended(reason: String?) {
+		startWait?.cancel()
+		if (reason != null && !gaveUp) failed(CastErrorCodes.SESSION_LOST, reason)
 		if (!connected) return
 		connected = false
 		device = null
@@ -265,7 +303,8 @@ public class GoogleCastSession(
 			runCatching { withTimeoutOrNull(CREDENTIALS_ANSWER_MS) { ProviderAnswer(provider()) } }
 				.onFailure { if (it is CancellationException) throw it }
 				.getOrNull()
-		if (answer == null) failed(CREDENTIALS_UNAVAILABLE)
+		if (answer == null) failed(CoreErrorCodes.REFRESH_FAILED, CREDENTIALS_UNAVAILABLE)
+		secret = answer?.credentials?.credentials?.takeIf { it.isNotEmpty() } ?: secret
 		return answer?.credentials
 	}
 
@@ -299,10 +338,12 @@ public class GoogleCastSession(
 private const val CREDENTIALS_ANSWER_MS: Long = 4_000
 private const val CREDENTIALS_UNAVAILABLE: String = "credentials-unavailable"
 
-/** A Google Cast call that failed. The message is the SDK's reason and never holds sign-in data. */
-public class GoogleCastException(
-	message: String,
-) : RuntimeException(message)
+// A reason that repeats the sign-in data is not passed on.
+private fun scrub(
+	reason: String,
+	secret: String?,
+	instead: String,
+): String = if (secret != null && reason.contains(secret)) instead else reason
 
 private fun CastMediaInfo.toLoad(
 	positionSeconds: Double,

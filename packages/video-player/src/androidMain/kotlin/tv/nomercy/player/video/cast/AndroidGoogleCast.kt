@@ -22,6 +22,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.CastState
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import com.google.android.gms.common.api.PendingResult
 import com.google.android.gms.common.images.WebImage
 import org.json.JSONObject
 import tv.nomercy.player.core.plugins.cast.CAST_RECEIVER_NAMESPACE
@@ -34,6 +35,7 @@ import tv.nomercy.player.core.plugins.cast.GoogleCastFramework
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
 
 private const val PROGRESS_INTERVAL_MS: Long = 1000
+private const val NO_SESSION: String = "cast-no-session"
 private const val MS_PER_SECOND: Double = 1000.0
 
 /**
@@ -54,11 +56,13 @@ public class AndroidGoogleCast(
 
 	private val sessions =
 		CastSessionListener(
+			starting = { events?.onSessionStarting() },
 			joined = ::joined,
 			failed = { code -> events?.onSessionFailed("cast-start-failed-$code") },
-			ended = {
+			// Zero is the SDK's word for an end somebody asked for.
+			ended = { code ->
 				leaveClient()
-				events?.onSessionEnded()
+				events?.onSessionEnded("cast-session-lost-$code".takeIf { code != 0 })
 			},
 		)
 
@@ -76,22 +80,25 @@ public class AndroidGoogleCast(
 	): Unit =
 		onMain {
 			this.events = events
-			val cast: CastContext = CastContext.getSharedInstance(context)
-			cast.setReceiverApplicationId(receiverApplicationId)
-			cast.addCastStateListener { state -> this.events?.onAvailability(state != CastState.NO_DEVICES_AVAILABLE) }
-			cast.sessionManager.addSessionManagerListener(sessions, CastSession::class.java)
-			events.onAvailability(cast.castState != CastState.NO_DEVICES_AVAILABLE)
-			cast.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let(::joined)
+			castContext()?.let { listen(it, receiverApplicationId) } ?: unavailable()
 		}
+
+	private fun listen(
+		cast: CastContext,
+		receiverApplicationId: String,
+	) {
+		cast.setReceiverApplicationId(receiverApplicationId)
+		cast.addCastStateListener { state -> events?.onAvailability(state != CastState.NO_DEVICES_AVAILABLE) }
+		cast.sessionManager.addSessionManagerListener(sessions, CastSession::class.java)
+		events?.onAvailability(cast.castState != CastState.NO_DEVICES_AVAILABLE)
+		cast.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let(::joined)
+	}
 
 	override fun stop(): Unit =
 		onMain {
 			events = null
 			leaveClient()
-			CastContext
-				.getSharedInstance(context)
-				.sessionManager
-				.removeSessionManagerListener(sessions, CastSession::class.java)
+			castContext()?.sessionManager?.removeSessionManagerListener(sessions, CastSession::class.java)
 		}
 
 	override fun pickDevice(credentials: CastCredentials?): Unit =
@@ -99,13 +106,15 @@ public class AndroidGoogleCast(
 			val data: CredentialsData.Builder = CredentialsData.Builder()
 			credentials?.credentials?.let(data::setCredentials)
 			credentials?.credentialsType?.let(data::setCredentialsType)
-			CastContext.getSharedInstance(context).setLaunchCredentialsData(data.build())
-			showPicker()
+			castContext()?.let {
+				it.setLaunchCredentialsData(data.build())
+				showPicker()
+			} ?: unavailable()
 		}
 
 	override fun endSession(stopReceiver: Boolean): Unit =
 		onMain {
-			CastContext.getSharedInstance(context).sessionManager.endCurrentSession(stopReceiver)
+			castContext()?.sessionManager?.endCurrentSession(stopReceiver)
 		}
 
 	override fun load(
@@ -115,7 +124,7 @@ public class AndroidGoogleCast(
 		onMain {
 			val target: RemoteMediaClient? = client
 			if (target == null) {
-				done("cast-no-session")
+				done(NO_SESSION)
 			} else {
 				target.load(load.toRequest()).setResultCallback { result ->
 					done(if (result.status.isSuccess) null else "cast-load-failed-${result.status.statusCode}")
@@ -123,27 +132,60 @@ public class AndroidGoogleCast(
 			}
 		}
 
-	override fun control(command: GoogleCastControl): Unit =
+	override fun control(
+		command: GoogleCastControl,
+		done: (reason: String?) -> Unit,
+	): Unit =
 		onMain {
 			when (command) {
-				GoogleCastControl.Play -> client?.play()
-				GoogleCastControl.Pause -> client?.pause()
-				GoogleCastControl.Stop -> client?.stop()
-				is GoogleCastControl.Seek -> client?.seek(command.toOptions())
-				is GoogleCastControl.Volume -> session()?.volume = command.level
-				is GoogleCastControl.Muted -> session()?.isMute = command.muted
+				GoogleCastControl.Play -> client?.play().tell("play", done)
+				GoogleCastControl.Pause -> client?.pause().tell("pause", done)
+				GoogleCastControl.Stop -> client?.stop().tell("stop", done)
+				is GoogleCastControl.Seek -> client?.seek(command.toOptions()).tell("seek", done)
+				is GoogleCastControl.Volume -> onDevice("volume", done) { it.volume = command.level }
+				is GoogleCastControl.Muted -> onDevice("mute", done) { it.isMute = command.muted }
 			}
 		}
 
 	override fun send(
 		namespace: String,
 		json: String,
+		done: (reason: String?) -> Unit,
 	): Unit =
 		onMain {
-			session()?.sendMessage(namespace, json)
+			session()?.sendMessage(namespace, json)?.setResultCallback { status ->
+				done(if (status.isSuccess) null else "cast-message-failed-${status.statusCode}")
+			} ?: done(NO_SESSION)
 		}
 
-	private fun session(): CastSession? = CastContext.getSharedInstance(context).sessionManager.currentCastSession
+	private fun PendingResult<RemoteMediaClient.MediaChannelResult>?.tell(
+		name: String,
+		done: (reason: String?) -> Unit,
+	) {
+		if (this == null) return done(NO_SESSION)
+		setResultCallback { result ->
+			done(if (result.status.isSuccess) null else "cast-$name-failed-${result.status.statusCode}")
+		}
+	}
+
+	// The device volume calls answer by throwing.
+	private fun onDevice(
+		name: String,
+		done: (reason: String?) -> Unit,
+		change: (CastSession) -> Unit,
+	) {
+		val target: CastSession = session() ?: return done(NO_SESSION)
+		done(runCatching { change(target) }.fold({ null }, { "cast-$name-failed" }))
+	}
+
+	private fun session(): CastSession? = castContext()?.sessionManager?.currentCastSession
+
+	// Play Services may be missing or too old, and the SDK then throws.
+	private fun castContext(): CastContext? = runCatching { CastContext.getSharedInstance(context) }.getOrNull()
+
+	private fun unavailable() {
+		events?.onUnsupported("cast-sdk-unavailable")
+	}
 
 	private fun joined(session: CastSession) {
 		leaveClient()

@@ -13,7 +13,7 @@ import NoMercyVideoPlayer
 final class GoogleCastIos: NSObject, GoogleCastFramework {
     private let channel: GCKGenericChannel
     private weak var events: GoogleCastEvents?
-    private var loads: [GCKRequestID: (String?) -> Void] = [:]
+    private var answers: [GCKRequestID: (String?) -> Void] = [:]
 
     init(customReceiverNamespace: String) {
         channel = GCKGenericChannel(namespace: customReceiverNamespace)
@@ -74,26 +74,36 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
 
         let sent = media.loadMedia(with: request.build())
         sent.delegate = self
-        loads[sent.requestID] = done
+        answers[sent.requestID] = done
     }
 
-    func control(command: GoogleCastControl) {
+    // Every command and message answers: nil when taken, a reason when refused.
+    func control(command: GoogleCastControl, done: @escaping (String?) -> Void) {
+        var request: GCKRequest?
         switch command {
-        case is GoogleCastControlPlay: media?.play()
-        case is GoogleCastControlPause: media?.pause()
-        case is GoogleCastControlStop: media?.stop()
+        case is GoogleCastControlPlay: request = media?.play()
+        case is GoogleCastControlPause: request = media?.pause()
+        case is GoogleCastControlStop: request = media?.stop()
         case let seek as GoogleCastControlSeek:
             let options = GCKMediaSeekOptions()
             options.interval = seek.positionSeconds
-            media?.seek(with: options)
-        case let volume as GoogleCastControlVolume: session?.setDeviceVolume(Float(volume.level))
-        case let muted as GoogleCastControlMuted: session?.setDeviceMuted(muted.muted)
+            request = media?.seek(with: options)
+        case let volume as GoogleCastControlVolume: request = session?.setDeviceVolume(Float(volume.level))
+        case let muted as GoogleCastControlMuted: request = session?.setDeviceMuted(muted.muted)
         default: break
         }
+        guard let request else {
+            done("cast-no-session")
+            return
+        }
+        request.delegate = self
+        answers[request.requestID] = done
     }
 
-    func send(namespace: String, json: String) {
-        channel.sendTextMessage(json, error: nil)
+    func send(namespace: String, json: String, done: @escaping (String?) -> Void) {
+        var error: GCKError?
+        let sent = channel.sendTextMessage(json, error: &error)
+        done(sent ? nil : "cast-message-failed-\(error?.code ?? 0)")
     }
 
     private func joined(_ session: GCKCastSession) {
@@ -106,11 +116,15 @@ final class GoogleCastIos: NSObject, GoogleCastFramework {
     }
 
     private func answer(_ request: GCKRequest, _ reason: String?) {
-        loads.removeValue(forKey: request.requestID)?(reason)
+        answers.removeValue(forKey: request.requestID)?(reason)
     }
 }
 
 extension GoogleCastIos: GCKSessionManagerListener {
+    func sessionManager(_ sessionManager: GCKSessionManager, willStart session: GCKCastSession) {
+        events?.onSessionStarting()
+    }
+
     func sessionManager(_ sessionManager: GCKSessionManager, didStart session: GCKCastSession) {
         joined(session)
     }
@@ -124,7 +138,7 @@ extension GoogleCastIos: GCKSessionManagerListener {
     }
 
     func sessionManager(_ sessionManager: GCKSessionManager, didEnd session: GCKCastSession, withError error: Error?) {
-        events?.onSessionEnded()
+        events?.onSessionEnded(reason: error.map { "cast-session-lost-\(($0 as NSError).code)" })
     }
 }
 

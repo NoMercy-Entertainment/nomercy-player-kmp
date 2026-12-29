@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.plugins.cast
 
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -162,7 +164,12 @@ public open class CastSenderPlugin(
 	// A receiver error message on the library namespace becomes cast:error with its reason.
 	private fun onReceiverMessage(raw: String) {
 		val reason: String = receiverErrorReason(raw) ?: return
-		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(IllegalStateException(reason), reason))
+		failed(CastException(CoreErrorCodes.LOAD_FAILED, reason))
+	}
+
+	private fun unsupported(reason: String) {
+		failed(CastException(CastErrorCodes.UNSUPPORTED, reason))
+		emit(CastSenderEventKeys.Unsupported, CastSenderEvents.Unsupported(reason))
 	}
 
 	private val receiver: CastRemoteSession =
@@ -214,10 +221,7 @@ public open class CastSenderPlugin(
 	override fun use() {
 		val remote: CastSession =
 			session ?: run {
-				emit(
-					CastSenderEventKeys.Unsupported,
-					CastSenderEvents.Unsupported("no cast session was supplied to this player"),
-				)
+				unsupported("no cast session was supplied to this player")
 				return
 			}
 
@@ -500,7 +504,11 @@ public open class CastSenderPlugin(
 	// exception out of a forwarded pause would take the chrome down with it.
 	private fun report(cause: Throwable) {
 		logger.warn("cast command failed: ${cause.message}")
-		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(cause))
+		failed(cause as? PlayerError ?: CastException(CastErrorCodes.REFUSED, cause.message ?: "cast-failed", cause))
+	}
+
+	private fun failed(error: PlayerError) {
+		emit(CastSenderEventKeys.Failed, CastSenderEvents.Failed(error, error.message))
 	}
 }
 
