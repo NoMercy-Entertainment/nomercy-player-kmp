@@ -40,23 +40,24 @@ internal suspend fun appleSourceBytes(
 	length: Int,
 ): ByteArray? = if (url.fileURL) readFromDisk(url, from, length) else readOverHttp(url, headers, from, length)
 
-/** True when the playlist at [url], or the first stream a master names, holds no piece. */
+/** One empty variant cannot speak for other variants. */
 internal suspend fun playlistIsEmpty(
 	url: String,
 	read: suspend (String) -> String?,
 ): Boolean {
 	val text: String = read(url) ?: return false
 	val stream: String = firstStreamOf(text) ?: return isEmptyPlaylist(text)
-	val address: String? = NSURL.URLWithString(stream, relativeToURL = NSURL.URLWithString(url))?.absoluteString
-	return address?.let { read(it) }?.let(::isEmptyPlaylist) == true
+	val master = NSURL.URLWithString(url)
+	val variant = NSURL.URLWithString(stream, relativeToURL = master)
+	val allowed = variant?.scheme == master?.scheme || variant?.scheme == "https"
+	return allowed && variant?.absoluteString?.let { read(it) }?.let(::isEmptyPlaylist) == true
 }
 
-private fun firstStreamOf(text: String): String? =
-	text
-		.lineSequence()
-		.map { it.trim() }
-		.dropWhile { !it.startsWith(STREAM_TAG) }
-		.firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+private fun firstStreamOf(text: String): String? {
+	val lines = text.lineSequence().map { it.trim() }
+	if (lines.count { it.startsWith(STREAM_TAG) } != 1) return null
+	return lines.dropWhile { !it.startsWith(STREAM_TAG) }.firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+}
 
 @OptIn(ExperimentalForeignApi::class)
 private fun readFromDisk(

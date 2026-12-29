@@ -27,6 +27,28 @@ private const val FULL = "#EXTM3U\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n"
 
 class AppleSourceTest {
 	@Test
+	fun anEmptyPlaylistFailsBeforeTheAssetCanReadItAgain() =
+		runTest {
+			val backend = AVPlayerVideoBackend()
+			val asked = mutableListOf<String>()
+			val failures = mutableListOf<Any?>()
+			val address = "https://example.com/film.m3u8"
+			backend.playlistReader = { url, _ ->
+				asked += url
+				EMPTY
+			}
+			backend.assetLoader = { _, _ -> error("second load") }
+			backend.on(CanonicalBackendEvent.ERROR) { failures += it }
+			try {
+				backend.load(address, LoadOptions())
+				assertEquals(listOf(address), asked)
+				assertEquals(emptyPlaylistFailure(), failures.single())
+			} finally {
+				backend.release()
+			}
+		}
+
+	@Test
 	fun aMasterIsAsEmptyAsItsFirstStream() =
 		runTest {
 			val asked = mutableListOf<String>()
@@ -40,6 +62,8 @@ class AppleSourceTest {
 			assertTrue(empty)
 			assertEquals(listOf(master, "https://host.test/film/low/index.m3u8"), asked)
 			assertFalse(playlistIsEmpty(master) { url -> if (url == master) MASTER else FULL })
+			val alternatives = MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=2\nhigh/index.m3u8\n"
+			assertFalse(playlistIsEmpty(master) { url -> if (url == master) alternatives else EMPTY })
 			assertFalse(playlistIsEmpty(master) { null })
 		}
 

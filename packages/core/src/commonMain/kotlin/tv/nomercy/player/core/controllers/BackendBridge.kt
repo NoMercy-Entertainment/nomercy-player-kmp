@@ -46,6 +46,7 @@ import tv.nomercy.player.core.ports.Damage
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.ScreenChangeWait
+import tv.nomercy.player.core.ports.SkippedPiece
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.VideoSize
@@ -255,8 +256,10 @@ public class BackendBridge(
 			if (payload is EngineFailure) {
 				announceFailure(backend, payload)
 			} else {
-				recovery.tail.remember(null)
-				tellPieceLost(backend, payload as? Double)
+				val piece = payload as? SkippedPiece
+				if (piece?.isLast == true) recovery.tail.remember(null, isLast = true)
+				if (payload is Double) recovery.tail.remember(null)
+				tellPieceLost(backend, piece?.atSeconds ?: payload as? Double)
 			}
 		}
 	}
@@ -266,7 +269,12 @@ public class BackendBridge(
 		damage: Damage?,
 	) {
 		if (damage == null) return
-		val what: String = if (damage.part == Part.SOUND_DECODER) "sound" else "picture"
+		val what =
+			when (damage.part) {
+				Part.SOUND_DECODER -> "sound"
+				Part.VIDEO_DECODER -> "picture"
+				else -> "media"
+			}
 		val message = "part of the $what is damaged at ${damage.atSeconds} s, playback goes on"
 		tellWarning(backend, EngineNews(CoreErrorCodes.DECODE_SKIP, message, ReasonCode.MEASURED_DECODE_ERROR, damage.part))
 	}

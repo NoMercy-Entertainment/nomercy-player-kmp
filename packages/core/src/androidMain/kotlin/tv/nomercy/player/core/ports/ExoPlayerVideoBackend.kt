@@ -171,6 +171,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	) : this(context, scope, equaliser, null)
 
 	private val bus = StringEventBus()
+	private val playingLevel = PlayingLevel(bus)
 
 	@Volatile private var startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT
 
@@ -602,6 +603,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				decoderReuseEvaluation: DecoderReuseEvaluation?,
 			) {
 				rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
+				playingLevel.inputFormat(player.currentTracks, format)
 				sourceEvents.formatChanged(shownPicture(format))
 				playbackWatch.restart()
 			}
@@ -1390,6 +1392,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		url: String,
 		opts: LoadOptions,
 	) {
+		playingLevel.restart()
 		val useEffect = videoEffect.enabledFor(opts.item)
 		if (!loadFromStandby(url, opts, useEffect)) {
 			selectRenderer(useEffect)

@@ -18,6 +18,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LostPiece
+import tv.nomercy.player.core.ports.SkippedPiece
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -161,6 +162,37 @@ class MissingPieceRecoveryTest {
 
 			assertEquals(1, backend.pauseCount)
 			assertEquals(1, ends)
+		}
+
+	@Test
+	fun aMissingMiddlePieceDoesNotTurnRoundingAtTheEndIntoAFailure() =
+		runTest {
+			val player = loaded()
+			var ends = 0
+			player.on(CoreEvents.Ended) { ends++ }
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, SkippedPiece(isLast = false))
+			backend.currentTimeValue = 59.1
+			backend.fire(CanonicalBackendEvent.ENDED)
+
+			assertEquals(1, ends)
+			assertEquals(listOf(MEDIA_ABSENT), warnings.map { it.code })
+			assertEquals(emptyList(), errors)
+		}
+
+	@Test
+	fun theLastRefusedPieceFailsEvenWhenTheEngineShortensItsLength() =
+		runTest {
+			val player = loaded()
+			var ends = 0
+			player.on(CoreEvents.Ended) { ends++ }
+			backend.fire(CanonicalBackendEvent.SOURCE_PIECE_LOST, SkippedPiece(isLast = true))
+			backend.durationValue = 54.0
+			backend.currentTimeValue = 54.0
+			backend.fire(CanonicalBackendEvent.ENDED)
+
+			assertEquals(0, ends)
+			assertEquals(ReasonCode.SOURCE_MISSING, errors.single().reason)
+			assertEquals(MEDIA_ABSENT, errors.single().code)
 		}
 
 	@Test

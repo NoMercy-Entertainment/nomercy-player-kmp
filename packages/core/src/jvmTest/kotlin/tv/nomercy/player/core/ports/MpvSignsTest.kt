@@ -48,7 +48,18 @@ class MpvSignsTest {
 	fun aSkippedSegmentIsALostPiece() {
 		val line = "hls: Segment 1 of playlist 0 failed too many times, skipping"
 
-		assertEquals(MpvSign.PieceLost, signs.take(DEMUXER, line))
+		assertEquals(MpvSign.PieceLost(1L, 0), signs.take(DEMUXER, line))
+	}
+
+	@Test
+	fun theLastPieceCountsFromTheMediaSequenceOfItsOwnPlaylist() {
+		val lines = listOf("#EXT-X-MEDIA-SEQUENCE:8", "#EXTINF:4,", "a.ts", "#EXTINF:4,", "b.ts")
+		assertEquals(null, lastSequence(lines))
+		val last = lastSequence(lines + "#EXT-X-ENDLIST")
+		assertEquals(9L, last)
+		assertFalse(MpvSign.PieceLost(8L, 0).isLast(last))
+		assertTrue(MpvSign.PieceLost(9L, 0).isLast(last))
+		assertFalse(MpvSign.PieceLost(9L, 1).isLast(last))
 	}
 
 	@Test

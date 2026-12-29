@@ -20,7 +20,7 @@ internal data class AppleError(
 	val text: String? = null,
 	/** Domain and code of the error under this one. */
 	val underlying: String? = null,
-	val audioOnly: Boolean = false,
+	val mediaType: String? = null,
 )
 
 /** One look at the player. */
@@ -46,7 +46,8 @@ internal class AppleWatching(
 ) {
 	private val watch = PlaybackWatch()
 	private val told: MutableSet<ReasonCode> = mutableSetOf()
-	private var hasFailed: Boolean = false
+	var hasFailed: Boolean = false
+		private set
 	private val picture = PlayedPicture()
 
 	fun newItem() {

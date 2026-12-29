@@ -19,6 +19,11 @@ private const val MAX_HOPS = 5
 private val REDIRECTS: Set<Int> = setOf(301, 302, 303, 307, 308)
 private val WEB_ADDRESS = Regex("^https?://.*", RegexOption.IGNORE_CASE)
 
+internal class MpvAddress(
+	val url: String,
+	val lines: List<String>? = null,
+)
+
 /**
  * The address the engine opens for a load.
  *
@@ -38,11 +43,11 @@ internal class MpvFirstAddress {
 	suspend fun of(
 		url: String,
 		opts: LoadOptions,
-	): String? {
+	): MpvAddress? {
 		val mine: Int = drop()
-		val gate: HeaderGate = opts.headerGate ?: return url
-		if (!carriesToken(opts.headersAt(url))) return url
-		val address: String = withContext(Dispatchers.IO) { followed(url, opts.headers, gate) }
+		val gate: HeaderGate = opts.headerGate ?: return MpvAddress(url)
+		if (!carriesToken(opts.headersAt(url))) return MpvAddress(url)
+		val address = withContext(Dispatchers.IO) { followed(url, opts.headers, gate) }
 
 		return address.takeIf { mine == turn }
 	}
@@ -54,11 +59,12 @@ internal class MpvFirstAddress {
 		url: String,
 		carried: Map<String, String>,
 		gate: HeaderGate,
-	): String {
-		var address: String = url
+	): MpvAddress {
+		var address = MpvAddress(url)
 		var hops = 0
 		while (hops < MAX_HOPS) {
-			address = nextOf(address, gate.headersFor(address, carried)) ?: break
+			address = nextOf(address.url, gate.headersFor(address.url, carried)) ?: break
+			if (address.lines != null) break
 			hops += 1
 		}
 
@@ -69,7 +75,7 @@ internal class MpvFirstAddress {
 	private fun nextOf(
 		address: String,
 		headers: Map<String, String>,
-	): String? {
+	): MpvAddress? {
 		if (!WEB_ADDRESS.matches(address)) return null
 		var connection: HttpURLConnection? = null
 		return try {
@@ -80,7 +86,12 @@ internal class MpvFirstAddress {
 			headers.forEach(connection::setRequestProperty)
 			val isMoved: Boolean = connection.responseCode in REDIRECTS
 			val target: String? = if (isMoved) connection.getHeaderField("Location") else null
-			target?.let { URI(address).resolve(it).toString() }
+			when {
+				target != null -> MpvAddress(URI(address).resolve(target).toString())
+				isMpvPlaylist(address) && connection.responseCode == HttpURLConnection.HTTP_OK ->
+					MpvAddress(address, connection.playlistLines())
+				else -> null
+			}
 		} catch (_: IOException) {
 			null
 		} catch (_: IllegalArgumentException) {

@@ -29,6 +29,8 @@ import platform.Foundation.create
 import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
 import platform.Foundation.writeToFile
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.QualityDescriptor
 import kotlin.math.abs
 import kotlin.test.Test
@@ -249,6 +251,24 @@ class AVPlayerVideoBackendTest {
 
 	private fun postPlayedToEnd(item: AVPlayerItem?) {
 		NSNotificationCenter.defaultCenter.postNotificationName(AVPlayerItemDidPlayToEndTimeNotification, item)
+	}
+
+	@Test
+	fun aLengthLearnedAfterMetadataIsReadableDuringEachChange() {
+		val backend = AVPlayerVideoBackend()
+		val player = ComposedPlayer(backend = backend)
+		val seen = mutableListOf<Double>()
+		player.on(CoreEvents.Duration) { seen += player.duration() }
+		try {
+			backend.updateLength(0.0, ready = true)
+			backend.updateLength(60.0, ready = true)
+			backend.updateLength(60.0, ready = true)
+			backend.updateLength(54.0, ready = true)
+			assertEquals(listOf(60.0, 54.0), seen)
+			assertEquals(54.0, backend.duration())
+		} finally {
+			kotlinx.coroutines.runBlocking { player.dispose() }
+		}
 	}
 
 	@Test

@@ -8,12 +8,18 @@
 
 package tv.nomercy.player.core.ports
 
+import platform.AVFoundation.AVErrorDecodeFailed
+import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVMediaTypeAudio
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorNetworkConnectionLost
 import platform.Foundation.NSURLErrorNotConnectedToInternet
 import platform.Foundation.NSURLErrorTimedOut
+import tv.nomercy.player.core.device.AppleError
+import tv.nomercy.player.core.device.badVideoData
+import tv.nomercy.player.core.device.decoder
 import tv.nomercy.player.core.net.HttpStatus
 
 /** One line of an item's error log. */
@@ -24,7 +30,8 @@ internal data class AppleLogEntry(
 )
 
 /** AVPlayer skips a piece with one of these answers and only says so in the log. */
-private val GONE_ANSWERS: List<String> = listOf("HTTP 404", "HTTP 410")
+private val GONE_STATUSES = setOf(HttpStatus.NOT_FOUND.toLong(), HttpStatus.GONE.toLong())
+private val GONE_ANSWERS = GONE_STATUSES.map { "HTTP $it" }
 
 private val UNREACHED_CODES: Set<Long> =
 	setOf(
@@ -41,10 +48,60 @@ internal class AppleSigns {
 	private var answeredPast = 0
 	private var loadedUpTo = 0.0
 
-	fun restart() {
+	private var growing = false
+	private var longest = 0.0
+	private var refused = false
+	private var checked = 0
+	private var pending: Damage? = null
+
+	fun restart(isGrowing: Boolean = false) {
 		heard = 0
 		answeredPast = 0
 		loadedUpTo = 0.0
+		growing = isGrowing
+		longest = 0.0
+		refused = false
+		checked = 0
+		pending = null
+	}
+
+	fun live() {
+		growing = true
+	}
+
+	fun length(seconds: Double) {
+		if (seconds.isFinite()) longest = maxOf(longest, seconds)
+	}
+
+	fun missingEnd(position: Double): Boolean {
+		val finishedWithRefusals = !growing && refused
+		return finishedWithRefusals && endsShort(position, longest)
+	}
+
+	fun sought() {
+		pending = null
+	}
+
+	// A jump alone may be a seek. Only an explicit decode error followed by progress is a warning.
+	fun damage(
+		log: List<AppleLogEntry>,
+		position: Double,
+		audioOnly: Boolean,
+	): Damage? {
+		val fresh = log.drop(checked)
+		checked = log.size
+		val media = AVMediaTypeAudio.takeIf { audioOnly }
+		val error = fresh.firstNotNullOfOrNull { it.decodeError(media) }
+		if (pending == null && error != null) pending = Damage(position, error.decoder())
+		val skipped = pending?.takeIf { position > it.atSeconds }
+		if (skipped != null) pending = null
+		return skipped
+	}
+
+	private fun AppleLogEntry.decodeError(media: String?): AppleError? {
+		val error = AppleError(domain, code, text = comment, mediaType = media)
+		val decode = domain == AVFoundationErrorDomain && code == AVErrorDecodeFailed
+		return error.takeIf { decode || it.badVideoData() }
 	}
 
 	/** One look at a playing item: the pieces newly gone, and whether data still arrives. */
@@ -62,7 +119,12 @@ internal class AppleSigns {
 	fun lostPieces(log: List<AppleLogEntry>): Int {
 		val fresh: List<AppleLogEntry> = log.drop(heard)
 		heard = log.size
-		return fresh.count { entry -> GONE_ANSWERS.any { it in entry.comment.orEmpty() } }
+		val lost =
+			fresh.count { entry ->
+				entry.code in GONE_STATUSES || GONE_ANSWERS.any { it in entry.comment.orEmpty() }
+			}
+		if (lost > 0) refused = true
+		return lost
 	}
 
 	/** Data arrived, so what failed before this is over. */
