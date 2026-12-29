@@ -73,6 +73,52 @@
       }
     }
   },
+  "subtitled": {
+    "media": {
+      "contentId": "https://example.test/episode.m3u8",
+      "contentType": "application/x-mpegURL",
+      "streamType": "BUFFERED",
+      "metadata": {
+        "title": "An episode",
+        "subtitle": "A series",
+        "seriesTitle": "A series",
+        "season": 1,
+        "episode": 2,
+        "images": [
+          {
+            "url": "https://example.test/still.jpg"
+          }
+        ]
+      },
+      "customData": {
+        "subtitles": [
+          {
+            "id": 2,
+            "language": "nl",
+            "name": "Dutch",
+            "url": "https://example.test/subs/nl.ass",
+            "format": "ass"
+          }
+        ]
+      },
+      "tracks": [
+        {
+          "trackId": 1,
+          "type": "TEXT",
+          "subtype": "SUBTITLES",
+          "trackContentId": "https://example.test/subs/en.vtt",
+          "trackContentType": "text/vtt",
+          "language": "en",
+          "name": "English"
+        }
+      ]
+    },
+    "currentTime": 0.0,
+    "autoplay": true,
+    "activeTrackIds": [
+      1
+    ]
+  },
   "choices": {
     "status": {
       "mediaSessionId": 7,
