@@ -17,11 +17,14 @@ import tv.nomercy.player.core.events.StreamError
 private const val HIDDEN = "***"
 private val ADDRESS = Regex("""\b([a-zA-Z][a-zA-Z0-9+.-]*://)([^\s/?#"']*@)?([^\s?#"']*)([?#][^\s"']*)?""")
 private val BEARER = Regex("""(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+""")
-private val HEADER_LINE =
-	Regex("""(?i)\b(authorization|x-api-key|x-auth-token)(\s*[:=]\s*)(?!bearer\b|basic\b|\*)[^\s,;"'}\]]+""")
 
-// The whole rest of the line: the session is rarely the first cookie.
-private val COOKIE_LINE = Regex("""(?i)\b(set-cookie|cookie)(\s*[:=]\s*)[^\r\n"'}]+""")
+// Everything after the name to the end of the line; a quoted value ends at its quote.
+private val SECRET_HEADER =
+	Regex(
+		"""(?i)\b(set-cookie|cookie|proxy-authorization|authorization|x-api-key|x-auth-token)""" +
+			"""((?:\\*["'])?\s*[:=]\s*)""" +
+			"""(?:(\\+["'])(?:(?!\3)[^\r\n])*|(["'])(?:\\.|(?!\4)[^\\\r\n])*|[^\r\n]+)""",
+	)
 private val SECRET_PAIR =
 	Regex("""(?i)\b(access_token|refresh_token|token|api_key|apikey|password|secret|signature|sig)=[^\s&"']+""")
 private val SECRET_NAME =
@@ -35,7 +38,8 @@ internal fun redacted(text: String): String {
 			val query: String = found.groupValues.last()
 			scheme + place + if (query.isEmpty()) "" else "${query.first()}$HIDDEN"
 		}
-	val headers: String = COOKIE_LINE.replace(HEADER_LINE.replace(addresses, "$1$2$HIDDEN"), "$1$2$HIDDEN")
+	val headers: String =
+		SECRET_HEADER.replace(addresses) { found -> found.groupValues.drop(1).joinToString("") + HIDDEN }
 	return SECRET_PAIR.replace(BEARER.replace(headers, "$1 $HIDDEN"), "$1=$HIDDEN")
 }
 
