@@ -8,44 +8,12 @@
 
 package tv.nomercy.player.core.events
 
-import tv.nomercy.player.core.device.ReasonCode
-import tv.nomercy.player.core.errors.ErrorScope
-import tv.nomercy.player.core.errors.Severity
-
 // The payload types the contract names rather than spelling out inline.
 //
 // These are hand-authored because a name in the contract means the shape is
 // shared by several events and worth reading as one thing. Everything the
 // contract states as an inline object literal is generated instead — see
 // GeneratedEventPayloads.kt.
-
-// What every error tier carries: fatal, error, warning, info, and the fourteen
-// stage-specific *Error events.
-//
-// It is the error's information rather than the error itself, so a listener
-// can render it without catching anything, and a Connect client can put it on
-// the wire.
-public data class PlayerErrorEvent(
-	val code: String,
-	val message: String,
-	val severity: Severity,
-	val scope: ErrorScope,
-	val suggestion: String? = null,
-	val context: Map<String, Any?> = emptyMap(),
-	/** Why playback failed. Null when the engine does not know it, or when no source failed. */
-	val reason: ReasonCode? = null,
-) {
-	// In the body, so the released constructor and copy stay as they are.
-
-	/** The typed place where it happened. The same value as [scope]. */
-	public var where: ErrorScope? = scope
-
-	/** How many times in a row it came. Set on the failures of a report, not on a live event. */
-	public var count: Int? = null
-
-	/** The id of the server answer. It links to the server log. Null: the server sent none. */
-	public var traceId: String? = context["traceId"] as? String
-}
 
 // A subtitle or chapter cue crossing the playhead.
 public data class CueEvent(
