@@ -23,6 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -67,7 +68,23 @@ private data class RecordedEpisode(
 	override val episode: Int? = 2,
 	override val durationSeconds: Double? = null,
 	override val progress: WatchProgress? = null,
+	override val subtitles: List<SubtitleTrack> = emptyList(),
 ) : VideoPlaylistItem
+
+private const val ENGLISH = "English"
+private const val DUTCH = "Dutch"
+private const val CONTENT_ID = "contentId"
+private const val TRACK_ID = "trackId"
+private const val LANGUAGE = "language"
+
+private val subtitleFiles =
+	listOf(
+		SubtitleTrack("s-en", "en", ENGLISH, url = "https://example.test/subs/en.vtt"),
+		SubtitleTrack("s-nl", "nl", DUTCH, url = "https://example.test/subs/nl.ass"),
+	)
+
+private const val SUBTITLED = "subtitled"
+private const val TRACK_LIST = "tracks"
 
 private val format =
 	Json {
@@ -112,7 +129,7 @@ class CastRecordedMessagesTest {
 		val bytes: ByteArray = recording.readText().replace("\r\n", "\n").encodeToByteArray()
 		val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-		assertEquals("f08d5957bfe5880db0f518d539b3068b4a416459b200cb43634f92dfb9536c1b", hash)
+		assertEquals("e2756859d20cb37a07cb77ad76db7a6ad3983758a43f8e05f348a4053f87f1bc", hash)
 	}
 
 	// cast-behavior 19, cast-behavior 18
@@ -138,8 +155,8 @@ class CastRecordedMessagesTest {
 		val room = Room(this)
 		val backend =
 			FakeVideoBackend().apply {
-				subtitleTracks = listOf(SubtitleTrack("s0", "en", "English"), SubtitleTrack("s1", "nl", "Dutch"))
-				audio = listOf(AudioTrack("a0", "en", "English"), AudioTrack("a1", "nl", "Dutch"))
+				subtitleTracks = listOf(SubtitleTrack("s0", "en", ENGLISH), SubtitleTrack("s1", "nl", DUTCH))
+				audio = listOf(AudioTrack("a0", "en", ENGLISH), AudioTrack("a1", "nl", DUTCH))
 			}
 		val player = NMVideoPlayer(backend, backend, scope = backgroundScope)
 		player.setup()
@@ -207,6 +224,31 @@ class CastRecordedMessagesTest {
 			assertEquals(listOf("first-sign-in", SECOND_SIGN_IN), signedIn.map { it.credentials })
 		}
 
+	// cast-behavior 19
+	@Test
+	fun theReceiverReadsTheRecordedSubtitleLoad() =
+		runTest {
+			val room = Room(this)
+			room.cast.join()
+
+			room.cast.tvEvents?.onLoad(recordedPart(SUBTITLED).toLoad()) {}
+			runCurrent()
+
+			val launch = room.playback.commands.filterIsInstance<ReceiverCommand.Launch>().single()
+			assertEquals(subtitleFiles.map { it.url }, launch.subtitles.map { it.url })
+			assertEquals(subtitleFiles.first().url, launch.subtitle?.url)
+		}
+
+	// cast-behavior 46: an older receiver reads the fields it knows, so tracks only add to the load.
+	@Test
+	fun theSubtitleLoadOnlyAddsToTheOlderLoad() {
+		val older: JsonObject = recordedPart(EPISODE).part(MEDIA_KEY)
+		val newer: JsonObject = recordedPart(SUBTITLED).part(MEDIA_KEY)
+
+		assertEquals(older.keys, newer.keys - TRACK_LIST - CUSTOM_DATA)
+		assertEquals(older.getValue(CONTENT_ID), newer.getValue(CONTENT_ID))
+	}
+
 	@Test
 	fun theSenderReadsTheRecordedMessages() =
 		runTest {
@@ -239,6 +281,7 @@ class CastRecordedMessagesTest {
 		runCurrent()
 		room.receiver.reportError("cannot-play", 905)
 		val episodeLoad: GoogleCastLoad = loadOfTheEpisode()
+		val subtitledLoad: GoogleCastLoad = loadOfTheEpisode(subtitleFiles)
 		val picks: JsonObject = recordedChoices()
 
 		val file: JsonObject =
@@ -253,18 +296,25 @@ class CastRecordedMessagesTest {
 				putJsonObject(EPISODE) {
 					put(MEDIA_KEY, episodeLoad.toJson().getValue(MEDIA_KEY))
 				}
+				put(SUBTITLED, subtitledLoad.toJson())
 				put("choices", picks)
 			}
 		return format.encodeToString(JsonObject.serializer(), file) + "\n"
 	}
 
 	// The load a video player makes of an episode, not one written by hand.
-	private suspend fun TestScope.loadOfTheEpisode(): GoogleCastLoad {
+	private suspend fun TestScope.loadOfTheEpisode(files: List<SubtitleTrack> = emptyList()): GoogleCastLoad {
 		val room = Room(this)
 		val backend = FakeVideoBackend()
 		val player = NMVideoPlayer(backend, backend, scope = backgroundScope)
+		val item = RecordedEpisode(subtitles = files)
 		player.setup()
-		player.queue(listOf(RecordedEpisode()))
+		player.queue(listOf(item))
+		if (files.isNotEmpty()) {
+			player.load(item)
+			runCurrent()
+			player.subtitle(player.subtitles().first())
+		}
 		player.addPlugin(CastSenderPlugin(player, backgroundScope, room.sender))
 		runCurrent()
 		room.cast.join()
@@ -316,9 +366,9 @@ private class CastingChoices(
 			((choices().part(STATUS)[MEDIA_KEY] as? JsonObject)?.get("tracks") as? JsonArray).orEmpty().map {
 				val track = it.jsonObject
 				CastTrack(
-					track.getValue("trackId").jsonPrimitive.long,
+					track.getValue(TRACK_ID).jsonPrimitive.long,
 					CastTrackType.valueOf(track.string("type").orEmpty()),
-					track.string("language"),
+					track.string(LANGUAGE),
 					track.string("name"),
 				)
 			}
@@ -344,22 +394,58 @@ private fun choices(): JsonObject =
 
 private fun JsonObject.part(name: String): JsonObject = getValue(name).jsonObject
 
+private fun recordedPart(name: String): JsonObject =
+	format
+		.parseToJsonElement(recording.readText())
+		.jsonObject
+		.part(name)
+
 // The load in the field names of Google's LoadRequestData, which the web library sends.
 private fun GoogleCastLoad.toJson(): JsonObject =
 	buildJsonObject {
 		putJsonObject(MEDIA_KEY) {
-			put("contentId", contentId)
+			put(CONTENT_ID, contentId)
 			put("contentType", contentType)
 			put("streamType", streamType.name)
 			put("metadata", metadataJson())
 			customData?.let { put(CUSTOM_DATA, format.parseToJsonElement(it)) }
+			if (tracks.isNotEmpty()) put(TRACK_LIST, tracksJson())
 		}
 		put("currentTime", positionSeconds)
 		put("autoplay", autoplay)
+		if (activeTrackIds.isNotEmpty()) putJsonArray(ACTIVE_TRACKS) { activeTrackIds.forEach { add(it) } }
 		credentials?.let {
 			put("credentials", it.credentials)
 			it.credentialsType?.let { type -> put("credentialsType", type) }
 		}
+	}
+
+private fun GoogleCastLoad.tracksJson(): JsonArray =
+	buildJsonArray {
+		tracks.forEach { track ->
+			addJsonObject {
+				put(TRACK_ID, track.id)
+				put("type", track.type.name)
+				put("subtype", "SUBTITLES")
+				put("trackContentId", track.url)
+				put("trackContentType", track.contentType)
+				put(LANGUAGE, track.language)
+				put("name", track.name)
+			}
+		}
+	}
+
+private fun JsonObject.toTracks(): List<CastTrack> =
+	(this[TRACK_LIST] as? JsonArray).orEmpty().map {
+		val track = it.jsonObject
+		CastTrack(
+			track.getValue(TRACK_ID).jsonPrimitive.long,
+			CastTrackType.valueOf(track.string("type").orEmpty()),
+			track.string(LANGUAGE),
+			track.string("name"),
+			url = track.string("trackContentId"),
+			contentType = track.string("trackContentType"),
+		)
 	}
 
 private fun GoogleCastLoad.metadataJson(): JsonObject =
@@ -379,10 +465,12 @@ private fun JsonObject.toLoad(): GoogleCastLoad {
 	val metadata: JsonObject = media.getValue("metadata").jsonObject
 
 	return GoogleCastLoad(
-		contentId = media.string("contentId").orEmpty(),
+		contentId = media.string(CONTENT_ID).orEmpty(),
 		contentType = media.string("contentType").orEmpty(),
 		positionSeconds = getValue("currentTime").jsonPrimitive.double,
 		autoplay = getValue("autoplay").jsonPrimitive.boolean,
+		tracks = media.toTracks(),
+		activeTrackIds = (this[ACTIVE_TRACKS] as? JsonArray).orEmpty().map { it.jsonPrimitive.long },
 		title = metadata.string("title"),
 		subtitle = metadata.string(SUBTITLE),
 		images = (metadata[IMAGES] as? JsonArray).orEmpty().mapNotNull { it.jsonObject.string("url") },

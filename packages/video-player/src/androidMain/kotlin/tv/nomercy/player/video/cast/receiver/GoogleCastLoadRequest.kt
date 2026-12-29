@@ -11,8 +11,11 @@ package tv.nomercy.player.video.cast.receiver
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
+import com.google.android.gms.cast.MediaTrack
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastStreamType
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
 
 private const val MS_PER_SECOND: Double = 1000.0
@@ -37,7 +40,16 @@ internal fun MediaLoadRequestData.toLoad(): GoogleCastLoad? {
 		seriesTitle = info.metadata?.getString(MediaMetadata.KEY_SERIES_TITLE),
 		season = info.metadata.number(MediaMetadata.KEY_SEASON_NUMBER),
 		episode = info.metadata.number(MediaMetadata.KEY_EPISODE_NUMBER),
+		tracks = info.mediaTracks.orEmpty().mapNotNull { it.toTextTrack() },
+		activeTrackIds = activeTrackIds?.toList().orEmpty(),
 	)
 }
+
+private fun MediaTrack.toTextTrack(): CastTrack? =
+	if (type != MediaTrack.TYPE_TEXT) {
+		null
+	} else {
+		CastTrack(id, CastTrackType.TEXT, language, name, url = contentId, contentType = contentType)
+	}
 
 private fun MediaMetadata?.number(key: String): Int? = if (this != null && containsKey(key)) getInt(key) else null

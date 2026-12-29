@@ -267,6 +267,16 @@ private fun MediaTrack.toCastTrack(): CastTrack? {
 	return CastTrack(id, kind, language, name)
 }
 
+// The phone's load and the television's status give Google the same track.
+internal fun CastTrack.toMediaTrack(): MediaTrack {
+	val text: Boolean = type == CastTrackType.TEXT
+	val track = MediaTrack.Builder(id, if (text) MediaTrack.TYPE_TEXT else MediaTrack.TYPE_AUDIO)
+	if (text) track.setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
+	url?.let { track.setContentId(it) }
+	contentType?.let { track.setContentType(it) }
+	return track.setName(name).setLanguage(language).build()
+}
+
 private fun GoogleCastControl.Seek.toOptions(): MediaSeekOptions =
 	MediaSeekOptions.Builder().setPosition((positionSeconds * MS_PER_SECOND).toLong()).build()
 
@@ -304,6 +314,7 @@ private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
 				if (streamType == CastStreamType.LIVE) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED,
 			).setMetadata(toMetadata())
 	customData?.let { info.setCustomData(JSONObject(it)) }
+	if (tracks.isNotEmpty()) info.setMediaTracks(tracks.map { it.toMediaTrack() })
 
 	val request =
 		MediaLoadRequestData
@@ -311,6 +322,7 @@ private fun GoogleCastLoad.toRequest(): MediaLoadRequestData {
 			.setMediaInfo(info.build())
 			.setAutoplay(autoplay)
 			.setCurrentTime((positionSeconds * MS_PER_SECOND).toLong())
+	if (activeTrackIds.isNotEmpty()) request.setActiveTrackIds(activeTrackIds.toLongArray())
 	credentials?.let {
 		request.setCredentials(it.credentials)
 		request.setCredentialsType(it.credentialsType)

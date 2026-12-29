@@ -18,12 +18,18 @@ import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.tv.CastReceiverContext
+import com.google.android.gms.cast.tv.media.EditTracksInfoData
+import com.google.android.gms.cast.tv.media.MediaCommandCallback
 import com.google.android.gms.cast.tv.media.MediaException
 import com.google.android.gms.cast.tv.media.MediaLoadCommandCallback
 import com.google.android.gms.cast.tv.media.MediaManager
+import com.google.android.gms.cast.tv.media.MediaStatusModifier
+import com.google.android.gms.cast.tv.media.SetPlaybackRateRequestData
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import tv.nomercy.player.core.plugins.cast.CAST_RECEIVER_NAMESPACE
+import tv.nomercy.player.video.cast.toMediaTrack
 
 /**
  * [GoogleCastTv] over Cast Connect.
@@ -54,12 +60,45 @@ public class AndroidGoogleCastTv(
 			): Task<MediaLoadRequestData> = load(request)
 		}
 
+	// Play, pause, seek and stop go through the media session; tracks and speed only come here.
+	private val commands =
+		object : MediaCommandCallback() {
+			override fun onEditTracksInfo(
+				senderId: String?,
+				request: EditTracksInfoData,
+			): Task<Void> {
+				// A change of the text style alone names no tracks.
+				val ids: LongArray? = request.activeTrackIds
+				return if (ids == null) {
+					super.onEditTracksInfo(senderId, request)
+				} else {
+					answer(ReceiverCommand.SetActiveTracks(ids.toList()))
+				}
+			}
+
+			override fun onSetPlaybackRate(
+				senderId: String?,
+				request: SetPlaybackRateRequestData,
+			): Task<Void> {
+				val current: Double = manager().mediaStatusModifier.playbackRate ?: 1.0
+				val rate: Double =
+					request.playbackRate ?: request.relativePlaybackRate?.let { current * it } ?: current
+				return answer(ReceiverCommand.SetPlaybackRate(rate))
+			}
+		}
+
+	private fun answer(command: ReceiverCommand): Task<Void> {
+		events?.onCommand(command)
+		return Tasks.forResult(null)
+	}
+
 	override fun start(events: GoogleCastTvEvents) {
 		this.events = events
 		CastReceiverContext.initInstance(context)
 		val receiver: CastReceiverContext = CastReceiverContext.getInstance()
 		session = newSession().also { receiver.mediaManager.setSessionCompatToken(it.sessionToken) }
 		receiver.mediaManager.setMediaLoadCommandCallback(loads)
+		receiver.mediaManager.setMediaCommandCallback(commands)
 		receiver.setMessageReceivedListener(customReceiverNamespace) { _, senderId, message ->
 			events.onMessage(senderId.orEmpty(), message)
 		}
@@ -89,8 +128,19 @@ public class AndroidGoogleCastTv(
 				.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
 				.build(),
 		)
-		active.setPlaybackState(playbackState(state.playbackState, state.positionMs))
+		active.setPlaybackState(playbackState(state.playbackState, state.positionMs, state.playbackRate.toFloat()))
+		report(state)
 		manager().broadcastMediaStatus()
+	}
+
+	// The media session knows no tracks, so the status gets them here.
+	private fun report(state: ReceiverStateEvent) {
+		val status: MediaStatusModifier = manager().mediaStatusModifier
+		status.setPlaybackRate(state.playbackRate)
+		status.setMediaCommandSupported(MediaStatus.COMMAND_EDIT_TRACKS, true)
+		status.setMediaCommandSupported(MediaStatus.COMMAND_PLAYBACK_RATE, true)
+		status.mediaInfoModifier?.setMediaTracks(state.tracks.map { it.toMediaTrack() })
+		status.mediaTracksModifier.setActiveTrackIds(state.activeTrackIds.toLongArray())
 	}
 
 	override fun finished() {
@@ -163,6 +213,7 @@ private class RemoteButtons(
 private fun playbackState(
 	name: String,
 	positionMs: Long,
+	rate: Float = 1f,
 ): PlaybackStateCompat {
 	val state: Int =
 		when (name) {
@@ -179,7 +230,7 @@ private fun playbackState(
 			PlaybackStateCompat.ACTION_SEEK_TO or
 			PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
 			PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-	val speed: Float = if (state == PlaybackStateCompat.STATE_PLAYING) 1f else 0f
+	val speed: Float = if (state == PlaybackStateCompat.STATE_PLAYING) rate else 0f
 
 	return PlaybackStateCompat
 		.Builder()

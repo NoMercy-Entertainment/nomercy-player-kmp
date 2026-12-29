@@ -31,6 +31,8 @@ than any other during this campaign, and it is not covered below.
 - Code compiled against `ComposedPlayer.resolveUrl` must be rebuilt.
 - The subsystems chosen at setup changed `PlayerContext.queue` and `backlog`, `streamFactories` and the `AuthFetch` retry types. Code compiled against them must be rebuilt.
 - `PlayerConfig` has a new `audioFocus` constructor parameter.
+- The television's `ReceiverCommand` has two new types, so an exhaustive `when` over it must handle them.
+- `Launch` and `ReceiverStateEvent` have new fields with defaults. An app must be rebuilt.
 
 ### Changed (0.4.0)
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.

@@ -48,6 +48,10 @@ public data class GoogleCastLoad(
 	val seriesTitle: String? = null,
 	val season: Int? = null,
 	val episode: Int? = null,
+	/** The media's text tracks, Google's `media.tracks`. */
+	val tracks: List<CastTrack> = emptyList(),
+	/** The tracks that play from the start. */
+	val activeTrackIds: List<Long> = emptyList(),
 )
 
 // Both the message type and the field that carries the data.

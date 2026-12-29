@@ -11,6 +11,8 @@ package tv.nomercy.player.video.cast.receiver
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.VolumeState
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
 
 // P22b Task 4 — the outbound half TvControlServer calls "events"/"session":
 // a snapshot of what the television is doing now, projected from the same
@@ -37,26 +39,50 @@ public data class ReceiverStateEvent(
 	val muted: Boolean,
 	val playlistLength: Int,
 	val playlistActiveIndex: Int,
+	/** The subtitle and sound tracks, under the ids a Cast sender picks them by. */
+	val tracks: List<CastTrack> = emptyList(),
+	val activeTrackIds: List<Long> = emptyList(),
+	val playbackRate: Double = 1.0,
 )
+
+// Subtitles first, then sound tracks, so an id is one track of either kind.
+internal fun receiverTracks(player: ComposedPlayer): List<CastTrack> {
+	val text: List<CastTrack> =
+		player.subtitles().mapIndexed { index, track ->
+			CastTrack(index + 1L, CastTrackType.TEXT, track.language.ifBlank { null }, track.label)
+		}
+	val sound: List<CastTrack> =
+		player.audioTracks().mapIndexed { index, track ->
+			CastTrack(text.size + index + 1L, CastTrackType.AUDIO, track.language.ifBlank { null }, track.label)
+		}
+	return text + sound
+}
+
+private fun activeTrackIds(player: ComposedPlayer): List<Long> {
+	val text: Int = player.subtitle()?.let { player.subtitles().indexOf(it) } ?: -1
+	val sound: Int = player.audioTrack()?.let { player.audioTracks().indexOf(it) } ?: -1
+	return listOfNotNull(
+		(text + 1L).takeIf { text >= 0 },
+		(player.subtitles().size + sound + 1L).takeIf { sound >= 0 },
+	)
+}
+
+private fun qualityLabel(player: ComposedPlayer): String {
+	val levels = player.qualityLevels().filter { it.height > 0 }
+	val current = player.quality()
+	return when {
+		current == null -> "auto"
+		levels.isEmpty() -> "auto"
+		current.height >= HIGH_HEIGHT -> "high"
+		current.height >= MEDIUM_HEIGHT -> "medium"
+		else -> "low"
+	}
+}
 
 // Read-only: nothing here mutates the player, mirroring how
 // projectPlayerState reads TvControlServer's PlayerStore without touching it.
 public fun projectReceiverState(player: ComposedPlayer): ReceiverStateEvent {
 	val time = player.timeData()
-	val quality =
-		player
-			.qualityLevels()
-			.filter { it.height > 0 }
-			.let { levels ->
-				val current = player.quality()
-				when {
-					current == null -> "auto"
-					levels.isEmpty() -> "auto"
-					current.height >= HIGH_HEIGHT -> "high"
-					current.height >= MEDIUM_HEIGHT -> "medium"
-					else -> "low"
-				}
-			}
 	val playlist = player.queue()
 	return ReceiverStateEvent(
 		playbackState =
@@ -72,11 +98,14 @@ public fun projectReceiverState(player: ComposedPlayer): ReceiverStateEvent {
 		itemTitle = playlist.getOrNull(player.index())?.title,
 		audioTrackId = player.audioTrack()?.id,
 		subtitleTrackId = player.subtitle()?.id,
-		qualityLabel = quality,
+		qualityLabel = qualityLabel(player),
 		volumeLevel = player.volume(),
 		muted = player.volumeState() == VolumeState.MUTED,
 		playlistLength = playlist.size,
 		playlistActiveIndex = if (playlist.isEmpty()) -1 else player.index(),
+		tracks = receiverTracks(player),
+		activeTrackIds = activeTrackIds(player),
+		playbackRate = player.playbackRate(),
 	)
 }
 

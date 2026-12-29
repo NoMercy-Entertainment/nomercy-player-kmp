@@ -130,6 +130,7 @@ public class GoogleCastReceiverTransport(
 		val credentials: CastCredentials? = load.credentials
 		if (credentials != null && !signedIn(credentials, load)) return refused(ReceiverRefusal.SIGN_IN_FAILED)
 
+		val sidecars: LoadSidecars = load.sidecars()
 		val outcome: ReceiverOutcome =
 			run(
 				ReceiverCommand.Launch(
@@ -137,6 +138,8 @@ public class GoogleCastReceiverTransport(
 					autoplay = load.autoplay,
 					positionMs = (load.positionSeconds * MS_PER_SECOND).toLong(),
 					title = load.title,
+					subtitles = sidecars.subtitles,
+					subtitle = sidecars.chosen,
 				),
 			)
 		if (outcome is ReceiverOutcome.Refused) reportError(outcome.reason)
