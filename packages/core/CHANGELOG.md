@@ -1,5 +1,7 @@
 # Changelog — tv.nomercy:nomercy-player-core-kmp
 
+Build your app again with this version.
+
 The published coordinate is `2.0.0-rc.1`. Everything below is unreleased work on top
 of it, and the breaking entries are the ones a consumer has to act on: the KMP trio
 is consumed by `nomercy-app-kmp` and by the acceptance consumers, which resolve the
@@ -35,19 +37,20 @@ than any other during this campaign, and it is not covered below.
 - `audioTrack(index)`, `subtitle(index)` and `quality(index)` pick by position, as on web. The forms that take the track or level stay.
 
 ### Breaking (0.4.0)
-- The seven queue event payloads have a new `source` field. Code compiled against their constructors or `copy` must be rebuilt.
 - `rewind()` and `forward()` without a number skip 5 seconds, as on web, not 10. Write `rewind(10.0)` to keep 10.
 - `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
-- `QualityLevel` has two new fields, `supported` and `refusal`. Code compiled against the old constructor must be rebuilt.
+- `addSubtitleTrack()` answers the added track, as web does, not `Unit`. A function declared `: Unit = player.addSubtitleTrack(track)` needs a block body.
+- `PlaybackMetrics.droppedFrames` and `totalFrames` are `Double?`: null where the engine cannot count them. Write `?: 0.0` to read them as before.
+- `PlayerContext.queue` and `backlog` are typed `PlayerMediaList`, and `streamFactories` is typed `PlayerStreamRegistry`, because an app can replace them. Change a written `MediaList` or `StreamRegistry` type to the new one.
+- The television's `ReceiverCommand` has two new types, `SetActiveTracks` and `SetPlaybackRate`. An exhaustive `when` over it must handle them.
 - `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.
-- `GoogleCastLoad` and the television's `ReceiverCommand.Launch` have new constructor parameters, the queue among them. Code compiled against them must be rebuilt.
-- Code compiled against `ComposedPlayer.resolveUrl` must be rebuilt.
-- The subsystems chosen at setup changed `PlayerContext.queue` and `backlog`, `streamFactories` and the `AuthFetch` retry types. Code compiled against them must be rebuilt.
-- `PlayerConfig` has a new `audioFocus` constructor parameter.
-- The television's `ReceiverCommand` has two new types, so an exhaustive `when` over it must handle them.
-- `Launch` and `ReceiverStateEvent` have new fields with defaults. An app must be rebuilt.
-- `PlayerErrorEvent` has a new `reason` constructor parameter. Code compiled against it must be rebuilt.
-- `PlayerConfig` has a new `auth` parameter and `AuthConfig` a new `mediaOrigins`. Code compiled against them must be rebuilt.
+- The constants of `MpvVideoBackend` are private.
+
+### Added (0.4.0)
+- Queue event payloads: `source`.
+- `QualityLevel`: `supported` and `refusal`.
+- `GoogleCastLoad` and `ReceiverCommand.Launch`: the queue and more. `ReceiverStateEvent`: more state.
+- `PlayerConfig`: `auth` and `audioFocus`. `AuthConfig`: `mediaOrigins`. `PlayerErrorEvent`: `reason`.
 
 ### Changed (0.4.0)
 - `PlayerConfig(auth = ...)` is read: token, headers, address rewrite and refresh. The token goes only to `auth.mediaOrigins`. Apple and desktop engines check the first address only: a variant a playlist names on another origin gets the token from the engine.
