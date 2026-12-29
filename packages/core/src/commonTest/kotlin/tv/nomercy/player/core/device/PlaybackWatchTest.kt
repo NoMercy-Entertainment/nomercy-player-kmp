@@ -81,6 +81,20 @@ class PlaybackWatchTest {
 	}
 
 	@Test
+	fun onlyStutterFromTheFirstFrameIsFromStart() {
+		play(0..60) { second, sample -> sample.copy(frames = FrameCount(second * 18, second * 6)) }
+		assertEquals(true, watch.isFromStart)
+
+		watch.restart()
+		val later = play(0..99) { second, sample ->
+			val bad = maxOf(second - 80, 0)
+			sample.copy(frames = FrameCount(second * 24 - bad * 6, bad * 6))
+		}
+		assertEquals(ReasonCode.MEASURED_DROPPED_FRAMES, later?.second)
+		assertEquals(false, watch.isFromStart)
+	}
+
+	@Test
 	fun aPauseOrSeekStartsTheMeasurementAgain() {
 		val seen = play(0..9) { second, sample ->
 			sample.copy(isWatchable = second != 4, frames = FrameCount(presented = 0, dropped = 0))

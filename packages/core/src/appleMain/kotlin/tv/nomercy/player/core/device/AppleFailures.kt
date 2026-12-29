@@ -43,11 +43,17 @@ private val AV_REASONS: Map<Long, ReasonCode> =
 
 private val REFUSING_STATUSES: IntRange = 400..599
 
+/** AVFoundation says these when it takes a format on, so no damage in the middle of a file causes them. */
+private val REFUSED_AT_START_CODES: Set<Long> = setOf(AVErrorDecoderNotFound, AVErrorFormatUnsupported)
+
 /** The failure of the player, with the answer of the server or the error code as our reason. */
 internal fun appleFailure(error: AppleError): EngineFailure {
 	val status: Int = error.httpStatus.takeIf { it in REFUSING_STATUSES } ?: 0
 	val reason: ReasonCode = if (status == 0) reasonOfCode(error) else reasonOfStatus(status)
-	return failureOf("${error.domain} ${error.code}", status, reason, textOf(error))
+	val failure: EngineFailure = failureOf("${error.domain} ${error.code}", status, reason, textOf(error))
+	val isOfTheDecoder: Boolean = status == 0 && error.domain == AVFoundationErrorDomain
+	failure.isFromStart = isOfTheDecoder && error.code in REFUSED_AT_START_CODES
+	return failure
 }
 
 /** The screen has no HDR and nothing converts the picture, so it is not shown. */

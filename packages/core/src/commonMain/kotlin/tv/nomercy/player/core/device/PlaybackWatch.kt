@@ -48,6 +48,12 @@ public data class PlaybackSample(
 	val soundBuffers: Int? = null,
 )
 
+/** What came out of a source long enough to show that the device can play it. */
+internal data class PlaybackProof(
+	val picture: Boolean,
+	val sound: Boolean,
+)
+
 /** Sees from samples of the player when a source does not come out as it should. */
 public class PlaybackWatch(
 	private val limits: PlaybackWatchLimits = PlaybackWatchLimits(),
@@ -56,9 +62,15 @@ public class PlaybackWatch(
 	private var moved: PlaybackSample? = null
 	private var window: PlaybackSample? = null
 	private var droppedWindows: Int = 0
+	private var hasProven: Boolean = false
+
+	/** True when what [take] just told was wrong from the first second of the source. */
+	internal var isFromStart: Boolean = false
+		private set
 
 	/** Another source plays, or the same one from another place. */
 	public fun restart() {
+		hasProven = false
 		first = null
 		moved = null
 		window = null
@@ -74,13 +86,41 @@ public class PlaybackWatch(
 		val start: PlaybackSample = first ?: sample.also { first = it }
 		val lastMove: PlaybackSample = lastMoveAt(sample)
 		val isEmptyLongEnough: Boolean = sample.seconds - start.seconds >= limits.emptySeconds
-		return when {
-			isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
-			isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
-			isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
-			isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
-			else -> null
+		val reason: ReasonCode? =
+			when {
+				isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
+				isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
+				isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
+				isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
+				else -> null
+			}
+		isFromStart = reason != null && isWrongFromStart(reason, sample)
+		return reason
+	}
+
+	// A picture or sound that is still zero never came. Stutter counts from the first frame of the source.
+	private fun isWrongFromStart(
+		reason: ReasonCode,
+		sample: PlaybackSample,
+	): Boolean =
+		when (reason) {
+			ReasonCode.MEASURED_BLACK_PICTURE, ReasonCode.MEASURED_NO_SOUND -> true
+			ReasonCode.MEASURED_DROPPED_FRAMES ->
+				droppedShare(FrameCount(0, 0), sample.frames) > limits.droppedFrameShare
+			else -> false
 		}
+
+	/** One time per start, after stutter had its chance to show: what [sample] proves, or null. */
+	internal fun proof(sample: PlaybackSample): PlaybackProof? {
+		val start: PlaybackSample = first ?: return null
+		val longEnough: Double = limits.frameWindowSeconds * (limits.droppedWindows + 1)
+		val isTooSoon: Boolean = sample.seconds - start.seconds < longEnough
+		val isSmooth: Boolean = droppedWindows == 0
+		val proof = PlaybackProof((sample.frames?.presented ?: 0) > 0, (sample.soundBuffers ?: 0) > 0)
+		val isProof: Boolean = !hasProven && isSmooth && (proof.picture || proof.sound)
+		if (isTooSoon || !isProof) return null
+		hasProven = true
+		return proof
 	}
 
 	/** Waiting for data is not standing still. */

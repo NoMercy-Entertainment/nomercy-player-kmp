@@ -123,13 +123,15 @@ class PlaybackCapabilitiesTest {
 			val storage = InMemoryStorage()
 			val engine = MeasuringBackend()
 			playerOn(device, engine, storage).setup()
-			val stutter = MeasuredFailure(film.id, ReasonCode.MEASURED_DROPPED_FRAMES, atSeconds = 10.0)
+			val refused =
+				MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isFromStart = true)
 			val h265 = film.copy(video = film.video?.copy(codec = VideoCodec.H265))
-			checkNotNull(engine.memory).add(h265, stutter)
+			checkNotNull(engine.memory).add(h265, refused)
+			checkNotNull(engine.memory).add(h265.copy(url = "https://example.com/second.mkv"), refused)
 
 			val next: ComposedPlayer = playerOn(device, MeasuringBackend(), SlowStorage(storage))
 			next.setup()
-			assertEquals(ReasonCode.MEASURED_DROPPED_FRAMES, next.judge(h265)[Part.VIDEO_DECODER]?.reason)
+			assertEquals(ReasonCode.MEASURED_DECODE_ERROR, next.judge(h265)[Part.VIDEO_DECODER]?.reason)
 		}
 
 	@Test

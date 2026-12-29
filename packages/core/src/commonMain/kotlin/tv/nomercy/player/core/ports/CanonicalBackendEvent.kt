@@ -105,6 +105,9 @@ public object CanonicalBackendEvent {
 	// The source plays on, but it stutters, is silent or shows nothing. The player decides what comes next.
 	internal const val SOURCE_MEASURED: String = "source:measured"
 
+	// The source came out long enough to show that the device can play it.
+	internal const val SOURCE_PLAYED: String = "source:played"
+
 	// The relative order every engine must produce. Not everything an engine
 	// emits — just the five points that have to happen in this sequence for the
 	// controllers above to make sense. An engine that reports play before

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.REASON_CODES
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
@@ -245,6 +246,9 @@ public class BackendBridge(
 		}
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
 			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
+		}
+		listen(backend, CanonicalBackendEvent.SOURCE_PLAYED) { payload ->
+			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
 		}
 	}
 

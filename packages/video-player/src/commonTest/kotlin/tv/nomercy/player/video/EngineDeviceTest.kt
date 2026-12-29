@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.InMemoryStorage
 import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceContainer
@@ -22,8 +24,6 @@ import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
 import tv.nomercy.player.core.media.PlaylistItem
-import tv.nomercy.player.core.ports.CanonicalBackendEvent
-import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.testing.FakeDeviceHost
@@ -59,18 +59,25 @@ class EngineDeviceTest {
 	private class DeviceEngine(
 		override val deviceHost: DeviceHost,
 		val engine: FakeVideoBackend = FakeVideoBackend(),
-	) : VideoBackend by engine
+	) : VideoBackend by engine {
+		var memory: MeasuredMemory? = null
+
+		override fun measuredMemory(memory: MeasuredMemory) {
+			this.memory = memory
+		}
+	}
 
 	private suspend fun TestScope.playing(
 		backend: VideoBackend,
 		storage: Storage,
 		refused: MutableList<String> = mutableListOf(),
+		item: AskedFilm = film,
 	): NMVideoPlayer {
 		val player = NMVideoPlayer(backend, video = backend, scope = backgroundScope, storage = storage)
 		player.on(SourceEvents.Refused) { refused += "${it.id} ${it.verdict.reason}" }
 		player.setup()
 		player.ready().await()
-		player.queue(listOf(film))
+		player.queue(listOf(item))
 		player.play()
 		runCurrent()
 		return player
@@ -90,11 +97,16 @@ class EngineDeviceTest {
 	fun aMeasuredFailureIsStillKnownByTheNextPlayer() =
 		runTest {
 			val storage = InMemoryStorage()
-			val backend = DeviceEngine(FakeDeviceHost())
-			playing(backend, storage)
-			val failure = EngineFailure("ERROR_CODE_DECODING_FAILED", httpStatus = 0, ReasonCode.MEASURED_DECODE_ERROR)
-			backend.engine.fire(CanonicalBackendEvent.ERROR, failure)
-			runCurrent()
+			val failure =
+				MeasuredFailure(hevc.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isFromStart = true)
+			val other = hevc.copy(url = "https://example.com/other-hevc")
+			// One file can be damaged, so two different files have to show the same failure.
+			for (file in listOf(hevc, other)) {
+				val backend = DeviceEngine(FakeDeviceHost())
+				playing(backend, storage)
+				checkNotNull(backend.memory).add(file, failure)
+				runCurrent()
+			}
 
 			val next = playing(DeviceEngine(FakeDeviceHost()), storage)
 

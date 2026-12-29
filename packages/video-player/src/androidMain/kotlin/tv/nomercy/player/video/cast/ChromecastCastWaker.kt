@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.nomercy.player.core.plugins.cast.CastErrorCodes
 import tv.nomercy.player.core.plugins.cast.CastException
+import tv.nomercy.player.core.ports.captureApplicationContext
 import kotlin.coroutines.resume
 
 // How long a wake gets before it is called failed.
@@ -72,6 +73,10 @@ private const val LOG_TAG = "nm-cast-waker"
 public open class ChromecastCastWaker(
 	private val context: Context,
 ) : CastWaker {
+	init {
+		captureApplicationContext(context)
+	}
+
 	private val warmScan =
 		WarmScan<Pair<MediaRouteSelector, MediaRouter.Callback>>(
 			scope = CoroutineScope(Dispatchers.Main),

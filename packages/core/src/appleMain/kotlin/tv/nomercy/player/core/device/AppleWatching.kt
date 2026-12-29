@@ -56,10 +56,14 @@ internal class AppleWatching(
 		nowMs: Long,
 	) {
 		if (look.isObscured) return obscured()
-		val reason: ReasonCode = watch.take(sampleOf(look, nowMs)) ?: return
-		if (told.add(reason)) {
+		val sample: PlaybackSample = sampleOf(look, nowMs)
+		val reason: ReasonCode? = watch.take(sample)
+		if (reason == null) {
+			watch.proof(sample)?.let { proof -> emit(CanonicalBackendEvent.SOURCE_PLAYED, proof) }
+		} else if (told.add(reason)) {
 			// No source is named: the one that plays is meant.
-			emit(CanonicalBackendEvent.SOURCE_MEASURED, MeasuredFailure("", reason, look.seconds))
+			val failure = MeasuredFailure("", reason, look.seconds, isFromStart = watch.isFromStart)
+			emit(CanonicalBackendEvent.SOURCE_MEASURED, failure)
 		}
 	}
 

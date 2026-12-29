@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.PlayableSource
+import tv.nomercy.player.core.device.PlaybackProof
 import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceEvents
@@ -127,7 +128,10 @@ internal class NextSource(
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
 		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
-		move(offer, engine?.measured ?: MeasuredFailure(sourceId = "", reason, currentSeconds()), engine)
+		val failure: MeasuredFailure =
+			engine?.measured
+				?: MeasuredFailure("", reason, ctx.currentSeconds(), isFromStart = engine?.isFromStart == true)
+		move(offer, failure, engine)
 		return true
 	}
 
@@ -153,6 +157,12 @@ internal class NextSource(
 		if (!isWanted) move(offer, failure)
 	}
 
+	/** The source that plays came out, so nothing remembered speaks against its shape. */
+	fun played(proof: PlaybackProof) {
+		val offer: HeldOffer = held() ?: return
+		scope.launch { offer.session.played(proof) }
+	}
+
 	/** The device changed, and another source of the offer fits it now. */
 	fun follow(
 		offer: HeldOffer,
@@ -174,7 +184,7 @@ internal class NextSource(
 		val offer: HeldOffer = move.offer
 		val playing: SourceStart = offer.start ?: return
 		val loads: Int = ctx.loadsRequested
-		val atSeconds: Double = currentSeconds()
+		val atSeconds: Double = ctx.currentSeconds()
 		val next: SourceStart = offer.session.moveOn(change, atSeconds) ?: return
 		if (!isPlaying(offer, playing) || ctx.loadsRequested != loads) return
 		val because: Verdict = change.because ?: notKnown(ReasonCode.UNEXPLAINED_ERROR, Proof.Measured(atSeconds))
@@ -188,7 +198,7 @@ internal class NextSource(
 		next: SourceStart,
 		askedAt: Double,
 		playsOn: Boolean,
-	): Double = if (playsOn && next.atSeconds == askedAt) currentSeconds() else next.atSeconds
+	): Double = if (playsOn && next.atSeconds == askedAt) ctx.currentSeconds() else next.atSeconds
 
 	/** The next source knows its tracks, so it gets the ones of the viewer. */
 	fun ready() {
@@ -294,6 +304,6 @@ internal class NextSource(
 				?: offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT)
 		ctx.emit(CoreEvents.Error, ending)
 	}
-
-	private fun currentSeconds(): Double = (ctx.backend?.currentTime() ?: 0.0).coerceAtLeast(0.0)
 }
+
+private fun PlayerContext.currentSeconds(): Double = (backend?.currentTime() ?: 0.0).coerceAtLeast(0.0)

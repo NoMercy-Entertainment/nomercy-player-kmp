@@ -36,6 +36,9 @@ public data class EngineFailure(
 	/** What failed, with the id of the offer. Null when the engine cannot tell which version it was. */
 	internal var measured: MeasuredFailure? = null
 
+	/** The engine refused the format before it played, for an engine that names no [measured]. */
+	internal var isFromStart: Boolean = false
+
 	/** The part of the source that failed, for the error's context. Null when the engine cannot tell. */
 	internal var part: Part? = null
 

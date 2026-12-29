@@ -4485,10 +4485,12 @@ final class tv.nomercy.player.core.device/FrameCount { // tv.nomercy.player.core
 }
 
 final class tv.nomercy.player.core.device/MeasuredFailure { // tv.nomercy.player.core.device/MeasuredFailure|null[0]
-    constructor <init>(kotlin/String, tv.nomercy.player.core.device/ReasonCode, kotlin/Double, kotlin/Boolean = ...) // tv.nomercy.player.core.device/MeasuredFailure.<init>|<init>(kotlin.String;tv.nomercy.player.core.device.ReasonCode;kotlin.Double;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String, tv.nomercy.player.core.device/ReasonCode, kotlin/Double, kotlin/Boolean = ..., kotlin/Boolean = ...) // tv.nomercy.player.core.device/MeasuredFailure.<init>|<init>(kotlin.String;tv.nomercy.player.core.device.ReasonCode;kotlin.Double;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val atSeconds // tv.nomercy.player.core.device/MeasuredFailure.atSeconds|{}atSeconds[0]
         final fun <get-atSeconds>(): kotlin/Double // tv.nomercy.player.core.device/MeasuredFailure.atSeconds.<get-atSeconds>|<get-atSeconds>(){}[0]
+    final val isFromStart // tv.nomercy.player.core.device/MeasuredFailure.isFromStart|{}isFromStart[0]
+        final fun <get-isFromStart>(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.isFromStart.<get-isFromStart>|<get-isFromStart>(){}[0]
     final val isSoundDecoder // tv.nomercy.player.core.device/MeasuredFailure.isSoundDecoder|{}isSoundDecoder[0]
         final fun <get-isSoundDecoder>(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.isSoundDecoder.<get-isSoundDecoder>|<get-isSoundDecoder>(){}[0]
     final val reason // tv.nomercy.player.core.device/MeasuredFailure.reason|{}reason[0]
@@ -4500,14 +4502,15 @@ final class tv.nomercy.player.core.device/MeasuredFailure { // tv.nomercy.player
     final fun component2(): tv.nomercy.player.core.device/ReasonCode // tv.nomercy.player.core.device/MeasuredFailure.component2|component2(){}[0]
     final fun component3(): kotlin/Double // tv.nomercy.player.core.device/MeasuredFailure.component3|component3(){}[0]
     final fun component4(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.component4|component4(){}[0]
-    final fun copy(kotlin/String = ..., tv.nomercy.player.core.device/ReasonCode = ..., kotlin/Double = ..., kotlin/Boolean = ...): tv.nomercy.player.core.device/MeasuredFailure // tv.nomercy.player.core.device/MeasuredFailure.copy|copy(kotlin.String;tv.nomercy.player.core.device.ReasonCode;kotlin.Double;kotlin.Boolean){}[0]
+    final fun component5(): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., tv.nomercy.player.core.device/ReasonCode = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): tv.nomercy.player.core.device/MeasuredFailure // tv.nomercy.player.core.device/MeasuredFailure.copy|copy(kotlin.String;tv.nomercy.player.core.device.ReasonCode;kotlin.Double;kotlin.Boolean;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.device/MeasuredFailure.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.device/MeasuredFailure.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.device/MeasuredFailure.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.core.device/MeasuredMemory { // tv.nomercy.player.core.device/MeasuredMemory|null[0]
-    constructor <init>(kotlin/String, tv.nomercy.player.core.ports/Storage? = ..., kotlin/String = ..., kotlin/Function0<tv.nomercy.player.core.device/OutputNames> = ...) // tv.nomercy.player.core.device/MeasuredMemory.<init>|<init>(kotlin.String;tv.nomercy.player.core.ports.Storage?;kotlin.String;kotlin.Function0<tv.nomercy.player.core.device.OutputNames>){}[0]
+    constructor <init>(kotlin/String, tv.nomercy.player.core.ports/Storage? = ..., kotlin/String = ..., kotlin/Function0<tv.nomercy.player.core.device/OutputNames> = ..., kotlin/Int = ..., kotlin.time/Duration = ..., tv.nomercy.player.core.ports/Clock = ...) // tv.nomercy.player.core.device/MeasuredMemory.<init>|<init>(kotlin.String;tv.nomercy.player.core.ports.Storage?;kotlin.String;kotlin.Function0<tv.nomercy.player.core.device.OutputNames>;kotlin.Int;kotlin.time.Duration;tv.nomercy.player.core.ports.Clock){}[0]
 
     final fun find(tv.nomercy.player.core.device/PlayableSource, tv.nomercy.player.core.device/SoundFacts? = ...): kotlin.collections/List<tv.nomercy.player.core.device/MeasuredFailure> // tv.nomercy.player.core.device/MeasuredMemory.find|find(tv.nomercy.player.core.device.PlayableSource;tv.nomercy.player.core.device.SoundFacts?){}[0]
     final suspend fun add(tv.nomercy.player.core.device/SourceVersion, tv.nomercy.player.core.device/MeasuredFailure) // tv.nomercy.player.core.device/MeasuredMemory.add|add(tv.nomercy.player.core.device.SourceVersion;tv.nomercy.player.core.device.MeasuredFailure){}[0]

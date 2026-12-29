@@ -58,6 +58,7 @@ import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.played
 import tv.nomercy.player.core.device.FailureMoment
 import tv.nomercy.player.core.device.factsOf
 import tv.nomercy.player.core.device.factsWithoutPicture
@@ -599,7 +600,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			offered = { trackSelector.offered },
 		)
 
-	private val playbackWatch =
+	private val playbackWatch: ExoPlaybackWatch =
 		ExoPlaybackWatch(
 			scope = main,
 			engine =
@@ -608,7 +609,10 @@ public class ExoPlayerVideoBackend internal constructor(
 					override val isAlone: Boolean get() = standbyTargetMs == null
 					override val countsFrames: Boolean get() = !engine.usesEffect
 				},
-		) { reason, atSeconds -> sourceEvents.measured(reason, player.videoFormat, atSeconds) }
+			proven = { proof -> sourceEvents.played(proof, player.videoFormat) },
+		) { reason, atSeconds ->
+			sourceEvents.measured(reason, player.videoFormat, atSeconds, playbackWatch.isFromStart)
+		}
 
 	private fun shownPicture(format: Format) =
 		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)
@@ -1009,7 +1013,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		val refusal: SourceRefused? = sourceEvents.refusalAfter(error, player.videoFormat, seconds)
 		val reason: ReasonCode = refusal?.verdict?.reason ?: reasonOf(error)
 		return EngineFailure(code, status, reason).also { failure ->
-			failure.givenUp = { refusal?.let(sourceEvents::refuse) }
+			failure.givenUp = { refusal?.let { sourceEvents.givenUp(it, error) } }
 			failure.facts = factsOf(error, reason, moment, deviceHost)
 		}
 	}
@@ -1878,6 +1882,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	}
 
 	private fun applyPicture() {
+		engine.renderers.isPictureShown = isPictureShown
 		player.trackSelectionParameters =
 			player.trackSelectionParameters
 				.buildUpon()

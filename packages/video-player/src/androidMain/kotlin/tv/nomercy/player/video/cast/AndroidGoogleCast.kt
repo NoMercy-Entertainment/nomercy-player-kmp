@@ -38,6 +38,7 @@ import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.core.plugins.cast.GoogleCastEvents
 import tv.nomercy.player.core.plugins.cast.GoogleCastFramework
 import tv.nomercy.player.core.plugins.cast.GoogleCastLoad
+import tv.nomercy.player.core.ports.captureApplicationContext
 
 private const val PROGRESS_INTERVAL_MS: Long = 1000
 private const val NO_SESSION: String = "cast-no-session"
@@ -58,6 +59,10 @@ public class AndroidGoogleCast(
 	private val main = Handler(Looper.getMainLooper())
 	private var events: GoogleCastEvents? = null
 	private var client: RemoteMediaClient? = null
+
+	init {
+		captureApplicationContext(context)
+	}
 
 	private val sessions =
 		CastSessionListener(
