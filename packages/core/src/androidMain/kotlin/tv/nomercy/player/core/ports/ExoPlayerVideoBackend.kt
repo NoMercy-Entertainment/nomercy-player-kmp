@@ -58,6 +58,9 @@ import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.ExoPlaybackWatch
 import tv.nomercy.player.core.device.ExoSourceEvents
+import tv.nomercy.player.core.device.FailureMoment
+import tv.nomercy.player.core.device.factsOf
+import tv.nomercy.player.core.device.factsWithoutPicture
 import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
@@ -118,6 +121,10 @@ public class ExoPlayerVideoBackend internal constructor(
 	/** Only for an engine that plays music. */
 	private val musicSound: EngineSound?,
 ) : VideoBackend {
+	init {
+		captureApplicationContext(context)
+	}
+
 	public constructor(
 		context: Context,
 		scope: CoroutineScope? = null,
@@ -515,6 +522,8 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private val rungLog = RungLog()
 
+	private var videoDecoderName: String? = null
+
 	// An adaptive switch stays inside one track group, so onTracksChanged never
 	// sees it. The renderer's input format is the rung that plays.
 	private val rungListener: AnalyticsListener =
@@ -527,6 +536,15 @@ public class ExoPlayerVideoBackend internal constructor(
 				rungLog.inputFormatChanged(format.width, format.height, format.codecs, format.bitrate)
 				sourceEvents.formatChanged(shownPicture(format))
 				playbackWatch.restart()
+			}
+
+			override fun onVideoDecoderInitialized(
+				eventTime: AnalyticsListener.EventTime,
+				decoderName: String,
+				initializedTimestampMs: Long,
+				initializationDurationMs: Long,
+			) {
+				videoDecoderName = decoderName
 			}
 
 			override fun onLoadStarted(
@@ -588,7 +606,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun shownPicture(format: Format) =
 		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)
 
-	private val engineListener: Player.Listener =
+	internal val engineListener: Player.Listener =
 		object : Player.Listener {
 			// Which rung was taken, and whether anything forced it.
 			//
@@ -665,7 +683,11 @@ public class ExoPlayerVideoBackend internal constructor(
 
 				reportedUnsupported = true
 				val reason: ReasonCode = sourceEvents.reasonWithoutPicture()
-				bus.emit(CanonicalBackendEvent.ERROR, EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, reason))
+				val failure = EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, reason)
+				val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
+				val moment: FailureMoment = failureMoment(video.first().getTrackFormat(0), seconds)
+				failure.facts = factsWithoutPicture(reason, moment, deviceHost)
+				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
 			override fun onPlaybackStateChanged(state: Int) {
@@ -960,16 +982,38 @@ public class ExoPlayerVideoBackend internal constructor(
 	): EngineFailure {
 		val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
 		val code: String = terminalCodeFor(error, status)
+		val moment: FailureMoment = failureMoment(player.videoFormat, seconds)
 		if (trackSelector.offered.hasOffer) {
 			val measured: MeasuredFailure? = sourceEvents.offeredFailure(error, player.videoFormat, seconds)
-			return EngineFailure(code, status, reasonOf(error)).also { failure -> failure.measured = measured }
+			val reason: ReasonCode = reasonOf(error)
+			return EngineFailure(code, status, reason).also { failure ->
+				failure.measured = measured
+				failure.facts = factsOf(error, reason, moment.copy(sourceId = measured?.sourceId), deviceHost)
+			}
 		}
 		val refusal: SourceRefused? = sourceEvents.refusalAfter(error, player.videoFormat, seconds)
 		val reason: ReasonCode = refusal?.verdict?.reason ?: reasonOf(error)
 		return EngineFailure(code, status, reason).also { failure ->
 			failure.givenUp = { refusal?.let(sourceEvents::refuse) }
+			failure.facts = factsOf(error, reason, moment, deviceHost)
 		}
 	}
+
+	private fun failureMoment(
+		format: Format?,
+		atSeconds: Double,
+	): FailureMoment =
+		FailureMoment(
+			format = format,
+			sourceId = null,
+			atSeconds = atSeconds,
+			decoder = videoDecoderName,
+			tried =
+				listOfNotNull(
+					"tunneling switched off".takeIf { tunnelingRefusedByAudioSink },
+					"reconnected $networkRetryAttempt times".takeIf { networkRetryAttempt > 0 },
+				),
+		)
 
 	/**
 	 * A server that went away is an outage to ride out, not a dead file.
@@ -1974,7 +2018,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				block()
 				refreshCache()
 			}.onFailure { failure ->
-				Log.w(LOG_TAG, "fireAndForget after teardown: ${failure.message}")
+				Log.w(LOG_TAG, "a player command failed", failure)
 			}
 		}
 	}

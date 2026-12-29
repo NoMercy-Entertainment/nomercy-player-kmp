@@ -1,0 +1,104 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Entertainment
+//
+//  Licensed under the Apache License, Version 2.0. See LICENSE for details.
+//
+//  SPDX-License-Identifier: Apache-2.0
+// -----------------------------------------------------------------------------
+
+package tv.nomercy.player.core.report
+
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import tv.nomercy.player.core.controllers.asEvent
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.device.SourceChosen
+import tv.nomercy.player.core.device.SourceRefused
+import tv.nomercy.player.core.device.SourceSwitched
+import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.events.PlayerErrorEvent
+
+private const val KEPT_FAILURES = 20
+private const val KEPT_EVENTS = 60
+
+/** Events that come many times a second and say nothing about a fault. */
+private val NOISE: List<String> = listOf("time", "progress", "buffer", "cue", "frame", "spectrum", "beat")
+
+private val MEASURED: Set<ReasonCode> =
+	setOf(
+		ReasonCode.MEASURED_DECODE_ERROR,
+		ReasonCode.MEASURED_BLACK_PICTURE,
+		ReasonCode.MEASURED_NO_SOUND,
+		ReasonCode.MEASURED_DROPPED_FRAMES,
+	)
+
+/** What a report needs from the events that passed, kept short. */
+internal class ReportLog {
+	private val lock = SynchronizedObject()
+	private val failures: ArrayDeque<PlayerErrorEvent> = ArrayDeque()
+	private val names: ArrayDeque<String> = ArrayDeque()
+	private val refusals: ArrayDeque<SourceRefused> = ArrayDeque()
+	private val switches: ArrayDeque<SourceSwitched> = ArrayDeque()
+	private val seenLies: ArrayDeque<PlatformLie> = ArrayDeque()
+	private var playing: SourceChosen? = null
+
+	fun note(
+		name: String,
+		data: Any?,
+	): Unit =
+		synchronized(lock) {
+			if (NOISE.none { it in name } && names.lastOrNull() != name) names.keep(name, KEPT_EVENTS)
+			when (data) {
+				is PlayerErrorEvent -> failed(data)
+				is ItemFailed -> failed(data.error.asEvent())
+				is SourceChosen -> playing = data
+				is SourceRefused -> refused(data)
+				is SourceSwitched -> switched(data)
+			}
+		}
+
+	fun failed(): List<PlayerErrorEvent> = synchronized(lock) { failures.toList() }
+
+	fun events(): List<String> = synchronized(lock) { names.toList() }
+
+	fun refused(): List<SourceRefused> = synchronized(lock) { refusals.toList() }
+
+	fun switched(): List<SourceSwitched> = synchronized(lock) { switches.toList() }
+
+	fun lies(): List<PlatformLie> = synchronized(lock) { seenLies.toList() }
+
+	fun chosen(): SourceChosen? = synchronized(lock) { playing }
+
+	/** A failed item and its error are one failure, told two times. */
+	private fun failed(error: PlayerErrorEvent) {
+		val last: PlayerErrorEvent? = failures.lastOrNull()
+		if (last?.code != error.code || last.message != error.message) failures.keep(error, KEPT_FAILURES)
+	}
+
+	private fun refused(refusal: SourceRefused) {
+		refusals.keep(refusal, KEPT_FAILURES)
+		// Refused while it played: the system had said it would play.
+		val at: Double = refusal.atSeconds ?: return
+		if (refusal.verdict.reason !in MEASURED) return
+		val answered = playing?.takeIf { it.id == refusal.id }?.verdicts?.get(refusal.part)
+		seenLies.keep(PlatformLie(refusal.id, refusal.verdict.reason, answered, at), KEPT_FAILURES)
+	}
+
+	private fun switched(move: SourceSwitched) {
+		switches.keep(move, KEPT_FAILURES)
+		if (move.because.reason !in MEASURED) return
+		val answered = playing?.takeIf { it.id == move.from }?.verdicts?.values?.firstOrNull()
+		val lie = PlatformLie(move.from, move.because.reason, answered, move.atSeconds)
+		if (seenLies.none { it.sourceId == lie.sourceId && it.happened == lie.happened }) {
+			seenLies.keep(lie, KEPT_FAILURES)
+		}
+	}
+
+	private fun <T> ArrayDeque<T>.keep(
+		value: T,
+		most: Int,
+	) {
+		if (size == most) removeAt(0)
+		addLast(value)
+	}
+}

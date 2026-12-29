@@ -29,6 +29,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.LoadOptions
 
 // Play, pause, stop, and moving between items.
@@ -191,7 +192,9 @@ public class TransportController(
 				code = failure.code,
 				scope = ErrorScope.core(),
 				message = "The server answered ${failure.httpStatus} for the item.",
-				context = mapOf("httpStatus" to failure.httpStatus, "id" to item.id, "reason" to failure.reason?.id),
+				context =
+					mapOf("httpStatus" to failure.httpStatus, "id" to item.id, "reason" to failure.reason?.id) +
+						failure.factsContext(),
 			),
 		)
 	}
@@ -239,7 +242,7 @@ public class TransportController(
 				message = "The server answered ${failure.httpStatus} for the item.",
 				severity = Severity.FATAL,
 				scope = ErrorScope.core(),
-				context = mapOf("httpStatus" to failure.httpStatus),
+				context = mapOf("httpStatus" to failure.httpStatus) + failure.factsContext(),
 				reason = failure.reason,
 			),
 		)

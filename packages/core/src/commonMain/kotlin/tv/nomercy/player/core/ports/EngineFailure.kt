@@ -10,6 +10,8 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.errors.ERROR_FACTS
+import tv.nomercy.player.core.errors.ErrorFacts
 
 /**
  * What an engine reports with [CanonicalBackendEvent.ERROR] when it knows the
@@ -32,5 +34,12 @@ public data class EngineFailure(
 	/** What failed, with the id of the offer. Null when the engine cannot tell which version it was. */
 	internal var measured: MeasuredFailure? = null
 
+	/** What a developer needs to solve it. Null when the engine gathers nothing. */
+	internal var facts: ErrorFacts? = null
+
 	override fun toString(): String = code
 }
+
+/** The context entry an error built from this failure carries. */
+internal fun EngineFailure?.factsContext(): Map<String, Any?> =
+	this?.facts?.let { mapOf(ERROR_FACTS to it) }.orEmpty()
