@@ -6730,6 +6730,11 @@ final class tv.nomercy.player.core.events/StreamError { // tv.nomercy.player.cor
     final val fatal // tv.nomercy.player.core.events/StreamError.fatal|{}fatal[0]
         final fun <get-fatal>(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.fatal.<get-fatal>|<get-fatal>(){}[0]
 
+    final var context // tv.nomercy.player.core.events/StreamError.context|{}context[0]
+        final fun <get-context>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // tv.nomercy.player.core.events/StreamError.context.<get-context>|<get-context>(){}[0]
+    final var reason // tv.nomercy.player.core.events/StreamError.reason|{}reason[0]
+        final fun <get-reason>(): tv.nomercy.player.core.device/ReasonCode? // tv.nomercy.player.core.events/StreamError.reason.<get-reason>|<get-reason>(){}[0]
+
     final fun component1(): kotlin/String // tv.nomercy.player.core.events/StreamError.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.component2|component2(){}[0]
     final fun copy(kotlin/String = ..., kotlin/Boolean = ...): tv.nomercy.player.core.events/StreamError // tv.nomercy.player.core.events/StreamError.copy|copy(kotlin.String;kotlin.Boolean){}[0]
@@ -7461,6 +7466,10 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
     final val wakeLock // tv.nomercy.player.core.player/PlayerConfig.wakeLock|{}wakeLock[0]
         final fun <get-wakeLock>(): tv.nomercy.player.core.player/WakeLockPolicy // tv.nomercy.player.core.player/PlayerConfig.wakeLock.<get-wakeLock>|<get-wakeLock>(){}[0]
 
+    final var recoveryLimits // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits|{}recoveryLimits[0]
+        final fun <get-recoveryLimits>(): tv.nomercy.player.core.player/RecoveryLimits // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits.<get-recoveryLimits>|<get-recoveryLimits>(){}[0]
+        final fun <set-recoveryLimits>(tv.nomercy.player.core.player/RecoveryLimits) // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits.<set-recoveryLimits>|<set-recoveryLimits>(tv.nomercy.player.core.player.RecoveryLimits){}[0]
+
     final fun component1(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.component1|component1(){}[0]
     final fun component10(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component10|component10(){}[0]
     final fun component11(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component11|component11(){}[0]
@@ -7574,6 +7583,20 @@ final class tv.nomercy.player.core.player/PlayerStateHolder { // tv.nomercy.play
 
     final fun snapshot(): tv.nomercy.player.core.player/PlayerState // tv.nomercy.player.core.player/PlayerStateHolder.snapshot|snapshot(){}[0]
     final fun update(kotlin/Function1<tv.nomercy.player.core.player/PlayerState, tv.nomercy.player.core.player/PlayerState>) // tv.nomercy.player.core.player/PlayerStateHolder.update|update(kotlin.Function1<tv.nomercy.player.core.player.PlayerState,tv.nomercy.player.core.player.PlayerState>){}[0]
+}
+
+final class tv.nomercy.player.core.player/RecoveryLimits { // tv.nomercy.player.core.player/RecoveryLimits|null[0]
+    constructor <init>() // tv.nomercy.player.core.player/RecoveryLimits.<init>|<init>(){}[0]
+
+    final var damagedSkipSeconds // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds|{}damagedSkipSeconds[0]
+        final fun <get-damagedSkipSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds.<get-damagedSkipSeconds>|<get-damagedSkipSeconds>(){}[0]
+        final fun <set-damagedSkipSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds.<set-damagedSkipSeconds>|<set-damagedSkipSeconds>(kotlin.Int){}[0]
+    final var damagedSkipsInARow // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow|{}damagedSkipsInARow[0]
+        final fun <get-damagedSkipsInARow>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow.<get-damagedSkipsInARow>|<get-damagedSkipsInARow>(){}[0]
+        final fun <set-damagedSkipsInARow>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow.<set-damagedSkipsInARow>|<set-damagedSkipsInARow>(kotlin.Int){}[0]
+    final var signInSeconds // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds|{}signInSeconds[0]
+        final fun <get-signInSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<get-signInSeconds>|<get-signInSeconds>(){}[0]
+        final fun <set-signInSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<set-signInSeconds>|<set-signInSeconds>(kotlin.Int){}[0]
 }
 
 final class tv.nomercy.player.core.plugin/BrowseNode { // tv.nomercy.player.core.plugin/BrowseNode|null[0]
@@ -10955,6 +10978,8 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-CROSSFADE_UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.CROSSFADE_UNSUPPORTED.<get-CROSSFADE_UNSUPPORTED>|<get-CROSSFADE_UNSUPPORTED>(){}[0]
     final const val DECODE_FATAL_ALL // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_FATAL_ALL|{}DECODE_FATAL_ALL[0]
         final fun <get-DECODE_FATAL_ALL>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_FATAL_ALL.<get-DECODE_FATAL_ALL>|<get-DECODE_FATAL_ALL>(){}[0]
+    final const val DECODE_SKIP // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_SKIP|{}DECODE_SKIP[0]
+        final fun <get-DECODE_SKIP>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_SKIP.<get-DECODE_SKIP>|<get-DECODE_SKIP>(){}[0]
     final const val DISPOSED // tv.nomercy.player.core.errors/CoreErrorCodes.DISPOSED|{}DISPOSED[0]
         final fun <get-DISPOSED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DISPOSED.<get-DISPOSED>|<get-DISPOSED>(){}[0]
     final const val FORBIDDEN // tv.nomercy.player.core.errors/CoreErrorCodes.FORBIDDEN|{}FORBIDDEN[0]
@@ -11001,6 +11026,8 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-PLAYLIST_FETCH_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_FETCH_FAILED.<get-PLAYLIST_FETCH_FAILED>|<get-PLAYLIST_FETCH_FAILED>(){}[0]
     final const val PLAYLIST_PARSE_ERROR // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR|{}PLAYLIST_PARSE_ERROR[0]
         final fun <get-PLAYLIST_PARSE_ERROR>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR.<get-PLAYLIST_PARSE_ERROR>|<get-PLAYLIST_PARSE_ERROR>(){}[0]
+    final const val PRELOAD_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED|{}PRELOAD_FAILED[0]
+        final fun <get-PRELOAD_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED.<get-PRELOAD_FAILED>|<get-PRELOAD_FAILED>(){}[0]
     final const val QUEUE_EMPTY // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY|{}QUEUE_EMPTY[0]
         final fun <get-QUEUE_EMPTY>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY.<get-QUEUE_EMPTY>|<get-QUEUE_EMPTY>(){}[0]
     final const val RATE_LIMITED // tv.nomercy.player.core.errors/CoreErrorCodes.RATE_LIMITED|{}RATE_LIMITED[0]
@@ -11841,6 +11868,8 @@ final val tv.nomercy.player.core.cues/builtInCueParsers // tv.nomercy.player.cor
     final fun <get-builtInCueParsers>(): kotlin.collections/List<tv.nomercy.player.core.ports/CueParser<*>> // tv.nomercy.player.core.cues/builtInCueParsers.<get-builtInCueParsers>|<get-builtInCueParsers>(){}[0]
 final val tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN // tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN|{}DEFAULT_TV_OVERSCAN[0]
     final fun <get-DEFAULT_TV_OVERSCAN>(): tv.nomercy.player.core.device/SafeAreaInsets // tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN.<get-DEFAULT_TV_OVERSCAN>|<get-DEFAULT_TV_OVERSCAN>(){}[0]
+final val tv.nomercy.player.core.device/ERROR_PARTS // tv.nomercy.player.core.device/ERROR_PARTS|{}ERROR_PARTS[0]
+    final fun <get-ERROR_PARTS>(): kotlin.collections/List<tv.nomercy.player.core.device/Part> // tv.nomercy.player.core.device/ERROR_PARTS.<get-ERROR_PARTS>|<get-ERROR_PARTS>(){}[0]
 final val tv.nomercy.player.core.device/REASON_CODES // tv.nomercy.player.core.device/REASON_CODES|{}REASON_CODES[0]
     final fun <get-REASON_CODES>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<tv.nomercy.player.core.device/ReasonCode>> // tv.nomercy.player.core.device/REASON_CODES.<get-REASON_CODES>|<get-REASON_CODES>(){}[0]
 final val tv.nomercy.player.core.device/SOURCE_PARTS // tv.nomercy.player.core.device/SOURCE_PARTS|{}SOURCE_PARTS[0]
@@ -11849,6 +11878,10 @@ final val tv.nomercy.player.core.errors/facts // tv.nomercy.player.core.errors/f
     final fun (tv.nomercy.player.core.errors/PlayerError).<get-facts>(): tv.nomercy.player.core.errors/ErrorFacts? // tv.nomercy.player.core.errors/facts.<get-facts>|<get-facts>@tv.nomercy.player.core.errors.PlayerError(){}[0]
 final val tv.nomercy.player.core.errors/facts // tv.nomercy.player.core.errors/facts|@tv.nomercy.player.core.events.PlayerErrorEvent{}facts[0]
     final fun (tv.nomercy.player.core.events/PlayerErrorEvent).<get-facts>(): tv.nomercy.player.core.errors/ErrorFacts? // tv.nomercy.player.core.errors/facts.<get-facts>|<get-facts>@tv.nomercy.player.core.events.PlayerErrorEvent(){}[0]
+final val tv.nomercy.player.core.errors/part // tv.nomercy.player.core.errors/part|@tv.nomercy.player.core.errors.PlayerError{}part[0]
+    final fun (tv.nomercy.player.core.errors/PlayerError).<get-part>(): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/part.<get-part>|<get-part>@tv.nomercy.player.core.errors.PlayerError(){}[0]
+final val tv.nomercy.player.core.errors/part // tv.nomercy.player.core.errors/part|@tv.nomercy.player.core.events.PlayerErrorEvent{}part[0]
+    final fun (tv.nomercy.player.core.events/PlayerErrorEvent).<get-part>(): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/part.<get-part>|<get-part>@tv.nomercy.player.core.events.PlayerErrorEvent(){}[0]
 final val tv.nomercy.player.core.player/HOT_MUTATIONS // tv.nomercy.player.core.player/HOT_MUTATIONS|{}HOT_MUTATIONS[0]
     final fun <get-HOT_MUTATIONS>(): kotlin.collections/Set<kotlin/String> // tv.nomercy.player.core.player/HOT_MUTATIONS.<get-HOT_MUTATIONS>|<get-HOT_MUTATIONS>(){}[0]
 final val tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS // tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS|{}DEFAULT_EMBED_EVENTS[0]
@@ -11872,6 +11905,7 @@ final fun tv.nomercy.player.core.cues/parseVtt(kotlin/String): kotlin.collection
 final fun tv.nomercy.player.core.cues/parseVttSprite(kotlin/String, kotlin/String? = ...): kotlin.collections/List<tv.nomercy.player.core.cues/SpriteCue> // tv.nomercy.player.core.cues/parseVttSprite|parseVttSprite(kotlin.String;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.cues/parseVttSubtitles(kotlin/String): kotlin.collections/List<tv.nomercy.player.core.cues/VttCue> // tv.nomercy.player.core.cues/parseVttSubtitles|parseVttSubtitles(kotlin.String){}[0]
 final fun tv.nomercy.player.core.cues/parseVttTimestamp(kotlin/String): kotlin/Double? // tv.nomercy.player.core.cues/parseVttTimestamp|parseVttTimestamp(kotlin.String){}[0]
+final fun tv.nomercy.player.core.device/mediaElementFailure(kotlin/Int?, kotlin/String?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.device/mediaElementFailure|mediaElementFailure(kotlin.Int?;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.device/platformDecodeProfile(): tv.nomercy.player.core.device/DeviceDecodeProfile // tv.nomercy.player.core.device/platformDecodeProfile|platformDecodeProfile(){}[0]
 final fun tv.nomercy.player.core.device/platformDeviceCapabilities(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/DeviceCapabilities // tv.nomercy.player.core.device/platformDeviceCapabilities|platformDeviceCapabilities(tv.nomercy.player.core.ports.PlatformContext){}[0]
 final fun tv.nomercy.player.core.device/platformOverscan(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/SafeAreaInsets // tv.nomercy.player.core.device/platformOverscan|platformOverscan(tv.nomercy.player.core.ports.PlatformContext){}[0]
@@ -11880,6 +11914,7 @@ final fun tv.nomercy.player.core.device/reasonTextKey(tv.nomercy.player.core.dev
 final fun tv.nomercy.player.core.dsp/perceptualGain(kotlin/Float): kotlin/Float // tv.nomercy.player.core.dsp/perceptualGain|perceptualGain(kotlin.Float){}[0]
 final fun tv.nomercy.player.core.errors/browserPolicyError(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/BrowserPolicyError // tv.nomercy.player.core.errors/browserPolicyError|browserPolicyError(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/mediaFormatError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/MediaFormatError // tv.nomercy.player.core.errors/mediaFormatError|mediaFormatError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
+final fun tv.nomercy.player.core.errors/partOfReason(tv.nomercy.player.core.device/ReasonCode): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/partOfReason|partOfReason(tv.nomercy.player.core.device.ReasonCode){}[0]
 final fun tv.nomercy.player.core.errors/pluginError(kotlin/String, kotlin/String, tv.nomercy.player.core.errors/Severity = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/PluginError // tv.nomercy.player.core.errors/pluginError|pluginError(kotlin.String;kotlin.String;tv.nomercy.player.core.errors.Severity;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/resourceError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/ResourceError // tv.nomercy.player.core.errors/resourceError|resourceError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/stateError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/StateError // tv.nomercy.player.core.errors/stateError|stateError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
