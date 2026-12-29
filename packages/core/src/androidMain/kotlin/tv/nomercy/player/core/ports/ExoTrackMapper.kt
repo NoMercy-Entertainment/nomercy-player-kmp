@@ -195,16 +195,19 @@ internal fun PlayingLevel.inputFormat(
 		if (exact >= 0) {
 			exact
 		} else {
-			formats.indices.singleOrNull { formats[it].matchesInput(format) }
+			val candidates = formats.indices.filter { formats[it].matchesInput(format) }
+			candidates.singleOrNull() ?: candidates.singleOrNull { formats[it].bitrate == format.bitrate }
 		}
 	if (index != null) seen(ExoTrackMapper.qualityLevels(tracks), index)
 }
 
 private fun Format.matchesInput(input: Format): Boolean {
-	val sameSize = width == input.width && height == input.height
-	val sameRate = bitrate == input.bitrate && sampleMimeType == input.sampleMimeType
-	val sameFormat = sameSize && sameRate
-	return sameFormat && (input.id == null || id == input.id)
+	if (width != input.width || height != input.height) return false
+	val sameType = sampleMimeType == input.sampleMimeType
+	if (input.id == null) return sameType && bitrate == input.bitrate
+	// Media3 keeps the HLS variant id even when the decoder reports the video bitrate instead of the playlist peak.
+	val missingType = sampleMimeType == null || input.sampleMimeType == null
+	return id == input.id && (sameType || missingType)
 }
 
 private fun QualityLevel.markedFor(support: Int): QualityLevel {
