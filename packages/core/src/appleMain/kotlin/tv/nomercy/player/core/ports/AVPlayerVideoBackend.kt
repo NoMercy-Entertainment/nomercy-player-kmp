@@ -148,6 +148,9 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	// Kept so release() can remove it; the notification is process-wide.
 	private var endObserver: Any? = null
+
+	// A live stream that played to its end keeps an indefinite duration.
+	@Volatile private var endedItem: AVPlayerItem? = null
 	private var resetObserver: Any? = null
 
 	private val watching = AppleWatching(emit = bus::emit, pause = { avPlayer.pause() })
@@ -185,6 +188,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 			) { notification ->
 				val ended = notification?.`object`
 				if (ended != null && ended == player.currentItem) {
+					endedItem = player.currentItem
+					followLive()
 					cachedState = BackendState.READY
 					bus.emit(CanonicalBackendEvent.ENDED)
 				}
@@ -727,12 +732,12 @@ public class AVPlayerVideoBackend : VideoBackend {
 		followLive()
 	}
 
-	// A ready item with an indefinite duration. The item of the load before this one does not count.
+	// A ready item with an indefinite duration that has not ended. The previous load's item does not count.
 	private fun followLive() {
 		val item: AVPlayerItem? = player.currentItem?.takeIf { it.asset == requestedAsset }
 		// An item that is opening or failed says nothing, so the last answer stands.
 		if (item != null && item.status != AVPlayerItemStatusReadyToPlay) return
-		val isOpen: Boolean = item != null && CMTimeGetSeconds(item.duration).isNaN()
+		val isOpen: Boolean = item != null && item != endedItem && CMTimeGetSeconds(item.duration).isNaN()
 		if (isOpen == cachedLive) return
 
 		cachedLive = isOpen

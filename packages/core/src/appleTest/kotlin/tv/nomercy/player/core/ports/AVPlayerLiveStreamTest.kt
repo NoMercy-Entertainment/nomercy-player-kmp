@@ -23,6 +23,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
+import tv.nomercy.player.core.device.AppleError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
