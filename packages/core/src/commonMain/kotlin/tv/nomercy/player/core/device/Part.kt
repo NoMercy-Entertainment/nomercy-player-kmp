@@ -17,18 +17,25 @@ public enum class Part(
 ) {
 	/** The file or stream format around the picture and the sound. */
 	CONTAINER("container"),
+
 	/** What turns the video data into pictures. */
 	VIDEO_DECODER("video_decoder"),
+
 	/** What shows the picture. */
 	SCREEN("screen"),
+
 	/** What turns the sound data into samples. */
 	SOUND_DECODER("sound_decoder"),
+
 	/** What plays the sound out. */
 	SOUND_OUTPUT("sound_output"),
+
 	/** The network between the server and the player. */
 	LINE("line"),
+
 	/** The server that gives the source. */
 	SERVER("server"),
+
 	/** The engine that plays the source. */
 	ENGINE("engine"),
 }
