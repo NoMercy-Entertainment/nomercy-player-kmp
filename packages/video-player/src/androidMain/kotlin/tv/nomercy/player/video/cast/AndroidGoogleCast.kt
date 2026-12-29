@@ -12,12 +12,14 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.cast.Cast
 import com.google.android.gms.cast.CredentialsData
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
+import com.google.android.gms.cast.MediaTrack
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.CastState
@@ -28,7 +30,10 @@ import org.json.JSONObject
 import tv.nomercy.player.core.plugins.cast.CAST_RECEIVER_NAMESPACE
 import tv.nomercy.player.core.plugins.cast.CastCredentials
 import tv.nomercy.player.core.plugins.cast.CastPlaybackState
+import tv.nomercy.player.core.plugins.cast.CastReceiverSettings
 import tv.nomercy.player.core.plugins.cast.CastStreamType
+import tv.nomercy.player.core.plugins.cast.CastTrack
+import tv.nomercy.player.core.plugins.cast.CastTrackType
 import tv.nomercy.player.core.plugins.cast.GoogleCastControl
 import tv.nomercy.player.core.plugins.cast.GoogleCastEvents
 import tv.nomercy.player.core.plugins.cast.GoogleCastFramework
@@ -72,6 +77,13 @@ public class AndroidGoogleCast(
 		}
 
 	private val progress = RemoteMediaClient.ProgressListener { _, _ -> report() }
+
+	private var listened: CastSession? = null
+
+	private val device =
+		object : Cast.Listener() {
+			override fun onVolumeChanged() = reportSettings()
+		}
 
 	override fun start(
 		receiverApplicationId: String,
@@ -144,6 +156,9 @@ public class AndroidGoogleCast(
 				is GoogleCastControl.Seek -> client?.seek(command.toOptions()).tell("seek", done)
 				is GoogleCastControl.Volume -> onDevice("volume", done) { it.volume = command.level }
 				is GoogleCastControl.Muted -> onDevice("mute", done) { it.isMute = command.muted }
+				is GoogleCastControl.ActiveTracks ->
+					client?.setActiveMediaTracks(command.trackIds.toLongArray()).tell("tracks", done)
+				is GoogleCastControl.PlaybackRate -> client?.setPlaybackRate(command.rate).tell("rate", done)
 			}
 		}
 
@@ -195,9 +210,14 @@ public class AndroidGoogleCast(
 		}
 		session.setMessageReceivedCallbacks(customReceiverNamespace) { _, from, message -> events?.onMessage(from, message) }
 		events?.onSession(session.castDevice?.friendlyName, client?.mediaInfo?.contentId)
+		// The television's own volume keys change no media status.
+		session.addCastListener(device)
+		listened = session
 	}
 
 	private fun leaveClient() {
+		listened?.removeCastListener(device)
+		listened = null
 		client?.unregisterCallback(status)
 		client?.removeProgressListener(progress)
 		client = null
@@ -206,6 +226,7 @@ public class AndroidGoogleCast(
 	private fun report() {
 		val target: RemoteMediaClient = client ?: return
 		target.mediaInfo?.contentId?.let { events?.onMediaChanged(it) }
+		reportSettings()
 		val state: CastPlaybackState = target.mediaStatus?.toState() ?: return
 		events?.onStatus(
 			target.approximateStreamPosition / MS_PER_SECOND,
@@ -214,9 +235,36 @@ public class AndroidGoogleCast(
 		)
 	}
 
+	private fun reportSettings() {
+		val session: CastSession = session()?.takeIf { it.isConnected } ?: return
+		events?.onSettings(session.toSettings(client?.mediaInfo, client?.mediaStatus))
+	}
+
 	private fun onMain(block: () -> Unit) {
 		if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
 	}
+}
+
+private fun CastSession.toSettings(
+	info: MediaInfo?,
+	status: MediaStatus?,
+): CastReceiverSettings =
+	CastReceiverSettings(
+		volume = volume,
+		muted = isMute,
+		playbackRate = status?.playbackRate,
+		tracks = info?.let { media -> media.mediaTracks.orEmpty().mapNotNull { it.toCastTrack() } },
+		activeTrackIds = status?.activeTrackIds?.toList().orEmpty(),
+	)
+
+private fun MediaTrack.toCastTrack(): CastTrack? {
+	val kind: CastTrackType =
+		when (type) {
+			MediaTrack.TYPE_AUDIO -> CastTrackType.AUDIO
+			MediaTrack.TYPE_TEXT -> CastTrackType.TEXT
+			else -> return null
+		}
+	return CastTrack(id, kind, language, name)
 }
 
 private fun GoogleCastControl.Seek.toOptions(): MediaSeekOptions =

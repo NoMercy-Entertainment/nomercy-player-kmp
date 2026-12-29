@@ -188,7 +188,7 @@ class KtorTvControlClientTest {
 		}
 
 	@Test
-	fun aMalformedFrameIsSkippedAndTheStreamCarriesOn() =
+	fun aMalformedFrameIsNamedAndTheStreamCarriesOn() =
 		runTest {
 			// One bad frame from a device across the house must not end the
 			// subscription — the set carries on playing and the phone would stop
@@ -206,9 +206,12 @@ class KtorTvControlClientTest {
 					},
 				)
 
-			val events: List<RemoteEvent> = client.events().take(1).toList()
+			val events: List<RemoteEvent> = client.events().take(2).toList()
 
-			assertEquals(RemoteEvent.Transport("playing"), events.single())
+			assertEquals(
+				listOf(RemoteEvent.Failure("cast-event-unreadable"), RemoteEvent.Transport("playing")),
+				events,
+			)
 		}
 
 	@Test

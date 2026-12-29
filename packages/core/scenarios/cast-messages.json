@@ -72,5 +72,65 @@
         ]
       }
     }
+  },
+  "choices": {
+    "status": {
+      "mediaSessionId": 7,
+      "playbackRate": 1.0,
+      "activeTrackIds": [
+        3
+      ],
+      "media": {
+        "tracks": [
+          {
+            "trackId": 1,
+            "type": "TEXT",
+            "language": "en",
+            "name": "English"
+          },
+          {
+            "trackId": 2,
+            "type": "TEXT",
+            "language": "nl",
+            "name": "Dutch"
+          },
+          {
+            "trackId": 3,
+            "type": "AUDIO",
+            "language": "en",
+            "name": "English"
+          },
+          {
+            "trackId": 4,
+            "type": "AUDIO",
+            "language": "nl",
+            "name": "Dutch"
+          }
+        ]
+      }
+    },
+    "editTracks": {
+      "activeTrackIds": [
+        2,
+        4
+      ]
+    },
+    "setPlaybackRate": {
+      "type": "SET_PLAYBACK_RATE",
+      "playbackRate": 1.5,
+      "mediaSessionId": 7,
+      "requestId": 1
+    },
+    "television": {
+      "activeTrackIds": [
+        1,
+        3
+      ],
+      "playbackRate": 1.25
+    },
+    "volume": {
+      "level": 0.5,
+      "muted": true
+    }
   }
 }

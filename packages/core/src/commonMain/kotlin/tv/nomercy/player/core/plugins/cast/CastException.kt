@@ -33,6 +33,9 @@ public object CastErrorCodes {
 
 	/** A session ended with an error, or a saved one could not come back. */
 	public const val SESSION_LOST: String = "cast:session/lost"
+
+	/** A message from the other side cannot be read. It is skipped and the connection stays. */
+	public const val UNREADABLE: String = "cast:message/unreadable"
 }
 
 /** A cast failure: [code] says which kind, the message is the reason. It never holds sign-in data. */

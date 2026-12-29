@@ -7257,6 +7257,7 @@ public final class tv/nomercy/player/core/plugins/cast/CastErrorCodes {
 	public static final field NO_ANSWER Ljava/lang/String;
 	public static final field REFUSED Ljava/lang/String;
 	public static final field SESSION_LOST Ljava/lang/String;
+	public static final field UNREADABLE Ljava/lang/String;
 	public static final field UNSUPPORTED Ljava/lang/String;
 }
 
@@ -7380,6 +7381,27 @@ public final class tv/nomercy/player/core/plugins/cast/CastPlaybackState : java/
 
 public final class tv/nomercy/player/core/plugins/cast/CastReceiverProtocolKt {
 	public static final field CAST_RECEIVER_NAMESPACE Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastReceiverSettings {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/util/List;Ljava/util/List;)Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Double;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveTrackIds ()Ljava/util/List;
+	public final fun getMuted ()Ljava/lang/Boolean;
+	public final fun getPlaybackRate ()Ljava/lang/Double;
+	public final fun getTracks ()Ljava/util/List;
+	public final fun getVolume ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastRemoteChange : java/lang/Enum {
@@ -7604,7 +7626,10 @@ public final class tv/nomercy/player/core/plugins/cast/CastSession$DefaultImpls 
 	public static fun configure (Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastConfig;Ljava/lang/String;)V
 	public static fun disconnect (Ltv/nomercy/player/core/plugins/cast/CastSession;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun observeMessages (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public static fun observeSettings (Ltv/nomercy/player/core/plugins/cast/CastSession;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public static fun sendMessage (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun setActiveTracks (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun setPlaybackRate (Ltv/nomercy/player/core/plugins/cast/CastSession;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun updateNowPlaying (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -7617,13 +7642,48 @@ public final class tv/nomercy/player/core/plugins/cast/CastStreamType : java/lan
 	public static fun values ()[Ltv/nomercy/player/core/plugins/cast/CastStreamType;
 }
 
+public final class tv/nomercy/player/core/plugins/cast/CastTrack {
+	public fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastTrack;JLtv/nomercy/player/core/plugins/cast/CastTrackType;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastTrack;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()J
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastTrackType : java/lang/Enum {
+	public static final field AUDIO Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public static final field TEXT Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+	public static fun values ()[Ltv/nomercy/player/core/plugins/cast/CastTrackType;
+}
+
 public abstract interface class tv/nomercy/player/core/plugins/cast/CastTransport {
+	public fun observeSettings (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public abstract fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun seekTo (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setActiveTracks (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setPlaybackRate (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun setVolume (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastTransport$DefaultImpls {
+	public static fun observeSettings (Ltv/nomercy/player/core/plugins/cast/CastTransport;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public static fun setActiveTracks (Ltv/nomercy/player/core/plugins/cast/CastTransport;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun setPlaybackRate (Ltv/nomercy/player/core/plugins/cast/CastTransport;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/ChromeCastMediaCtors {
@@ -7634,6 +7694,17 @@ public abstract interface class tv/nomercy/player/core/plugins/cast/ChromeCastMe
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$ActiveTracks : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$ActiveTracks;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$ActiveTracks;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$ActiveTracks;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTrackIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Muted : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
@@ -7657,6 +7728,17 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Pause :
 public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Play : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
 	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Play;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$PlaybackRate : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$PlaybackRate;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$PlaybackRate;DILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$PlaybackRate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRate ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -7690,7 +7772,7 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume 
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEvents {
+public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEvents : tv/nomercy/player/core/plugins/cast/GoogleCastSettingsEvents {
 	public abstract fun onAvailability (Z)V
 	public fun onMediaChanged (Ljava/lang/String;)V
 	public abstract fun onMessage (Ljava/lang/String;Ljava/lang/String;)V
@@ -7704,6 +7786,7 @@ public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEv
 
 public final class tv/nomercy/player/core/plugins/cast/GoogleCastEvents$DefaultImpls {
 	public static fun onMediaChanged (Ltv/nomercy/player/core/plugins/cast/GoogleCastEvents;Ljava/lang/String;)V
+	public static fun onSettings (Ltv/nomercy/player/core/plugins/cast/GoogleCastEvents;Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;)V
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastFramework {
@@ -7775,16 +7858,27 @@ public final class tv/nomercy/player/core/plugins/cast/GoogleCastSession : tv/no
 	public fun load (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun observe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun observeMessages (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun observeSettings (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun release ()V
 	public fun seekTo (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun sendMessage (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setActiveTracks (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setPlaybackRate (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setVolume (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun start ()V
 	public fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun updateNowPlaying (Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastSettingsEvents {
+	public fun onSettings (Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;)V
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastSettingsEvents$DefaultImpls {
+	public static fun onSettings (Ltv/nomercy/player/core/plugins/cast/GoogleCastSettingsEvents;Ltv/nomercy/player/core/plugins/cast/CastReceiverSettings;)V
 }
 
 public final class tv/nomercy/player/core/plugins/embed/EmbedAction : java/lang/Enum {

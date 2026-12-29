@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.plugins.cast
 
+import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
@@ -86,6 +87,10 @@ public open class CastSenderPlugin(
 	private var remoteEnded: Boolean = false
 
 	private var stopObserving: (() -> Unit)? = null
+
+	private var choices: CastChoices? = null
+
+	private var sound: CastSound? = null
 
 	/** Whether a receiver is connected. */
 	public fun isConnected(): Boolean = connected
@@ -200,6 +205,7 @@ public open class CastSenderPlugin(
 				autoplay: Boolean,
 			) {
 				val media: CastMediaInfo = currentMediaInfo()?.addressed() ?: return
+				choices?.reset(adopted = false)
 				forward { session ->
 					session.load(media.withDefaults(), startTime)
 					lastSentContentId = media.contentId
@@ -269,13 +275,44 @@ public open class CastSenderPlugin(
 			stopMessages()
 		}
 		on(MediaSessionEventKeys.MetadataOnPlayer, ::followNowPlaying)
+		followReceiver(remote)
 		takeOverRunningSession(remote)
+	}
+
+	// The player's subtitle, audio track, speed and volume, to the receiver and back.
+	private fun followReceiver(remote: CastSession) {
+		val player: ComposedPlayer = attachedHost as? ComposedPlayer ?: return
+		val start: (suspend () -> Unit) -> Unit = { block -> this.launch { block() } }
+		val picked = CastChoices(player, remote, start, ::report)
+		val heard = CastSound(player, remote, start)
+		val stopSettings: (() -> Unit)? =
+			remote.observeSettings {
+				picked.heard(it)
+				heard.heard(it)
+			}
+		picked.reports = stopSettings != null
+		choices = picked
+		sound = heard
+
+		on(CoreEvents.Subtitle) { picked.chose(CastChoice.SUBTITLE) }
+		on(CoreEvents.AudioTrack) { picked.chose(CastChoice.AUDIO) }
+		on(CoreEvents.PlaybackRate) { picked.chose(CastChoice.RATE) }
+		on(CoreEvents.Volume) { if (connected) heard.volumeChanged(it) }
+		on(CoreEvents.Mute) { if (connected) heard.muteChanged(it) }
+
+		val stopBefore: (() -> Unit)? = stopObserving
+		stopObserving = {
+			stopBefore?.invoke()
+			stopSettings?.invoke()
+		}
 	}
 
 	// A session that outlived the page or the screen is taken over like a new one, and only once.
 	private fun takeOverRunningSession(remote: CastSession) {
 		if (connected || !remote.isConnected()) return
 		onConnected(CastSenderEvents.Connected(remote.deviceName().orEmpty()))
+		// Its choices are followed, not overwritten.
+		choices?.reset(adopted = true)
 	}
 
 	/** Maps now-playing metadata to what the receiver shows; override per library. */
@@ -353,6 +390,7 @@ public open class CastSenderPlugin(
 		if (whole.contentId == lastSentContentId || whole.contentId == loadingContentId) return
 
 		loadingContentId = whole.contentId
+		choices?.reset(adopted = false)
 		runCatching {
 			remote.load(whole.withDefaults(), positionSeconds)
 			lastSentContentId = whole.contentId
@@ -401,6 +439,9 @@ public open class CastSenderPlugin(
 		remotePositionSeconds = null
 		remotePaused = null
 		routed = routesPlayback()
+		// The receiver named its media before this: the session was already running.
+		choices?.reset(adopted = lastSentContentId != null)
+		sound?.reset()
 		emit(CastSenderEventKeys.Connected, event)
 		opts.screen?.let(::screen)
 
@@ -446,6 +487,7 @@ public open class CastSenderPlugin(
 	private fun onDisconnected() {
 		if (!connected) return
 		connected = false
+		choices?.stop()
 		device = null
 		lastSentContentId = null
 		loadingContentId = null
