@@ -9261,6 +9261,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public static final field POLL_MS J
 	public static final field SHORT_DEPTH I
 	public static final field SHUTDOWN_POLLS J
+	public static final field TIME_POSITION Ljava/lang/String;
 	public static final field VOLUME_SCALE D
 	public static final field YES Ljava/lang/String;
 	public fun <init> ()V
