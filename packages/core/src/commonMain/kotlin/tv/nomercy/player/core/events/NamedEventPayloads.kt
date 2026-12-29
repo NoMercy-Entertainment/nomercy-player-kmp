@@ -112,8 +112,10 @@ public data class SubtitleStyle(
 // What playback actually cost, sampled on an interval. The numbers a support
 // ticket needs and nobody can reconstruct afterwards.
 public data class PlaybackMetrics(
-	val droppedFrames: Double = 0.0,
-	val totalFrames: Double = 0.0,
+	/** Null: not known. It is measured or absent, never worked out from the time. */
+	val droppedFrames: Double? = null,
+	/** Null: not known, like [droppedFrames]. */
+	val totalFrames: Double? = null,
 	val bufferingEvents: Double = 0.0,
 	val bufferingSeconds: Double = 0.0,
 	val startupSeconds: Double = 0.0,

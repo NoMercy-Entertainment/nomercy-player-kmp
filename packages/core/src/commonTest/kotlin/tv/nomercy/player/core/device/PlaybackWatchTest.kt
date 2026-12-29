@@ -94,6 +94,60 @@ class PlaybackWatchTest {
 		assertEquals(false, watch.isFromStart)
 	}
 
+	private fun uncounted(
+		sample: PlaybackSample,
+		hasPicture: Boolean?,
+	): PlaybackSample = sample.copy(frames = FrameCount(presented = null, dropped = 0), hasPicture = hasPicture)
+
+	@Test
+	fun anEngineThatSeesNoPictureSaysBlackWithoutCountingFrames() {
+		val seen = play(0..60) { _, sample -> uncounted(sample, hasPicture = false) }
+
+		assertEquals(5 to ReasonCode.MEASURED_BLACK_PICTURE, seen)
+		assertEquals(true, watch.isFromStart)
+	}
+
+	@Test
+	fun aPictureNobodyCanSeeIsNeitherBlackNorProven() {
+		assertNull(play(0..60) { _, sample -> uncounted(sample, hasPicture = null) })
+
+		assertEquals(false, proofAt(hasPicture = null).picture)
+	}
+
+	@Test
+	fun aPictureTheEngineSawIsProof() {
+		assertEquals(true, proofAt(hasPicture = true).picture)
+	}
+
+	private fun proofAt(hasPicture: Boolean?): PlaybackProof {
+		watch.restart()
+		val samples = (0..20).map { second ->
+			PlaybackSample(second.toDouble(), second * 1_000L, true, 20.0, soundBuffers = second * 40)
+				.copy(hasPicture = hasPicture)
+		}
+		return samples.firstNotNullOf { sample ->
+			watch.take(sample)
+			watch.proof(sample)
+		}
+	}
+
+	@Test
+	fun stutterIsJudgedByTheFramesDueWhereNoneAreCounted() {
+		val stutters = play(0..60) { second, sample ->
+			sample.copy(frames = FrameCount(presented = null, dropped = second * 6, due = second * 24))
+		}
+
+		assertEquals(10 to ReasonCode.MEASURED_DROPPED_FRAMES, stutters)
+	}
+
+	@Test
+	fun aPlayedPictureNeverSaysHowManyFramesCameOut() {
+		val picture = PlayedPicture()
+		val counts = (0..3).map { second -> picture.frames(second.toDouble(), dropped = 2, framesPerSecond = 24.0) }
+
+		assertEquals(FrameCount(presented = null, dropped = 2, due = 72), counts.last())
+	}
+
 	@Test
 	fun aPauseOrSeekStartsTheMeasurementAgain() {
 		val seen = play(0..9) { second, sample ->

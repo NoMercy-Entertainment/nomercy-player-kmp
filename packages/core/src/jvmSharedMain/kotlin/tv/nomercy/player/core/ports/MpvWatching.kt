@@ -18,6 +18,8 @@ import tv.nomercy.player.core.device.ReasonCode
 /** Says what goes wrong while a source plays on mpv, from the properties of the playing handle. */
 internal class MpvWatching(
 	private val property: (name: String) -> String?,
+	/** Whether a picture of this file was drawn. False without a view, so nobody saw one. */
+	private val hasDrawn: () -> Boolean = { false },
 	private val emit: (event: String, payload: Any) -> Unit,
 ) {
 	private val watch = PlaybackWatch()
@@ -34,8 +36,11 @@ internal class MpvWatching(
 	@Synchronized
 	fun look(nowMs: Long) {
 		val seconds: Double = number("time-pos") ?: return
-		val reason: ReasonCode = watch.take(sampleAt(seconds, nowMs)) ?: return
-		if (told.add(reason)) {
+		val sample: PlaybackSample = sampleAt(seconds, nowMs)
+		val reason: ReasonCode? = watch.take(sample)
+		if (reason == null) {
+			watch.proof(sample)?.let { proof -> emit(CanonicalBackendEvent.SOURCE_PLAYED, proof) }
+		} else if (told.add(reason)) {
 			// No source is named: the one that plays is meant.
 			val failure = MeasuredFailure("", reason, seconds, isFromStart = watch.isFromStart)
 			emit(CanonicalBackendEvent.SOURCE_MEASURED, failure)
@@ -54,6 +59,8 @@ internal class MpvWatching(
 			isWatchable = !isStanding && isAtNormalSpeed,
 			bufferedAheadSeconds = number("demuxer-cache-duration") ?: 0.0,
 			frames = picture.frames(seconds, droppedFrames(), number("container-fps") ?: 0.0),
+			// Black is judged by MpvPictureWatch, so a picture not yet drawn is "not known" here.
+			hasPicture = if (hasDrawn()) true else null,
 		)
 	}
 

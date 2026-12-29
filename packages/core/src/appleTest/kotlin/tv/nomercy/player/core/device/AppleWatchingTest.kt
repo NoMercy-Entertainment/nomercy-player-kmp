@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.device
 
+import platform.AVFoundation.AVPlayer
+import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.ports.AVSeenPicture
+import tv.nomercy.player.core.ports.VisibilityMonitor
 import platform.AVFoundation.AVErrorContentIsNotAuthorized
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVErrorDecoderNotFound
@@ -71,6 +75,53 @@ class AppleWatchingTest {
 		}
 
 		assertEquals(emptyList(), heard.measured)
+	}
+
+	@Test
+	fun aPictureThatNeverCameIsToldAsBlack() {
+		val heard = Heard()
+
+		(0..20).forEach { second ->
+			val seen = look(seconds = second.toDouble()).copy(hasPicture = false)
+			heard.watching.take(seen, second * SECOND_MS)
+		}
+
+		assertEquals(listOf(ReasonCode.MEASURED_BLACK_PICTURE), heard.measured)
+	}
+
+	@Test
+	fun aPictureNobodyLooksAtIsNotCalledBlack() {
+		val heard = Heard()
+		val blank = { second: Int -> look(seconds = second.toDouble()).copy(hasPicture = false) }
+
+		(0..20).forEach { second ->
+			heard.watching.take(blank(second).copy(isHidden = true), second * SECOND_MS)
+		}
+		// Back in front: the look starts again, so the first empty answers prove nothing.
+		(21..22).forEach { second -> heard.watching.take(blank(second), second * SECOND_MS) }
+
+		assertEquals(emptyList(), heard.measured)
+	}
+
+	@Test
+	fun anAppInTheBackgroundMarksTheLookHidden() {
+		var tell: (Boolean) -> Unit = {}
+		val visibility =
+			object : VisibilityMonitor {
+				override fun isVisible(): Boolean = true
+
+				override fun subscribe(fn: (Boolean) -> Unit): Subscription {
+					tell = fn
+					return Subscription {}
+				}
+			}
+		val seen = AVSeenPicture(visibility)
+		val player = AVPlayer()
+
+		tell(false)
+		assertEquals(true, seen.seen(look(seconds = 1.0), player).isHidden)
+		tell(true)
+		assertEquals(false, seen.seen(look(seconds = 1.0), player).isHidden)
 	}
 
 	@Test

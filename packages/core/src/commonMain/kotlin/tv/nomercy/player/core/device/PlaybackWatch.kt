@@ -29,8 +29,11 @@ public data class PlaybackWatchLimits(
 
 /** Frames since the source started. */
 public data class FrameCount(
-	val presented: Int,
+	/** Frames that came out. Null: nobody counts them. */
+	val presented: Int?,
 	val dropped: Int,
+	/** Frames the time played asks for, to judge stutter where [presented] is null. Never a measurement. */
+	val due: Int? = null,
 )
 
 /** One look at the player. */
@@ -46,6 +49,8 @@ public data class PlaybackSample(
 	val frames: FrameCount? = null,
 	/** Pieces of sound since the source started. Null: the source has no sound, or nobody counts. */
 	val soundBuffers: Int? = null,
+	/** Whether a picture came out, for an engine that sees that without counting frames. Null: nobody sees. */
+	val hasPicture: Boolean? = null,
 )
 
 /** What came out of a source long enough to show that the device can play it. */
@@ -89,7 +94,7 @@ public class PlaybackWatch(
 		val reason: ReasonCode? =
 			when {
 				isFrozen(sample, lastMove) -> ReasonCode.MEASURED_DECODE_ERROR
-				isEmptyLongEnough && sample.frames?.presented == 0 -> ReasonCode.MEASURED_BLACK_PICTURE
+				isEmptyLongEnough && pictureOf(sample) == false -> ReasonCode.MEASURED_BLACK_PICTURE
 				isEmptyLongEnough && sample.soundBuffers == 0 -> ReasonCode.MEASURED_NO_SOUND
 				isStuttering(sample) -> ReasonCode.MEASURED_DROPPED_FRAMES
 				else -> null
@@ -116,7 +121,7 @@ public class PlaybackWatch(
 		val longEnough: Double = limits.frameWindowSeconds * (limits.droppedWindows + 1)
 		val isTooSoon: Boolean = sample.seconds - start.seconds < longEnough
 		val isSmooth: Boolean = droppedWindows == 0
-		val proof = PlaybackProof((sample.frames?.presented ?: 0) > 0, (sample.soundBuffers ?: 0) > 0)
+		val proof = PlaybackProof(pictureOf(sample) == true, (sample.soundBuffers ?: 0) > 0)
 		val isProof: Boolean = !hasProven && isSmooth && (proof.picture || proof.sound)
 		if (isTooSoon || !isProof) return null
 		hasProven = true
@@ -148,7 +153,12 @@ public class PlaybackWatch(
 	): Double {
 		if (before == null || after == null) return 0.0
 		val dropped: Int = after.dropped - before.dropped
-		val total: Int = dropped + after.presented - before.presented
+		val total: Int = allFramesOf(after) - allFramesOf(before)
 		return if (total > 0) dropped.toDouble() / total else 0.0
 	}
+
+	private fun allFramesOf(count: FrameCount): Int = count.presented?.plus(count.dropped) ?: count.due ?: 0
+
+	// Null: nobody can say.
+	private fun pictureOf(sample: PlaybackSample): Boolean? = sample.hasPicture ?: sample.frames?.presented?.let { it > 0 }
 }
