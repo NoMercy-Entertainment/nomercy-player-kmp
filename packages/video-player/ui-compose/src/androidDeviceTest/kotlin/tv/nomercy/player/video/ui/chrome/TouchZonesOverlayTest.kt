@@ -143,13 +143,14 @@ class TouchZonesOverlayTest {
 	}
 
 	@Test
-	fun aTapOnVisibleChromePausesAndHides() {
+	fun aTapOnVisibleChromePauses() {
+		// Web's center zone only toggles playback; the controls stay for the pause.
 		val controller: ChromeController = mount(startVisible = true, state = ChromeState(playing = true))
 
 		tapAt(CENTRE, MIDDLE)
 
 		assertEquals(false, commands.playing)
-		assertTrue(!controller.ui.value.active)
+		assertTrue(controller.ui.value.active)
 	}
 
 	@Test
