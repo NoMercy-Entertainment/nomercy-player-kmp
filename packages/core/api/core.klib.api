@@ -7655,6 +7655,9 @@ final class tv.nomercy.player.core.player/RecoveryLimits { // tv.nomercy.player.
     final var signInSeconds // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds|{}signInSeconds[0]
         final fun <get-signInSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<get-signInSeconds>|<get-signInSeconds>(){}[0]
         final fun <set-signInSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<set-signInSeconds>|<set-signInSeconds>(kotlin.Int){}[0]
+    final var silentPieceSeconds // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds|{}silentPieceSeconds[0]
+        final fun <get-silentPieceSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds.<get-silentPieceSeconds>|<get-silentPieceSeconds>(){}[0]
+        final fun <set-silentPieceSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.silentPieceSeconds.<set-silentPieceSeconds>|<set-silentPieceSeconds>(kotlin.Int){}[0]
 }
 
 final class tv.nomercy.player.core.plugin/BrowseNode { // tv.nomercy.player.core.plugin/BrowseNode|null[0]
