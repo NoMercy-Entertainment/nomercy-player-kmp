@@ -39,6 +39,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -546,6 +547,10 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private var videoDecoderName: String? = null
 
+	@Volatile private var isRequestRefused: Boolean = false
+
+	override val isLineAway: Boolean get() = isRequestRefused
+
 	// An adaptive switch stays inside one track group, so onTracksChanged never
 	// sees it. The renderer's input format is the rung that plays.
 	private val rungListener: AnalyticsListener =
@@ -584,6 +589,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				mediaLoadData: MediaLoadData,
 			) {
 				sourceEvents.hasFailedLoad = false
+				isRequestRefused = false
 			}
 
 			override fun onLoadError(
@@ -594,6 +600,8 @@ public class ExoPlayerVideoBackend internal constructor(
 				wasCanceled: Boolean,
 			) {
 				sourceEvents.hasFailedLoad = true
+				// A request without an answer is not a line that is away: it gets the shorter limit.
+				isRequestRefused = error !is SocketTimeoutException && error.cause !is SocketTimeoutException
 			}
 
 			override fun onBandwidthEstimate(

@@ -149,4 +149,7 @@ public class RecoveryLimits {
 
 	/** A source that is being made now is waited for this long, and a line that brings nothing. */
 	public var noLineSeconds: Int = 140
+
+	/** One request without an answer: the item ends after this long. */
+	public var silentPieceSeconds: Int = 45
 }
