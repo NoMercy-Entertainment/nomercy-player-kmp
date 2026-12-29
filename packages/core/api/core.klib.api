@@ -9698,7 +9698,7 @@ final class tv.nomercy.player.core.ports/StringEventBus { // tv.nomercy.player.c
 }
 
 final class tv.nomercy.player.core.ports/SubtitleTrack { // tv.nomercy.player.core.ports/SubtitleTrack|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String = ...) // tv.nomercy.player.core.ports/SubtitleTrack.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String?;kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String? = ...) // tv.nomercy.player.core.ports/SubtitleTrack.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String?;kotlin.String;kotlin.String?){}[0]
 
     final val forced // tv.nomercy.player.core.ports/SubtitleTrack.forced|{}forced[0]
         final fun <get-forced>(): kotlin/Boolean // tv.nomercy.player.core.ports/SubtitleTrack.forced.<get-forced>|<get-forced>(){}[0]
@@ -9714,6 +9714,8 @@ final class tv.nomercy.player.core.ports/SubtitleTrack { // tv.nomercy.player.co
         final fun <get-language>(): kotlin/String // tv.nomercy.player.core.ports/SubtitleTrack.language.<get-language>|<get-language>(){}[0]
     final val url // tv.nomercy.player.core.ports/SubtitleTrack.url|{}url[0]
         final fun <get-url>(): kotlin/String? // tv.nomercy.player.core.ports/SubtitleTrack.url.<get-url>|<get-url>(){}[0]
+    final val windows // tv.nomercy.player.core.ports/SubtitleTrack.windows|{}windows[0]
+        final fun <get-windows>(): kotlin/String? // tv.nomercy.player.core.ports/SubtitleTrack.windows.<get-windows>|<get-windows>(){}[0]
 
     final fun component1(): kotlin/String // tv.nomercy.player.core.ports/SubtitleTrack.component1|component1(){}[0]
     final fun component2(): kotlin/String // tv.nomercy.player.core.ports/SubtitleTrack.component2|component2(){}[0]
@@ -9722,7 +9724,8 @@ final class tv.nomercy.player.core.ports/SubtitleTrack { // tv.nomercy.player.co
     final fun component5(): kotlin/Boolean // tv.nomercy.player.core.ports/SubtitleTrack.component5|component5(){}[0]
     final fun component6(): kotlin/String? // tv.nomercy.player.core.ports/SubtitleTrack.component6|component6(){}[0]
     final fun component7(): kotlin/String // tv.nomercy.player.core.ports/SubtitleTrack.component7|component7(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String = ...): tv.nomercy.player.core.ports/SubtitleTrack // tv.nomercy.player.core.ports/SubtitleTrack.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String?;kotlin.String){}[0]
+    final fun component8(): kotlin/String? // tv.nomercy.player.core.ports/SubtitleTrack.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String? = ...): tv.nomercy.player.core.ports/SubtitleTrack // tv.nomercy.player.core.ports/SubtitleTrack.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String?;kotlin.String;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.ports/SubtitleTrack.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.ports/SubtitleTrack.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.ports/SubtitleTrack.toString|toString(){}[0]
