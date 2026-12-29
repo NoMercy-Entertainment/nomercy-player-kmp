@@ -49,9 +49,11 @@ internal class ExoPlaybackWatch(
 	private val scope: CoroutineScope,
 	private val engine: WatchedEngine,
 	private val nowMs: () -> Long = SystemClock::elapsedRealtime,
+	private val trouble: (PictureTrouble, atSeconds: Double) -> Unit = { _, _ -> },
 	private val found: (reason: ReasonCode, atSeconds: Double) -> Unit,
 ) {
 	private val watch = PlaybackWatch()
+	private val picture = PictureCheck()
 	private var looking: Job? = null
 	private var lookedAtMs: Long? = null
 
@@ -71,7 +73,10 @@ internal class ExoPlaybackWatch(
 	}
 
 	/** Another picture, place or engine: what was counted before does not hold. */
-	fun restart() = watch.restart()
+	fun restart() {
+		watch.restart()
+		picture.restart()
+	}
 
 	fun stop() {
 		looking?.cancel()
@@ -86,6 +91,8 @@ internal class ExoPlaybackWatch(
 		lookedAtMs = sample.nowMs
 		if (gapMs > LONGEST_GAP_MS) restart()
 		watch.take(sample)?.let { reason -> found(reason, sample.seconds) }
+		val declared: Double = engine.player.videoFormat?.frameRate?.toDouble() ?: 0.0
+		picture.take(sample, declared)?.let { seen -> trouble(seen, sample.seconds) }
 	}
 
 	private fun sampleOf(player: ExoPlayer): PlaybackSample {

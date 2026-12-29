@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.device
 
 import androidx.annotation.OptIn
+import androidx.media3.common.Format
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.Size
@@ -18,6 +19,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import java.lang.reflect.Proxy
 
 private const val MILLIS_PER_SECOND = 1_000L
+private const val DECLARED_FRAME_RATE = 24f
 
 /** An ExoPlayer that plays a healthy film of 24 frames per second. A test breaks one thing. */
 @OptIn(UnstableApi::class)
@@ -67,6 +69,7 @@ internal class PlayingEngine : WatchedEngine {
 			"getTotalBufferedDuration" -> 20 * MILLIS_PER_SECOND
 			"getVideoDecoderCounters" -> picture
 			"getAudioDecoderCounters" -> sound
+			"getVideoFormat" -> Format.Builder().setFrameRate(DECLARED_FRAME_RATE).build()
 			"getPlaybackSuppressionReason" -> Player.PLAYBACK_SUPPRESSION_REASON_NONE
 			"getPlaybackParameters" -> PlaybackParameters(speed)
 			"getSurfaceSize" -> view

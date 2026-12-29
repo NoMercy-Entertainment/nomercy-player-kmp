@@ -170,6 +170,34 @@ class ExoPlaybackWatchTest {
 			assertEquals(20, engine.looks)
 		}
 
+	private fun troublesIn(
+		seconds: Int,
+		change: PlayingEngine.() -> Unit,
+	): List<PictureTrouble> {
+		val troubles: MutableList<PictureTrouble> = mutableListOf()
+		runTest {
+			engine.change()
+			ExoPlaybackWatch(
+				backgroundScope,
+				engine,
+				nowMs = { testScheduler.currentTime },
+				trouble = { seen, _ -> troubles += seen },
+			) { _, _ -> }.follow()
+			play(seconds)
+		}
+		return troubles
+	}
+
+	@Test
+	fun aThirdOfTheDeclaredFramesIsToldAsMissing() {
+		assertEquals(PictureTrouble.FRAMES_MISSING, troublesIn(5) { framesPerSecond = 8 }.first())
+	}
+
+	@Test
+	fun noFrameAtAllAsksForTheFileToBeLookedAt() {
+		assertEquals(listOf(PictureTrouble.NOTHING_SHOWN), troublesIn(10) { framesPerSecond = 0 })
+	}
+
 	@Test
 	fun theTimeTheDeviceSleptIsNoTimeStandingStill() =
 		runTest {

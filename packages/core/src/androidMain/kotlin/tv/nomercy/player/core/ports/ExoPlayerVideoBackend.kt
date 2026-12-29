@@ -30,6 +30,9 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoFrameProcessor
 import androidx.media3.common.text.CueGroup
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceUtil
+import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -43,6 +46,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.asCoroutineDispatcher
@@ -63,6 +67,8 @@ import tv.nomercy.player.core.device.ExoSourceEvents
 import tv.nomercy.player.core.device.FailureMoment
 import tv.nomercy.player.core.device.factsOf
 import tv.nomercy.player.core.device.factsWithoutPicture
+import tv.nomercy.player.core.device.PictureTrouble
+import tv.nomercy.player.core.device.isProtectedMp4
 import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.MeasuredMemory
@@ -88,6 +94,7 @@ private const val TIME_UPDATE_INTERVAL_MS = 250L
 private const val STANDBY_OUTPUT_SIZE = 16
 private const val STANDBY_OUTPUT_IMAGES = 2
 private const val EMPTY_PLAYLIST_CODE = "core:media/empty-playlist"
+private const val PROTECTED_FILE_CODE = "core:media/no-key"
 
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
@@ -634,7 +641,64 @@ public class ExoPlayerVideoBackend internal constructor(
 					override val isAlone: Boolean get() = standbyTargetMs == null
 					override val countsFrames: Boolean get() = !engine.usesEffect
 				},
+			trouble = ::pictureTrouble,
 		) { reason, atSeconds -> sourceEvents.measured(reason, player.videoFormat, atSeconds) }
+
+	private var toldDamage: Boolean = false
+	private var readIndex: Boolean = false
+
+	private fun pictureTrouble(
+		trouble: PictureTrouble,
+		atSeconds: Double,
+	) {
+		when (trouble) {
+			PictureTrouble.NOTHING_SHOWN -> lookForProtection()
+			PictureTrouble.FRAMES_MISSING -> {
+				if (!toldDamage) bus.emit(CanonicalBackendEvent.SOURCE_DAMAGED, atSeconds)
+				toldDamage = true
+			}
+		}
+	}
+
+	// An encrypted file with no key: ExoPlayer hands the samples to the decoder as they are,
+	// shows nothing and raises nothing. Only the index of the file tells.
+	private fun lookForProtection() {
+		val url: String = loadedUrl ?: return
+		if (readIndex || HLS_EXT_RE.containsMatchIn(url)) return
+		readIndex = true
+		main.launch {
+			val isProtected: Boolean = isProtectedMp4 { from, length -> readBytes(url, from, length) }
+			if (isProtected && loadedUrl == url) endAsProtected()
+		}
+	}
+
+	// Through the engine's own source, so the request carries what the playback requests carry.
+	private suspend fun readBytes(
+		url: String,
+		from: Long,
+		length: Int,
+	): ByteArray? {
+		val source: DataSource = engine.prefetcher.playback.createDataSource()
+		return withContext(Dispatchers.IO) {
+			try {
+				source.open(DataSpec.Builder().setUri(url).setPosition(from).setLength(length.toLong()).build())
+				DataSourceUtil.readToEnd(source)
+			} catch (cause: IOException) {
+				Log.w(LOG_TAG, "the index of a file that shows nothing could not be read", cause)
+				null
+			} finally {
+				DataSourceUtil.closeQuietly(source)
+			}
+		}
+	}
+
+	private fun endAsProtected() {
+		player.stop()
+		val failure = EngineFailure(PROTECTED_FILE_CODE, httpStatus = 0, ReasonCode.SOURCE_PROTECTED)
+		failure.part = Part.CONTAINER
+		failure.isFinal = true
+		bus.emit(CanonicalBackendEvent.ERROR, failure)
+	}
 
 	private fun shownPicture(format: Format) =
 		ShownPicture(format, player.currentPosition / MILLIS_PER_SECOND, isPicked = pinnedByCaller)
@@ -1361,6 +1425,8 @@ public class ExoPlayerVideoBackend internal constructor(
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
 		sourceEvents.newItem(isPlaylist = HLS_EXT_RE.containsMatchIn(url))
 		playbackWatch.restart()
+		toldDamage = false
+		readIndex = false
 		announcedCanPlay = false
 		refusedAsUnplayable = false
 		// A new source is a new session: the rungs the previous one spent say

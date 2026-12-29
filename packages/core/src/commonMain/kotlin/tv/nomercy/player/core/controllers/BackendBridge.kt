@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.MeasuredFailure
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.REASON_CODES
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceChosen
@@ -249,6 +250,24 @@ public class BackendBridge(
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
 			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
 		}
+		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Double) }
+	}
+
+	private fun tellDamage(
+		backend: MediaBackend,
+		atSeconds: Double?,
+	) {
+		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
+		val warning =
+			PlayerErrorEvent(
+				code = CoreErrorCodes.DECODE_SKIP,
+				message = "part of the picture is damaged at $atSeconds s, playback goes on",
+				severity = Severity.WARNING,
+				scope = ErrorScope.backend(kind),
+				context = mapOf("engine" to kind, "part" to Part.VIDEO_DECODER.id),
+				reason = ReasonCode.MEASURED_DECODE_ERROR,
+			)
+		ctx.emit(CoreEvents.Warning, warning)
 	}
 
 	private inline fun <reified T : Any> forward(
