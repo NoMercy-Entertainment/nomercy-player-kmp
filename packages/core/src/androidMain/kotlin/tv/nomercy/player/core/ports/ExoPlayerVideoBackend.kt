@@ -1170,12 +1170,19 @@ public class ExoPlayerVideoBackend internal constructor(
 		opts: LoadOptions,
 	): Unit =
 		withContext(mainDispatcher) {
-			val useEffect = videoEffect.enabledFor(opts.item)
-			if (!loadFromStandby(url, opts, useEffect)) {
-				selectRenderer(useEffect)
-				loadFresh(url, opts)
-			}
+			if (!isReleased) loadNow(url, opts)
 		}
+
+	private fun loadNow(
+		url: String,
+		opts: LoadOptions,
+	) {
+		val useEffect = videoEffect.enabledFor(opts.item)
+		if (!loadFromStandby(url, opts, useEffect)) {
+			selectRenderer(useEffect)
+			loadFresh(url, opts)
+		}
+	}
 
 	// Media3 fixes the renderer list at construction. Only replace the engine
 	// when the next item needs a different list, never on a subtitle selection.
@@ -1932,8 +1939,10 @@ public class ExoPlayerVideoBackend internal constructor(
 	// Not optional: an ExoPlayer that is dropped without this keeps its codec
 	// and its audio focus, and the next one starts against a device that still
 	// thinks something is playing.
-	override fun release(): Unit =
-		fireAndForget {
+	override fun release() {
+		if (isReleased) return
+		isReleased = true
+		onMainLater {
 			stopTicking()
 			resetOutageLadder()
 			releaseNetworkCallback()
@@ -1951,6 +1960,9 @@ public class ExoPlayerVideoBackend internal constructor(
 			// down with it.
 			releaseOwnedScope(main, ownsScope)
 		}
+	}
+
+	@Volatile private var isReleased: Boolean = false
 
 	override fun prefetchAt(seconds: Double): Unit = fireAndForget { prefetch(seconds, windowSeconds = null) }
 
@@ -1992,8 +2004,10 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	private suspend fun onMain(block: () -> Unit): Unit =
 		withContext(mainDispatcher) {
-			block()
-			refreshCache()
+			if (!isReleased) {
+				block()
+				refreshCache()
+			}
 		}
 
 	// The synchronous half of the contract against a main-thread-only engine.
@@ -2004,6 +2018,10 @@ public class ExoPlayerVideoBackend internal constructor(
 	// run after it — a seek/pause reaching a torn-down player throws
 	// IllegalStateException, otherwise uncaught and fatal on this scope.
 	private fun fireAndForget(block: () -> Unit) {
+		if (!isReleased) onMainLater(block)
+	}
+
+	private fun onMainLater(block: () -> Unit) {
 		main.launch {
 			runCatching {
 				block()

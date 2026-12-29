@@ -213,6 +213,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		url: String,
 		opts: LoadOptions,
 	) {
+		if (isReleased) return
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
 		announcedCanPlay = false
 		lastSubtitleTracks = emptyList()
@@ -234,23 +235,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		// time observer, which only fires once time is moving and so can never
 		// report that time may start; and the asset being playable, which is
 		// true before its item is ready.
-		// The headers the caller asked for, on every request the asset makes.
-		//
-		// `AVURLAssetHTTPHeaderFieldsKey` is how AVFoundation is told, and it
-		// covers the child playlists and segments as well as the manifest —
-		// which is the whole point, because an HLS engine resolves those
-		// relative to the manifest and relative resolution drops a query
-		// string. Passing null here is what left the Apple half unable to play
-		// a signed library at all, the same gap the Android backend had.
-		//
-		// Undocumented-but-public rather than private API: the key is declared
-		// in AVAsset.h and has been the supported answer since iOS 8.
-		val options: Map<Any?, *>? =
-			opts.headers
-				.takeIf { headers -> headers.isNotEmpty() }
-				?.let { headers -> mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to headers) }
-
-		val asset: AVURLAsset? = NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
+		val asset: AVURLAsset? = assetFor(url, opts.headers)
 		if (asset == null) {
 			bus.emit(CanonicalBackendEvent.ERROR)
 			return
@@ -275,6 +260,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	}
 
 	private fun resume() {
+		if (isReleased) return
 		isPlayWanted = true
 		bus.emit(CanonicalBackendEvent.PLAY)
 		player.play()
@@ -370,6 +356,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 	): Unit = bus.off(event, fn)
 
 	override fun release() {
+		isReleased = true
+		requestedAsset = null
 		timeObserver?.let { player.removeTimeObserver(it) }
 		timeObserver = null
 		endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
@@ -574,6 +562,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	// The asset of the latest load(); a slower earlier one must not reach the player.
 	@Volatile private var requestedAsset: AVURLAsset? = null
+
+	@Volatile private var isReleased: Boolean = false
 
 	// Test seam: lets a test finish one asset's key load after another's.
 	internal var assetLoader: (AVURLAsset, () -> Unit) -> Unit = { asset, done ->
@@ -780,6 +770,19 @@ private fun followFromLiveEdge(
 ) {
 	item.setAutomaticallyPreservesTimeOffsetFromLive(true)
 	item.setConfiguredTimeOffsetFromLive(CMTimeMakeWithSeconds(liveSync.targetLatency, NANOS_PER_SECOND))
+}
+
+// The caller's headers go on every request the asset makes, segments included.
+// The key is public in AVAsset.h; without it a signed library does not play.
+private fun assetFor(
+	url: String,
+	headers: Map<String, String>,
+): AVURLAsset? {
+	val options: Map<Any?, *>? =
+		headers
+			.takeIf { it.isNotEmpty() }
+			?.let { mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to it) }
+	return NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
 }
 
 // Non-null copies of AVFoundation's characteristic constants.

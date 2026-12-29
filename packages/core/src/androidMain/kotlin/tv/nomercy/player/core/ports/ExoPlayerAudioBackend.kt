@@ -66,6 +66,8 @@ public class ExoPlayerAudioBackend(
 
 	private var standby: ExoPlayerVideoBackend? = null
 
+	@Volatile private var isReleased: Boolean = false
+
 	// Forwarded to every underlying [ExoPlayerVideoBackend] this class owns —
 	// `current` above, and `standby` wherever [loadSecondary] builds one.
 	// Nothing here had this seam at all until now: every music request went out
@@ -124,6 +126,7 @@ public class ExoPlayerAudioBackend(
 	// would leave a whole ExoPlayer — and the codec it holds — behind every
 	// time a player is torn down.
 	override fun release() {
+		isReleased = true
 		crossfader.cancel()
 		current.release()
 		standby?.release()
@@ -182,6 +185,7 @@ public class ExoPlayerAudioBackend(
 		url: String,
 		headers: Map<String, String>,
 	) {
+		if (isReleased) return
 		val next: ExoPlayerVideoBackend = standby ?: newStandby()
 		next.volume(0f)
 		next.load(url, LoadOptions(headers = headers))
