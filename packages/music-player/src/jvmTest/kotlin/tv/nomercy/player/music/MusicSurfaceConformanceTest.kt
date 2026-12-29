@@ -24,12 +24,7 @@ import kotlin.test.assertTrue
 // JavaScript needs a workaround Kotlin does not.
 private val WEB_ONLY_METHODS =
 	setOf(
-		"addClasses",
-		"removeClasses",
 		"container",
-		"createButton",
-		"createElement",
-		"createSVG",
 		// The Web Audio graph handle. There is no AudioContext off the web; the
 		// equivalent here is the audio backend, which the player already exposes.
 		"audioContext",

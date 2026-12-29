@@ -49,13 +49,13 @@ class VideoEventsRegistryTest {
 
 		assertEquals(
 			emptySet(),
-			contract - declared,
+			// live: not scheduled, issue 9 of nomercy-player-kmp.
+			contract - declared - "live",
 			"the contract has video events the registry does not: a listener for one would never fire",
 		)
 		assertEquals(
 			emptySet(),
-			// The web player's `previews` is newer than the vendored contract.
-			declared - contract - "previews",
+			declared - contract,
 			"the registry has events the contract does not: nothing on the other ecosystems emits them",
 		)
 	}

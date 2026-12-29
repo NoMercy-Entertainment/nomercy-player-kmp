@@ -53,12 +53,7 @@ class MethodSurfaceConformanceTest {
 	// One shorter than the video list: music has no videoElement to hand back.
 	private val webOnly: Set<String> =
 		setOf(
-			"addClasses",
-			"removeClasses",
 			"container",
-			"createElement",
-			"createButton",
-			"createSVG",
 			"audioContext",
 			"selectAudioOutput",
 			"experimental",

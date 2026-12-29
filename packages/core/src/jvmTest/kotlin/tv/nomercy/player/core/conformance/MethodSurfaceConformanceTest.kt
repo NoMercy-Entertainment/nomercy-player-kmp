@@ -22,12 +22,7 @@ import kotlin.test.assertTrue
 // them to satisfy a count would be worse than not having them.
 private val WEB_ONLY_METHODS =
 	setOf(
-		"addClasses",
-		"removeClasses",
 		"container",
-		"createButton",
-		"createElement",
-		"createSVG",
 		"audioContext",
 		// The browser's own output-device picker, Chrome only. No native platform
 		// has a picker to open — routing to a device you already know is

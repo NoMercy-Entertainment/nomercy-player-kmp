@@ -29,7 +29,8 @@ class EventSurfaceConformanceTest {
 	// with the reason it is somebody else's. Empty, and that is the finding: the
 	// base map is fully declared here.
 
-	private val raisedElsewhere: Map<String, String> = emptyMap()
+	private val raisedElsewhere: Map<String, String> =
+		mapOf("live" to "not scheduled, issue 9 of nomercy-player-kmp")
 
 	@Test
 	fun thisLibraryDeclaresNoEventTheEcosystemHasNeverHeardOf() {
@@ -38,8 +39,7 @@ class EventSurfaceConformanceTest {
 		// in any compiler will mention it.
 		assertEquals(
 			emptySet(),
-			// The web player's `previews` is newer than the vendored contract.
-			declared - documented - "previews",
+			declared - documented,
 			"this library declares events the contract does not carry",
 		)
 	}

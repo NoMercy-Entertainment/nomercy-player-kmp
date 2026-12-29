@@ -82,6 +82,9 @@ class TypeSurfaceConformanceTest {
 		const val STORAGE_PORT = "Storage port; the platform actual replaces it"
 		const val ENGINE_DEMUXES_HLS = "the engine demuxes HLS itself"
 		const val NO_MODULE_GLOB = "no import.meta.glob in Kotlin"
+		const val JUDGING_PART = "a TypeScript name for a part of the judging"
+		const val NOT_PORTED_JUDGING = "a part of the web's variant judging, not ported"
+		const val WEBGL_CANVAS = "a WebGL2 canvas class"
 
 		// TypeScript's I-prefix on an interface, which Kotlin does not use.
 		val HUNGARIAN_INTERFACE = Regex("^I[A-Z]\\w*$")
@@ -110,6 +113,62 @@ class TypeSurfaceConformanceTest {
 	private val notPortedYet: Set<String> =
 		setOf()
 
+	/** Web type names this port does not declare, each with why that is no gap. */
+	private val knownDifferences: Map<String, String> =
+		mapOf(
+			// TypeScript names for the parts of the judging. The shared cases prove equal behavior.
+			"AcceptedReason" to JUDGING_PART,
+			"CombinationReason" to JUDGING_PART,
+			"ComparedValue" to JUDGING_PART,
+			"DeviceMoveCall" to JUDGING_PART,
+			"DeviceWatchRules" to JUDGING_PART,
+			"HostQuestions" to JUDGING_PART,
+			"HostReply" to JUDGING_PART,
+			"JudgeContext" to JUDGING_PART,
+			"OfferSessionOptions" to JUDGING_PART,
+			"OpenSource" to JUDGING_PART,
+			"OutputAnswer" to JUDGING_PART,
+			"PictureBox" to JUDGING_PART,
+			"ProcessorLoad" to JUDGING_PART,
+			"PropertyReason" to JUDGING_PART,
+			"RankingPane" to JUDGING_PART,
+			"RestrictionReason" to JUDGING_PART,
+			"ScreenAnswer" to JUDGING_PART,
+			"ScreenContext" to JUDGING_PART,
+			"SoundGraph" to JUDGING_PART,
+			"SourceJudgeOptions" to JUDGING_PART,
+			"SourceMove" to JUDGING_PART,
+			"TargetRequests" to JUDGING_PART,
+			"UnknownReason" to JUDGING_PART,
+			"Value" to JUDGING_PART,
+			"VideoAnswer" to JUDGING_PART,
+			"VideoAsker" to JUDGING_PART,
+			"VideoJudge" to JUDGING_PART,
+			// The web measures and ranks variants in the page; here the engine and the judge do.
+			"AnsweredVariant" to NOT_PORTED_JUDGING,
+			"JudgedVerdicts" to NOT_PORTED_JUDGING,
+			"MeasuredPart" to NOT_PORTED_JUDGING,
+			"MeasuredResult" to NOT_PORTED_JUDGING,
+			"MeasuredResults" to NOT_PORTED_JUDGING,
+			"MediaSupportProbe" to "browser only: the DeviceHost asks the system",
+			"SoundFailure" to NOT_PORTED_JUDGING,
+			"SourceFailure" to NOT_PORTED_JUDGING,
+			"VariantCapabilities" to NOT_PORTED_JUDGING,
+			"VariantCapabilitiesOptions" to NOT_PORTED_JUDGING,
+			"VariantPane" to NOT_PORTED_JUDGING,
+			"VideoVariant" to NOT_PORTED_JUDGING,
+			"Container" to "named SourceContainer",
+			"HostState" to "named MeasuredMemory",
+			"MeasuredMemoryOptions" to "the constructor of MeasuredMemory",
+			"PlaybackHost" to "named DeviceHost",
+			"RequestedSource" to "named SourceAnswer",
+			"SourceRequestReason" to "named RefusedBecause",
+			"FrameDataTexture" to WEBGL_CANVAS,
+			"GpuSurface" to WEBGL_CANVAS,
+			"GpuSurfaceOptions" to WEBGL_CANVAS,
+			"MediaSessionEvents" to "named MediaSessionEventKeys",
+		)
+
 	@Test
 	fun theMissingSetIsExactlyTheOneWeHaveAccountedFor() {
 		val declared: Set<String> = kotlinDeclarations()
@@ -117,7 +176,7 @@ class TypeSurfaceConformanceTest {
 		val missing: Set<String> =
 			webTypes
 				.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-				.filterNot { name -> name in webOnly }
+				.filterNot { name -> name in webOnly || name in knownDifferences }
 				.filterNot { name -> isPresent(name, declared) }
 				.toSet()
 
@@ -125,11 +184,11 @@ class TypeSurfaceConformanceTest {
 		val ported: Set<String> = notPortedYet - missing
 
 		if (appeared.isNotEmpty() || ported.isNotEmpty()) {
-			val total: Int = webTypes.size
+			val excused: Int = webOnly.size + knownDifferences.size
 			val lines: MutableList<String> =
 				mutableListOf(
-					"web type surface: ${total - missing.size - webOnly.size} ported, " +
-						"${missing.size} outstanding, ${webOnly.size} web-only",
+					"web type surface: ${webTypes.size - missing.size - excused} ported, " +
+						"${missing.size} outstanding, $excused with a reason",
 				)
 
 			if (appeared.isNotEmpty()) {
@@ -158,8 +217,19 @@ class TypeSurfaceConformanceTest {
 
 		assertEquals(
 			emptySet(),
-			webOnly.keys - exported,
-			"adjudicated as web-only but the web no longer exports them",
+			(webOnly.keys + knownDifferences.keys) - exported,
+			"excused but the web no longer exports them",
+		)
+	}
+
+	@Test
+	fun noKnownDifferenceIsDeclaredHere() {
+		val declared: Set<String> = kotlinDeclarations()
+
+		assertEquals(
+			emptyList(),
+			knownDifferences.keys.filter { name -> isPresent(name, declared) },
+			"declared here now: take them off the list",
 		)
 	}
 
