@@ -41,7 +41,10 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "properties": { "signedIn": { "type": "boolean" } }
+          "properties": {
+            "signedIn": { "type": "boolean" },
+            "seekStep": { "type": "number" }
+          }
         },
         "queue": { "type": "array", "items": { "type": "string" } },
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/step" } },
@@ -105,6 +108,7 @@
             "playing": { "type": "boolean" },
             "item": { "type": "string" },
             "seconds": { "type": "number" },
+            "seekStep": { "type": "number", "exclusiveMinimum": 0 },
             "volume": { "type": "integer", "minimum": 0, "maximum": 100 },
             "muted": { "type": "boolean" },
             "rate": { "type": "number" },

@@ -19,7 +19,7 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.ports.TimeRange
 
-/** Rewind, forward and every control that skips move this many seconds without a number. */
+/** The initial relative seek distance in seconds when setup omits a valid step. */
 public const val SKIP_SECONDS: Double = 10.0
 
 /** Volume up and down move this many points without a step. */
@@ -44,13 +44,18 @@ internal interface TransportMethods {
 	/** Go to the start and play. */
 	suspend fun restart(opts: ActionOptions)
 
-	/** Seek back by a number of seconds. */
+	/** Read the step in seconds or set it. Only positive finite numbers are accepted. */
+	fun seekStep(): Double
+
+	fun seekStep(seconds: Double)
+
+	/** Seek back by the given seconds or seekStep(). */
 	suspend fun rewind(
 		seconds: Double,
 		opts: ActionOptions,
 	)
 
-	/** Seek ahead by a number of seconds. */
+	/** Seek ahead by the given seconds or seekStep(). */
 	suspend fun forward(
 		seconds: Double,
 		opts: ActionOptions,
@@ -167,6 +172,10 @@ internal class PlaybackMethodsProof(
 	override suspend fun togglePlayback(opts: ActionOptions): Unit = player.togglePlayback(opts)
 
 	override suspend fun restart(opts: ActionOptions): Unit = player.restart(opts)
+
+	override fun seekStep(): Double = player.seekStep()
+
+	override fun seekStep(seconds: Double): Unit = player.seekStep(seconds)
 
 	override suspend fun rewind(
 		seconds: Double,

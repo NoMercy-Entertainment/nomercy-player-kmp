@@ -122,6 +122,18 @@
       }
     },
     {
+      "id": "queue/removing-current-keeps-playing",
+      "promise": "Removing the playing item opens the next one and keeps playing.",
+      "players": ["video", "music"],
+      "queue": ["a", "b"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }, { "call": "queueRemove", "value": "a" }],
+      "then": {
+        "events": [{ "name": "play" }, { "name": "item" }, { "name": "mediaReady" }],
+        "state": { "playing": true, "item": "b", "queue": ["b"] },
+        "opened": ["a", "b"]
+      }
+    },
+    {
       "id": "queue/direct-load-recovers",
       "promise": "An item loaded directly, not from the queue, is opened again by recovery too.",
       "players": ["video"],

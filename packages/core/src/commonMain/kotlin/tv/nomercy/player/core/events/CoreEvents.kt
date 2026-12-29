@@ -475,6 +475,9 @@ public object CoreEvents {
 	/** A listener refused the seek. */
 	public val SeekPrevented: EventKey<PreventedAction> = EventKey("seekPrevented")
 
+	/** Only a changed step emits its value. Setup, repeats and invalid writes are silent. */
+	public val SeekStep: EventKey<SeekStepChange> = EventKey("seekStep")
+
 	/** Setup started for this container. */
 	public val SetupStart: EventKey<SetupStartPayload> = EventKey("setupStart")
 
@@ -716,6 +719,7 @@ public object CoreEvents {
 			Seek,
 			Seeked,
 			SeekPrevented,
+			SeekStep,
 			SetupStart,
 			SetupStartError,
 			Shuffle,
