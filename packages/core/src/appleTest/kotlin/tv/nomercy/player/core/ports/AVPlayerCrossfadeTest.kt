@@ -137,9 +137,9 @@ class AVPlayerCrossfadeTest {
 		backend.release()
 
 		runBlocking { backend.loadSecondary(media("fade-b")) }
-		settle()
+		backend.secondaryGain(HALF)
 
-		assertTrue(!backend.secondaryReady(), "a second player loaded after release")
+		assertEquals(0f, backend.secondaryGain(), "a second player was built after release")
 	}
 
 	// Turns the main run loop rather than blocking it. AVFoundation delivers

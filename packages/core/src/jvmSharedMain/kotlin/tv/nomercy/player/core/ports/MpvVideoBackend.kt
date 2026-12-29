@@ -272,13 +272,11 @@ public class MpvVideoBackend internal constructor(
 
 		// Headers before the file, because mpv reads them when it opens the
 		// stream and setting them afterwards applies to the next one.
-		// Each entry is length-quoted (%bytes%text), mpv's list syntax, so a comma in a value stays in it.
-		val headers: String =
-			opts.headers.entries.joinToString(",") { (name, value) ->
-				val line = "$name: $value"
-				"%${line.toByteArray(Charsets.UTF_8).size}%$line"
-			}
-		mpv.mpv_set_property_string(handle, "http-header-fields", headers)
+		// One append per header: it takes the text as it is, so a comma in a value stays in it.
+		mpv.mpv_command(handle, arrayOf("change-list", HEADER_FIELDS, "clr", "", null))
+		for ((name, value) in opts.headers) {
+			mpv.mpv_command(handle, arrayOf("change-list", HEADER_FIELDS, "append", "$name: $value", null))
+		}
 
 		// Paused unless asked otherwise, and the start position given to the
 		// open rather than seeked to afterwards. A seek issued before the
@@ -783,6 +781,7 @@ public class MpvVideoBackend internal constructor(
 		// mpv's booleans are the strings, and its pause property is read and
 		// written in six places.
 		const val PAUSE: String = "pause"
+		const val HEADER_FIELDS: String = "http-header-fields"
 		const val DURATION: String = "duration"
 		const val TIME_POSITION: String = "time-pos"
 		const val BYTES_PER_PIXEL: Int = 4
