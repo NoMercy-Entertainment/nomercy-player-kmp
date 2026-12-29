@@ -5720,9 +5720,11 @@ public final class tv/nomercy/player/core/player/RecoveryLimits {
 	public final fun getDamagedSkipSeconds ()I
 	public final fun getDamagedSkipsInARow ()I
 	public final fun getSignInSeconds ()I
+	public final fun getSilentPieceSeconds ()I
 	public final fun setDamagedSkipSeconds (I)V
 	public final fun setDamagedSkipsInARow (I)V
 	public final fun setSignInSeconds (I)V
+	public final fun setSilentPieceSeconds (I)V
 }
 
 public final class tv/nomercy/player/core/player/RepeatState : java/lang/Enum, tv/nomercy/player/core/player/TokenEnum {
@@ -9683,7 +9685,7 @@ public final class tv/nomercy/player/core/ports/MinimalBackendEventPayload {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/player/core/ports/AudioBackend {
+public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/player/core/ports/AudioBackend, tv/nomercy/player/core/ports/RecoveryLimited {
 	public static final field MILLIS_PER_SECOND D
 	public fun <init> ()V
 	public fun audioClock ()Ljava/lang/Double;
@@ -9734,6 +9736,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun stop ()V
 	public fun supportsCrossfade ()Z
 	public fun unmute ()V
+	public fun useRecoveryLimits (Lkotlin/jvm/functions/Function0;)V
 	public fun volume ()F
 	public fun volume (F)V
 }
@@ -9758,7 +9761,7 @@ public final class tv/nomercy/player/core/ports/MpvEditionTitle {
 	public final fun parse (Ljava/lang/String;)Ltv/nomercy/player/core/ports/QualityLevel;
 }
 
-public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/VideoBackend {
+public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/RecoveryLimited, tv/nomercy/player/core/ports/VideoBackend {
 	public static final field BITS_PER_BYTE D
 	public static final field BYTES_PER_PIXEL I
 	public static final field CACHE_SECONDS Ljava/lang/String;
@@ -9829,6 +9832,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun subtitleTracks ()Ljava/util/List;
 	public fun surfaceSize (II)V
 	public fun unmute ()V
+	public fun useRecoveryLimits (Lkotlin/jvm/functions/Function0;)V
 	public fun videoFrameSink (Ltv/nomercy/player/core/ports/VideoFrameSink;)V
 	public fun videoSize ()Ltv/nomercy/player/core/ports/VideoSize;
 	public fun volume ()F

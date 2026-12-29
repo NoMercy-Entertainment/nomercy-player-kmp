@@ -117,6 +117,7 @@ public class tv/nomercy/player/testing/FakeMediaBackend : tv/nomercy/player/core
 	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun onFrameAnnounced (Lkotlin/jvm/functions/Function2;)V
 	public fun pause ()V
+	public fun pictureShown (Z)V
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
@@ -275,6 +276,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun onFrameAnnounced (Lkotlin/jvm/functions/Function2;)V
 	public fun pause ()V
+	public fun pictureShown (Z)V
 	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
