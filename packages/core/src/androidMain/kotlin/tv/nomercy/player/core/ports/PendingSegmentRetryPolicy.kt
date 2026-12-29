@@ -16,7 +16,6 @@ import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import kotlin.math.roundToLong
 
 /**
  * Waits out a segment that has been promised but not yet written.
@@ -158,9 +157,6 @@ internal object PendingSegment {
 
 /** What the source in one engine is, and the piece it lost. Read on the engine's playback thread. */
 internal class PieceState {
-	@Volatile var master = MasterForSkip()
-		private set
-
 	@Volatile var source: SourceNow = SourceNow()
 
 	/** A playlist that still grows. */
@@ -206,16 +202,7 @@ internal class PieceState {
 		return piece
 	}
 
-	fun newSource(
-		next: SourceNow,
-		startMs: Long = 0L,
-	) {
-		val gapEndMs = lost?.let { piece -> (piece.endSeconds * MILLIS_PER_SECOND).roundToLong() }
-		if (startMs == gapEndMs && !now().isMadeNow) {
-			master.continueAfterGap()
-		} else {
-			master = MasterForSkip()
-		}
+	fun newSource(next: SourceNow) {
 		source = next
 		isGrowing = false
 		lost = null

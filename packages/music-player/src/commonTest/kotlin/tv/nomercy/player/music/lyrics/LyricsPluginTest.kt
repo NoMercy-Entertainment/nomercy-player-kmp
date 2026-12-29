@@ -9,6 +9,7 @@
 package tv.nomercy.player.music.lyrics
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -156,7 +157,8 @@ class LyricsPluginTest {
 			val subject = plugin(Canned(LYRICS), autoFetch = false)
 
 			testPlugin(subject, FakePlayer(scope = this)) { player, _ ->
-				subject.fetchLyrics("https://example.test/first.lrc")
+				launch { subject.fetchLyrics("https://example.test/first.lrc") }
+				advanceUntilIdle()
 				player.emit(CoreEvents.Time, timeUpdate(1.0))
 				assertEquals("first", subject.current()?.payload?.text)
 

@@ -1437,7 +1437,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		loadedUrl = url
 		trackSelector.offered.newItem(opts.sources)
 		beginSource(url)
-		engine.pieces.newSource(opts.sourceNow, opts.startPositionMs)
+		engine.pieces.newSource(opts.sourceNow)
 		// Armed BEFORE prepare, because a codec reads its colour-transfer request
 		// when it is configured and the ladder is not known until after. Arming it
 		// on an SDR display costs nothing on SDR content: the factory only asks

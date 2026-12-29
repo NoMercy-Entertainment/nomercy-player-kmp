@@ -8,27 +8,17 @@
 
 package tv.nomercy.player.core.ports
 
-import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.useContents
 import platform.AVFAudio.AVAudioSessionMediaServicesWereResetNotification
-import platform.AVFoundation.AVAsset
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVKeyValueStatusLoaded
-import platform.AVFoundation.AVMediaCharacteristicAudible
-import platform.AVFoundation.AVMediaCharacteristicContainsOnlyForcedSubtitles
-import platform.AVFoundation.AVMediaCharacteristicLegible
-import platform.AVFoundation.AVMediaSelectionGroup
-import platform.AVFoundation.AVMediaSelectionOption
 import platform.AVFoundation.AVMediaTypeAudio
-import platform.AVFoundation.AVMediaTypeClosedCaption
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
 import platform.AVFoundation.AVPlayerItem
-import platform.AVFoundation.AVPlayerItemAccessLogEvent
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeErrorKey
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
@@ -38,41 +28,30 @@ import platform.AVFoundation.AVPlayerTimeControlStatusPaused
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.AVURLAsset
-import platform.AVFoundation.accessLog
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.AVFoundation.asset
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentItem
-import platform.AVFoundation.currentMediaSelection
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
-import platform.AVFoundation.hasMediaCharacteristic
 import platform.AVFoundation.loadValuesAsynchronouslyForKeys
 import platform.AVFoundation.loadedTimeRanges
-import platform.AVFoundation.mediaSelectionGroupForMediaCharacteristic
 import platform.AVFoundation.muted
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.playable
-import platform.AVFoundation.preferredPeakBitRate
-import platform.AVFoundation.presentationSize
 import platform.AVFoundation.rate
 import platform.AVFoundation.removeTimeObserver
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.seekableTimeRanges
-import platform.AVFoundation.selectMediaOption
 import platform.AVFoundation.setAudiovisualBackgroundPlaybackPolicy
 import platform.AVFoundation.setAutomaticallyPreservesTimeOffsetFromLive
 import platform.AVFoundation.setConfiguredTimeOffsetFromLive
 import platform.AVFoundation.setPreferredForwardBufferDuration
-import platform.AVFoundation.setPreferredMaximumResolution
-import platform.AVFoundation.statusOfValueForKey
 import platform.AVFoundation.timeControlStatus
 import platform.AVFoundation.tracksWithMediaType
 import platform.AVFoundation.volume
-import platform.CoreGraphics.CGSize
-import platform.CoreGraphics.CGSizeMake
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSError
@@ -98,18 +77,6 @@ private const val TIME_OBSERVER_HZ = 4.0
 private const val NANOS_PER_SECOND = 1_000_000_000
 private const val MILLIS_PER_SECOND = 1000.0
 private const val PLAYABLE_KEY = "playable"
-
-// The key behind every media selection group, and the reason iOS aborted on
-// launch.
-//
-// `mediaSelectionGroupForMediaCharacteristic:` is a synchronous getter over an
-// ASYNCHRONOUS property: asked before the key is loaded, AVFoundation loads it
-// then and there and blocks the calling thread inside an NSCondition until the
-// network answers. The caller here is `audioTracks()`, reached from a StateFlow
-// collector on the main thread, so the main thread parked in
-// `_ensureAllDependenciesOfKeyAreLoaded:` and the watchdog killed the process --
-// SIGABRT, abort trap 6, on every single launch of the iOS testbed.
-private const val SELECTION_KEY = "availableMediaCharacteristicsWithMediaSelectionOptions"
 
 // duration and tracks as well: without them the item reports an indefinite
 // duration and a scrubber has nothing to draw.
@@ -421,95 +388,34 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	override fun externalPlayback(): ExternalPlayback = externalPlayback
 
-	// AVFoundation does not publish an HLS variant list. The public API gives
-	// the rendition currently being played and a ceiling to cap adaptation with,
-	// which is genuinely all it knows — so the ladder here is one rung, not an
-	// invented list, and pinning is a bitrate ceiling rather than a variant.
-	override fun qualityLevels(): List<QualityLevel> = listOfNotNull(currentRendition())
+	// AVFoundation reports the current rendition and accepts a ceiling for adaptation.
+	override fun qualityLevels(): List<QualityLevel> = listOfNotNull(quality())
 
-	override fun quality(): QualityLevel? = currentRendition()
+	override fun quality(): QualityLevel? = player.currentRendition()
 
-	// A ceiling, not a selection, and the difference is worth stating: AVPlayer
-	// will still adapt below the number. Null lifts the ceiling, which is what
-	// automatic means everywhere else in this library.
-	override fun quality(level: QualityLevel?) {
-		val item: AVPlayerItem = player.currentItem ?: return
-		item.preferredPeakBitRate = level?.bitrate?.toDouble() ?: 0.0
-	}
+	override fun quality(level: QualityLevel?): Unit = player.limitQuality(level)
 
-	// The rungs this engine may adapt into.
-	//
-	// Apple needs no manifest rewriting for this and no resource-loader
-	// delegate: AVFoundation expresses both limits directly, the same way
-	// libVLC's demuxer options do. A delegate is for things the framework cannot
-	// express — custom auth, offline packages — and reaching for one to cap a
-	// ladder would mean re-implementing HLS to say something the API already
-	// takes as two numbers.
 	public var playableLadder: Collection<QualityDescriptor> = emptyList()
 		set(value) {
 			field = value
 			player.currentItem?.let { capToLadder(it, value) }
 		}
 
-	override fun videoSize(): VideoSize? =
-		player.currentItem?.presentationSize?.useContents { VideoSize.of(width.toInt(), height.toInt()) }
+	override fun videoSize(): VideoSize? = player.renditionSize()
 
-	private fun currentRendition(): QualityLevel? {
-		val item: AVPlayerItem = player.currentItem ?: return null
-		val size: CValue<CGSize> = item.presentationSize
-		val height: Int = size.useContents { height }.toInt()
-		if (height <= 0) return null
+	private val tracks = AVPlayerTracks(player) { announceCues(emptyList()) }
 
-		return QualityLevel(
-			height = height,
-			bitrate =
-				AVTrackMapper.bitrateOf(
-					item
-						.accessLog()
-						?.events
-						?.lastOrNull()
-						?.let { (it as? AVPlayerItemAccessLogEvent)?.indicatedBitrate?.toFloat() } ?: 0f,
-				),
-			codec = "unknown",
-			dynamicRange = DynamicRange.SDR,
-			width = size.useContents { width }.toInt().takeIf { it > 0 },
-		)
-	}
+	override fun audioTracks(): List<AudioTrack> = tracks.audioTracks()
 
-	override fun audioTracks(): List<AudioTrack> =
-		optionsIn(AUDIBLE).mapIndexed { index, option ->
-			AudioTrack(
-				id = "audio:$index",
-				language = AVTrackMapper.languageOf(option.extendedLanguageTag),
-				label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
-			)
-		}
+	override fun audioTrack(): AudioTrack? = tracks.audioTrack()
 
-	override fun audioTrack(): AudioTrack? = selectedIndexIn(AUDIBLE)?.let { audioTracks().getOrNull(it) }
+	override fun audioTrack(track: AudioTrack): Unit = tracks.audioTrack(track)
 
-	override fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
+	override fun subtitleTracks(): List<SubtitleTrack> = tracks.subtitleTracks()
 
-	override fun subtitleTracks(): List<SubtitleTrack> = optionsIn(LEGIBLE).mapIndexed(::subtitleTrackOf)
+	override fun subtitleTrack(): SubtitleTrack? = tracks.subtitleTrack()
 
-	override fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
-
-	// Null selects nothing in the group, which is AVFoundation's way of saying
-	// captions off — a selection rather than an error.
-	override fun subtitleTrack(track: SubtitleTrack?) {
-		val item: AVPlayerItem = player.currentItem ?: return
-		val group: AVMediaSelectionGroup = groupFor(LEGIBLE) ?: return
-		val option =
-			track
-				?.id
-				?.substringAfter(':')
-				?.toIntOrNull()
-				?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
-		item.selectMediaOption(option, group)
-		// Deselecting produces no further callback — there is no track left to
-		// report an empty cue list — so the picture is cleared here or the last
-		// line stays on it.
-		if (option == null) announceCues(emptyList())
-	}
+	override fun subtitleTrack(track: SubtitleTrack?): Unit = tracks.subtitleTrack(track)
 
 	// The cue channel, written in one place so the language cannot be attached
 	// at one emit site and forgotten at another.
@@ -521,38 +427,6 @@ public class AVPlayerVideoBackend : VideoBackend {
 	}
 
 	private val legible = AVLegibleCues(::announceCues)
-
-	private fun groupFor(characteristic: String): AVMediaSelectionGroup? = loadedGroup(loadedAsset, characteristic)
-
-	private fun optionsIn(characteristic: String): List<AVMediaSelectionOption> =
-		groupFor(characteristic)?.options.orEmpty().mapNotNull { it as? AVMediaSelectionOption }
-
-	private fun selectedIndexIn(characteristic: String): Int? {
-		val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return null
-		val selected =
-			player.currentItem
-				?.currentMediaSelection
-				?.selectedMediaOptionInMediaSelectionGroup(group)
-		return selected?.let { chosen ->
-			optionsIn(characteristic).indexOfFirst { it == chosen }.takeIf { it >= 0 }
-		}
-	}
-
-	private fun select(
-		characteristic: String,
-		id: String,
-	) {
-		val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return
-		val option: AVMediaSelectionOption? =
-			id
-				.substringAfter(':')
-				.toIntOrNull()
-				?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
-		option?.let { player.currentItem?.selectMediaOption(it, group) }
-	}
-
-	// Kept from the load: the interop does not surface AVPlayerItem's asset.
-	@Volatile private var loadedAsset: AVAsset? = null
 
 	// The asset of the latest load(); a slower earlier one must not reach the player.
 	@Volatile private var requestedAsset: AVURLAsset? = null
@@ -586,7 +460,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 			silentChecks.failed(appleError(error, audioOnly = audioOnly))
 			return
 		}
-		loadedAsset = asset
+		tracks.loadedAsset = asset
 		val item = AVPlayerItem(asset = asset)
 		followFromLiveEdge(item, liveSync)
 		attachAudioMix(item, asset)
@@ -784,32 +658,6 @@ public class AVPlayerVideoBackend : VideoBackend {
 	}
 }
 
-// Asked before the key is loaded, the getter blocks the thread inside AVFoundation: a watchdog kill on
-// the main one. Empty until the key lands; the state flow reads again then.
-@OptIn(ExperimentalForeignApi::class)
-private fun loadedGroup(
-	asset: AVAsset?,
-	characteristic: String,
-): AVMediaSelectionGroup? {
-	if (asset == null || asset.statusOfValueForKey(SELECTION_KEY, null) != AVKeyValueStatusLoaded) return null
-
-	return asset.mediaSelectionGroupForMediaCharacteristic(characteristic)
-}
-
-// Read by AVFoundation for a live item only. It has no catch-up speed of its own.
-private fun subtitleTrackOf(
-	index: Int,
-	option: AVMediaSelectionOption,
-): SubtitleTrack =
-	SubtitleTrack(
-		id = "text:$index",
-		language = AVTrackMapper.languageOf(option.extendedLanguageTag),
-		label = AVTrackMapper.labelOf(option.displayName, option.extendedLanguageTag),
-		format = if (option.mediaType == AVMediaTypeClosedCaption) "cea-608" else "vtt",
-		// Asked of the option: the list form of the characteristics is not in the generated interop.
-		forced = FORCED_SUBTITLES?.let(option::hasMediaCharacteristic) ?: false,
-	)
-
 internal fun isOpenDuration(seconds: Double): Boolean = seconds.isNaN() || seconds == Double.POSITIVE_INFINITY
 
 // Zero while the item has no length of its own, a live one included.
@@ -830,30 +678,6 @@ private fun followFromLiveEdge(
 	item.setConfiguredTimeOffsetFromLive(CMTimeMakeWithSeconds(liveSync.targetLatency, NANOS_PER_SECOND))
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun capToLadder(
-	item: AVPlayerItem,
-	ladder: Collection<QualityDescriptor>,
-) {
-	if (ladder.isEmpty()) {
-		// Zero is AVFoundation's "no limit" on both; a stale cap would pin a ladder no longer played.
-		item.preferredPeakBitRate = 0.0
-		item.setPreferredMaximumResolution(CGSizeMake(0.0, 0.0))
-		return
-	}
-
-	item.preferredPeakBitRate = ladder.maxOf { it.bitrate }.toDouble()
-
-	// A descriptor carries no width, so it is over-estimated: too narrow would cap a scope print out.
-	val tallest: Int = ladder.maxOf { it.height }
-	item.setPreferredMaximumResolution(
-		CGSizeMake(
-			(tallest * WIDEST_RATIO_NUMERATOR / WIDEST_RATIO_DENOMINATOR).toDouble(),
-			tallest.toDouble(),
-		),
-	)
-}
-
 // The caller's headers go on every request the asset makes, segments included.
 // The key is public in AVAsset.h; without it a signed library does not play.
 private fun assetFor(
@@ -866,22 +690,6 @@ private fun assetFor(
 			?.let { mapOf<Any?, Any?>(HTTP_HEADER_FIELDS_KEY to it) }
 	return NSURL.URLWithString(url)?.let { AVURLAsset(uRL = it, options = options) }
 }
-
-// Non-null copies of AVFoundation's characteristic constants.
-//
-// Kotlin/Native types every ObjC string constant as nullable, and threading a
-// null check through six call sites for values the framework always defines
-// reads as uncertainty that does not exist.
-private val AUDIBLE: String = AVMediaCharacteristicAudible ?: "public.audible"
-private val LEGIBLE: String = AVMediaCharacteristicLegible ?: "public.legible"
-private val FORCED_SUBTITLES: String? = AVMediaCharacteristicContainsOnlyForcedSubtitles
-
-// 21:9, the widest aspect a rung is likely to be. Used only when a descriptor
-// carries no width: guessing narrow would cap a scope print out of the ladder,
-// and guessing wide only ever lets a rung through that the height already
-// allowed.
-private const val WIDEST_RATIO_NUMERATOR = 21
-private const val WIDEST_RATIO_DENOMINATOR = 9
 
 // A film plays on behind the lock screen. A television keeps its own standby.
 private fun playOnUnseen(player: AVPlayer) {

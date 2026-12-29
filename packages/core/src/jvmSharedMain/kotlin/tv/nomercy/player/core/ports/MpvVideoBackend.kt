@@ -187,8 +187,6 @@ public class MpvVideoBackend internal constructor(
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
-	private val playingLevel = PlayingLevel(bus)
-	private var lastEdition: Int? = null
 
 	private val mpv = ReleasableLibMpv(library)
 
@@ -217,21 +215,12 @@ public class MpvVideoBackend internal constructor(
 			Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
 		}
 
-	// What the last poll saw, so a change can be told from a repeat. Every
-	// canonical event is a TRANSITION, and emitting on each poll instead would
-	// give a conformance runner a `pause` four times a second.
-	private var lastTime: Double = -1.0
-	private var lastPaused: Boolean? = null
-	private var lastEnded: Boolean = false
-	private var lastWaiting: Boolean = false
-	private var lastDuration: Double = 0.0
-	private var announcedMetadata: Boolean = false
-
 	@Volatile
 	private var announcedVideoSize: Boolean = false
-	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
-	private var lastAudioTrack: AudioTrack? = null
-	private var released: Boolean = false
+
+	@Volatile private var preparing = false
+
+	@Volatile private var released: Boolean = false
 
 	// The one thing the poll cannot see. Every property a failed open leaves
 	// behind is the value it had before the load — duration zero, eof-reached
@@ -240,8 +229,7 @@ public class MpvVideoBackend internal constructor(
 	// through END_FILE and nowhere else.
 	private val events = MpvEventPump(mpv, handle, ::announceEndFile)
 
-	// The last log line that named a cause. Written and read on the pump's thread only.
-	private var loggedCause: MpvLogCause? = null
+	@Volatile private var loggedCause: MpvLogCause? = null
 
 	// The file asked for last, so a failure without a line can ask its address.
 	@Volatile private var opened: Pair<String, Map<String, String>>? = null
@@ -284,8 +272,7 @@ public class MpvVideoBackend internal constructor(
 	override val isLineAway: Boolean get() = signs.isLineAway
 
 	private fun forgetFile() {
-		playingLevel.restart()
-		lastEdition = null
+		transitions.restartEdition()
 		signs.restart()
 		watching.newSource()
 		picture.newSource()
@@ -312,25 +299,28 @@ public class MpvVideoBackend internal constructor(
 		bus.emit(CanonicalBackendEvent.LIVE)
 	}
 
+	private val tracks = MpvTracks(::property)
+	private val transitions = MpvPlaybackTransitions(this, bus, tracks, signs)
+
 	init {
 		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
 		events.onLogLine = { prefix, text ->
-			causeOfMpvLog(prefix, text)?.let { loggedCause = it }
-			signs.heard(prefix, text)
+			if (!preparing) {
+				causeOfMpvLog(prefix, text)?.let { loggedCause = it }
+				signs.heard(prefix, text)
+			}
 		}
 		events.onFreshFile = { loggedCause = null }
 		events.start()
 	}
 
-	// An open that failed, told apart from the credits rolling. Only ERROR is an
-	// error: STOP is this backend's own `stop()`, QUIT is shutdown, and REDIRECT
-	// is mpv resolving a playlist — reporting any of those would put a failure
-	// on screen every time an item changed.
+	// STOP and REDIRECT are normal. While checking the next playlist, errors still belong to the old file.
 	private fun announceEndFile(
 		reason: Int,
 		error: Int,
 	) {
-		if (released || reason != MpvEndFileReason.ERROR) return
+		if (reason != MpvEndFileReason.ERROR || ignoresEvents()) return
+		val source = opened
 		opening.settle()
 		// A file that never loaded says nothing about the decoder.
 		val isAnswered: Boolean =
@@ -338,7 +328,6 @@ public class MpvVideoBackend internal constructor(
 				(error != MPV_LOADING_FAILED && startedOverOffChip(null))
 		if (isAnswered) return
 		val message: String = mpv.mpv_error_string(error)
-		val source: Pair<String, Map<String, String>>? = opened
 		val cause: MpvLogCause? =
 			loggedCause
 				?: source?.takeIf { error == MPV_LOADING_FAILED }?.let { probeMpvCause(it.first, it.second) }
@@ -349,11 +338,17 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- loading -----------------------------------------------------------
 
+	@Synchronized
+	private fun ignoresEvents(): Boolean = released || preparing
+
 	override suspend fun load(
 		url: String,
 		opts: LoadOptions,
 	) {
 		if (released) return
+		preparing = true
+		if (opened != null) mpv.mpv_command(handle, arrayOf("stop", null))
+		opened = null
 		openPlaylist.stop()
 		val source = firstAddress.of(url, opts)?.takeUnless { released } ?: return
 		bus.emit(BackendEvents.LOAD_START)
@@ -384,15 +379,19 @@ public class MpvVideoBackend internal constructor(
 		mpv.mpv_set_property_string(handle, PAUSE, if (opts.autoplay) NO else YES)
 		mpv.mpv_set_property_string(handle, "start", (opts.startPositionMs / MILLIS_PER_SECOND).toString())
 
-		announcedMetadata = false
+		transitions.newFile()
 		announcedVideoSize = false
-		lastEnded = false
-		lastSubtitleTracks = emptyList()
-		// The next song may read the same as this one and is still a change.
-		lastAudioTrack = null
+		loggedCause = null
 		opened = address to headers
 		chip.load(address)
+		startFile(address)
+	}
+
+	// An immediate open failure can reach the event pump before the command returns.
+	@Synchronized
+	private fun startFile(address: String) {
 		mpv.mpv_command(handle, arrayOf("loadfile", address, "replace", null))
+		preparing = false
 	}
 
 	override suspend fun play() {
@@ -489,8 +488,6 @@ public class MpvVideoBackend internal constructor(
 		}
 
 	// ---- tracks ------------------------------------------------------------
-
-	private val tracks = MpvTracks(::property)
 
 	override fun audioTracks(): List<AudioTrack> = tracks.audio()
 
@@ -656,12 +653,14 @@ public class MpvVideoBackend internal constructor(
 	// event for the rest of the session, so the whole body is guarded.
 	@Suppress("TooGenericExceptionCaught", "SwallowedException")
 	private fun poll() {
-		if (released) return
+		if (released || preparing) return
+		val source = opened
 		try {
-			announceMetadataOnce()
-			val paused: Boolean = announcePlayState()
-			announceStall()
+			transitions.announceMetadataOnce()
+			val paused: Boolean = transitions.announcePlayState()
+			transitions.announceStall()
 			signs.tellPending(openPlaylist.last)
+			if (superseded(source)) return
 			chip.saw(decoding.look(), number(TIME_POSITION))
 			watching.look(nowMs())
 			announceMissingPicture()
@@ -670,19 +669,24 @@ public class MpvVideoBackend internal constructor(
 				stop()
 				bus.announce("mpv could not open the file in time", failure)
 			}
-			announceSubtitleTracks()
-			announceAudioTrack()
-			announceTime()
-
-			// Adaptation, on the same clock as the events. Only while something
-			// is actually playing: ticking a stopped engine would pick a rung
-			// from a measurement of nothing.
-			if (!paused) ladder.tick()
-
-			announceEnd()
+			finishPoll(source, paused)
 		} catch (failure: RuntimeException) {
 			bus.emit(BackendEvents.STREAM_ERROR, failure.message)
 		}
+	}
+
+	private fun superseded(source: Pair<String, Map<String, String>>?): Boolean = preparing || opened !== source
+
+	private fun finishPoll(
+		source: Pair<String, Map<String, String>>?,
+		paused: Boolean,
+	) {
+		if (superseded(source)) return
+		transitions.announceSubtitleTracks()
+		transitions.announceAudioTrack()
+		transitions.announceTime()
+		if (!paused) ladder.tick()
+		transitions.announceEnd()
 	}
 
 	private fun nowMs(): Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime())
@@ -695,89 +699,6 @@ public class MpvVideoBackend internal constructor(
 		if (startedOverOffChip(MeasuredFailure("", reason, currentTime()))) return
 
 		bus.announce("mpv showed no picture", missingPicture(picture.hasDrawn))
-	}
-
-	private fun announceMetadataOnce() {
-		val duration: Double = duration()
-		if (duration <= 0.0 && !isUnbounded(property(DURATION))) return
-		if (announcedMetadata) {
-			if (!CanonicalBackendEvent.isNewLength(lastDuration, duration)) return
-			lastDuration = duration
-			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
-			return
-		}
-
-		announcedMetadata = true
-		lastDuration = duration
-		if (duration == 0.0) bus.emit(CanonicalBackendEvent.LIVE)
-		bus.emit(BackendEvents.LOADED_METADATA)
-		bus.emit(BackendEvents.CAN_PLAY)
-	}
-
-	// Returns whether it is paused, which the adaptation step also needs — read
-	// once rather than twice, because two reads of a live property can disagree.
-	private fun announcePlayState(): Boolean {
-		val paused: Boolean = flag(PAUSE)
-		if (lastPaused == paused) return paused
-
-		lastPaused = paused
-		bus.emit(if (paused) BackendEvents.PAUSE else BackendEvents.PLAY)
-		if (!paused) bus.emit(BackendEvents.PLAYING)
-		return paused
-	}
-
-	// Stalled, which mpv calls waiting for the cache. `waiting` on the way in
-	// only: the media element emits nothing on the way out and the player above
-	// reads `playing` for that.
-	private fun announceStall() {
-		val waiting: Boolean = flag("paused-for-cache")
-		if (waiting && !lastWaiting) bus.emit(BackendEvents.WAITING)
-		// mpv raises nothing when the cache is full again.
-		val isFilledAgain: Boolean = !waiting && lastWaiting
-		if (isFilledAgain) signs.dataCameBack()
-		if (isFilledAgain && lastPaused != true) bus.emit(BackendEvents.PLAYING)
-		lastWaiting = waiting
-	}
-
-	// mpv learns the container's tracks after the open, so the list is compared
-	// on every poll and announced only when it differs.
-	private fun announceSubtitleTracks() {
-		val tracks: List<SubtitleTrack> = subtitleTracks()
-		if (tracks == lastSubtitleTracks) return
-		lastSubtitleTracks = tracks
-		bus.emit(CanonicalBackendEvent.SUBTITLE_TRACKS)
-	}
-
-	private fun announceAudioTrack() {
-		val playing: AudioTrack? = audioTrack()
-		if (playing == lastAudioTrack) return
-		lastAudioTrack = playing
-		bus.emit(CanonicalBackendEvent.AUDIO_SELECTION_APPLIED)
-	}
-
-	private fun announceTime() {
-		val now: Double = number(TIME_POSITION) ?: return
-		if (now == lastTime) return
-
-		lastTime = now
-		if (lastPaused == false) announceEdition()
-		bus.emit(BackendEvents.TIME_UPDATE, now)
-	}
-
-	private fun announceEdition() {
-		val edition = tracks.currentEdition() ?: return
-		if (edition == lastEdition) return
-		val levels = tracks.renditions()
-		if (edition in levels.indices && levels[edition].height > 0) {
-			lastEdition = edition
-			playingLevel.seen(levels, edition)
-		}
-	}
-
-	private fun announceEnd() {
-		val ended: Boolean = flag("eof-reached")
-		if (ended && !lastEnded) bus.emit(BackendEvents.ENDED)
-		lastEnded = ended
 	}
 
 	// ---- the picture -------------------------------------------------------
@@ -870,5 +791,5 @@ public class MpvVideoBackend internal constructor(
 
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
-	private fun flag(name: String): Boolean = property(name) == YES
+	internal fun flag(name: String): Boolean = property(name) == YES
 }

@@ -164,7 +164,7 @@ internal fun buildEngine(
 	// setting, re-applies it to the selector the player already holds.
 	renderers.onCapabilitiesChanged { applyAudioOffload(selector, renderers) }
 	val pieces = PieceState()
-	val client = engineHttpClient(auth, selector.offered::listed, pieces, onVariants)
+	val client = engineHttpClient(auth, selector.offered::listed, onVariants)
 	val data = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(client))
 	val prefetcher = SeekPrefetcher(context, data)
 	val media: MediaSource.Factory = mediaSourceFactory(prefetcher.playback, processor == null, pieces)
@@ -388,7 +388,6 @@ private fun offloadFor(renderers: AudioPassthroughRenderersFactory): AudioOffloa
 internal fun engineHttpClient(
 	auth: AuthHeaders,
 	onAddresses: ((VariantAddresses) -> Unit)? = null,
-	pieces: PieceState? = null,
 	onVariants: (List<QualityDescriptor>) -> Unit,
 ): OkHttpClient =
 	SharedHttpClient.derive {
@@ -412,7 +411,6 @@ internal fun engineHttpClient(
 				onVariants = onVariants,
 			).also { reader ->
 				reader.onAddresses = onAddresses
-				reader.pieces = pieces
 			},
 		)
 	}

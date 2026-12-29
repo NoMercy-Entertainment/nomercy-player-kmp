@@ -15,7 +15,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
 import okhttp3.Interceptor
-import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import tv.nomercy.player.core.media.QualityDescriptor
@@ -57,11 +56,9 @@ public class BandwidthSanitizingInterceptor(
 ) : Interceptor {
 	/** Told for every master playlist, as ExoPlayer is going to read it. */
 	internal var onAddresses: ((VariantAddresses) -> Unit)? = null
-	internal var pieces: PieceState? = null
 
 	override fun intercept(chain: Interceptor.Chain): Response {
-		val master = pieces?.master
-		val response: Response = master?.take(chain.request()) ?: chain.proceed(chain.request())
+		val response: Response = chain.proceed(chain.request())
 		val body = response.body ?: return response
 		if (!response.isSuccessful || !isPlaylist(response)) return response
 
@@ -72,7 +69,6 @@ public class BandwidthSanitizingInterceptor(
 
 		// Report the declaration before narrowing the ladder for this device.
 		MasterPlaylistRewriter.variants(original).takeIf { it.isNotEmpty() }?.let(onVariants)
-		master?.remember(response, original)
 
 		val narrowed: String = keep?.let { MasterPlaylistRewriter.rewrite(original, it) } ?: original
 		val result = BandwidthSanitizer.sanitize(narrowed, ceiling, floor)
@@ -108,44 +104,5 @@ public class BandwidthSanitizingInterceptor(
 		// the header alone means the sanitizer silently never runs.
 		return response.request.url.encodedPath
 			.endsWith(".m3u8", ignoreCase = true)
-	}
-}
-
-/** Skipping a gap prepares the engine again. Only the master survives that step, never a media playlist. */
-internal class MasterForSkip {
-	private var held: Response? = null
-	private var replay = false
-
-	@Synchronized
-	fun remember(
-		response: Response,
-		playlist: String,
-	) {
-		if (!playlist.contains("#EXT-X-STREAM-INF:")) return
-		// Keep the declaration without retaining a live network exchange.
-		held =
-			Response
-				.Builder()
-				.request(response.request)
-				.protocol(response.protocol)
-				.code(response.code)
-				.message(response.message)
-				.headers(response.headers)
-				.body(playlist.toResponseBody(response.body?.contentType()))
-				.build()
-	}
-
-	@Synchronized
-	fun continueAfterGap() {
-		replay = true
-	}
-
-	@Synchronized
-	fun take(request: Request): Response? {
-		val previous = held ?: return null
-		if (!replay || request.url != previous.request.url) return null
-		replay = false
-		held = null
-		return previous.takeIf { request.headers == previous.request.headers }
 	}
 }

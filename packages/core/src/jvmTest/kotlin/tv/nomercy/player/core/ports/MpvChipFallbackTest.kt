@@ -20,6 +20,7 @@ import tv.nomercy.player.core.natives.libmpv.MpvEvent
 import tv.nomercy.player.core.natives.libmpv.MpvEventId
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -27,8 +28,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private const val FILM: String = "https://media.example.com/films/a/master.m3u8"
-private const val OTHER_FILM: String = "https://media.example.com/films/b/master.m3u8"
+private const val FILM: String = "https://media.example.com/films/a/film.mkv"
+private const val OTHER_FILM: String = "https://media.example.com/films/b/film.mkv"
 private const val UNSUPPORTED: Int = -18
 private const val DEADLINE_MS: Long = 5_000L
 private const val HWDEC: String = "hwdec"
@@ -56,12 +57,15 @@ class MpvChipFallbackTest {
 
 	private fun opened(url: String): MpvVideoBackend {
 		val backend = MpvVideoBackend(mpv.library)
-		var isSeen = false
+		val started = CountDownLatch(1)
+		val previous = loads().size
 		backend.measuredMemory(memory)
 		backend.on(CanonicalBackendEvent.ERROR) { errors += it }
-		backend.on(BackendEvents.TIME_UPDATE) { isSeen = true }
+		backend.on(BackendEvents.TIME_UPDATE) {
+			if (loads().size > previous) started.countDown()
+		}
 		runBlocking { backend.load(url, LoadOptions(autoplay = true)) }
-		waitUntil { isSeen }
+		assertTrue(started.await(DEADLINE_MS, TimeUnit.MILLISECONDS), "no time update after loadfile")
 		return backend
 	}
 
@@ -83,6 +87,26 @@ class MpvChipFallbackTest {
 				data = ended.pointer
 			},
 		)
+	}
+
+	@Test
+	fun aFailureOfThePreviousFilmDuringLoadDoesNotRestartItOrFailTheNextFilm() {
+		val backend = opened(FILM)
+		try {
+			backend.on(BackendEvents.LOAD_START) {
+				fail()
+				// The pump takes the next event only after it handled the failure.
+				events.put(MpvEvent.ByReference().apply { eventId = MpvEventId.START_FILE })
+				waitUntil { events.isEmpty() }
+				assertTrue(events.isEmpty())
+			}
+			runBlocking { backend.load(OTHER_FILM, LoadOptions(autoplay = true)) }
+
+			assertEquals(listOf(FILM, OTHER_FILM), loads())
+			assertEquals(emptyList(), errors.toList())
+		} finally {
+			backend.release()
+		}
 	}
 
 	@Test
@@ -132,7 +156,7 @@ class MpvChipFallbackTest {
 		waitUntil { loads().size == 2 }
 		playing[HWDEC_USED] = OFF_CHIP
 		playing[TIME_POSITION] = "50.0"
-		waitUntil { memory.playsOffChip("/films/a/master.m3u8") }
+		waitUntil { memory.playsOffChip("/films/a/film.mkv") }
 		first.release()
 
 		opened("$FILM?token=other").release()

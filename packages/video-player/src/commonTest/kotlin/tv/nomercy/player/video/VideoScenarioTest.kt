@@ -50,8 +50,6 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 			"queue/item-change-resets-place" to listOf("chapters should be 0, is 2"),
 			// QueueController.kt:161, an item picked before ready is never loaded.
 			"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
-			// PlayerContext.kt:271, nothing keeps the sound language the viewer picked.
-			"subtitles/sound-language-stays-on-next-title" to listOf("audio should be nl, is en"),
 			// NMVideoPlayer.kt:361 carries a pick only from the item just before.
 			"subtitles/pick-survives-new-item" to listOf("subtitle should be Nederlands, is off"),
 			// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.

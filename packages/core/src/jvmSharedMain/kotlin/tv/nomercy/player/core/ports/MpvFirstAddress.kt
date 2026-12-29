@@ -62,9 +62,8 @@ internal class MpvFirstAddress {
 	): MpvAddress {
 		var address = MpvAddress(url)
 		var hops = 0
-		while (hops < MAX_HOPS) {
+		while (hops < MAX_HOPS && address.lines == null) {
 			address = nextOf(address.url, gate.headersFor(address.url, carried)) ?: break
-			if (address.lines != null) break
 			hops += 1
 		}
 

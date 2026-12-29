@@ -96,7 +96,7 @@ internal class MpvOpenPlaylist(
 			Thread(runnable, "nomercy-mpv-playlist").apply { isDaemon = true }
 		}
 
-	// The initial read decides whether to open the file. Only a changing playlist needs the worker.
+	// Only a playlist that can rule out every rendition must finish before loadfile.
 	suspend fun watch(
 		source: MpvAddress,
 		options: LoadOptions,
@@ -108,7 +108,7 @@ internal class MpvOpenPlaylist(
 		val address = if (local) File(url).toURI().toString() else url
 		val file = address.startsWith("file:") && address.endsWith(".m3u8", ignoreCase = true)
 		if (!file && !isMpvPlaylist(address)) return true
-		val reading = withContext(Dispatchers.IO) { look(address, options, mine, source.lines) }
+		val reading = withContext(Dispatchers.IO) { look(address, options, mine, source.lines, beforeOpen = true) }
 		return (reading?.empty != true).takeIf { mine == turn }
 	}
 
@@ -130,18 +130,44 @@ internal class MpvOpenPlaylist(
 		options: LoadOptions,
 		mine: Int,
 		initial: List<String>? = null,
+		beforeOpen: Boolean = false,
 	): PlaylistReading? {
 		if (mine != turn) return null
 
-		// An unreadable playlist says nothing, so the last answer stands and it is asked again.
-		val reading: PlaylistReading? =
-			try {
-				read(URI(url), options, initial)
-			} catch (_: IOException) {
+		return try {
+			val address = URI(url)
+			val playlist = initial ?: lines(address, options)
+			// One empty variant cannot rule out the others. Check its live edge alongside playback.
+			if (beforeOpen && playlist.count { it.startsWith(STREAM_TAG) } > 1) {
+				checkVariants(url, options, mine, playlist)
 				null
-			} catch (_: IllegalArgumentException) {
-				return null
+			} else {
+				scheduleNext(url, options, mine, read(address, options, playlist))
 			}
+		} catch (_: IOException) {
+			scheduleNext(url, options, mine, null)
+		} catch (_: IllegalArgumentException) {
+			null
+		}
+	}
+
+	@Synchronized
+	private fun checkVariants(
+		url: String,
+		options: LoadOptions,
+		mine: Int,
+		playlist: List<String>,
+	) {
+		if (mine == turn) worker.execute { look(url, options, mine, playlist) }
+	}
+
+	@Synchronized
+	private fun scheduleNext(
+		url: String,
+		options: LoadOptions,
+		mine: Int,
+		reading: PlaylistReading?,
+	): PlaylistReading? {
 		val isAsked: Boolean = settle(reading, mine)
 		val wait: Long = reading?.pollSeconds ?: DEFAULT_POLL_SECONDS
 		if (isAsked) worker.schedule(Runnable { look(url, options, mine) }, wait, TimeUnit.SECONDS)
@@ -149,7 +175,6 @@ internal class MpvOpenPlaylist(
 	}
 
 	// True when the playlist can still change and nothing replaced it.
-	@Synchronized
 	private fun settle(
 		reading: PlaylistReading?,
 		mine: Int,
@@ -174,20 +199,20 @@ internal class MpvOpenPlaylist(
 	private fun read(
 		address: URI,
 		options: LoadOptions,
-		initial: List<String>?,
+		lines: List<String>,
 	): PlaylistReading {
-		val lines: List<String> = initial ?: lines(address, options)
-		val variantTag: Int = lines.indexOfFirst { it.startsWith(STREAM_TAG) }
-		if (variantTag < 0) return readingOf(lines)
-
-		val variant: String =
-			lines.drop(variantTag + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
-				?: return readingOf(lines)
+		val variant = firstVariant(lines) ?: return readingOf(lines)
 
 		val child = address.resolve(variant)
 		if (child.scheme != address.scheme && child.scheme != "https") return readingOf(lines)
 		val onlyVariant = lines.count { it.startsWith(STREAM_TAG) } == 1
 		return readingOf(lines(child, options), onlyVariant)
+	}
+
+	private fun firstVariant(lines: List<String>): String? {
+		val tag = lines.indexOfFirst { it.startsWith(STREAM_TAG) }
+		if (tag < 0) return null
+		return lines.drop(tag + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
 	}
 
 	private fun readingOf(

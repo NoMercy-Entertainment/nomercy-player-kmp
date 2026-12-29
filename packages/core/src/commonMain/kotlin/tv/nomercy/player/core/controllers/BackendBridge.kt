@@ -252,16 +252,21 @@ public class BackendBridge(
 			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
 		}
 		listen(backend, CanonicalBackendEvent.SOURCE_DAMAGED) { payload -> tellDamage(backend, payload as? Damage) }
-		listen(backend, CanonicalBackendEvent.SOURCE_PIECE_LOST) { payload ->
-			if (payload is EngineFailure) {
-				announceFailure(backend, payload)
-			} else {
-				val piece = payload as? SkippedPiece
-				if (piece?.isLast == true) recovery.tail.remember(null, isLast = true)
-				if (payload is Double) recovery.tail.remember(null)
-				tellPieceLost(backend, piece?.atSeconds ?: payload as? Double)
-			}
+		listen(backend, CanonicalBackendEvent.SOURCE_PIECE_LOST) { payload -> reportLostPiece(backend, payload) }
+	}
+
+	private fun reportLostPiece(
+		backend: MediaBackend,
+		payload: Any?,
+	) {
+		if (payload is EngineFailure) {
+			announceFailure(backend, payload)
+			return
 		}
+		val piece = payload as? SkippedPiece
+		if (piece?.isLast == true) recovery.tail.remember(null, isLast = true)
+		if (payload is Double) recovery.tail.remember(null)
+		tellPieceLost(backend, piece?.atSeconds ?: payload as? Double)
 	}
 
 	private fun tellDamage(

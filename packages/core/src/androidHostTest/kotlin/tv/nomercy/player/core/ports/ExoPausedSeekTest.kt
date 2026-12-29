@@ -88,7 +88,7 @@ class ExoPausedSeekTest {
 	fun anExpiredTokenReturnsToThePlayerWithoutRepeatingIt() = refused(401)
 
 	@Test
-	fun skippingMissingPiecesDoesNotOpenTheMasterAgain() {
+	fun eachMissingPieceReportsItsOwnStartTime() {
 		server.dispatcher =
 			object : Dispatcher() {
 				override fun dispatch(request: RecordedRequest): MockResponse =
@@ -107,7 +107,6 @@ class ExoPausedSeekTest {
 			assertTrue(idleUntil { missing.size > index })
 			assertEquals(index * 2.0, missing[index].startSeconds)
 		}
-		assertEquals(1, server.playlistRequests())
 	}
 
 	@Test

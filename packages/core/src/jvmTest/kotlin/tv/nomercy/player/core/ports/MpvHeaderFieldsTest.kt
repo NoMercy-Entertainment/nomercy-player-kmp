@@ -13,6 +13,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -39,6 +40,37 @@ class MpvHeaderFieldsTest {
 		} finally {
 			engine.release()
 			server.stop(0)
+		}
+	}
+
+	@Test
+	fun aMasterWithSeveralVariantsOpensBeforeTheFirstVariantAnswers() {
+		val opened = CountDownLatch(1)
+		val answers = LinkedBlockingQueue<Boolean>()
+		val master =
+			serving(LinkedBlockingQueue()) { exchange ->
+				if (exchange.requestURI.path == "/a.m3u8") {
+					exchange.answer(
+						"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nlow.m3u8\n" +
+							"#EXT-X-STREAM-INF:BANDWIDTH=4000000\nhigh.m3u8\n",
+					)
+				} else {
+					val started = opened.await(QUIET_SECONDS, TimeUnit.SECONDS)
+					exchange.answer(ENDED)
+					answers.put(started)
+				}
+			}
+		val mpv = FakeLibMpv()
+		val engine = MpvVideoBackend(mpv.library, witness = null)
+		try {
+			runBlocking { engine.load(addressOf(master), LoadOptions()) }
+			assertEquals(addressOf(master), mpv.commands.single { it.first() == "loadfile" }[1])
+			opened.countDown()
+			assertEquals(true, answers.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+		} finally {
+			opened.countDown()
+			engine.release()
+			master.stop(0)
 		}
 	}
 
