@@ -261,6 +261,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun repeatState$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun report (Ltv/nomercy/player/core/errors/PlayerError;)V
 	public fun resolveCueParser (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
+	public fun resolveCustomStream (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamSource;
+	public static synthetic fun resolveCustomStream$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamSource;
 	public fun resolveUrl (Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun resolveUrl$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun restart (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2667,6 +2669,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field CLIENT_ERROR Ljava/lang/String;
 	public static final field CODEC_UNSUPPORTED Ljava/lang/String;
 	public static final field CROSSFADE_UNSUPPORTED Ljava/lang/String;
+	public static final field DECODE_FATAL_ALL Ljava/lang/String;
 	public static final field DISPOSED Ljava/lang/String;
 	public static final field FORBIDDEN Ljava/lang/String;
 	public static final field FRAGMENT_FAILED Ljava/lang/String;
@@ -2674,6 +2677,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field GONE Ljava/lang/String;
 	public static final field HDR_UNPLAYABLE Ljava/lang/String;
 	public static final field INSTANCE Ltv/nomercy/player/core/errors/CoreErrorCodes;
+	public static final field INVALID_REQUEST Ljava/lang/String;
 	public static final field LOAD_FAILED Ljava/lang/String;
 	public static final field MEDIA_ABSENT Ljava/lang/String;
 	public static final field MISSING_URL Ljava/lang/String;
@@ -2692,10 +2696,13 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field QUEUE_EMPTY Ljava/lang/String;
 	public static final field RATE_LIMITED Ljava/lang/String;
 	public static final field REFRESH_FAILED Ljava/lang/String;
+	public static final field REQUEST_BUILD_FAILED Ljava/lang/String;
 	public static final field REQUEST_TIMEOUT Ljava/lang/String;
 	public static final field SERVER_ERROR Ljava/lang/String;
 	public static final field SERVER_ERROR_OTHER Ljava/lang/String;
 	public static final field SERVICE_UNAVAILABLE Ljava/lang/String;
+	public static final field SOURCE_LATE Ljava/lang/String;
+	public static final field STREAM_SERVER_ERROR Ljava/lang/String;
 	public static final field UNAUTHENTICATED Ljava/lang/String;
 	public final fun getAll ()Ljava/util/Set;
 }
@@ -3286,6 +3293,9 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getSetupStartError ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getShuffle ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getShufflePrevented ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceChosen ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceRefused ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceSwitched ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStop ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStopPrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStreamEncrypted ()Ltv/nomercy/player/core/events/EventKey;

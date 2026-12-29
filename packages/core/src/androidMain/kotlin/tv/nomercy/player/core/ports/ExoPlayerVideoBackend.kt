@@ -80,7 +80,6 @@ private const val MICROS_PER_SECOND = 1_000_000.0
 private const val TIME_UPDATE_INTERVAL_MS = 250L
 private const val STANDBY_OUTPUT_SIZE = 16
 private const val STANDBY_OUTPUT_IMAGES = 2
-private const val HTTP_UNAUTHORIZED = 401
 
 // Mirrors the web trio's HLS_EXT_RE: `.m3u8` then a query, fragment, or end of
 // URL — a plain endsWith miss on `master.m3u8#t=30` wrongly disabled tunneling.
@@ -945,13 +944,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun terminalCodeFor(
 		error: PlaybackException,
 		status: Int,
-	): String =
-		when {
-			SourceOutage.isMediaAbsentStatus(status) -> CoreErrorCodes.MEDIA_ABSENT
-			!announcedCanPlay && status == HTTP_UNAUTHORIZED -> CoreErrorCodes.UNAUTHENTICATED
-			!announcedCanPlay && SourceOutage.isServerFaultStatus(status) -> CoreErrorCodes.SERVER_ERROR
-			else -> error.errorCodeName
-		}
+	): String = SourceOutage.failureCode(status, announcedCanPlay) ?: error.errorCodeName
 
 	// The status rides along so next() can tell a missing item from a server fault.
 	private fun terminalFailureFor(

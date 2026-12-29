@@ -64,6 +64,8 @@ public interface StreamFactory {
 	public fun create(opts: StreamFactoryOptions): StreamSource
 }
 
+private val BUILT_IN_STREAM_IDS: Set<String> = setOf("native", "hls")
+
 // Which factory claims a url.
 //
 // Same shape and same ordering rule as the cue parsers, deliberately: a
@@ -121,6 +123,12 @@ public class StreamRegistry {
 	}
 
 	public fun findById(id: String): StreamFactory? = factories.firstOrNull { it.id == id }
+
+	// The app's own factories only: the player's engine stands behind the two built-in ids.
+	internal fun resolveCustom(
+		url: String,
+		contentType: String?,
+	): StreamFactory? = factories.lastOrNull { it.id !in BUILT_IN_STREAM_IDS && it.canPlay(url, contentType) }
 
 	// Highest priority first, which is the reverse of the order they are held
 	// in. A consumer reading this to decide what to override should see what

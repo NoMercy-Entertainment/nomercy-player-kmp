@@ -198,15 +198,16 @@ public class AuthFetch(
 		val signed: String
 		val request: FetchOptions
 		try {
-			signed = auth?.transformUrl(url) ?: url
-			request = auth?.signRequest(signed, opts) ?: opts
-		} catch (cause: CancellationException) {
-			throw cause
-		} catch (
-			@Suppress("TooGenericExceptionCaught") cause: Throwable,
-		) {
-			// A hook can throw anything; the caller gets the player's auth error with the cause.
-			return Outcome.Fail(authError(CoreErrorCodes.UNAUTHENTICATED, null, "auth hook threw", cause))
+			signed =
+				hook({ netError(CoreErrorCodes.INVALID_REQUEST, null, "auth.transformUrl threw", it) }) {
+					auth?.transformUrl(url) ?: url
+				}
+			request =
+				hook({ authError(CoreErrorCodes.REQUEST_BUILD_FAILED, null, "auth.signRequest threw", it) }) {
+					auth?.signRequest(signed, opts) ?: opts
+				}
+		} catch (broken: NetworkError) {
+			return Outcome.Fail(broken)
 		}
 
 		val response: FetchResponse =
@@ -314,6 +315,21 @@ public class AuthFetch(
 		// one costs the caller a retry it never used.
 		return Outcome.Again(UNAUTHENTICATED_RETRY, 0L, consumesAttempt = false, status = status)
 	}
+
+	// A hook is the app's own code and can throw anything.
+	private inline fun <T> hook(
+		failure: (Throwable) -> NetworkError,
+		call: () -> T,
+	): T =
+		try {
+			call()
+		} catch (cause: CancellationException) {
+			throw cause
+		} catch (
+			@Suppress("TooGenericExceptionCaught") cause: Throwable,
+		) {
+			throw failure(cause)
+		}
 
 	private fun netError(
 		code: String,

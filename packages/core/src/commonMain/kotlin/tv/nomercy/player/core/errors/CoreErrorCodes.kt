@@ -24,6 +24,16 @@ public object CoreErrorCodes {
 
 	public const val NETWORK_TIMEOUT: String = "core:network/timeout"
 	public const val SERVER_ERROR: String = "core:network/server-error"
+
+	/** The server failed on the media the engine asked for. */
+	public const val STREAM_SERVER_ERROR: String = "core:stream/server-error"
+
+	// An app hook on the request threw: the address, then the signing.
+	public const val INVALID_REQUEST: String = "core:network/invalid-request"
+	public const val REQUEST_BUILD_FAILED: String = "core:auth/request-build-failed"
+
+	/** A source that was asked for came too late for its place. */
+	public const val SOURCE_LATE: String = "core:player/source-late"
 	public const val FRAGMENT_FAILED: String = "core:stream/fragment-failed"
 
 	/**
@@ -118,8 +128,8 @@ public object CoreErrorCodes {
 	public const val PLAYLIST_FETCH_ERROR: String = "core:playlist/fetch-error"
 	public const val PLAYLIST_PARSE_ERROR: String = "core:playlist/parse-error"
 
-	// No source of the item plays on this device. Public when the contract pin names it.
-	internal const val DECODE_FATAL_ALL: String = "core:media/decode-fatal-all"
+	// No source of the item plays on this device.
+	public const val DECODE_FATAL_ALL: String = "core:media/decode-fatal-all"
 
 	// What the conformance gate measures against the contract, and what a
 	// consumer can ask to know whether a code came from core or from a plugin.
@@ -160,5 +170,10 @@ public object CoreErrorCodes {
 			QUEUE_EMPTY,
 			PLAYLIST_FETCH_ERROR,
 			PLAYLIST_PARSE_ERROR,
+			MEDIA_ABSENT,
+			STREAM_SERVER_ERROR,
+			INVALID_REQUEST,
+			REQUEST_BUILD_FAILED,
+			SOURCE_LATE,
 		)
 }

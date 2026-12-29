@@ -133,7 +133,9 @@ import tv.nomercy.player.core.ports.RealtimeFactoryOptions
 import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
+import tv.nomercy.player.core.ports.StreamFactoryOptions
 import tv.nomercy.player.core.ports.StreamRegistry
+import tv.nomercy.player.core.ports.StreamSource
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.TransitionStrategy
@@ -1812,6 +1814,13 @@ public open class ComposedPlayer(
 	public open fun streams(): List<String> = streamFactories.list()
 
 	public open fun getStreamFactory(id: String): StreamFactory? = streamFactories.findById(id)
+
+	/** A source of the app's newest factory that claims [url]. Null: none does. */
+	public open fun resolveCustomStream(
+		url: String,
+		contentType: String? = null,
+	): StreamSource? =
+		streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
 
 	public val streamFactories: StreamRegistry = StreamRegistry()
 

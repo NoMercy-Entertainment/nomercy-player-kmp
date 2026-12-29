@@ -642,7 +642,7 @@ public open class NMMusicPlayer(
 		private const val CASTING = "casting"
 
 		/** Error code of [crossfadeToSource] when the file was not ready by the planned start. */
-		public const val SOURCE_LATE: String = "core:player/source-late"
+		public const val SOURCE_LATE: String = CoreErrorCodes.SOURCE_LATE
 
 		private const val SOURCE_MOUNT_ID = "nm:source"
 

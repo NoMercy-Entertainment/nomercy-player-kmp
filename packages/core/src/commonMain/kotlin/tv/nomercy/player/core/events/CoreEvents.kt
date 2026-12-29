@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.device.SourceChosen
+import tv.nomercy.player.core.device.SourceEvents
+import tv.nomercy.player.core.device.SourceRefused
+import tv.nomercy.player.core.device.SourceSwitched
 import tv.nomercy.player.core.player.ActionOptions
 
 // The typed key registry — Kotlin's answer to the web BaseEventMap. Every
@@ -154,6 +158,9 @@ public object CoreEvents {
 	public val SetupStartError: EventKey<PlayerErrorEvent> = EventKey("setupStartError")
 	public val Shuffle: EventKey<ShuffleChange> = EventKey("shuffle")
 	public val ShufflePrevented: EventKey<PreventedAction> = EventKey("shufflePrevented")
+	public val SourceChosen: EventKey<SourceChosen> = SourceEvents.Chosen
+	public val SourceRefused: EventKey<SourceRefused> = SourceEvents.Refused
+	public val SourceSwitched: EventKey<SourceSwitched> = SourceEvents.Switched
 	public val Stop: EventKey<PlaySource> = EventKey("stop")
 	public val StopPrevented: EventKey<PreventedAction> = EventKey("stopPrevented")
 	public val StreamEncrypted: EventKey<StreamEncryptedPayload> = EventKey("stream:encrypted")
@@ -314,6 +321,9 @@ public object CoreEvents {
 			SetupStartError,
 			Shuffle,
 			ShufflePrevented,
+			SourceChosen,
+			SourceRefused,
+			SourceSwitched,
 			Stop,
 			StopPrevented,
 			StreamEncrypted,
