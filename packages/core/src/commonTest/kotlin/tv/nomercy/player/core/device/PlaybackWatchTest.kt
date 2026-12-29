@@ -148,6 +148,27 @@ class PlaybackWatchTest {
 		assertEquals(FrameCount(presented = null, dropped = 2, due = 72), counts.last())
 	}
 
+	// Apple and desktop do not restart the watch on a seek: a resume jumps before the first picture is there.
+	@Test
+	fun aJumpInThePositionIsNoPlaybackWithoutAPicture() {
+		val jumped = play(0..4) { second, sample ->
+			uncounted(sample, hasPicture = false).copy(seconds = if (second == 0) 0.0 else 600.0 + second)
+		}
+		assertNull(jumped)
+
+		val staysBlank = play(5..30) { second, sample ->
+			uncounted(sample, hasPicture = false).copy(seconds = 600.0 + second)
+		}
+		assertEquals(6 to ReasonCode.MEASURED_BLACK_PICTURE, staysBlank)
+	}
+
+	@Test
+	fun theSecondsNobodyCouldSeeDoNotCountAsBlack() {
+		val seen = play(0..23) { second, sample -> uncounted(sample, if (second < 20) null else false) }
+
+		assertNull(seen)
+	}
+
 	@Test
 	fun aPauseOrSeekStartsTheMeasurementAgain() {
 		val seen = play(0..9) { second, sample ->

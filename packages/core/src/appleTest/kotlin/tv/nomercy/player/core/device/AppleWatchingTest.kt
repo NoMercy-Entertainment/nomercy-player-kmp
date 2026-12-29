@@ -11,6 +11,7 @@ package tv.nomercy.player.core.device
 import platform.AVFoundation.AVPlayer
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.ports.AVSeenPicture
+import tv.nomercy.player.core.ports.seenFrame
 import tv.nomercy.player.core.ports.VisibilityMonitor
 import platform.AVFoundation.AVErrorContentIsNotAuthorized
 import platform.AVFoundation.AVErrorDecodeFailed
@@ -101,6 +102,46 @@ class AppleWatchingTest {
 		(21..22).forEach { second -> heard.watching.take(blank(second), second * SECOND_MS) }
 
 		assertEquals(emptyList(), heard.measured)
+	}
+
+	@Test
+	fun aFilmThatStartsPausedIsNotCalledBlack() {
+		val heard = Heard()
+
+		(0..30).forEach { second ->
+			val paused = look(seconds = 0.0).copy(isPlaying = false, hasPicture = false)
+			heard.watching.take(paused, second * SECOND_MS)
+		}
+
+		assertEquals(emptyList(), heard.measured)
+	}
+
+	@Test
+	fun aSlowFirstFrameIsNotCalledBlack() {
+		val heard = Heard()
+
+		// Eight seconds before the clock moves, then the picture comes three seconds in.
+		(0..30).forEach { second ->
+			val position: Double = maxOf(second - 8, 0).toDouble()
+			heard.watching.take(look(position).copy(hasPicture = position >= 3.0), second * SECOND_MS)
+		}
+
+		assertEquals(emptyList(), heard.measured)
+	}
+
+	@Test
+	fun aPictureOnAnotherScreenOrProtectedIsNotKnown() {
+		var asked = 0
+		val blank = {
+			asked++
+			false
+		}
+
+		assertEquals(null, seenFrame(isProtected = false, isElsewhere = true, hasVideo = true, blank))
+		assertEquals(null, seenFrame(isProtected = true, isElsewhere = false, hasVideo = true, blank))
+		assertEquals(null, seenFrame(isProtected = false, isElsewhere = false, hasVideo = false, blank))
+		assertEquals(0, asked)
+		assertEquals(false, seenFrame(isProtected = false, isElsewhere = false, hasVideo = true, blank))
 	}
 
 	@Test

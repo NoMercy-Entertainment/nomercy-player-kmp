@@ -29,6 +29,17 @@ import platform.AVFoundation.tracks
 import tv.nomercy.player.core.device.ApplePlaybackLook
 import tv.nomercy.player.core.events.Subscription
 
+/** Null where nobody can see; [hasNewFrame] is asked only where somebody can. */
+internal fun seenFrame(
+	isProtected: Boolean,
+	isElsewhere: Boolean,
+	hasVideo: Boolean,
+	hasNewFrame: () -> Boolean,
+): Boolean? {
+	val isOutOfSight = isProtected || isElsewhere
+	return if (isOutOfSight || !hasVideo) null else hasNewFrame()
+}
+
 /**
  * Whether the item gave a picture. Asks its video output for a new buffer and copies none; the output
  * is taken off again after the first one. Null where nobody can see: sound only, protected, AirPlay.
@@ -57,11 +68,9 @@ internal class AVSeenPicture(
 		val current: AVPlayerItem = player.currentItem ?: return null
 		// Each read makes a new Kotlin wrapper, so identity would attach a fresh, still empty output every look.
 		if (current != item) follow(current)
-		val isHidden: Boolean = current.asset.hasProtectedContent || player.externalPlaybackActive
-		return when {
-			hasSeen -> true
-			isHidden || !hasVideo(current) -> null
-			else -> lookAt(current)
+		if (hasSeen) return true
+		return seenFrame(current.asset.hasProtectedContent, player.externalPlaybackActive, hasVideo(current)) {
+			lookAt(current)
 		}
 	}
 

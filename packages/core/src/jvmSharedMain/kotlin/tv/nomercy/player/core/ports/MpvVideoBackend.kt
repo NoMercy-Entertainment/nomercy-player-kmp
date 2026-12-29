@@ -205,7 +205,7 @@ public class MpvVideoBackend internal constructor(
 
 	private val watching: MpvWatching =
 		MpvWatching(::property, { picture.hasDrawn }) { event, payload ->
-			if (!startedOverOffChip(payload as? MeasuredFailure)) bus.emit(event, payload)
+			if (chip.startsOverFor(payload)) forgetFile() else bus.emit(event, payload)
 		}
 
 	private val picture = MpvPictureWatch(::property, pictureWaitMs)
