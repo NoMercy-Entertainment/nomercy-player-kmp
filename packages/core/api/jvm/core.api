@@ -9606,6 +9606,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public static final field CACHE_SECONDS Ljava/lang/String;
 	public static final field DURATION Ljava/lang/String;
 	public static final field FRAME_MS J
+	public static final field HEADER_FIELDS Ljava/lang/String;
 	public static final field MILLIS_PER_SECOND D
 	public static final field PAUSE Ljava/lang/String;
 	public static final field POLL_MS J
