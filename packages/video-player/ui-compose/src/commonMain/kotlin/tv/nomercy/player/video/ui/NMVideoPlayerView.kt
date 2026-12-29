@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,8 +26,15 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.tv.TvEpisode
+import tv.nomercy.player.video.ui.chrome.AutoSkipPreference
+import tv.nomercy.player.video.ui.chrome.ChromeBackdropSlot
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
+import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeLayout
+import tv.nomercy.player.video.ui.chrome.ChromePicture
+import tv.nomercy.player.video.ui.chrome.ChromeSlotContext
+import tv.nomercy.player.video.ui.chrome.ClockPreference
+import tv.nomercy.player.video.ui.chrome.rememberVideoCommands
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
 import tv.nomercy.player.video.ui.chrome.VideoChrome
@@ -34,9 +42,10 @@ import tv.nomercy.player.video.ui.chrome.VideoUiKind
 import tv.nomercy.player.video.ui.chrome.rememberChromeState
 import tv.nomercy.player.video.ui.chrome.rememberChromeStrings
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
-import tv.nomercy.player.video.ui.tv.NMTvPlayerView
 import tv.nomercy.player.video.ui.tv.TvChrome
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
+import tv.nomercy.player.video.ui.tv.TvPlayerFrame
+import tv.nomercy.player.video.ui.tv.TvScene
 import tv.nomercy.player.video.ui.tv.rememberTvChrome
 
 // The drop-in player: everything, routed by what the device is.
@@ -111,15 +120,18 @@ public fun NMVideoPlayerView(
 		FormFactor.Tv -> {
 			val chrome: TvChrome = rememberTvChrome(player, episodes, onClose, previewSprite = previewSprite)
 
-			NMTvPlayerView(
-				controller = chrome.controller,
-				transport = chrome.transport,
-				content = chrome.content,
-				strings = strings,
+			val scene =
+				TvScene(chrome.controller, chrome.transport, chrome.content, strings, chrome.sprite, player)
+
+			// A television opens no touch menu, so a slot that asks for one is not heard.
+			val commands: ChromeCommands = rememberVideoCommands(player, AutoSkipPreference(), ClockPreference()) {}
+			val context = ChromeSlotContext(rememberChromeState(player), commands)
+
+			TvPlayerFrame(
+				scene = scene,
 				modifier = modifier,
-				sprite = chrome.sprite,
-				player = player,
-				surface = picture,
+				surface = { TelevisionPicture(player, context, slots, picture) },
+				over = { slots.overlays?.invoke(context.state, context.commands) },
 			)
 		}
 
@@ -142,6 +154,21 @@ public fun NMVideoPlayerView(
 				slots = slots,
 				surface = picture,
 			)
+	}
+}
+
+// The picture with what sits under the ten-foot controls, at the depths the other
+// chrome draws it: cues and the styled slot, then the backdrop.
+@Composable
+private fun TelevisionPicture(
+	player: NMVideoPlayer,
+	context: ChromeSlotContext,
+	slots: ChromeSlots,
+	picture: @Composable () -> Unit,
+) {
+	Box(Modifier.fillMaxSize()) {
+		ChromePicture(player, context, slots, picture)
+		ChromeBackdropSlot(slots, context.state, context.commands)
 	}
 }
 

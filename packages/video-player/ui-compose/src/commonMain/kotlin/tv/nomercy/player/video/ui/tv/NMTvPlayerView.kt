@@ -71,6 +71,20 @@ public fun NMTvPlayerView(
 	onUnhandledKey: (PlayerKey) -> Boolean = { false },
 	surface: @Composable () -> Unit = {},
 ) {
+	TvPlayerFrame(TvScene(controller, transport, content, strings, sprite, player), modifier, onUnhandledKey, surface)
+}
+
+// The view with one more layer: what the drop-in draws over the chrome, inside
+// the focused root so the focus watchdog counts a host's button as its own.
+@Composable
+internal fun TvPlayerFrame(
+	scene: TvScene,
+	modifier: Modifier = Modifier,
+	onUnhandledKey: (PlayerKey) -> Boolean = { false },
+	surface: @Composable () -> Unit = {},
+	over: @Composable () -> Unit = {},
+) {
+	val controller: TvChromeController = scene.controller
 	val ui: TvChromeUi by controller.ui.collectAsState()
 	val root: FocusRequester = remember { FocusRequester() }
 
@@ -99,7 +113,8 @@ public fun NMTvPlayerView(
 	) {
 		surface()
 
-		TvChromeLayers(ui, TvScene(controller, transport, content, strings, sprite, player))
+		TvChromeLayers(ui, scene)
+		over()
 	}
 }
 
@@ -204,7 +219,7 @@ private fun TvSeekLayer(scene: TvScene) {
 // They are one thing — what the chrome is showing — and passing them as five
 // arguments through three functions is where one of them ends up stale in a
 // layer nobody looked at.
-private data class TvScene(
+internal data class TvScene(
 	val controller: TvChromeController,
 	val transport: TvTransportState,
 	val content: TvChromeContent,

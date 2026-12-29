@@ -671,11 +671,19 @@ private fun ChromeBackdropLayer(
 	// gates it on `duration <= 0 || time == 0` and fades it out, and that
 	// rule is the whole value of the layer — the image itself is the host's,
 	// because there is no image loader in common code.
-	host.slots.backdrop?.let { image ->
-		ChromeBackdrop(
-			visible = backdropIsVisible(scene.state.durationSeconds, scene.state.timeSeconds),
-		) {
-			image(scene.state, scene.commands)
+	ChromeBackdropSlot(host.slots, scene.state, scene.commands)
+}
+
+// One gate for the slot, on every chrome that draws it.
+@Composable
+internal fun ChromeBackdropSlot(
+	slots: ChromeSlots,
+	state: ChromeState,
+	commands: ChromeCommands,
+) {
+	slots.backdrop?.let { image ->
+		ChromeBackdrop(visible = backdropIsVisible(state.durationSeconds, state.timeSeconds)) {
+			image(state, commands)
 		}
 	}
 }

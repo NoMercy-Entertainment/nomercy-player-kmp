@@ -107,3 +107,21 @@ call sites in `VideoChrome.kt` for the slots that are wired today (`TopBar`,
 | Phone / Desktop (`VideoChrome.kt`) | yes | yes | not yet |
 | Android TV (`NMTvPlayerView.kt`) | yes | not yet | not yet |
 | tvOS SwiftUI | not yet | not yet | not yet |
+
+### Host slots (`ChromeSlots`) on `NMVideoPlayerView`
+
+| Slot | Phone / tablet / desktop | Android TV | iOS / tvOS |
+| --- | --- | --- | --- |
+| `styledSubtitles`, `backdrop`, `overlays` | yes | yes | no |
+| `topBar`, `transport`, `scrubber` | yes | no | no |
+| `subtitleExtras`, `artwork` | yes | no | no |
+
+On a television the bars have their own D-pad focus machine that a host's
+composable is not part of, and there are no menus for `subtitleExtras` and
+`artwork`. The SwiftUI `NMVideoPlayerView` is a separate view with one
+play/pause control: it has no slots, so an app composes its own subtitle
+layer over it. Picture-in-picture has no branch of its own in the view.
+
+The view never makes a styled subtitle layer itself. It draws one only through
+`slots.styledSubtitles`, so an app that adds its own layer and leaves the slot
+empty sees each line once.
