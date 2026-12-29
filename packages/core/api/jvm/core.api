@@ -1172,14 +1172,17 @@ public final class tv/nomercy/player/core/device/FormFactor : java/lang/Enum {
 }
 
 public final class tv/nomercy/player/core/device/FrameCount {
-	public fun <init> (II)V
-	public final fun component1 ()I
+	public fun <init> (Ljava/lang/Integer;ILjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/Integer;ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()I
-	public final fun copy (II)Ltv/nomercy/player/core/device/FrameCount;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/FrameCount;IIILjava/lang/Object;)Ltv/nomercy/player/core/device/FrameCount;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/Integer;ILjava/lang/Integer;)Ltv/nomercy/player/core/device/FrameCount;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;ILjava/lang/Integer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/FrameCount;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDropped ()I
-	public final fun getPresented ()I
+	public final fun getDue ()Ljava/lang/Integer;
+	public final fun getPresented ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1353,19 +1356,21 @@ public final class tv/nomercy/player/core/device/PlaybackCapabilities {
 }
 
 public final class tv/nomercy/player/core/device/PlaybackSample {
-	public fun <init> (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;)V
-	public synthetic fun <init> (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()D
 	public final fun component2 ()J
 	public final fun component3 ()Z
 	public final fun component4 ()D
 	public final fun component5 ()Ltv/nomercy/player/core/device/FrameCount;
 	public final fun component6 ()Ljava/lang/Integer;
-	public final fun copy (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;)Ltv/nomercy/player/core/device/PlaybackSample;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackSample;DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;ILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackSample;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun copy (DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;Ljava/lang/Boolean;)Ltv/nomercy/player/core/device/PlaybackSample;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/device/PlaybackSample;DJZDLtv/nomercy/player/core/device/FrameCount;Ljava/lang/Integer;Ljava/lang/Boolean;ILjava/lang/Object;)Ltv/nomercy/player/core/device/PlaybackSample;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBufferedAheadSeconds ()D
 	public final fun getFrames ()Ltv/nomercy/player/core/device/FrameCount;
+	public final fun getHasPicture ()Ljava/lang/Boolean;
 	public final fun getNowMs ()J
 	public final fun getSeconds ()D
 	public final fun getSoundBuffers ()Ljava/lang/Integer;
@@ -3773,27 +3778,27 @@ public final class tv/nomercy/player/core/events/PlaySource {
 
 public final class tv/nomercy/player/core/events/PlaybackMetrics {
 	public fun <init> ()V
-	public fun <init> (DDDDDDJLjava/util/Map;)V
-	public synthetic fun <init> (DDDDDDJLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()D
-	public final fun component2 ()D
+	public fun <init> (Ljava/lang/Double;Ljava/lang/Double;DDDDJLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/Double;Ljava/lang/Double;DDDDJLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Ljava/lang/Double;
 	public final fun component3 ()D
 	public final fun component4 ()D
 	public final fun component5 ()D
 	public final fun component6 ()D
 	public final fun component7 ()J
 	public final fun component8 ()Ljava/util/Map;
-	public final fun copy (DDDDDDJLjava/util/Map;)Ltv/nomercy/player/core/events/PlaybackMetrics;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/PlaybackMetrics;DDDDDDJLjava/util/Map;ILjava/lang/Object;)Ltv/nomercy/player/core/events/PlaybackMetrics;
+	public final fun copy (Ljava/lang/Double;Ljava/lang/Double;DDDDJLjava/util/Map;)Ltv/nomercy/player/core/events/PlaybackMetrics;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/PlaybackMetrics;Ljava/lang/Double;Ljava/lang/Double;DDDDJLjava/util/Map;ILjava/lang/Object;)Ltv/nomercy/player/core/events/PlaybackMetrics;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBitrate ()D
 	public final fun getBufferingEvents ()D
 	public final fun getBufferingSeconds ()D
 	public final fun getCustom ()Ljava/util/Map;
-	public final fun getDroppedFrames ()D
+	public final fun getDroppedFrames ()Ljava/lang/Double;
 	public final fun getSessionDurationMs ()J
 	public final fun getStartupSeconds ()D
-	public final fun getTotalFrames ()D
+	public final fun getTotalFrames ()Ljava/lang/Double;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

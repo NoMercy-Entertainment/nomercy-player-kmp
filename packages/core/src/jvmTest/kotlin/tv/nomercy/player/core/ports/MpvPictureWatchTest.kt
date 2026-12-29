@@ -107,6 +107,7 @@ class MpvPictureWatchTest {
 		assertEquals(ReasonCode.MEASURED_BLACK_PICTURE, failure.reason)
 		assertEquals(Part.VIDEO_DECODER, failure.part)
 		assertEquals(CoreErrorCodes.DECODE_FATAL_ALL, failure.code)
+		assertTrue(failure.isFromStart, "a picture that was never drawn is a refusal from the start")
 	}
 
 	private object NoSink : VideoFrameSink {

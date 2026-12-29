@@ -205,7 +205,7 @@ public class MpvVideoBackend internal constructor(
 		)
 
 	private val watching: MpvWatching =
-		MpvWatching(::property) { event, payload ->
+		MpvWatching(::property, { picture.hasDrawn }) { event, payload ->
 			if (!startedOverOffChip(payload as? MeasuredFailure)) bus.emit(event, payload)
 		}
 
@@ -639,6 +639,7 @@ public class MpvVideoBackend internal constructor(
 
 		val failure = EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason)
 		failure.part = Part.VIDEO_DECODER
+		failure.isFromStart = !picture.hasDrawn
 		bus.announce("mpv showed no picture", failure)
 	}
 

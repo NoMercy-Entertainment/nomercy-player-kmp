@@ -327,6 +327,7 @@ class NextSourceTest {
 				report.lies.map { it.sourceId to it.happened },
 			)
 			assertTrue("the system said yes, and then:\n  v:0: " in report.asText(), report.asText())
+			assertTrue("frames dropped: not known\n" in report.asText(), report.asText())
 		}
 
 	@Test

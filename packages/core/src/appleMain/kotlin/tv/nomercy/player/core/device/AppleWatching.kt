@@ -32,6 +32,10 @@ internal data class ApplePlaybackLook(
 	/** Zero: the source does not say. */
 	val framesPerSecond: Double,
 	val isObscured: Boolean,
+	/** Whether the item gave a picture since it started. Null: nobody can see. */
+	val hasPicture: Boolean? = null,
+	/** The app is in the background, so nothing that is measured now says anything of the source. */
+	val isHidden: Boolean = false,
 )
 
 /** Says what goes wrong while a source plays on an Apple player. */
@@ -92,8 +96,9 @@ internal class AppleWatching(
 		PlaybackSample(
 			seconds = look.seconds,
 			nowMs = nowMs,
-			isWatchable = look.isPlaying,
+			isWatchable = look.isPlaying && !look.isHidden,
 			bufferedAheadSeconds = look.bufferedAheadSeconds,
 			frames = picture.frames(look.seconds, look.droppedFrames, look.framesPerSecond),
+			hasPicture = look.hasPicture,
 		)
 }

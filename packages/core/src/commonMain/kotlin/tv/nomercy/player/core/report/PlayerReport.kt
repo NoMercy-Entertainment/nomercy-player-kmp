@@ -57,9 +57,14 @@ public data class PlayerReport(
 			section("the system said yes, and then", lies.map(::described))
 			section("failed", failed.map(::described))
 			section("last events", events)
-			appendLine("frames dropped: ${metrics.droppedFrames} of ${metrics.totalFrames}")
+			appendLine("frames dropped: ${framesDropped()}")
 			append("stalls: ${metrics.bufferingEvents}, ${metrics.bufferingSeconds} s")
 		}
+
+	private fun framesDropped(): String {
+		val dropped: Double = metrics.droppedFrames ?: return "not known"
+		return "$dropped of ${metrics.totalFrames ?: "not known"}"
+	}
 
 	private fun capabilityLines(): List<String> =
 		listOf(
