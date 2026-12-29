@@ -177,7 +177,7 @@ public class TransportController(
 		if (!retried) reportFailed(item, failure)
 		return when (failure.code) {
 			CoreErrorCodes.MEDIA_ABSENT -> skip(run, item, failure.httpStatus)
-			CoreErrorCodes.SERVER_ERROR -> raiseFatal(failure)
+			CoreErrorCodes.SERVER_ERROR, CoreErrorCodes.STREAM_SERVER_ERROR -> raiseFatal(failure)
 			else -> retried
 		}
 	}

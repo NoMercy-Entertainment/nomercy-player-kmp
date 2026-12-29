@@ -24,12 +24,7 @@ import kotlin.test.assertTrue
 // JavaScript needs a workaround Kotlin does not.
 private val WEB_ONLY_METHODS =
 	setOf(
-		"addClasses",
-		"removeClasses",
 		"container",
-		"createButton",
-		"createElement",
-		"createSVG",
 		"audioContext",
 		"selectAudioOutput",
 		// The <video> element itself. There is no such handle off the web; the
@@ -146,15 +141,6 @@ class VideoSurfaceConformanceTest {
 				// contract. LoadOptions carries no slot here because the engines
 				// expose a real secondary rather than a browser cache to warm.
 				"preloadNow",
-				// The descriptions track API of web 2.15.0; the vendored contract is
-				// pinned at 2.0.4, so it leaves this list when the pin moves.
-				"descriptionTrack",
-				"descriptionTracks",
-				"setDescriptionTrack",
-				// Skip-target preparation, web 2.15.0 (the web backend caught up with the native one).
-				"prefetchAt",
-				"prerollAt",
-				"isPrerolled",
 				// Core's frame-on-screen seam: the web reads it from requestVideoFrameCallback.
 				"presentedTime",
 				"onFrameAnnounced",
@@ -213,13 +199,10 @@ class VideoSurfaceConformanceTest {
 				// A web page reads the size from its <video> element; a native app
 				// has no element.
 				"videoSize",
-				// On both sides since the handshake contract; the vendored contract is older.
-				"capabilities",
-				"judge",
-				// The web player's own, newer than the vendored contract.
-				"replaceSidecarTracks",
 				// PluginHost's answer for a plugin that hands a url to another device.
 				"sourceUrl",
+				// The app's ASS engine, handed in at setup; the Compose layer is another module and reads it here.
+				"subtitleRenderer",
 			)
 	}
 }

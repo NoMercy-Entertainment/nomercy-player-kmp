@@ -16,6 +16,8 @@ import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
 import platform.AVFoundation.AVAsset
 import platform.AVFoundation.AVPlayer
@@ -79,6 +81,19 @@ internal fun appleError(
 		underlying = under?.let { "${it.domain} ${it.code}" },
 	)
 }
+
+// NSValue-boxed CMTimeRanges, unwrapped. An indefinite CMTime reads back as NaN and one bad entry
+// would make the whole timeline look unbuffered, so it is dropped rather than clamped.
+@OptIn(ExperimentalForeignApi::class)
+internal fun rangesOf(values: List<*>?): List<TimeRange> =
+	values.orEmpty().mapNotNull { boxed ->
+		(boxed as? NSValue)?.CMTimeRangeValue?.useContents {
+			val from: Double = CMTimeGetSeconds(start.readValue())
+			val length: Double = CMTimeGetSeconds(duration.readValue())
+			val isReal: Boolean = from.isFinite() && length.isFinite()
+			if (isReal && length > 0.0) TimeRange(from, from + length) else null
+		}
+	}
 
 private fun bufferedEnd(item: AVPlayerItem): Double =
 	item.loadedTimeRanges

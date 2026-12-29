@@ -9,11 +9,13 @@
 package tv.nomercy.player.video.conformance
 
 import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.conformance.ContractShape
 import tv.nomercy.player.video.NMVideoPlayer
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.memberProperties
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // What this player exposes, against what the contract says it should.
@@ -42,6 +44,8 @@ class MethodSurfaceConformanceTest {
 		return (functions + properties).toSet()
 	}
 
+	private val library = "video"
+
 	// What the web exposes and no native player can.
 	private val webOnly: Set<String> =
 		setOf(
@@ -53,17 +57,15 @@ class MethodSurfaceConformanceTest {
 			// Separate from notYetPorted on purpose: that set can only shrink and
 			// shrinking it is the work, while this one never will. Merged, a real
 			// gap could hide behind a permanent one forever.
-			"addClasses",
-			"removeClasses",
 			"container",
 			"videoElement",
-			"createElement",
-			"createButton",
-			"createSVG",
 			"audioContext",
 			"selectAudioOutput",
 			"experimental",
 		)
+
+	// Their shape waits for the separate audio output design.
+	private val leftAlone: Set<String> = setOf("audioOutput", "audioOutputs")
 
 	// Named rather than counted. A port in progress will not have every method,
 	// and a threshold lets the list grow back silently; a set can only be
@@ -72,7 +74,7 @@ class MethodSurfaceConformanceTest {
 
 	@Test
 	fun everyContractedMethodExistsOnThePlayer() {
-		val missing: Set<String> = ContractFixture.methods("video") - playerSurface() - notYetPorted - webOnly
+		val missing: Set<String> = ContractFixture.methods(library) - playerSurface() - notYetPorted - webOnly
 
 		assertTrue(
 			missing.isEmpty(),
@@ -82,11 +84,19 @@ class MethodSurfaceConformanceTest {
 	}
 
 	@Test
+	fun everyContractedMethodHasTheWebShape() {
+		val checked: Set<String> = ContractFixture.methods(library) - notYetPorted - webOnly - leftAlone
+		val differences: List<String> = ContractShape.differences(library,NMVideoPlayer::class, checked)
+
+		assertEquals("", differences.joinToString("\n"), "${differences.size} video method(s) differ in shape")
+	}
+
+	@Test
 	fun theContractIsActuallyBeingRead() {
 		// A gate comparing against an empty set passes forever. Without this a
 		// missing fixture reads as a player with nothing left to implement.
 		assertTrue(
-			ContractFixture.methods("video").size > 50,
+			ContractFixture.methods(library).size > 50,
 			"the video contract surface is implausibly small — is the fixture vendored?",
 		)
 	}

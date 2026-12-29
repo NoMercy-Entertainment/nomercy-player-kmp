@@ -130,6 +130,18 @@ class AVPlayerCrossfadeTest {
 		}
 	}
 
+	@Test
+	fun aReleasedBackendBuildsNoSecondPlayer() {
+		activateAudioSession()
+		val backend = AVPlayerAudioBackend()
+		backend.release()
+
+		runBlocking { backend.loadSecondary(media("fade-b")) }
+		backend.secondaryGain(HALF)
+
+		assertEquals(0f, backend.secondaryGain(), "a second player was built after release")
+	}
+
 	// Turns the main run loop rather than blocking it. AVFoundation delivers
 	// status changes on the main queue, so a test that blocks the main thread
 	// gets an item that never becomes ready.

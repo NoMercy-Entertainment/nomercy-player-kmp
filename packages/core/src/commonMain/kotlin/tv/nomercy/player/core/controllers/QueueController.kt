@@ -18,9 +18,10 @@ import tv.nomercy.player.core.events.QueueMove
 import tv.nomercy.player.core.events.QueuePrepend
 import tv.nomercy.player.core.events.QueueRemove
 import tv.nomercy.player.core.events.SubtitlePayload
-import tv.nomercy.player.core.media.MediaList
+import tv.nomercy.player.core.media.PlayerMediaList
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.LoadOptions
 
 // Owns the queue, the backlog and the cursor.
 //
@@ -133,7 +134,11 @@ public open class QueueController(
 	// on. Before setup it only moves the cursor: a host building a queue ahead
 	// of time should not trigger playback by choosing a starting track.
 	@Suppress("ReturnCount") // An unknown id, a refusal and a no-op are three different stops.
-	public suspend fun item(id: String, autoplay: Boolean = true) {
+	public suspend fun item(
+		id: String,
+		autoplay: Boolean = true,
+		opts: LoadOptions = LoadOptions(),
+	) {
 		// Resolved first: without this, an id that is not in the queue leaves
 		// the cursor alone and then reloads whatever was already playing.
 		val index: Int = ctx.queue.indexOf(id)
@@ -156,7 +161,8 @@ public open class QueueController(
 		if (ctx.phase == PlayerPhase.IDLE || ctx.phase == PlayerPhase.DISPOSED) return
 
 		val startedIn: Int = ++epoch
-		ctx.load(chosen)
+		// The transport starts playback below, so the engine is not asked to.
+		ctx.load(chosen, opts.copy(autoplay = false))
 		if (autoplay && startedIn == epoch) transport?.play()
 	}
 
@@ -183,7 +189,7 @@ public open class QueueController(
 	protected open fun ingest(item: PlaylistItem): PlaylistItem = item
 
 	private fun wire(
-		list: MediaList<PlaylistItem>,
+		list: PlayerMediaList<PlaylistItem>,
 		backlog: Boolean,
 	) {
 		list.onChange { ctx.emit(if (backlog) CoreEvents.Backlog else CoreEvents.Queue, QueueChange(it.items)) }

@@ -16,11 +16,6 @@ import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.player.PlayerPhase
 
-private class Registration(
-	val plugin: Plugin<*>,
-	val lifecycle: LifecycleRegistry,
-)
-
 // One chrome contribution and the plugin that offers it, so a surface knows
 // who to ask for the content.
 public data class ContributionBinding(
@@ -40,12 +35,17 @@ public class PluginRegistry(
 	private val coreVersion: String,
 	private val scope: CoroutineScope,
 ) {
-	private val registrations: MutableList<Registration> = mutableListOf()
+	internal var store: PluginRegistryStore = MapPluginRegistryStore()
 	private var disposed: Boolean = false
 
-	public fun plugins(): List<Plugin<*>> = registrations.map { it.plugin }
+	// Makes the cleanup registry of each plugin added from now on.
+	internal var lifecycles: (CoroutineScope) -> LifecycleRegistry = ::LifecycleRegistry
 
-	public fun getById(id: String): Plugin<*>? = registrations.firstOrNull { it.plugin.id == id }?.plugin
+	private val registrations: List<PluginRegistryEntry> get() = store.entries()
+
+	public fun plugins(): List<Plugin<*>> = registrations.map { it.instance }
+
+	public fun getById(id: String): Plugin<*>? = registrations.firstOrNull { it.instance.id == id }?.instance
 
 	// The enabled plugins, highest priority first, registration order breaking
 	// ties.
@@ -57,11 +57,11 @@ public class PluginRegistry(
 	public fun enabledPlugins(): List<Plugin<*>> =
 		registrations
 			.withIndex()
-			.filter { it.value.plugin.enabled() }
+			.filter { it.value.instance.enabled() }
 			.sortedWith(
-				compareByDescending<IndexedValue<Registration>> { it.value.plugin.manifest.priority }
+				compareByDescending<IndexedValue<PluginRegistryEntry>> { it.value.instance.manifest.priority }
 					.thenBy { it.index },
-			).map { it.value.plugin }
+			).map { it.value.instance }
 
 	public fun isDisposed(): Boolean = disposed
 
@@ -107,10 +107,10 @@ public class PluginRegistry(
 	// decide whether to draw its own default at all.
 	public fun contributions(slot: ChromeSlot): List<ContributionBinding> =
 		registrations
-			.flatMapIndexed { index: Int, registration: Registration ->
-				registration.plugin.manifest.contributions
+			.flatMapIndexed { index: Int, registration: PluginRegistryEntry ->
+				registration.instance.manifest.contributions
 					.filter { it.slot == slot }
-					.map { Triple(index, registration.plugin.manifest, it) }
+					.map { Triple(index, registration.instance.manifest, it) }
 			}.sortedWith(
 				compareByDescending<Triple<Int, PluginManifest, ChromeContribution>> { it.third.replaces }
 					.thenBy { it.third.order }
@@ -140,19 +140,19 @@ public class PluginRegistry(
 		validate(manifest, manifest.replaces.toSet())
 
 		for (replacedId in manifest.replaces) {
-			if (registrations.any { it.plugin.id == replacedId }) remove(replacedId)
+			if (registrations.any { it.instance.id == replacedId }) remove(replacedId)
 		}
 
-		val lifecycle = LifecycleRegistry(scope)
+		val lifecycle: LifecycleRegistry = lifecycles(scope)
 		plugin.initialize(host, opts, lifecycle)
-		val registration = Registration(plugin, lifecycle)
+		val registration = PluginRegistryEntry(plugin, lifecycle)
 		try {
 			plugin.use()
 		} catch (cause: Throwable) {
 			teardown(registration)
 			throw cause
 		}
-		registrations.add(registration)
+		store.add(registration)
 		host.emit(
 			EventKey<Map<String, Any?>>("plugin:installed"),
 			mapOf("id" to id, "version" to manifest.version),
@@ -163,15 +163,14 @@ public class PluginRegistry(
 	// Removing a plugin something else requires is refused: the dependent is
 	// already running and would keep calling into a disposed plugin.
 	public fun remove(id: String) {
-		val index: Int = registrations.indexOfFirst { it.plugin.id == id }
-		if (index < 0) return
+		val found: PluginRegistryEntry = registrations.firstOrNull { it.instance.id == id } ?: return
 
 		val dependents: List<String> =
 			registrations
 				.filter { entry ->
-					entry.plugin.manifest.requires
+					entry.instance.manifest.requires
 						.any { !it.optional && it.manifest.id == id }
-				}.map { it.plugin.id }
+				}.map { it.instance.id }
 		if (dependents.isNotEmpty()) {
 			throw registryError(
 				PluginErrorCodes.HAS_DEPENDENTS,
@@ -180,8 +179,8 @@ public class PluginRegistry(
 			)
 		}
 
-		teardown(registrations[index])
-		registrations.removeAt(index)
+		teardown(found)
+		store.remove(id)
 		host.emit(EventKey<Map<String, Any?>>("plugin:disposed"), mapOf("id" to id))
 	}
 
@@ -191,10 +190,10 @@ public class PluginRegistry(
 	public fun dispose() {
 		if (disposed) return
 		disposed = true
-		for (index in registrations.indices.reversed()) {
-			teardown(registrations[index])
+		for (registration in registrations.toList().asReversed()) {
+			teardown(registration)
+			store.remove(registration.instance.id)
 		}
-		registrations.clear()
 	}
 
 	private fun validate(
@@ -210,7 +209,7 @@ public class PluginRegistry(
 		id: String,
 		replacing: Set<String>,
 	) {
-		if (id !in replacing && registrations.any { it.plugin.id == id }) {
+		if (id !in replacing && registrations.any { it.instance.id == id }) {
 			throw registryError(
 				PluginErrorCodes.DUPLICATE_ID,
 				"Plugin \"$id\" is already registered. Declare `replaces` to opt in to a same-id swap.",
@@ -224,13 +223,13 @@ public class PluginRegistry(
 		replacing: Set<String>,
 	) {
 		for (requirement in manifest.requires) {
-			val installed: Registration? =
+			val installed: PluginRegistryEntry? =
 				registrations
-					.firstOrNull { it.plugin.id == requirement.manifest.id && it.plugin.id !in replacing }
+					.firstOrNull { it.instance.id == requirement.manifest.id && it.instance.id !in replacing }
 			if (installed == null) {
 				requireDependency(manifest.id, requirement)
 			} else {
-				requireVersion(manifest.id, requirement, installed.plugin.manifest.version)
+				requireVersion(manifest.id, requirement, installed.instance.manifest.version)
 			}
 		}
 	}
@@ -254,16 +253,16 @@ public class PluginRegistry(
 	// And the teardown itself may throw, which must not stop the plugins behind
 	// this one in the loop from being torn down at all.
 	@Suppress("TooGenericExceptionCaught")
-	private fun teardown(registration: Registration) {
+	private fun teardown(registration: PluginRegistryEntry) {
 		if (registration.lifecycle.isDisposed()) return
 		try {
-			registration.plugin.dispose()
+			registration.instance.dispose()
 		} catch (cause: Throwable) {
 			host.report(
 				registryError(
 					PluginErrorCodes.DISPOSE_FAILED,
-					"Plugin \"${registration.plugin.id}\" threw from dispose().",
-					mapOf("id" to registration.plugin.id),
+					"Plugin \"${registration.instance.id}\" threw from dispose().",
+					mapOf("id" to registration.instance.id),
 					Severity.WARNING,
 					cause,
 				),
@@ -275,8 +274,8 @@ public class PluginRegistry(
 			host.report(
 				registryError(
 					CoreErrorCodes.CLEANUP_FAILED,
-					"Tearing down \"${registration.plugin.id}\" threw; the remaining plugins were still disposed.",
-					mapOf("id" to registration.plugin.id),
+					"Tearing down \"${registration.instance.id}\" threw; the remaining plugins were still disposed.",
+					mapOf("id" to registration.instance.id),
 					Severity.WARNING,
 					cause,
 				),

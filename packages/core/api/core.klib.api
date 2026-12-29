@@ -1567,6 +1567,43 @@ abstract interface <#A: kotlin/Any?> tv.nomercy.player.core.ports/SubtitleRender
     abstract fun render(kotlin/String): #A // tv.nomercy.player.core.ports/SubtitleRenderer.render|render(kotlin.String){}[0]
 }
 
+abstract interface <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.core.media/PlayerMediaList { // tv.nomercy.player.core.media/PlayerMediaList|null[0]
+    abstract fun append(kotlin.collections/List<#A>) // tv.nomercy.player.core.media/PlayerMediaList.append|append(kotlin.collections.List<1:0>){}[0]
+    abstract fun clear() // tv.nomercy.player.core.media/PlayerMediaList.clear|clear(){}[0]
+    abstract fun current(): #A? // tv.nomercy.player.core.media/PlayerMediaList.current|current(){}[0]
+    abstract fun currentIndex(): kotlin/Int // tv.nomercy.player.core.media/PlayerMediaList.currentIndex|currentIndex(){}[0]
+    abstract fun dispose() // tv.nomercy.player.core.media/PlayerMediaList.dispose|dispose(){}[0]
+    abstract fun get(): kotlin.collections/List<#A> // tv.nomercy.player.core.media/PlayerMediaList.get|get(){}[0]
+    abstract fun indexOf(kotlin/String): kotlin/Int // tv.nomercy.player.core.media/PlayerMediaList.indexOf|indexOf(kotlin.String){}[0]
+    abstract fun insert(kotlin.collections/List<#A>, kotlin/Int) // tv.nomercy.player.core.media/PlayerMediaList.insert|insert(kotlin.collections.List<1:0>;kotlin.Int){}[0]
+    abstract fun length(): kotlin/Int // tv.nomercy.player.core.media/PlayerMediaList.length|length(){}[0]
+    abstract fun move(kotlin/Int, kotlin/Int) // tv.nomercy.player.core.media/PlayerMediaList.move|move(kotlin.Int;kotlin.Int){}[0]
+    abstract fun onAppend(kotlin/Function1<tv.nomercy.player.core.media/MediaListAppend<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onAppend|onAppend(kotlin.Function1<tv.nomercy.player.core.media.MediaListAppend<1:0>,kotlin.Unit>){}[0]
+    abstract fun onChange(kotlin/Function1<tv.nomercy.player.core.media/MediaListChange<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onChange|onChange(kotlin.Function1<tv.nomercy.player.core.media.MediaListChange<1:0>,kotlin.Unit>){}[0]
+    abstract fun onClear(kotlin/Function1<tv.nomercy.player.core.media/MediaListClear, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onClear|onClear(kotlin.Function1<tv.nomercy.player.core.media.MediaListClear,kotlin.Unit>){}[0]
+    abstract fun onCurrent(kotlin/Function1<tv.nomercy.player.core.media/MediaListCurrent<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onCurrent|onCurrent(kotlin.Function1<tv.nomercy.player.core.media.MediaListCurrent<1:0>,kotlin.Unit>){}[0]
+    abstract fun onInsert(kotlin/Function1<tv.nomercy.player.core.media/MediaListInsert<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onInsert|onInsert(kotlin.Function1<tv.nomercy.player.core.media.MediaListInsert<1:0>,kotlin.Unit>){}[0]
+    abstract fun onMove(kotlin/Function1<tv.nomercy.player.core.media/MediaListMove, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onMove|onMove(kotlin.Function1<tv.nomercy.player.core.media.MediaListMove,kotlin.Unit>){}[0]
+    abstract fun onPrepend(kotlin/Function1<tv.nomercy.player.core.media/MediaListPrepend<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onPrepend|onPrepend(kotlin.Function1<tv.nomercy.player.core.media.MediaListPrepend<1:0>,kotlin.Unit>){}[0]
+    abstract fun onRemove(kotlin/Function1<tv.nomercy.player.core.media/MediaListRemove<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onRemove|onRemove(kotlin.Function1<tv.nomercy.player.core.media.MediaListRemove<1:0>,kotlin.Unit>){}[0]
+    abstract fun onShuffle(kotlin/Function1<tv.nomercy.player.core.media/MediaListChange<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onShuffle|onShuffle(kotlin.Function1<tv.nomercy.player.core.media.MediaListChange<1:0>,kotlin.Unit>){}[0]
+    abstract fun onSort(kotlin/Function1<tv.nomercy.player.core.media/MediaListChange<#A>, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.media/PlayerMediaList.onSort|onSort(kotlin.Function1<tv.nomercy.player.core.media.MediaListChange<1:0>,kotlin.Unit>){}[0]
+    abstract fun peekNext(): #A? // tv.nomercy.player.core.media/PlayerMediaList.peekNext|peekNext(){}[0]
+    abstract fun peekPrevious(): #A? // tv.nomercy.player.core.media/PlayerMediaList.peekPrevious|peekPrevious(){}[0]
+    abstract fun prepend(kotlin.collections/List<#A>) // tv.nomercy.player.core.media/PlayerMediaList.prepend|prepend(kotlin.collections.List<1:0>){}[0]
+    abstract fun remove(kotlin/String) // tv.nomercy.player.core.media/PlayerMediaList.remove|remove(kotlin.String){}[0]
+    abstract fun removeAt(kotlin/Int) // tv.nomercy.player.core.media/PlayerMediaList.removeAt|removeAt(kotlin.Int){}[0]
+    abstract fun replaceItem(kotlin/String, #A) // tv.nomercy.player.core.media/PlayerMediaList.replaceItem|replaceItem(kotlin.String;1:0){}[0]
+    abstract fun set(kotlin.collections/List<#A>) // tv.nomercy.player.core.media/PlayerMediaList.set|set(kotlin.collections.List<1:0>){}[0]
+    abstract fun setCurrent(#A) // tv.nomercy.player.core.media/PlayerMediaList.setCurrent|setCurrent(1:0){}[0]
+    abstract fun setCurrent(kotlin/Function1<#A, kotlin/Boolean>) // tv.nomercy.player.core.media/PlayerMediaList.setCurrent|setCurrent(kotlin.Function1<1:0,kotlin.Boolean>){}[0]
+    abstract fun setCurrent(kotlin/Int) // tv.nomercy.player.core.media/PlayerMediaList.setCurrent|setCurrent(kotlin.Int){}[0]
+    abstract fun setCurrent(kotlin/String) // tv.nomercy.player.core.media/PlayerMediaList.setCurrent|setCurrent(kotlin.String){}[0]
+    abstract fun setShuffleStrategy(tv.nomercy.player.core.ports/ShuffleStrategy) // tv.nomercy.player.core.media/PlayerMediaList.setShuffleStrategy|setShuffleStrategy(tv.nomercy.player.core.ports.ShuffleStrategy){}[0]
+    abstract fun shuffle() // tv.nomercy.player.core.media/PlayerMediaList.shuffle|shuffle(){}[0]
+    abstract fun sort(kotlin/Comparator<#A>) // tv.nomercy.player.core.media/PlayerMediaList.sort|sort(kotlin.Comparator<1:0>){}[0]
+}
+
 abstract interface <#A: tv.nomercy.player.core.player/BasePlaylistItem> tv.nomercy.player.core.player/WithCurrentItem { // tv.nomercy.player.core.player/WithCurrentItem|null[0]
     abstract fun item(#A) // tv.nomercy.player.core.player/WithCurrentItem.item|item(1:0){}[0]
     abstract fun item(): #A? // tv.nomercy.player.core.player/WithCurrentItem.item|item(){}[0]
@@ -1645,6 +1682,15 @@ abstract interface tv.nomercy.player.core.drm/StudioDrmBinding { // tv.nomercy.p
     abstract fun prepare(tv.nomercy.player.core.drm/DrmConfig): tv.nomercy.player.core.drm/DrmBindingResult // tv.nomercy.player.core.drm/StudioDrmBinding.prepare|prepare(tv.nomercy.player.core.drm.DrmConfig){}[0]
 }
 
+abstract interface tv.nomercy.player.core.events/PlayerEventBus { // tv.nomercy.player.core.events/PlayerEventBus|null[0]
+    abstract fun emit(kotlin/String, kotlin/Any?) // tv.nomercy.player.core.events/PlayerEventBus.emit|emit(kotlin.String;kotlin.Any?){}[0]
+    abstract fun hasListeners(kotlin/String): kotlin/Boolean // tv.nomercy.player.core.events/PlayerEventBus.hasListeners|hasListeners(kotlin.String){}[0]
+    abstract fun listenerCount(): kotlin/Int // tv.nomercy.player.core.events/PlayerEventBus.listenerCount|listenerCount(){}[0]
+    abstract fun listenersOf(kotlin/String): kotlin.collections/List<kotlin/Function1<kotlin/Any?, kotlin/Unit>> // tv.nomercy.player.core.events/PlayerEventBus.listenersOf|listenersOf(kotlin.String){}[0]
+    abstract fun off(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.events/PlayerEventBus.off|off(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
+    abstract fun on(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.events/PlayerEventBus.on|on(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
+}
+
 abstract interface tv.nomercy.player.core.input/InputAdapter { // tv.nomercy.player.core.input/InputAdapter|null[0]
     abstract fun toPlayerKey(kotlin/Int): tv.nomercy.player.core.input/PlayerKey? // tv.nomercy.player.core.input/InputAdapter.toPlayerKey|toPlayerKey(kotlin.Int){}[0]
 }
@@ -1694,7 +1740,15 @@ abstract interface tv.nomercy.player.core.plugin/ChromeContribution { // tv.nome
         open fun <get-replaces>(): kotlin/Boolean // tv.nomercy.player.core.plugin/ChromeContribution.replaces.<get-replaces>|<get-replaces>(){}[0]
 }
 
-abstract interface tv.nomercy.player.core.plugin/PluginHost { // tv.nomercy.player.core.plugin/PluginHost|null[0]
+abstract interface tv.nomercy.player.core.plugin/HostOptions { // tv.nomercy.player.core.plugin/HostOptions|null[0]
+    open fun options(): tv.nomercy.player.core.player/PlayerConfig // tv.nomercy.player.core.plugin/HostOptions.options|options(){}[0]
+}
+
+abstract interface tv.nomercy.player.core.plugin/LiveReport { // tv.nomercy.player.core.plugin/LiveReport|null[0]
+    open fun live(): kotlin/Boolean? // tv.nomercy.player.core.plugin/LiveReport.live|live(){}[0]
+}
+
+abstract interface tv.nomercy.player.core.plugin/PluginHost : tv.nomercy.player.core.plugin/HostOptions, tv.nomercy.player.core.plugin/LiveReport { // tv.nomercy.player.core.plugin/PluginHost|null[0]
     abstract val rootLogger // tv.nomercy.player.core.plugin/PluginHost.rootLogger|{}rootLogger[0]
         abstract fun <get-rootLogger>(): tv.nomercy.player.core.ports/Logger // tv.nomercy.player.core.plugin/PluginHost.rootLogger.<get-rootLogger>|<get-rootLogger>(){}[0]
     abstract val rootStorage // tv.nomercy.player.core.plugin/PluginHost.rootStorage|{}rootStorage[0]
@@ -1735,6 +1789,12 @@ abstract interface tv.nomercy.player.core.plugin/PluginManifest { // tv.nomercy.
         open fun <get-translations>(): kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>>? // tv.nomercy.player.core.plugin/PluginManifest.translations.<get-translations>|<get-translations>(){}[0]
 }
 
+abstract interface tv.nomercy.player.core.plugin/PluginRegistryStore { // tv.nomercy.player.core.plugin/PluginRegistryStore|null[0]
+    abstract fun add(tv.nomercy.player.core.plugin/PluginRegistryEntry) // tv.nomercy.player.core.plugin/PluginRegistryStore.add|add(tv.nomercy.player.core.plugin.PluginRegistryEntry){}[0]
+    abstract fun entries(): kotlin.collections/List<tv.nomercy.player.core.plugin/PluginRegistryEntry> // tv.nomercy.player.core.plugin/PluginRegistryStore.entries|entries(){}[0]
+    abstract fun remove(kotlin/String) // tv.nomercy.player.core.plugin/PluginRegistryStore.remove|remove(kotlin.String){}[0]
+}
+
 abstract interface tv.nomercy.player.core.plugin/TransportCommands { // tv.nomercy.player.core.plugin/TransportCommands|null[0]
     abstract fun pause() // tv.nomercy.player.core.plugin/TransportCommands.pause|pause(){}[0]
     abstract fun play() // tv.nomercy.player.core.plugin/TransportCommands.play|play(){}[0]
@@ -1753,6 +1813,11 @@ abstract interface tv.nomercy.player.core.plugin/VolumeCommands { // tv.nomercy.
     abstract fun volume(kotlin/Int) // tv.nomercy.player.core.plugin/VolumeCommands.volume|volume(kotlin.Int){}[0]
 }
 
+abstract interface tv.nomercy.player.core.plugins.cast/CastMessages { // tv.nomercy.player.core.plugins.cast/CastMessages|null[0]
+    open fun observeMessages(kotlin/String, kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/CastMessages.observeMessages|observeMessages(kotlin.String;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    open suspend fun sendMessage(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/CastMessages.sendMessage|sendMessage(kotlin.String;kotlin.String){}[0]
+}
+
 abstract interface tv.nomercy.player.core.plugins.cast/CastRemoteSession { // tv.nomercy.player.core.plugins.cast/CastRemoteSession|null[0]
     abstract fun currentTime(): kotlin/Double // tv.nomercy.player.core.plugins.cast/CastRemoteSession.currentTime|currentTime(){}[0]
     abstract fun isPaused(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastRemoteSession.isPaused|isPaused(){}[0]
@@ -1764,15 +1829,15 @@ abstract interface tv.nomercy.player.core.plugins.cast/CastRemoteSession { // tv
     abstract suspend fun seek(kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastRemoteSession.seek|seek(kotlin.Double){}[0]
 }
 
-abstract interface tv.nomercy.player.core.plugins.cast/CastSession : tv.nomercy.player.core.plugins.cast/CastTransport { // tv.nomercy.player.core.plugins.cast/CastSession|null[0]
+abstract interface tv.nomercy.player.core.plugins.cast/CastSession : tv.nomercy.player.core.plugins.cast/CastMessages, tv.nomercy.player.core.plugins.cast/CastTransport { // tv.nomercy.player.core.plugins.cast/CastSession|null[0]
     abstract fun deviceName(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastSession.deviceName|deviceName(){}[0]
     abstract fun isConnected(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSession.isConnected|isConnected(){}[0]
     abstract fun observe(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastSenderEvents, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/CastSession.observe|observe(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastSenderEvents,kotlin.Unit>){}[0]
     abstract suspend fun connect() // tv.nomercy.player.core.plugins.cast/CastSession.connect|connect(){}[0]
     abstract suspend fun disconnect() // tv.nomercy.player.core.plugins.cast/CastSession.disconnect|disconnect(){}[0]
     abstract suspend fun load(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSession.load|load(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
-    open fun observeMessages(kotlin/String, kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/CastSession.observeMessages|observeMessages(kotlin.String;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
-    open suspend fun sendMessage(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/CastSession.sendMessage|sendMessage(kotlin.String;kotlin.String){}[0]
+    open fun configure(tv.nomercy.player.core.plugins.cast/CastConfig?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/CastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig?;kotlin.String?){}[0]
+    open suspend fun disconnect(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSession.disconnect|disconnect(kotlin.Boolean){}[0]
     open suspend fun updateNowPlaying(kotlin/String, tv.nomercy.player.core.plugins.cast/CastMediaMetadata) // tv.nomercy.player.core.plugins.cast/CastSession.updateNowPlaying|updateNowPlaying(kotlin.String;tv.nomercy.player.core.plugins.cast.CastMediaMetadata){}[0]
 }
 
@@ -1790,6 +1855,27 @@ abstract interface tv.nomercy.player.core.plugins.cast/ChromeCastMediaCtors { //
     abstract fun loadRequest(tv.nomercy.player.core.plugins.cast/CastMediaInfo): kotlin.collections/Map<kotlin/String, kotlin/Any?> // tv.nomercy.player.core.plugins.cast/ChromeCastMediaCtors.loadRequest|loadRequest(tv.nomercy.player.core.plugins.cast.CastMediaInfo){}[0]
     abstract fun mediaInfo(kotlin/String, kotlin/String): tv.nomercy.player.core.plugins.cast/CastMediaInfo // tv.nomercy.player.core.plugins.cast/ChromeCastMediaCtors.mediaInfo|mediaInfo(kotlin.String;kotlin.String){}[0]
     abstract fun streamType(tv.nomercy.player.core.plugins.cast/CastStreamType): kotlin/String // tv.nomercy.player.core.plugins.cast/ChromeCastMediaCtors.streamType|streamType(tv.nomercy.player.core.plugins.cast.CastStreamType){}[0]
+}
+
+abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastEvents { // tv.nomercy.player.core.plugins.cast/GoogleCastEvents|null[0]
+    abstract fun onAvailability(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onAvailability|onAvailability(kotlin.Boolean){}[0]
+    abstract fun onMessage(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onMessage|onMessage(kotlin.String;kotlin.String){}[0]
+    abstract fun onSession(kotlin/String?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSession|onSession(kotlin.String?;kotlin.String?){}[0]
+    abstract fun onSessionEnded(kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionEnded|onSessionEnded(kotlin.String?){}[0]
+    abstract fun onSessionFailed(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionFailed|onSessionFailed(kotlin.String){}[0]
+    abstract fun onSessionStarting() // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onSessionStarting|onSessionStarting(){}[0]
+    abstract fun onStatus(kotlin/Double, kotlin/Double?, tv.nomercy.player.core.plugins.cast/CastPlaybackState) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onStatus|onStatus(kotlin.Double;kotlin.Double?;tv.nomercy.player.core.plugins.cast.CastPlaybackState){}[0]
+    abstract fun onUnsupported(kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastEvents.onUnsupported|onUnsupported(kotlin.String){}[0]
+}
+
+abstract interface tv.nomercy.player.core.plugins.cast/GoogleCastFramework { // tv.nomercy.player.core.plugins.cast/GoogleCastFramework|null[0]
+    abstract fun control(tv.nomercy.player.core.plugins.cast/GoogleCastControl, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.control|control(tv.nomercy.player.core.plugins.cast.GoogleCastControl;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
+    abstract fun endSession(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.endSession|endSession(kotlin.Boolean){}[0]
+    abstract fun load(tv.nomercy.player.core.plugins.cast/GoogleCastLoad, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.load|load(tv.nomercy.player.core.plugins.cast.GoogleCastLoad;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
+    abstract fun pickDevice(tv.nomercy.player.core.plugins.cast/CastCredentials?) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.pickDevice|pickDevice(tv.nomercy.player.core.plugins.cast.CastCredentials?){}[0]
+    abstract fun send(kotlin/String, kotlin/String, kotlin/Function1<kotlin/String?, kotlin/Unit>) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.send|send(kotlin.String;kotlin.String;kotlin.Function1<kotlin.String?,kotlin.Unit>){}[0]
+    abstract fun start(kotlin/String, kotlin/Boolean, tv.nomercy.player.core.plugins.cast/GoogleCastEvents) // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.start|start(kotlin.String;kotlin.Boolean;tv.nomercy.player.core.plugins.cast.GoogleCastEvents){}[0]
+    abstract fun stop() // tv.nomercy.player.core.plugins.cast/GoogleCastFramework.stop|stop(){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/AudioBackend : tv.nomercy.player.core.ports/MediaBackend, tv.nomercy.player.core.ports/TransitionBackend { // tv.nomercy.player.core.ports/AudioBackend|null[0]
@@ -1887,6 +1973,11 @@ abstract interface tv.nomercy.player.core.ports/LeaderLockRequest { // tv.nomerc
     open fun onStolen(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.ports/LeaderLockRequest.onStolen|onStolen(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
+abstract interface tv.nomercy.player.core.ports/LiveStreamBackend { // tv.nomercy.player.core.ports/LiveStreamBackend|null[0]
+    open fun isLive(): kotlin/Boolean // tv.nomercy.player.core.ports/LiveStreamBackend.isLive|isLive(){}[0]
+    open fun setLiveSync(tv.nomercy.player.core.ports/LiveSyncOptions) // tv.nomercy.player.core.ports/LiveStreamBackend.setLiveSync|setLiveSync(tv.nomercy.player.core.ports.LiveSyncOptions){}[0]
+}
+
 abstract interface tv.nomercy.player.core.ports/Logger { // tv.nomercy.player.core.ports/Logger|null[0]
     abstract fun child(kotlin/String): tv.nomercy.player.core.ports/Logger // tv.nomercy.player.core.ports/Logger.child|child(kotlin.String){}[0]
     abstract fun debug(kotlin/String, kotlin/Array<out kotlin/Any?>...) // tv.nomercy.player.core.ports/Logger.debug|debug(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
@@ -1934,6 +2025,7 @@ abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.pla
     open fun isSourcePrerolled(kotlin/String, tv.nomercy.player.core.ports/LoadOptions): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.isSourcePrerolled|isSourcePrerolled(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     open fun onFrameAnnounced(kotlin/Function2<kotlin/Double, kotlin/Long, kotlin/Unit>?) // tv.nomercy.player.core.ports/MediaBackend.onFrameAnnounced|onFrameAnnounced(kotlin.Function2<kotlin.Double,kotlin.Long,kotlin.Unit>?){}[0]
     open fun prefetchAt(kotlin/Double) // tv.nomercy.player.core.ports/MediaBackend.prefetchAt|prefetchAt(kotlin.Double){}[0]
+    open fun prefetchAt(kotlin/Double, kotlin/Double) // tv.nomercy.player.core.ports/MediaBackend.prefetchAt|prefetchAt(kotlin.Double;kotlin.Double){}[0]
     open fun prerollAt(kotlin/Double) // tv.nomercy.player.core.ports/MediaBackend.prerollAt|prerollAt(kotlin.Double){}[0]
     open fun prerollSource(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.core.ports/MediaBackend.prerollSource|prerollSource(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     open fun presentedTime(): kotlin/Double? // tv.nomercy.player.core.ports/MediaBackend.presentedTime|presentedTime(){}[0]
@@ -1984,6 +2076,17 @@ abstract interface tv.nomercy.player.core.ports/PlayerExperimental { // tv.nomer
     abstract fun override(kotlin/String, kotlin/Function1<kotlin.collections/List<kotlin/Any?>, kotlin/Any?>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.ports/PlayerExperimental.override|override(kotlin.String;kotlin.Function1<kotlin.collections.List<kotlin.Any?>,kotlin.Any?>){}[0]
     abstract fun overrides(): kotlin.collections/List<tv.nomercy.player.core.ports/MethodOverride> // tv.nomercy.player.core.ports/PlayerExperimental.overrides|overrides(){}[0]
     abstract fun restore(kotlin/String) // tv.nomercy.player.core.ports/PlayerExperimental.restore|restore(kotlin.String){}[0]
+}
+
+abstract interface tv.nomercy.player.core.ports/PlayerStreamRegistry { // tv.nomercy.player.core.ports/PlayerStreamRegistry|null[0]
+    abstract fun create(tv.nomercy.player.core.ports/StreamFactoryOptions): tv.nomercy.player.core.ports/StreamSource // tv.nomercy.player.core.ports/PlayerStreamRegistry.create|create(tv.nomercy.player.core.ports.StreamFactoryOptions){}[0]
+    abstract fun dispose() // tv.nomercy.player.core.ports/PlayerStreamRegistry.dispose|dispose(){}[0]
+    abstract fun findById(kotlin/String): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/PlayerStreamRegistry.findById|findById(kotlin.String){}[0]
+    abstract fun list(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.ports/PlayerStreamRegistry.list|list(){}[0]
+    abstract fun register(tv.nomercy.player.core.ports/StreamFactory, kotlin/Boolean = ...) // tv.nomercy.player.core.ports/PlayerStreamRegistry.register|register(tv.nomercy.player.core.ports.StreamFactory;kotlin.Boolean){}[0]
+    abstract fun resolve(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/PlayerStreamRegistry.resolve|resolve(kotlin.String;kotlin.String?){}[0]
+    abstract fun resolveCustom(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/PlayerStreamRegistry.resolveCustom|resolveCustom(kotlin.String;kotlin.String?){}[0]
+    abstract fun unregister(kotlin/String) // tv.nomercy.player.core.ports/PlayerStreamRegistry.unregister|unregister(kotlin.String){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/PreloadStrategy { // tv.nomercy.player.core.ports/PreloadStrategy|null[0]
@@ -2092,7 +2195,7 @@ abstract interface tv.nomercy.player.core.ports/Translator { // tv.nomercy.playe
     abstract suspend fun language(kotlin/String) // tv.nomercy.player.core.ports/Translator.language|language(kotlin.String){}[0]
 }
 
-abstract interface tv.nomercy.player.core.ports/VideoBackend : tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.player.core.ports/VideoBackend|null[0]
+abstract interface tv.nomercy.player.core.ports/VideoBackend : tv.nomercy.player.core.ports/LiveStreamBackend, tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.player.core.ports/VideoBackend|null[0]
     open val canToneMapHdrToSdr // tv.nomercy.player.core.ports/VideoBackend.canToneMapHdrToSdr|{}canToneMapHdrToSdr[0]
         open fun <get-canToneMapHdrToSdr>(): kotlin/Boolean // tv.nomercy.player.core.ports/VideoBackend.canToneMapHdrToSdr.<get-canToneMapHdrToSdr>|<get-canToneMapHdrToSdr>(){}[0]
     open val pictureBox // tv.nomercy.player.core.ports/VideoBackend.pictureBox|{}pictureBox[0]
@@ -2879,6 +2982,65 @@ sealed interface tv.nomercy.player.core.plugins.cast/CastSenderEvents { // tv.no
     }
 }
 
+sealed interface tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl|null[0]
+    final class Muted : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted|null[0]
+        constructor <init>(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val muted // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.muted|{}muted[0]
+            final fun <get-muted>(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.muted.<get-muted>|<get-muted>(){}[0]
+
+        final fun component1(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Muted.toString|toString(){}[0]
+    }
+
+    final class Seek : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek|null[0]
+        constructor <init>(kotlin/Double) // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.<init>|<init>(kotlin.Double){}[0]
+
+        final val positionSeconds // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.positionSeconds|{}positionSeconds[0]
+            final fun <get-positionSeconds>(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.positionSeconds.<get-positionSeconds>|<get-positionSeconds>(){}[0]
+
+        final fun component1(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.component1|component1(){}[0]
+        final fun copy(kotlin/Double = ...): tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.copy|copy(kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Seek.toString|toString(){}[0]
+    }
+
+    final class Volume : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume|null[0]
+        constructor <init>(kotlin/Double) // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.<init>|<init>(kotlin.Double){}[0]
+
+        final val level // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.level|{}level[0]
+            final fun <get-level>(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.level.<get-level>|<get-level>(){}[0]
+
+        final fun component1(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.component1|component1(){}[0]
+        final fun copy(kotlin/Double = ...): tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.copy|copy(kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Volume.toString|toString(){}[0]
+    }
+
+    final object Pause : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Pause|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Pause.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Pause.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Pause.toString|toString(){}[0]
+    }
+
+    final object Play : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Play|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Play.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Play.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Play.toString|toString(){}[0]
+    }
+
+    final object Stop : tv.nomercy.player.core.plugins.cast/GoogleCastControl { // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Stop|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Stop.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Stop.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastControl.Stop.toString|toString(){}[0]
+    }
+}
+
 sealed interface tv.nomercy.player.core.plugins.embed/EmbedForwardedEvent { // tv.nomercy.player.core.plugins.embed/EmbedForwardedEvent|null[0]
     abstract val name // tv.nomercy.player.core.plugins.embed/EmbedForwardedEvent.name|{}name[0]
         abstract fun <get-name>(): kotlin/String // tv.nomercy.player.core.plugins.embed/EmbedForwardedEvent.name.<get-name>|<get-name>(){}[0]
@@ -3317,6 +3479,8 @@ abstract class <#A: kotlin/Any> tv.nomercy.player.core.plugin/Plugin { // tv.nom
     final fun interval(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/Plugin.interval|interval(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
     final fun item(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.plugin/Plugin.item|item(){}[0]
     final fun launch(kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/Plugin.launch|launch(kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,kotlin.Unit>){}[0]
+    final fun live(): kotlin/Boolean? // tv.nomercy.player.core.plugin/Plugin.live|live(){}[0]
+    final fun playerOptions(): tv.nomercy.player.core.player/PlayerConfig // tv.nomercy.player.core.plugin/Plugin.playerOptions|playerOptions(){}[0]
     final fun report(kotlin/String, kotlin/String, tv.nomercy.player.core.errors/Severity = ..., kotlin/Throwable? = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...) // tv.nomercy.player.core.plugin/Plugin.report|report(kotlin.String;kotlin.String;tv.nomercy.player.core.errors.Severity;kotlin.Throwable?;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
     final fun resolveCueParser(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.plugin/Plugin.resolveCueParser|resolveCueParser(kotlin.String;kotlin.String?){}[0]
     final fun selectedSubtitle(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.core.plugin/Plugin.selectedSubtitle|selectedSubtitle(){}[0]
@@ -3629,7 +3793,7 @@ final class <#A: kotlin/Any?> tv.nomercy.player.core.plugins.keys/KeyHandlerOpti
     }
 }
 
-final class <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.core.media/MediaList { // tv.nomercy.player.core.media/MediaList|null[0]
+final class <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.core.media/MediaList : tv.nomercy.player.core.media/PlayerMediaList<#A> { // tv.nomercy.player.core.media/MediaList|null[0]
     constructor <init>(tv.nomercy.player.core.ports/ShuffleStrategy = ...) // tv.nomercy.player.core.media/MediaList.<init>|<init>(tv.nomercy.player.core.ports.ShuffleStrategy){}[0]
 
     final fun append(kotlin.collections/List<#A>) // tv.nomercy.player.core.media/MediaList.append|append(kotlin.collections.List<1:0>){}[0]
@@ -3757,12 +3921,12 @@ final class tv.nomercy.player.core.controllers/MetricsController { // tv.nomercy
 final class tv.nomercy.player.core.controllers/PlayerContext { // tv.nomercy.player.core.controllers/PlayerContext|null[0]
     constructor <init>(tv.nomercy.player.core.events/EventEmitter<kotlin/Unit> = ..., tv.nomercy.player.core.ports/MediaBackend? = ...) // tv.nomercy.player.core.controllers/PlayerContext.<init>|<init>(tv.nomercy.player.core.events.EventEmitter<kotlin.Unit>;tv.nomercy.player.core.ports.MediaBackend?){}[0]
 
-    final val backlog // tv.nomercy.player.core.controllers/PlayerContext.backlog|{}backlog[0]
-        final fun <get-backlog>(): tv.nomercy.player.core.media/MediaList<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/PlayerContext.backlog.<get-backlog>|<get-backlog>(){}[0]
     final val emitter // tv.nomercy.player.core.controllers/PlayerContext.emitter|{}emitter[0]
         final fun <get-emitter>(): tv.nomercy.player.core.events/EventEmitter<kotlin/Unit> // tv.nomercy.player.core.controllers/PlayerContext.emitter.<get-emitter>|<get-emitter>(){}[0]
-    final val queue // tv.nomercy.player.core.controllers/PlayerContext.queue|{}queue[0]
-        final fun <get-queue>(): tv.nomercy.player.core.media/MediaList<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/PlayerContext.queue.<get-queue>|<get-queue>(){}[0]
+    final val engineItem // tv.nomercy.player.core.controllers/PlayerContext.engineItem|{}engineItem[0]
+        final fun <get-engineItem>(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/PlayerContext.engineItem.<get-engineItem>|<get-engineItem>(){}[0]
+    final val playsRequestedSource // tv.nomercy.player.core.controllers/PlayerContext.playsRequestedSource|{}playsRequestedSource[0]
+        final fun <get-playsRequestedSource>(): kotlin/Boolean // tv.nomercy.player.core.controllers/PlayerContext.playsRequestedSource.<get-playsRequestedSource>|<get-playsRequestedSource>(){}[0]
 
     final var advisories // tv.nomercy.player.core.controllers/PlayerContext.advisories|{}advisories[0]
         final fun <get-advisories>(): kotlin/Function3<kotlin/String, tv.nomercy.player.core.player/PlayerPhase, kotlin.collections/List<kotlin/String>, kotlin.collections/List<tv.nomercy.player.core.plugin/PluginAdvisoryNotice>> // tv.nomercy.player.core.controllers/PlayerContext.advisories.<get-advisories>|<get-advisories>(){}[0]
@@ -3773,6 +3937,8 @@ final class tv.nomercy.player.core.controllers/PlayerContext { // tv.nomercy.pla
     final var backend // tv.nomercy.player.core.controllers/PlayerContext.backend|{}backend[0]
         final fun <get-backend>(): tv.nomercy.player.core.ports/MediaBackend? // tv.nomercy.player.core.controllers/PlayerContext.backend.<get-backend>|<get-backend>(){}[0]
         final fun <set-backend>(tv.nomercy.player.core.ports/MediaBackend?) // tv.nomercy.player.core.controllers/PlayerContext.backend.<set-backend>|<set-backend>(tv.nomercy.player.core.ports.MediaBackend?){}[0]
+    final var backlog // tv.nomercy.player.core.controllers/PlayerContext.backlog|{}backlog[0]
+        final fun <get-backlog>(): tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/PlayerContext.backlog.<get-backlog>|<get-backlog>(){}[0]
     final var bufferState // tv.nomercy.player.core.controllers/PlayerContext.bufferState|{}bufferState[0]
         final fun <get-bufferState>(): tv.nomercy.player.core.player/BufferState // tv.nomercy.player.core.controllers/PlayerContext.bufferState.<get-bufferState>|<get-bufferState>(){}[0]
         final fun <set-bufferState>(tv.nomercy.player.core.player/BufferState) // tv.nomercy.player.core.controllers/PlayerContext.bufferState.<set-bufferState>|<set-bufferState>(tv.nomercy.player.core.player.BufferState){}[0]
@@ -3799,6 +3965,9 @@ final class tv.nomercy.player.core.controllers/PlayerContext { // tv.nomercy.pla
     final var onBufferStateChange // tv.nomercy.player.core.controllers/PlayerContext.onBufferStateChange|{}onBufferStateChange[0]
         final fun <get-onBufferStateChange>(): kotlin/Function0<kotlin/Unit>? // tv.nomercy.player.core.controllers/PlayerContext.onBufferStateChange.<get-onBufferStateChange>|<get-onBufferStateChange>(){}[0]
         final fun <set-onBufferStateChange>(kotlin/Function0<kotlin/Unit>?) // tv.nomercy.player.core.controllers/PlayerContext.onBufferStateChange.<set-onBufferStateChange>|<set-onBufferStateChange>(kotlin.Function0<kotlin.Unit>?){}[0]
+    final var onItemLoaded // tv.nomercy.player.core.controllers/PlayerContext.onItemLoaded|{}onItemLoaded[0]
+        final fun <get-onItemLoaded>(): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.controllers/PlayerContext.onItemLoaded.<get-onItemLoaded>|<get-onItemLoaded>(){}[0]
+        final fun <set-onItemLoaded>(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.controllers/PlayerContext.onItemLoaded.<set-onItemLoaded>|<set-onItemLoaded>(kotlin.Function0<kotlin.Unit>){}[0]
     final var phase // tv.nomercy.player.core.controllers/PlayerContext.phase|{}phase[0]
         final fun <get-phase>(): tv.nomercy.player.core.player/PlayerPhase // tv.nomercy.player.core.controllers/PlayerContext.phase.<get-phase>|<get-phase>(){}[0]
     final var playState // tv.nomercy.player.core.controllers/PlayerContext.playState|{}playState[0]
@@ -3810,6 +3979,8 @@ final class tv.nomercy.player.core.controllers/PlayerContext { // tv.nomercy.pla
     final var preferredAudioLanguageFor // tv.nomercy.player.core.controllers/PlayerContext.preferredAudioLanguageFor|{}preferredAudioLanguageFor[0]
         final fun <get-preferredAudioLanguageFor>(): kotlin/Function1<tv.nomercy.player.core.media/PlaylistItem, kotlin/String?> // tv.nomercy.player.core.controllers/PlayerContext.preferredAudioLanguageFor.<get-preferredAudioLanguageFor>|<get-preferredAudioLanguageFor>(){}[0]
         final fun <set-preferredAudioLanguageFor>(kotlin/Function1<tv.nomercy.player.core.media/PlaylistItem, kotlin/String?>) // tv.nomercy.player.core.controllers/PlayerContext.preferredAudioLanguageFor.<set-preferredAudioLanguageFor>|<set-preferredAudioLanguageFor>(kotlin.Function1<tv.nomercy.player.core.media.PlaylistItem,kotlin.String?>){}[0]
+    final var queue // tv.nomercy.player.core.controllers/PlayerContext.queue|{}queue[0]
+        final fun <get-queue>(): tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/PlayerContext.queue.<get-queue>|<get-queue>(){}[0]
     final var queueWired // tv.nomercy.player.core.controllers/PlayerContext.queueWired|{}queueWired[0]
         final fun <get-queueWired>(): kotlin/Boolean // tv.nomercy.player.core.controllers/PlayerContext.queueWired.<get-queueWired>|<get-queueWired>(){}[0]
         final fun <set-queueWired>(kotlin/Boolean) // tv.nomercy.player.core.controllers/PlayerContext.queueWired.<set-queueWired>|<set-queueWired>(kotlin.Boolean){}[0]
@@ -5964,6 +6135,17 @@ final class tv.nomercy.player.core.events/LoadPreventedPayload { // tv.nomercy.p
     final fun toString(): kotlin/String // tv.nomercy.player.core.events/LoadPreventedPayload.toString|toString(){}[0]
 }
 
+final class tv.nomercy.player.core.events/MapEventBus : tv.nomercy.player.core.events/PlayerEventBus { // tv.nomercy.player.core.events/MapEventBus|null[0]
+    constructor <init>() // tv.nomercy.player.core.events/MapEventBus.<init>|<init>(){}[0]
+
+    final fun emit(kotlin/String, kotlin/Any?) // tv.nomercy.player.core.events/MapEventBus.emit|emit(kotlin.String;kotlin.Any?){}[0]
+    final fun hasListeners(kotlin/String): kotlin/Boolean // tv.nomercy.player.core.events/MapEventBus.hasListeners|hasListeners(kotlin.String){}[0]
+    final fun listenerCount(): kotlin/Int // tv.nomercy.player.core.events/MapEventBus.listenerCount|listenerCount(){}[0]
+    final fun listenersOf(kotlin/String): kotlin.collections/List<kotlin/Function1<kotlin/Any?, kotlin/Unit>> // tv.nomercy.player.core.events/MapEventBus.listenersOf|listenersOf(kotlin.String){}[0]
+    final fun off(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.events/MapEventBus.off|off(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
+    final fun on(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.events/MapEventBus.on|on(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
+}
+
 final class tv.nomercy.player.core.events/MutationPreventedPayload { // tv.nomercy.player.core.events/MutationPreventedPayload|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/Any? = ...) // tv.nomercy.player.core.events/MutationPreventedPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.Any?){}[0]
 
@@ -6548,11 +6730,6 @@ final class tv.nomercy.player.core.events/StreamError { // tv.nomercy.player.cor
     final val fatal // tv.nomercy.player.core.events/StreamError.fatal|{}fatal[0]
         final fun <get-fatal>(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.fatal.<get-fatal>|<get-fatal>(){}[0]
 
-    final var context // tv.nomercy.player.core.events/StreamError.context|{}context[0]
-        final fun <get-context>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // tv.nomercy.player.core.events/StreamError.context.<get-context>|<get-context>(){}[0]
-    final var reason // tv.nomercy.player.core.events/StreamError.reason|{}reason[0]
-        final fun <get-reason>(): tv.nomercy.player.core.device/ReasonCode? // tv.nomercy.player.core.events/StreamError.reason.<get-reason>|<get-reason>(){}[0]
-
     final fun component1(): kotlin/String // tv.nomercy.player.core.events/StreamError.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.core.events/StreamError.component2|component2(){}[0]
     final fun copy(kotlin/String = ..., kotlin/Boolean = ...): tv.nomercy.player.core.events/StreamError // tv.nomercy.player.core.events/StreamError.copy|copy(kotlin.String;kotlin.Boolean){}[0]
@@ -7121,10 +7298,10 @@ final class tv.nomercy.player.core.media/UsableRung { // tv.nomercy.player.core.
 }
 
 final class tv.nomercy.player.core.net/AuthFetch { // tv.nomercy.player.core.net/AuthFetch|null[0]
-    constructor <init>(tv.nomercy.player.core.ports/Fetcher, tv.nomercy.player.core.controllers/AuthController? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Function1<tv.nomercy.player.core.net/FetchSignal, kotlin/Unit> = ...) // tv.nomercy.player.core.net/AuthFetch.<init>|<init>(tv.nomercy.player.core.ports.Fetcher;tv.nomercy.player.core.controllers.AuthController?;kotlin.Int;kotlin.Long;kotlin.Function1<tv.nomercy.player.core.net.FetchSignal,kotlin.Unit>){}[0]
+    constructor <init>(tv.nomercy.player.core.ports/Fetcher, tv.nomercy.player.core.controllers/AuthController? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Function1<tv.nomercy.player.core.net/FetchSignal, kotlin/Unit> = ..., kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig>? = ...) // tv.nomercy.player.core.net/AuthFetch.<init>|<init>(tv.nomercy.player.core.ports.Fetcher;tv.nomercy.player.core.controllers.AuthController?;kotlin.Int;kotlin.Long;kotlin.Function1<tv.nomercy.player.core.net.FetchSignal,kotlin.Unit>;kotlin.collections.Map<kotlin.String,tv.nomercy.player.core.ports.RetryConfig>?){}[0]
 
-    final suspend fun <#A1: kotlin/Any?> fetchParsed(kotlin/String, tv.nomercy.player.core.ports/FetchOptions = ..., tv.nomercy.player.core.ports/RetryConfig = ..., kotlin/Function1<kotlin/String, #A1>): #A1 // tv.nomercy.player.core.net/AuthFetch.fetchParsed|fetchParsed(kotlin.String;tv.nomercy.player.core.ports.FetchOptions;tv.nomercy.player.core.ports.RetryConfig;kotlin.Function1<kotlin.String,0:0>){0§<kotlin.Any?>}[0]
-    final suspend fun fetch(kotlin/String, tv.nomercy.player.core.ports/FetchOptions = ..., tv.nomercy.player.core.ports/RetryConfig = ...): tv.nomercy.player.core.ports/FetchResponse // tv.nomercy.player.core.net/AuthFetch.fetch|fetch(kotlin.String;tv.nomercy.player.core.ports.FetchOptions;tv.nomercy.player.core.ports.RetryConfig){}[0]
+    final suspend fun <#A1: kotlin/Any?> fetchParsed(kotlin/String, tv.nomercy.player.core.ports/FetchOptions = ..., tv.nomercy.player.core.ports/RetryConfig? = ..., kotlin/Function1<kotlin/String, #A1>): #A1 // tv.nomercy.player.core.net/AuthFetch.fetchParsed|fetchParsed(kotlin.String;tv.nomercy.player.core.ports.FetchOptions;tv.nomercy.player.core.ports.RetryConfig?;kotlin.Function1<kotlin.String,0:0>){0§<kotlin.Any?>}[0]
+    final suspend fun fetch(kotlin/String, tv.nomercy.player.core.ports/FetchOptions = ..., tv.nomercy.player.core.ports/RetryConfig? = ...): tv.nomercy.player.core.ports/FetchResponse // tv.nomercy.player.core.net/AuthFetch.fetch|fetch(kotlin.String;tv.nomercy.player.core.ports.FetchOptions;tv.nomercy.player.core.ports.RetryConfig?){}[0]
 }
 
 final class tv.nomercy.player.core.player/ActionOptions { // tv.nomercy.player.core.player/ActionOptions|null[0]
@@ -7211,7 +7388,7 @@ final class tv.nomercy.player.core.player/BasePlayerConfig { // tv.nomercy.playe
 }
 
 final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.core.player/PlayerConfig|null[0]
-    constructor <init>(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., tv.nomercy.player.core.player/WakeLockPolicy = ..., tv.nomercy.player.core.player/OfflinePolicy = ..., tv.nomercy.player.core.ports/HdrOnSdrFallback = ..., kotlin/Int = ..., tv.nomercy.player.core.player/MutationGuards = ..., tv.nomercy.player.core.device/SourceRequester? = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Long = ...) // tv.nomercy.player.core.player/PlayerConfig.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;tv.nomercy.player.core.player.WakeLockPolicy;tv.nomercy.player.core.player.OfflinePolicy;tv.nomercy.player.core.ports.HdrOnSdrFallback;kotlin.Int;tv.nomercy.player.core.player.MutationGuards;tv.nomercy.player.core.device.SourceRequester?;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Long){}[0]
+    constructor <init>(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., tv.nomercy.player.core.player/WakeLockPolicy = ..., tv.nomercy.player.core.player/OfflinePolicy = ..., tv.nomercy.player.core.ports/HdrOnSdrFallback = ..., kotlin/Int = ..., tv.nomercy.player.core.ports/LiveSyncOptions = ..., tv.nomercy.player.core.player/MutationGuards = ..., tv.nomercy.player.core.device/SourceRequester? = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Long = ..., kotlin/Function0<tv.nomercy.player.core.events/PlayerEventBus>? = ..., kotlin/Function0<tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem>>? = ..., kotlin/Function0<tv.nomercy.player.core.ports/CueParserRegistry>? = ..., kotlin/Function0<tv.nomercy.player.core.ports/PlayerStreamRegistry>? = ..., kotlin/Function1<kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugin/LifecycleRegistry>? = ..., kotlin/Function0<tv.nomercy.player.core.plugin/PluginRegistryStore>? = ..., kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig>? = ..., tv.nomercy.player.core.plugins.cast/CastConfig? = ...) // tv.nomercy.player.core.player/PlayerConfig.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;tv.nomercy.player.core.player.WakeLockPolicy;tv.nomercy.player.core.player.OfflinePolicy;tv.nomercy.player.core.ports.HdrOnSdrFallback;kotlin.Int;tv.nomercy.player.core.ports.LiveSyncOptions;tv.nomercy.player.core.player.MutationGuards;tv.nomercy.player.core.device.SourceRequester?;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Long;kotlin.Function0<tv.nomercy.player.core.events.PlayerEventBus>?;kotlin.Function0<tv.nomercy.player.core.media.PlayerMediaList<tv.nomercy.player.core.media.PlaylistItem>>?;kotlin.Function0<tv.nomercy.player.core.ports.CueParserRegistry>?;kotlin.Function0<tv.nomercy.player.core.ports.PlayerStreamRegistry>?;kotlin.Function1<kotlinx.coroutines.CoroutineScope,tv.nomercy.player.core.plugin.LifecycleRegistry>?;kotlin.Function0<tv.nomercy.player.core.plugin.PluginRegistryStore>?;kotlin.collections.Map<kotlin.String,tv.nomercy.player.core.ports.RetryConfig>?;tv.nomercy.player.core.plugins.cast.CastConfig?){}[0]
 
     final val baseImageUrl // tv.nomercy.player.core.player/PlayerConfig.baseImageUrl|{}baseImageUrl[0]
         final fun <get-baseImageUrl>(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.baseImageUrl.<get-baseImageUrl>|<get-baseImageUrl>(){}[0]
@@ -7219,6 +7396,8 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
         final fun <get-baseUrl>(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.baseUrl.<get-baseUrl>|<get-baseUrl>(){}[0]
     final val beforeEventTimeoutMs // tv.nomercy.player.core.player/PlayerConfig.beforeEventTimeoutMs|{}beforeEventTimeoutMs[0]
         final fun <get-beforeEventTimeoutMs>(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.beforeEventTimeoutMs.<get-beforeEventTimeoutMs>|<get-beforeEventTimeoutMs>(){}[0]
+    final val cast // tv.nomercy.player.core.player/PlayerConfig.cast|{}cast[0]
+        final fun <get-cast>(): tv.nomercy.player.core.plugins.cast/CastConfig? // tv.nomercy.player.core.player/PlayerConfig.cast.<get-cast>|<get-cast>(){}[0]
     final val controls // tv.nomercy.player.core.player/PlayerConfig.controls|{}controls[0]
         final fun <get-controls>(): kotlin/Boolean // tv.nomercy.player.core.player/PlayerConfig.controls.<get-controls>|<get-controls>(){}[0]
     final val crossfadeEnabled // tv.nomercy.player.core.player/PlayerConfig.crossfadeEnabled|{}crossfadeEnabled[0]
@@ -7227,6 +7406,8 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
         final fun <get-crossfadeLeadSeconds>(): kotlin/Double // tv.nomercy.player.core.player/PlayerConfig.crossfadeLeadSeconds.<get-crossfadeLeadSeconds>|<get-crossfadeLeadSeconds>(){}[0]
     final val crossfadeTailSeconds // tv.nomercy.player.core.player/PlayerConfig.crossfadeTailSeconds|{}crossfadeTailSeconds[0]
         final fun <get-crossfadeTailSeconds>(): kotlin/Double // tv.nomercy.player.core.player/PlayerConfig.crossfadeTailSeconds.<get-crossfadeTailSeconds>|<get-crossfadeTailSeconds>(){}[0]
+    final val cueParserRegistry // tv.nomercy.player.core.player/PlayerConfig.cueParserRegistry|{}cueParserRegistry[0]
+        final fun <get-cueParserRegistry>(): kotlin/Function0<tv.nomercy.player.core.ports/CueParserRegistry>? // tv.nomercy.player.core.player/PlayerConfig.cueParserRegistry.<get-cueParserRegistry>|<get-cueParserRegistry>(){}[0]
     final val defaultAudioLanguage // tv.nomercy.player.core.player/PlayerConfig.defaultAudioLanguage|{}defaultAudioLanguage[0]
         final fun <get-defaultAudioLanguage>(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.defaultAudioLanguage.<get-defaultAudioLanguage>|<get-defaultAudioLanguage>(){}[0]
     final val defaultSubtitleLanguage // tv.nomercy.player.core.player/PlayerConfig.defaultSubtitleLanguage|{}defaultSubtitleLanguage[0]
@@ -7235,6 +7416,8 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
         final fun <get-defaultVolume>(): kotlin/Int // tv.nomercy.player.core.player/PlayerConfig.defaultVolume.<get-defaultVolume>|<get-defaultVolume>(){}[0]
     final val deviceMoveIntervalMs // tv.nomercy.player.core.player/PlayerConfig.deviceMoveIntervalMs|{}deviceMoveIntervalMs[0]
         final fun <get-deviceMoveIntervalMs>(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.deviceMoveIntervalMs.<get-deviceMoveIntervalMs>|<get-deviceMoveIntervalMs>(){}[0]
+    final val eventBus // tv.nomercy.player.core.player/PlayerConfig.eventBus|{}eventBus[0]
+        final fun <get-eventBus>(): kotlin/Function0<tv.nomercy.player.core.events/PlayerEventBus>? // tv.nomercy.player.core.player/PlayerConfig.eventBus.<get-eventBus>|<get-eventBus>(){}[0]
     final val hdrOnSdr // tv.nomercy.player.core.player/PlayerConfig.hdrOnSdr|{}hdrOnSdr[0]
         final fun <get-hdrOnSdr>(): tv.nomercy.player.core.ports/HdrOnSdrFallback // tv.nomercy.player.core.player/PlayerConfig.hdrOnSdr.<get-hdrOnSdr>|<get-hdrOnSdr>(){}[0]
     final val inactivityMs // tv.nomercy.player.core.player/PlayerConfig.inactivityMs|{}inactivityMs[0]
@@ -7243,6 +7426,12 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
         final fun <get-itemEndingSoonThreshold>(): kotlin/Double // tv.nomercy.player.core.player/PlayerConfig.itemEndingSoonThreshold.<get-itemEndingSoonThreshold>|<get-itemEndingSoonThreshold>(){}[0]
     final val language // tv.nomercy.player.core.player/PlayerConfig.language|{}language[0]
         final fun <get-language>(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.language.<get-language>|<get-language>(){}[0]
+    final val lifecycleRegistry // tv.nomercy.player.core.player/PlayerConfig.lifecycleRegistry|{}lifecycleRegistry[0]
+        final fun <get-lifecycleRegistry>(): kotlin/Function1<kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugin/LifecycleRegistry>? // tv.nomercy.player.core.player/PlayerConfig.lifecycleRegistry.<get-lifecycleRegistry>|<get-lifecycleRegistry>(){}[0]
+    final val liveSync // tv.nomercy.player.core.player/PlayerConfig.liveSync|{}liveSync[0]
+        final fun <get-liveSync>(): tv.nomercy.player.core.ports/LiveSyncOptions // tv.nomercy.player.core.player/PlayerConfig.liveSync.<get-liveSync>|<get-liveSync>(){}[0]
+    final val mediaList // tv.nomercy.player.core.player/PlayerConfig.mediaList|{}mediaList[0]
+        final fun <get-mediaList>(): kotlin/Function0<tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem>>? // tv.nomercy.player.core.player/PlayerConfig.mediaList.<get-mediaList>|<get-mediaList>(){}[0]
     final val metricsIntervalMs // tv.nomercy.player.core.player/PlayerConfig.metricsIntervalMs|{}metricsIntervalMs[0]
         final fun <get-metricsIntervalMs>(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.metricsIntervalMs.<get-metricsIntervalMs>|<get-metricsIntervalMs>(){}[0]
     final val mutationGuards // tv.nomercy.player.core.player/PlayerConfig.mutationGuards|{}mutationGuards[0]
@@ -7253,22 +7442,24 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
         final fun <get-pauseWhenHidden>(): kotlin/Boolean // tv.nomercy.player.core.player/PlayerConfig.pauseWhenHidden.<get-pauseWhenHidden>|<get-pauseWhenHidden>(){}[0]
     final val pluginInitTimeoutMs // tv.nomercy.player.core.player/PlayerConfig.pluginInitTimeoutMs|{}pluginInitTimeoutMs[0]
         final fun <get-pluginInitTimeoutMs>(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.pluginInitTimeoutMs.<get-pluginInitTimeoutMs>|<get-pluginInitTimeoutMs>(){}[0]
+    final val pluginRegistry // tv.nomercy.player.core.player/PlayerConfig.pluginRegistry|{}pluginRegistry[0]
+        final fun <get-pluginRegistry>(): kotlin/Function0<tv.nomercy.player.core.plugin/PluginRegistryStore>? // tv.nomercy.player.core.player/PlayerConfig.pluginRegistry.<get-pluginRegistry>|<get-pluginRegistry>(){}[0]
     final val preloadLeadSeconds // tv.nomercy.player.core.player/PlayerConfig.preloadLeadSeconds|{}preloadLeadSeconds[0]
         final fun <get-preloadLeadSeconds>(): kotlin/Double // tv.nomercy.player.core.player/PlayerConfig.preloadLeadSeconds.<get-preloadLeadSeconds>|<get-preloadLeadSeconds>(){}[0]
     final val progressIntervalMs // tv.nomercy.player.core.player/PlayerConfig.progressIntervalMs|{}progressIntervalMs[0]
         final fun <get-progressIntervalMs>(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.progressIntervalMs.<get-progressIntervalMs>|<get-progressIntervalMs>(){}[0]
+    final val retryPolicy // tv.nomercy.player.core.player/PlayerConfig.retryPolicy|{}retryPolicy[0]
+        final fun <get-retryPolicy>(): kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig>? // tv.nomercy.player.core.player/PlayerConfig.retryPolicy.<get-retryPolicy>|<get-retryPolicy>(){}[0]
     final val sourceRequester // tv.nomercy.player.core.player/PlayerConfig.sourceRequester|{}sourceRequester[0]
         final fun <get-sourceRequester>(): tv.nomercy.player.core.device/SourceRequester? // tv.nomercy.player.core.player/PlayerConfig.sourceRequester.<get-sourceRequester>|<get-sourceRequester>(){}[0]
     final val startBitrateLimit // tv.nomercy.player.core.player/PlayerConfig.startBitrateLimit|{}startBitrateLimit[0]
         final fun <get-startBitrateLimit>(): kotlin/Int // tv.nomercy.player.core.player/PlayerConfig.startBitrateLimit.<get-startBitrateLimit>|<get-startBitrateLimit>(){}[0]
+    final val streamRegistry // tv.nomercy.player.core.player/PlayerConfig.streamRegistry|{}streamRegistry[0]
+        final fun <get-streamRegistry>(): kotlin/Function0<tv.nomercy.player.core.ports/PlayerStreamRegistry>? // tv.nomercy.player.core.player/PlayerConfig.streamRegistry.<get-streamRegistry>|<get-streamRegistry>(){}[0]
     final val videoCodecOrder // tv.nomercy.player.core.player/PlayerConfig.videoCodecOrder|{}videoCodecOrder[0]
         final fun <get-videoCodecOrder>(): kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> // tv.nomercy.player.core.player/PlayerConfig.videoCodecOrder.<get-videoCodecOrder>|<get-videoCodecOrder>(){}[0]
     final val wakeLock // tv.nomercy.player.core.player/PlayerConfig.wakeLock|{}wakeLock[0]
         final fun <get-wakeLock>(): tv.nomercy.player.core.player/WakeLockPolicy // tv.nomercy.player.core.player/PlayerConfig.wakeLock.<get-wakeLock>|<get-wakeLock>(){}[0]
-
-    final var recoveryLimits // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits|{}recoveryLimits[0]
-        final fun <get-recoveryLimits>(): tv.nomercy.player.core.player/RecoveryLimits // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits.<get-recoveryLimits>|<get-recoveryLimits>(){}[0]
-        final fun <set-recoveryLimits>(tv.nomercy.player.core.player/RecoveryLimits) // tv.nomercy.player.core.player/PlayerConfig.recoveryLimits.<set-recoveryLimits>|<set-recoveryLimits>(tv.nomercy.player.core.player.RecoveryLimits){}[0]
 
     final fun component1(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.component1|component1(){}[0]
     final fun component10(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component10|component10(){}[0]
@@ -7285,18 +7476,27 @@ final class tv.nomercy.player.core.player/PlayerConfig { // tv.nomercy.player.co
     final fun component20(): tv.nomercy.player.core.player/OfflinePolicy // tv.nomercy.player.core.player/PlayerConfig.component20|component20(){}[0]
     final fun component21(): tv.nomercy.player.core.ports/HdrOnSdrFallback // tv.nomercy.player.core.player/PlayerConfig.component21|component21(){}[0]
     final fun component22(): kotlin/Int // tv.nomercy.player.core.player/PlayerConfig.component22|component22(){}[0]
-    final fun component23(): tv.nomercy.player.core.player/MutationGuards // tv.nomercy.player.core.player/PlayerConfig.component23|component23(){}[0]
-    final fun component24(): tv.nomercy.player.core.device/SourceRequester? // tv.nomercy.player.core.player/PlayerConfig.component24|component24(){}[0]
-    final fun component25(): kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> // tv.nomercy.player.core.player/PlayerConfig.component25|component25(){}[0]
-    final fun component26(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component26|component26(){}[0]
+    final fun component23(): tv.nomercy.player.core.ports/LiveSyncOptions // tv.nomercy.player.core.player/PlayerConfig.component23|component23(){}[0]
+    final fun component24(): tv.nomercy.player.core.player/MutationGuards // tv.nomercy.player.core.player/PlayerConfig.component24|component24(){}[0]
+    final fun component25(): tv.nomercy.player.core.device/SourceRequester? // tv.nomercy.player.core.player/PlayerConfig.component25|component25(){}[0]
+    final fun component26(): kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> // tv.nomercy.player.core.player/PlayerConfig.component26|component26(){}[0]
+    final fun component27(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component27|component27(){}[0]
+    final fun component28(): kotlin/Function0<tv.nomercy.player.core.events/PlayerEventBus>? // tv.nomercy.player.core.player/PlayerConfig.component28|component28(){}[0]
+    final fun component29(): kotlin/Function0<tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem>>? // tv.nomercy.player.core.player/PlayerConfig.component29|component29(){}[0]
     final fun component3(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.component3|component3(){}[0]
+    final fun component30(): kotlin/Function0<tv.nomercy.player.core.ports/CueParserRegistry>? // tv.nomercy.player.core.player/PlayerConfig.component30|component30(){}[0]
+    final fun component31(): kotlin/Function0<tv.nomercy.player.core.ports/PlayerStreamRegistry>? // tv.nomercy.player.core.player/PlayerConfig.component31|component31(){}[0]
+    final fun component32(): kotlin/Function1<kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugin/LifecycleRegistry>? // tv.nomercy.player.core.player/PlayerConfig.component32|component32(){}[0]
+    final fun component33(): kotlin/Function0<tv.nomercy.player.core.plugin/PluginRegistryStore>? // tv.nomercy.player.core.player/PlayerConfig.component33|component33(){}[0]
+    final fun component34(): kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig>? // tv.nomercy.player.core.player/PlayerConfig.component34|component34(){}[0]
+    final fun component35(): tv.nomercy.player.core.plugins.cast/CastConfig? // tv.nomercy.player.core.player/PlayerConfig.component35|component35(){}[0]
     final fun component4(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.component4|component4(){}[0]
     final fun component5(): kotlin/String? // tv.nomercy.player.core.player/PlayerConfig.component5|component5(){}[0]
     final fun component6(): kotlin/Int // tv.nomercy.player.core.player/PlayerConfig.component6|component6(){}[0]
     final fun component7(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component7|component7(){}[0]
     final fun component8(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component8|component8(){}[0]
     final fun component9(): kotlin/Long // tv.nomercy.player.core.player/PlayerConfig.component9|component9(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., tv.nomercy.player.core.player/WakeLockPolicy = ..., tv.nomercy.player.core.player/OfflinePolicy = ..., tv.nomercy.player.core.ports/HdrOnSdrFallback = ..., kotlin/Int = ..., tv.nomercy.player.core.player/MutationGuards = ..., tv.nomercy.player.core.device/SourceRequester? = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Long = ...): tv.nomercy.player.core.player/PlayerConfig // tv.nomercy.player.core.player/PlayerConfig.copy|copy(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;tv.nomercy.player.core.player.WakeLockPolicy;tv.nomercy.player.core.player.OfflinePolicy;tv.nomercy.player.core.ports.HdrOnSdrFallback;kotlin.Int;tv.nomercy.player.core.player.MutationGuards;tv.nomercy.player.core.device.SourceRequester?;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Long){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., tv.nomercy.player.core.player/WakeLockPolicy = ..., tv.nomercy.player.core.player/OfflinePolicy = ..., tv.nomercy.player.core.ports/HdrOnSdrFallback = ..., kotlin/Int = ..., tv.nomercy.player.core.ports/LiveSyncOptions = ..., tv.nomercy.player.core.player/MutationGuards = ..., tv.nomercy.player.core.device/SourceRequester? = ..., kotlin.collections/List<tv.nomercy.player.core.device/VideoCodec> = ..., kotlin/Long = ..., kotlin/Function0<tv.nomercy.player.core.events/PlayerEventBus>? = ..., kotlin/Function0<tv.nomercy.player.core.media/PlayerMediaList<tv.nomercy.player.core.media/PlaylistItem>>? = ..., kotlin/Function0<tv.nomercy.player.core.ports/CueParserRegistry>? = ..., kotlin/Function0<tv.nomercy.player.core.ports/PlayerStreamRegistry>? = ..., kotlin/Function1<kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugin/LifecycleRegistry>? = ..., kotlin/Function0<tv.nomercy.player.core.plugin/PluginRegistryStore>? = ..., kotlin.collections/Map<kotlin/String, tv.nomercy.player.core.ports/RetryConfig>? = ..., tv.nomercy.player.core.plugins.cast/CastConfig? = ...): tv.nomercy.player.core.player/PlayerConfig // tv.nomercy.player.core.player/PlayerConfig.copy|copy(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;tv.nomercy.player.core.player.WakeLockPolicy;tv.nomercy.player.core.player.OfflinePolicy;tv.nomercy.player.core.ports.HdrOnSdrFallback;kotlin.Int;tv.nomercy.player.core.ports.LiveSyncOptions;tv.nomercy.player.core.player.MutationGuards;tv.nomercy.player.core.device.SourceRequester?;kotlin.collections.List<tv.nomercy.player.core.device.VideoCodec>;kotlin.Long;kotlin.Function0<tv.nomercy.player.core.events.PlayerEventBus>?;kotlin.Function0<tv.nomercy.player.core.media.PlayerMediaList<tv.nomercy.player.core.media.PlaylistItem>>?;kotlin.Function0<tv.nomercy.player.core.ports.CueParserRegistry>?;kotlin.Function0<tv.nomercy.player.core.ports.PlayerStreamRegistry>?;kotlin.Function1<kotlinx.coroutines.CoroutineScope,tv.nomercy.player.core.plugin.LifecycleRegistry>?;kotlin.Function0<tv.nomercy.player.core.plugin.PluginRegistryStore>?;kotlin.collections.Map<kotlin.String,tv.nomercy.player.core.ports.RetryConfig>?;tv.nomercy.player.core.plugins.cast.CastConfig?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.player/PlayerConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.player/PlayerConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.player/PlayerConfig.toString|toString(){}[0]
@@ -7376,20 +7576,6 @@ final class tv.nomercy.player.core.player/PlayerStateHolder { // tv.nomercy.play
     final fun update(kotlin/Function1<tv.nomercy.player.core.player/PlayerState, tv.nomercy.player.core.player/PlayerState>) // tv.nomercy.player.core.player/PlayerStateHolder.update|update(kotlin.Function1<tv.nomercy.player.core.player.PlayerState,tv.nomercy.player.core.player.PlayerState>){}[0]
 }
 
-final class tv.nomercy.player.core.player/RecoveryLimits { // tv.nomercy.player.core.player/RecoveryLimits|null[0]
-    constructor <init>() // tv.nomercy.player.core.player/RecoveryLimits.<init>|<init>(){}[0]
-
-    final var damagedSkipSeconds // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds|{}damagedSkipSeconds[0]
-        final fun <get-damagedSkipSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds.<get-damagedSkipSeconds>|<get-damagedSkipSeconds>(){}[0]
-        final fun <set-damagedSkipSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipSeconds.<set-damagedSkipSeconds>|<set-damagedSkipSeconds>(kotlin.Int){}[0]
-    final var damagedSkipsInARow // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow|{}damagedSkipsInARow[0]
-        final fun <get-damagedSkipsInARow>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow.<get-damagedSkipsInARow>|<get-damagedSkipsInARow>(){}[0]
-        final fun <set-damagedSkipsInARow>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.damagedSkipsInARow.<set-damagedSkipsInARow>|<set-damagedSkipsInARow>(kotlin.Int){}[0]
-    final var signInSeconds // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds|{}signInSeconds[0]
-        final fun <get-signInSeconds>(): kotlin/Int // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<get-signInSeconds>|<get-signInSeconds>(){}[0]
-        final fun <set-signInSeconds>(kotlin/Int) // tv.nomercy.player.core.player/RecoveryLimits.signInSeconds.<set-signInSeconds>|<set-signInSeconds>(kotlin.Int){}[0]
-}
-
 final class tv.nomercy.player.core.plugin/BrowseNode { // tv.nomercy.player.core.plugin/BrowseNode|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // tv.nomercy.player.core.plugin/BrowseNode.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.Boolean){}[0]
 
@@ -7432,6 +7618,14 @@ final class tv.nomercy.player.core.plugin/ContributionBinding { // tv.nomercy.pl
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugin/ContributionBinding.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugin/ContributionBinding.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugin/ContributionBinding.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.plugin/MapPluginRegistryStore : tv.nomercy.player.core.plugin/PluginRegistryStore { // tv.nomercy.player.core.plugin/MapPluginRegistryStore|null[0]
+    constructor <init>() // tv.nomercy.player.core.plugin/MapPluginRegistryStore.<init>|<init>(){}[0]
+
+    final fun add(tv.nomercy.player.core.plugin/PluginRegistryEntry) // tv.nomercy.player.core.plugin/MapPluginRegistryStore.add|add(tv.nomercy.player.core.plugin.PluginRegistryEntry){}[0]
+    final fun entries(): kotlin.collections/List<tv.nomercy.player.core.plugin/PluginRegistryEntry> // tv.nomercy.player.core.plugin/MapPluginRegistryStore.entries|entries(){}[0]
+    final fun remove(kotlin/String) // tv.nomercy.player.core.plugin/MapPluginRegistryStore.remove|remove(kotlin.String){}[0]
 }
 
 final class tv.nomercy.player.core.plugin/PluginAdvisory { // tv.nomercy.player.core.plugin/PluginAdvisory|null[0]
@@ -7533,6 +7727,22 @@ final class tv.nomercy.player.core.plugin/PluginRegistry { // tv.nomercy.player.
     final fun isDisposed(): kotlin/Boolean // tv.nomercy.player.core.plugin/PluginRegistry.isDisposed|isDisposed(){}[0]
     final fun plugins(): kotlin.collections/List<tv.nomercy.player.core.plugin/Plugin<*>> // tv.nomercy.player.core.plugin/PluginRegistry.plugins|plugins(){}[0]
     final fun remove(kotlin/String) // tv.nomercy.player.core.plugin/PluginRegistry.remove|remove(kotlin.String){}[0]
+}
+
+final class tv.nomercy.player.core.plugin/PluginRegistryEntry { // tv.nomercy.player.core.plugin/PluginRegistryEntry|null[0]
+    constructor <init>(tv.nomercy.player.core.plugin/Plugin<*>, tv.nomercy.player.core.plugin/LifecycleRegistry) // tv.nomercy.player.core.plugin/PluginRegistryEntry.<init>|<init>(tv.nomercy.player.core.plugin.Plugin<*>;tv.nomercy.player.core.plugin.LifecycleRegistry){}[0]
+
+    final val instance // tv.nomercy.player.core.plugin/PluginRegistryEntry.instance|{}instance[0]
+        final fun <get-instance>(): tv.nomercy.player.core.plugin/Plugin<*> // tv.nomercy.player.core.plugin/PluginRegistryEntry.instance.<get-instance>|<get-instance>(){}[0]
+    final val lifecycle // tv.nomercy.player.core.plugin/PluginRegistryEntry.lifecycle|{}lifecycle[0]
+        final fun <get-lifecycle>(): tv.nomercy.player.core.plugin/LifecycleRegistry // tv.nomercy.player.core.plugin/PluginRegistryEntry.lifecycle.<get-lifecycle>|<get-lifecycle>(){}[0]
+
+    final fun component1(): tv.nomercy.player.core.plugin/Plugin<*> // tv.nomercy.player.core.plugin/PluginRegistryEntry.component1|component1(){}[0]
+    final fun component2(): tv.nomercy.player.core.plugin/LifecycleRegistry // tv.nomercy.player.core.plugin/PluginRegistryEntry.component2|component2(){}[0]
+    final fun copy(tv.nomercy.player.core.plugin/Plugin<*> = ..., tv.nomercy.player.core.plugin/LifecycleRegistry = ...): tv.nomercy.player.core.plugin/PluginRegistryEntry // tv.nomercy.player.core.plugin/PluginRegistryEntry.copy|copy(tv.nomercy.player.core.plugin.Plugin<*>;tv.nomercy.player.core.plugin.LifecycleRegistry){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugin/PluginRegistryEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugin/PluginRegistryEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.plugin/PluginRegistryEntry.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.core.plugin/QueueNeighbours { // tv.nomercy.player.core.plugin/QueueNeighbours|null[0]
@@ -7874,12 +8084,16 @@ final class tv.nomercy.player.core.plugins.cast/CastBrand { // tv.nomercy.player
 }
 
 final class tv.nomercy.player.core.plugins.cast/CastConfig { // tv.nomercy.player.core.plugins.cast/CastConfig|null[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ...) // tv.nomercy.player.core.plugins.cast/CastConfig.<init>|<init>(kotlin.Boolean;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastAutoJoinPolicy?;kotlin.Boolean;kotlin.String?;kotlin.Long?){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<tv.nomercy.player.core.plugins.cast/CastCredentials?>? = ...) // tv.nomercy.player.core.plugins.cast/CastConfig.<init>|<init>(kotlin.Boolean;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastAutoJoinPolicy?;kotlin.Boolean;kotlin.String?;kotlin.Long?;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<tv.nomercy.player.core.plugins.cast.CastCredentials?>?){}[0]
 
+    final val androidReceiverCompatible // tv.nomercy.player.core.plugins.cast/CastConfig.androidReceiverCompatible|{}androidReceiverCompatible[0]
+        final fun <get-androidReceiverCompatible>(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastConfig.androidReceiverCompatible.<get-androidReceiverCompatible>|<get-androidReceiverCompatible>(){}[0]
     final val autoJoinPolicy // tv.nomercy.player.core.plugins.cast/CastConfig.autoJoinPolicy|{}autoJoinPolicy[0]
         final fun <get-autoJoinPolicy>(): tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy? // tv.nomercy.player.core.plugins.cast/CastConfig.autoJoinPolicy.<get-autoJoinPolicy>|<get-autoJoinPolicy>(){}[0]
     final val autoLoad // tv.nomercy.player.core.plugins.cast/CastConfig.autoLoad|{}autoLoad[0]
         final fun <get-autoLoad>(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastConfig.autoLoad.<get-autoLoad>|<get-autoLoad>(){}[0]
+    final val credentials // tv.nomercy.player.core.plugins.cast/CastConfig.credentials|{}credentials[0]
+        final fun <get-credentials>(): kotlin.coroutines/SuspendFunction0<tv.nomercy.player.core.plugins.cast/CastCredentials?>? // tv.nomercy.player.core.plugins.cast/CastConfig.credentials.<get-credentials>|<get-credentials>(){}[0]
     final val loadTimeoutMs // tv.nomercy.player.core.plugins.cast/CastConfig.loadTimeoutMs|{}loadTimeoutMs[0]
         final fun <get-loadTimeoutMs>(): kotlin/Long? // tv.nomercy.player.core.plugins.cast/CastConfig.loadTimeoutMs.<get-loadTimeoutMs>|<get-loadTimeoutMs>(){}[0]
     final val receiverApplicationId // tv.nomercy.player.core.plugins.cast/CastConfig.receiverApplicationId|{}receiverApplicationId[0]
@@ -7895,10 +8109,32 @@ final class tv.nomercy.player.core.plugins.cast/CastConfig { // tv.nomercy.playe
     final fun component4(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastConfig.component4|component4(){}[0]
     final fun component5(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastConfig.component5|component5(){}[0]
     final fun component6(): kotlin/Long? // tv.nomercy.player.core.plugins.cast/CastConfig.component6|component6(){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ...): tv.nomercy.player.core.plugins.cast/CastConfig // tv.nomercy.player.core.plugins.cast/CastConfig.copy|copy(kotlin.Boolean;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastAutoJoinPolicy?;kotlin.Boolean;kotlin.String?;kotlin.Long?){}[0]
+    final fun component7(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastConfig.component7|component7(){}[0]
+    final fun component8(): kotlin.coroutines/SuspendFunction0<tv.nomercy.player.core.plugins.cast/CastCredentials?>? // tv.nomercy.player.core.plugins.cast/CastConfig.component8|component8(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastAutoJoinPolicy? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<tv.nomercy.player.core.plugins.cast/CastCredentials?>? = ...): tv.nomercy.player.core.plugins.cast/CastConfig // tv.nomercy.player.core.plugins.cast/CastConfig.copy|copy(kotlin.Boolean;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastAutoJoinPolicy?;kotlin.Boolean;kotlin.String?;kotlin.Long?;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<tv.nomercy.player.core.plugins.cast.CastCredentials?>?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/CastConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastConfig.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.plugins.cast/CastCredentials { // tv.nomercy.player.core.plugins.cast/CastCredentials|null[0]
+    constructor <init>(kotlin/String, kotlin/String? = ...) // tv.nomercy.player.core.plugins.cast/CastCredentials.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+    final val credentials // tv.nomercy.player.core.plugins.cast/CastCredentials.credentials|{}credentials[0]
+        final fun <get-credentials>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastCredentials.credentials.<get-credentials>|<get-credentials>(){}[0]
+    final val credentialsType // tv.nomercy.player.core.plugins.cast/CastCredentials.credentialsType|{}credentialsType[0]
+        final fun <get-credentialsType>(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastCredentials.credentialsType.<get-credentialsType>|<get-credentialsType>(){}[0]
+
+    final fun component1(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastCredentials.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // tv.nomercy.player.core.plugins.cast/CastCredentials.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ...): tv.nomercy.player.core.plugins.cast/CastCredentials // tv.nomercy.player.core.plugins.cast/CastCredentials.copy|copy(kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastCredentials.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/CastCredentials.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastCredentials.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.plugins.cast/CastException : tv.nomercy.player.core.errors/PlayerError { // tv.nomercy.player.core.plugins.cast/CastException|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Throwable? = ...) // tv.nomercy.player.core.plugins.cast/CastException.<init>|<init>(kotlin.String;kotlin.String;kotlin.Throwable?){}[0]
 }
 
 final class tv.nomercy.player.core.plugins.cast/CastFeedEntry { // tv.nomercy.player.core.plugins.cast/CastFeedEntry|null[0]
@@ -8043,6 +8279,69 @@ final class tv.nomercy.player.core.plugins.cast/CastSenderOptions { // tv.nomerc
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/CastSenderOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/CastSenderOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastSenderOptions.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.plugins.cast/GoogleCastLoad { // tv.nomercy.player.core.plugins.cast/GoogleCastLoad|null[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., tv.nomercy.player.core.plugins.cast/CastStreamType = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastCredentials? = ...) // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.<init>|<init>(kotlin.String;kotlin.String;tv.nomercy.player.core.plugins.cast.CastStreamType;kotlin.Double;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastCredentials?){}[0]
+
+    final val autoplay // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.autoplay|{}autoplay[0]
+        final fun <get-autoplay>(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.autoplay.<get-autoplay>|<get-autoplay>(){}[0]
+    final val contentId // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.contentId|{}contentId[0]
+        final fun <get-contentId>(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.contentId.<get-contentId>|<get-contentId>(){}[0]
+    final val contentType // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.contentType|{}contentType[0]
+        final fun <get-contentType>(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.contentType.<get-contentType>|<get-contentType>(){}[0]
+    final val credentials // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.credentials|{}credentials[0]
+        final fun <get-credentials>(): tv.nomercy.player.core.plugins.cast/CastCredentials? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.credentials.<get-credentials>|<get-credentials>(){}[0]
+    final val customData // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.customData|{}customData[0]
+        final fun <get-customData>(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.customData.<get-customData>|<get-customData>(){}[0]
+    final val images // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.images|{}images[0]
+        final fun <get-images>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.images.<get-images>|<get-images>(){}[0]
+    final val positionSeconds // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.positionSeconds|{}positionSeconds[0]
+        final fun <get-positionSeconds>(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.positionSeconds.<get-positionSeconds>|<get-positionSeconds>(){}[0]
+    final val streamType // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.streamType|{}streamType[0]
+        final fun <get-streamType>(): tv.nomercy.player.core.plugins.cast/CastStreamType // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.streamType.<get-streamType>|<get-streamType>(){}[0]
+    final val subtitle // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+    final val title // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component1|component1(){}[0]
+    final fun component10(): tv.nomercy.player.core.plugins.cast/CastCredentials? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component10|component10(){}[0]
+    final fun component2(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component2|component2(){}[0]
+    final fun component3(): tv.nomercy.player.core.plugins.cast/CastStreamType // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., tv.nomercy.player.core.plugins.cast/CastStreamType = ..., kotlin/Double = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., tv.nomercy.player.core.plugins.cast/CastCredentials? = ...): tv.nomercy.player.core.plugins.cast/GoogleCastLoad // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.copy|copy(kotlin.String;kotlin.String;tv.nomercy.player.core.plugins.cast.CastStreamType;kotlin.Double;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.String?;tv.nomercy.player.core.plugins.cast.CastCredentials?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.plugins.cast/GoogleCastLoad.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.plugins.cast/GoogleCastSession : tv.nomercy.player.core.plugins.cast/CastSession { // tv.nomercy.player.core.plugins.cast/GoogleCastSession|null[0]
+    constructor <init>(tv.nomercy.player.core.plugins.cast/GoogleCastFramework, tv.nomercy.player.core.plugins.cast/CastConfig = ..., kotlinx.coroutines/CoroutineScope, kotlin/String = ...) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.<init>|<init>(tv.nomercy.player.core.plugins.cast.GoogleCastFramework;tv.nomercy.player.core.plugins.cast.CastConfig;kotlinx.coroutines.CoroutineScope;kotlin.String){}[0]
+
+    final fun configure(tv.nomercy.player.core.plugins.cast/CastConfig?, kotlin/String?) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.configure|configure(tv.nomercy.player.core.plugins.cast.CastConfig?;kotlin.String?){}[0]
+    final fun deviceName(): kotlin/String? // tv.nomercy.player.core.plugins.cast/GoogleCastSession.deviceName|deviceName(){}[0]
+    final fun isConnected(): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/GoogleCastSession.isConnected|isConnected(){}[0]
+    final fun observe(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastSenderEvents, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/GoogleCastSession.observe|observe(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastSenderEvents,kotlin.Unit>){}[0]
+    final fun observeMessages(kotlin/String, kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.core.plugins.cast/GoogleCastSession.observeMessages|observeMessages(kotlin.String;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun release() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.release|release(){}[0]
+    final fun start() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.start|start(){}[0]
+    final suspend fun connect() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.connect|connect(){}[0]
+    final suspend fun disconnect() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.disconnect|disconnect(){}[0]
+    final suspend fun disconnect(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.disconnect|disconnect(kotlin.Boolean){}[0]
+    final suspend fun load(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.load|load(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
+    final suspend fun pause() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.pause|pause(){}[0]
+    final suspend fun play() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.play|play(){}[0]
+    final suspend fun seekTo(kotlin/Double) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.seekTo|seekTo(kotlin.Double){}[0]
+    final suspend fun sendMessage(kotlin/String, kotlin/String) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.sendMessage|sendMessage(kotlin.String;kotlin.String){}[0]
+    final suspend fun setMuted(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.setMuted|setMuted(kotlin.Boolean){}[0]
+    final suspend fun setVolume(kotlin/Double) // tv.nomercy.player.core.plugins.cast/GoogleCastSession.setVolume|setVolume(kotlin.Double){}[0]
+    final suspend fun stop() // tv.nomercy.player.core.plugins.cast/GoogleCastSession.stop|stop(){}[0]
 }
 
 final class tv.nomercy.player.core.plugins.embed/EmbedCommand { // tv.nomercy.player.core.plugins.embed/EmbedCommand|null[0]
@@ -8466,17 +8765,6 @@ final class tv.nomercy.player.core.ports/CrossfadeTransitionStrategy : tv.nomerc
     final fun tick(tv.nomercy.player.core.ports/TransitionContext, tv.nomercy.player.core.ports/TransitionBackend?) // tv.nomercy.player.core.ports/CrossfadeTransitionStrategy.tick|tick(tv.nomercy.player.core.ports.TransitionContext;tv.nomercy.player.core.ports.TransitionBackend?){}[0]
 }
 
-final class tv.nomercy.player.core.ports/CueParserRegistry { // tv.nomercy.player.core.ports/CueParserRegistry|null[0]
-    constructor <init>() // tv.nomercy.player.core.ports/CueParserRegistry.<init>|<init>(){}[0]
-
-    final fun dispose() // tv.nomercy.player.core.ports/CueParserRegistry.dispose|dispose(){}[0]
-    final fun findById(kotlin/String): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.ports/CueParserRegistry.findById|findById(kotlin.String){}[0]
-    final fun list(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.ports/CueParserRegistry.list|list(){}[0]
-    final fun register(tv.nomercy.player.core.ports/CueParser<*>, kotlin/Boolean = ...) // tv.nomercy.player.core.ports/CueParserRegistry.register|register(tv.nomercy.player.core.ports.CueParser<*>;kotlin.Boolean){}[0]
-    final fun resolve(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.ports/CueParserRegistry.resolve|resolve(kotlin.String;kotlin.String?){}[0]
-    final fun unregister(kotlin/String) // tv.nomercy.player.core.ports/CueParserRegistry.unregister|unregister(kotlin.String){}[0]
-}
-
 final class tv.nomercy.player.core.ports/CurrentAudioTrackSelection { // tv.nomercy.player.core.ports/CurrentAudioTrackSelection|null[0]
     constructor <init>(kotlin/Int, tv.nomercy.player.core.ports/AudioTrack) // tv.nomercy.player.core.ports/CurrentAudioTrackSelection.<init>|<init>(kotlin.Int;tv.nomercy.player.core.ports.AudioTrack){}[0]
 
@@ -8784,6 +9072,25 @@ final class tv.nomercy.player.core.ports/LineRate { // tv.nomercy.player.core.po
     final fun isTooSlowFor(tv.nomercy.player.core.ports/LoadingPiece, kotlin/Long): kotlin/Boolean // tv.nomercy.player.core.ports/LineRate.isTooSlowFor|isTooSlowFor(tv.nomercy.player.core.ports.LoadingPiece;kotlin.Long){}[0]
     final fun received(kotlin/Int, kotlin/Long) // tv.nomercy.player.core.ports/LineRate.received|received(kotlin.Int;kotlin.Long){}[0]
     final fun started(kotlin/Long) // tv.nomercy.player.core.ports/LineRate.started|started(kotlin.Long){}[0]
+}
+
+final class tv.nomercy.player.core.ports/LiveSyncOptions { // tv.nomercy.player.core.ports/LiveSyncOptions|null[0]
+    constructor <init>(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...) // tv.nomercy.player.core.ports/LiveSyncOptions.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val forwardBuffer // tv.nomercy.player.core.ports/LiveSyncOptions.forwardBuffer|{}forwardBuffer[0]
+        final fun <get-forwardBuffer>(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.forwardBuffer.<get-forwardBuffer>|<get-forwardBuffer>(){}[0]
+    final val maxCatchUpRate // tv.nomercy.player.core.ports/LiveSyncOptions.maxCatchUpRate|{}maxCatchUpRate[0]
+        final fun <get-maxCatchUpRate>(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.maxCatchUpRate.<get-maxCatchUpRate>|<get-maxCatchUpRate>(){}[0]
+    final val targetLatency // tv.nomercy.player.core.ports/LiveSyncOptions.targetLatency|{}targetLatency[0]
+        final fun <get-targetLatency>(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.targetLatency.<get-targetLatency>|<get-targetLatency>(){}[0]
+
+    final fun component1(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // tv.nomercy.player.core.ports/LiveSyncOptions.component3|component3(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): tv.nomercy.player.core.ports/LiveSyncOptions // tv.nomercy.player.core.ports/LiveSyncOptions.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.ports/LiveSyncOptions.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.ports/LiveSyncOptions.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.ports/LiveSyncOptions.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.core.ports/LoadOptions { // tv.nomercy.player.core.ports/LoadOptions|null[0]
@@ -9225,15 +9532,16 @@ final class tv.nomercy.player.core.ports/StreamLevel { // tv.nomercy.player.core
     final fun toString(): kotlin/String // tv.nomercy.player.core.ports/StreamLevel.toString|toString(){}[0]
 }
 
-final class tv.nomercy.player.core.ports/StreamRegistry { // tv.nomercy.player.core.ports/StreamRegistry|null[0]
+final class tv.nomercy.player.core.ports/StreamRegistry : tv.nomercy.player.core.ports/PlayerStreamRegistry { // tv.nomercy.player.core.ports/StreamRegistry|null[0]
     constructor <init>() // tv.nomercy.player.core.ports/StreamRegistry.<init>|<init>(){}[0]
 
     final fun create(tv.nomercy.player.core.ports/StreamFactoryOptions): tv.nomercy.player.core.ports/StreamSource // tv.nomercy.player.core.ports/StreamRegistry.create|create(tv.nomercy.player.core.ports.StreamFactoryOptions){}[0]
     final fun dispose() // tv.nomercy.player.core.ports/StreamRegistry.dispose|dispose(){}[0]
     final fun findById(kotlin/String): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/StreamRegistry.findById|findById(kotlin.String){}[0]
     final fun list(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.ports/StreamRegistry.list|list(){}[0]
-    final fun register(tv.nomercy.player.core.ports/StreamFactory, kotlin/Boolean = ...) // tv.nomercy.player.core.ports/StreamRegistry.register|register(tv.nomercy.player.core.ports.StreamFactory;kotlin.Boolean){}[0]
-    final fun resolve(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/StreamRegistry.resolve|resolve(kotlin.String;kotlin.String?){}[0]
+    final fun register(tv.nomercy.player.core.ports/StreamFactory, kotlin/Boolean) // tv.nomercy.player.core.ports/StreamRegistry.register|register(tv.nomercy.player.core.ports.StreamFactory;kotlin.Boolean){}[0]
+    final fun resolve(kotlin/String, kotlin/String?): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/StreamRegistry.resolve|resolve(kotlin.String;kotlin.String?){}[0]
+    final fun resolveCustom(kotlin/String, kotlin/String?): tv.nomercy.player.core.ports/StreamFactory? // tv.nomercy.player.core.ports/StreamRegistry.resolveCustom|resolveCustom(kotlin.String;kotlin.String?){}[0]
     final fun unregister(kotlin/String) // tv.nomercy.player.core.ports/StreamRegistry.unregister|unregister(kotlin.String){}[0]
 }
 
@@ -9535,8 +9843,6 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
         final fun <get-bridge>(): tv.nomercy.player.core.controllers/BackendBridge // tv.nomercy.player.core.controllers/ComposedPlayer.bridge.<get-bridge>|<get-bridge>(){}[0]
     final val context // tv.nomercy.player.core.controllers/ComposedPlayer.context|{}context[0]
         final fun <get-context>(): tv.nomercy.player.core.controllers/PlayerContext // tv.nomercy.player.core.controllers/ComposedPlayer.context.<get-context>|<get-context>(){}[0]
-    final val cueParsers // tv.nomercy.player.core.controllers/ComposedPlayer.cueParsers|{}cueParsers[0]
-        final fun <get-cueParsers>(): tv.nomercy.player.core.ports/CueParserRegistry // tv.nomercy.player.core.controllers/ComposedPlayer.cueParsers.<get-cueParsers>|<get-cueParsers>(){}[0]
     final val lifecycle // tv.nomercy.player.core.controllers/ComposedPlayer.lifecycle|{}lifecycle[0]
         final fun <get-lifecycle>(): tv.nomercy.player.core.controllers/LifecycleController // tv.nomercy.player.core.controllers/ComposedPlayer.lifecycle.<get-lifecycle>|<get-lifecycle>(){}[0]
     final val metrics // tv.nomercy.player.core.controllers/ComposedPlayer.metrics|{}metrics[0]
@@ -9551,8 +9857,6 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
         final fun <get-queue>(): tv.nomercy.player.core.controllers/QueueController // tv.nomercy.player.core.controllers/ComposedPlayer.queue.<get-queue>|<get-queue>(){}[0]
     final val state // tv.nomercy.player.core.controllers/ComposedPlayer.state|{}state[0]
         final fun <get-state>(): tv.nomercy.player.core.controllers/StateController // tv.nomercy.player.core.controllers/ComposedPlayer.state.<get-state>|<get-state>(){}[0]
-    final val streamFactories // tv.nomercy.player.core.controllers/ComposedPlayer.streamFactories|{}streamFactories[0]
-        final fun <get-streamFactories>(): tv.nomercy.player.core.ports/StreamRegistry // tv.nomercy.player.core.controllers/ComposedPlayer.streamFactories.<get-streamFactories>|<get-streamFactories>(){}[0]
     final val time // tv.nomercy.player.core.controllers/ComposedPlayer.time|{}time[0]
         final fun <get-time>(): tv.nomercy.player.core.controllers/TimeController // tv.nomercy.player.core.controllers/ComposedPlayer.time.<get-time>|<get-time>(){}[0]
     final val transport // tv.nomercy.player.core.controllers/ComposedPlayer.transport|{}transport[0]
@@ -9570,8 +9874,13 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
 
     final var activity // tv.nomercy.player.core.controllers/ComposedPlayer.activity|{}activity[0]
         final fun <get-activity>(): tv.nomercy.player.core.controllers/ActivityController // tv.nomercy.player.core.controllers/ComposedPlayer.activity.<get-activity>|<get-activity>(){}[0]
+    final var cueParsers // tv.nomercy.player.core.controllers/ComposedPlayer.cueParsers|{}cueParsers[0]
+        final fun <get-cueParsers>(): tv.nomercy.player.core.ports/CueParserRegistry // tv.nomercy.player.core.controllers/ComposedPlayer.cueParsers.<get-cueParsers>|<get-cueParsers>(){}[0]
+    final var streamFactories // tv.nomercy.player.core.controllers/ComposedPlayer.streamFactories|{}streamFactories[0]
+        final fun <get-streamFactories>(): tv.nomercy.player.core.ports/PlayerStreamRegistry // tv.nomercy.player.core.controllers/ComposedPlayer.streamFactories.<get-streamFactories>|<get-streamFactories>(){}[0]
 
     final fun refreshItem(tv.nomercy.player.core.media/PlaylistItem) // tv.nomercy.player.core.controllers/ComposedPlayer.refreshItem|refreshItem(tv.nomercy.player.core.media.PlaylistItem){}[0]
+    final fun t(tv.nomercy.player.core.plugin/Plugin<*>, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...): kotlin/String // tv.nomercy.player.core.controllers/ComposedPlayer.t|t(tv.nomercy.player.core.plugin.Plugin<*>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     open fun <#A1: kotlin/Any?> emit(tv.nomercy.player.core.events/EventKey<#A1>, #A1) // tv.nomercy.player.core.controllers/ComposedPlayer.emit|emit(tv.nomercy.player.core.events.EventKey<0:0>;0:0){0§<kotlin.Any?>}[0]
     open fun <#A1: kotlin/Any?> on(tv.nomercy.player.core.events/EventKey<#A1>, kotlin/Function1<#A1, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.controllers/ComposedPlayer.on|on(tv.nomercy.player.core.events.EventKey<0:0>;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any?>}[0]
     open fun activityTracking(): kotlin/Boolean // tv.nomercy.player.core.controllers/ComposedPlayer.activityTracking|activityTracking(){}[0]
@@ -9638,22 +9947,25 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
     open fun presentedTime(): kotlin/Double // tv.nomercy.player.core.controllers/ComposedPlayer.presentedTime|presentedTime(){}[0]
     open fun quality(): tv.nomercy.player.core.ports/QualityLevel? // tv.nomercy.player.core.controllers/ComposedPlayer.quality|quality(){}[0]
     open fun quality(tv.nomercy.player.core.ports/QualityLevel?) // tv.nomercy.player.core.controllers/ComposedPlayer.quality|quality(tv.nomercy.player.core.ports.QualityLevel?){}[0]
-    open fun qualityLevels(): kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel> // tv.nomercy.player.core.controllers/ComposedPlayer.qualityLevels|qualityLevels(){}[0]
+    open fun qualityLevels(kotlin/Boolean = ...): kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel> // tv.nomercy.player.core.controllers/ComposedPlayer.qualityLevels|qualityLevels(kotlin.Boolean){}[0]
     open fun qualityMode(): tv.nomercy.player.core.ports/QualityMode // tv.nomercy.player.core.controllers/ComposedPlayer.qualityMode|qualityMode(){}[0]
     open fun qualityMode(kotlin/Int?) // tv.nomercy.player.core.controllers/ComposedPlayer.qualityMode|qualityMode(kotlin.Int?){}[0]
     open fun queue(): kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/ComposedPlayer.queue|queue(){}[0]
-    open fun queue(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>) // tv.nomercy.player.core.controllers/ComposedPlayer.queue|queue(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>){}[0]
-    open fun queueAppend(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>) // tv.nomercy.player.core.controllers/ComposedPlayer.queueAppend|queueAppend(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>){}[0]
-    open fun queueClear() // tv.nomercy.player.core.controllers/ComposedPlayer.queueClear|queueClear(){}[0]
+    open fun queue(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queue|queue(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueAppend(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueAppend|queueAppend(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueAppend(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueAppend|queueAppend(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueClear(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueClear|queueClear(tv.nomercy.player.core.player.ActionOptions){}[0]
     open fun queueIndexOf(kotlin/String): kotlin/Int // tv.nomercy.player.core.controllers/ComposedPlayer.queueIndexOf|queueIndexOf(kotlin.String){}[0]
-    open fun queueInsert(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/Int) // tv.nomercy.player.core.controllers/ComposedPlayer.queueInsert|queueInsert(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.Int){}[0]
+    open fun queueInsert(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueInsert|queueInsert(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueInsert(tv.nomercy.player.core.media/PlaylistItem, kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueInsert|queueInsert(tv.nomercy.player.core.media.PlaylistItem;kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
     open fun queueLength(): kotlin/Int // tv.nomercy.player.core.controllers/ComposedPlayer.queueLength|queueLength(){}[0]
-    open fun queueMove(kotlin/Int, kotlin/Int) // tv.nomercy.player.core.controllers/ComposedPlayer.queueMove|queueMove(kotlin.Int;kotlin.Int){}[0]
-    open fun queuePrepend(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>) // tv.nomercy.player.core.controllers/ComposedPlayer.queuePrepend|queuePrepend(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>){}[0]
-    open fun queueRemove(kotlin/String) // tv.nomercy.player.core.controllers/ComposedPlayer.queueRemove|queueRemove(kotlin.String){}[0]
-    open fun queueRemoveAt(kotlin/Int) // tv.nomercy.player.core.controllers/ComposedPlayer.queueRemoveAt|queueRemoveAt(kotlin.Int){}[0]
-    open fun queueShuffle() // tv.nomercy.player.core.controllers/ComposedPlayer.queueShuffle|queueShuffle(){}[0]
-    open fun queueSort(kotlin/Comparator<tv.nomercy.player.core.media/PlaylistItem>) // tv.nomercy.player.core.controllers/ComposedPlayer.queueSort|queueSort(kotlin.Comparator<tv.nomercy.player.core.media.PlaylistItem>){}[0]
+    open fun queueMove(kotlin/Int, kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueMove|queueMove(kotlin.Int;kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queuePrepend(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queuePrepend|queuePrepend(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queuePrepend(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queuePrepend|queuePrepend(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueRemove(kotlin/String, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueRemove|queueRemove(kotlin.String;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueRemoveAt(kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueRemoveAt|queueRemoveAt(kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueShuffle(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueShuffle|queueShuffle(tv.nomercy.player.core.player.ActionOptions){}[0]
+    open fun queueSort(kotlin/Comparator<tv.nomercy.player.core.media/PlaylistItem>, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.queueSort|queueSort(kotlin.Comparator<tv.nomercy.player.core.media.PlaylistItem>;tv.nomercy.player.core.player.ActionOptions){}[0]
     open fun ready(): kotlinx.coroutines/Deferred<kotlin/Unit> // tv.nomercy.player.core.controllers/ComposedPlayer.ready|ready(){}[0]
     open fun recordMetric(kotlin/String, kotlin/Double) // tv.nomercy.player.core.controllers/ComposedPlayer.recordMetric|recordMetric(kotlin.String;kotlin.Double){}[0]
     open fun recordMetric(tv.nomercy.player.core.controllers/Metric, kotlin/Double) // tv.nomercy.player.core.controllers/ComposedPlayer.recordMetric|recordMetric(tv.nomercy.player.core.controllers.Metric;kotlin.Double){}[0]
@@ -9666,7 +9978,8 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
     open fun repeatState(): tv.nomercy.player.core.player/RepeatState // tv.nomercy.player.core.controllers/ComposedPlayer.repeatState|repeatState(){}[0]
     open fun report(tv.nomercy.player.core.errors/PlayerError) // tv.nomercy.player.core.controllers/ComposedPlayer.report|report(tv.nomercy.player.core.errors.PlayerError){}[0]
     open fun resolveCueParser(kotlin/String, kotlin/String?): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.controllers/ComposedPlayer.resolveCueParser|resolveCueParser(kotlin.String;kotlin.String?){}[0]
-    open fun seekToIndex(kotlin/Int) // tv.nomercy.player.core.controllers/ComposedPlayer.seekToIndex|seekToIndex(kotlin.Int){}[0]
+    open fun resolveCustomStream(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/StreamSource? // tv.nomercy.player.core.controllers/ComposedPlayer.resolveCustomStream|resolveCustomStream(kotlin.String;kotlin.String?){}[0]
+    open fun seekToIndex(kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.seekToIndex|seekToIndex(kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
     open fun seekable(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.controllers/ComposedPlayer.seekable|seekable(){}[0]
     open fun setPreloadStrategy(tv.nomercy.player.core.ports/PreloadStrategy) // tv.nomercy.player.core.controllers/ComposedPlayer.setPreloadStrategy|setPreloadStrategy(tv.nomercy.player.core.ports.PreloadStrategy){}[0]
     open fun setTransitionStrategy(tv.nomercy.player.core.ports/TransitionStrategy) // tv.nomercy.player.core.controllers/ComposedPlayer.setTransitionStrategy|setTransitionStrategy(tv.nomercy.player.core.ports.TransitionStrategy){}[0]
@@ -9707,18 +10020,25 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
     open suspend fun fetch(kotlin/String, tv.nomercy.player.core.ports/FetchOptions): tv.nomercy.player.core.ports/FetchResponse // tv.nomercy.player.core.controllers/ComposedPlayer.fetch|fetch(kotlin.String;tv.nomercy.player.core.ports.FetchOptions){}[0]
     open suspend fun forward(kotlin/Double = ..., tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.forward|forward(kotlin.Double;tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun item(kotlin/String, kotlin/Boolean = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.item|item(kotlin.String;kotlin.Boolean){}[0]
+    open suspend fun item(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.core.controllers/ComposedPlayer.item|item(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
     open suspend fun judge(tv.nomercy.player.core.device/PlayableSource): kotlin.collections/Map<tv.nomercy.player.core.device/Part, tv.nomercy.player.core.device/Verdict> // tv.nomercy.player.core.controllers/ComposedPlayer.judge|judge(tv.nomercy.player.core.device.PlayableSource){}[0]
     open suspend fun language(kotlin/String) // tv.nomercy.player.core.controllers/ComposedPlayer.language|language(kotlin.String){}[0]
     open suspend fun load(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.load|load(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.ports.LoadOptions){}[0]
-    open suspend fun loadQueue(kotlin/String, kotlin/Function1<kotlin/String, kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>>) // tv.nomercy.player.core.controllers/ComposedPlayer.loadQueue|loadQueue(kotlin.String;kotlin.Function1<kotlin.String,kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>>){}[0]
+    open suspend fun loadQueue(kotlin/String, kotlin/Function1<kotlin/String, kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>> = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.loadQueue|loadQueue(kotlin.String;kotlin.Function1<kotlin.String,kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>>){}[0]
     open suspend fun mute(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.mute|mute(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun next(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.next|next(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun nextChapter(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.nextChapter|nextChapter(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun onDeviceChanged() // tv.nomercy.player.core.controllers/ComposedPlayer.onDeviceChanged|onDeviceChanged(){}[0]
     open suspend fun pause(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.pause|pause(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun play(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.play|play(tv.nomercy.player.core.player.ActionOptions){}[0]
-    open suspend fun playItem(kotlin/String) // tv.nomercy.player.core.controllers/ComposedPlayer.playItem|playItem(kotlin.String){}[0]
-    open suspend fun playNow(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/String? = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playNow|playNow(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.String?){}[0]
+    open suspend fun playItem(kotlin/Function1<tv.nomercy.player.core.media/PlaylistItem, kotlin/Boolean>, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playItem|playItem(kotlin.Function1<tv.nomercy.player.core.media.PlaylistItem,kotlin.Boolean>;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playItem(kotlin/Int, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playItem|playItem(kotlin.Int;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playItem(kotlin/String, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playItem|playItem(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playItem(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playItem|playItem(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playNow(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/Function1<tv.nomercy.player.core.media/PlaylistItem, kotlin/Boolean>, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playNow|playNow(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.Function1<tv.nomercy.player.core.media.PlaylistItem,kotlin.Boolean>;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playNow(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/Int, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playNow|playNow(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.Int;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playNow(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, kotlin/String? = ..., tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playNow|playNow(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;kotlin.String?;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun playNow(kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem>, tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playNow|playNow(kotlin.collections.List<tv.nomercy.player.core.media.PlaylistItem>;tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.ports.LoadOptions){}[0]
     open suspend fun playbackRate(kotlin/Double, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.playbackRate|playbackRate(kotlin.Double;tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun preloadNow(tv.nomercy.player.core.media/PlaylistItem) // tv.nomercy.player.core.controllers/ComposedPlayer.preloadNow|preloadNow(tv.nomercy.player.core.media.PlaylistItem){}[0]
     open suspend fun previous(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.previous|previous(tv.nomercy.player.core.player.ActionOptions){}[0]
@@ -9731,7 +10051,7 @@ open class tv.nomercy.player.core.controllers/ComposedPlayer : tv.nomercy.player
     open suspend fun rewind(kotlin/Double = ..., tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.rewind|rewind(kotlin.Double;tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun seekByPercentage(kotlin/Double, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.seekByPercentage|seekByPercentage(kotlin.Double;tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun seekToChapter(kotlin/Int, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.seekToChapter|seekToChapter(kotlin.Int;tv.nomercy.player.core.player.ActionOptions){}[0]
-    open suspend fun setup(tv.nomercy.player.core.player/PlayerConfig = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig){}[0]
+    open suspend fun setup(tv.nomercy.player.core.player/PlayerConfig = ...): tv.nomercy.player.core.controllers/ComposedPlayer // tv.nomercy.player.core.controllers/ComposedPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig){}[0]
     open suspend fun shuffleState(tv.nomercy.player.core.player/ShuffleState, tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.shuffleState|shuffleState(tv.nomercy.player.core.player.ShuffleState;tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun stop(tv.nomercy.player.core.player/ActionOptions = ...) // tv.nomercy.player.core.controllers/ComposedPlayer.stop|stop(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun subtitle(tv.nomercy.player.core.ports/SubtitleTrack?) // tv.nomercy.player.core.controllers/ComposedPlayer.subtitle|subtitle(tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
@@ -9777,7 +10097,7 @@ open class tv.nomercy.player.core.controllers/QueueController { // tv.nomercy.pl
     final fun queueSort(kotlin/Comparator<tv.nomercy.player.core.media/PlaylistItem>) // tv.nomercy.player.core.controllers/QueueController.queueSort|queueSort(kotlin.Comparator<tv.nomercy.player.core.media.PlaylistItem>){}[0]
     final fun seekToIndex(kotlin/Int) // tv.nomercy.player.core.controllers/QueueController.seekToIndex|seekToIndex(kotlin.Int){}[0]
     final fun wireQueue() // tv.nomercy.player.core.controllers/QueueController.wireQueue|wireQueue(){}[0]
-    final suspend fun item(kotlin/String, kotlin/Boolean = ...) // tv.nomercy.player.core.controllers/QueueController.item|item(kotlin.String;kotlin.Boolean){}[0]
+    final suspend fun item(kotlin/String, kotlin/Boolean = ..., tv.nomercy.player.core.ports/LoadOptions = ...) // tv.nomercy.player.core.controllers/QueueController.item|item(kotlin.String;kotlin.Boolean;tv.nomercy.player.core.ports.LoadOptions){}[0]
     final suspend fun playItem(kotlin/String) // tv.nomercy.player.core.controllers/QueueController.playItem|playItem(kotlin.String){}[0]
     open fun ingest(tv.nomercy.player.core.media/PlaylistItem): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.core.controllers/QueueController.ingest|ingest(tv.nomercy.player.core.media.PlaylistItem){}[0]
 }
@@ -9881,14 +10201,14 @@ open class tv.nomercy.player.core.plugin/LifecycleRegistry { // tv.nomercy.playe
         final fun <get-onCleanupError>(): kotlin/Function1<kotlin/Throwable, kotlin/Unit>? // tv.nomercy.player.core.plugin/LifecycleRegistry.onCleanupError.<get-onCleanupError>|<get-onCleanupError>(){}[0]
         final fun <set-onCleanupError>(kotlin/Function1<kotlin/Throwable, kotlin/Unit>?) // tv.nomercy.player.core.plugin/LifecycleRegistry.onCleanupError.<set-onCleanupError>|<set-onCleanupError>(kotlin.Function1<kotlin.Throwable,kotlin.Unit>?){}[0]
 
-    final fun <#A1: kotlin/Any?> listen(kotlinx.coroutines.flow/Flow<#A1>, kotlin/Function1<#A1, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.listen|listen(kotlinx.coroutines.flow.Flow<0:0>;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any?>}[0]
-    final fun addCleanup(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.plugin/LifecycleRegistry.addCleanup|addCleanup(kotlin.Function0<kotlin.Unit>){}[0]
-    final fun dispose() // tv.nomercy.player.core.plugin/LifecycleRegistry.dispose|dispose(){}[0]
-    final fun frame(kotlin/Function1<kotlin/Long, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.frame|frame(kotlin.Function1<kotlin.Long,kotlin.Unit>){}[0]
-    final fun interval(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.interval|interval(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
-    final fun isDisposed(): kotlin/Boolean // tv.nomercy.player.core.plugin/LifecycleRegistry.isDisposed|isDisposed(){}[0]
-    final fun launch(kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.launch|launch(kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,kotlin.Unit>){}[0]
-    final fun timeout(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.timeout|timeout(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
+    open fun <#A1: kotlin/Any?> listen(kotlinx.coroutines.flow/Flow<#A1>, kotlin/Function1<#A1, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.listen|listen(kotlinx.coroutines.flow.Flow<0:0>;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any?>}[0]
+    open fun addCleanup(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.plugin/LifecycleRegistry.addCleanup|addCleanup(kotlin.Function0<kotlin.Unit>){}[0]
+    open fun dispose() // tv.nomercy.player.core.plugin/LifecycleRegistry.dispose|dispose(){}[0]
+    open fun frame(kotlin/Function1<kotlin/Long, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.frame|frame(kotlin.Function1<kotlin.Long,kotlin.Unit>){}[0]
+    open fun interval(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.interval|interval(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
+    open fun isDisposed(): kotlin/Boolean // tv.nomercy.player.core.plugin/LifecycleRegistry.isDisposed|isDisposed(){}[0]
+    open fun launch(kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.launch|launch(kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,kotlin.Unit>){}[0]
+    open fun timeout(kotlin/Long, kotlin/Function0<kotlin/Unit>): kotlinx.coroutines/Job // tv.nomercy.player.core.plugin/LifecycleRegistry.timeout|timeout(kotlin.Long;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 open class tv.nomercy.player.core.plugin/MediaSessionPlugin : tv.nomercy.player.core.plugin/Plugin<kotlin/Unit> { // tv.nomercy.player.core.plugin/MediaSessionPlugin|null[0]
@@ -10139,6 +10459,7 @@ open class tv.nomercy.player.core.plugins.cast/CastSenderPlugin : tv.nomercy.pla
     final suspend fun cast(tv.nomercy.player.core.plugins.cast/CastMediaInfo, kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.cast|cast(tv.nomercy.player.core.plugins.cast.CastMediaInfo;kotlin.Double){}[0]
     final suspend fun connect() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.connect|connect(){}[0]
     final suspend fun disconnect() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.disconnect|disconnect(){}[0]
+    final suspend fun disconnect(kotlin/Boolean) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.disconnect|disconnect(kotlin.Boolean){}[0]
     final suspend fun pause() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.pause|pause(){}[0]
     final suspend fun play() // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.play|play(){}[0]
     final suspend fun seekTo(kotlin/Double) // tv.nomercy.player.core.plugins.cast/CastSenderPlugin.seekTo|seekTo(kotlin.Double){}[0]
@@ -10245,6 +10566,17 @@ open class tv.nomercy.player.core.plugins.message/MessagePlugin : tv.nomercy.pla
         final val version // tv.nomercy.player.core.plugins.message/MessagePlugin.Manifest.version|{}version[0]
             final fun <get-version>(): kotlin/String // tv.nomercy.player.core.plugins.message/MessagePlugin.Manifest.version.<get-version>|<get-version>(){}[0]
     }
+}
+
+open class tv.nomercy.player.core.ports/CueParserRegistry { // tv.nomercy.player.core.ports/CueParserRegistry|null[0]
+    constructor <init>() // tv.nomercy.player.core.ports/CueParserRegistry.<init>|<init>(){}[0]
+
+    open fun dispose() // tv.nomercy.player.core.ports/CueParserRegistry.dispose|dispose(){}[0]
+    open fun findById(kotlin/String): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.ports/CueParserRegistry.findById|findById(kotlin.String){}[0]
+    open fun list(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.core.ports/CueParserRegistry.list|list(){}[0]
+    open fun register(tv.nomercy.player.core.ports/CueParser<*>, kotlin/Boolean = ...) // tv.nomercy.player.core.ports/CueParserRegistry.register|register(tv.nomercy.player.core.ports.CueParser<*>;kotlin.Boolean){}[0]
+    open fun resolve(kotlin/String, kotlin/String? = ...): tv.nomercy.player.core.ports/CueParser<*>? // tv.nomercy.player.core.ports/CueParserRegistry.resolve|resolve(kotlin.String;kotlin.String?){}[0]
+    open fun unregister(kotlin/String) // tv.nomercy.player.core.ports/CueParserRegistry.unregister|unregister(kotlin.String){}[0]
 }
 
 open class tv.nomercy.player.core.ports/NoSystemTransport : tv.nomercy.player.core.ports/SystemTransport { // tv.nomercy.player.core.ports/NoSystemTransport|null[0]
@@ -10621,8 +10953,8 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-CODEC_UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.CODEC_UNSUPPORTED.<get-CODEC_UNSUPPORTED>|<get-CODEC_UNSUPPORTED>(){}[0]
     final const val CROSSFADE_UNSUPPORTED // tv.nomercy.player.core.errors/CoreErrorCodes.CROSSFADE_UNSUPPORTED|{}CROSSFADE_UNSUPPORTED[0]
         final fun <get-CROSSFADE_UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.CROSSFADE_UNSUPPORTED.<get-CROSSFADE_UNSUPPORTED>|<get-CROSSFADE_UNSUPPORTED>(){}[0]
-    final const val DECODE_SKIP // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_SKIP|{}DECODE_SKIP[0]
-        final fun <get-DECODE_SKIP>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_SKIP.<get-DECODE_SKIP>|<get-DECODE_SKIP>(){}[0]
+    final const val DECODE_FATAL_ALL // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_FATAL_ALL|{}DECODE_FATAL_ALL[0]
+        final fun <get-DECODE_FATAL_ALL>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DECODE_FATAL_ALL.<get-DECODE_FATAL_ALL>|<get-DECODE_FATAL_ALL>(){}[0]
     final const val DISPOSED // tv.nomercy.player.core.errors/CoreErrorCodes.DISPOSED|{}DISPOSED[0]
         final fun <get-DISPOSED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.DISPOSED.<get-DISPOSED>|<get-DISPOSED>(){}[0]
     final const val FORBIDDEN // tv.nomercy.player.core.errors/CoreErrorCodes.FORBIDDEN|{}FORBIDDEN[0]
@@ -10635,6 +10967,8 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-GONE>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.GONE.<get-GONE>|<get-GONE>(){}[0]
     final const val HDR_UNPLAYABLE // tv.nomercy.player.core.errors/CoreErrorCodes.HDR_UNPLAYABLE|{}HDR_UNPLAYABLE[0]
         final fun <get-HDR_UNPLAYABLE>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.HDR_UNPLAYABLE.<get-HDR_UNPLAYABLE>|<get-HDR_UNPLAYABLE>(){}[0]
+    final const val INVALID_REQUEST // tv.nomercy.player.core.errors/CoreErrorCodes.INVALID_REQUEST|{}INVALID_REQUEST[0]
+        final fun <get-INVALID_REQUEST>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.INVALID_REQUEST.<get-INVALID_REQUEST>|<get-INVALID_REQUEST>(){}[0]
     final const val LOAD_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.LOAD_FAILED|{}LOAD_FAILED[0]
         final fun <get-LOAD_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.LOAD_FAILED.<get-LOAD_FAILED>|<get-LOAD_FAILED>(){}[0]
     final const val MEDIA_ABSENT // tv.nomercy.player.core.errors/CoreErrorCodes.MEDIA_ABSENT|{}MEDIA_ABSENT[0]
@@ -10667,14 +11001,14 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-PLAYLIST_FETCH_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_FETCH_FAILED.<get-PLAYLIST_FETCH_FAILED>|<get-PLAYLIST_FETCH_FAILED>(){}[0]
     final const val PLAYLIST_PARSE_ERROR // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR|{}PLAYLIST_PARSE_ERROR[0]
         final fun <get-PLAYLIST_PARSE_ERROR>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PLAYLIST_PARSE_ERROR.<get-PLAYLIST_PARSE_ERROR>|<get-PLAYLIST_PARSE_ERROR>(){}[0]
-    final const val PRELOAD_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED|{}PRELOAD_FAILED[0]
-        final fun <get-PRELOAD_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.PRELOAD_FAILED.<get-PRELOAD_FAILED>|<get-PRELOAD_FAILED>(){}[0]
     final const val QUEUE_EMPTY // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY|{}QUEUE_EMPTY[0]
         final fun <get-QUEUE_EMPTY>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.QUEUE_EMPTY.<get-QUEUE_EMPTY>|<get-QUEUE_EMPTY>(){}[0]
     final const val RATE_LIMITED // tv.nomercy.player.core.errors/CoreErrorCodes.RATE_LIMITED|{}RATE_LIMITED[0]
         final fun <get-RATE_LIMITED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.RATE_LIMITED.<get-RATE_LIMITED>|<get-RATE_LIMITED>(){}[0]
     final const val REFRESH_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.REFRESH_FAILED|{}REFRESH_FAILED[0]
         final fun <get-REFRESH_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.REFRESH_FAILED.<get-REFRESH_FAILED>|<get-REFRESH_FAILED>(){}[0]
+    final const val REQUEST_BUILD_FAILED // tv.nomercy.player.core.errors/CoreErrorCodes.REQUEST_BUILD_FAILED|{}REQUEST_BUILD_FAILED[0]
+        final fun <get-REQUEST_BUILD_FAILED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.REQUEST_BUILD_FAILED.<get-REQUEST_BUILD_FAILED>|<get-REQUEST_BUILD_FAILED>(){}[0]
     final const val REQUEST_TIMEOUT // tv.nomercy.player.core.errors/CoreErrorCodes.REQUEST_TIMEOUT|{}REQUEST_TIMEOUT[0]
         final fun <get-REQUEST_TIMEOUT>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.REQUEST_TIMEOUT.<get-REQUEST_TIMEOUT>|<get-REQUEST_TIMEOUT>(){}[0]
     final const val SERVER_ERROR // tv.nomercy.player.core.errors/CoreErrorCodes.SERVER_ERROR|{}SERVER_ERROR[0]
@@ -10683,6 +11017,10 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
         final fun <get-SERVER_ERROR_OTHER>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.SERVER_ERROR_OTHER.<get-SERVER_ERROR_OTHER>|<get-SERVER_ERROR_OTHER>(){}[0]
     final const val SERVICE_UNAVAILABLE // tv.nomercy.player.core.errors/CoreErrorCodes.SERVICE_UNAVAILABLE|{}SERVICE_UNAVAILABLE[0]
         final fun <get-SERVICE_UNAVAILABLE>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.SERVICE_UNAVAILABLE.<get-SERVICE_UNAVAILABLE>|<get-SERVICE_UNAVAILABLE>(){}[0]
+    final const val SOURCE_LATE // tv.nomercy.player.core.errors/CoreErrorCodes.SOURCE_LATE|{}SOURCE_LATE[0]
+        final fun <get-SOURCE_LATE>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.SOURCE_LATE.<get-SOURCE_LATE>|<get-SOURCE_LATE>(){}[0]
+    final const val STREAM_SERVER_ERROR // tv.nomercy.player.core.errors/CoreErrorCodes.STREAM_SERVER_ERROR|{}STREAM_SERVER_ERROR[0]
+        final fun <get-STREAM_SERVER_ERROR>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.STREAM_SERVER_ERROR.<get-STREAM_SERVER_ERROR>|<get-STREAM_SERVER_ERROR>(){}[0]
     final const val UNAUTHENTICATED // tv.nomercy.player.core.errors/CoreErrorCodes.UNAUTHENTICATED|{}UNAUTHENTICATED[0]
         final fun <get-UNAUTHENTICATED>(): kotlin/String // tv.nomercy.player.core.errors/CoreErrorCodes.UNAUTHENTICATED.<get-UNAUTHENTICATED>|<get-UNAUTHENTICATED>(){}[0]
 
@@ -10949,6 +11287,12 @@ final object tv.nomercy.player.core.events/CoreEvents { // tv.nomercy.player.cor
         final fun <get-Shuffle>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ShuffleChange> // tv.nomercy.player.core.events/CoreEvents.Shuffle.<get-Shuffle>|<get-Shuffle>(){}[0]
     final val ShufflePrevented // tv.nomercy.player.core.events/CoreEvents.ShufflePrevented|{}ShufflePrevented[0]
         final fun <get-ShufflePrevented>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/PreventedAction> // tv.nomercy.player.core.events/CoreEvents.ShufflePrevented.<get-ShufflePrevented>|<get-ShufflePrevented>(){}[0]
+    final val SourceChosen // tv.nomercy.player.core.events/CoreEvents.SourceChosen|{}SourceChosen[0]
+        final fun <get-SourceChosen>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.device/SourceChosen> // tv.nomercy.player.core.events/CoreEvents.SourceChosen.<get-SourceChosen>|<get-SourceChosen>(){}[0]
+    final val SourceRefused // tv.nomercy.player.core.events/CoreEvents.SourceRefused|{}SourceRefused[0]
+        final fun <get-SourceRefused>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.device/SourceRefused> // tv.nomercy.player.core.events/CoreEvents.SourceRefused.<get-SourceRefused>|<get-SourceRefused>(){}[0]
+    final val SourceSwitched // tv.nomercy.player.core.events/CoreEvents.SourceSwitched|{}SourceSwitched[0]
+        final fun <get-SourceSwitched>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.device/SourceSwitched> // tv.nomercy.player.core.events/CoreEvents.SourceSwitched.<get-SourceSwitched>|<get-SourceSwitched>(){}[0]
     final val Stop // tv.nomercy.player.core.events/CoreEvents.Stop|{}Stop[0]
         final fun <get-Stop>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/PlaySource> // tv.nomercy.player.core.events/CoreEvents.Stop.<get-Stop>|<get-Stop>(){}[0]
     final val StopPrevented // tv.nomercy.player.core.events/CoreEvents.StopPrevented|{}StopPrevented[0]
@@ -11141,6 +11485,23 @@ final object tv.nomercy.player.core.plugins.canvas/CanvasEvents { // tv.nomercy.
         final fun <get-ResizedOnPlayer>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.canvas/CanvasSize> // tv.nomercy.player.core.plugins.canvas/CanvasEvents.ResizedOnPlayer.<get-ResizedOnPlayer>|<get-ResizedOnPlayer>(){}[0]
 }
 
+final object tv.nomercy.player.core.plugins.cast/CastErrorCodes { // tv.nomercy.player.core.plugins.cast/CastErrorCodes|null[0]
+    final const val DISCOVERY_FAILED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.DISCOVERY_FAILED|{}DISCOVERY_FAILED[0]
+        final fun <get-DISCOVERY_FAILED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.DISCOVERY_FAILED.<get-DISCOVERY_FAILED>|<get-DISCOVERY_FAILED>(){}[0]
+    final const val LAUNCH_FAILED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_FAILED|{}LAUNCH_FAILED[0]
+        final fun <get-LAUNCH_FAILED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_FAILED.<get-LAUNCH_FAILED>|<get-LAUNCH_FAILED>(){}[0]
+    final const val LAUNCH_TIMEOUT // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_TIMEOUT|{}LAUNCH_TIMEOUT[0]
+        final fun <get-LAUNCH_TIMEOUT>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.LAUNCH_TIMEOUT.<get-LAUNCH_TIMEOUT>|<get-LAUNCH_TIMEOUT>(){}[0]
+    final const val NO_ANSWER // tv.nomercy.player.core.plugins.cast/CastErrorCodes.NO_ANSWER|{}NO_ANSWER[0]
+        final fun <get-NO_ANSWER>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.NO_ANSWER.<get-NO_ANSWER>|<get-NO_ANSWER>(){}[0]
+    final const val REFUSED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.REFUSED|{}REFUSED[0]
+        final fun <get-REFUSED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.REFUSED.<get-REFUSED>|<get-REFUSED>(){}[0]
+    final const val SESSION_LOST // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST|{}SESSION_LOST[0]
+        final fun <get-SESSION_LOST>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.SESSION_LOST.<get-SESSION_LOST>|<get-SESSION_LOST>(){}[0]
+    final const val UNSUPPORTED // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED|{}UNSUPPORTED[0]
+        final fun <get-UNSUPPORTED>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CastErrorCodes.UNSUPPORTED.<get-UNSUPPORTED>|<get-UNSUPPORTED>(){}[0]
+}
+
 final object tv.nomercy.player.core.plugins.cast/CastSenderEventKeys { // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys|null[0]
     final val Availability // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Availability|{}Availability[0]
         final fun <get-Availability>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.plugins.cast/CastSenderEvents.Availability> // tv.nomercy.player.core.plugins.cast/CastSenderEventKeys.Availability.<get-Availability>|<get-Availability>(){}[0]
@@ -11298,6 +11659,8 @@ final object tv.nomercy.player.core.ports/CanonicalBackendEvent { // tv.nomercy.
         final fun <get-LEVEL_CONSIDERED>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.LEVEL_CONSIDERED.<get-LEVEL_CONSIDERED>|<get-LEVEL_CONSIDERED>(){}[0]
     final const val LEVEL_SWITCHED // tv.nomercy.player.core.ports/CanonicalBackendEvent.LEVEL_SWITCHED|{}LEVEL_SWITCHED[0]
         final fun <get-LEVEL_SWITCHED>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.LEVEL_SWITCHED.<get-LEVEL_SWITCHED>|<get-LEVEL_SWITCHED>(){}[0]
+    final const val LIVE // tv.nomercy.player.core.ports/CanonicalBackendEvent.LIVE|{}LIVE[0]
+        final fun <get-LIVE>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.LIVE.<get-LIVE>|<get-LIVE>(){}[0]
     final const val LOADED_METADATA // tv.nomercy.player.core.ports/CanonicalBackendEvent.LOADED_METADATA|{}LOADED_METADATA[0]
         final fun <get-LOADED_METADATA>(): kotlin/String // tv.nomercy.player.core.ports/CanonicalBackendEvent.LOADED_METADATA.<get-LOADED_METADATA>|<get-LOADED_METADATA>(){}[0]
     final const val LOAD_START // tv.nomercy.player.core.ports/CanonicalBackendEvent.LOAD_START|{}LOAD_START[0]
@@ -11443,8 +11806,12 @@ final const val tv.nomercy.player.core.plugins.canvas/CANVAS_RENDERER_FAILED // 
     final fun <get-CANVAS_RENDERER_FAILED>(): kotlin/String // tv.nomercy.player.core.plugins.canvas/CANVAS_RENDERER_FAILED.<get-CANVAS_RENDERER_FAILED>|<get-CANVAS_RENDERER_FAILED>(){}[0]
 final const val tv.nomercy.player.core.plugins.canvas/DEFAULT_CANVAS_FPS // tv.nomercy.player.core.plugins.canvas/DEFAULT_CANVAS_FPS|{}DEFAULT_CANVAS_FPS[0]
     final fun <get-DEFAULT_CANVAS_FPS>(): kotlin/Int // tv.nomercy.player.core.plugins.canvas/DEFAULT_CANVAS_FPS.<get-DEFAULT_CANVAS_FPS>|<get-DEFAULT_CANVAS_FPS>(){}[0]
+final const val tv.nomercy.player.core.plugins.cast/CAST_ANSWER_MS // tv.nomercy.player.core.plugins.cast/CAST_ANSWER_MS|{}CAST_ANSWER_MS[0]
+    final fun <get-CAST_ANSWER_MS>(): kotlin/Long // tv.nomercy.player.core.plugins.cast/CAST_ANSWER_MS.<get-CAST_ANSWER_MS>|<get-CAST_ANSWER_MS>(){}[0]
 final const val tv.nomercy.player.core.plugins.cast/CAST_RECEIVER_NAMESPACE // tv.nomercy.player.core.plugins.cast/CAST_RECEIVER_NAMESPACE|{}CAST_RECEIVER_NAMESPACE[0]
     final fun <get-CAST_RECEIVER_NAMESPACE>(): kotlin/String // tv.nomercy.player.core.plugins.cast/CAST_RECEIVER_NAMESPACE.<get-CAST_RECEIVER_NAMESPACE>|<get-CAST_RECEIVER_NAMESPACE>(){}[0]
+final const val tv.nomercy.player.core.plugins.cast/DEFAULT_CAST_RECEIVER_APP_ID // tv.nomercy.player.core.plugins.cast/DEFAULT_CAST_RECEIVER_APP_ID|{}DEFAULT_CAST_RECEIVER_APP_ID[0]
+    final fun <get-DEFAULT_CAST_RECEIVER_APP_ID>(): kotlin/String // tv.nomercy.player.core.plugins.cast/DEFAULT_CAST_RECEIVER_APP_ID.<get-DEFAULT_CAST_RECEIVER_APP_ID>|<get-DEFAULT_CAST_RECEIVER_APP_ID>(){}[0]
 final const val tv.nomercy.player.core.plugins.embed/EMBED_COMMAND_TYPE // tv.nomercy.player.core.plugins.embed/EMBED_COMMAND_TYPE|{}EMBED_COMMAND_TYPE[0]
     final fun <get-EMBED_COMMAND_TYPE>(): kotlin/String // tv.nomercy.player.core.plugins.embed/EMBED_COMMAND_TYPE.<get-EMBED_COMMAND_TYPE>|<get-EMBED_COMMAND_TYPE>(){}[0]
 final const val tv.nomercy.player.core.plugins.embed/EMBED_EVENT_TYPE // tv.nomercy.player.core.plugins.embed/EMBED_EVENT_TYPE|{}EMBED_EVENT_TYPE[0]
@@ -11474,8 +11841,6 @@ final val tv.nomercy.player.core.cues/builtInCueParsers // tv.nomercy.player.cor
     final fun <get-builtInCueParsers>(): kotlin.collections/List<tv.nomercy.player.core.ports/CueParser<*>> // tv.nomercy.player.core.cues/builtInCueParsers.<get-builtInCueParsers>|<get-builtInCueParsers>(){}[0]
 final val tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN // tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN|{}DEFAULT_TV_OVERSCAN[0]
     final fun <get-DEFAULT_TV_OVERSCAN>(): tv.nomercy.player.core.device/SafeAreaInsets // tv.nomercy.player.core.device/DEFAULT_TV_OVERSCAN.<get-DEFAULT_TV_OVERSCAN>|<get-DEFAULT_TV_OVERSCAN>(){}[0]
-final val tv.nomercy.player.core.device/ERROR_PARTS // tv.nomercy.player.core.device/ERROR_PARTS|{}ERROR_PARTS[0]
-    final fun <get-ERROR_PARTS>(): kotlin.collections/List<tv.nomercy.player.core.device/Part> // tv.nomercy.player.core.device/ERROR_PARTS.<get-ERROR_PARTS>|<get-ERROR_PARTS>(){}[0]
 final val tv.nomercy.player.core.device/REASON_CODES // tv.nomercy.player.core.device/REASON_CODES|{}REASON_CODES[0]
     final fun <get-REASON_CODES>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<tv.nomercy.player.core.device/ReasonCode>> // tv.nomercy.player.core.device/REASON_CODES.<get-REASON_CODES>|<get-REASON_CODES>(){}[0]
 final val tv.nomercy.player.core.device/SOURCE_PARTS // tv.nomercy.player.core.device/SOURCE_PARTS|{}SOURCE_PARTS[0]
@@ -11484,10 +11849,6 @@ final val tv.nomercy.player.core.errors/facts // tv.nomercy.player.core.errors/f
     final fun (tv.nomercy.player.core.errors/PlayerError).<get-facts>(): tv.nomercy.player.core.errors/ErrorFacts? // tv.nomercy.player.core.errors/facts.<get-facts>|<get-facts>@tv.nomercy.player.core.errors.PlayerError(){}[0]
 final val tv.nomercy.player.core.errors/facts // tv.nomercy.player.core.errors/facts|@tv.nomercy.player.core.events.PlayerErrorEvent{}facts[0]
     final fun (tv.nomercy.player.core.events/PlayerErrorEvent).<get-facts>(): tv.nomercy.player.core.errors/ErrorFacts? // tv.nomercy.player.core.errors/facts.<get-facts>|<get-facts>@tv.nomercy.player.core.events.PlayerErrorEvent(){}[0]
-final val tv.nomercy.player.core.errors/part // tv.nomercy.player.core.errors/part|@tv.nomercy.player.core.errors.PlayerError{}part[0]
-    final fun (tv.nomercy.player.core.errors/PlayerError).<get-part>(): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/part.<get-part>|<get-part>@tv.nomercy.player.core.errors.PlayerError(){}[0]
-final val tv.nomercy.player.core.errors/part // tv.nomercy.player.core.errors/part|@tv.nomercy.player.core.events.PlayerErrorEvent{}part[0]
-    final fun (tv.nomercy.player.core.events/PlayerErrorEvent).<get-part>(): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/part.<get-part>|<get-part>@tv.nomercy.player.core.events.PlayerErrorEvent(){}[0]
 final val tv.nomercy.player.core.player/HOT_MUTATIONS // tv.nomercy.player.core.player/HOT_MUTATIONS|{}HOT_MUTATIONS[0]
     final fun <get-HOT_MUTATIONS>(): kotlin.collections/Set<kotlin/String> // tv.nomercy.player.core.player/HOT_MUTATIONS.<get-HOT_MUTATIONS>|<get-HOT_MUTATIONS>(){}[0]
 final val tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS // tv.nomercy.player.core.plugins.embed/DEFAULT_EMBED_EVENTS|{}DEFAULT_EMBED_EVENTS[0]
@@ -11511,7 +11872,6 @@ final fun tv.nomercy.player.core.cues/parseVtt(kotlin/String): kotlin.collection
 final fun tv.nomercy.player.core.cues/parseVttSprite(kotlin/String, kotlin/String? = ...): kotlin.collections/List<tv.nomercy.player.core.cues/SpriteCue> // tv.nomercy.player.core.cues/parseVttSprite|parseVttSprite(kotlin.String;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.cues/parseVttSubtitles(kotlin/String): kotlin.collections/List<tv.nomercy.player.core.cues/VttCue> // tv.nomercy.player.core.cues/parseVttSubtitles|parseVttSubtitles(kotlin.String){}[0]
 final fun tv.nomercy.player.core.cues/parseVttTimestamp(kotlin/String): kotlin/Double? // tv.nomercy.player.core.cues/parseVttTimestamp|parseVttTimestamp(kotlin.String){}[0]
-final fun tv.nomercy.player.core.device/mediaElementFailure(kotlin/Int?, kotlin/String?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.device/mediaElementFailure|mediaElementFailure(kotlin.Int?;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.device/platformDecodeProfile(): tv.nomercy.player.core.device/DeviceDecodeProfile // tv.nomercy.player.core.device/platformDecodeProfile|platformDecodeProfile(){}[0]
 final fun tv.nomercy.player.core.device/platformDeviceCapabilities(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/DeviceCapabilities // tv.nomercy.player.core.device/platformDeviceCapabilities|platformDeviceCapabilities(tv.nomercy.player.core.ports.PlatformContext){}[0]
 final fun tv.nomercy.player.core.device/platformOverscan(tv.nomercy.player.core.ports/PlatformContext): tv.nomercy.player.core.device/SafeAreaInsets // tv.nomercy.player.core.device/platformOverscan|platformOverscan(tv.nomercy.player.core.ports.PlatformContext){}[0]
@@ -11520,7 +11880,6 @@ final fun tv.nomercy.player.core.device/reasonTextKey(tv.nomercy.player.core.dev
 final fun tv.nomercy.player.core.dsp/perceptualGain(kotlin/Float): kotlin/Float // tv.nomercy.player.core.dsp/perceptualGain|perceptualGain(kotlin.Float){}[0]
 final fun tv.nomercy.player.core.errors/browserPolicyError(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/BrowserPolicyError // tv.nomercy.player.core.errors/browserPolicyError|browserPolicyError(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/mediaFormatError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/MediaFormatError // tv.nomercy.player.core.errors/mediaFormatError|mediaFormatError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
-final fun tv.nomercy.player.core.errors/partOfReason(tv.nomercy.player.core.device/ReasonCode): tv.nomercy.player.core.device/Part? // tv.nomercy.player.core.errors/partOfReason|partOfReason(tv.nomercy.player.core.device.ReasonCode){}[0]
 final fun tv.nomercy.player.core.errors/pluginError(kotlin/String, kotlin/String, tv.nomercy.player.core.errors/Severity = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/PluginError // tv.nomercy.player.core.errors/pluginError|pluginError(kotlin.String;kotlin.String;tv.nomercy.player.core.errors.Severity;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/resourceError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/ResourceError // tv.nomercy.player.core.errors/resourceError|resourceError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
 final fun tv.nomercy.player.core.errors/stateError(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): tv.nomercy.player.core.errors/StateError // tv.nomercy.player.core.errors/stateError|stateError(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
@@ -11536,6 +11895,11 @@ final fun tv.nomercy.player.core.media/fillChapterGaps(kotlin.collections/List<t
 final fun tv.nomercy.player.core.media/normalizeLanguage(kotlin/String?): kotlin/String? // tv.nomercy.player.core.media/normalizeLanguage|normalizeLanguage(kotlin.String?){}[0]
 final fun tv.nomercy.player.core.media/sameLanguageTag(kotlin/String, kotlin/String): kotlin/Boolean // tv.nomercy.player.core.media/sameLanguageTag|sameLanguageTag(kotlin.String;kotlin.String){}[0]
 final fun tv.nomercy.player.core.plugins.audio/audioFocusPlugin(tv.nomercy.player.core.controllers/ComposedPlayer, kotlinx.coroutines/CoroutineScope, kotlin/Function1<kotlin/Float, kotlin/Unit> = ..., kotlin/Function0<tv.nomercy.player.core.ports/AudioFocusPort> = ..., tv.nomercy.player.core.plugins.audio/AudioFocusArbiter = ...): tv.nomercy.player.core.plugins.audio/AudioFocusPlugin // tv.nomercy.player.core.plugins.audio/audioFocusPlugin|audioFocusPlugin(tv.nomercy.player.core.controllers.ComposedPlayer;kotlinx.coroutines.CoroutineScope;kotlin.Function1<kotlin.Float,kotlin.Unit>;kotlin.Function0<tv.nomercy.player.core.ports.AudioFocusPort>;tv.nomercy.player.core.plugins.audio.AudioFocusArbiter){}[0]
+final fun tv.nomercy.player.core.plugins.cast/castCredentialsMessage(tv.nomercy.player.core.plugins.cast/CastCredentials): kotlin/String // tv.nomercy.player.core.plugins.cast/castCredentialsMessage|castCredentialsMessage(tv.nomercy.player.core.plugins.cast.CastCredentials){}[0]
+final fun tv.nomercy.player.core.plugins.cast/castCredentialsRequest(): kotlin/String // tv.nomercy.player.core.plugins.cast/castCredentialsRequest|castCredentialsRequest(){}[0]
+final fun tv.nomercy.player.core.plugins.cast/castErrorMessage(kotlin/String, kotlin/Int? = ...): kotlin/String // tv.nomercy.player.core.plugins.cast/castErrorMessage|castErrorMessage(kotlin.String;kotlin.Int?){}[0]
+final fun tv.nomercy.player.core.plugins.cast/isCastCredentialsRequest(kotlin/String): kotlin/Boolean // tv.nomercy.player.core.plugins.cast/isCastCredentialsRequest|isCastCredentialsRequest(kotlin.String){}[0]
+final fun tv.nomercy.player.core.plugins.cast/parseCastCredentials(kotlin/String): tv.nomercy.player.core.plugins.cast/CastCredentials? // tv.nomercy.player.core.plugins.cast/parseCastCredentials|parseCastCredentials(kotlin.String){}[0]
 final fun tv.nomercy.player.core.ports/bufferedFrontier(kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange>, kotlin/Double): kotlin/Double // tv.nomercy.player.core.ports/bufferedFrontier|bufferedFrontier(kotlin.collections.List<tv.nomercy.player.core.ports.TimeRange>;kotlin.Double){}[0]
 final fun tv.nomercy.player.core.ports/currentDevice(): tv.nomercy.player.core.ports/Device // tv.nomercy.player.core.ports/currentDevice|currentDevice(){}[0]
 final fun tv.nomercy.player.core.ports/declaredRangeOf(tv.nomercy.player.core.media/DynamicRange): tv.nomercy.player.core.ports/DynamicRange // tv.nomercy.player.core.ports/declaredRangeOf|declaredRangeOf(tv.nomercy.player.core.media.DynamicRange){}[0]
@@ -11624,6 +11988,7 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
     final fun duration(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerVideoBackend.duration|duration(){}[0]
     final fun externalPlayback(): tv.nomercy.player.core.ports/ExternalPlayback // tv.nomercy.player.core.ports/AVPlayerVideoBackend.externalPlayback|externalPlayback(){}[0]
     final fun hdrOnSdrFallback(tv.nomercy.player.core.ports/HdrOnSdrFallback) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.hdrOnSdrFallback|hdrOnSdrFallback(tv.nomercy.player.core.ports.HdrOnSdrFallback){}[0]
+    final fun isLive(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.isLive|isLive(){}[0]
     final fun mute() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.mute|mute(){}[0]
     final fun off(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.off|off(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
     final fun on(kotlin/String, kotlin/Function1<kotlin/Any?, kotlin/Unit>) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.on|on(kotlin.String;kotlin.Function1<kotlin.Any?,kotlin.Unit>){}[0]
@@ -11635,6 +12000,7 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
     final fun qualityLevels(): kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.qualityLevels|qualityLevels(){}[0]
     final fun release() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.release|release(){}[0]
     final fun seekableRanges(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.seekableRanges|seekableRanges(){}[0]
+    final fun setLiveSync(tv.nomercy.player.core.ports/LiveSyncOptions) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.setLiveSync|setLiveSync(tv.nomercy.player.core.ports.LiveSyncOptions){}[0]
     final fun state(): tv.nomercy.player.core.ports/BackendState // tv.nomercy.player.core.ports/AVPlayerVideoBackend.state|state(){}[0]
     final fun stop() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.stop|stop(){}[0]
     final fun subtitleTrack(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.core.ports/AVPlayerVideoBackend.subtitleTrack|subtitleTrack(){}[0]

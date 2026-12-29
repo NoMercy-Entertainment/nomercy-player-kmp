@@ -483,7 +483,10 @@ public class BackendBridge(
 				message = engineWord ?: "the engine reported a failure and did not say which",
 				severity = Severity.ERROR,
 				scope = ErrorScope.backend(kind),
-				context = mapOf("engine" to kind, "reported" to engineWord) + failure.factsContext(),
+				context =
+					mapOf("engine" to kind, "reported" to engineWord) +
+						listOfNotNull(failure?.part?.let { "part" to it.id }) +
+						failure.factsContext(),
 				reason = failure?.reason,
 			),
 		)

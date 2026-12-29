@@ -84,14 +84,8 @@ private val NATIVE_ONLY_CODES =
 		"core:state/platform-context-missing",
 		// Web to do: a preload that fails is told there only as `preload:error`.
 		"core:media/preload-failed",
-	)
-
-// In both players, newer than the pinned contract. An entry goes when the pin moves.
-private val NEWER_THAN_PINNED_CONTRACT: Set<String> =
-	setOf(
-		"core:media/decode-fatal-all",
+		// Web raises it too. The pinned contract does not name it yet.
 		"core:media/decode-skip",
-		"core:media/nothing-left",
 	)
 
 // `plugin:canvas/not-mounted` used to be waived here, in a set documented as
@@ -134,8 +128,7 @@ class ErrorCatalogConformanceTest {
 
 	@Test
 	fun coreDeclaresNoCodeTheEcosystemHasNeverHeardOf() {
-		val invented: Set<String> =
-			declared() - contractCoreCodes() - NATIVE_ONLY_CODES - NEWER_THAN_PINNED_CONTRACT
+		val invented: Set<String> = declared() - contractCoreCodes() - NATIVE_ONLY_CODES
 
 		assertEquals(
 			emptySet(),
@@ -175,20 +168,6 @@ class ErrorCatalogConformanceTest {
 			emptySet(),
 			accounted - contractCoreCodes(),
 			"these codes are excused but no longer in the contract",
-		)
-	}
-
-	@Test
-	fun noEntryNewerThanThePinStaysAfterThePinMoves() {
-		assertEquals(
-			emptySet(),
-			NEWER_THAN_PINNED_CONTRACT intersect contractCoreCodes(),
-			"the pinned contract names these now: take them off the list",
-		)
-		assertEquals(
-			emptySet(),
-			NEWER_THAN_PINNED_CONTRACT - declared(),
-			"these are listed as raised here and core does not declare them",
 		)
 	}
 

@@ -11,7 +11,7 @@ package tv.nomercy.player.video
 import tv.nomercy.player.core.events.EventKey
 
 // The events only a video player has, on top of everything CoreEvents already
-// carries. Nineteen keys, each name identical to its web VideoEventMap entry.
+// carries. Each name is identical to its web VideoEventMap entry.
 //
 // A listener for a core event uses CoreEvents even on a video player: there is
 // one bus and one set of names, and the split is about which library owns the
@@ -30,6 +30,9 @@ public object VideoEvents {
 	public val DisplayMessage: EventKey<tv.nomercy.player.video.DisplayMessage> = EventKey("display-message")
 	public val Fullscreen: EventKey<ViewModeChange> = EventKey("fullscreen")
 	public val Levels: EventKey<LevelsChange> = EventKey("levels")
+
+	/** The source turned live or stopped being live. NMVideoPlayer.live() holds the same value. */
+	public val Live: EventKey<LiveChange> = EventKey("live")
 	public val Pip: EventKey<ViewModeChange> = EventKey("pip")
 
 	/** The preview images of the item that plays are other ones now. */
@@ -58,6 +61,7 @@ public object VideoEvents {
 			DisplayMessage,
 			Fullscreen,
 			Levels,
+			Live,
 			Pip,
 			Previews,
 			QualityRequested,

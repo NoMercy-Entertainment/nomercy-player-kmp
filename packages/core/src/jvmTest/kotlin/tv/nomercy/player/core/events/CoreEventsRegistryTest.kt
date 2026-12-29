@@ -16,10 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// Events of a newer web release than the vendored contract pin (2.0.4). An entry
-// leaves this set when the pin moves past the release that added it.
-internal val AHEAD_OF_PINNED_CONTRACT: Set<String> = setOf("descriptionCue")
-
 // The registry against the contract it was generated from.
 //
 // The generator preserves existing keys and adds the rest, which means it can
@@ -57,7 +53,7 @@ class CoreEventsRegistryTest {
 		)
 		assertEquals(
 			emptySet(),
-			declared - contract - AHEAD_OF_PINNED_CONTRACT,
+			declared - contract,
 			"the registry has events the contract does not: nothing on the other ecosystems emits them",
 		)
 	}
@@ -73,7 +69,7 @@ class CoreEventsRegistryTest {
 
 	@Test
 	fun theRegistryIsNotEmptyAndCarriesTheSeamsItIsAboutParityFor() {
-		assertEquals(155, CoreEvents.all.size)
+		assertEquals(158, CoreEvents.all.size)
 
 		val names = CoreEvents.all.map { it.name }.toSet()
 		assertTrue(names.containsAll(listOf("play", "beforePlay", "playPrevented", "stream:error", "phase")))

@@ -13,6 +13,12 @@ import tv.nomercy.player.core.device.androidDeviceHost
 
 internal actual val mpvDeviceHost: DeviceHost? = null
 
+internal actual val mpvDecodingOptions: Map<String, String> = emptyMap()
+
+internal actual val mpvPictureWaitMs: Long? = null
+
+internal actual val mpvSilentPieceSeconds: Int? = null
+
 public actual fun defaultPlatform(): Platform =
 	object : Platform {
 		override val wakeLock: WakeLock = AndroidScreenWakeLock.shared

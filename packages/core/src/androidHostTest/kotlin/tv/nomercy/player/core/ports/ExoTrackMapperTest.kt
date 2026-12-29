@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.text.Cue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -78,6 +79,28 @@ class ExoTrackMapperTest {
 		assertEquals("ass", ExoFormatMapper.subtitleFormatOf(MimeTypes.TEXT_SSA))
 		assertEquals("ttml", ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_TTML))
 		assertEquals("pgs", ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_PGS))
+	}
+
+	@Test
+	fun closedCaptionsAreNamedAsSuchHoweverMedia3CarriesThem() {
+		assertEquals("cea-608", ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_CEA608))
+		assertEquals("cea-608", ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_MP4CEA608))
+		assertEquals("cea-708", ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_CEA708))
+		assertEquals(
+			"cea-608",
+			ExoFormatMapper.subtitleFormatOf(MimeTypes.APPLICATION_MEDIA3_CUES, MimeTypes.APPLICATION_CEA608),
+		)
+	}
+
+	@Test
+	fun rowNumberedCuesAreReadTopToBottom() {
+		// Row numbers count from the bottom when negative, and the mapped cue does not keep them.
+		val rows =
+			listOf(-1f to "third", -5f to "first", -3f to "second").map { (row, text) ->
+				Cue.Builder().setText(text).setLine(row, Cue.LINE_TYPE_NUMBER).build()
+			}
+
+		assertEquals(listOf("first", "second", "third"), ExoCueMapper.cuesOf(rows).map { it.text })
 	}
 
 	@Test

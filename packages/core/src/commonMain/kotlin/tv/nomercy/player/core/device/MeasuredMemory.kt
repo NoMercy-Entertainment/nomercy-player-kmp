@@ -42,6 +42,14 @@ private data class StoredResults(
 	val results: Map<String, StoredResult>,
 )
 
+private const val OFF_CHIP_KEY = "nm-off-chip-sources"
+
+@Serializable
+private data class StoredOffChip(
+	val measuredOn: String,
+	val addresses: Set<String>,
+)
+
 /** What playback showed on this device, per exact values. An update of the player or the system asks again. */
 public class MeasuredMemory(
 	/** Names the device, its system and their versions. */
@@ -54,11 +62,27 @@ public class MeasuredMemory(
 ) {
 	private val measuredOn: String = "$playerVersion|$device"
 	private val results: MutableStateFlow<Map<String, StoredResult>> = MutableStateFlow(emptyMap())
+	private val offChip: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())
 
 	/** Reads the results of earlier sessions. What this session measured is newer and stays. */
 	public suspend fun load() {
+		loadOffChip()
 		val stored: StoredResults = storage?.getJSON(STORAGE_KEY, StoredResults.serializer()) ?: return
 		if (stored.measuredOn == measuredOn) results.update { measured -> stored.results + measured }
+	}
+
+	private suspend fun loadOffChip() {
+		val stored: StoredOffChip = storage?.getJSON(OFF_CHIP_KEY, StoredOffChip.serializer()) ?: return
+		if (stored.measuredOn == measuredOn) offChip.update { known -> stored.addresses + known }
+	}
+
+	/** True when the file at [address] only played with the graphics chip left out. */
+	internal fun playsOffChip(address: String): Boolean = address in offChip.value
+
+	/** Not a refusal: the file plays, only its decoder is another one. */
+	internal suspend fun addOffChip(address: String) {
+		offChip.update { known -> known + address }
+		storage?.setJSON(OFF_CHIP_KEY, StoredOffChip(measuredOn, offChip.value), StoredOffChip.serializer())
 	}
 
 	// A source that is made on request is another encode, so nothing measured holds for it.

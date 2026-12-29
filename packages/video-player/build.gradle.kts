@@ -124,6 +124,8 @@ kotlin {
 			implementation(libs.ktor.client.content.negotiation)
 			implementation(libs.ktor.serialization.kotlinx.json)
 		}
+		// One shape check for all three players, kept with core's tests.
+		jvmTest { kotlin.srcDir(rootProject.file("packages/core/src/shapeCheck/kotlin")) }
 		jvmTest.dependencies {
 			// The surface gate asks the class what it exposes, which is the only
 			// way to notice a method renamed, never written, or invented here.
@@ -139,6 +141,9 @@ kotlin {
 			// only, never RemoteMediaClient/loadMedia. Android-only: Desktop/Apple
 			// reach the TV directly over /v1 and answer UnsupportedCastWaker.
 			implementation(libs.gms.play.services.cast.framework)
+			// The Cast Connect receiver on Android TV (AndroidGoogleCastTv).
+			implementation(libs.gms.play.services.cast.tv)
+			implementation(libs.androidx.media)
 			implementation(libs.androidx.mediarouter)
 			// The receiver's own server (P22b) — Netty + WebSockets, mirroring
 			// TvControlServer's own choice. Android-only: no other target

@@ -165,7 +165,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun getRootStorage ()Ltv/nomercy/player/core/ports/Storage;
 	public final fun getState ()Ltv/nomercy/player/core/controllers/StateController;
 	public fun getStateFlow ()Lkotlinx/coroutines/flow/StateFlow;
-	public final fun getStreamFactories ()Ltv/nomercy/player/core/ports/StreamRegistry;
+	public final fun getStreamFactories ()Ltv/nomercy/player/core/ports/PlayerStreamRegistry;
 	public fun getStreamFactory (Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
 	public final fun getTime ()Ltv/nomercy/player/core/controllers/TimeController;
 	public final fun getTransport ()Ltv/nomercy/player/core/controllers/TransportController;
@@ -176,14 +176,17 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun isMobile ()Z
 	public fun isTv ()Z
 	public fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun item (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun judge (Ltv/nomercy/player/core/device/PlayableSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun language ()Ljava/lang/String;
 	public fun language (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun live ()Ljava/lang/Boolean;
 	public fun load (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun load$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun loadQueue (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadQueue$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun metrics ()Ltv/nomercy/player/core/events/PlaybackMetrics;
 	protected fun movesOnDeviceChange (Z)Z
 	public fun mute (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -207,9 +210,22 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun platform ()Ltv/nomercy/player/core/ports/Platform;
 	public fun play (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun play$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun playNow (Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun playItem (ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun playState ()Ltv/nomercy/player/core/player/PlayState;
 	public fun playbackRate ()D
 	public fun playbackRate (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -226,22 +242,39 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun previousChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun quality ()Ltv/nomercy/player/core/ports/QualityLevel;
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
-	public fun qualityLevels ()Ljava/util/List;
+	public fun qualityLevels (Z)Ljava/util/List;
+	public static synthetic fun qualityLevels$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ZILjava/lang/Object;)Ljava/util/List;
 	public fun qualityMode ()Ltv/nomercy/player/core/ports/QualityMode;
 	public fun qualityMode (Ljava/lang/Integer;)V
 	public fun queue ()Ljava/util/List;
-	public fun queue (Ljava/util/List;)V
-	public fun queueAppend (Ljava/util/List;)V
-	public fun queueClear ()V
+	public fun queue (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queue$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueAppend (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public fun queueAppend (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueAppend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queueAppend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueClear (Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueClear$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun queueIndexOf (Ljava/lang/String;)I
-	public fun queueInsert (Ljava/util/List;I)V
+	public fun queueInsert (Ljava/util/List;ILtv/nomercy/player/core/player/ActionOptions;)V
+	public fun queueInsert (Ltv/nomercy/player/core/media/PlaylistItem;ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueInsert$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queueInsert$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun queueLength ()I
-	public fun queueMove (II)V
-	public fun queuePrepend (Ljava/util/List;)V
-	public fun queueRemove (Ljava/lang/String;)V
-	public fun queueRemoveAt (I)V
-	public fun queueShuffle ()V
-	public fun queueSort (Ljava/util/Comparator;)V
+	public fun queueMove (IILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueMove$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;IILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queuePrepend (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public fun queuePrepend (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queuePrepend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queuePrepend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueRemove (Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueRemove$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueRemoveAt (ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueRemoveAt$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueShuffle (Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueShuffle$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueSort (Ljava/util/Comparator;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueSort$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/Comparator;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun ready ()Lkotlinx/coroutines/Deferred;
 	public fun recordMetric (Ljava/lang/String;D)V
 	public fun recordMetric (Ltv/nomercy/player/core/controllers/Metric;D)V
@@ -261,6 +294,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun repeatState$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun report (Ltv/nomercy/player/core/errors/PlayerError;)V
 	public fun resolveCueParser (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
+	public fun resolveCustomStream (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamSource;
+	public static synthetic fun resolveCustomStream$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamSource;
 	public fun resolveUrl (Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun resolveUrl$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun restart (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -272,7 +307,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun seekByPercentage$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun seekToChapter (ILtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun seekToChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun seekToIndex (I)V
+	public fun seekToIndex (ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun seekToIndex$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun seekable ()Ljava/util/List;
 	public fun setPreloadStrategy (Ltv/nomercy/player/core/ports/PreloadStrategy;)V
 	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V
@@ -292,6 +328,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitles ()Ljava/util/List;
 	public fun t (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public final fun t (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public static synthetic fun t$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/String;
 	public fun time ()D
 	public fun time (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun time$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -399,9 +437,10 @@ public final class tv/nomercy/player/core/controllers/PlayerContext {
 	public final fun getAdvisories ()Lkotlin/jvm/functions/Function3;
 	public final fun getAuth ()Ltv/nomercy/player/core/controllers/AuthController;
 	public final fun getBackend ()Ltv/nomercy/player/core/ports/MediaBackend;
-	public final fun getBacklog ()Ltv/nomercy/player/core/media/MediaList;
+	public final fun getBacklog ()Ltv/nomercy/player/core/media/PlayerMediaList;
 	public final fun getBufferState ()Ltv/nomercy/player/core/player/BufferState;
 	public final fun getEmitter ()Ltv/nomercy/player/core/events/EventEmitter;
+	public final fun getEngineItem ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun getInternalCurrentTime ()D
 	public final fun getInternalDuration ()D
 	public final fun getInternalVolume ()I
@@ -410,11 +449,13 @@ public final class tv/nomercy/player/core/controllers/PlayerContext {
 	public final fun getLoadedItemId ()Ljava/lang/String;
 	public final fun getMutationGuards ()Ltv/nomercy/player/core/player/MutationGuards;
 	public final fun getOnBufferStateChange ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnItemLoaded ()Lkotlin/jvm/functions/Function0;
 	public final fun getPhase ()Ltv/nomercy/player/core/player/PlayerPhase;
 	public final fun getPlayState ()Ltv/nomercy/player/core/player/PlayState;
 	public final fun getPlaybackRate ()D
+	public final fun getPlaysRequestedSource ()Z
 	public final fun getPreferredAudioLanguageFor ()Lkotlin/jvm/functions/Function1;
-	public final fun getQueue ()Ltv/nomercy/player/core/media/MediaList;
+	public final fun getQueue ()Ltv/nomercy/player/core/media/PlayerMediaList;
 	public final fun getQueueWired ()Z
 	public final fun getRepeatState ()Ltv/nomercy/player/core/player/RepeatState;
 	public final fun getShuffleState ()Ltv/nomercy/player/core/player/ShuffleState;
@@ -443,6 +484,7 @@ public final class tv/nomercy/player/core/controllers/PlayerContext {
 	public final fun setLoadedItemId (Ljava/lang/String;)V
 	public final fun setMutationGuards (Ltv/nomercy/player/core/player/MutationGuards;)V
 	public final fun setOnBufferStateChange (Lkotlin/jvm/functions/Function0;)V
+	public final fun setOnItemLoaded (Lkotlin/jvm/functions/Function0;)V
 	public final fun setPlayState (Ltv/nomercy/player/core/player/PlayState;)V
 	public final fun setPlaybackRate (D)V
 	public final fun setPreferredAudioLanguageFor (Lkotlin/jvm/functions/Function1;)V
@@ -481,8 +523,8 @@ public class tv/nomercy/player/core/controllers/QueueController {
 	protected fun ingest (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun isItemSubtitleAnnouncement (Ltv/nomercy/player/core/events/SubtitlePayload;)Z
 	public final fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun item (Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1206,10 +1248,6 @@ public final class tv/nomercy/player/core/device/MeasuredMemory {
 	public final fun find (Ltv/nomercy/player/core/device/PlayableSource;Ltv/nomercy/player/core/device/SoundFacts;)Ljava/util/List;
 	public static synthetic fun find$default (Ltv/nomercy/player/core/device/MeasuredMemory;Ltv/nomercy/player/core/device/PlayableSource;Ltv/nomercy/player/core/device/SoundFacts;ILjava/lang/Object;)Ljava/util/List;
 	public final fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class tv/nomercy/player/core/device/MediaElementFailureKt {
-	public static final fun mediaElementFailure (Ljava/lang/Integer;Ljava/lang/String;)Ltv/nomercy/player/core/ports/EngineFailure;
 }
 
 public final class tv/nomercy/player/core/device/OfferAnswer {
@@ -2096,7 +2134,6 @@ public final class tv/nomercy/player/core/device/Verdict$Refused : tv/nomercy/pl
 }
 
 public final class tv/nomercy/player/core/device/VerdictKt {
-	public static final fun getERROR_PARTS ()Ljava/util/List;
 	public static final fun getSOURCE_PARTS ()Ljava/util/List;
 }
 
@@ -2678,7 +2715,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field CLIENT_ERROR Ljava/lang/String;
 	public static final field CODEC_UNSUPPORTED Ljava/lang/String;
 	public static final field CROSSFADE_UNSUPPORTED Ljava/lang/String;
-	public static final field DECODE_SKIP Ljava/lang/String;
+	public static final field DECODE_FATAL_ALL Ljava/lang/String;
 	public static final field DISPOSED Ljava/lang/String;
 	public static final field FORBIDDEN Ljava/lang/String;
 	public static final field FRAGMENT_FAILED Ljava/lang/String;
@@ -2686,6 +2723,7 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field GONE Ljava/lang/String;
 	public static final field HDR_UNPLAYABLE Ljava/lang/String;
 	public static final field INSTANCE Ltv/nomercy/player/core/errors/CoreErrorCodes;
+	public static final field INVALID_REQUEST Ljava/lang/String;
 	public static final field LOAD_FAILED Ljava/lang/String;
 	public static final field MEDIA_ABSENT Ljava/lang/String;
 	public static final field MISSING_URL Ljava/lang/String;
@@ -2702,14 +2740,16 @@ public final class tv/nomercy/player/core/errors/CoreErrorCodes {
 	public static final field PLAYLIST_FETCH_ERROR Ljava/lang/String;
 	public static final field PLAYLIST_FETCH_FAILED Ljava/lang/String;
 	public static final field PLAYLIST_PARSE_ERROR Ljava/lang/String;
-	public static final field PRELOAD_FAILED Ljava/lang/String;
 	public static final field QUEUE_EMPTY Ljava/lang/String;
 	public static final field RATE_LIMITED Ljava/lang/String;
 	public static final field REFRESH_FAILED Ljava/lang/String;
+	public static final field REQUEST_BUILD_FAILED Ljava/lang/String;
 	public static final field REQUEST_TIMEOUT Ljava/lang/String;
 	public static final field SERVER_ERROR Ljava/lang/String;
 	public static final field SERVER_ERROR_OTHER Ljava/lang/String;
 	public static final field SERVICE_UNAVAILABLE Ljava/lang/String;
+	public static final field SOURCE_LATE Ljava/lang/String;
+	public static final field STREAM_SERVER_ERROR Ljava/lang/String;
 	public static final field UNAUTHENTICATED Ljava/lang/String;
 	public final fun getAll ()Ljava/util/Set;
 }
@@ -2769,9 +2809,6 @@ public final class tv/nomercy/player/core/errors/ErrorFactsKt {
 	public static final field ERROR_FACTS Ljava/lang/String;
 	public static final fun getFacts (Ltv/nomercy/player/core/errors/PlayerError;)Ltv/nomercy/player/core/errors/ErrorFacts;
 	public static final fun getFacts (Ltv/nomercy/player/core/events/PlayerErrorEvent;)Ltv/nomercy/player/core/errors/ErrorFacts;
-	public static final fun getPart (Ltv/nomercy/player/core/errors/PlayerError;)Ltv/nomercy/player/core/device/Part;
-	public static final fun getPart (Ltv/nomercy/player/core/events/PlayerErrorEvent;)Ltv/nomercy/player/core/device/Part;
-	public static final fun partOfReason (Ltv/nomercy/player/core/device/ReasonCode;)Ltv/nomercy/player/core/device/Part;
 }
 
 public final class tv/nomercy/player/core/errors/ErrorScope {
@@ -3400,6 +3437,9 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getSetupStartError ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getShuffle ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getShufflePrevented ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceChosen ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceRefused ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getSourceSwitched ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStop ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStopPrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getStreamEncrypted ()Ltv/nomercy/player/core/events/EventKey;
@@ -3644,6 +3684,16 @@ public final class tv/nomercy/player/core/events/LoadPreventedPayload {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/events/MapEventBus : tv/nomercy/player/core/events/PlayerEventBus {
+	public fun <init> ()V
+	public fun emit (Ljava/lang/String;Ljava/lang/Object;)V
+	public fun hasListeners (Ljava/lang/String;)Z
+	public fun listenerCount ()I
+	public fun listenersOf (Ljava/lang/String;)Ljava/util/List;
+	public fun off (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class tv/nomercy/player/core/events/MutationPreventedPayload {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3759,6 +3809,15 @@ public final class tv/nomercy/player/core/events/PlayerErrorEvent {
 	public final fun getSuggestion ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/events/PlayerEventBus {
+	public abstract fun emit (Ljava/lang/String;Ljava/lang/Object;)V
+	public abstract fun hasListeners (Ljava/lang/String;)Z
+	public abstract fun listenerCount ()I
+	public abstract fun listenersOf (Ljava/lang/String;)Ljava/util/List;
+	public abstract fun off (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun on (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class tv/nomercy/player/core/events/PlaylistErrorPayload {
@@ -4144,10 +4203,8 @@ public final class tv/nomercy/player/core/events/StreamError {
 	public final fun copy (Ljava/lang/String;Z)Ltv/nomercy/player/core/events/StreamError;
 	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/StreamError;Ljava/lang/String;ZILjava/lang/Object;)Ltv/nomercy/player/core/events/StreamError;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContext ()Ljava/util/Map;
 	public final fun getDetails ()Ljava/lang/String;
 	public final fun getFatal ()Z
-	public final fun getReason ()Ltv/nomercy/player/core/device/ReasonCode;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -4718,44 +4775,44 @@ public final class tv/nomercy/player/core/media/MediaItem : tv/nomercy/player/co
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class tv/nomercy/player/core/media/MediaList {
+public final class tv/nomercy/player/core/media/MediaList : tv/nomercy/player/core/media/PlayerMediaList {
 	public fun <init> ()V
 	public fun <init> (Ltv/nomercy/player/core/ports/ShuffleStrategy;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/ports/ShuffleStrategy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun append (Ljava/util/List;)V
-	public final fun clear ()V
-	public final fun current ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun currentIndex ()I
-	public final fun dispose ()V
-	public final fun get ()Ljava/util/List;
-	public final fun indexOf (Ljava/lang/String;)I
-	public final fun insert (Ljava/util/List;I)V
-	public final fun length ()I
-	public final fun move (II)V
-	public final fun onAppend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onChange (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onClear (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onCurrent (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onInsert (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onMove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onPrepend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onRemove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onShuffle (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun onSort (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
-	public final fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun prepend (Ljava/util/List;)V
-	public final fun remove (Ljava/lang/String;)V
-	public final fun removeAt (I)V
-	public final fun replaceItem (Ljava/lang/String;Ltv/nomercy/player/core/media/PlaylistItem;)V
-	public final fun set (Ljava/util/List;)V
-	public final fun setCurrent (I)V
-	public final fun setCurrent (Ljava/lang/String;)V
-	public final fun setCurrent (Lkotlin/jvm/functions/Function1;)V
-	public final fun setCurrent (Ltv/nomercy/player/core/media/PlaylistItem;)V
-	public final fun setShuffleStrategy (Ltv/nomercy/player/core/ports/ShuffleStrategy;)V
-	public final fun shuffle ()V
-	public final fun sort (Ljava/util/Comparator;)V
+	public fun append (Ljava/util/List;)V
+	public fun clear ()V
+	public fun current ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun currentIndex ()I
+	public fun dispose ()V
+	public fun get ()Ljava/util/List;
+	public fun indexOf (Ljava/lang/String;)I
+	public fun insert (Ljava/util/List;I)V
+	public fun length ()I
+	public fun move (II)V
+	public fun onAppend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onChange (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onClear (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onCurrent (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onInsert (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onMove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onPrepend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onRemove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onShuffle (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun onSort (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun prepend (Ljava/util/List;)V
+	public fun remove (Ljava/lang/String;)V
+	public fun removeAt (I)V
+	public fun replaceItem (Ljava/lang/String;Ltv/nomercy/player/core/media/PlaylistItem;)V
+	public fun set (Ljava/util/List;)V
+	public fun setCurrent (I)V
+	public fun setCurrent (Ljava/lang/String;)V
+	public fun setCurrent (Lkotlin/jvm/functions/Function1;)V
+	public fun setCurrent (Ltv/nomercy/player/core/media/PlaylistItem;)V
+	public fun setShuffleStrategy (Ltv/nomercy/player/core/ports/ShuffleStrategy;)V
+	public fun shuffle ()V
+	public fun sort (Ljava/util/Comparator;)V
 }
 
 public final class tv/nomercy/player/core/media/MediaListAppend {
@@ -4856,6 +4913,43 @@ public final class tv/nomercy/player/core/media/MediaListRemove {
 	public final fun getItem ()Ljava/lang/Object;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/media/PlayerMediaList {
+	public abstract fun append (Ljava/util/List;)V
+	public abstract fun clear ()V
+	public abstract fun current ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public abstract fun currentIndex ()I
+	public abstract fun dispose ()V
+	public abstract fun get ()Ljava/util/List;
+	public abstract fun indexOf (Ljava/lang/String;)I
+	public abstract fun insert (Ljava/util/List;I)V
+	public abstract fun length ()I
+	public abstract fun move (II)V
+	public abstract fun onAppend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onChange (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onClear (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onCurrent (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onInsert (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onMove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onPrepend (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onRemove (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onShuffle (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun onSort (Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
+	public abstract fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public abstract fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public abstract fun prepend (Ljava/util/List;)V
+	public abstract fun remove (Ljava/lang/String;)V
+	public abstract fun removeAt (I)V
+	public abstract fun replaceItem (Ljava/lang/String;Ltv/nomercy/player/core/media/PlaylistItem;)V
+	public abstract fun set (Ljava/util/List;)V
+	public abstract fun setCurrent (I)V
+	public abstract fun setCurrent (Ljava/lang/String;)V
+	public abstract fun setCurrent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun setCurrent (Ltv/nomercy/player/core/media/PlaylistItem;)V
+	public abstract fun setShuffleStrategy (Ltv/nomercy/player/core/ports/ShuffleStrategy;)V
+	public abstract fun shuffle ()V
+	public abstract fun sort (Ljava/util/Comparator;)V
 }
 
 public abstract interface class tv/nomercy/player/core/media/PlaylistItem {
@@ -5064,8 +5158,8 @@ public final class tv/nomercy/player/core/natives/libmpv/MpvHandle : com/sun/jna
 
 public final class tv/nomercy/player/core/net/AuthFetch {
 	public static final field UNAUTHENTICATED_RETRY Ljava/lang/String;
-	public fun <init> (Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/controllers/AuthController;IJLkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/controllers/AuthController;IJLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/controllers/AuthController;IJLkotlin/jvm/functions/Function1;Ljava/util/Map;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/controllers/AuthController;IJLkotlin/jvm/functions/Function1;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun fetch (Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;Ltv/nomercy/player/core/ports/RetryConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun fetch$default (Ltv/nomercy/player/core/net/AuthFetch;Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;Ltv/nomercy/player/core/ports/RetryConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun fetchParsed (Ljava/lang/String;Ltv/nomercy/player/core/ports/FetchOptions;Ltv/nomercy/player/core/ports/RetryConfig;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -5402,8 +5496,8 @@ public final class tv/nomercy/player/core/player/Player$DefaultImpls {
 
 public final class tv/nomercy/player/core/player/PlayerConfig {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;J)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/ports/LiveSyncOptions;Ltv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ltv/nomercy/player/core/plugins/cast/CastConfig;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/ports/LiveSyncOptions;Ltv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ltv/nomercy/player/core/plugins/cast/CastConfig;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()J
 	public final fun component11 ()J
@@ -5419,49 +5513,65 @@ public final class tv/nomercy/player/core/player/PlayerConfig {
 	public final fun component20 ()Ltv/nomercy/player/core/player/OfflinePolicy;
 	public final fun component21 ()Ltv/nomercy/player/core/ports/HdrOnSdrFallback;
 	public final fun component22 ()I
-	public final fun component23 ()Ltv/nomercy/player/core/player/MutationGuards;
-	public final fun component24 ()Ltv/nomercy/player/core/device/SourceRequester;
-	public final fun component25 ()Ljava/util/List;
-	public final fun component26 ()J
+	public final fun component23 ()Ltv/nomercy/player/core/ports/LiveSyncOptions;
+	public final fun component24 ()Ltv/nomercy/player/core/player/MutationGuards;
+	public final fun component25 ()Ltv/nomercy/player/core/device/SourceRequester;
+	public final fun component26 ()Ljava/util/List;
+	public final fun component27 ()J
+	public final fun component28 ()Lkotlin/jvm/functions/Function0;
+	public final fun component29 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Ljava/lang/String;
+	public final fun component30 ()Lkotlin/jvm/functions/Function0;
+	public final fun component31 ()Lkotlin/jvm/functions/Function0;
+	public final fun component32 ()Lkotlin/jvm/functions/Function1;
+	public final fun component33 ()Lkotlin/jvm/functions/Function0;
+	public final fun component34 ()Ljava/util/Map;
+	public final fun component35 ()Ltv/nomercy/player/core/plugins/cast/CastConfig;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()I
 	public final fun component7 ()J
 	public final fun component8 ()J
 	public final fun component9 ()J
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;J)Ltv/nomercy/player/core/player/PlayerConfig;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/player/PlayerConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JILjava/lang/Object;)Ltv/nomercy/player/core/player/PlayerConfig;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/ports/LiveSyncOptions;Ltv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ltv/nomercy/player/core/plugins/cast/CastConfig;)Ltv/nomercy/player/core/player/PlayerConfig;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/player/PlayerConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJDDDDZZZLtv/nomercy/player/core/player/WakeLockPolicy;Ltv/nomercy/player/core/player/OfflinePolicy;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;ILtv/nomercy/player/core/ports/LiveSyncOptions;Ltv/nomercy/player/core/player/MutationGuards;Ltv/nomercy/player/core/device/SourceRequester;Ljava/util/List;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ltv/nomercy/player/core/plugins/cast/CastConfig;IILjava/lang/Object;)Ltv/nomercy/player/core/player/PlayerConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBaseImageUrl ()Ljava/lang/String;
 	public final fun getBaseUrl ()Ljava/lang/String;
 	public final fun getBeforeEventTimeoutMs ()J
+	public final fun getCast ()Ltv/nomercy/player/core/plugins/cast/CastConfig;
 	public final fun getControls ()Z
 	public final fun getCrossfadeEnabled ()Z
 	public final fun getCrossfadeLeadSeconds ()D
 	public final fun getCrossfadeTailSeconds ()D
+	public final fun getCueParserRegistry ()Lkotlin/jvm/functions/Function0;
 	public final fun getDefaultAudioLanguage ()Ljava/lang/String;
 	public final fun getDefaultSubtitleLanguage ()Ljava/lang/String;
 	public final fun getDefaultVolume ()I
 	public final fun getDeviceMoveIntervalMs ()J
+	public final fun getEventBus ()Lkotlin/jvm/functions/Function0;
 	public final fun getHdrOnSdr ()Ltv/nomercy/player/core/ports/HdrOnSdrFallback;
 	public final fun getInactivityMs ()J
 	public final fun getItemEndingSoonThreshold ()D
 	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getLifecycleRegistry ()Lkotlin/jvm/functions/Function1;
+	public final fun getLiveSync ()Ltv/nomercy/player/core/ports/LiveSyncOptions;
+	public final fun getMediaList ()Lkotlin/jvm/functions/Function0;
 	public final fun getMetricsIntervalMs ()J
 	public final fun getMutationGuards ()Ltv/nomercy/player/core/player/MutationGuards;
 	public final fun getOnOffline ()Ltv/nomercy/player/core/player/OfflinePolicy;
 	public final fun getPauseWhenHidden ()Z
 	public final fun getPluginInitTimeoutMs ()J
+	public final fun getPluginRegistry ()Lkotlin/jvm/functions/Function0;
 	public final fun getPreloadLeadSeconds ()D
 	public final fun getProgressIntervalMs ()J
-	public final fun getRecoveryLimits ()Ltv/nomercy/player/core/player/RecoveryLimits;
+	public final fun getRetryPolicy ()Ljava/util/Map;
 	public final fun getSourceRequester ()Ltv/nomercy/player/core/device/SourceRequester;
 	public final fun getStartBitrateLimit ()I
+	public final fun getStreamRegistry ()Lkotlin/jvm/functions/Function0;
 	public final fun getVideoCodecOrder ()Ljava/util/List;
 	public final fun getWakeLock ()Ltv/nomercy/player/core/player/WakeLockPolicy;
 	public fun hashCode ()I
-	public final fun setRecoveryLimits (Ltv/nomercy/player/core/player/RecoveryLimits;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -5587,16 +5697,6 @@ public final class tv/nomercy/player/core/player/QualityState : java/lang/Enum, 
 
 public final class tv/nomercy/player/core/player/QualityState$Companion {
 	public final fun fromToken (Ljava/lang/String;)Ltv/nomercy/player/core/player/QualityState;
-}
-
-public final class tv/nomercy/player/core/player/RecoveryLimits {
-	public fun <init> ()V
-	public final fun getDamagedSkipSeconds ()I
-	public final fun getDamagedSkipsInARow ()I
-	public final fun getSignInSeconds ()I
-	public final fun setDamagedSkipSeconds (I)V
-	public final fun setDamagedSkipsInARow (I)V
-	public final fun setSignInSeconds (I)V
 }
 
 public final class tv/nomercy/player/core/player/RepeatState : java/lang/Enum, tv/nomercy/player/core/player/TokenEnum {
@@ -5776,19 +5876,42 @@ public class tv/nomercy/player/core/plugin/EmptyBrowseTree : tv/nomercy/player/c
 public final class tv/nomercy/player/core/plugin/EmptyBrowseTree$Companion {
 }
 
+public abstract interface class tv/nomercy/player/core/plugin/HostOptions {
+	public fun options ()Ltv/nomercy/player/core/player/PlayerConfig;
+}
+
+public final class tv/nomercy/player/core/plugin/HostOptions$DefaultImpls {
+	public static fun options (Ltv/nomercy/player/core/plugin/HostOptions;)Ltv/nomercy/player/core/player/PlayerConfig;
+}
+
 public class tv/nomercy/player/core/plugin/LifecycleRegistry {
 	public static final field FRAME_INTERVAL_MS J
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;)V
-	public final fun addCleanup (Lkotlin/jvm/functions/Function0;)V
-	public final fun dispose ()V
-	public final fun frame (Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
+	public fun addCleanup (Lkotlin/jvm/functions/Function0;)V
+	public fun dispose ()V
+	public fun frame (Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
 	public final fun getOnCleanupError ()Lkotlin/jvm/functions/Function1;
-	public final fun interval (JLkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/Job;
-	public final fun isDisposed ()Z
-	public final fun launch (Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Job;
-	public final fun listen (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
+	public fun interval (JLkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/Job;
+	public fun isDisposed ()Z
+	public fun launch (Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Job;
+	public fun listen (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
 	public final fun setOnCleanupError (Lkotlin/jvm/functions/Function1;)V
-	public final fun timeout (JLkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/Job;
+	public fun timeout (JLkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/Job;
+}
+
+public abstract interface class tv/nomercy/player/core/plugin/LiveReport {
+	public fun live ()Ljava/lang/Boolean;
+}
+
+public final class tv/nomercy/player/core/plugin/LiveReport$DefaultImpls {
+	public static fun live (Ltv/nomercy/player/core/plugin/LiveReport;)Ljava/lang/Boolean;
+}
+
+public final class tv/nomercy/player/core/plugin/MapPluginRegistryStore : tv/nomercy/player/core/plugin/PluginRegistryStore {
+	public fun <init> ()V
+	public fun add (Ltv/nomercy/player/core/plugin/PluginRegistryEntry;)V
+	public fun entries ()Ljava/util/List;
+	public fun remove (Ljava/lang/String;)V
 }
 
 public class tv/nomercy/player/core/plugin/MediaSessionPlugin : tv/nomercy/player/core/plugin/Plugin {
@@ -5874,9 +5997,11 @@ public abstract class tv/nomercy/player/core/plugin/Plugin {
 	protected final fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
 	protected final fun launch (Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Job;
 	protected final fun listen (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
+	protected final fun live ()Ljava/lang/Boolean;
 	protected final fun on (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
 	protected final fun once (Ltv/nomercy/player/core/events/EventKey;Lkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/events/Subscription;
 	public fun optionFields ()Ljava/util/List;
+	protected final fun playerOptions ()Ltv/nomercy/player/core/player/PlayerConfig;
 	protected final fun report (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/errors/Severity;Ljava/lang/Throwable;Ljava/util/Map;)V
 	public static synthetic fun report$default (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/errors/Severity;Ljava/lang/Throwable;Ljava/util/Map;ILjava/lang/Object;)V
 	protected final fun resolveCueParser (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
@@ -5980,7 +6105,7 @@ public final class tv/nomercy/player/core/plugin/PluginErrorCodes {
 	public final fun getAll ()Ljava/util/Set;
 }
 
-public abstract interface class tv/nomercy/player/core/plugin/PluginHost {
+public abstract interface class tv/nomercy/player/core/plugin/PluginHost : tv/nomercy/player/core/plugin/HostOptions, tv/nomercy/player/core/plugin/LiveReport {
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public abstract fun dispatchBefore (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun emit (Ltv/nomercy/player/core/events/EventKey;Ljava/lang/Object;)V
@@ -6004,6 +6129,8 @@ public abstract interface class tv/nomercy/player/core/plugin/PluginHost {
 public final class tv/nomercy/player/core/plugin/PluginHost$DefaultImpls {
 	public static fun audioTrack (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/ports/AudioTrack;
 	public static fun item (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
+	public static fun live (Ltv/nomercy/player/core/plugin/PluginHost;)Ljava/lang/Boolean;
+	public static fun options (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/player/PlayerConfig;
 	public static fun peekNext (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public static fun peekPrevious (Ltv/nomercy/player/core/plugin/PluginHost;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public static fun resolveCueParser (Ltv/nomercy/player/core/plugin/PluginHost;Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
@@ -6107,6 +6234,25 @@ public final class tv/nomercy/player/core/plugin/PluginRegistry {
 	public final fun register (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/Object;)Ltv/nomercy/player/core/plugin/PluginRegistry;
 	public static synthetic fun register$default (Ltv/nomercy/player/core/plugin/PluginRegistry;Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/Object;ILjava/lang/Object;)Ltv/nomercy/player/core/plugin/PluginRegistry;
 	public final fun remove (Ljava/lang/String;)V
+}
+
+public final class tv/nomercy/player/core/plugin/PluginRegistryEntry {
+	public fun <init> (Ltv/nomercy/player/core/plugin/Plugin;Ltv/nomercy/player/core/plugin/LifecycleRegistry;)V
+	public final fun component1 ()Ltv/nomercy/player/core/plugin/Plugin;
+	public final fun component2 ()Ltv/nomercy/player/core/plugin/LifecycleRegistry;
+	public final fun copy (Ltv/nomercy/player/core/plugin/Plugin;Ltv/nomercy/player/core/plugin/LifecycleRegistry;)Ltv/nomercy/player/core/plugin/PluginRegistryEntry;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugin/PluginRegistryEntry;Ltv/nomercy/player/core/plugin/Plugin;Ltv/nomercy/player/core/plugin/LifecycleRegistry;ILjava/lang/Object;)Ltv/nomercy/player/core/plugin/PluginRegistryEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ltv/nomercy/player/core/plugin/Plugin;
+	public final fun getLifecycle ()Ltv/nomercy/player/core/plugin/LifecycleRegistry;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/plugin/PluginRegistryStore {
+	public abstract fun add (Ltv/nomercy/player/core/plugin/PluginRegistryEntry;)V
+	public abstract fun entries ()Ljava/util/List;
+	public abstract fun remove (Ljava/lang/String;)V
 }
 
 public abstract interface class tv/nomercy/player/core/plugin/PluginSpec {
@@ -7021,25 +7167,59 @@ public final class tv/nomercy/player/core/plugins/cast/CastBrand {
 
 public final class tv/nomercy/player/core/plugins/cast/CastConfig {
 	public fun <init> ()V
-	public fun <init> (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;)V
-	public synthetic fun <init> (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ZLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;
 	public final fun component4 ()Z
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/Long;
-	public final fun copy (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;)Ltv/nomercy/player/core/plugins/cast/CastConfig;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastConfig;ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastConfig;
+	public final fun component7 ()Z
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ZLkotlin/jvm/functions/Function1;)Ltv/nomercy/player/core/plugins/cast/CastConfig;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastConfig;ZLjava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;ZLjava/lang/String;Ljava/lang/Long;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAndroidReceiverCompatible ()Z
 	public final fun getAutoJoinPolicy ()Ltv/nomercy/player/core/plugins/cast/CastAutoJoinPolicy;
 	public final fun getAutoLoad ()Z
+	public final fun getCredentials ()Lkotlin/jvm/functions/Function1;
 	public final fun getLoadTimeoutMs ()Ljava/lang/Long;
 	public final fun getReceiverApplicationId ()Ljava/lang/String;
 	public final fun getResumeSavedSession ()Z
 	public final fun getScriptUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastCredentials {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastCredentials;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/CastCredentials;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/CastCredentials;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCredentials ()Ljava/lang/String;
+	public final fun getCredentialsType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastErrorCodes {
+	public static final field DISCOVERY_FAILED Ljava/lang/String;
+	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/CastErrorCodes;
+	public static final field LAUNCH_FAILED Ljava/lang/String;
+	public static final field LAUNCH_TIMEOUT Ljava/lang/String;
+	public static final field NO_ANSWER Ljava/lang/String;
+	public static final field REFUSED Ljava/lang/String;
+	public static final field SESSION_LOST Ljava/lang/String;
+	public static final field UNSUPPORTED Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastException : tv/nomercy/player/core/errors/PlayerError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastFeedEntry {
@@ -7132,6 +7312,16 @@ public final class tv/nomercy/player/core/plugins/cast/CastMediaMetadata {
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/CastMessages {
+	public fun observeMessages (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun sendMessage (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/CastMessages$DefaultImpls {
+	public static fun observeMessages (Ltv/nomercy/player/core/plugins/cast/CastMessages;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public static fun sendMessage (Ltv/nomercy/player/core/plugins/cast/CastMessages;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastPlaybackState : java/lang/Enum {
@@ -7309,6 +7499,7 @@ public class tv/nomercy/player/core/plugins/cast/CastSenderPlugin : tv/nomercy/p
 	protected fun detachRemote (Z)V
 	public final fun deviceName ()Ljava/lang/String;
 	public final fun disconnect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun disconnect (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun dispose ()V
 	public final fun feed (Ljava/util/List;)V
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
@@ -7354,19 +7545,21 @@ public final class tv/nomercy/player/core/plugins/cast/CastSenderTranslationKey 
 	public static fun values ()[Ltv/nomercy/player/core/plugins/cast/CastSenderTranslationKey;
 }
 
-public abstract interface class tv/nomercy/player/core/plugins/cast/CastSession : tv/nomercy/player/core/plugins/cast/CastTransport {
+public abstract interface class tv/nomercy/player/core/plugins/cast/CastSession : tv/nomercy/player/core/plugins/cast/CastMessages, tv/nomercy/player/core/plugins/cast/CastTransport {
+	public fun configure (Ltv/nomercy/player/core/plugins/cast/CastConfig;Ljava/lang/String;)V
 	public abstract fun connect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deviceName ()Ljava/lang/String;
 	public abstract fun disconnect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun disconnect (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun isConnected ()Z
 	public abstract fun load (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun observe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
-	public fun observeMessages (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
-	public fun sendMessage (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun updateNowPlaying (Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/core/plugins/cast/CastSession$DefaultImpls {
+	public static fun configure (Ltv/nomercy/player/core/plugins/cast/CastSession;Ltv/nomercy/player/core/plugins/cast/CastConfig;Ljava/lang/String;)V
+	public static fun disconnect (Ltv/nomercy/player/core/plugins/cast/CastSession;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun observeMessages (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 	public static fun sendMessage (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun updateNowPlaying (Ltv/nomercy/player/core/plugins/cast/CastSession;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -7395,6 +7588,149 @@ public abstract interface class tv/nomercy/player/core/plugins/cast/ChromeCastMe
 	public abstract fun loadRequest (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;)Ljava/util/Map;
 	public abstract fun mediaInfo (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;
 	public abstract fun streamType (Ltv/nomercy/player/core/plugins/cast/CastStreamType;)Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Muted : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Muted;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Muted;ZILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Muted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMuted ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Pause : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Pause;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Play : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Play;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Seek : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Seek;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Seek;DILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Seek;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPositionSeconds ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Stop : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public static final field INSTANCE Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume : tv/nomercy/player/core/plugins/cast/GoogleCastControl {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume;DILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastControl$Volume;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastEvents {
+	public abstract fun onAvailability (Z)V
+	public abstract fun onMessage (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun onSession (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun onSessionEnded (Ljava/lang/String;)V
+	public abstract fun onSessionFailed (Ljava/lang/String;)V
+	public abstract fun onSessionStarting ()V
+	public abstract fun onStatus (DLjava/lang/Double;Ltv/nomercy/player/core/plugins/cast/CastPlaybackState;)V
+	public abstract fun onUnsupported (Ljava/lang/String;)V
+}
+
+public abstract interface class tv/nomercy/player/core/plugins/cast/GoogleCastFramework {
+	public abstract fun control (Ltv/nomercy/player/core/plugins/cast/GoogleCastControl;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun endSession (Z)V
+	public abstract fun load (Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun pickDevice (Ltv/nomercy/player/core/plugins/cast/CastCredentials;)V
+	public abstract fun send (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun start (Ljava/lang/String;ZLtv/nomercy/player/core/plugins/cast/GoogleCastEvents;)V
+	public abstract fun stop ()V
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastKt {
+	public static final field CAST_ANSWER_MS J
+	public static final field DEFAULT_CAST_RECEIVER_APP_ID Ljava/lang/String;
+	public static final fun castCredentialsMessage (Ltv/nomercy/player/core/plugins/cast/CastCredentials;)Ljava/lang/String;
+	public static final fun castCredentialsRequest ()Ljava/lang/String;
+	public static final fun castErrorMessage (Ljava/lang/String;Ljava/lang/Integer;)Ljava/lang/String;
+	public static synthetic fun castErrorMessage$default (Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun isCastCredentialsRequest (Ljava/lang/String;)Z
+	public static final fun parseCastCredentials (Ljava/lang/String;)Ltv/nomercy/player/core/plugins/cast/CastCredentials;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastLoad {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ltv/nomercy/player/core/plugins/cast/CastCredentials;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ltv/nomercy/player/core/plugins/cast/CastStreamType;
+	public final fun component4 ()D
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;Ljava/lang/String;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastStreamType;DZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastCredentials;ILjava/lang/Object;)Ltv/nomercy/player/core/plugins/cast/GoogleCastLoad;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoplay ()Z
+	public final fun getContentId ()Ljava/lang/String;
+	public final fun getContentType ()Ljava/lang/String;
+	public final fun getCredentials ()Ltv/nomercy/player/core/plugins/cast/CastCredentials;
+	public final fun getCustomData ()Ljava/lang/String;
+	public final fun getImages ()Ljava/util/List;
+	public final fun getPositionSeconds ()D
+	public final fun getStreamType ()Ltv/nomercy/player/core/plugins/cast/CastStreamType;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/plugins/cast/GoogleCastSession : tv/nomercy/player/core/plugins/cast/CastSession {
+	public fun <init> (Ltv/nomercy/player/core/plugins/cast/GoogleCastFramework;Ltv/nomercy/player/core/plugins/cast/CastConfig;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/plugins/cast/GoogleCastFramework;Ltv/nomercy/player/core/plugins/cast/CastConfig;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun configure (Ltv/nomercy/player/core/plugins/cast/CastConfig;Ljava/lang/String;)V
+	public fun connect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deviceName ()Ljava/lang/String;
+	public fun disconnect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun disconnect (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun isConnected ()Z
+	public fun load (Ltv/nomercy/player/core/plugins/cast/CastMediaInfo;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun observe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun observeMessages (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun play (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun release ()V
+	public fun seekTo (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun sendMessage (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setVolume (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun start ()V
+	public fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateNowPlaying (Ljava/lang/String;Ltv/nomercy/player/core/plugins/cast/CastMediaMetadata;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class tv/nomercy/player/core/plugins/embed/EmbedAction : java/lang/Enum {
@@ -7975,6 +8311,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun loadSecondary (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/AudioBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/AudioBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/lang/Double;
@@ -8324,6 +8661,7 @@ public final class tv/nomercy/player/core/ports/CanonicalBackendEvent {
 	public static final field INSTANCE Ltv/nomercy/player/core/ports/CanonicalBackendEvent;
 	public static final field LEVEL_CONSIDERED Ljava/lang/String;
 	public static final field LEVEL_SWITCHED Ljava/lang/String;
+	public static final field LIVE Ljava/lang/String;
 	public static final field LOADED_METADATA Ljava/lang/String;
 	public static final field LOAD_START Ljava/lang/String;
 	public static final field MANIFEST_LOADED Ljava/lang/String;
@@ -8403,16 +8741,16 @@ public final class tv/nomercy/player/core/ports/CueParser$DefaultImpls {
 	public static synthetic fun parse$default (Ltv/nomercy/player/core/ports/CueParser;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
 }
 
-public final class tv/nomercy/player/core/ports/CueParserRegistry {
+public class tv/nomercy/player/core/ports/CueParserRegistry {
 	public fun <init> ()V
-	public final fun dispose ()V
-	public final fun findById (Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
-	public final fun list ()Ljava/util/List;
-	public final fun register (Ltv/nomercy/player/core/ports/CueParser;Z)V
+	public fun dispose ()V
+	public fun findById (Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
+	public fun list ()Ljava/util/List;
+	public fun register (Ltv/nomercy/player/core/ports/CueParser;Z)V
 	public static synthetic fun register$default (Ltv/nomercy/player/core/ports/CueParserRegistry;Ltv/nomercy/player/core/ports/CueParser;ZILjava/lang/Object;)V
-	public final fun resolve (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
+	public fun resolve (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
 	public static synthetic fun resolve$default (Ltv/nomercy/player/core/ports/CueParserRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/CueParser;
-	public final fun unregister (Ljava/lang/String;)V
+	public fun unregister (Ljava/lang/String;)V
 }
 
 public final class tv/nomercy/player/core/ports/CurrentAudioTrackSelection {
@@ -8937,6 +9275,33 @@ public final class tv/nomercy/player/core/ports/LineRate {
 	public final fun started (J)V
 }
 
+public abstract interface class tv/nomercy/player/core/ports/LiveStreamBackend {
+	public fun isLive ()Z
+	public fun setLiveSync (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
+}
+
+public final class tv/nomercy/player/core/ports/LiveStreamBackend$DefaultImpls {
+	public static fun isLive (Ltv/nomercy/player/core/ports/LiveStreamBackend;)Z
+	public static fun setLiveSync (Ltv/nomercy/player/core/ports/LiveStreamBackend;Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
+}
+
+public final class tv/nomercy/player/core/ports/LiveSyncOptions {
+	public fun <init> ()V
+	public fun <init> (DDD)V
+	public synthetic fun <init> (DDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (DDD)Ltv/nomercy/player/core/ports/LiveSyncOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/ports/LiveSyncOptions;DDDILjava/lang/Object;)Ltv/nomercy/player/core/ports/LiveSyncOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForwardBuffer ()D
+	public final fun getMaxCatchUpRate ()D
+	public final fun getTargetLatency ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/core/ports/LoadOptions {
 	public fun <init> ()V
 	public fun <init> (JZLjava/util/Map;Ljava/lang/String;ZLjava/util/List;)V
@@ -9051,6 +9416,7 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 	public abstract fun playbackRate ()D
 	public abstract fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -9080,6 +9446,7 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static synthetic fun load$default (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/MediaBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/MediaBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/MediaBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/MediaBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/lang/Double;
@@ -9195,6 +9562,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -9235,17 +9603,16 @@ public final class tv/nomercy/player/core/ports/MpvEditionTitle {
 public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/VideoBackend {
 	public static final field BITS_PER_BYTE D
 	public static final field BYTES_PER_PIXEL I
-	public static final field DEFAULT_CHANNELS I
+	public static final field CACHE_SECONDS Ljava/lang/String;
 	public static final field DURATION Ljava/lang/String;
 	public static final field FRAME_MS J
+	public static final field HEADER_FIELDS Ljava/lang/String;
 	public static final field MILLIS_PER_SECOND D
-	public static final field NO Ljava/lang/String;
 	public static final field PAUSE Ljava/lang/String;
 	public static final field POLL_MS J
-	public static final field SHORT_DEPTH I
 	public static final field SHUTDOWN_POLLS J
+	public static final field TIME_POSITION Ljava/lang/String;
 	public static final field VOLUME_SCALE D
-	public static final field YES Ljava/lang/String;
 	public fun <init> ()V
 	public fun audioFocusLost (Z)V
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
@@ -9269,6 +9636,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun getReportsSources ()Z
 	public fun getVideoCodecOrder ()Ljava/util/List;
 	public fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public fun isLive ()Z
 	public fun isPrerolled (D)Z
 	public fun isSourcePrerolled (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public fun load (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -9282,6 +9650,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -9291,6 +9660,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun release ()V
 	public fun seekableRanges ()Ljava/util/List;
 	public final fun setAudioFilter (Ljava/lang/String;)V
+	public fun setLiveSync (Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
 	public fun setVideoCodecOrder (Ljava/util/List;)V
 	public fun startBitrateLimit (I)V
 	public fun state ()Ltv/nomercy/player/core/ports/BackendState;
@@ -9508,6 +9878,26 @@ public abstract interface class tv/nomercy/player/core/ports/PlayerExperimental 
 public final class tv/nomercy/player/core/ports/PlayerJson {
 	public static final field INSTANCE Ltv/nomercy/player/core/ports/PlayerJson;
 	public final fun getInstance ()Lkotlinx/serialization/json/Json;
+}
+
+public abstract interface class tv/nomercy/player/core/ports/PlayerStreamRegistry {
+	public abstract fun create (Ltv/nomercy/player/core/ports/StreamFactoryOptions;)Ltv/nomercy/player/core/ports/StreamSource;
+	public abstract fun dispose ()V
+	public abstract fun findById (Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public abstract fun list ()Ljava/util/List;
+	public abstract fun register (Ltv/nomercy/player/core/ports/StreamFactory;Z)V
+	public static synthetic fun register$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ltv/nomercy/player/core/ports/StreamFactory;ZILjava/lang/Object;)V
+	public abstract fun resolve (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public static synthetic fun resolve$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public abstract fun resolveCustom (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public static synthetic fun resolveCustom$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public abstract fun unregister (Ljava/lang/String;)V
+}
+
+public final class tv/nomercy/player/core/ports/PlayerStreamRegistry$DefaultImpls {
+	public static synthetic fun register$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ltv/nomercy/player/core/ports/StreamFactory;ZILjava/lang/Object;)V
+	public static synthetic fun resolve$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public static synthetic fun resolveCustom$default (Ltv/nomercy/player/core/ports/PlayerStreamRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamFactory;
 }
 
 public final class tv/nomercy/player/core/ports/PreloadAsset {
@@ -9999,17 +10389,16 @@ public final class tv/nomercy/player/core/ports/StreamPreference : java/lang/Enu
 	public static fun values ()[Ltv/nomercy/player/core/ports/StreamPreference;
 }
 
-public final class tv/nomercy/player/core/ports/StreamRegistry {
+public final class tv/nomercy/player/core/ports/StreamRegistry : tv/nomercy/player/core/ports/PlayerStreamRegistry {
 	public fun <init> ()V
-	public final fun create (Ltv/nomercy/player/core/ports/StreamFactoryOptions;)Ltv/nomercy/player/core/ports/StreamSource;
-	public final fun dispose ()V
-	public final fun findById (Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
-	public final fun list ()Ljava/util/List;
-	public final fun register (Ltv/nomercy/player/core/ports/StreamFactory;Z)V
-	public static synthetic fun register$default (Ltv/nomercy/player/core/ports/StreamRegistry;Ltv/nomercy/player/core/ports/StreamFactory;ZILjava/lang/Object;)V
-	public final fun resolve (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
-	public static synthetic fun resolve$default (Ltv/nomercy/player/core/ports/StreamRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/StreamFactory;
-	public final fun unregister (Ljava/lang/String;)V
+	public fun create (Ltv/nomercy/player/core/ports/StreamFactoryOptions;)Ltv/nomercy/player/core/ports/StreamSource;
+	public fun dispose ()V
+	public fun findById (Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public fun list ()Ljava/util/List;
+	public fun register (Ltv/nomercy/player/core/ports/StreamFactory;Z)V
+	public fun resolve (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public fun resolveCustom (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/StreamFactory;
+	public fun unregister (Ljava/lang/String;)V
 }
 
 public abstract interface class tv/nomercy/player/core/ports/StreamSource {
@@ -10303,7 +10692,7 @@ public final class tv/nomercy/player/core/ports/UrlResolverContext {
 	public final fun getDefaultResolve ()Lkotlin/jvm/functions/Function2;
 }
 
-public abstract interface class tv/nomercy/player/core/ports/VideoBackend : tv/nomercy/player/core/ports/MediaBackend {
+public abstract interface class tv/nomercy/player/core/ports/VideoBackend : tv/nomercy/player/core/ports/LiveStreamBackend, tv/nomercy/player/core/ports/MediaBackend {
 	public abstract fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public abstract fun audioTrack (Ltv/nomercy/player/core/ports/AudioTrack;)V
 	public abstract fun audioTracks ()Ljava/util/List;
@@ -10339,15 +10728,18 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun getReportsSources (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun getVideoCodecOrder (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;
 	public static fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/VideoBackend;Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public static fun isLive (Ltv/nomercy/player/core/ports/VideoBackend;)Z
 	public static fun isPrerolled (Ltv/nomercy/player/core/ports/VideoBackend;D)Z
 	public static fun isSourcePrerolled (Ltv/nomercy/player/core/ports/VideoBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)Z
 	public static fun measuredMemory (Ltv/nomercy/player/core/ports/VideoBackend;Ltv/nomercy/player/core/device/MeasuredMemory;)V
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/VideoBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/VideoBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/VideoBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/VideoBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/VideoBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/lang/Double;
 	public static fun seekableRanges (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/util/List;
+	public static fun setLiveSync (Ltv/nomercy/player/core/ports/VideoBackend;Ltv/nomercy/player/core/ports/LiveSyncOptions;)V
 	public static fun setVideoCodecOrder (Ltv/nomercy/player/core/ports/VideoBackend;Ljava/util/List;)V
 	public static fun startBitrateLimit (Ltv/nomercy/player/core/ports/VideoBackend;I)V
 	public static fun surfaceSize (Ltv/nomercy/player/core/ports/VideoBackend;II)V

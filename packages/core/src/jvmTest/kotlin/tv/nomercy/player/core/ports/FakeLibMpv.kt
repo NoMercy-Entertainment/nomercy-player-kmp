@@ -16,6 +16,8 @@ import tv.nomercy.player.core.natives.libmpv.MpvEventId
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import java.lang.reflect.Proxy
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicLong
 
 /** A libmpv that keeps the string properties set on each handle and answers every other call with a zero. */
@@ -33,18 +35,34 @@ internal class FakeLibMpv(
 
 	private val nextHandle = AtomicLong(HANDLE_BASE)
 
-	val properties: MutableList<PropertySet> = Collections.synchronizedList(mutableListOf())
+	// Copy-on-write: a test reads these while the engine's threads still add to them.
+	val properties: MutableList<PropertySet> = CopyOnWriteArrayList()
+
+	/** Every command, as its words. */
+	val commands: MutableList<List<String>> = CopyOnWriteArrayList()
+
+	/** Every call on a handle that was already destroyed. Real mpv hangs or crashes there, so this one hangs. */
+	val callsAfterDestroy: MutableList<String> = CopyOnWriteArrayList()
+
+	private val destroyed: MutableSet<MpvHandle> = Collections.synchronizedSet(mutableSetOf())
 
 	val library: LibMpv =
 		Proxy.newProxyInstance(
 			LibMpv::class.java.classLoader,
 			arrayOf(LibMpv::class.java),
 		) { _, method, args ->
+			val handle: MpvHandle? = args?.firstOrNull() as? MpvHandle
+			if (handle != null && handle in destroyed) hang(method.name)
+			if (handle != null && method.name == "mpv_terminate_destroy") destroyed += handle
 			when (method.name) {
 				"mpv_create" -> MpvHandle(Pointer(nextHandle.incrementAndGet()))
 				"mpv_wait_event" -> waitEvent()
-				"mpv_set_property_string" -> {
+				"mpv_set_property_string", "mpv_set_option_string" -> {
 					properties += PropertySet(args[0] as MpvHandle, args[1] as String, args[2] as String)
+					0
+				}
+				"mpv_command" -> {
+					commands += (args[1] as Array<*>).filterNotNull().map(Any::toString)
 					0
 				}
 				"mpv_get_property_string" -> {
@@ -61,6 +79,11 @@ internal class FakeLibMpv(
 					}
 			}
 		} as LibMpv
+
+	private fun hang(call: String) {
+		callsAfterDestroy += call
+		CountDownLatch(1).await()
+	}
 
 	private fun waitEvent(): MpvEvent.ByReference {
 		val none = if (nextEvent == null) MpvEventId.SHUTDOWN else MpvEventId.NONE

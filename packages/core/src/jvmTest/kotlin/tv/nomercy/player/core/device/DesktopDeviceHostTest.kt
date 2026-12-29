@@ -172,7 +172,8 @@ class DesktopDeviceHostTest {
 				version = VERSION,
 				decoders = listOf(MpvDecoder("h264", "h264"), MpvDecoder("aac", "aac_fixed")),
 				demuxers = setOf("matroska", "webm", "mpegts"),
-				hardwareDecoding = "no",
+				// The facts are read with the player's own options, not mpv's default.
+				hardwareDecoding = "auto-copy-safe",
 			),
 			readMpvFacts(mpv.library),
 		)

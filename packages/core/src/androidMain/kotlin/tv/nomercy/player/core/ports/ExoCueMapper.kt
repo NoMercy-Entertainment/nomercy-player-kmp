@@ -28,7 +28,11 @@ public object ExoCueMapper {
 	// Media3 reports positions as fractions of the viewport, 0 to 1. The
 	// library's cue is in the percentages WebVTT itself is written in, which is
 	// also what the layout and both chromes already work in.
-	public fun cuesOf(cues: List<Cue>): List<SubtitleCue> = cues.mapNotNull(::cueOf)
+	public fun cuesOf(cues: List<Cue>): List<SubtitleCue> = inScreenOrder(cues).mapNotNull(::cueOf)
+
+	// The mapped cue keeps no row number, so row-numbered cues are put top to bottom here.
+	private fun inScreenOrder(cues: List<Cue>): List<Cue> =
+		if (cues.all { it.lineType == Cue.LINE_TYPE_NUMBER }) cues.sortedBy { it.line } else cues
 
 	// Null for a cue with no text. Media3 also carries bitmap cues — DVB and
 	// PGS subtitles are images, not strings — and a text renderer has nothing to

@@ -73,6 +73,7 @@ internal class SourceOrder(
 			.thenByDescending { it.source.video?.frameRate ?: 0.0 }
 			.thenBy { it.extraHdrUse }
 			.thenBy { (it.source as? RequestableSource)?.videoAction == SourceAction.ENCODE }
+			.thenBy { it.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.NO_DECODER_CHIP }
 			.thenBy { codecs.indexOf(it.source.video?.codec) }
 			.thenByDescending { it.source.bitrate ?: 0 }
 

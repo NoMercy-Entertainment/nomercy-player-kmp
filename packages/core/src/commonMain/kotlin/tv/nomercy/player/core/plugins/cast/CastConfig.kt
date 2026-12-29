@@ -25,6 +25,10 @@ public data class CastConfig(
 	/** Where the receiver framework is loaded from, when it is loaded at all. */
 	val scriptUrl: String? = null,
 	val loadTimeoutMs: Long? = null,
+	/** Open the app's own native TV app when the television has it, else the web receiver. */
+	val androidReceiverCompatible: Boolean = false,
+	/** The app's sign-in data for its receiver. Asked when a cast starts and again when the data ran out. */
+	val credentials: (suspend () -> CastCredentials?)? = null,
 )
 
 /**

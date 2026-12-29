@@ -54,8 +54,7 @@ class VideoEventsRegistryTest {
 		)
 		assertEquals(
 			emptySet(),
-			// The web player's `previews` is newer than the vendored contract.
-			declared - contract - "previews",
+			declared - contract,
 			"the registry has events the contract does not: nothing on the other ecosystems emits them",
 		)
 	}

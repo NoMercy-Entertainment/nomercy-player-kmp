@@ -11,6 +11,7 @@ package tv.nomercy.player.testing
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.LiveSyncOptions
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
@@ -20,6 +21,18 @@ public open class FakeVideoBackend : VideoBackend {
 	public var subtitleTracks: List<SubtitleTrack> = emptyList()
 	public var audio: List<AudioTrack> = emptyList()
 	public var levels: List<QualityLevel> = emptyList()
+
+	/** What the engine says of its playlist: still open or not. */
+	public var live: Boolean = false
+
+	override fun isLive(): Boolean = live
+
+	/** How the player asked to follow a live stream. */
+	public var liveSyncGiven: LiveSyncOptions? = null
+
+	override fun setLiveSync(options: LiveSyncOptions) {
+		liveSyncGiven = options
+	}
 
 	public val seekedTo: MutableList<Double> = mutableListOf()
 

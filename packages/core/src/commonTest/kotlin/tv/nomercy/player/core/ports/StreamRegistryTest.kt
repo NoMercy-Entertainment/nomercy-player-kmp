@@ -13,6 +13,7 @@ import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 // A factory that claims one extension, so what is under test is the registry's
@@ -30,7 +31,56 @@ private class ExtensionFactory(
 		throw NotImplementedError("no source is needed to test which factory was chosen")
 }
 
+private class SilentSource : StreamSource {
+	override val kind: StreamKind = StreamKind.entries.first()
+
+	override suspend fun attach() = Unit
+
+	override fun detach() = Unit
+
+	override fun destroy() = Unit
+
+	override fun state(): StreamSourceState = StreamSourceState.entries.first()
+
+	override fun levels(): List<StreamLevel> = emptyList()
+
+	override fun on(
+		event: String,
+		fn: (Any?) -> Unit,
+	) = Unit
+
+	override fun off(
+		event: String,
+		fn: (Any?) -> Unit,
+	) = Unit
+}
+
+private class ClaimingFactory(
+	override val id: String,
+) : StreamFactory {
+	val source: StreamSource = SilentSource()
+
+	override fun canPlay(
+		url: String,
+		contentType: String?,
+	): Boolean = url.endsWith(".m3u8")
+
+	override fun create(opts: StreamFactoryOptions): StreamSource = source
+}
+
 class StreamRegistryTest {
+	@Test
+	fun aCustomStreamComesFromTheNewestFactoryOfTheAppAndNeverFromABuiltIn() {
+		val player = ComposedPlayer(backend = FakeMediaBackend())
+		val older = ClaimingFactory("older")
+		val newer = ClaimingFactory("newer")
+		player.registerStream(older).registerStream(newer)
+		player.registerStream(ClaimingFactory("hls")).registerStream(ClaimingFactory("native"))
+
+		assertSame(newer.source, player.resolveCustomStream("https://example.com/a.m3u8"))
+		assertNull(player.resolveCustomStream("https://example.com/a.mp4"))
+	}
+
 	private fun registry(): StreamRegistry = StreamRegistry()
 
 	@Test

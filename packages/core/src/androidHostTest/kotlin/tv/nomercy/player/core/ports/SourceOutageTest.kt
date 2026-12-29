@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SourceOutageTest {
@@ -122,6 +123,15 @@ class SourceOutageTest {
 	fun `404 and 410 are the server saying the media is absent`() {
 		assertTrue(SourceOutage.isMediaAbsentStatus(404))
 		assertTrue(SourceOutage.isMediaAbsentStatus(410))
+	}
+
+	@Test
+	fun `a failure that names what the server said has the contract's code`() {
+		assertEquals("core:stream/media-absent", SourceOutage.failureCode(404, announcedCanPlay = true))
+		assertEquals("core:auth/unauthenticated", SourceOutage.failureCode(401, announcedCanPlay = false))
+		assertEquals("core:stream/server-error", SourceOutage.failureCode(500, announcedCanPlay = false))
+		assertNull(SourceOutage.failureCode(500, announcedCanPlay = true))
+		assertNull(SourceOutage.failureCode(503, announcedCanPlay = false))
 	}
 
 	@Test
