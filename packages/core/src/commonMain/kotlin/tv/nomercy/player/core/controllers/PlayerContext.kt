@@ -372,7 +372,10 @@ public class PlayerContext(
 
 	// How many loads were asked for so far; a changed count means someone loaded.
 	internal val loadsRequested: Int get() = loadEpoch
-	private val loadTurn: Mutex = Mutex()
+	internal val loadTurn: Mutex = Mutex()
+
+	// A beforeLoad listener dropped the last load.
+	internal var isLoadRefused: Boolean = false
 
 	// The same load with the announcement left to the caller.
 	//
@@ -568,6 +571,7 @@ public class PlayerContext(
 		opts: LoadOptions,
 		turn: LoadTurn,
 	): Boolean {
+		isLoadRefused = false
 		// Announced before the engine sees anything, and refusable.
 		//
 		// CoreEvents.BeforeLoad was declared, catalogued and given a payload,
@@ -591,6 +595,7 @@ public class PlayerContext(
 			)
 
 		if (decision.prevented) {
+			isLoadRefused = true
 			emit(
 				CoreEvents.LoadPrevented,
 				LoadPreventedPayload(reason = decision.reason ?: PreventReason.ListenerPrevented),
@@ -705,4 +710,11 @@ public class PlayerContext(
 			cause = cause,
 			context = mapOf("id" to item.id),
 		)
+}
+
+internal val PlayerContext.isLoadOpenWithoutSource: Boolean get() = loadedItemId == null && loadTurn.isLocked
+
+// Queues behind every load asked for so far.
+internal suspend fun PlayerContext.awaitOpenLoad() {
+	while (isLoadOpenWithoutSource) loadTurn.withLock {}
 }

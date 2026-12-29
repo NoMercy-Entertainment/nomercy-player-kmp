@@ -47,6 +47,7 @@ public class TransportController(
 	public suspend fun play(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
+		if (!waitForOpenLoad(opts)) return
 
 		val loadedToStart: Boolean =
 			when (loadCurrentItemIfTheEngineHasNothing()) {
@@ -84,6 +85,21 @@ public class TransportController(
 		if (loadedToStart) ctx.announceReady()
 	}
 
+	// Counts pause() and stop(), so a play() that waited knows it was taken back.
+	private var halts: Int = 0
+
+	/** False: the load left nothing to play, or a pause or stop came while waiting for it. */
+	private suspend fun waitForOpenLoad(opts: ActionOptions): Boolean {
+		if (!ctx.isLoadOpenWithoutSource) return true
+		val asked: Int = halts
+		ctx.awaitOpenLoad()
+		val isWanted: Boolean = asked == halts
+		if (isWanted && ctx.isLoadRefused) {
+			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(NOTHING_LOADED, opts.source))
+		}
+		return isWanted && ctx.loadedItemId != null
+	}
+
 	// queue(items) then play() plays the first item. Without this the engine is
 	// told to play with nothing loaded and the viewer gets silence and a running
 	// clock, which is the hardest kind of bug to report.
@@ -104,6 +120,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePause, opts, CoreEvents.PausePrevented)) return
 
+		halts++
 		ctx.playState = PlayState.PAUSED
 		ctx.transitionPhase(PlayerPhase.PAUSED)
 		ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
@@ -123,6 +140,7 @@ public class TransportController(
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforeStop, opts, CoreEvents.StopPrevented)) return
 
+		halts++
 		ctx.loadFailureHandler = null
 		ctx.playState = PlayState.STOPPED
 		ctx.transitionPhase(PlayerPhase.STOPPED)
@@ -376,5 +394,6 @@ public class TransportController(
 		// The web trio's wire value, matched exactly — a listener written
 		// against either trio reads the same string.
 		const val BACKEND_REFUSED: String = "backend-refused"
+		const val NOTHING_LOADED: String = "nothing-loaded"
 	}
 }

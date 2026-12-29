@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlin.properties.Delegates
+import kotlin.properties.ReadWriteProperty
+
 // The names every engine reports in, whatever it calls them natively.
 //
 // These are the web backend's names verbatim. ExoPlayer, AVPlayer and VLCJ each
@@ -16,7 +19,19 @@ package tv.nomercy.player.core.ports
 // them be written once. A native rename here would mean a controller that has
 // to know which engine it is talking to, which is the thing this whole layer
 // exists to prevent.
+// A cached length that says `durationchange` itself, after the new value can be read.
+internal fun StringEventBus.lengthCache(): ReadWriteProperty<Any?, Double> =
+	Delegates.observable(0.0) { _, was, now ->
+		if (CanonicalBackendEvent.isNewLength(was, now)) emit(CanonicalBackendEvent.DURATION_CHANGE)
+	}
+
 public object CanonicalBackendEvent {
+	// A first length comes with the metadata; `durationchange` is for one that changes after it.
+	internal fun isNewLength(
+		was: Double,
+		now: Double,
+	): Boolean = was > 0.0 && now > 0.0 && now != was
+
 	public const val LOAD_START: String = "loadstart"
 	public const val LOADED_METADATA: String = "loadedmetadata"
 	public const val CAN_PLAY: String = "canplay"
@@ -67,6 +82,7 @@ public object CanonicalBackendEvent {
 	// renderer is told to wipe what it is drawing when the cue ends, the track
 	// is turned off, or a new source is loaded.
 	public const val SUBTITLE_CUE: String = "subtitleCue"
+
 
 	// The in-container subtitle list changed after load. The web name verbatim.
 	// The bridge turns it into the player's subtitles event.

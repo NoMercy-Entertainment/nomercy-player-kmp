@@ -190,7 +190,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// affine like every other Apple UI object, and the contract above is
 	// synchronous and callable from anywhere.
 	private var cachedTime: Double = 0.0
-	private var cachedDuration: Double = 0.0
+	private var cachedDuration: Double by bus.lengthCache()
 	private var cachedLive: Boolean = false
 	private var cachedVolume: Float = 1.0f
 	private var cachedRate: Double = 1.0

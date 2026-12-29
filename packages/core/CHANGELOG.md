@@ -48,6 +48,8 @@ than any other during this campaign, and it is not covered below.
 - A slow line is warned about after 5 seconds of waiting added up over the title, as web counts it.
 - A title that gives up while it plays now sends `pause` and then `itemFailed`. If the line comes back and the engine plays on, `play` is sent again.
 - A title that fails while it loads, from an error of the engine, now sends `itemFailed` too and is no longer marked as playing. No `pause` is sent for it.
+- `play()` while a load is still open waits for that load, as in web. A `pause()` or `stop()` during the wait wins, and a load that a `beforeLoad` listener dropped answers `playPrevented` with `nothing-loaded`.
+- A length that changes after the title opened now sends `durationchange`.
 - An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
 - `transferTo()` with a target of kind `airplay` opens the platform's route picker.
 - The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.

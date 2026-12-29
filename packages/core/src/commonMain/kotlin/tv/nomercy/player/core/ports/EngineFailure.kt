@@ -69,6 +69,16 @@ public fun scriptedEngineFailure(
 	return failure
 }
 
+/** For a test that scripts an engine that plays through a damaged place and only tells it. */
+@InternalPlayerApi
+public fun tellScriptedDamage(
+	fire: (String, Any?) -> Unit,
+	atSeconds: Double,
+	part: Part?,
+) {
+	fire(CanonicalBackendEvent.SOURCE_DAMAGED, Damage(atSeconds, part ?: Part.VIDEO_DECODER))
+}
+
 /** The marks the player recovers by, as a device engine sets them. */
 @InternalPlayerApi
 public fun EngineFailure.marked(

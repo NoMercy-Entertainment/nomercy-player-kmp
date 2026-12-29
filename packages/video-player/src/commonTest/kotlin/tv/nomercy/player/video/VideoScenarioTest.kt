@@ -77,14 +77,10 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 				"error should be $SOUND / sound_decoder, got " +
 					"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
 			),
-		// MpvVideoBackend.kt:626, mpv names a black picture only, which ends the item with no skip.
+		// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
 		"video_decoder/damaged-place MPV" to
 			listOf(
-				NOT_WARNED,
-				"\"error\" came and should not",
-				"\"itemFailed\" came and should not",
-				"warning should be core:media/decode-skip / measured_decode_error / video_decoder, got []",
-				"playing should be true, is false",
+				"""event {"name":"playing"} did not come in order; "playing" came with [kotlin.Unit]""",
 				"seconds should be 13, is 12",
 			),
 	)

@@ -14,15 +14,14 @@ import tv.nomercy.player.scenarios.Said
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val NOT_LOADED = "loading failed"
 private const val LOADING_FAILED = -13
 private const val NOTHING_TO_PLAY = -16
+private const val DAMAGED_CLIP_LINES = 21
 
-/**
- * The real mapping of mpv yields what the scripted engine of the scenarios says.
- * The broken picture comes from the watch of the backend, not from this mapping.
- */
+/** The real mapping of mpv yields what the scripted engine of the scenarios says. */
 class MpvSaysTest {
 	private fun assertSays(
 		fact: Fact,
@@ -57,6 +56,18 @@ class MpvSaysTest {
 	@Test
 	fun aLineThatStaysDown() {
 		assertSays(Fact("piece"), LOADING_FAILED, "tcp: Failed to resolve hostname media.example.com")
+	}
+
+	// The line as libmpv wrote it for a damaged H.264 clip that then played on to its end.
+	@Test
+	fun aDamagedPictureIsToldAndPlayedOver() {
+		val signs = MpvSigns()
+		val told: List<MpvSign> =
+			List(DAMAGED_CLIP_LINES) { signs.take("ffmpeg", "NULL: non-existing PPS 2 referenced") }.filterNotNull()
+		val said: Said = Engine.MPV.says.getValue(Fact("picture"))
+
+		assertEquals(listOf<MpvSign>(MpvSign.Damaged(requireNotNull(said.part))), told)
+		assertTrue(said.isPlayedOver)
 	}
 
 	@Test

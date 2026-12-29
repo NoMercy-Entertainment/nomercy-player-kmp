@@ -678,7 +678,13 @@ public class MpvVideoBackend internal constructor(
 
 	private fun announceMetadataOnce() {
 		val duration: Double = number(DURATION) ?: 0.0
-		if (duration <= 0.0 || announcedMetadata) return
+		if (duration <= 0.0) return
+		if (announcedMetadata) {
+			if (!CanonicalBackendEvent.isNewLength(lastDuration, duration)) return
+			lastDuration = duration
+			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
+			return
+		}
 
 		announcedMetadata = true
 		lastDuration = duration

@@ -23,6 +23,8 @@ internal class Said(
 	val isPieceLost: Boolean = false,
 	/** The engine says it is ready first and fails after that. */
 	val isAfterReady: Boolean = false,
+	/** The engine jumps past the damage by itself and only tells it: no error, no reload. */
+	val isPlayedOver: Boolean = false,
 )
 
 /** A fact of a scenario: what fails, and the answer of the server when there was one. */
@@ -78,14 +80,20 @@ internal enum class Engine(val says: Map<Fact, Said>) {
 		),
 	),
 
-	/** mpv says nothing about a sound decoder, and knows a broken picture only as a black one. */
+	/** A damaged picture plays on to the end in libmpv, measured; only its log tells it. */
 	MPV(
 		mapOf(
 			PLAYLIST_REFUSED to
 				Said(NOT_LOADED_BY_MPV, 403, ReasonCode.ACCESS_DENIED, Part.SERVER, isFinal = true),
 			EMPTY_PLAYLIST to Said(NOT_LOADED_BY_MPV, 0, ReasonCode.SOURCE_CORRUPT, Part.CONTAINER),
 			PICTURE to
-				Said("core:media/decode-fatal-all", 0, ReasonCode.MEASURED_BLACK_PICTURE, Part.VIDEO_DECODER),
+				Said(
+					"core:media/decode-skip",
+					0,
+					ReasonCode.MEASURED_DECODE_ERROR,
+					Part.VIDEO_DECODER,
+					isPlayedOver = true,
+				),
 			PIECE_MISSING to Said(NOT_LOADED_BY_MPV, 404, ReasonCode.SOURCE_MISSING, Part.SERVER),
 			LINE_LOST to Said(NOT_LOADED_BY_MPV, 0, ReasonCode.NETWORK_UNREACHABLE, Part.LINE),
 		),

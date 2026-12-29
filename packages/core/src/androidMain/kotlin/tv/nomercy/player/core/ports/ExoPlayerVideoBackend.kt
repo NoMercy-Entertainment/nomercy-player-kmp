@@ -1870,7 +1870,11 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun refreshCache() {
 		cachedTime = player.currentPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 		val reportedDuration: Long = player.duration
+		val lengthBefore: Double = cachedDuration
 		cachedDuration = if (reportedDuration > 0) reportedDuration / MILLIS_PER_SECOND else 0.0
+		if (CanonicalBackendEvent.isNewLength(lengthBefore, cachedDuration)) {
+			bus.emit(CanonicalBackendEvent.DURATION_CHANGE)
+		}
 		cachedBuffered = player.bufferedPosition.coerceAtLeast(0) / MILLIS_PER_SECOND
 		cachedVolume = pendingVolume ?: player.volume
 		cachedRate = player.playbackParameters.speed.toDouble()

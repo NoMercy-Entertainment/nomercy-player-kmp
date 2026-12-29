@@ -20,6 +20,7 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.marked
 import tv.nomercy.player.core.ports.scriptedEngineFailure
+import tv.nomercy.player.core.ports.tellScriptedDamage
 import tv.nomercy.player.testing.FakeAudioBackend
 import tv.nomercy.player.testing.FakeVideoBackend
 
@@ -152,6 +153,10 @@ internal class ScriptedEngine(
 
 	@OptIn(InternalPlayerApi::class)
 	private fun report(said: Said) {
+		if (said.isPlayedOver) {
+			tellScriptedDamage(fire, position, said.part)
+			return
+		}
 		if (said.isAfterReady && !isReady) {
 			isReady = true
 			fire(CanonicalBackendEvent.LOADED_METADATA, null)

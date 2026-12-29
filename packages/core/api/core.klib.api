@@ -2025,6 +2025,8 @@ abstract interface tv.nomercy.player.core.ports/MediaBackend { // tv.nomercy.pla
         open fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost? // tv.nomercy.player.core.ports/MediaBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
     open val isLineAway // tv.nomercy.player.core.ports/MediaBackend.isLineAway|{}isLineAway[0]
         open fun <get-isLineAway>(): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.isLineAway.<get-isLineAway>|<get-isLineAway>(){}[0]
+    open val reportsPlayingBeforeOutput // tv.nomercy.player.core.ports/MediaBackend.reportsPlayingBeforeOutput|{}reportsPlayingBeforeOutput[0]
+        open fun <get-reportsPlayingBeforeOutput>(): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.reportsPlayingBeforeOutput.<get-reportsPlayingBeforeOutput>|<get-reportsPlayingBeforeOutput>(){}[0]
     open val reportsRenderedFirstFrame // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame|{}reportsRenderedFirstFrame[0]
         open fun <get-reportsRenderedFirstFrame>(): kotlin/Boolean // tv.nomercy.player.core.ports/MediaBackend.reportsRenderedFirstFrame.<get-reportsRenderedFirstFrame>|<get-reportsRenderedFirstFrame>(){}[0]
     open val reportsSources // tv.nomercy.player.core.ports/MediaBackend.reportsSources|{}reportsSources[0]
@@ -12141,6 +12143,7 @@ final fun tv.nomercy.player.core.ports/labelsNeedQualifier(kotlin.collections/Li
 final fun tv.nomercy.player.core.ports/resolveSubtitleLabel(kotlin/String?, kotlin/String?): kotlin/String // tv.nomercy.player.core.ports/resolveSubtitleLabel|resolveSubtitleLabel(kotlin.String?;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.ports/scriptedEngineFailure(kotlin/String, kotlin/Int, tv.nomercy.player.core.device/ReasonCode, tv.nomercy.player.core.device/Part?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.ports/scriptedEngineFailure|scriptedEngineFailure(kotlin.String;kotlin.Int;tv.nomercy.player.core.device.ReasonCode;tv.nomercy.player.core.device.Part?){}[0]
 final fun tv.nomercy.player.core.ports/subtitleKindOf(kotlin/String?): kotlin/String? // tv.nomercy.player.core.ports/subtitleKindOf|subtitleKindOf(kotlin.String?){}[0]
+final fun tv.nomercy.player.core.ports/tellScriptedDamage(kotlin/Function2<kotlin/String, kotlin/Any?, kotlin/Unit>, kotlin/Double, tv.nomercy.player.core.device/Part?) // tv.nomercy.player.core.ports/tellScriptedDamage|tellScriptedDamage(kotlin.Function2<kotlin.String,kotlin.Any?,kotlin.Unit>;kotlin.Double;tv.nomercy.player.core.device.Part?){}[0]
 final suspend fun (tv.nomercy.player.core.controllers/ComposedPlayer).tv.nomercy.player.core.report/playbackReport(): tv.nomercy.player.core.report/PlayerReport // tv.nomercy.player.core.report/playbackReport|playbackReport@tv.nomercy.player.core.controllers.ComposedPlayer(){}[0]
 
 // Targets: [apple]
@@ -12158,6 +12161,8 @@ final class tv.nomercy.player.core.ports/AVPlayerAudioBackend : tv.nomercy.playe
 
     final val deviceHost // tv.nomercy.player.core.ports/AVPlayerAudioBackend.deviceHost|{}deviceHost[0]
         final fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost // tv.nomercy.player.core.ports/AVPlayerAudioBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
+    final val reportsPlayingBeforeOutput // tv.nomercy.player.core.ports/AVPlayerAudioBackend.reportsPlayingBeforeOutput|{}reportsPlayingBeforeOutput[0]
+        final fun <get-reportsPlayingBeforeOutput>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerAudioBackend.reportsPlayingBeforeOutput.<get-reportsPlayingBeforeOutput>|<get-reportsPlayingBeforeOutput>(){}[0]
 
     final fun audioClock(): kotlin/Double // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioClock|audioClock(){}[0]
     final fun audioGraph(): tv.nomercy.player.core.ports/AudioDspGraph // tv.nomercy.player.core.ports/AVPlayerAudioBackend.audioGraph|audioGraph(){}[0]
@@ -12204,6 +12209,8 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
         final fun <get-deviceHost>(): tv.nomercy.player.core.device/DeviceHost // tv.nomercy.player.core.ports/AVPlayerVideoBackend.deviceHost.<get-deviceHost>|<get-deviceHost>(){}[0]
     final val isLineAway // tv.nomercy.player.core.ports/AVPlayerVideoBackend.isLineAway|{}isLineAway[0]
         final fun <get-isLineAway>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.isLineAway.<get-isLineAway>|<get-isLineAway>(){}[0]
+    final val reportsPlayingBeforeOutput // tv.nomercy.player.core.ports/AVPlayerVideoBackend.reportsPlayingBeforeOutput|{}reportsPlayingBeforeOutput[0]
+        final fun <get-reportsPlayingBeforeOutput>(): kotlin/Boolean // tv.nomercy.player.core.ports/AVPlayerVideoBackend.reportsPlayingBeforeOutput.<get-reportsPlayingBeforeOutput>|<get-reportsPlayingBeforeOutput>(){}[0]
 
     final var playableLadder // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder|{}playableLadder[0]
         final fun <get-playableLadder>(): kotlin.collections/Collection<tv.nomercy.player.core.media/QualityDescriptor> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.playableLadder.<get-playableLadder>|<get-playableLadder>(){}[0]
