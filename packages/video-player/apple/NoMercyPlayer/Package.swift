@@ -62,7 +62,6 @@ let package = Package(
             // read the same bytes from the repository root.
             resources: [
                 .copy("conformance/Resources/contract.json"),
-                .copy("conformance/Resources/scenarios.json"),
             ]
         ),
     ]
