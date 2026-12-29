@@ -24,7 +24,7 @@ import tv.nomercy.player.core.natives.libmpv.MpvEventPump
 import tv.nomercy.player.core.natives.libmpv.MpvHandle
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParamType
 import tv.nomercy.player.core.natives.libmpv.MpvRenderParams
-import tv.nomercy.player.core.natives.libmpv.property
+import tv.nomercy.player.core.natives.libmpv.ReleasableLibMpv
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -37,6 +37,23 @@ private const val MPV_LOADING_FAILED: Int = -13
 
 // How mpv decodes here. Empty on Android, where its own default stays.
 internal expect val mpvDecodingOptions: Map<String, String>
+
+// Read once before the engine goes, so what was never asked for is known too.
+private fun VideoBackend.rememberLastAnswers() {
+	currentTime()
+	duration()
+	volume()
+	playbackRate()
+	buffered()
+	bandwidthEstimate()
+	videoSize()
+	audioTracks()
+	audioTrack()
+	subtitleTracks()
+	subtitleTrack()
+	qualityLevels()
+	quality()
+}
 
 /**
  * libmpv as a [VideoBackend].
@@ -60,7 +77,7 @@ internal expect val mpvDecodingOptions: Map<String, String>
  */
 @Suppress("TooManyFunctions")
 public class MpvVideoBackend internal constructor(
-	private val mpv: LibMpv,
+	library: LibMpv,
 	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
 	pictureWaitMs: Long? = mpvPictureWaitMs,
 ) : VideoBackend,
@@ -68,6 +85,8 @@ public class MpvVideoBackend internal constructor(
 	public constructor() : this(LibMpv.load())
 
 	private val bus = StringEventBus()
+
+	private val mpv = ReleasableLibMpv(library)
 
 	override val deviceHost: DeviceHost? get() = mpvDeviceHost
 
@@ -167,6 +186,7 @@ public class MpvVideoBackend internal constructor(
 		url: String,
 		opts: LoadOptions,
 	) {
+		if (released) return
 		bus.emit(BackendEvents.LOAD_START)
 		forgetFile()
 
@@ -425,6 +445,7 @@ public class MpvVideoBackend internal constructor(
 	 * renders the NEXT file rather than this one.
 	 */
 	override fun videoFrameSink(sink: VideoFrameSink) {
+		if (released) return
 		require(renderContext == null) { "a frame sink is attached once, before playback" }
 		this.sink = sink
 
@@ -471,16 +492,19 @@ public class MpvVideoBackend internal constructor(
 	 */
 	override fun release() {
 		if (released) return
+		rememberLastAnswers()
 		released = true
 		renderer.shutdown()
 		renderer.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
-		renderContext?.let(mpv::mpv_render_context_free)
-		renderContext = null
-		renderParams = null
 		events.stop()
 		poller.shutdown()
 		poller.awaitTermination(POLL_MS * SHUTDOWN_POLLS, TimeUnit.MILLISECONDS)
-		mpv.mpv_terminate_destroy(handle)
+		mpv.shut {
+			renderContext?.let(::mpv_render_context_free)
+			mpv_terminate_destroy(handle)
+		}
+		renderContext = null
+		renderParams = null
 		bus.clear()
 	}
 
@@ -701,7 +725,7 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- property helpers --------------------------------------------------
 
-	private fun property(name: String): String? = mpv.property(handle, name)
+	private fun property(name: String): String? = mpv.answer(handle, name)
 
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
