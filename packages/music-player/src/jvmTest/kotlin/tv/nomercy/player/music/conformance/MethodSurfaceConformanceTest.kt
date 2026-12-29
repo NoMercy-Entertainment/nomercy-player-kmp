@@ -9,11 +9,13 @@
 package tv.nomercy.player.music.conformance
 
 import tv.nomercy.player.conformance.ContractFixture
+import tv.nomercy.player.conformance.ContractShape
 import tv.nomercy.player.music.NMMusicPlayer
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.memberProperties
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // What this player exposes, against what the contract says it should.
@@ -42,6 +44,8 @@ class MethodSurfaceConformanceTest {
 		return (functions + properties).toSet()
 	}
 
+	private val library = "music"
+
 	// What the web exposes and no native player can.
 	//
 	// Browser affordances with no native counterpart: there is no document to
@@ -59,6 +63,9 @@ class MethodSurfaceConformanceTest {
 			"experimental",
 		)
 
+	// Their shape waits for the separate audio output design.
+	private val leftAlone: Set<String> = setOf("audioOutput", "audioOutputs")
+
 	// Named rather than counted. A port in progress will not have every method,
 	// and a threshold lets the list grow back silently; a set can only be
 	// shortened, and shortening it is the work.
@@ -66,7 +73,7 @@ class MethodSurfaceConformanceTest {
 
 	@Test
 	fun everyContractedMethodExistsOnThePlayer() {
-		val missing: Set<String> = ContractFixture.methods("music") - playerSurface() - notYetPorted - webOnly
+		val missing: Set<String> = ContractFixture.methods(library) - playerSurface() - notYetPorted - webOnly
 
 		assertTrue(
 			missing.isEmpty(),
@@ -76,11 +83,19 @@ class MethodSurfaceConformanceTest {
 	}
 
 	@Test
+	fun everyContractedMethodHasTheWebShape() {
+		val checked: Set<String> = ContractFixture.methods(library) - notYetPorted - webOnly - leftAlone
+		val differences: List<String> = ContractShape.differences(library,NMMusicPlayer::class, checked)
+
+		assertEquals("", differences.joinToString("\n"), "${differences.size} music method(s) differ in shape")
+	}
+
+	@Test
 	fun theContractIsActuallyBeingRead() {
 		// A gate comparing against an empty set passes forever. Without this a
 		// missing fixture reads as a player with nothing left to implement.
 		assertTrue(
-			ContractFixture.methods("music").size > 50,
+			ContractFixture.methods(library).size > 50,
 			"the music contract surface is implausibly small — is the fixture vendored?",
 		)
 	}

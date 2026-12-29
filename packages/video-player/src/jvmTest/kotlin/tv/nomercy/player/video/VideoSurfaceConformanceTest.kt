@@ -205,6 +205,8 @@ class VideoSurfaceConformanceTest {
 				"videoSize",
 				// PluginHost's answer for a plugin that hands a url to another device.
 				"sourceUrl",
+				// The app's ASS engine, handed in at setup; the Compose layer is another module and reads it here.
+				"subtitleRenderer",
 			)
 	}
 }

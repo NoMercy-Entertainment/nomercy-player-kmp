@@ -1918,9 +1918,17 @@ public class ExoPlayerVideoBackend internal constructor(
 			releaseOwnedScope(main, ownsScope)
 		}
 
-	override fun prefetchAt(seconds: Double): Unit = fireAndForget { prefetch(seconds) }
+	override fun prefetchAt(seconds: Double): Unit = fireAndForget { prefetch(seconds, windowSeconds = null) }
 
-	private fun prefetch(seconds: Double) {
+	override fun prefetchAt(
+		seconds: Double,
+		windowSeconds: Double,
+	): Unit = fireAndForget { prefetch(seconds, windowSeconds) }
+
+	private fun prefetch(
+		seconds: Double,
+		windowSeconds: Double?,
+	) {
 		val manifest: HlsManifest = player.currentManifest as? HlsManifest ?: return
 		val audio: Format? =
 			player.currentTracks.groups
@@ -1928,7 +1936,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				?.let { group ->
 					(0 until group.length).firstOrNull(group::isTrackSelected)?.let(group::getTrackFormat)
 				}
-		engine.prefetcher.prefetch(manifest, audio?.id, audio?.language, seconds)
+		engine.prefetcher.prefetch(manifest, audio, seconds, windowSeconds)
 	}
 
 	private fun startTicking() {

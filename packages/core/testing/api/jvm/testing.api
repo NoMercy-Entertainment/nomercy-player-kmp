@@ -121,6 +121,7 @@ public class tv/nomercy/player/testing/FakeMediaBackend : tv/nomercy/player/core
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -271,6 +272,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;

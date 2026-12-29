@@ -78,7 +78,9 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/VideoBackend;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Storage;ZLtv/nomercy/player/core/ports/CastSender;Ltv/nomercy/player/core/ports/Platform;)V
 	public synthetic fun <init> (Ltv/nomercy/player/core/ports/MediaBackend;Ltv/nomercy/player/core/ports/VideoBackend;Lkotlinx/coroutines/CoroutineScope;Ltv/nomercy/player/core/ports/Fetcher;Ltv/nomercy/player/core/ports/Storage;ZLtv/nomercy/player/core/ports/CastSender;Ltv/nomercy/player/core/ports/Platform;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ltv/nomercy/player/core/ports/VideoBackend;)V
-	public fun addSubtitleTrack (Ltv/nomercy/player/core/ports/SubtitleTrack;)V
+	public fun addPlugin (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun addSubtitleTrack (Ltv/nomercy/player/core/ports/SubtitleTrack;Ltv/nomercy/player/core/player/ActionOptions;)Ltv/nomercy/player/core/ports/SubtitleTrack;
+	public static synthetic fun addSubtitleTrack$default (Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/core/ports/SubtitleTrack;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun aspectRatio ()Ltv/nomercy/player/video/Stretching;
 	public fun aspectRatio (Ltv/nomercy/player/video/Stretching;)V
 	public fun clearMessage ()V
@@ -101,13 +103,18 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun pip (Z)V
 	public fun playSegment (Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun playSegment$default (Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun prefetchAt (D)V
+	public fun prefetchAt (DLjava/lang/Double;)V
+	public static synthetic fun prefetchAt$default (Ltv/nomercy/player/video/NMVideoPlayer;DLjava/lang/Double;ILjava/lang/Object;)V
 	public fun prerollAt (D)V
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
-	public fun removeSubtitleTrack (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public synthetic fun registerStream (Ltv/nomercy/player/core/ports/StreamFactory;Z)Ltv/nomercy/player/core/controllers/ComposedPlayer;
+	public fun registerStream (Ltv/nomercy/player/core/ports/StreamFactory;Z)Ltv/nomercy/player/video/NMVideoPlayer;
+	public fun removeSubtitleTrack (Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun removeSubtitleTrack$default (Ltv/nomercy/player/video/NMVideoPlayer;Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun replaceSidecarTracks (Ltv/nomercy/player/video/item/SidecarTracksInput;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	protected fun restoreSubtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setDescriptionTrack (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setup (Ltv/nomercy/player/core/player/PlayerConfig;Ltv/nomercy/player/video/VideoSubsystems;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitle ()Ltv/nomercy/player/core/ports/SubtitleTrack;
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -120,6 +127,8 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun toggleFullscreen ()V
 	public fun togglePip ()V
 	public fun toggleTheater ()V
+	public synthetic fun unregisterStream (Ljava/lang/String;)Ltv/nomercy/player/core/controllers/ComposedPlayer;
+	public fun unregisterStream (Ljava/lang/String;)Ltv/nomercy/player/video/NMVideoPlayer;
 	public fun videoRect ()Ltv/nomercy/player/video/VideoRect;
 	public fun videoRect (Ltv/nomercy/player/video/VideoRect;)V
 }

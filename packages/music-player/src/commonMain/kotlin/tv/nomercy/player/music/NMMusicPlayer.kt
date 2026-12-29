@@ -10,6 +10,7 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
 import tv.nomercy.player.core.device.BitPerfectState
@@ -33,7 +34,10 @@ import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CrossfadeTransitionStrategy
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Fetcher
+import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.Storage
@@ -162,9 +166,21 @@ public open class NMMusicPlayer(
 		super.item(id, autoplay)
 	}
 
-	override suspend fun playItem(id: String) {
+	override suspend fun item(
+		id: String,
+		opts: LoadOptions,
+	) {
 		dropFade()
-		super.playItem(id)
+		super.item(id, opts)
+	}
+
+	// The other playItem forms end in this one.
+	override suspend fun playItem(
+		id: String,
+		opts: LoadOptions,
+	) {
+		dropFade()
+		super.playItem(id, opts)
 	}
 
 	private fun dropFade() {
@@ -241,7 +257,7 @@ public open class NMMusicPlayer(
 		track: PreparedTrack,
 	) {
 		prepared = track
-		loadSecondaryAuthorized(engine, track.url)
+		engine.loadAuthorized(auth(), track.url)
 		track.loaded = true
 		// Dropped while it loaded: nothing else releases what arrived late.
 		val unclaimed: Boolean = prepared == null && !transitioning && !sourcePlanned
@@ -338,16 +354,6 @@ public open class NMMusicPlayer(
 		}
 	}
 
-	// Not through pause(): a passive Connect role refuses that, and two devices would sound.
-	private fun silenceRefused() {
-		if (context.playState != PlayState.PAUSED) {
-			context.playState = PlayState.PAUSED
-			context.transitionPhase(PlayerPhase.PAUSED)
-			emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
-		}
-		backend()?.pause()
-	}
-
 	// Fades from what is playing into [next] and reports what happened.
 	//
 	// Returns true when the crossfade ran. A refusal is not a failure — it means
@@ -375,7 +381,7 @@ public open class NMMusicPlayer(
 			}
 		if (early != null) return refuse(early)
 
-		rejectWhatCannotBeCrossfaded(next)
+		rejectWhatCannotBeCrossfaded(context, transitions, next)
 		dropPrepared()
 		transitioning = true
 		startingId = null
@@ -421,7 +427,7 @@ public open class NMMusicPlayer(
 		generation: Int,
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
-		loadSecondaryAuthorized(engine, urlToFadeTo(fade.to))
+		engine.loadAuthorized(auth(), urlToFadeTo(context, fade.to))
 		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
@@ -463,7 +469,7 @@ public open class NMMusicPlayer(
 		opts: CrossfadeOptions,
 		generation: Int,
 	) {
-		loadSecondaryAuthorized(engine, url)
+		engine.loadAuthorized(auth(), url)
 		engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return
 
@@ -536,44 +542,6 @@ public open class NMMusicPlayer(
 		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}
 
-	private suspend fun loadSecondaryAuthorized(
-		engine: TransitionBackend,
-		url: String,
-	) {
-		val auth = auth()
-		val resolved: String = auth?.transformUrl(url) ?: url
-		val headers: Map<String, String> = auth?.requestHeaders(resolved).orEmpty()
-		if (headers.isEmpty()) engine.loadSecondary(resolved) else engine.loadSecondary(resolved, headers)
-	}
-
-	/**
-	 * The two ways this is not a refusal at all.
-	 *
-	 * They are programming errors the web raises, and folding them into "false
-	 * with a reason" left a caller to discover from an event that the track it
-	 * handed over had no url. Every other way a crossfade declines stays a
-	 * refusal.
-	 */
-	private fun rejectWhatCannotBeCrossfaded(next: PlaylistItem) {
-		urlToFadeTo(next)
-
-		val engine: TransitionBackend = transitions ?: return
-		if (!engine.supportsCrossfade()) {
-			throw stateError(
-				CoreErrorCodes.CROSSFADE_UNSUPPORTED,
-				"crossfadeTo() requires a backend with dual-playback support — " +
-					"the active backend returned supportsCrossfade() == false.",
-			)
-		}
-	}
-
-	private fun urlToFadeTo(next: PlaylistItem): String =
-		context.secondaryUrl(next) ?: throw mediaFormatError(
-			CoreErrorCodes.MISSING_URL,
-			"crossfadeTo(item) requires item.url, or an offer with a version that plays here.",
-			mapOf("id" to next.id),
-		)
-
 	private fun refuse(reason: String?): Boolean {
 		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason))
 		return false
@@ -605,9 +573,31 @@ public open class NMMusicPlayer(
 	public suspend fun setup(
 		config: PlayerConfig,
 		subsystems: MusicSubsystems,
-	) {
+	): NMMusicPlayer {
 		similarityEngine = subsystems.similarityEngine
-		setup(config)
+		return setup(config)
+	}
+
+	// Overridden so a chain that starts on a music player stays one.
+	override suspend fun <O : Any> addPlugin(
+		plugin: Plugin<O>,
+		opts: O?,
+	): NMMusicPlayer {
+		super.addPlugin(plugin, opts)
+		return this
+	}
+
+	override fun registerStream(
+		factory: StreamFactory,
+		atLowestPriority: Boolean,
+	): NMMusicPlayer {
+		super.registerStream(factory, atLowestPriority)
+		return this
+	}
+
+	override fun unregisterStream(id: String): NMMusicPlayer {
+		super.unregisterStream(id)
+		return this
 	}
 
 	/** Tracks like the one that plays. Empty without an engine or an item. */
@@ -623,7 +613,7 @@ public open class NMMusicPlayer(
 	// Only where absent. A consumer who configured three seconds asked for three
 	// seconds, and a library that overwrote it at setup would be answering a
 	// question nobody asked.
-	override suspend fun setup(config: PlayerConfig) {
+	override suspend fun setup(config: PlayerConfig): NMMusicPlayer {
 		super.setup(config)
 		if (crossfadeSeconds <= 0.0) crossfadeSeconds = config.crossfadeTailSeconds
 		if (!transitionChosen) {
@@ -634,6 +624,7 @@ public open class NMMusicPlayer(
 				)
 			super.setTransitionStrategy(filled)
 		}
+		return this
 	}
 
 	// Overridden only to remember that the choice was made. A consumer who picks
@@ -680,6 +671,52 @@ private const val ALREADY_TRANSITIONING = "already-transitioning"
 private const val CASTING = "casting"
 
 private const val SOURCE_MOUNT_ID = "nm:source"
+
+// Not through pause(): a passive Connect role refuses that, and two devices would sound.
+private fun NMMusicPlayer.silenceRefused() {
+	if (context.playState != PlayState.PAUSED) {
+		context.playState = PlayState.PAUSED
+		context.transitionPhase(PlayerPhase.PAUSED)
+		emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
+	}
+	backend()?.pause()
+}
+
+private suspend fun TransitionBackend.loadAuthorized(
+	auth: AuthController?,
+	url: String,
+) {
+	val resolved: String = auth?.transformUrl(url) ?: url
+	val headers: Map<String, String> = auth?.requestHeaders(resolved).orEmpty()
+	if (headers.isEmpty()) loadSecondary(resolved) else loadSecondary(resolved, headers)
+}
+
+// The two ways this is not a refusal at all: programming errors the web raises. Every other way a
+// crossfade declines stays a refusal.
+private fun rejectWhatCannotBeCrossfaded(
+	context: PlayerContext,
+	engine: TransitionBackend?,
+	next: PlaylistItem,
+) {
+	urlToFadeTo(context, next)
+
+	if (engine == null || engine.supportsCrossfade()) return
+	throw stateError(
+		CoreErrorCodes.CROSSFADE_UNSUPPORTED,
+		"crossfadeTo() requires a backend with dual-playback support — " +
+			"the active backend returned supportsCrossfade() == false.",
+	)
+}
+
+private fun urlToFadeTo(
+	context: PlayerContext,
+	next: PlaylistItem,
+): String =
+	context.secondaryUrl(next) ?: throw mediaFormatError(
+		CoreErrorCodes.MISSING_URL,
+		"crossfadeTo(item) requires item.url, or an offer with a version that plays here.",
+		mapOf("id" to next.id),
+	)
 
 private class PreparedTrack(
 	val item: PlaylistItem,

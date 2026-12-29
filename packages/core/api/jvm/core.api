@@ -176,6 +176,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun isMobile ()Z
 	public fun isTv ()Z
 	public fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
+	public fun item (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun judge (Ltv/nomercy/player/core/device/PlayableSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -184,6 +185,7 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun load (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun load$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun loadQueue (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadQueue$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun metrics ()Ltv/nomercy/player/core/events/PlaybackMetrics;
 	protected fun movesOnDeviceChange (Z)Z
 	public fun mute (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -207,9 +209,22 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun platform ()Ltv/nomercy/player/core/ports/Platform;
 	public fun play (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun play$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun playNow (Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun playItem (ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playItem (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playItem$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun playNow (Ljava/util/List;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;ILtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun playNow$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun playState ()Ltv/nomercy/player/core/player/PlayState;
 	public fun playbackRate ()D
 	public fun playbackRate (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -226,22 +241,39 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun previousChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun quality ()Ltv/nomercy/player/core/ports/QualityLevel;
 	public fun quality (Ltv/nomercy/player/core/ports/QualityLevel;)V
-	public fun qualityLevels ()Ljava/util/List;
+	public fun qualityLevels (Z)Ljava/util/List;
+	public static synthetic fun qualityLevels$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ZILjava/lang/Object;)Ljava/util/List;
 	public fun qualityMode ()Ltv/nomercy/player/core/ports/QualityMode;
 	public fun qualityMode (Ljava/lang/Integer;)V
 	public fun queue ()Ljava/util/List;
-	public fun queue (Ljava/util/List;)V
-	public fun queueAppend (Ljava/util/List;)V
-	public fun queueClear ()V
+	public fun queue (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queue$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueAppend (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public fun queueAppend (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueAppend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queueAppend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueClear (Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueClear$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun queueIndexOf (Ljava/lang/String;)I
-	public fun queueInsert (Ljava/util/List;I)V
+	public fun queueInsert (Ljava/util/List;ILtv/nomercy/player/core/player/ActionOptions;)V
+	public fun queueInsert (Ltv/nomercy/player/core/media/PlaylistItem;ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueInsert$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queueInsert$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun queueLength ()I
-	public fun queueMove (II)V
-	public fun queuePrepend (Ljava/util/List;)V
-	public fun queueRemove (Ljava/lang/String;)V
-	public fun queueRemoveAt (I)V
-	public fun queueShuffle ()V
-	public fun queueSort (Ljava/util/Comparator;)V
+	public fun queueMove (IILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueMove$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;IILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queuePrepend (Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public fun queuePrepend (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queuePrepend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/List;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public static synthetic fun queuePrepend$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueRemove (Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueRemove$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/lang/String;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueRemoveAt (ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueRemoveAt$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueShuffle (Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueShuffle$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
+	public fun queueSort (Ljava/util/Comparator;Ltv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun queueSort$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ljava/util/Comparator;Ltv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun ready ()Lkotlinx/coroutines/Deferred;
 	public fun recordMetric (Ljava/lang/String;D)V
 	public fun recordMetric (Ltv/nomercy/player/core/controllers/Metric;D)V
@@ -274,7 +306,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public static synthetic fun seekByPercentage$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun seekToChapter (ILtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun seekToChapter$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun seekToIndex (I)V
+	public fun seekToIndex (ILtv/nomercy/player/core/player/ActionOptions;)V
+	public static synthetic fun seekToIndex$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;ILtv/nomercy/player/core/player/ActionOptions;ILjava/lang/Object;)V
 	public fun seekable ()Ljava/util/List;
 	public fun setPreloadStrategy (Ltv/nomercy/player/core/ports/PreloadStrategy;)V
 	public fun setTransitionStrategy (Ltv/nomercy/player/core/ports/TransitionStrategy;)V
@@ -294,6 +327,8 @@ public class tv/nomercy/player/core/controllers/ComposedPlayer : tv/nomercy/play
 	public fun subtitle (Ltv/nomercy/player/core/ports/SubtitleTrack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun subtitles ()Ljava/util/List;
 	public fun t (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public final fun t (Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public static synthetic fun t$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/plugin/Plugin;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/String;
 	public fun time ()D
 	public fun time (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun time$default (Ltv/nomercy/player/core/controllers/ComposedPlayer;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -483,8 +518,8 @@ public class tv/nomercy/player/core/controllers/QueueController {
 	protected fun ingest (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun isItemSubtitleAnnouncement (Ltv/nomercy/player/core/events/SubtitlePayload;)Z
 	public final fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
-	public final fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun item (Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -7953,6 +7988,7 @@ public final class tv/nomercy/player/core/ports/AudioBackend$DefaultImpls {
 	public static fun loadSecondary (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/AudioBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/AudioBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/AudioBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/AudioBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/AudioBackend;)Ljava/lang/Double;
@@ -9029,6 +9065,7 @@ public abstract interface class tv/nomercy/player/core/ports/MediaBackend {
 	public abstract fun playbackRate ()D
 	public abstract fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -9058,6 +9095,7 @@ public final class tv/nomercy/player/core/ports/MediaBackend$DefaultImpls {
 	public static synthetic fun load$default (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/MediaBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/MediaBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/MediaBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/MediaBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/MediaBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/MediaBackend;)Ljava/lang/Double;
@@ -9173,6 +9211,7 @@ public final class tv/nomercy/player/core/ports/MpvAudioBackend : tv/nomercy/pla
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -9260,6 +9299,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun playbackRate ()D
 	public fun playbackRate (D)V
 	public fun prefetchAt (D)V
+	public fun prefetchAt (DD)V
 	public fun prerollAt (D)V
 	public fun prerollSource (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public fun presentedTime ()Ljava/lang/Double;
@@ -10341,6 +10381,7 @@ public final class tv/nomercy/player/core/ports/VideoBackend$DefaultImpls {
 	public static fun measuredMemory (Ltv/nomercy/player/core/ports/VideoBackend;Ltv/nomercy/player/core/device/MeasuredMemory;)V
 	public static fun onFrameAnnounced (Ltv/nomercy/player/core/ports/VideoBackend;Lkotlin/jvm/functions/Function2;)V
 	public static fun prefetchAt (Ltv/nomercy/player/core/ports/VideoBackend;D)V
+	public static fun prefetchAt (Ltv/nomercy/player/core/ports/VideoBackend;DD)V
 	public static fun prerollAt (Ltv/nomercy/player/core/ports/VideoBackend;D)V
 	public static fun prerollSource (Ltv/nomercy/player/core/ports/VideoBackend;Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;)V
 	public static fun presentedTime (Ltv/nomercy/player/core/ports/VideoBackend;)Ljava/lang/Double;

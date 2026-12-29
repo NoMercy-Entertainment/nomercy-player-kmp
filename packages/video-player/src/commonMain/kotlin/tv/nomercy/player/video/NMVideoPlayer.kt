@@ -19,10 +19,8 @@ import tv.nomercy.player.core.events.SubtitlePayload
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.media.Chapter
-import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.SubtitleRenderer
-import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
@@ -35,7 +33,9 @@ import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
+import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.ports.Storage
+import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.VideoBackend
@@ -421,61 +421,6 @@ public open class NMVideoPlayer(
 	private fun engineReportsNothing(): Boolean =
 		qualityLevels().isEmpty() && audioTracks().isEmpty() && subtitles().isEmpty()
 
-	private fun announceLevels() {
-		val ladder: List<QualityLevel> = qualityLevels()
-		if (ladder.isEmpty()) return
-
-		videoBridge.announceLevels(
-			ladder.map { level ->
-				QualityDescriptor(
-					height = level.height,
-					width = level.width,
-					bitrate = level.bitrate,
-					// Two DynamicRange enums, one per layer, and they carry
-					// the same strings — so the token is the conversion, and a
-					// hand-written when() would be four branches that drift the
-					// day a fifth range is added to one of them.
-					dynamicRange = DynamicRange.fromToken(level.dynamicRange.wire),
-					codec = level.codec,
-				)
-			},
-		)
-	}
-
-	// The engine's audio list, published as the event a track menu is built
-	// from.
-	//
-	// `audioTracks` was declared with its payload and emitted by nothing, while
-	// its singular sibling `audioTrack` said WHICH one was chosen — so a
-	// consumer could be told the selection changed and never be told what there
-	// was to select. Announced from mediaReady for the same reason the ladder
-	// is: that is the moment the engine has read its lists.
-	//
-	// Silent on an empty list, which is a film with one muxed track and nothing
-	// for a menu to offer.
-	private fun announceAudioTracks() {
-		val tracks: List<AudioTrack> = audioTracks()
-		if (tracks.isEmpty()) return
-
-		// The event's own AudioTrack, not the port's. Two types with the same
-		// name in two layers: the port's is what an engine reports, this one is
-		// what the payload carries, and the contract spells the payload.
-		emit(
-			VideoEvents.AudioTracks,
-			AudioTracksChange(
-				tracks.map { track ->
-					tv.nomercy.player.video.AudioTrack(
-						id = track.id,
-						language = track.language,
-						label = track.label,
-						channels = track.channels,
-						codec = track.codec,
-					)
-				},
-			),
-		)
-	}
-
 	// Written by the public selector only, so a choice of the player itself never reads as one of the viewer.
 	private var viewerAsk: SubtitleAsk? = null
 
@@ -649,11 +594,39 @@ public open class NMVideoPlayer(
 	public suspend fun setup(
 		config: PlayerConfig,
 		subsystems: VideoSubsystems,
-	) {
+	): NMVideoPlayer {
 		subtitleRenderer = subsystems.subtitleRenderer
 		subsystems.chapterSource?.let { make -> if (chapterSource == null) chapterSource = make() }
 		setup(config)
 		subsystems.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
+		return this
+	}
+
+	// Overridden so a chain that starts on a video player stays one.
+	override suspend fun setup(config: PlayerConfig): NMVideoPlayer {
+		super.setup(config)
+		return this
+	}
+
+	override suspend fun <O : Any> addPlugin(
+		plugin: Plugin<O>,
+		opts: O?,
+	): NMVideoPlayer {
+		super.addPlugin(plugin, opts)
+		return this
+	}
+
+	override fun registerStream(
+		factory: StreamFactory,
+		atLowestPriority: Boolean,
+	): NMVideoPlayer {
+		super.registerStream(factory, atLowestPriority)
+		return this
+	}
+
+	override fun unregisterStream(id: String): NMVideoPlayer {
+		super.unregisterStream(id)
+		return this
 	}
 
 	// How subtitles should be drawn.
@@ -704,7 +677,10 @@ public open class NMVideoPlayer(
 	// reported rather than replacing it, and kept here rather than pushed into
 	// the engine, because not every engine accepts a track after loading and
 	// the ones that refuse would silently drop it.
-	public open fun addSubtitleTrack(track: SubtitleTrack) {
+	public open fun addSubtitleTrack(
+		track: SubtitleTrack,
+		opts: ActionOptions = ActionOptions(),
+	): SubtitleTrack {
 		// With nothing loaded there is nothing for the track to belong to, and
 		// it used to be kept anyway — so a sidecar added early was silently
 		// attached to whatever item happened to load next.
@@ -717,6 +693,7 @@ public open class NMVideoPlayer(
 
 		externalSubtitles = externalSubtitles.filterNot { it.id == track.id } + track
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
+		return track
 	}
 
 	/**
@@ -754,7 +731,10 @@ public open class NMVideoPlayer(
 		options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
 	}
 
-	public open suspend fun removeSubtitleTrack(id: String) {
+	public open suspend fun removeSubtitleTrack(
+		id: String,
+		opts: ActionOptions = ActionOptions(),
+	) {
 		val without: List<SubtitleTrack> = externalSubtitles.filterNot { it.id == id }
 		if (without.size == externalSubtitles.size) return
 
@@ -864,8 +844,12 @@ public open class NMVideoPlayer(
 	): Boolean = itemEpoch != epoch || (index < 0 && item() != null)
 
 	/** Fetch what a seek to [seconds] reads, ahead of the seek. A backend with nowhere to keep it does nothing. */
-	public open fun prefetchAt(seconds: Double) {
-		backend()?.prefetchAt(seconds)
+	public open fun prefetchAt(
+		seconds: Double,
+		windowSeconds: Double? = null,
+	) {
+		val target: MediaBackend = backend() ?: return
+		if (windowSeconds == null) target.prefetchAt(seconds) else target.prefetchAt(seconds, windowSeconds)
 	}
 
 	/** Prepare a seek to [seconds] so it shows its first frame at once; [isPrerolled] says when it is ready. */
