@@ -46,6 +46,7 @@ public class GoogleCastReceiverTransport(
 	private var commandHandler: ((String, ReceiverCommand) -> ReceiverOutcome)? = null
 	private var disconnectHandler: ((String) -> Unit)? = null
 	private var pendingLoad: Job? = null
+	private var acceptedLaunch: ReceiverCommand.Launch? = null
 	private var waiting: ((ReceiverOutcome) -> Unit)? = null
 
 	private val events: GoogleCastTvEvents =
@@ -65,7 +66,11 @@ public class GoogleCastReceiverTransport(
 					}
 			}
 
-			override fun onCommand(command: ReceiverCommand): ReceiverOutcome = run(command)
+			override fun onCommand(command: ReceiverCommand): ReceiverOutcome {
+				val outcome = run(command)
+				if (outcome == ReceiverOutcome.Accepted && command in ITEM_CHANGES) acceptedLaunch = null
+				return outcome
+			}
 
 			override fun onMessage(
 				senderId: String,
@@ -76,6 +81,7 @@ public class GoogleCastReceiverTransport(
 			}
 
 			override fun onStopped() {
+				acceptedLaunch = null
 				dropPendingLoad()
 				disconnectHandler?.invoke(SENDER_ID)
 			}
@@ -87,6 +93,7 @@ public class GoogleCastReceiverTransport(
 	}
 
 	override fun stop() {
+		acceptedLaunch = null
 		dropPendingLoad()
 		commandHandler = null
 		tv.stop()
@@ -102,6 +109,7 @@ public class GoogleCastReceiverTransport(
 
 	/** The item played to its end. */
 	public fun finished() {
+		acceptedLaunch = null
 		tv.finished()
 	}
 
@@ -130,8 +138,10 @@ public class GoogleCastReceiverTransport(
 		val credentials: CastCredentials? = load.credentials
 		if (credentials != null && !signedIn(credentials, load)) return refused(ReceiverRefusal.SIGN_IN_FAILED)
 
-		val outcome: ReceiverOutcome =
-			run(load.toLaunch().copy(queue = load.queue.map { it.toLaunch() }, queueIndex = load.queueIndex))
+		val launch = load.toLaunch().copy(queue = load.queue.map { it.toLaunch() }, queueIndex = load.queueIndex)
+		if (launch == acceptedLaunch) return ReceiverOutcome.Accepted
+		val outcome = run(launch)
+		if (outcome == ReceiverOutcome.Accepted) acceptedLaunch = launch
 		if (outcome is ReceiverOutcome.Refused) reportError(outcome.reason)
 		return outcome
 	}
@@ -169,5 +179,6 @@ public class GoogleCastReceiverTransport(
 		public const val SENDER_ID: String = "google-cast"
 
 		private const val MS_PER_SECOND: Double = 1000.0
+		private val ITEM_CHANGES = setOf(ReceiverCommand.Stop, ReceiverCommand.Next, ReceiverCommand.Previous)
 	}
 }

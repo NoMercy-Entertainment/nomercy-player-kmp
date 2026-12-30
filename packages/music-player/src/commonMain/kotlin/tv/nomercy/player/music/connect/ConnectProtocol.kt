@@ -42,7 +42,7 @@ internal fun resolveRole(
 	myDeviceId: String,
 ): DeviceRole =
 	when {
-		frameDeviceId == null -> DeviceRole.NONE
+		frameDeviceId.isNullOrBlank() -> DeviceRole.NONE
 		frameDeviceId.equals(myDeviceId, ignoreCase = true) -> DeviceRole.ACTIVE
 		else -> DeviceRole.PASSIVE
 	}

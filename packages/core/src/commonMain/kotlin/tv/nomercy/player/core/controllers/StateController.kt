@@ -20,6 +20,7 @@ import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.RepeatChange
 import tv.nomercy.player.core.events.ShuffleChange
 import tv.nomercy.player.core.player.ActionOptions
+import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
@@ -106,7 +107,14 @@ public class StateController(
 
 	public fun state(): PlayerState = snapshot()
 
-	public fun playState(): PlayState = if (ctx.playPending) PlayState.LOADING else ctx.playState
+	public fun playState(): PlayState =
+		when {
+			ctx.playPending -> PlayState.LOADING
+			ctx.playState != PlayState.IDLE -> ctx.playState
+			ctx.loadFailed -> PlayState.ERROR
+			ctx.bufferState == BufferState.LOADING -> PlayState.LOADING
+			else -> PlayState.IDLE
+		}
 
 	public fun volumeState(): VolumeState = ctx.volumeState
 

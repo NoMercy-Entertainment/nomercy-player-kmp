@@ -150,13 +150,13 @@ public class BackendBridge(
 		}
 
 		listen(backend, CanonicalBackendEvent.LOADED_METADATA) {
-			announceLoaded(backend)
 			val duration: Double = backend.duration()
 			if (duration.isALength()) {
 				ctx.internalDuration = duration
 				ctx.emit(CoreEvents.Duration, duration)
-				start.engineOpened()
 			}
+			announceLoaded(backend)
+			if (duration.isALength()) start.engineOpened()
 		}
 
 		// A live stream has no length to wait for.

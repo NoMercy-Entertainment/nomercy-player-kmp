@@ -17,12 +17,17 @@ import tv.nomercy.player.core.device.SourceChosen
 import tv.nomercy.player.core.device.SourceRefused
 import tv.nomercy.player.core.device.SourceSwitched
 import tv.nomercy.player.core.device.Verdict
+import tv.nomercy.player.core.errors.redacted
 import tv.nomercy.player.core.errors.redactedCopy
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlayerErrorEvent
 
 private const val KEPT_FAILURES = 20
 private const val KEPT_EVENTS = 60
+
+private const val PLAY_REQUEST = "play request"
+private val PLAYBACK = setOf(PLAY_REQUEST, CoreEvents.Play.name, CoreEvents.Playing.name, CoreEvents.Pause.name)
 
 /** Events that come many times a second and say nothing about a fault. */
 private val NOISE: List<String> = listOf("time", "progress", "buffer", "cue", "frame", "spectrum", "beat")
@@ -47,7 +52,9 @@ private fun answeredFor(
 	}
 
 /** What a report needs from the events that passed, kept short. */
-internal class ReportLog {
+internal class ReportLog(
+	private val currentTitle: () -> String?,
+) {
 	private val lock = SynchronizedObject()
 	private val failures: ArrayDeque<PlayerErrorEvent> = ArrayDeque()
 	private val names: ArrayDeque<String> = ArrayDeque()
@@ -57,12 +64,16 @@ internal class ReportLog {
 	private var playing: SourceChosen? = null
 	private var lastTold: Triple<String, String, Boolean>? = null
 
+	fun playRequested() = note(PLAY_REQUEST, Unit)
+
 	fun note(
 		name: String,
 		data: Any?,
 	): Unit =
 		synchronized(lock) {
-			if (NOISE.none { it in name } && names.lastOrNull() != name) names.keep(name, KEPT_EVENTS)
+			val title = if (name in PLAYBACK) currentTitle() else null
+			val line = if (title.isNullOrBlank()) name else "$name ${redacted(title)}"
+			if (NOISE.none { it in name } && names.lastOrNull() != line) names.keep(line, KEPT_EVENTS)
 			when (data) {
 				is PlayerErrorEvent -> failed(data, isItem = false)
 				is ItemFailed -> failed(data.error.asEvent(), isItem = true)
