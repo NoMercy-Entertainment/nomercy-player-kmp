@@ -939,9 +939,9 @@ public class ExoPlayerVideoBackend internal constructor(
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
-				if (refusedAsUnplayable) return
 				val cause = outageCause(retryingSource, error)
-				if (cause !== error && networkRecoveryJob?.isActive == true) return
+				val isReconnecting = cause !== error && networkRecoveryJob?.isActive == true
+				if (refusedAsUnplayable || isReconnecting) return
 				if (recoverFromTunnelingRefusal(cause) || restartAfterDecodeError(cause)) return
 				val status: Int = SourceOutage.httpStatusOf(cause)
 				val endsAtOnce: Boolean =
