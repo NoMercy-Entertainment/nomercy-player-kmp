@@ -53,6 +53,7 @@ public class StateController(
 		// Every event that can move the snapshot, subscribed once. Adding a
 		// state field without adding its event here is the way this goes wrong;
 		// the flow simply stops updating for that field.
+		ctx.on(CoreEvents.PlayPending) { recompute() }
 		ctx.on(CoreEvents.Play) { recompute() }
 		ctx.on(CoreEvents.Pause) { recompute() }
 		ctx.on(CoreEvents.Stop) { recompute() }
@@ -105,7 +106,7 @@ public class StateController(
 
 	public fun state(): PlayerState = snapshot()
 
-	public fun playState(): PlayState = ctx.playState
+	public fun playState(): PlayState = if (ctx.playPending) PlayState.LOADING else ctx.playState
 
 	public fun volumeState(): VolumeState = ctx.volumeState
 
@@ -184,7 +185,7 @@ public class StateController(
 		val muted: Boolean = ctx.volumeState == VolumeState.MUTED
 		return PlayerState(
 			phase = ctx.phase,
-			playState = ctx.playState,
+			playState = playState(),
 			time = ctx.internalCurrentTime,
 			duration = ctx.internalDuration,
 			buffered = time.buffered(),

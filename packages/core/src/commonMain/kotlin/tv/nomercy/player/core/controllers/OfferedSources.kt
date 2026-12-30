@@ -39,6 +39,7 @@ internal data class LoadTurn(
 	/** The value of [PlayerContext.loadsRequested] that this load has. */
 	val number: Int,
 	val kind: LoadKind,
+	val autoplayAt: Int,
 )
 
 /** What a load starts. */

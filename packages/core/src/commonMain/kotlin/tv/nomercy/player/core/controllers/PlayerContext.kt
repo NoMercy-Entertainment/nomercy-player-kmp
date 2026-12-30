@@ -357,20 +357,18 @@ public class PlayerContext(
 	private var opening: Job? = null
 	internal var halts: Int = 0
 	internal var pendingPlay: Int? = null
-	private var autoplayAt: Int? = null
-
-	internal val wantsPlayback: Boolean
-		get() {
-			if (loadFailed) return false
-			if (pendingPlay == halts) return true
-			if (loadTurn.isLocked) return autoplayAt == halts
-			return playState == PlayState.PLAYING || (isOpening && autoplayAt == halts)
+	internal var playPending: Boolean = false
+		set(value) {
+			if (field == value) return
+			field = value
+			if (phase != PlayerPhase.DISPOSING && phase != PlayerPhase.DISPOSED) emit(CoreEvents.PlayPending, value)
 		}
 
 	internal fun endPlayback() {
 		playState = PlayState.STOPPED
 		halts++
 		loadEpoch++
+		playPending = false
 		loadingItem = null
 		isReadyOwed = false
 		isOpening = false
@@ -516,13 +514,10 @@ public class PlayerContext(
 		playWhenReady: Boolean = opts.autoplay,
 		onFailure: (suspend (EngineFailure) -> Boolean)? = null,
 	): Boolean {
-		val turn = LoadTurn(++loadEpoch, kind)
+		val turn = LoadTurn(++loadEpoch, kind, halts)
 		if (kind == LoadKind.ITEM) loadFailureHandler = onFailure
-		autoplayAt = halts.takeIf { playWhenReady }
 		offers?.stopAsking()
-		return loadTurn.withLock {
-			if (turn.number != loadEpoch) false else openSource(item, opts, turn)
-		}
+		return duringLoad(turn, opts, playWhenReady) { openSource(item, opts, turn) }
 	}
 
 	// Stop owns the open operation, never the caller's coroutine.
@@ -567,20 +562,11 @@ public class PlayerContext(
 		if (!isStarted || obsolete) return false
 
 		rememberLoaded(selected)
-		settleAutoplay(resolved)
+		if (resolved.autoplay && turn.autoplayAt != halts) backend?.pause()
 		itemEndingSoonEmitted = false
 		if (turn.kind == LoadKind.ITEM) offers?.loaded()
 		onItemLoaded()
 		return true
-	}
-
-	// The engine may apply autoplay only when its suspended load returns.
-	private fun settleAutoplay(opts: LoadOptions) {
-		if (!opts.autoplay) {
-			autoplayAt = null
-		} else if (autoplayAt != halts) {
-			backend?.pause()
-		}
 	}
 
 	private fun rememberLoaded(item: PlaylistItem) {
@@ -731,6 +717,31 @@ private fun thrownByLoad(
 
 internal fun PlayerContext.rememberAudioLanguage(language: String) {
 	chosenAudioLanguage = language.takeUnless { it.isBlank() || it.equals("und", ignoreCase = true) }
+}
+
+internal val PlayerContext.wantsPlayback: Boolean
+	get() {
+		if (loadFailed) return false
+		if (loadTurn.isLocked || playPending) return playPending
+		return pendingPlay == halts || playState == PlayState.PLAYING
+	}
+
+private suspend inline fun PlayerContext.duringLoad(
+	turn: LoadTurn,
+	opts: LoadOptions,
+	playWhenReady: Boolean,
+	open: () -> Boolean,
+): Boolean {
+	var engineOpening = false
+	try {
+		playPending = playWhenReady
+		val opened = loadTurn.withLock { turn.number == loadsRequested && open() }
+		// Some engines return before the title is ready and start autoplay themselves.
+		engineOpening = opened && opts.autoplay && isOpening
+		return opened
+	} finally {
+		if (turn.number == loadsRequested && !engineOpening) playPending = false
+	}
 }
 
 // Queues behind every load asked for so far.

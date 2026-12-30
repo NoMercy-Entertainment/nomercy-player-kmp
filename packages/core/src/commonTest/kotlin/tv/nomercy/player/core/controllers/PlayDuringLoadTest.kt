@@ -20,6 +20,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.MediaSessionPlugin
 import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
@@ -41,6 +42,159 @@ private class OpeningBackend : FakeMediaBackend() {
 		opened.await()
 		super.load(url, opts)
 	}
+}
+
+class PlayPendingTest {
+	private val backend = OpeningBackend()
+	private val player = ComposedPlayer(backend)
+	private val heard = mutableListOf<String>()
+	private val system = FakeSystemTransport()
+
+	private suspend fun TestScope.opening(
+		autoplay: Boolean = true,
+		alreadyPlaying: Boolean = false,
+	): Job {
+		player.setup()
+		player.addPlugin(MediaSessionPlugin(PlayerTransportCommands(player, this)) { system })
+		player.queue(items("a", "b"))
+		if (alreadyPlaying) backend.fire(CanonicalBackendEvent.PLAY)
+		player.on(CoreEvents.PlayPending) { heard += it.toString() }
+		player.on(CoreEvents.Play) { heard += "play" }
+		player.on(CoreEvents.Playing) { heard += "playing" }
+		return launch(start = CoroutineStart.UNDISPATCHED) { player.item("a", autoplay) }
+	}
+
+	private suspend fun finish(job: Job) {
+		backend.opened.complete(Unit)
+		job.join()
+	}
+
+	@Test
+	fun thePreviousTitlesPauseLeavesTheNewPauseActionOnTheLockScreen() =
+		runTest {
+			val job = opening(alreadyPlaying = true)
+			val action = system.lastState
+			finish(job)
+			assertEquals(TransportPlaybackState.PLAYING, action)
+			assertEquals(listOf("true", "false", "play", "playing"), heard)
+		}
+
+	@Test
+	fun replacingOneAutoplayWithAnotherKeepsPendingUntilTheLastLoadFinishes() =
+		runTest {
+			val job = opening()
+			val replacement = launch(start = CoroutineStart.UNDISPATCHED) { player.item("b", true) }
+			finish(job)
+			replacement.join()
+			assertEquals(listOf("true", "false", "play", "playing"), heard)
+		}
+
+	@Test
+	fun anEngineThatOpensInTheBackgroundStillOffersPause() =
+		runTest {
+			val engine =
+				object : FakeMediaBackend() {
+					override suspend fun load(
+						url: String,
+						opts: LoadOptions,
+					) {
+						fire(CanonicalBackendEvent.LOAD_START)
+					}
+				}
+			val direct = ComposedPlayer(engine)
+			direct.setup()
+			direct.on(CoreEvents.PlayPending) { heard += it.toString() }
+			direct.load(items("a").single(), LoadOptions(autoplay = true))
+			assertEquals(listOf("true"), heard)
+			direct.togglePlayback()
+			assertEquals(listOf("true", "false"), heard)
+			assertEquals(PlayState.PAUSED, direct.playState())
+		}
+
+	@Test
+	fun pendingEndsBeforePlayAndPlaying() =
+		runTest {
+			val job = opening()
+			val snapshot = player.stateFlow.value
+			finish(job)
+			assertEquals(listOf("true", "false", "play", "playing"), heard)
+			assertEquals(PlayState.LOADING, snapshot.playState)
+		}
+
+	@Test
+	fun pauseClearsPendingOnceAndAllowsTheTitleToFinishOpening() =
+		runTest {
+			val job = opening()
+			player.togglePlayback()
+			assertEquals(listOf("true", "false"), heard)
+			finish(job)
+			assertEquals(listOf("true", "false"), heard)
+			assertEquals(PlayState.PAUSED, player.playState())
+		}
+
+	@Test
+	fun stopClearsPending() =
+		runTest {
+			val job = opening()
+			player.stop()
+			finish(job)
+			assertEquals(listOf("true", "false"), heard)
+		}
+
+	@Test
+	fun disposalNeverSendsAnotherPendingEvent() =
+		runTest {
+			val job = opening()
+			player.dispose()
+			finish(job)
+			assertEquals(listOf("true"), heard)
+		}
+
+	@Test
+	fun aSilentReplacementWithdrawsPlayImmediately() =
+		runTest {
+			val job = opening()
+			val second = launch(start = CoroutineStart.UNDISPATCHED) { player.item("b", false) }
+			val beforeReady = heard.toList()
+			finish(job)
+			second.join()
+			assertEquals(listOf("true", "false"), beforeReady)
+			assertEquals(beforeReady, heard)
+		}
+
+	@Test
+	fun playDuringASilentOpenOffersPauseOnTheLockScreen() =
+		runTest {
+			val job = opening(autoplay = false)
+			assertEquals(emptyList(), heard)
+			val play = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+			val action = system.lastState
+			player.pause()
+			finish(job)
+			play.join()
+			assertEquals(TransportPlaybackState.PLAYING, action)
+			assertEquals(listOf("true", "false"), heard)
+		}
+
+	@Test
+	fun aRefusedOpenClearsPending() =
+		runTest {
+			player.on(CoreEvents.BeforeLoad) { it.preventDefault() }
+			finish(opening())
+			assertEquals(listOf("true", "false"), heard)
+		}
+
+	@Test
+	fun aFailedOpenClearsPendingWithoutPlaying() =
+		runTest {
+			val job = opening()
+			val failure = EngineFailure("media/decode-fatal-all", 0).apply { isFinal = true }
+			backend.fire(CanonicalBackendEvent.ERROR, failure)
+			val events = heard.toList()
+			finish(job)
+			assertEquals(listOf("true", "false"), events)
+			assertEquals(TransportPlaybackState.STOPPED, system.lastState)
+		}
 }
 
 class PlayDuringLoadTest {

@@ -124,8 +124,8 @@ public class LifecycleController(
 			return
 		}
 
-		ctx.endPlayback()
 		ctx.transitionPhase(PlayerPhase.DISPOSING)
+		ctx.endPlayback()
 		// Plugins first, while the player is otherwise intact, then everything
 		// setup wired — the reference's order, and it matters: a plugin reading
 		// the player as it cleans up must not find the policies already gone.

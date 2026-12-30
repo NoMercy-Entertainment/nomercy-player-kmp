@@ -36,6 +36,7 @@ internal fun PlayerContext.stopFailedLoad(
 	canResume = mayResume
 	val wasPlaying = playState == PlayState.PLAYING
 	if (wasPlaying) playState = PlayState.PAUSED
+	playPending = false
 	bufferState = BufferState.IDLE
 	// A missing tail has already paused the engine so the viewer can seek back.
 	if (!missingTail.pausedAtGap) {

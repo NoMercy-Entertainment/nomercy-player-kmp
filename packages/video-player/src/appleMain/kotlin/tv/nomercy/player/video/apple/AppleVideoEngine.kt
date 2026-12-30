@@ -261,7 +261,7 @@ public class AppleVideoEngine(
 	// field. Two mappings that drift are two players.
 	private fun snapshotOf(state: PlayerState): AppleVideoSnapshot =
 		AppleVideoSnapshot(
-			playing = state.playState == PlayState.PLAYING,
+			playing = state.playState == PlayState.PLAYING || state.playState == PlayState.LOADING,
 			// Anything other than idle means the picture is not advancing, which is
 			// the one question a spinner answers.
 			buffering = state.bufferState != BufferState.IDLE,

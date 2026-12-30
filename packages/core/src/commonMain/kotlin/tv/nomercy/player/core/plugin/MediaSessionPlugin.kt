@@ -105,8 +105,9 @@ public open class MediaSessionPlugin(
 		// Samsung device, 2026-09-09 (video-captured + Samsung's own SystemUI
 		// logs), root-caused via the exact 5s match between the flip period
 		// and the far side's own position-report cadence.
+		on(CoreEvents.PlayPending, ::pendingPlayback)
 		on(CoreEvents.Play) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PLAYING) }
-		on(CoreEvents.Pause) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PAUSED) }
+		on(CoreEvents.Pause) { pendingPlayback(false) }
 		holdClockDuringWaits()
 		listenForSessionEnd()
 		on(CoreEvents.Time) { update ->
@@ -255,13 +256,16 @@ public open class MediaSessionPlugin(
 
 	private fun openingTitle() {
 		if (isPassivelyMirroring()) return
-		val context = (attachedHost as? ComposedPlayer)?.context ?: return
-		val title = context.playbackItem ?: return
+		val title = playbackItem() ?: return
 		if (title.id != item()?.id) startItem(title)
-		if (context.wantsPlayback) {
-			setWaiting(true)
-			settle(TransportPlaybackState.PLAYING)
-		}
+	}
+
+	private fun pendingPlayback(pending: Boolean) {
+		if (isPassivelyMirroring()) return
+		// Loading the next title pauses the old one.
+		if (!pending && (attachedHost as? ComposedPlayer)?.playState() == PlayState.LOADING) return
+		if (pending) setWaiting(true)
+		settle(if (pending) TransportPlaybackState.PLAYING else TransportPlaybackState.PAUSED)
 	}
 
 	private fun withdrawPlay() {

@@ -223,7 +223,7 @@ public class AppleMusicEngine(
 	private fun snapshotOf(state: PlayerState): AppleMusicSnapshot {
 		val tracks: List<AppleTrack> = player.queue().map { item: PlaylistItem -> trackOf(item) }
 		return AppleMusicSnapshot(
-			playing = state.playState == PlayState.PLAYING,
+			playing = state.playState == PlayState.PLAYING || state.playState == PlayState.LOADING,
 			positionSeconds = state.time,
 			durationSeconds = state.duration,
 			volume = state.volume,

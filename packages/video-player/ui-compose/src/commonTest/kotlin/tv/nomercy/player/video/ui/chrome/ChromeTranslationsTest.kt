@@ -17,6 +17,18 @@ import kotlin.test.assertTrue
 // the four ways a lookup can quietly do the wrong thing.
 class ChromeTranslationsTest {
 	@Test
+	fun eachButtonNamesOnlyItsAvailableActionInEveryLanguage() {
+		for (locale in ChromeTranslations.available) {
+			val labels = tvChromeStrings(locale)
+			val actions = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.play").split(" / ")
+			assertEquals(actions, listOf(labels.play, labels.pause), locale)
+			assertTrue(labels.play != labels.pause, locale)
+		}
+		assertEquals("Play", tvChromeStrings("en").play)
+		assertEquals("Pause", tvChromeStrings("en").pause)
+	}
+
+	@Test
 	fun aWebLabelCanSupplyTheNumberAsAParameter() {
 		assertEquals("Seek back 20 s", "Seek back {seconds} s".withSeekStep(20.0))
 	}

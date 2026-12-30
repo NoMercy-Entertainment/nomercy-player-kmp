@@ -189,7 +189,7 @@ public fun PlayerControls(
 	val scope: CoroutineScope = rememberCoroutineScope()
 
 	PlayPauseControl(
-		playing = state.playState == PlayState.PLAYING,
+		playing = state.offersPause,
 		onToggle = { scope.launch { togglePlayback(player, state) } },
 		modifier = modifier,
 	)
@@ -210,3 +210,6 @@ public fun rememberIsPlaying(player: ComposedPlayer): Boolean {
 	val state: PlayerState by player.stateFlow.collectAsState()
 	return state.playState == PlayState.PLAYING
 }
+
+internal val PlayerState.offersPause: Boolean
+	get() = playState == PlayState.PLAYING || playState == PlayState.LOADING

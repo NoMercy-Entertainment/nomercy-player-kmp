@@ -73,6 +73,7 @@ public class TransportController(
 	private suspend fun startPlayback(opts: ActionOptions) {
 		val priorPhase: PlayerPhase = ctx.phase
 		val load = ctx.loadsRequested
+		ctx.playPending = false
 		ctx.playState = PlayState.PLAYING
 		ctx.transitionPhase(PlayerPhase.STARTING)
 		if (!opts.silent) ctx.emit(CoreEvents.Play, PlaySource(opts.source))
@@ -105,8 +106,10 @@ public class TransportController(
 	private suspend fun waitForOpenLoad(opts: ActionOptions): Boolean {
 		if (!ctx.loadTurn.isLocked) return true
 		val asked: Int = ctx.halts
+		val load = ctx.loadsRequested
+		ctx.playPending = true
 		ctx.awaitOpenLoad()
-		val isWanted: Boolean = asked == ctx.halts
+		val isWanted: Boolean = asked == ctx.halts && load == ctx.loadsRequested
 		if (isWanted && ctx.isLoadRefused) {
 			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(NOTHING_LOADED, opts.source))
 		}
@@ -125,7 +128,7 @@ public class TransportController(
 		if (ctx.queue.length() > 0 && ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
 		val item: PlaylistItem? = ctx.playbackItem
 		if (item == null) return if (ctx.phase == PlayerPhase.STOPPED) LoadStart.REFUSED else LoadStart.NOT_NEEDED
-		return if (ctx.loadQuietly(item)) LoadStart.LOADED else LoadStart.REFUSED
+		return if (ctx.loadQuietly(item, playWhenReady = true)) LoadStart.LOADED else LoadStart.REFUSED
 	}
 
 	private enum class LoadStart { NOT_NEEDED, LOADED, REFUSED }
@@ -136,6 +139,7 @@ public class TransportController(
 
 		ctx.halts++
 		ctx.playState = PlayState.PAUSED
+		ctx.playPending = false
 		ctx.transitionPhase(PlayerPhase.PAUSED)
 		ctx.emit(CoreEvents.Pause, PlaySource(opts.source))
 		ctx.backend?.pause()

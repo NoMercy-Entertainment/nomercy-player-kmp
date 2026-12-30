@@ -87,7 +87,7 @@ public fun musicChromeStateOf(
 	queue: List<MusicTrack> = emptyList(),
 ): MusicChromeState =
 	MusicChromeState(
-		playing = snapshot.playState == PlayState.PLAYING,
+		playing = snapshot.playState == PlayState.PLAYING || snapshot.playState == PlayState.LOADING,
 		buffering = snapshot.bufferState != BufferState.IDLE,
 		track = track,
 		timeSeconds = snapshot.time,

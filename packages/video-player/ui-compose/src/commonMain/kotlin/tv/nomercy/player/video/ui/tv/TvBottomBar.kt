@@ -110,9 +110,10 @@ public fun tvChromeStrings(
 ): TvChromeStrings {
 	fun tip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name", seekStep)
 
+	val actions = tip("play")
 	return TvChromeStrings(
-		play = tip("play"),
-		pause = tip("play"),
+		play = actions.substringBefore(" / "),
+		pause = actions.substringAfter(" / "),
 		next = tip("next"),
 		subtitles = tip("subtitles"),
 		language = tip("audio"),

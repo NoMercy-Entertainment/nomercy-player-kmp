@@ -32,6 +32,7 @@ import tv.nomercy.player.video.item.WatchProgress
 import tv.nomercy.player.video.item.normalizeWatchProgress
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeItem
+import tv.nomercy.player.video.ui.offersPause
 import kotlin.math.roundToInt
 
 // The player, as the chrome reads it.
@@ -153,7 +154,7 @@ public fun chromeStateOf(
 	queue: List<TvChromeItem> = emptyList(),
 ): ChromeState =
 	ChromeState(
-		playing = snapshot.playState == PlayState.PLAYING,
+		playing = snapshot.offersPause,
 		// Anything other than idle means the picture is not advancing, which is the
 		// one question a spinner answers. Naming the three busy states separately
 		// would be three chances to add a fourth and forget this.

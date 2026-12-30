@@ -38,6 +38,7 @@ import tv.nomercy.player.video.ui.chrome.chromeItemOf
 import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
 import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
 import tv.nomercy.player.video.ui.chrome.shownSecond
+import tv.nomercy.player.video.ui.offersPause
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 // The television chrome, bound to a player.
@@ -121,7 +122,7 @@ public fun rememberTvChrome(
 		controller = controller,
 		transport =
 			TvTransportState(
-				isPlaying = snapshot.playState == PlayState.PLAYING,
+				isPlaying = snapshot.offersPause,
 				timeSeconds = shownSecond(preview, player, snapshot),
 				durationSeconds = snapshot.duration,
 				chapters = player.chapters().map(::tvChapterOf),

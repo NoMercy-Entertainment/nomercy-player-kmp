@@ -59,6 +59,7 @@ private const val PERCENT = 100.0
 private const val UNKNOWN_ENGINE = "unknown"
 
 internal fun PlayerContext.announceEnginePlay() {
+	playPending = false
 	if (playState == PlayState.PLAYING) return
 	playState = PlayState.PLAYING
 	emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
@@ -635,6 +636,7 @@ public class BackendBridge(
 	// mirroring it, and the other devices on the account.
 	private fun attachTransport(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.PLAYING) {
+			ctx.playPending = false
 			ctx.resumeFailedLoad()
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE

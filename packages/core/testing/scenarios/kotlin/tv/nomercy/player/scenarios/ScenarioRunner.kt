@@ -213,6 +213,7 @@ private class Run(
 		val value: Double? = step.number(VALUE)
 		when (val name = step.text("call")) {
 			"play" -> player.play()
+			"togglePlayback" -> player.togglePlayback()
 			"pause" -> player.pause()
 			"stop" -> player.stop()
 			"next" -> player.next()
@@ -445,12 +446,12 @@ internal fun TestScope.runScenario(
 }
 
 /**
- * A scenario without a failure runs once. One with a failure runs for every
- * engine that has a way to say it.
+ * Controls run on every engine. Failures run on each engine that can report them.
+ * Other scenarios run once.
  */
 private fun enginesFor(scenario: Scenario): List<Engine> {
 	val facts: List<Fact> = scenario.steps.mapNotNull(::factOf)
-	if (facts.isEmpty()) return listOf(Engine.EXO)
+	if (facts.isEmpty() && !scenario.id.startsWith("controls/")) return listOf(Engine.EXO)
 	val engines = Engine.entries.filter { engine -> facts.all { it in engine.says } }
 	if (facts.any { it.what == "playlist" }) {
 		check(engines.size == Engine.entries.size) { "Missing engine for ${scenario.id}" }

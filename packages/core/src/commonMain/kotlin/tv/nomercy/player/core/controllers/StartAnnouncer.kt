@@ -86,6 +86,7 @@ internal class StartAnnouncer(
 	/** The engine has read the item far enough for what was waiting on that. */
 	fun engineOpened() {
 		ctx.isOpening = false
+		if (!ctx.loadTurn.isLocked) ctx.playPending = false
 		sayReady()
 	}
 

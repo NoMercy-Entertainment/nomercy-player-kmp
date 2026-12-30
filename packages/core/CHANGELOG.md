@@ -25,6 +25,7 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+- The player reports playPending so controls offer Pause while a title opens for playback.
 - Set the skip distance at setup or during playback, including on the lock screen.
 
 ### Fixed

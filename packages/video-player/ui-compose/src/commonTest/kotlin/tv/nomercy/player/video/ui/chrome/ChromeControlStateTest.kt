@@ -23,6 +23,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ChromeControlStateTest {
+	@Test
+	fun anOpeningPlayOffersPause() {
+		val player = NMVideoPlayer()
+		val opening = PlayerState(playState = PlayState.LOADING)
+		assertTrue(chromeStateOf(player, opening, null).playing)
+		assertFalse(chromeStateOf(player, opening.copy(playState = PlayState.PAUSED), null).playing)
+	}
+
 	private val idle = ChromeControlValues()
 
 	@Test

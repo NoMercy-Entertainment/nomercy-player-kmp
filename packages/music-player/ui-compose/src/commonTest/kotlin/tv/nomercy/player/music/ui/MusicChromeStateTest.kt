@@ -18,6 +18,7 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.music.NMMusicPlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -27,6 +28,13 @@ import kotlin.test.assertTrue
 // against a length nobody knows is a bar that is either always full or always
 // empty, and neither looks like an error.
 class MusicChromeStateTest {
+	@Test
+	fun anOpeningPlayOffersPauseInBothBars() {
+		val opening = PlayerState(playState = PlayState.LOADING)
+		assertTrue(musicChromeStateOf(opening, null).playing)
+		assertFalse(musicChromeStateOf(opening.copy(playState = PlayState.PAUSED), null).playing)
+	}
+
 	@Test
 	fun theMusicButtonPausesAPendingPlay() =
 		runTest {
