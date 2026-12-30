@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
@@ -199,6 +200,13 @@ public open class QueueController(
 
 		select(position - 1)
 		openSelected(autoplay = true)
+	}
+
+	/** Names the item at [index] as current and asks the engine for nothing: the sound is elsewhere, or already there. */
+	@InternalPlayerApi
+	public fun moveCursor(index: Int) {
+		val isInQueue: Boolean = index in 0 until ctx.queue.length()
+		if (isInQueue && ctx.guardMutation("current", listOf(index))) ctx.queue.setCurrent(index)
 	}
 
 	private fun openSelected(autoplay: Boolean) {

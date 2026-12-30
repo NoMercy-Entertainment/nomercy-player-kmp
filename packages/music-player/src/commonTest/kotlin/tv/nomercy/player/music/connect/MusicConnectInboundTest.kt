@@ -105,6 +105,21 @@ class MusicConnectInboundTest {
 		}
 
 	@Test
+	fun aDeviceThatWatchesAlongNamesTheSongAndStaysSilent() =
+		runTest {
+			val rig: Rig = rig()
+			val engine: MutableList<String> = mutableListOf()
+			rig.player.on(CoreEvents.Play) { engine += "play" }
+			rig.player.on(CoreEvents.BeforeLoad) { engine += "load" }
+			send(rig, serverFrame(seq = 1, ids = listOf("a", "b", "c")))
+
+			send(rig, serverFrame(seq = 2, ids = listOf("b", "c")))
+
+			assertEquals("b", rig.player.item()?.id)
+			assertEquals(emptyList(), engine)
+		}
+
+	@Test
 	fun aWindowOfALongerQueueLeavesTheQueueWhole() =
 		runTest {
 			val rig: Rig = rig()

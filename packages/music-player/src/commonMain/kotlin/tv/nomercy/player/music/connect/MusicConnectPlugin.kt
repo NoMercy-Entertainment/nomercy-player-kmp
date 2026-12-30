@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CoreEvents
@@ -347,8 +348,7 @@ public open class MusicConnectPlugin(
 		// held when it went passive: its notification, lock screen and every
 		// reader of player.item() named the wrong song for the rest of the
 		// session.
-		val index: Int = player.queue().indexOfFirst { it.id == item.id }
-		if (index >= 0) player.seekToIndex(index + 1)
+		moveCursorTo(item)
 
 		ticker.show(
 			ConnectMirror(
@@ -366,6 +366,10 @@ public open class MusicConnectPlugin(
 
 		player.pause(remote)
 	}
+
+	@OptIn(InternalPlayerApi::class)
+	private fun moveCursorTo(item: PlaylistItem): Unit =
+		player.queue.moveCursor(player.queue().indexOfFirst { it.id == item.id })
 
 	// The device that is actually playing, brought back in line with the server.
 	//
@@ -396,8 +400,7 @@ public open class MusicConnectPlugin(
 
 			// The cursor moves and the engine is asked for nothing, which is the
 			// whole point: the audio is already there.
-			val index: Int = player.queue().indexOfFirst { it.id == item.id }
-			if (index >= 0) player.seekToIndex(index + 1)
+			moveCursorTo(item)
 
 			matchPlaybackTo(frame)
 			return
