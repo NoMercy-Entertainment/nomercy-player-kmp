@@ -12,6 +12,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.HeaderGate
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.SourceNow
+import tv.nomercy.player.core.ports.UrlResolution
 import kotlin.math.roundToLong
 
 private const val MILLIS_PER_SECOND = 1000.0
@@ -28,7 +29,8 @@ internal suspend fun PlayerContext.signedSource(
 	address: String,
 	effective: LoadOptions,
 ): Pair<String, LoadOptions> {
-	val url: String = auth?.resolveUrl(address) ?: address
+	val media = urls?.resolveUrl(address)?.href ?: address
+	val url: String = auth?.resolveUrl(media) ?: media
 	return url to withHeaders(item, auth?.mediaHeaders(url).orEmpty(), effective)
 }
 
@@ -38,7 +40,8 @@ internal fun PlayerContext.signedNow(
 	address: String,
 	effective: LoadOptions,
 ): Pair<String, LoadOptions> {
-	val url: String = auth?.transformUrl(address) ?: address
+	val media = UrlResolution.resolve(address, urls?.baseUrl()).href
+	val url: String = auth?.transformUrl(media) ?: media
 	return url to withHeaders(item, auth?.requestHeaders(url).orEmpty(), effective)
 }
 

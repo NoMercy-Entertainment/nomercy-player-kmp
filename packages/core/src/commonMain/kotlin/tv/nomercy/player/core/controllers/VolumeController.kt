@@ -54,10 +54,10 @@ public class VolumeController(
 		if (ctx.volumeState == VolumeState.MUTED && outcome.data.level > MIN_VOLUME) {
 			ctx.volumeState = VolumeState.UNMUTED
 			ctx.backend?.unmute()
-			ctx.emit(CoreEvents.Mute, MuteChange(muted = false))
+			if (!opts.silent) ctx.emit(CoreEvents.Mute, MuteChange(muted = false))
 		}
 
-		applyVolume(outcome.data.level)
+		applyVolume(outcome.data.level, opts)
 	}
 
 	public suspend fun mute(opts: ActionOptions = ActionOptions()): Unit = setMuted(true, opts)
@@ -86,7 +86,10 @@ public class VolumeController(
 	// the level is a level that has not been clamped yet. Only the entry was, so
 	// a plugin answering the before-event with 500 sent the engine five times
 	// full scale.
-	private fun applyVolume(level: Int) {
+	private fun applyVolume(
+		level: Int,
+		opts: ActionOptions,
+	) {
 		val target: Int = level.coerceIn(MIN_VOLUME, MAX_VOLUME)
 		ctx.internalVolume = target
 
@@ -96,7 +99,7 @@ public class VolumeController(
 		// viewer's only way out was to find the slider with nothing to aim by.
 		if (ctx.volumeState != VolumeState.MUTED) ctx.volumeBeforeMute = target
 
-		ctx.emit(CoreEvents.Volume, VolumeChange(target))
+		if (!opts.silent) ctx.emit(CoreEvents.Volume, VolumeChange(target))
 		ctx.backend?.volume(engineGain(target))
 	}
 
@@ -127,6 +130,6 @@ public class VolumeController(
 			ctx.backend?.unmute()
 			ctx.backend?.volume(engineGain(ctx.internalVolume))
 		}
-		ctx.emit(CoreEvents.Mute, MuteChange(muted))
+		if (!opts.silent) ctx.emit(CoreEvents.Mute, MuteChange(muted))
 	}
 }

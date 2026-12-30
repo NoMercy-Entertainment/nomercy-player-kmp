@@ -15,6 +15,7 @@ import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.Translator
 
 // One chrome contribution and the plugin that offers it, so a surface knows
 // who to ask for the content.
@@ -36,6 +37,8 @@ public class PluginRegistry(
 	private val scope: CoroutineScope,
 ) {
 	internal var store: PluginRegistryStore = MapPluginRegistryStore()
+	internal var translator: Translator? = null
+	private val installing = mutableSetOf<String>()
 	private var disposed: Boolean = false
 
 	// Makes the cleanup registry of each plugin added from now on.
@@ -135,8 +138,6 @@ public class PluginRegistry(
 			)
 		}
 
-		// Validated first, ignoring what is being replaced, so a refused
-		// replacement leaves the old plugin running.
 		validate(manifest, manifest.replaces.toSet())
 
 		for (replacedId in manifest.replaces) {
@@ -146,13 +147,17 @@ public class PluginRegistry(
 		val lifecycle: LifecycleRegistry = lifecycles(scope)
 		plugin.initialize(host, opts, lifecycle)
 		val registration = PluginRegistryEntry(plugin, lifecycle)
+		installing += id
 		try {
+			store.add(registration)
+			registration.installLabels(translator)
 			plugin.use()
 		} catch (cause: Throwable) {
-			teardown(registration)
+			rollBack(registration)
 			throw cause
+		} finally {
+			installing -= id
 		}
-		store.add(registration)
 		host.emit(
 			EventKey<Map<String, Any?>>("plugin:installed"),
 			mapOf("id" to id, "version" to manifest.version),
@@ -160,17 +165,20 @@ public class PluginRegistry(
 		return this
 	}
 
-	// Removing a plugin something else requires is refused: the dependent is
-	// already running and would keep calling into a disposed plugin.
+	private fun rollBack(entry: PluginRegistryEntry) {
+		val id = entry.instance.id
+		registrations.dependentsOf(id).forEach(::rollBack)
+		teardown(entry)
+		store.remove(id)
+	}
+
 	public fun remove(id: String) {
 		val found: PluginRegistryEntry = registrations.firstOrNull { it.instance.id == id } ?: return
 
-		val dependents: List<String> =
+		val dependents =
 			registrations
-				.filter { entry ->
-					entry.instance.manifest.requires
-						.any { !it.optional && it.manifest.id == id }
-				}.map { it.instance.id }
+				.dependentsOf(id)
+				.map { it.instance.id }
 		if (dependents.isNotEmpty()) {
 			throw registryError(
 				PluginErrorCodes.HAS_DEPENDENTS,
@@ -200,22 +208,18 @@ public class PluginRegistry(
 		manifest: PluginManifest,
 		replacing: Set<String>,
 	) {
-		checkNotAlreadyRegistered(manifest.id, replacing)
-		checkRequirements(manifest, replacing)
-		checkCoreVersion(manifest)
-	}
-
-	private fun checkNotAlreadyRegistered(
-		id: String,
-		replacing: Set<String>,
-	) {
-		if (id !in replacing && registrations.any { it.instance.id == id }) {
+		val id = manifest.id
+		val alreadyInstalled = id !in replacing && getById(id) != null
+		val pending = id in installing || replacing.any { it in installing }
+		if (pending || alreadyInstalled) {
 			throw registryError(
 				PluginErrorCodes.DUPLICATE_ID,
 				"Plugin \"$id\" is already registered. Declare `replaces` to opt in to a same-id swap.",
 				mapOf("id" to id),
 			)
 		}
+		checkRequirements(manifest, replacing)
+		checkCoreVersion(manifest)
 	}
 
 	private fun checkRequirements(
@@ -283,6 +287,19 @@ public class PluginRegistry(
 		}
 	}
 }
+
+private fun PluginRegistryEntry.installLabels(words: Translator?) {
+	if (words == null) return
+	val labels = instance.manifest.translations ?: return
+	words.addTranslations(labels)
+	lifecycle.addCleanup { words.removeTranslations("plugin.${instance.id}.") }
+}
+
+private fun List<PluginRegistryEntry>.dependentsOf(id: String): List<PluginRegistryEntry> =
+	filter { entry ->
+		entry.instance.manifest.requires
+			.any { !it.optional && it.manifest.id == id }
+	}
 
 // An optional dependency that is absent is not a failure: the plugin loads
 // and does less, which is how a visualiser degrades without an audio graph.

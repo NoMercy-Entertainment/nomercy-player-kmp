@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.i18n
 
+import kotlinx.coroutines.CancellationException
 import tv.nomercy.player.core.ports.LanguageMatcher
 import tv.nomercy.player.core.ports.Translations
 import tv.nomercy.player.core.ports.Translator
@@ -47,7 +48,7 @@ public class DefaultTranslator(
 	 * a chrome does when it rebuilds on a language change — cannot fire the same
 	 * fetch twice.
 	 */
-	private val loaded: MutableSet<String> = bundles.keys.toMutableSet()
+	private val loaded: MutableSet<String> = mutableSetOf()
 
 	internal var selectedLanguage: String? = options.language
 		private set
@@ -82,15 +83,22 @@ public class DefaultTranslator(
 
 	override fun language(): String = selectedLanguage ?: DEFAULT_LANGUAGE
 
-	override suspend fun language(lang: String) {
+	override suspend fun language(lang: String) = selectLanguage(lang, startup = false)
+
+	internal suspend fun startLanguage(lang: String) = selectLanguage(lang, startup = true)
+
+	private suspend fun selectLanguage(
+		lang: String,
+		startup: Boolean,
+	) {
 		selectedLanguage = lang
 
 		// The whole chain, not just the tag asked for: a regional variant
 		// (pt-BR) needs its parent (pt) in memory as the natural fallback for
 		// the keys the regional file does not override.
 		for (tag in matcher.candidatesFor(lang)) {
-			// add() answers whether it was new, which is the mark and the
-			// question in one — and it happens BEFORE the loader is awaited.
+			// A seeded catalog skips ordinary switches. Startup also needs the app's lazy labels.
+			if (!startup && tag in options.translations) continue
 			if (loaded.add(tag)) fetchInto(tag)
 		}
 	}
@@ -99,13 +107,15 @@ public class DefaultTranslator(
 		val bundle: MutableMap<String, String> = bundles.getOrPut(tag) { mutableMapOf() }
 		val loader = options.loadTranslations ?: return
 
-		// A loader that throws must not break the language switch — the player
-		// falls through to whatever is already loaded. Losing a translation is
-		// a cosmetic failure; an exception here would take down the surface
-		// that was mid-rebuild.
-		val strings: Map<String, String>? =
-			runCatching { loader.load(tag) }.onFailure { onLoadFailed(tag, it) }.getOrNull()
-		bundle.putAll(strings.orEmpty())
+		runCatching { loader.load(tag) }
+			.onSuccess { bundle.putAll(it.orEmpty()) }
+			.onFailure { failure ->
+				if (failure is CancellationException) {
+					loaded.remove(tag)
+					throw failure
+				}
+				onLoadFailed(tag, failure)
+			}
 	}
 
 	override fun addTranslations(bundle: Translations) {

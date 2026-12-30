@@ -11,7 +11,6 @@ package tv.nomercy.player.music
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.InternalPlayerApi
-import tv.nomercy.player.core.controllers.AuthController
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
 import tv.nomercy.player.core.device.BitPerfectState
@@ -260,7 +259,7 @@ public open class NMMusicPlayer(
 		track: PreparedTrack,
 	) {
 		prepared = track
-		engine.loadAuthorized(auth(), track.url)
+		loadAuthorized(engine, track.url)
 		track.loaded = true
 		// Dropped while it loaded: nothing else releases what arrived late.
 		val unclaimed: Boolean = prepared == null && !transitioning && !sourcePlanned
@@ -430,7 +429,7 @@ public open class NMMusicPlayer(
 		generation: Int,
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
-		engine.loadAuthorized(auth(), urlToFadeTo(context, fade.to))
+		loadAuthorized(engine, urlToFadeTo(context, fade.to))
 		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
@@ -472,7 +471,7 @@ public open class NMMusicPlayer(
 		opts: CrossfadeOptions,
 		generation: Int,
 	) {
-		engine.loadAuthorized(auth(), url)
+		loadAuthorized(engine, url)
 		engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return
 
@@ -687,13 +686,15 @@ private fun NMMusicPlayer.silenceRefused() {
 	backend()?.pause()
 }
 
-private suspend fun TransitionBackend.loadAuthorized(
-	auth: AuthController?,
+private suspend fun NMMusicPlayer.loadAuthorized(
+	engine: TransitionBackend,
 	url: String,
 ) {
-	val resolved: String = auth?.resolveUrl(url) ?: url
+	val media = resolveUrl(url).href
+	val auth = auth()
+	val resolved: String = auth?.resolveUrl(media) ?: media
 	val headers: Map<String, String> = auth?.mediaHeaders(resolved).orEmpty()
-	if (headers.isEmpty()) loadSecondary(resolved) else loadSecondary(resolved, headers)
+	if (headers.isEmpty()) engine.loadSecondary(resolved) else engine.loadSecondary(resolved, headers)
 }
 
 // The two ways this is not a refusal at all: programming errors the web raises. Every other way a

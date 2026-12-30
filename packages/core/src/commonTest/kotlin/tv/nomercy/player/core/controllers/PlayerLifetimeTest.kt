@@ -26,6 +26,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.ChromeContribution
 import tv.nomercy.player.core.plugin.ChromeSlot
 import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugin.PluginErrorCodes
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugins.audio.BandEnergies
 import tv.nomercy.player.core.plugins.audio.FakeDspGraph
@@ -45,6 +46,7 @@ import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -166,7 +168,10 @@ class PlayerLifetimeTest {
 			val original = PlaybackPanel(positions)
 			player.addPlugin(original)
 			player.setup()
-			player.addPlugin(PlaybackPanel(positions))
+			val failure = assertFailsWith<PlayerError> { player.addPlugin(PlaybackPanel(positions)) }
+			assertEquals(PluginErrorCodes.DUPLICATE_ID, failure.code)
+			assertEquals(original.id, failure.context["id"])
+			assertEquals(original.id, player.contributions(ChromeSlot.Transport).single().pluginId)
 			player.emit(CoreEvents.Seeked, SeekPosition(12.0))
 
 			assertSame(original, player.getPlugin(original.id))
