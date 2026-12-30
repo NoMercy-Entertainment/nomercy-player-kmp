@@ -97,7 +97,7 @@ open class RecordingBackend : MediaBackend {
 		listeners[event]?.remove(fn)
 	}
 
-	private fun emit(event: String) {
+	protected fun emit(event: String) {
 		listeners[event].orEmpty().toList().forEach { it(null) }
 	}
 

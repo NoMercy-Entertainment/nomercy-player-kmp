@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.io.encoding.Base64
 
 internal const val PIECE_MS = 3_200
@@ -69,19 +70,56 @@ private class Variant(
 	}
 }
 
-private val playlist =
+private val playlist = mediaPlaylist()
+
+private fun mediaPlaylist(
+	pieces: IntRange = 0 until PIECES,
+	live: Boolean = false,
+	includeMap: Boolean = true,
+): ByteArray =
 	buildString {
 		appendLine("#EXTM3U")
 		appendLine("#EXT-X-VERSION:7")
 		appendLine("#EXT-X-TARGETDURATION:4")
-		appendLine("#EXT-X-PLAYLIST-TYPE:VOD")
-		appendLine("#EXT-X-MAP:URI=\"init.mp4\"")
-		repeat(PIECES) { index ->
+		appendLine(if (live) "#EXT-X-MEDIA-SEQUENCE:${pieces.first}" else "#EXT-X-PLAYLIST-TYPE:VOD")
+		if (includeMap) appendLine("#EXT-X-MAP:URI=\"init.mp4\"")
+		for (index in pieces) {
 			appendLine("#EXTINF:${PIECE_MS / MILLIS_PER_SECOND.toDouble()},")
 			appendLine("$index.m4s")
 		}
-		appendLine("#EXT-X-ENDLIST")
+		if (!live) appendLine("#EXT-X-ENDLIST")
 	}.encodeToByteArray()
+
+internal class BroadcastWindow {
+	private val pieces = MutableStateFlow(INITIAL)
+	private val fetched = MutableStateFlow(false)
+
+	fun replace() {
+		pieces.value = REPLACEMENT
+	}
+
+	fun extendWithoutMap() {
+		pieces.value = EXTENDED
+	}
+
+	fun fetchedNewMedia(): Boolean = fetched.value
+
+	fun serve(response: QualityResponse): QualityResponse? {
+		val current = pieces.value
+		if (response.contentType == PLAYLIST) {
+			return QualityResponse(PLAYLIST, mediaPlaylist(current, live = true, includeMap = current != EXTENDED))
+		}
+		val index = response.piece ?: return response
+		if (index in current && index > INITIAL.last) fetched.value = true
+		return response.takeIf { index in current }
+	}
+
+	private companion object {
+		val INITIAL = 0..7
+		val EXTENDED = 0..11
+		val REPLACEMENT = 12..19
+	}
+}
 
 private fun ByteArray.box(name: String): Int {
 	val offset =
