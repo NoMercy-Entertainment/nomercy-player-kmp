@@ -18,7 +18,7 @@ import tv.nomercy.player.core.ports.AudioDspGraph
 import kotlin.math.pow
 
 public data class MixerOptions(
-	/** Starting gain in dB. Zero is unity. */
+	@get:Deprecated("Use gain", ReplaceWith("gain"))
 	val gainDb: Double = 0.0,
 	/** Starting pan. -1 is full left, 0 centre, 1 full right. */
 	val pan: Double = 0.0,
@@ -40,7 +40,24 @@ public data class MixerOptions(
 	 * rather than requiring a ramp primitive from every backend.
 	 */
 	val smoothingTimeConstantSeconds: Double? = null,
-)
+) {
+	/** Starting gain in dB. Zero is unity. */
+	public val gain: Double = gainDb
+
+	public constructor(
+		gain: Number,
+		pan: Double = 0.0,
+		maxGainDb: Double = DEFAULT_MAX_GAIN_DB,
+		persistKey: String? = null,
+		smoothingTimeConstantSeconds: Double? = null,
+	) : this(
+		gainDb = gain.toDouble(),
+		pan = pan,
+		maxGainDb = maxGainDb,
+		persistKey = persistKey,
+		smoothingTimeConstantSeconds = smoothingTimeConstantSeconds,
+	)
+}
 
 /**
  * Master gain and stereo pan.
@@ -114,7 +131,7 @@ public open class MixerPlugin(
 
 	override fun use() {
 		applying = true
-		gain(opts.gainDb)
+		gain(opts.gain)
 		pan(opts.pan)
 		applying = false
 		loadPersisted()

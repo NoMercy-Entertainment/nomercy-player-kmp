@@ -43,9 +43,20 @@ public data class CrossfadeComplete(
 public data class CrossfadeOptions(
 	val duration: Double? = null,
 	val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
+	@get:Deprecated("Use startAt", ReplaceWith("startAt"))
 	val startAtMs: Long = 0L,
 	val at: Double? = null,
-)
+) {
+	/** Position of the incoming track in milliseconds. */
+	public val startAt: Long = startAtMs
+
+	public constructor(
+		startAt: Long,
+		duration: Double? = null,
+		curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
+		at: Double? = null,
+	) : this(duration = duration, curve = curve, startAtMs = startAt, at = at)
+}
 
 // Why a crossfade did not happen. Same shape as every other prevented event so
 // a consumer handles them the same way.

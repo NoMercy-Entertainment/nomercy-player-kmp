@@ -58,7 +58,25 @@ public class DrmConfig(
 	public val signRequest: (suspend (DrmLicenseExchange) -> DrmLicenseExchange)? = null,
 	public val transformLicenseRequest: (suspend (ByteArray) -> ByteArray)? = null,
 	public val transformLicenseResponse: (suspend (ByteArray) -> ByteArray)? = null,
-)
+) {
+	public val keySystem: String? get() = scheme.keySystem
+
+	public val customSignRequest: (suspend (DrmLicenseExchange) -> DrmLicenseExchange)? get() = signRequest
+
+	public constructor(
+		keySystem: String,
+		licenseUrl: String? = null,
+		certificate: ByteArray? = null,
+		customSignRequest: (suspend (DrmLicenseExchange) -> DrmLicenseExchange)? = null,
+	) : this(
+		scheme = requireNotNull(DrmScheme.entries.firstOrNull { it.keySystem == keySystem }) { "Unknown key system" },
+		licenseUrl = licenseUrl,
+		certificate = certificate,
+		signRequest = customSignRequest,
+	)
+}
+
+public typealias DrmOptions = DrmConfig
 
 // One side of a licence exchange, so a signer can change the headers as well as
 // the body. A hook given only bytes cannot add the authorisation header that is

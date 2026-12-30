@@ -26,7 +26,17 @@ public data class LoadOptions(
 	val startFresh: Boolean = false,
 	/** What the url may play, chosen from the offer of the item. Empty: everything the url holds. */
 	val sources: List<PlayableSource> = emptyList(),
+	val slot: String = "current",
+	/** Seconds. Zero skips saved progress. */
+	val startAt: Double? = null,
+	/** Seconds to reach the current gain. */
+	val fadeIn: Double = 0.0,
 ) {
+	init {
+		require(slot == "current" || slot == "next")
+		require(fadeIn.isFinite() && fadeIn >= 0.0)
+	}
+
 	// Bind only the final, authorised request. Never mutate options supplied by
 	// the caller, which can be shared by the playing item and a pre-roll.
 	internal var item: PlaylistItem? = null

@@ -183,6 +183,9 @@ public fun chromeStateOf(
 		activeSubtitle = player.subtitle(),
 		rate = snapshot.playbackRate.toFloat(),
 		seekStep = snapshot.seekStep,
+		volumeStep = player.options().volumeStep,
+		disableClickToPause = player.options().disableClickToPause || player.blocksPictureClicks(),
+		liveLagSeconds = player.liveLag(snapshot.time),
 		item = item,
 		queue = queue,
 		queueSize = snapshot.queueLength,
@@ -200,6 +203,15 @@ public fun chromeStateOf(
 		message = message,
 		error = error,
 	)
+
+private fun NMVideoPlayer.blocksPictureClicks(): Boolean =
+	(getPlugin(VideoUiPlugin.id) as? VideoUiPlugin)?.options?.disableClickToPause == true
+
+internal fun NMVideoPlayer.liveLag(seconds: Double): Double? {
+	if (!live()) return null
+	val edge = seekable().lastOrNull()?.end ?: return null
+	return (edge - seconds).takeIf { it.isFinite() && it > options().liveBehindSeconds }
+}
 
 // What the library can honestly say about what is playing.
 //

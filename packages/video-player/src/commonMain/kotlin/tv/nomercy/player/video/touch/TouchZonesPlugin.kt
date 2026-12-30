@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.touch
 
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.PluginOptionField
@@ -16,9 +17,19 @@ import tv.nomercy.player.video.input.PlayerCommands
 public data class TouchZoneOptions(
 	/** Zero follows the player, including later changes. */
 	val seekSeconds: Double = 0.0,
-	/** How long after a tap a second one still counts as a double. */
+	@get:Deprecated("Use doubleTapThreshold", ReplaceWith("doubleTapThreshold"))
 	val doubleTapWindowMs: Long = DOUBLE_TAP_THRESHOLD_MS,
-)
+	val disableClickToPause: Boolean = false,
+) {
+	/** How long after a tap a second one still counts as a double, in milliseconds. */
+	public val doubleTapThreshold: Long = doubleTapWindowMs
+
+	public constructor(
+		doubleTapThreshold: Long,
+		seekSeconds: Double = 0.0,
+		disableClickToPause: Boolean = false,
+	) : this(seekSeconds = seekSeconds, doubleTapWindowMs = doubleTapThreshold, disableClickToPause = disableClickToPause)
+}
 
 /**
  * Turns taps on the picture into transport.
@@ -64,6 +75,13 @@ public open class TouchZonesPlugin(
 
 	override val options: TouchZoneOptions get() = opts
 
+	private var disableClickToPause = false
+
+	override fun use() {
+		disableClickToPause = playerOptions().disableClickToPause
+		on(CoreEvents.ConfigResolved) { disableClickToPause = playerOptions().disableClickToPause }
+	}
+
 	private fun step(): Double = opts.seekSeconds.takeUnless { it == 0.0 } ?: hostSeekStep(commands.state.seekStep())
 
 	override fun optionFields(): List<PluginOptionField> =
@@ -79,11 +97,13 @@ public open class TouchZonesPlugin(
 			PluginOptionField.Number(
 				key = "doubleTapWindowMs",
 				label = "Double-tap window (ms)",
-				value = opts.doubleTapWindowMs.toDouble(),
+				value = opts.doubleTapThreshold.toDouble(),
 				min = MIN_DOUBLE_TAP_MS,
 				max = MAX_DOUBLE_TAP_MS,
 				step = TOUCH_STEP_MS,
-				apply = { chosen -> opts = opts.copy(doubleTapWindowMs = chosen.toLong()) },
+				apply = { chosen ->
+					opts = TouchZoneOptions(chosen.toLong(), opts.seekSeconds, opts.disableClickToPause)
+				},
 			),
 		)
 
@@ -111,7 +131,7 @@ public open class TouchZonesPlugin(
 		atMs: Long,
 	): TouchAction {
 		val zone: TouchZone = zoneAt(x, y, volumeZones)
-		val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapWindowMs
+		val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapThreshold
 		val sameZone: Boolean = zone == lastZone
 
 		// A run that has gone quiet, or that the viewer has left, is over.
@@ -131,6 +151,8 @@ public open class TouchZonesPlugin(
 				singleTapAction(zone)
 			}
 
+		val controlsOnly = disableClickToPause || opts.disableClickToPause
+		if (action == TouchAction.TOGGLE_PLAYBACK && controlsOnly) return TouchAction.TOGGLE_CONTROLS
 		perform(action)
 		return action
 	}

@@ -48,6 +48,9 @@ public data class StreamFactoryOptions(
 	val url: String,
 	val contentType: String? = null,
 	val headers: Map<String, String> = emptyMap(),
+	val accessToken: (() -> String)? = null,
+	val capabilities: StreamCapabilities? = null,
+	val registry: PlayerStreamRegistry? = null,
 )
 
 // [canPlay] is asked about every resolved URL, so it must be cheap and must not
@@ -62,6 +65,19 @@ public interface StreamFactory {
 	): Boolean
 
 	public fun create(opts: StreamFactoryOptions): StreamSource
+}
+
+public interface CapabilityStreamFactory : StreamFactory {
+	override fun canPlay(
+		url: String,
+		contentType: String?,
+	): Boolean = canPlay(url, contentType, null)
+
+	public fun canPlay(
+		url: String,
+		contentType: String?,
+		capabilities: StreamCapabilities?,
+	): Boolean
 }
 
 private val BUILT_IN_STREAM_IDS: Set<String> = setOf("native", "hls")
@@ -137,7 +153,13 @@ public class StreamRegistry : PlayerStreamRegistry {
 	// a named code.
 	override fun create(opts: StreamFactoryOptions): StreamSource {
 		val factory: StreamFactory =
-			resolve(opts.url, opts.contentType)
+			factories.lastOrNull { candidate ->
+				if (candidate is CapabilityStreamFactory) {
+					candidate.canPlay(opts.url, opts.contentType, opts.capabilities)
+				} else {
+					candidate.canPlay(opts.url, opts.contentType)
+				}
+			}
 				?: throw StreamError(
 					code = CoreErrorCodes.NO_FACTORY_MATCH,
 					scope = ErrorScope.core(),
@@ -148,7 +170,7 @@ public class StreamRegistry : PlayerStreamRegistry {
 					context = mapOf("url" to opts.url, "contentType" to opts.contentType),
 				)
 
-		return factory.create(opts)
+		return factory.create(opts.copy(registry = this))
 	}
 
 	override fun findById(id: String): StreamFactory? = factories.firstOrNull { it.id == id }

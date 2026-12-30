@@ -381,7 +381,7 @@ public open class TransitionPlugin(
 			val ran: Boolean =
 				player.crossfadeTo(
 					item,
-					CrossfadeOptions(duration = fadeSeconds(), startAtMs = startAtMs, at = at),
+					CrossfadeOptions(duration = fadeSeconds(), startAt = startAtMs, at = at),
 				)
 			if (ran) player.adoptCrossfaded(item)
 			return ran

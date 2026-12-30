@@ -54,6 +54,24 @@ internal fun MeasuredFailure.on(host: DeviceHost): MeasuredFailure {
 	return if (isOfThisMoment) copy(isFromStart = false) else this
 }
 
+public data class SourceJudgeOptions(
+	val host: () -> DeviceHost,
+	val needsChip: Boolean? = null,
+	val measured: ((PlayableSource, SoundFacts?) -> List<MeasuredFailure>)? = null,
+	val restrictions: (() -> List<Restriction>)? = null,
+	val loadSizeLimit: Int = PlaybackWishes.EASY_LONGEST_SIDE,
+) {
+	internal fun device(): DeviceHost {
+		val current = host()
+		if (needsChip == null && restrictions == null) return current
+		return object : DeviceHost by current {
+			override val needsDecoderChip: Boolean = needsChip ?: current.needsDecoderChip
+
+			override fun restrictions(): List<Restriction> = restrictions?.invoke() ?: current.restrictions()
+		}
+	}
+}
+
 /** Asks the device about a source, part by part. The host is read once, so one judge gives one moment. */
 public class SourceJudge(
 	private val host: DeviceHost,
@@ -69,6 +87,14 @@ public class SourceJudge(
 	private val restrictions: List<Restriction> = host.restrictions()
 	private val videoJudge = VideoDecoderJudge(host.videoDecoders, host.needsDecoderChip)
 	private val soundJudge = SoundJudge(host.soundDecoders, output, wishes)
+	private var measuredResults: ((PlayableSource, SoundFacts?) -> List<MeasuredFailure>)? = null
+
+	public constructor(options: SourceJudgeOptions) : this(
+		host = options.device(),
+		wishes = PlaybackWishes(easyLongestSide = options.loadSizeLimit),
+	) {
+		measuredResults = options.measured
+	}
 
 	/** One verdict for each part this source has. */
 	public fun judge(source: PlayableSource): Map<Part, Verdict> {
@@ -84,7 +110,8 @@ public class SourceJudge(
 			verdicts[Part.SOUND_OUTPUT] = it.verdicts.output
 		}
 		source.bitrate?.let { bitrate -> verdicts[Part.LINE] = lineVerdict(bitrate) }
-		(memory?.find(source, track?.facts).orEmpty() + failures.filter { failure -> failure.sourceId == source.id })
+		val prior = measuredResults?.invoke(source, track?.facts) ?: memory?.find(source, track?.facts).orEmpty()
+		(prior + failures.filter { failure -> failure.sourceId == source.id })
 			.map { failure -> measuredVerdict(failure, source, track?.facts) }
 			.filter { (part, verdict) -> verdict is Verdict.Refused || verdicts[part] !is Verdict.Refused }
 			.forEach { measured -> verdicts += measured }

@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
+import tv.nomercy.player.core.controllers.VOLUME_STEP
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
@@ -106,6 +107,9 @@ public data class ChromeState(
 	// clears the rest, and a bar that cannot see the pane cannot say either.
 	val menu: MenuState = MenuState.Hidden,
 	val seekStep: Double = SKIP_SECONDS,
+	val volumeStep: Int = VOLUME_STEP,
+	val disableClickToPause: Boolean = false,
+	val liveLagSeconds: Double? = null,
 ) {
 	// Drawn by the bar and by the scrubber, so it is computed once here. Zero
 	// rather than a division by zero, which is every live stream: the duration

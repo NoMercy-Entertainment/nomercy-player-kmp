@@ -54,6 +54,17 @@ import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
 
+@Composable
+private fun rememberSkipOffer(scene: ChromeScene): SkipKind? {
+	val state = scene.state
+	if (state.autoSkipChapters) return null
+	val offer = skipOffer(state) ?: return null
+	val chapter = SkipPrompt.chapterAt(state.chapters, state.timeSeconds)
+	val window = remember(scene.player, state.queueIndex, state.item, chapter?.startSeconds) { SkipWindow() }
+	LaunchedEffect(window) { window.expire(scene.player.options()) }
+	return offer.takeIf { window.visible }
+}
+
 // What is drawn over the picture rather than in a bar, and what all of it has in
 // common: none of it fades with the chrome.
 //
@@ -183,8 +194,8 @@ internal fun BoxScope.ChromeOverlays(scene: ChromeScene) {
 	// exactly that space, so "Skip outro" drew ON TOP of the settings rows —
 	// over the row a viewer was reaching for. A menu is a deliberate act and the
 	// prompt is an offer; the offer waits.
-	skipOffer(scene.state)
-		?.takeIf { !scene.state.autoSkipChapters && !LocalMenuOpen.current }
+	rememberSkipOffer(scene)
+		?.takeIf { !LocalMenuOpen.current }
 		?.let { offer ->
 			SkipButton(
 				kind = offer,
@@ -278,7 +289,7 @@ internal fun BoxScope.PointerClickLayer(
 			modifier
 				.matchParentSize()
 				.testTag(POINTER_CLICK_TAG)
-				.pointerInput(state.playing, state.fullscreen, menuOpen) {
+				.pointerInput(state.playing, state.fullscreen, menuOpen, state.disableClickToPause) {
 					detectTapGestures(
 						onTap = {
 							onActivity()
@@ -290,7 +301,11 @@ internal fun BoxScope.PointerClickLayer(
 							// clicking the picture to get rid of a menu paused the
 							// film and left the menu where it was — two wrong
 							// answers to one gesture.
-							if (menuOpen) commands.closeMenu() else commands.togglePlayback(state.playing)
+							if (menuOpen) {
+								commands.closeMenu()
+							} else if (!state.disableClickToPause) {
+								commands.togglePlayback(state.playing)
+							}
 						},
 						onDoubleTap = {
 							onActivity()

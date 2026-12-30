@@ -52,11 +52,12 @@ final enum class tv.nomercy.player.music.transition/TransitionCancelReason : kot
     final fun values(): kotlin/Array<tv.nomercy.player.music.transition/TransitionCancelReason> // tv.nomercy.player.music.transition/TransitionCancelReason.values|values#static(){}[0]
 }
 
-abstract interface <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.music.queue/SimilarityEngine { // tv.nomercy.player.music.queue/SimilarityEngine|null[0]
+abstract interface <#A: tv.nomercy.player.core.media/PlaylistItem> tv.nomercy.player.music.queue/SimilarityEngine : tv.nomercy.player.core.ports/SimilaritySource<#A> { // tv.nomercy.player.music.queue/SimilarityEngine|null[0]
     abstract val id // tv.nomercy.player.music.queue/SimilarityEngine.id|{}id[0]
         abstract fun <get-id>(): kotlin/String // tv.nomercy.player.music.queue/SimilarityEngine.id.<get-id>|<get-id>(){}[0]
 
     abstract suspend fun findSimilar(#A, tv.nomercy.player.music.queue/SimilarityQuery = ...): kotlin.collections/List<#A> // tv.nomercy.player.music.queue/SimilarityEngine.findSimilar|findSimilar(1:0;tv.nomercy.player.music.queue.SimilarityQuery){}[0]
+    open suspend fun findSimilar(#A, kotlin/Int?, kotlin.collections/List<kotlin/String>, kotlin/Double?): kotlin.collections/List<#A> // tv.nomercy.player.music.queue/SimilarityEngine.findSimilar|findSimilar(1:0;kotlin.Int?;kotlin.collections.List<kotlin.String>;kotlin.Double?){}[0]
 }
 
 abstract interface tv.nomercy.player.music.connect/MusicConnectChannel { // tv.nomercy.player.music.connect/MusicConnectChannel|null[0]
@@ -426,10 +427,12 @@ final class tv.nomercy.player.music.scrobble/ScrobbleReport { // tv.nomercy.play
 }
 
 final class tv.nomercy.player.music.scrobble/ScrobbleRules { // tv.nomercy.player.music.scrobble/ScrobbleRules|null[0]
-    constructor <init>(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...) // tv.nomercy.player.music.scrobble/ScrobbleRules.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    constructor <init>(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., tv.nomercy.player.music.scrobble/Scrobbler = ...) // tv.nomercy.player.music.scrobble/ScrobbleRules.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;tv.nomercy.player.music.scrobble.Scrobbler){}[0]
 
     final val minDurationSeconds // tv.nomercy.player.music.scrobble/ScrobbleRules.minDurationSeconds|{}minDurationSeconds[0]
         final fun <get-minDurationSeconds>(): kotlin/Double // tv.nomercy.player.music.scrobble/ScrobbleRules.minDurationSeconds.<get-minDurationSeconds>|<get-minDurationSeconds>(){}[0]
+    final val scrobbler // tv.nomercy.player.music.scrobble/ScrobbleRules.scrobbler|{}scrobbler[0]
+        final fun <get-scrobbler>(): tv.nomercy.player.music.scrobble/Scrobbler // tv.nomercy.player.music.scrobble/ScrobbleRules.scrobbler.<get-scrobbler>|<get-scrobbler>(){}[0]
     final val thresholdRatio // tv.nomercy.player.music.scrobble/ScrobbleRules.thresholdRatio|{}thresholdRatio[0]
         final fun <get-thresholdRatio>(): kotlin/Double // tv.nomercy.player.music.scrobble/ScrobbleRules.thresholdRatio.<get-thresholdRatio>|<get-thresholdRatio>(){}[0]
     final val thresholdSeconds // tv.nomercy.player.music.scrobble/ScrobbleRules.thresholdSeconds|{}thresholdSeconds[0]
@@ -438,7 +441,8 @@ final class tv.nomercy.player.music.scrobble/ScrobbleRules { // tv.nomercy.playe
     final fun component1(): kotlin/Double // tv.nomercy.player.music.scrobble/ScrobbleRules.component1|component1(){}[0]
     final fun component2(): kotlin/Double // tv.nomercy.player.music.scrobble/ScrobbleRules.component2|component2(){}[0]
     final fun component3(): kotlin/Double // tv.nomercy.player.music.scrobble/ScrobbleRules.component3|component3(){}[0]
-    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): tv.nomercy.player.music.scrobble/ScrobbleRules // tv.nomercy.player.music.scrobble/ScrobbleRules.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun component4(): tv.nomercy.player.music.scrobble/Scrobbler // tv.nomercy.player.music.scrobble/ScrobbleRules.component4|component4(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., tv.nomercy.player.music.scrobble/Scrobbler = ...): tv.nomercy.player.music.scrobble/ScrobbleRules // tv.nomercy.player.music.scrobble/ScrobbleRules.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double;tv.nomercy.player.music.scrobble.Scrobbler){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music.scrobble/ScrobbleRules.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.music.scrobble/ScrobbleRules.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.music.scrobble/ScrobbleRules.toString|toString(){}[0]
@@ -613,6 +617,7 @@ final class tv.nomercy.player.music/CrossfadeComplete { // tv.nomercy.player.mus
 
 final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.music/CrossfadeOptions|null[0]
     constructor <init>(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Long = ..., kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Long;kotlin.Double?){}[0]
+    constructor <init>(kotlin/Long, kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Long;kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
 
     final val at // tv.nomercy.player.music/CrossfadeOptions.at|{}at[0]
         final fun <get-at>(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.at.<get-at>|<get-at>(){}[0]
@@ -620,6 +625,8 @@ final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.musi
         final fun <get-curve>(): tv.nomercy.player.core.ports/CrossfadeCurve // tv.nomercy.player.music/CrossfadeOptions.curve.<get-curve>|<get-curve>(){}[0]
     final val duration // tv.nomercy.player.music/CrossfadeOptions.duration|{}duration[0]
         final fun <get-duration>(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.duration.<get-duration>|<get-duration>(){}[0]
+    final val startAt // tv.nomercy.player.music/CrossfadeOptions.startAt|{}startAt[0]
+        final fun <get-startAt>(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.startAt.<get-startAt>|<get-startAt>(){}[0]
     final val startAtMs // tv.nomercy.player.music/CrossfadeOptions.startAtMs|{}startAtMs[0]
         final fun <get-startAtMs>(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.startAtMs.<get-startAtMs>|<get-startAtMs>(){}[0]
 
@@ -714,6 +721,7 @@ open class tv.nomercy.player.music.connect/MusicConnectPlugin : tv.nomercy.playe
 
 open class tv.nomercy.player.music.input/MusicKeyHandlerPlugin : tv.nomercy.player.core.input/KeyHandlerPlugin<kotlin/Unit> { // tv.nomercy.player.music.input/MusicKeyHandlerPlugin|null[0]
     constructor <init>(tv.nomercy.player.music.input/MusicCommands, kotlin/Function0<kotlin/Long>) // tv.nomercy.player.music.input/MusicKeyHandlerPlugin.<init>|<init>(tv.nomercy.player.music.input.MusicCommands;kotlin.Function0<kotlin.Long>){}[0]
+    constructor <init>(tv.nomercy.player.music.input/MusicCommands, tv.nomercy.player.core.plugins.keys/KeyHandlerOptions<tv.nomercy.player.music.input/MusicCommands>, kotlin/Function0<kotlin/Long>) // tv.nomercy.player.music.input/MusicKeyHandlerPlugin.<init>|<init>(tv.nomercy.player.music.input.MusicCommands;tv.nomercy.player.core.plugins.keys.KeyHandlerOptions<tv.nomercy.player.music.input.MusicCommands>;kotlin.Function0<kotlin.Long>){}[0]
 
     final val commands // tv.nomercy.player.music.input/MusicKeyHandlerPlugin.commands|{}commands[0]
         final fun <get-commands>(): tv.nomercy.player.music.input/MusicCommands // tv.nomercy.player.music.input/MusicKeyHandlerPlugin.commands.<get-commands>|<get-commands>(){}[0]
@@ -782,6 +790,7 @@ open class tv.nomercy.player.music.queue/AutoAdvancePlugin : tv.nomercy.player.c
 }
 
 open class tv.nomercy.player.music.scrobble/ScrobblePlugin : tv.nomercy.player.core.plugin/Plugin<tv.nomercy.player.music.scrobble/ScrobbleRules> { // tv.nomercy.player.music.scrobble/ScrobblePlugin|null[0]
+    constructor <init>(tv.nomercy.player.music.scrobble/ScrobbleRules) // tv.nomercy.player.music.scrobble/ScrobblePlugin.<init>|<init>(tv.nomercy.player.music.scrobble.ScrobbleRules){}[0]
     constructor <init>(tv.nomercy.player.music.scrobble/Scrobbler = ..., tv.nomercy.player.music.scrobble/ScrobbleRules = ..., tv.nomercy.player.core.ports/Clock = ...) // tv.nomercy.player.music.scrobble/ScrobblePlugin.<init>|<init>(tv.nomercy.player.music.scrobble.Scrobbler;tv.nomercy.player.music.scrobble.ScrobbleRules;tv.nomercy.player.core.ports.Clock){}[0]
 
     open val manifest // tv.nomercy.player.music.scrobble/ScrobblePlugin.manifest|{}manifest[0]
@@ -855,6 +864,7 @@ open class tv.nomercy.player.music/NMMusicPlayer : tv.nomercy.player.core.contro
     open suspend fun crossfadeToSource(kotlin/String, tv.nomercy.player.music/CrossfadeOptions) // tv.nomercy.player.music/NMMusicPlayer.crossfadeToSource|crossfadeToSource(kotlin.String;tv.nomercy.player.music.CrossfadeOptions){}[0]
     open suspend fun item(kotlin/String, kotlin/Boolean) // tv.nomercy.player.music/NMMusicPlayer.item|item(kotlin.String;kotlin.Boolean){}[0]
     open suspend fun item(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.music/NMMusicPlayer.item|item(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]
+    open suspend fun load(tv.nomercy.player.core.media/PlaylistItem, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.music/NMMusicPlayer.load|load(tv.nomercy.player.core.media.PlaylistItem;tv.nomercy.player.core.ports.LoadOptions){}[0]
     open suspend fun next(tv.nomercy.player.core.player/ActionOptions) // tv.nomercy.player.music/NMMusicPlayer.next|next(tv.nomercy.player.core.player.ActionOptions){}[0]
     open suspend fun onDeviceChanged() // tv.nomercy.player.music/NMMusicPlayer.onDeviceChanged|onDeviceChanged(){}[0]
     open suspend fun playItem(kotlin/String, tv.nomercy.player.core.ports/LoadOptions) // tv.nomercy.player.music/NMMusicPlayer.playItem|playItem(kotlin.String;tv.nomercy.player.core.ports.LoadOptions){}[0]

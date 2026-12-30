@@ -75,6 +75,17 @@ private data class StoredOffChip(
 	val addresses: Set<String>,
 )
 
+public class MeasuredMemoryOptions(
+	public val device: String,
+	public val storage: Storage? = null,
+	public val outputs: () -> OutputNames = { OutputNames() },
+	public val filesToBelieve: Int = FILES_TO_BELIEVE,
+	public val askAgainAfter: Int = SettingDefaults.ASK_AGAIN_AFTER_SECONDS,
+	public val restrictions: () -> List<Restriction> = { emptyList() },
+) {
+	public var playerVersion: String = KIT_VERSION
+}
+
 /** Formats this device could not play for [filesToBelieve] files. A playing file, an update or time ends it. */
 public class MeasuredMemory(
 	/** Names the device, its system and their versions. */
@@ -89,6 +100,20 @@ public class MeasuredMemory(
 	private val askAgainAfter: Duration = ASK_AGAIN_AFTER,
 	private val clock: Clock = defaultClock(),
 ) {
+	private var restrictions: () -> List<Restriction> = { emptyList() }
+
+	public constructor(options: MeasuredMemoryOptions, clock: Clock = defaultClock()) : this(
+		device = options.device,
+		storage = options.storage,
+		playerVersion = options.playerVersion,
+		outputNames = options.outputs,
+		filesToBelieve = options.filesToBelieve,
+		askAgainAfter = options.askAgainAfter.seconds,
+		clock = clock,
+	) {
+		restrictions = options.restrictions
+	}
+
 	private val measuredOn: String = "$playerVersion|$device"
 	private val results: MutableStateFlow<Map<String, StoredResult>> = MutableStateFlow(emptyMap())
 	private val offChip: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())
@@ -151,6 +176,7 @@ public class MeasuredMemory(
 		// A damaged file fails in the middle; what is wrong from the first second speaks of the device.
 		val speaksOfTheDevice: Boolean = failure.reason in REFUSALS_OF_A_FORMAT || failure.reason in SILENT_FAILURES
 		if (!failure.isFromStart || !speaksOfTheDevice) return
+		if (failure.reason == ReasonCode.MEASURED_DROPPED_FRAMES && restrictions().isNotEmpty()) return
 		val names: OutputNames = outputNames()
 		// Without a picture only the sound can have failed, also when the engine did not say so.
 		val isSound: Boolean = failure.isSound || source.video == null

@@ -267,6 +267,23 @@ class DefaultTracksAndSegmentsTest {
 
 	// ── Segment windows ──────────────────────────────────────────────────────
 
+	@Test
+	fun segmentOptionsSeekInSecondsAndHoldAtTheRequestedEnd() =
+		runTest {
+			val (subject, backend) = playing()
+			val window = SegmentOptions(startSec = 2.5, endSec = 5.0)
+			assertEquals(SegmentEndBehaviour.Advance, window.onEnd)
+			subject.playSegment(window.copy(onEnd = SegmentEndBehaviour.Hold))
+			assertEquals(2.5, subject.time())
+			backend.tick(4.9)
+			runCurrent()
+			assertEquals(PlayState.PLAYING, subject.playState())
+			backend.tick(5.0)
+			runCurrent()
+			assertEquals(PlayState.PAUSED, subject.playState())
+			subject.dispose()
+		}
+
 	private fun TestScope.playing(): Pair<NMVideoPlayer, FakeVideoBackend> {
 		val backend = FakeVideoBackend()
 		val subject = NMVideoPlayer(backend, backend, backgroundScope)

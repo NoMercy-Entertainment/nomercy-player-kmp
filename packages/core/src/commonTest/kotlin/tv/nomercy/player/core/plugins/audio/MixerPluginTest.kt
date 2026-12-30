@@ -60,6 +60,17 @@ class MixerPluginTest {
 	}
 
 	@Test
+	fun setupGainIsMeasuredInDecibels() {
+		val graph = RecordingGraph()
+		assertEquals(0.0, MixerOptions().gain)
+		assertEquals(4.0, MixerOptions().copy(gainDb = 4.0).gain)
+		val mixer = MixerPlugin(graph, MixerOptions(gain = 6.0))
+		testPlugin(mixer, FakePlayer()) { _, _ ->
+			assertClose(1.995, graph.preGains.last(), "initial gain")
+		}
+	}
+
+	@Test
 	fun unityGainReachesTheGraphAsOne() {
 		val graph = RecordingGraph()
 		val plugin = MixerPlugin(graph)

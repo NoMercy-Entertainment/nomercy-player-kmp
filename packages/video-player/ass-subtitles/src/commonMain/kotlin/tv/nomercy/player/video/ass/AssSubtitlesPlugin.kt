@@ -176,6 +176,7 @@ public class AssSubtitlesPlugin internal constructor(
 	public fun fonts(): List<String> = loadedFonts
 
 	override fun use() {
+		fontRequests = FontRequests(resolvedOptions ?: options)
 		unsubscribe =
 			engine.on { error ->
 				val cause = error.cause
@@ -196,7 +197,7 @@ public class AssSubtitlesPlugin internal constructor(
 		on(CoreEvents.Time) { payload -> reading.moved(payload.time, seek = false) }
 		on(CoreEvents.Seek) { payload -> reading.moved(payload.time, seek = true) }
 		on(CoreEvents.Item) {
-			fontRequests = FontRequests()
+			fontRequests = FontRequests(resolvedOptions ?: options)
 			reading.newItem()
 		}
 		selectedSubtitle()?.let(::select)
@@ -358,7 +359,15 @@ private fun FetchResponse.fontData(url: String): ByteArray {
 	throw RendererError(Failure.FONT_UNREADABLE, FontReadFailure(url))
 }
 
+public typealias AssSubtitlesOptions = SubtitleOptions
+
 public class SubtitleOptions(
 	/** The limit when time windows fail. A track without windows may use more, as the device's memory allows. */
 	public val wholeFileLimitBytes: Long = DEFAULT_WHOLE_FILE_LIMIT_BYTES,
-)
+	public val fonts: List<String> = emptyList(),
+	public val fontFetchConcurrency: Int = 2,
+) {
+	init {
+		require(fontFetchConcurrency > 0)
+	}
+}

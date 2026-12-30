@@ -15,6 +15,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CueTrackerTest {
+	@Test
+	fun tolerancePreparesOnlyTheNextCueAndHistoryKeepsTheNewestEntries() {
+		val first = cue(1.0, 2.0, "verse")
+		val next = cue(2.0, 3.0, "chorus")
+		val cues = listOf(first, next)
+		val usual = CueTracker(cues)
+		assertEquals(emptyList(), usual.advanceTo(0.9).entered)
+		assertEquals(32, CueTrackerOptions().historyMax)
+		val options = CueTrackerOptions(tolerance = 0.25, trackerId = "lyrics", historyMax = 1)
+		val tracker = CueTracker(cues, options)
+		assertEquals(listOf(first), tracker.advanceTo(0.75).entered)
+		assertEquals(listOf(next), tracker.advanceTo(1.75).entered)
+		assertEquals(listOf(next), tracker.history())
+		assertEquals("lyrics", tracker.eventFor(next).trackerId)
+		assertEquals("chorus", tracker.eventFor(next).cue.payload)
+		tracker.load(emptyList())
+		assertEquals(emptyList(), tracker.history())
+	}
+
 	private fun cue(
 		start: Double,
 		end: Double,

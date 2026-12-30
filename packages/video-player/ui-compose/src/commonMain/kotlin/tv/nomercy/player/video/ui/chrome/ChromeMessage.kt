@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugins.message.MessagePlugin
 import tv.nomercy.player.video.NMVideoPlayer
@@ -90,7 +91,10 @@ public fun rememberChromeMessage(
 	strings: TvChromeStrings,
 ): ChromeMessage? {
 	val locale = rememberChromeLocale()
-	val channel: ChromeMessageChannel = remember(player, locale) { ChromeMessageChannel(locale = locale) }
+	val channel =
+		remember(player, locale, player.options().messageMs) {
+			ChromeMessageChannel(locale = locale, settings = player.options())
+		}
 
 	DisposableEffect(player, strings, channel) {
 		// At mount, because the player is already fetching. The web calls
@@ -134,7 +138,10 @@ public fun rememberChromeMessage(
 internal class ChromeMessageChannel(
 	private val clock: TimeSource = TimeSource.Monotonic,
 	private val locale: String? = null,
+	settings: PlayerConfig = PlayerConfig(),
 ) {
+	private val messageMs = settings.messageMs.toDouble()
+
 	// Two layers: a notice or a failure covers the player's own report, which
 	// shows again when the notice ends. An audio switch buffers, and that report
 	// used to take the place of the notice naming the new language.
@@ -162,7 +169,7 @@ internal class ChromeMessageChannel(
 
 	// A notice that clears itself. The feedback channel waits for a Playing or a
 	// Time tick, and neither follows a volume press.
-	fun timed(text: String) = host(text, TIMED_MESSAGE_MS)
+	fun timed(text: String) = host(text, messageMs)
 
 	fun host(
 		text: String,
@@ -326,10 +333,7 @@ internal fun trackMessage(
 	off: String,
 ): String = "$kind: ${index?.toInt()?.let(labels::getOrNull) ?: off}"
 
-// The web's `{level}` placeholder, and its 1200ms for a notice that says what
-// just happened rather than what is happening.
 private const val LEVEL_TOKEN = "{level}"
-private const val TIMED_MESSAGE_MS = 1_200.0
 
 // How long after an item starts a track change still counts as the carry-over.
 // The preferences plugin answers when the track list arrives, which can be just

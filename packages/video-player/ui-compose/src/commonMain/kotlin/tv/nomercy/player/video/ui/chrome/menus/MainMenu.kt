@@ -91,6 +91,7 @@ internal fun MainMenu(
 				onMenuChange(MenuState.AutoSkip)
 			}
 		}
+		HostRows(MenuState.Main, onMenuChange)
 	}
 }
 

@@ -34,8 +34,12 @@ import tv.nomercy.player.core.ports.Translator
  */
 public class DefaultTranslator(
 	private val options: DefaultTranslatorOptions = DefaultTranslatorOptions(),
-	private val matcher: LanguageMatcher = Bcp47FallbackChain,
+	private var matcher: LanguageMatcher = options.languageMatcher,
 ) : Translator {
+	internal fun useMatcher(languageMatcher: LanguageMatcher) {
+		matcher = languageMatcher
+	}
+
 	private val bundles: MutableMap<String, MutableMap<String, String>> =
 		options.translations
 			.mapValues { (_, strings) -> strings.toMutableMap() }

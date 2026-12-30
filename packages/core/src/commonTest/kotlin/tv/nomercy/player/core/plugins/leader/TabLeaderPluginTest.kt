@@ -40,6 +40,22 @@ import kotlin.test.assertTrue
 
 class TabLeaderPluginTest {
 	@Test
+	fun differentComputedKeysDoNotCompeteForTheSameLock() =
+		runTest {
+			val lock = InProcessLeaderLock()
+			val commands = RecordingCommands()
+			assertEquals(null, TabLeaderOptions().getLockKey)
+			val left = TabLeaderPlugin(commands, commands, lock, scoped("a").copy(getLockKey = { "left" }))
+			val right = TabLeaderPlugin(commands, commands, lock, scoped("b").copy(getLockKey = { "right" }))
+			testPlugin(left, FakePlayer(scope = this)) { _, _ ->
+				testPlugin(right, FakePlayer(scope = this)) { _, _ ->
+					assertTrue(left.isLeader())
+					assertTrue(right.isLeader())
+				}
+			}
+		}
+
+	@Test
 	fun theFirstPlayerToAskHoldsTheLock() =
 		runTest {
 			val lock = InProcessLeaderLock()

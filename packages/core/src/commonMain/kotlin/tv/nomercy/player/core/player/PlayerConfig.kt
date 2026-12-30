@@ -9,8 +9,11 @@
 package tv.nomercy.player.core.player
 
 import kotlinx.coroutines.CoroutineScope
+import tv.nomercy.player.core.controllers.CHAPTER_RESTART_SECONDS
 import tv.nomercy.player.core.controllers.CROSSFADE_SECONDS
+import tv.nomercy.player.core.controllers.OFFERED_RATES
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
+import tv.nomercy.player.core.controllers.VOLUME_STEP
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.events.PlayerEventBus
@@ -21,12 +24,28 @@ import tv.nomercy.player.core.plugin.PluginRegistryStore
 import tv.nomercy.player.core.plugins.cast.CastConfig
 import tv.nomercy.player.core.ports.AudioOutputRouter
 import tv.nomercy.player.core.ports.AuthConfig
+import tv.nomercy.player.core.ports.ChapterSource
+import tv.nomercy.player.core.ports.CrossfadeCurve
 import tv.nomercy.player.core.ports.CueParserRegistry
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
+import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.HdrOnSdrFallback
+import tv.nomercy.player.core.ports.IdGenerator
+import tv.nomercy.player.core.ports.LanguageMatcher
 import tv.nomercy.player.core.ports.LiveSyncOptions
+import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.PlayerStreamRegistry
+import tv.nomercy.player.core.ports.PreloadStrategy
+import tv.nomercy.player.core.ports.RealtimeFactory
 import tv.nomercy.player.core.ports.RetryPolicy
+import tv.nomercy.player.core.ports.ShuffleStrategy
+import tv.nomercy.player.core.ports.SimilaritySource
+import tv.nomercy.player.core.ports.SubtitleRenderer
+import tv.nomercy.player.core.ports.SubtitleStyleStore
+import tv.nomercy.player.core.ports.ThumbnailSource
+import tv.nomercy.player.core.ports.TransitionStrategy
+import tv.nomercy.player.core.ports.Translator
+import tv.nomercy.player.core.ports.UrlResolver
 
 // What to do about the screen blanking during playback.
 public enum class WakeLockPolicy(
@@ -141,7 +160,66 @@ public data class PlayerConfig(
 	val pauseOnOutputLoss: Boolean = audioFocus,
 	/** Omit for the platform route. A factory returning null disables routing. */
 	val audioOutputRouter: (() -> AudioOutputRouter?)? = null,
+	val volumeStep: Int = VOLUME_STEP,
+	val chapterRestartSeconds: Double = CHAPTER_RESTART_SECONDS,
+	val playbackRates: List<Double> = OFFERED_RATES,
+	val muted: Boolean = false,
+	val autoPlay: Boolean = false,
+	val playlist: List<PlaylistItem>? = null,
+	val transformPlaylistItem: ((PlaylistItem) -> PlaylistItem)? = null,
+	val preloadStrategy: PreloadStrategy? = null,
+	val transitionStrategy: TransitionStrategy? = null,
+	val shuffleStrategy: ShuffleStrategy? = null,
+	val clockSource: (() -> Long)? = null,
+	val urlResolver: UrlResolver? = null,
+	val fetch: Fetcher? = null,
+	val websocketFactory: RealtimeFactory? = null,
+	val translator: Translator? = null,
+	val languageMatcher: LanguageMatcher? = null,
+	val platform: Platform? = null,
+	val idGenerator: IdGenerator? = null,
+	val autoAdvance: Boolean = true,
+	val stretching: String = "uniform",
+	val theaterDefault: Boolean = false,
+	/** Null leaves quality selection to the engine. A number selects a level by index. */
+	val defaultQuality: Int? = null,
+	val disableControls: Boolean = false,
+	val disableMediaControls: Boolean = false,
+	val disableClickToPause: Boolean = false,
+	val crossfadeDefaults: CrossfadeDefaults? = null,
+	val skipPromptMs: Long = DEFAULT_SKIP_PROMPT_MS,
+	val messageMs: Long = 1_200L,
+	val liveBehindSeconds: Double = 10.0,
+	val thumbnailSource: (() -> ThumbnailSource)? = null,
+	val playlistUrl: String? = null,
+	val chapterSource: (() -> ChapterSource)? = null,
+	val subtitleRenderer: SubtitleRenderer<CharSequence>? = null,
+	val subtitleStyleStore: SubtitleStyleStore? = null,
+	val similarityEngine: SimilaritySource<PlaylistItem>? = null,
 ) {
+	public constructor(recoveryLimits: RecoveryLimits) : this() {
+		this.recoveryLimits = recoveryLimits
+	}
+
+	public constructor(
+		fetch: Fetcher? = null,
+		playlist: String,
+		autoPlay: Boolean = false,
+		transformPlaylistItem: ((PlaylistItem) -> PlaylistItem)? = null,
+	) : this(
+		playlistUrl = playlist,
+		fetch = fetch,
+		autoPlay = autoPlay,
+		transformPlaylistItem = transformPlaylistItem,
+	)
+
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()
 }
+
+public data class CrossfadeDefaults(
+	val duration: Double = CROSSFADE_SECONDS,
+	val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
+)
+
+public const val DEFAULT_SKIP_PROMPT_MS: Long = 10_000L

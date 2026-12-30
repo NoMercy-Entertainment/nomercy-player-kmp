@@ -101,7 +101,7 @@ public open class LiveTranscodingPlugin(
 	private var jobId: String = ""
 
 	override fun use() {
-		val url: String = opts.controlUrl ?: return
+		val url = opts.wsUrl ?: opts.controlUrl ?: return
 
 		channel =
 			websocket(url).also { open: RealtimeChannel ->

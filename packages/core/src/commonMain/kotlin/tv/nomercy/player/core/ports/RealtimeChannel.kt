@@ -62,6 +62,7 @@ public data class RealtimeFactoryOptions(
 	val reconnect: Boolean = false,
 	val baseDelayMs: Long = 1_000,
 	val maxDelayMs: Long = 30_000,
+	val factory: RealtimeFactory? = null,
 )
 
 public typealias RealtimeFactory = (url: String, opts: RealtimeFactoryOptions) -> RealtimeChannel

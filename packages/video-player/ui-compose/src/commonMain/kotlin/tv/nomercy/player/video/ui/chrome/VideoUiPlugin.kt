@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,10 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.PluginOptionField
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.ui.chrome.menus.HostMenu
+import tv.nomercy.player.video.ui.chrome.menus.LocalHostMenu
+import tv.nomercy.player.video.ui.chrome.menus.SettingsToggleItem
+import tv.nomercy.player.video.ui.chrome.menus.SubtitleMenuAction
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 
 /**
@@ -83,8 +88,10 @@ public enum class VideoUiKind {
 	Trailer,
 }
 
+public typealias DesktopUiOptions = VideoUiOptions
+
 public data class VideoUiOptions(
-	val formFactor: FormFactor,
+	val formFactor: FormFactor = FormFactor.Desktop,
 	val kind: VideoUiKind = VideoUiKind.Full,
 	val buttons: ChromeButtons = ChromeButtons.forKind(kind),
 	val strings: TvChromeStrings = TvChromeStrings(),
@@ -130,7 +137,26 @@ public data class VideoUiOptions(
 	 * else, must not toggle playback on every press.
 	 */
 	val disableClickToPause: Boolean = false,
+	val breakpoints: List<ChromeBreakpoint> = emptyList(),
+	val collapseStages: List<Int>? = null,
+	val imageBaseUrl: String? = null,
+	val settingsItems: List<SettingsToggleItem> = emptyList(),
+	val settingsMenuActions: List<SubtitleMenuAction> = emptyList(),
+	val subtitleMenuActions: List<SubtitleMenuAction> = emptyList(),
 )
+
+internal fun VideoUiOptions.resolvedBreakpoints(): List<ChromeBreakpoint> {
+	if (breakpoints.isNotEmpty()) return breakpoints
+	val stages = collapseStages ?: return CHROME_BREAKPOINTS
+	require(stages.size == CHROME_BREAKPOINTS.size - 2 && stages.all { it >= 0 })
+	return CHROME_BREAKPOINTS.mapIndexed { index, band ->
+		when (index) {
+			0 -> band
+			CHROME_BREAKPOINTS.lastIndex -> band.copy(hideAfterRank = buttonPriority.lastIndex)
+			else -> band.copy(hideAfterRank = stages[index - 1])
+		}
+	}
+}
 
 /**
  * The player's UI, as a plugin.
@@ -210,23 +236,26 @@ public open class VideoUiPlugin(
 	) {
 		val resolved: VideoUiOptions = resolvedOptions ?: opts
 
-		VideoChrome(
-			player = player,
-			formFactor = resolved.formFactor,
-			modifier = modifier,
-			strings = resolved.strings,
-			buttons = resolved.buttons,
-			inactivityMs = resolved.inactivityMs,
-			layout =
-				ChromeLayout(
-					priority = resolved.buttonPriority,
-					portraitHidden = resolved.portraitHidden,
-					hideTitle = resolved.hideTitle,
-					volumeSlider = resolved.volumeSlider,
-					buttonOrder = resolved.buttonOrder,
-				),
-			onClose = onBack,
-		)
+		CompositionLocalProvider(LocalHostMenu provides HostMenu(player, resolved)) {
+			VideoChrome(
+				player = player,
+				formFactor = resolved.formFactor,
+				modifier = modifier,
+				strings = resolved.strings,
+				buttons = resolved.buttons,
+				inactivityMs = resolved.inactivityMs,
+				layout =
+					ChromeLayout(
+						priority = resolved.buttonPriority,
+						breakpoints = resolved.resolvedBreakpoints(),
+						portraitHidden = resolved.portraitHidden,
+						hideTitle = resolved.hideTitle,
+						volumeSlider = resolved.volumeSlider,
+						buttonOrder = resolved.buttonOrder,
+					),
+				onClose = onBack,
+			)
+		}
 	}
 
 	/**

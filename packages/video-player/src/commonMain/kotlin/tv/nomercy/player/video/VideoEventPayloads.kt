@@ -96,6 +96,12 @@ public data class VideoRectChange(
 
 // A named region of an item — an intro, a recap, credits — and what to offer
 // the viewer when the playhead reaches it.
+public data class SegmentOptions(
+	val startSec: Double,
+	val endSec: Double,
+	val onEnd: SegmentEndBehaviour = SegmentEndBehaviour.Advance,
+)
+
 public data class SegmentBoundary(
 	val id: String,
 	val kind: String,

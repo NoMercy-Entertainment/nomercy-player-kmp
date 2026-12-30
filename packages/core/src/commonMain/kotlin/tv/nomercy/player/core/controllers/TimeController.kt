@@ -64,7 +64,7 @@ private const val SEEK_THRESHOLD_SECONDS = 1.0
 // is libVLC's own worst case, which is the engine this exists for.
 private const val DEFAULT_CADENCE_MS = 500L
 
-private val OFFERED_RATES: List<Double> = listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+internal val OFFERED_RATES: List<Double> = listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 
 // Where the playhead is, how fast it is moving, and how close to the end.
 //
@@ -122,7 +122,10 @@ public class TimeController(
 		ctx.emit(CoreEvents.SeekStep, SeekStepChange(seconds))
 	}
 
+	private var offeredRates = OFFERED_RATES
+
 	public fun configure(config: PlayerConfig) {
+		offeredRates = config.playbackRates.toList()
 		ctx.seekStep = config.seekStep.takeIf(::validStep) ?: SKIP_SECONDS
 		endingSoonThreshold = config.itemEndingSoonThreshold
 		progressIntervalMs = config.progressIntervalMs
@@ -377,7 +380,7 @@ public class TimeController(
 
 	// The rates a UI should offer. Not a limit on what can be set — a consumer
 	// driving 1.85 from a slider is fine — just the ones worth a menu item.
-	public fun playbackRates(): List<Double> = OFFERED_RATES
+	public fun playbackRates(): List<Double> = offeredRates
 
 	// One consistent snapshot rather than four calls a chrome has to make in
 	// the right order.

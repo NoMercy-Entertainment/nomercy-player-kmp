@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.delay
 import tv.nomercy.player.core.dsp.perceptualGain
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.MuteChange
@@ -15,10 +16,11 @@ import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.VolumeChange
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.VolumeState
+import tv.nomercy.player.core.ports.MediaBackend
+import kotlin.math.roundToLong
 
 private const val MIN_VOLUME = 0
 private const val MAX_VOLUME = 100
-private const val DEFAULT_STEP = 5
 
 // Volume and mute.
 //
@@ -57,6 +59,7 @@ public class VolumeController(
 			if (!opts.silent) ctx.emit(CoreEvents.Mute, MuteChange(muted = false))
 		}
 
+		ctx.loadFade.finish()
 		applyVolume(outcome.data.level, opts)
 	}
 
@@ -69,14 +72,14 @@ public class VolumeController(
 	}
 
 	public suspend fun volumeUp(
-		step: Int = DEFAULT_STEP,
+		step: Int = ctx.volumeStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		volume(ctx.internalVolume + step, opts)
 	}
 
 	public suspend fun volumeDown(
-		step: Int = DEFAULT_STEP,
+		step: Int = ctx.volumeStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		volume(ctx.internalVolume - step, opts)
@@ -120,6 +123,7 @@ public class VolumeController(
 			return
 		}
 
+		ctx.loadFade.finish()
 		if (muted) {
 			ctx.volumeBeforeMute = ctx.internalVolume
 			ctx.volumeState = VolumeState.MUTED
@@ -131,5 +135,46 @@ public class VolumeController(
 			ctx.backend?.volume(engineGain(ctx.internalVolume))
 		}
 		if (!opts.silent) ctx.emit(CoreEvents.Mute, MuteChange(muted))
+	}
+}
+
+private const val FADE_STEPS = 20
+private const val MS_PER_SECOND = 1_000.0
+
+// Only the engine gain changes. A new load or volume command takes ownership immediately.
+internal class LoadFade {
+	private var restore: (() -> Unit)? = null
+
+	fun finish() {
+		val reset = restore
+		restore = null
+		reset?.invoke()
+	}
+
+	suspend fun start(
+		engine: MediaBackend,
+		seconds: Double,
+	) {
+		val target = engine.volume()
+		val reset = { engine.volume(target) }
+		restore = reset
+		try {
+			ramp(seconds, reset) { fraction -> engine.volume(target * fraction) }
+		} finally {
+			if (restore === reset) finish()
+		}
+	}
+
+	private suspend fun ramp(
+		seconds: Double,
+		owner: () -> Unit,
+		apply: (Float) -> Unit,
+	) {
+		val stepMs = (seconds * MS_PER_SECOND / FADE_STEPS).roundToLong()
+		for (i in 0 until FADE_STEPS) {
+			if (restore !== owner) return
+			apply(i.toFloat() / FADE_STEPS)
+			delay(stepMs)
+		}
 	}
 }

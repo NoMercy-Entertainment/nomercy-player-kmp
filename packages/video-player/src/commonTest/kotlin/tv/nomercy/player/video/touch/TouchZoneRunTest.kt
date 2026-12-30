@@ -26,6 +26,28 @@ internal class TouchZoneRunTest {
 		TouchZonesPlugin(commands = recorder.commands, opts = TouchZoneOptions())
 
 	@Test
+	fun aShorterDoubleTapThresholdEndsTheRunEarlier() {
+		assertEquals(75L, TouchZoneOptions().copy(doubleTapWindowMs = 75L).doubleTapThreshold)
+		val recorder = RecordingPlayerCommands()
+		assertEquals(300L, TouchZoneOptions().doubleTapThreshold)
+		val zones = TouchZonesPlugin(recorder.commands, TouchZoneOptions(doubleTapThreshold = 100L))
+		zones.tap(forward, middle, atMs = 0)
+		zones.tap(forward, middle, atMs = 120)
+		assertEquals(emptyList(), recorder.seeks)
+		zones.tap(forward, middle, atMs = 200)
+		assertEquals(listOf(10f), recorder.seeks)
+	}
+
+	@Test
+	fun localClickOptOutKeepsTheCenterTapForControls() {
+		val recorder = RecordingPlayerCommands()
+		assertEquals(false, TouchZoneOptions().disableClickToPause)
+		val zones = TouchZonesPlugin(recorder.commands, TouchZoneOptions(disableClickToPause = true))
+		assertEquals(TouchAction.TOGGLE_CONTROLS, zones.tap(middle, middle, atMs = 0))
+		assertEquals(emptyList(), recorder.calls)
+	}
+
+	@Test
 	fun aSingleTapAloneDoesNotSeek() {
 		val recorder = RecordingPlayerCommands()
 		plugin(recorder).tap(forward, middle, atMs = 0)

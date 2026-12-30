@@ -33,7 +33,10 @@ public data class ScrobbleRules(
 	val thresholdRatio: Double = LASTFM_RATIO,
 	val thresholdSeconds: Double = LASTFM_CAP_SECONDS,
 	val minDurationSeconds: Double = LASTFM_FLOOR_SECONDS,
+	val scrobbler: Scrobbler = NoopScrobbler,
 )
+
+public typealias ScrobbleOptions = ScrobbleRules
 
 /**
  * Accumulates listened time for one track at a time.

@@ -318,7 +318,7 @@ public open class ComposedPlayer(
 	// to have installed, and a player must be constructible before any of that
 	// has happened. A host that wants the real monitors passes defaultPlatform()
 	// once its own setup is done.
-	private val platform: Platform = UnconfiguredPlatform,
+	platform: Platform = UnconfiguredPlatform,
 	// Injectable so a test decides what time it is, and so a fleet in a Connect
 	// session can share one: two devices comparing timestamps have to agree
 	// about now.
@@ -348,7 +348,8 @@ public open class ComposedPlayer(
 	public val playerId: String = generatePlayerId(),
 ) : PluginHost,
 	EventFirehose {
-	private val words: Translator = translator ?: DefaultTranslator()
+	private var words: Translator = translator ?: DefaultTranslator()
+	private var platform: Platform = platform
 
 	@InternalPlayerApi
 	public val context: PlayerContext = PlayerContext(backend = backend)
@@ -393,10 +394,6 @@ public open class ComposedPlayer(
 
 	public val metrics: MetricsController = MetricsController(clock)
 
-	// The screen, the surface and the connection. Three host-settable options
-	// that did nothing until setup wired them.
-	private val policy: PolicyController = PolicyController(context, platform, transport, playerScope)
-
 	// Reads the strategies through accessors rather than holding them, because
 	// setPreloadStrategy and setTransitionStrategy swap them at runtime and a
 	// captured reference would keep consulting the one the consumer replaced.
@@ -414,7 +411,7 @@ public open class ComposedPlayer(
 	// is not an error — the strategy still names what it wanted and the events
 	// still fire. Only a host that wired a fetcher pays for the request.
 	private suspend fun warmAsset(asset: PreloadAsset) {
-		if (fetcher == null) return
+		if (configuration.fetch == null && fetcher == null) return
 		val category = UrlCategory.entries.firstOrNull { it.token == asset.category } ?: UrlCategory.MEDIA
 		val resolved = resolveUrl(asset.url, category)
 		fetch(resolved.href, FetchOptions(method = "HEAD"))
@@ -448,12 +445,16 @@ public open class ComposedPlayer(
 	/** The device changed and was quiet after it: a player that holds a second source ready asks again. */
 	protected open suspend fun onDeviceChanged() {}
 
-	init {
+	private fun connectTranslator() {
 		(words as? DefaultTranslator)?.onLoadFailed = { tag, failure ->
 			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
 		}
-		context.urls = this
 		plugins.translator = words
+	}
+
+	init {
+		connectTranslator()
+		context.urls = this
 		queue.transport = transport
 		queue.scope = playerScope
 		lifecycle.onCleanup("backend events") { context.backend?.let(bridge::detach) }
@@ -583,10 +584,14 @@ public open class ComposedPlayer(
 		configuredBaseUrl = config.baseUrl
 		configuredImageBaseUrl = config.baseImageUrl
 		configuration = config
+		context.volumeStep = config.volumeStep
+		config.platform?.let { platform = it }
 		configuredRouter = config.audioOutputRouter?.invoke()
 		attachOutput(context.backend)
 		adoptAuth(config)
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
+		config.preloadStrategy?.let(::setPreloadStrategy)
+		config.transitionStrategy?.let(::setTransitionStrategy)
 		context.mutationGuards = config.mutationGuards
 		adoptSubsystems(config)
 		context.advisories = plugins::advisories
@@ -598,6 +603,7 @@ public open class ComposedPlayer(
 		measuredMemory()
 
 		time.configure(config)
+		val policy = PolicyController(context, platform, transport, playerScope)
 		policy.setup(config)
 		preloading.setup(config)
 		metrics.startSampling(playerScope, config.metricsIntervalMs) {
@@ -612,21 +618,41 @@ public open class ComposedPlayer(
 		if (config.audioFocus) mountAudioFocus()
 	}
 
-	private suspend fun setupPlayback(config: PlayerConfig) {
+	private suspend fun setupLanguage(config: PlayerConfig) {
+		config.translator?.let {
+			words = it
+			connectTranslator()
+		}
+		val current = words
+		if (current is DefaultTranslator) config.languageMatcher?.let { current.useMatcher(it) }
+		val tag = config.language?.takeIf { it.isNotBlank() } ?: return
+		if (current is DefaultTranslator) current.startLanguage(tag) else current.language(tag)
+	}
+
+	private suspend fun initialItem(config: PlayerConfig): PlaylistItem? {
+		queue.transformPlaylistItem = config.transformPlaylistItem
+		if (queue.queueLength() == 0) {
+			config.playlist?.let { queue.queue(it) } ?: config.playlistUrl?.let { loadQueue(it) }
+		}
 		val hasPicture = video != null || context.backend?.reportsRenderedFirstFrame == true
-		val initial = if (hasPicture) queue.item() ?: queue.queue().firstOrNull() else null
+		if (!hasPicture && !config.autoPlay) return null
+		return queue.item() ?: queue.queue().firstOrNull()
+	}
+
+	private suspend fun setupPlayback(config: PlayerConfig) {
+		var initial: PlaylistItem? = null
 		val loads = context.loadsRequested
 		lifecycle.setup(config) {
-			config.language?.takeIf { it.isNotBlank() }?.let { tag ->
-				if (words is DefaultTranslator) words.startLanguage(tag) else words.language(tag)
-			}
+			setupLanguage(config)
 			lifecycle.ensureActive()
 			configure(config)
+			initial = initialItem(config)
 		}
 
 		// A ready listener may already have opened a title or stopped playback.
-		if (initial == null || context.loadsRequested != loads) return
-		if (context.phase == PlayerPhase.READY) queue.item(initial.id, autoplay = false)
+		val selected = initial ?: return
+		if (context.loadsRequested != loads) return
+		if (context.phase == PlayerPhase.READY) queue.item(selected.id, autoplay = config.autoPlay)
 	}
 
 	public open fun ready(): Deferred<Unit> = lifecycle.ready()
@@ -1065,7 +1091,7 @@ public open class ComposedPlayer(
 		value: Double,
 	): Unit = metrics.recordMetric(name, value)
 
-	public open fun now(): Long = metrics.now()
+	public open fun now(): Long = configuration.clockSource?.invoke() ?: metrics.now()
 
 	// ── Urls ─────────────────────────────────────────────────────────────────
 
@@ -1249,7 +1275,7 @@ public open class ComposedPlayer(
 	// because pressing previous mid-chapter almost always means "start this
 	// again".
 	public open suspend fun previousChapter(opts: ActionOptions = ActionOptions()) {
-		chapterTrack.previousStart(time())?.let { time.time(it, opts) }
+		chapterTrack.previousStart(time(), configuration.chapterRestartSeconds)?.let { time.time(it, opts) }
 	}
 
 	public open suspend fun seekToChapter(
@@ -1333,12 +1359,12 @@ public open class ComposedPlayer(
 	// A keyboard or a remote sends a nudge, not a level: the step lives here so
 	// every surface moves the volume by the same amount.
 	public open suspend fun volumeUp(
-		step: Int = VOLUME_STEP,
+		step: Int = configuration.volumeStep,
 		opts: ActionOptions = ActionOptions(),
 	): Unit = volume.volumeUp(step, opts)
 
 	public open suspend fun volumeDown(
-		step: Int = VOLUME_STEP,
+		step: Int = configuration.volumeStep,
 		opts: ActionOptions = ActionOptions(),
 	): Unit = volume.volumeDown(step, opts)
 
@@ -2103,7 +2129,7 @@ public open class ComposedPlayer(
 		opts: FetchOptions,
 	): FetchResponse {
 		val transport: Fetcher =
-			fetcher
+			configuration.fetch ?: fetcher
 				?: throw NotImplementedError("This player was built without an HTTP transport.", "fetch")
 
 		// Through the pipeline, not straight at the transport.
@@ -2157,7 +2183,9 @@ public open class ComposedPlayer(
 	override fun websocket(
 		url: String,
 		opts: RealtimeFactoryOptions,
-	): RealtimeChannel = throw NotImplementedError("This player was built without a realtime transport.", "websocket")
+	): RealtimeChannel =
+		(opts.factory ?: configuration.websocketFactory)?.invoke(url, opts)
+			?: throw NotImplementedError("This player was built without a realtime transport.", "websocket")
 
 	// Falls back to the key so an untranslated string is visibly a key rather
 	// than an empty label.
@@ -2208,7 +2236,9 @@ public open class ComposedPlayer(
 	): String = errorText(failure.error, deviceLanguage)
 
 	public open fun language(): String =
-		translator?.language() ?: (words as? DefaultTranslator)?.selectedLanguage ?: UNTRANSLATED
+		(configuration.translator ?: translator)?.language()
+			?: (words as? DefaultTranslator)?.selectedLanguage
+			?: UNTRANSLATED
 
 	public open suspend fun language(lang: String) {
 		val outcome: BeforeDispatchResult<BeforeLanguagePayload> =

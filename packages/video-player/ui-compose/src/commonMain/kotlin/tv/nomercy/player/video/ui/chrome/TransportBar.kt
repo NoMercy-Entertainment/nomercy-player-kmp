@@ -70,6 +70,7 @@ private fun rememberFittingControls(
 			contentHidden = { state.lacksContentFor(it) },
 			enabled = { buttons.allows(it) },
 			priority = drop.priority,
+			breakpoints = drop.breakpoints,
 			portraitHidden = drop.portraitHidden,
 		).toSet()
 	}
@@ -80,6 +81,7 @@ private fun rememberFittingControls(
 private data class DropOrder(
 	val priority: List<ChromeControl>,
 	val portraitHidden: Set<ChromeControl>,
+	val breakpoints: List<ChromeBreakpoint>,
 )
 
 // The transport row, for a pointer or a finger rather than a remote.
@@ -120,6 +122,7 @@ public fun TransportBar(
 	 * different decisions and the web keeps them apart.
 	 */
 	buttonOrder: List<ChromeControl> = emptyList(),
+	breakpoints: List<ChromeBreakpoint> = CHROME_BREAKPOINTS,
 ) {
 	BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
 		val widthDp: Int = boundedWidthDp(maxWidth)
@@ -130,7 +133,7 @@ public fun TransportBar(
 				widthDp,
 				buttons,
 				state,
-				DropOrder(priority, portraitHidden),
+				DropOrder(priority, portraitHidden, breakpoints),
 			)
 
 		Row(
@@ -450,7 +453,7 @@ private fun RowScope.TimeReadout(
 	// before anyone presses it: `border-radius: 4px; padding: 0 4px`, and a
 	// background that appears under the pointer.
 	BasicText(
-		text = remainingReadout(state.timeSeconds, state.durationSeconds, state.showRemaining),
+		text = remainingReadout(state),
 		style = readout,
 		modifier =
 			Modifier

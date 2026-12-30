@@ -40,11 +40,7 @@ public final class tv/nomercy/player/video/AudioTracksChange {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class tv/nomercy/player/video/ChapterSource {
-	public abstract fun all ()Ljava/util/List;
-	public abstract fun current (D)Ltv/nomercy/player/core/media/Chapter;
-	public abstract fun load (Ltv/nomercy/player/core/media/PlaylistItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun unload ()V
+public abstract interface class tv/nomercy/player/video/ChapterSource : tv/nomercy/player/core/ports/ChapterSource {
 }
 
 public final class tv/nomercy/player/video/DisplayMessage {
@@ -125,6 +121,7 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun pip (Ltv/nomercy/player/video/PipState;)V
 	public fun pip (Z)V
 	public fun playSegment (Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun playSegment (Ltv/nomercy/player/video/SegmentOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun playSegment$default (Ltv/nomercy/player/video/NMVideoPlayer;Ltv/nomercy/player/video/SegmentBoundary;Ltv/nomercy/player/video/SegmentEndBehaviour;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun prefetchAt (DLjava/lang/Double;)V
 	public static synthetic fun prefetchAt$default (Ltv/nomercy/player/video/NMVideoPlayer;DLjava/lang/Double;ILjava/lang/Object;)V
@@ -150,6 +147,7 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun theater ()Ltv/nomercy/player/video/TheaterState;
 	public fun theater (Ltv/nomercy/player/video/TheaterState;)V
 	public fun theater (Z)V
+	public final fun thumbnailAt (D)Ltv/nomercy/player/core/cues/SpriteCue;
 	public fun toggleFullscreen ()V
 	public fun togglePip ()V
 	public fun toggleTheater ()V
@@ -238,6 +236,22 @@ public final class tv/nomercy/player/video/SegmentEndBehaviour$Companion {
 	public final fun fromToken (Ljava/lang/String;)Ltv/nomercy/player/video/SegmentEndBehaviour;
 }
 
+public final class tv/nomercy/player/video/SegmentOptions {
+	public fun <init> (DDLtv/nomercy/player/video/SegmentEndBehaviour;)V
+	public synthetic fun <init> (DDLtv/nomercy/player/video/SegmentEndBehaviour;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()Ltv/nomercy/player/video/SegmentEndBehaviour;
+	public final fun copy (DDLtv/nomercy/player/video/SegmentEndBehaviour;)Ltv/nomercy/player/video/SegmentOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/SegmentOptions;DDLtv/nomercy/player/video/SegmentEndBehaviour;ILjava/lang/Object;)Ltv/nomercy/player/video/SegmentOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndSec ()D
+	public final fun getOnEnd ()Ltv/nomercy/player/video/SegmentEndBehaviour;
+	public final fun getStartSec ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/video/Stretching : java/lang/Enum {
 	public static final field Companion Ltv/nomercy/player/video/Stretching$Companion;
 	public static final field ExactFit Ltv/nomercy/player/video/Stretching;
@@ -254,10 +268,7 @@ public final class tv/nomercy/player/video/Stretching$Companion {
 	public final fun fromToken (Ljava/lang/String;)Ltv/nomercy/player/video/Stretching;
 }
 
-public abstract interface class tv/nomercy/player/video/SubtitleStyleStore {
-	public abstract fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun save (Ltv/nomercy/player/core/events/SubtitleStyle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+public abstract interface class tv/nomercy/player/video/SubtitleStyleStore : tv/nomercy/player/core/ports/SubtitleStyleStore {
 }
 
 public final class tv/nomercy/player/video/TheaterState : java/lang/Enum {
@@ -1411,6 +1422,7 @@ public class tv/nomercy/player/video/input/VideoKeyHandlerPlugin : tv/nomercy/pl
 	public static final field Manifest Ltv/nomercy/player/video/input/VideoKeyHandlerPlugin$Manifest;
 	public fun <init> (Ltv/nomercy/player/video/input/PlayerCommands;Ltv/nomercy/player/core/device/DeviceCapabilities;Ltv/nomercy/player/core/input/KeyHandlerScope;ZJLkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Ltv/nomercy/player/video/input/PlayerCommands;Ltv/nomercy/player/core/device/DeviceCapabilities;Ltv/nomercy/player/core/input/KeyHandlerScope;ZJLkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/video/input/PlayerCommands;Ltv/nomercy/player/core/device/DeviceCapabilities;Ltv/nomercy/player/core/plugins/keys/KeyHandlerOptions;Lkotlin/jvm/functions/Function0;)V
 	protected fun addAspectRatioKeys ()V
 	protected fun addChapterKeys ()V
 	protected fun addDefaults ()V
@@ -1941,13 +1953,18 @@ public final class tv/nomercy/player/video/touch/TouchZoneGridKt {
 
 public final class tv/nomercy/player/video/touch/TouchZoneOptions {
 	public fun <init> ()V
-	public fun <init> (DJ)V
-	public synthetic fun <init> (DJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (DJZ)V
+	public synthetic fun <init> (DJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JDZ)V
+	public synthetic fun <init> (JDZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()D
 	public final fun component2 ()J
-	public final fun copy (DJ)Ltv/nomercy/player/video/touch/TouchZoneOptions;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/touch/TouchZoneOptions;DJILjava/lang/Object;)Ltv/nomercy/player/video/touch/TouchZoneOptions;
+	public final fun component3 ()Z
+	public final fun copy (DJZ)Ltv/nomercy/player/video/touch/TouchZoneOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/touch/TouchZoneOptions;DJZILjava/lang/Object;)Ltv/nomercy/player/video/touch/TouchZoneOptions;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisableClickToPause ()Z
+	public final fun getDoubleTapThreshold ()J
 	public final fun getDoubleTapWindowMs ()J
 	public final fun getSeekSeconds ()D
 	public fun hashCode ()I
@@ -1963,6 +1980,7 @@ public class tv/nomercy/player/video/touch/TouchZonesPlugin : tv/nomercy/player/
 	public fun getOptions ()Ltv/nomercy/player/video/touch/TouchZoneOptions;
 	public fun optionFields ()Ljava/util/List;
 	public final fun tap (FFJ)Ltv/nomercy/player/video/touch/TouchAction;
+	public fun use ()V
 }
 
 public final class tv/nomercy/player/video/touch/TouchZonesPlugin$Manifest : tv/nomercy/player/core/plugin/PluginManifest {
@@ -1978,19 +1996,21 @@ public final class tv/nomercy/player/video/touch/TouchZonesPlugin$Manifest : tv/
 
 public final class tv/nomercy/player/video/transcode/LiveTranscodingOptions {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;JDLjava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;JDLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;JDLjava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;JDLjava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()J
 	public final fun component3 ()D
 	public final fun component4 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;JDLjava/lang/Integer;)Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;Ljava/lang/String;JDLjava/lang/Integer;ILjava/lang/Object;)Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;JDLjava/lang/Integer;Ljava/lang/String;)Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;Ljava/lang/String;JDLjava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/video/transcode/LiveTranscodingOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getControlUrl ()Ljava/lang/String;
 	public final fun getPreferredHeight ()Ljava/lang/Integer;
 	public final fun getResumeAheadSeconds ()D
 	public final fun getSeekTimeoutMs ()J
+	public final fun getWsUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2503,8 +2523,8 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeResponsiveKt {
 	public static final fun getCHROME_PRIORITY ()Ljava/util/List;
 	public static final fun isControlVisible (Ltv/nomercy/player/video/ui/chrome/ChromeControl;IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Z
 	public static synthetic fun isControlVisible$default (Ltv/nomercy/player/video/ui/chrome/ChromeControl;IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
-	public static final fun visibleControls (IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;)Ljava/util/List;
-	public static synthetic fun visibleControls$default (IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun visibleControls (IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun visibleControls$default (IZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/List;Ljava/util/Set;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
 	public static final fun visibleControlsIn (ILjava/util/Set;Ljava/util/Set;ZZ)Ljava/util/List;
 	public static synthetic fun visibleControlsIn$default (ILjava/util/Set;Ljava/util/Set;ZZILjava/lang/Object;)Ljava/util/List;
 }

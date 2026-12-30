@@ -11,6 +11,7 @@ package tv.nomercy.player.music.input
 import tv.nomercy.player.core.input.KeyHandlerPlugin
 import tv.nomercy.player.core.input.keyCombo
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.plugins.keys.KeyHandlerOptions
 
 // The four keys a listener reaches for, installed.
 //
@@ -28,8 +29,22 @@ import tv.nomercy.player.core.plugin.PluginManifest
 // getPlugin("key-handler") returning nothing from a library that does have one.
 public open class MusicKeyHandlerPlugin(
 	protected val commands: MusicCommands,
+	options: KeyHandlerOptions<MusicCommands>,
 	nowMs: () -> Long,
-) : KeyHandlerPlugin<Unit>(nowMs) {
+) : KeyHandlerPlugin<Unit>(
+		nowMs = nowMs,
+		scope = options.listenerScope,
+		extend = options.extend,
+		cooldownMs = options.cooldownMs,
+		gate = options::allows,
+		disableMediaControls = options.disableMediaControls,
+	) {
+	public constructor(commands: MusicCommands, nowMs: () -> Long) : this(commands, KeyHandlerOptions(), nowMs)
+
+	init {
+		configureBindings(commands, options.bindings)
+	}
+
 	public companion object Manifest : PluginManifest {
 		override val id: String = "key-handler"
 		override val version: String = "2.0.0"

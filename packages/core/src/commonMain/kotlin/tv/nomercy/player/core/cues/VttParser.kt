@@ -17,6 +17,8 @@ package tv.nomercy.player.core.cues
 // [settings] defaults to empty rather than being absent: every existing
 // positional and copy() call site still compiles, and a cue with no cue-
 // settings line reads the same as one this parser has never seen.
+public typealias CueSettings = VttCueSettings
+
 public data class VttCue(
 	val start: Double,
 	val end: Double,

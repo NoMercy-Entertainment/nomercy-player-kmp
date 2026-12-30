@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -25,12 +26,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import tv.nomercy.player.video.touch.TOUCH_VOLUME_STEP
 import tv.nomercy.player.video.touch.TouchAction
 import tv.nomercy.player.video.touch.TouchZone
 import tv.nomercy.player.video.touch.doubleTapAction
@@ -87,28 +89,36 @@ public fun TouchZonesOverlay(
 	}
 
 	Box(modifier = modifier.fillMaxSize()) {
-		Box(
-			modifier =
-				Modifier
-					.fillMaxSize()
-					.testTag(TOUCH_ZONES_TAG)
-					.pointerInput(options) {
-						detectTapGestures(
-							onPress = {
-								controller.onTapDown()
-								controller.bumpActivity()
-							},
-							onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
-							// The controls-hiding half of a single tap is the
-							// controller's, and it is the same call in every zone.
-							// The centre is the one that also does something, which
-							// is what [singleTapAction] says.
-							onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
-						)
-					},
-		)
+		CompositionLocalProvider(LocalViewConfiguration provides rememberTouchTiming(options)) {
+			Box(
+				modifier =
+					Modifier
+						.fillMaxSize()
+						.testTag(TOUCH_ZONES_TAG)
+						.pointerInput(options) {
+							detectTapGestures(
+								onPress = {
+									controller.onTapDown()
+									controller.bumpActivity()
+								},
+								onDoubleTap = { at -> act(doubleTapAction(zoneOf(at, size, options))) },
+								onTap = { at -> act(singleTapAction(zoneOf(at, size, options))) },
+							)
+						},
+			)
+		}
 
 		SeekIndicatorLayer(run, nowMs, options)
+	}
+}
+
+@Composable
+private fun rememberTouchTiming(options: TouchZonesOptions): ViewConfiguration {
+	val device = LocalViewConfiguration.current
+	return remember(device, options.doubleTapThreshold) {
+		object : ViewConfiguration by device {
+			override val doubleTapTimeoutMillis = options.doubleTapTimeout(device.doubleTapTimeoutMillis)
+		}
 	}
 }
 
@@ -175,15 +185,15 @@ private fun perform(
 		// wrong: a cold tap on a phone always finds them hidden, so the middle of
 		// the picture silently did nothing.
 		TouchAction.TOGGLE_PLAYBACK ->
-			if (!options.disableClickToPause) commands.togglePlayback(state.playing)
+			if (!options.disableClickToPause && !state.disableClickToPause) commands.togglePlayback(state.playing)
 
 		TouchAction.TOGGLE_FULLSCREEN -> commands.setFullscreen(!state.fullscreen)
 
 		TouchAction.VOLUME_UP ->
-			commands.setVolume((state.volume + TOUCH_VOLUME_STEP).coerceAtMost(MAX_VOLUME))
+			commands.setVolume((state.volume + state.volumeStep).coerceAtMost(MAX_VOLUME))
 
 		TouchAction.VOLUME_DOWN ->
-			commands.setVolume((state.volume - TOUCH_VOLUME_STEP).coerceAtLeast(0))
+			commands.setVolume((state.volume - state.volumeStep).coerceAtLeast(0))
 
 		// Both are handled where the run they write to lives, and so is the one
 		// that only reaches the controller. Reached here they would be silent
@@ -250,7 +260,10 @@ public data class TouchZonesOptions(
 	 * overlay is only mounted where there is no keyboard, so on by default.
 	 */
 	val volumeZones: Boolean = true,
+	val doubleTapThreshold: Long? = null,
 )
+
+internal fun TouchZonesOptions.doubleTapTimeout(deviceMs: Long): Long = doubleTapThreshold ?: deviceMs
 
 internal const val TOUCH_ZONES_TAG = "nm-touch-zones"
 internal const val INDICATOR_BACK = "nm-seek-indicator-back"

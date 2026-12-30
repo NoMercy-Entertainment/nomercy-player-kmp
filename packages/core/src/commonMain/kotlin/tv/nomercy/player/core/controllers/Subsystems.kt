@@ -20,6 +20,8 @@ import tv.nomercy.player.core.ports.PlayerStreamRegistry
 internal fun ComposedPlayer.adoptSubsystems(config: PlayerConfig) {
 	config.eventBus?.let { context.emitter.useBus(it()) }
 	config.mediaList?.let { adoptMediaLists(it) }
+	config.shuffleStrategy?.let { context.queue.setShuffleStrategy(it) }
+	config.urlResolver?.let { urlResolver(it) }
 	config.cueParserRegistry?.let { adoptCueParsers(it()) }
 	config.streamRegistry?.let { adoptStreams(it()) }
 	config.lifecycleRegistry?.let { plugins.lifecycles = it }

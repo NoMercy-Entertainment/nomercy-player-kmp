@@ -36,11 +36,13 @@ public data class TabLeaderOptions(
 	val handoffOnVisible: Boolean = true,
 	// Null takes [DEFAULT_LEADER_LOCK_KEY], which every player in the app
 	// shares. Name a key to elect per screen, server or content item instead.
+	@Deprecated("Use getLockKey")
 	val lockKey: String? = null,
 	// True: a play() in a player that does not lead takes the lock. False: that play gets [onLost].
 	val takeOverOnPlay: Boolean = false,
 	// Players with the same scope and lock key lead and lose together. Null: one scope for all.
 	val scope: String? = null,
+	val getLockKey: (() -> String)? = null,
 )
 
 /**
@@ -185,7 +187,10 @@ public open class TabLeaderPlugin(
 	 * the server the item came from, the account watching — without every
 	 * caller having to pass a function in.
 	 */
-	protected open fun lockKey(): String = opts.lockKey ?: DEFAULT_LEADER_LOCK_KEY
+	protected open fun lockKey(): String = resolvedKey
+
+	// Membership and release must use the same key even when the item changes.
+	private val resolvedKey by lazy { opts.getLockKey?.invoke() ?: opts.lockKey ?: DEFAULT_LEADER_LOCK_KEY }
 
 	// Left first, so a player of this scope that gets the lock next does not report back to this one.
 	override fun dispose() {

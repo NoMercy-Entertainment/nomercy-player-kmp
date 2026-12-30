@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.testing.FakeMediaBackend
@@ -24,10 +25,13 @@ import kotlin.test.assertEquals
 class EndOfVideoTest {
 	private val backend = FakeMediaBackend()
 
-	private suspend fun TestScope.playing(id: String): NMVideoPlayer {
+	private suspend fun TestScope.playing(
+		id: String,
+		config: PlayerConfig = PlayerConfig(),
+	): NMVideoPlayer {
 		val player = NMVideoPlayer(backend = backend, scope = backgroundScope)
 		player.queue(listOf(TestItem("a"), TestItem("b"), TestItem("c")))
-		player.setup()
+		player.setup(config)
 		player.item(id)
 		runCurrent()
 		return player
@@ -37,6 +41,14 @@ class EndOfVideoTest {
 		backend.fire(CanonicalBackendEvent.ENDED)
 		runCurrent()
 	}
+
+	@Test
+	fun anExternalQueueOwnerCanStopAutomaticAdvance() =
+		runTest {
+			val player = playing("a", PlayerConfig(autoAdvance = false))
+			end()
+			assertEquals("a", player.item()?.id)
+		}
 
 	@Test
 	fun theNextVideoStartsWhenOneEnds() =

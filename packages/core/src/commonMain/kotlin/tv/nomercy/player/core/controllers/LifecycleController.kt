@@ -105,6 +105,7 @@ public class LifecycleController(
 		ctx.transitionPhase(PlayerPhase.SETUP)
 		ctx.internalVolume = config.defaultVolume
 		ctx.volumeBeforeMute = config.defaultVolume
+		if (config.muted) VolumeController(ctx).mute()
 
 		ctx.emit(CoreEvents.SetupStart, SetupStartPayload())
 		ctx.emit(CoreEvents.ConfigResolved, ConfigResolvedPayload(config))

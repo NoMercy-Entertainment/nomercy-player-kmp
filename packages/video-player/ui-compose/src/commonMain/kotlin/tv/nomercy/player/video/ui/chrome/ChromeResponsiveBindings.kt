@@ -17,25 +17,21 @@ import androidx.compose.ui.unit.Dp
 // ChromeState are this module's, and Dp is the toolkit's unit — none of the
 // three exists on the Apple side, and none of them is part of the decision.
 
-/**
- * Rule 1: whether the consumer asked for this control at all.
- *
- * MUTE and VOLUME both answer to [ChromeButtons.volume] because the web's button
- * map points `mute` at the volume element and `volume` at nothing — the slider
- * is what rank 3 stands for, and a bar that has one has both.
- */
 internal fun ChromeButtons.allows(control: ChromeControl): Boolean =
 	when (control) {
-		ChromeControl.PLAY -> playPause
-		ChromeControl.MUTE, ChromeControl.VOLUME -> volume
+		ChromeControl.PLAY -> play ?: playPause
+		ChromeControl.MUTE -> mute ?: volume
+		ChromeControl.VOLUME -> volume
 		ChromeControl.FULLSCREEN -> fullscreen
 		ChromeControl.SETTINGS -> settings
-		ChromeControl.NEXT, ChromeControl.PREVIOUS -> previousNext
-		ChromeControl.CHAPTER_PREV, ChromeControl.CHAPTER_NEXT -> chapters
+		ChromeControl.NEXT -> next ?: previousNext
+		ChromeControl.PREVIOUS -> previous ?: previousNext
+		ChromeControl.CHAPTER_PREV -> chapterPrev ?: chapters
+		ChromeControl.CHAPTER_NEXT -> chapterNext ?: chapters
 		ChromeControl.SEEK_BACK -> seekBack
 		ChromeControl.SEEK_FORWARD -> seekForward
 		ChromeControl.THEATER -> theater
-		ChromeControl.PIP -> pictureInPicture
+		ChromeControl.PIP -> pip ?: pictureInPicture
 		ChromeControl.SPEED -> speed
 		ChromeControl.QUALITY -> quality
 		ChromeControl.SUBTITLES -> subtitles

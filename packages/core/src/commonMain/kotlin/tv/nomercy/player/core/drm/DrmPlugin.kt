@@ -12,7 +12,6 @@ import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.FetchOptions
-import tv.nomercy.player.core.ports.FetchResponse
 
 // Playing content that is protected.
 //
@@ -68,7 +67,9 @@ public open class DrmPlugin(
 
 		val request: ByteArray = config.transformLicenseRequest?.invoke(challenge) ?: challenge
 
-		val fetched: FetchResponse = fetch(url, FetchOptions(method = "POST", bodyBytes = request))
+		val exchange = DrmLicenseExchange(request)
+		val signed = config.customSignRequest?.invoke(exchange) ?: exchange
+		val fetched = fetch(url, FetchOptions(method = "POST", headers = signed.headers, bodyBytes = signed.body))
 		val response: ByteArray =
 			fetched.bytes ?: throw stateError(
 				DrmErrorCodes.LICENSE_REQUEST_FAILED,

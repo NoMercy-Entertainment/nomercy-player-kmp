@@ -81,6 +81,28 @@ class ScrobbleContextTest {
 	}
 
 	@Test
+	fun oneOptionsObjectControlsTheReportAndItsListeningThreshold() =
+		runTest {
+			val recorder = RecordingScrobbler()
+			val defaults = ScrobbleOptions()
+			assertEquals(NoopScrobbler, defaults.scrobbler)
+			assertEquals(0.5, defaults.thresholdRatio)
+			assertEquals(240.0, defaults.thresholdSeconds)
+			assertEquals(30.0, defaults.minDurationSeconds)
+			val settings = defaults.copy(scrobbler = recorder, thresholdSeconds = 2.0)
+			val player = NMMusicPlayer(FakeMediaBackend(), scope = backgroundScope)
+			player.addPlugin(ScrobblePlugin(settings))
+			player.setup()
+			player.queue(listOf(TestItem("track")))
+			for (second in 0..3) {
+				player.emit(CoreEvents.Time, TimeUpdate(time = second.toDouble(), duration = 300.0, percentage = 0.0))
+			}
+			runCurrent()
+			assertEquals("track", recorder.reports.single().first)
+			player.dispose()
+		}
+
+	@Test
 	fun theReportCarriesTheMomentTheTrackStarted() =
 		runTest {
 			val scrobbler = RecordingScrobbler()

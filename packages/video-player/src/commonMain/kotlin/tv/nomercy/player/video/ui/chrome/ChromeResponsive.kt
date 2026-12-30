@@ -150,8 +150,12 @@ public val CHROME_BREAKPOINTS: List<ChromeBreakpoint> =
 	)
 
 /** The band a width falls in. The last band has no ceiling and always matches. */
-public fun breakpointFor(widthDp: Int): ChromeBreakpoint =
-	CHROME_BREAKPOINTS.first { it.maxWidth == null || widthDp <= it.maxWidth }
+public fun breakpointFor(widthDp: Int): ChromeBreakpoint = CHROME_BREAKPOINTS.bandFor(widthDp)
+
+private fun List<ChromeBreakpoint>.bandFor(widthDp: Int): ChromeBreakpoint {
+	val bands = ifEmpty { CHROME_BREAKPOINTS }
+	return bands.firstOrNull { it.maxWidth == null || widthDp <= it.maxWidth } ?: bands.last()
+}
 
 /**
  * One control's width, from `buttonFootprint`.
@@ -218,6 +222,7 @@ public fun visibleControls(
 	priority: List<ChromeControl> = CHROME_PRIORITY,
 	/** `portraitHidden`. His site replaces this set outright. */
 	portraitHidden: Set<ChromeControl> = CHROME_PORTRAIT_HIDDEN,
+	breakpoints: List<ChromeBreakpoint> = CHROME_BREAKPOINTS,
 ): List<ChromeControl> {
 	// The time labels, the divider and the bar's padding are not buttons and
 	// are not in the priority list, but they take room on the same row.
@@ -226,7 +231,7 @@ public fun visibleControls(
 	var accumulated = 0
 	val visible = mutableListOf<ChromeControl>()
 
-	val lastRank: Int = breakpointFor(widthDp).hideAfterRank
+	val lastRank: Int = breakpoints.bandFor(widthDp).hideAfterRank.coerceIn(-1, priority.lastIndex)
 
 	// The rank counts the controls that are not drawn too, as the web counts them.
 	// An absent control charges no width, so it never pushes a later one off the end.

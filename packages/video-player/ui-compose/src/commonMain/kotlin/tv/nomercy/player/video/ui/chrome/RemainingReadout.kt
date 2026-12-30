@@ -10,6 +10,10 @@ package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.format.formatSeconds
 
+internal fun remainingReadout(state: ChromeState): String =
+	state.liveLagSeconds?.let { REMAINING_SIGN + formatSeconds(it) }
+		?: remainingReadout(state.timeSeconds, state.durationSeconds, state.showRemaining)
+
 // The right-hand clock, which has THREE answers and drew one.
 //
 // `_formatRemaining` in the web chrome:

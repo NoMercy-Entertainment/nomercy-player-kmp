@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.drm
 
+import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.FetchResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,6 +22,33 @@ import kotlin.test.assertNull
 // this that cannot be checked at runtime. A typo in "com.widevine.alpha" is not
 // an error, it is a device reporting that it cannot play the film.
 class DrmConfigTest {
+	@Test
+	fun theKeySystemAndSignerControlTheLicenseExchange() =
+		runTest {
+			val config =
+				DrmConfig(
+					keySystem = "com.widevine.alpha",
+					licenseUrl = "https://example.com/license",
+					customSignRequest = { request ->
+						DrmLicenseExchange(request.body + 2.toByte(), mapOf("X-Part" to "video"))
+					},
+				)
+			assertEquals(DrmScheme.WIDEVINE, config.scheme)
+			val player = ComposedPlayer()
+			val plugin = DrmPlugin(config)
+			player.setup(
+				PlayerConfig(
+					fetch = { _, request ->
+						assertEquals("video", request.headers["X-Part"])
+						FetchResponse(200, bytes = request.bodyBytes)
+					},
+				),
+			)
+			player.addPlugin(plugin)
+			assertEquals(listOf<Byte>(1, 2), plugin.fetchLicense(byteArrayOf(1)).toList())
+			player.dispose()
+		}
+
 	@Test
 	fun everyStudioSchemeCarriesTheIdentifierThePlatformsExpect() {
 		assertEquals("com.widevine.alpha", DrmScheme.WIDEVINE.keySystem)

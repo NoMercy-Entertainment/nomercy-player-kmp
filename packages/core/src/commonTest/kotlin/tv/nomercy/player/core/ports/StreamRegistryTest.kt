@@ -69,6 +69,44 @@ private class ClaimingFactory(
 }
 
 class StreamRegistryTest {
+	private class SmoothFactory : CapabilityStreamFactory {
+		override val id = "smooth"
+		val source: StreamSource = SilentSource()
+		var request: StreamFactoryOptions? = null
+
+		override fun canPlay(
+			url: String,
+			contentType: String?,
+			capabilities: StreamCapabilities?,
+		): Boolean = capabilities?.preferred == StreamPreference.SMOOTH
+
+		override fun create(opts: StreamFactoryOptions): StreamSource {
+			request = opts
+			return source
+		}
+	}
+
+	@Test
+	fun aFactoryCanDeclineByCapabilityAndReadTheCurrentToken() {
+		val registry = registry()
+		val fallback = ClaimingFactory("fallback")
+		val smooth = SmoothFactory()
+		registry.register(fallback)
+		registry.register(smooth)
+		val plain = StreamFactoryOptions("https://example.com/show.m3u8")
+		assertNull(plain.accessToken)
+		assertNull(plain.capabilities)
+		assertNull(plain.registry)
+		assertSame(fallback.source, registry.create(plain))
+		var token = "first"
+		val hints = StreamCapabilities(preferred = StreamPreference.SMOOTH)
+		assertSame(smooth.source, registry.create(plain.copy(capabilities = hints, accessToken = { token })))
+		token = "second"
+		assertEquals("second", smooth.request?.accessToken?.invoke())
+		assertSame(registry, smooth.request?.registry)
+		assertSame(hints, smooth.request?.capabilities)
+	}
+
 	@Test
 	fun aCustomStreamComesFromTheNewestFactoryOfTheAppAndNeverFromABuiltIn() {
 		val player = ComposedPlayer(backend = FakeMediaBackend())
