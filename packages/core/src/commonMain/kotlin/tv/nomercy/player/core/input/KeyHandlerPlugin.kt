@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.input
 
 import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugins.keys.KeyBindings
 
 /**
  * Where key presses are picked up.
@@ -81,12 +82,23 @@ public abstract class KeyHandlerPlugin<O : Any>(
 	private val disableMediaControls: Boolean = false,
 ) : Plugin<O>() {
 	protected val bindings: KeyBindingTable = KeyBindingTable(cooldownMs, nowMs)
+	private var customBindings: (() -> Unit)? = null
+
+	protected fun <P> configureBindings(
+		commands: P,
+		actions: KeyBindings<P>,
+	) {
+		customBindings = {
+			actions.forEach { (combo, action) -> bind(combo) { action(commands) } }
+		}
+	}
 
 	// Installed at registration rather than at the first press, so a chrome can
 	// ask what is bound in order to draw a help sheet before anybody has pressed
 	// anything.
 	override fun use() {
-		if (extend) addDefaults()
+		if (extend && attachedHost?.options()?.disableControls != true) addDefaults()
+		customBindings?.invoke()
 	}
 
 	protected abstract fun addDefaults()
@@ -97,7 +109,8 @@ public abstract class KeyHandlerPlugin<O : Any>(
 	public open fun handle(combo: KeyCombo): Boolean {
 		if (!enabled()) return false
 		// Leave filtered presses to the platform or the open modal.
-		val filtered = disableMediaControls && combo.canonical in MEDIA_KEYS
+		val skipMedia = disableMediaControls || attachedHost?.options()?.disableMediaControls == true
+		val filtered = skipMedia && combo.canonical in MEDIA_KEYS
 		if (gate?.invoke(combo) == false || filtered) return false
 
 		return bindings.handle(combo)

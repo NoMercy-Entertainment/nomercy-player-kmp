@@ -105,6 +105,12 @@ public class EventEmitter<E> {
 		dispatch(name, data)
 	}
 
+	public suspend fun <T> dispatchBefore(
+		key: EventKey<BeforeEvent<T>>,
+		data: T,
+		opts: DispatchBeforeOptions,
+	): BeforeDispatchResult<T> = dispatchBefore(key, data, opts.timeoutMs)
+
 	// Runs the cancellable before* dispatch for [key] and reports what the
 	// caller should do. Kotlin mirror of the web runDispatchBefore.
 	//
@@ -368,3 +374,7 @@ public class EventEmitter<E> {
 		public const val DEFAULT_BEFORE_TIMEOUT_MS: Long = 10_000
 	}
 }
+
+public data class DispatchBeforeOptions(
+	val timeoutMs: Long = EventEmitter.DEFAULT_BEFORE_TIMEOUT_MS,
+)

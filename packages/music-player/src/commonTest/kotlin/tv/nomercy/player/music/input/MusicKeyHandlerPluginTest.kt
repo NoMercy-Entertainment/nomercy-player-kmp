@@ -11,6 +11,7 @@ package tv.nomercy.player.music.input
 import tv.nomercy.player.core.input.KeyCombo
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
+import tv.nomercy.player.core.plugins.keys.KeyHandlerOptions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +50,22 @@ private class RecordingMusicCommands(
 // before this existed, and no key press could reach any of them. These press
 // keys.
 class MusicKeyHandlerPluginTest {
+	@Test
+	fun aGateAlsoFiltersTheHostsOwnBindings() {
+		val commands = RecordingMusicCommands()
+		val options =
+			KeyHandlerOptions<MusicCommands>(
+				extend = false,
+				bindings = mapOf("n" to { it.previous() }, "p" to { it.next() }),
+				`when` = { it.key == "n" },
+			)
+		val plugin = MusicKeyHandlerPlugin(commands, options) { 0L }
+		plugin.use()
+		assertFalse(plugin.handle(KeyCombo("p")))
+		assertTrue(plugin.handle(KeyCombo("n")))
+		assertEquals(listOf("previous"), commands.calls)
+	}
+
 	/**
 	 * A clock that moves, because the binding table has a cooldown.
 	 *

@@ -357,7 +357,10 @@ private fun RowScope.CardThumbnail(
 				.background(THUMBNAIL_BACKGROUND)
 				.testTag("$EPISODE_THUMB_TAG$index"),
 	) {
-		item.image?.let { url -> picks.artwork?.invoke(url, Modifier.fillMaxSize()) }
+		item.image?.let { path ->
+			val url = LocalHostMenu.current?.imageUrl(path) ?: path
+			picks.artwork?.invoke(url, Modifier.fillMaxSize())
+		}
 
 		// `.episode-menu-button-shadow` — inset 0, and what keeps the label and
 		// the duration legible over a bright frame.

@@ -39,6 +39,76 @@ class MeasuredMemoryTest {
 	private val refused =
 		MeasuredFailure(film.id, ReasonCode.MEASURED_DECODE_ERROR, atSeconds = 0.0, isFromStart = true)
 
+	@Test
+	fun judgeOptionsUseTheDeviceAndTheSelectedLoadLimit() {
+		val hot =
+			object : DeviceHost by UnaskedDeviceHost {
+				override fun strains(): Set<DeviceStrain> = setOf(DeviceStrain.HEAT)
+			}
+		val options = SourceJudgeOptions(host = { hot })
+		assertEquals(1920, options.loadSizeLimit)
+		assertEquals(ReasonCode.DEVICE_HOT, SourceJudge(options).judge(film)[Part.VIDEO_DECODER]?.reason)
+		val larger = options.copy(loadSizeLimit = 3840, needsChip = true)
+		assertTrue(larger.device().needsDecoderChip)
+		assertTrue(SourceJudge(larger).judge(film)[Part.VIDEO_DECODER]?.reason != ReasonCode.DEVICE_HOT)
+	}
+
+	@Test
+	fun judgeOptionsCombineLiveRestrictionsWithEarlierMeasurements() {
+		val limit = restriction(Part.SCREEN, ReasonCode.DEVICE_BUSY)
+		val options =
+			SourceJudgeOptions(
+				host = { UnaskedDeviceHost },
+				measured = { _, _ -> listOf(refused) },
+				restrictions = { listOf(limit) },
+			)
+		val verdicts = SourceJudge(options).judge(film)
+		assertEquals(ReasonCode.DEVICE_BUSY, verdicts[Part.SCREEN]?.reason)
+		assertEquals(ReasonCode.MEASURED_DECODE_ERROR, verdicts[Part.VIDEO_DECODER]?.reason)
+	}
+
+	private fun restriction(
+		part: Part,
+		reason: ReasonCode,
+	): Restriction =
+		Restriction(
+			part = part,
+			reason = reason,
+			property = "available",
+			source = FactValue.Number(1.0),
+			device = FactValue.Number(0.0),
+		)
+
+	@Test
+	fun onlyAnUnrestrictedFailureIsKeptForTheSelectedScreenAndTime() =
+		runTest {
+			val clock = SetClock()
+			var screen = "projector"
+			val limit = restriction(Part.VIDEO_DECODER, ReasonCode.DECODERS_IN_USE)
+			var restrictions = listOf(limit)
+			val options =
+				MeasuredMemoryOptions(
+					device = "display",
+					storage = storage,
+					outputs = { OutputNames(screen = screen) },
+					filesToBelieve = 1,
+					askAgainAfter = 2,
+					restrictions = { restrictions },
+				)
+			val memory = MeasuredMemory(options, clock)
+			val dropped = refused.copy(reason = ReasonCode.MEASURED_DROPPED_FRAMES)
+			memory.add(film, dropped)
+			assertTrue(memory.find(film).isEmpty())
+			restrictions = emptyList()
+			memory.add(film, dropped)
+			assertEquals(1, memory.find(film).size)
+			screen = "monitor"
+			assertTrue(memory.find(film).isEmpty())
+			screen = "projector"
+			clock.millis += 2_000
+			assertTrue(memory.find(film).isEmpty())
+		}
+
 	/** A clock the test moves by hand. */
 	private class SetClock(
 		var millis: Long = 1_000,

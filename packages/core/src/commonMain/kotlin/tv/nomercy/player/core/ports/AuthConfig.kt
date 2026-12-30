@@ -67,4 +67,6 @@ public data class AuthConfig(
 	val retryAfterRefresh: Int? = null,
 	/** The origins that get [bearerToken], plus the base url's for the player's own requests. Unset: none. */
 	val mediaOrigins: (() -> List<String>?)? = null,
+	/** Receives the resolved URL and the request with its caller and authorization headers. */
+	val signRequest: (suspend (url: String, request: FetchOptions) -> FetchOptions)? = null,
 )

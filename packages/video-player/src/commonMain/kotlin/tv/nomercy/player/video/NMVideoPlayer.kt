@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
@@ -279,7 +280,7 @@ public open class NMVideoPlayer(
 		lifecycle.onCleanup("video events") { backend?.let(videoBridge::detach) }
 		lifecycle.onCleanup("item tracks") {
 			clearSegment()
-			chapterLoad?.cancel()
+			itemSources.clear()
 			defaultTracks?.cancel()
 			sidecarCues.dispose()
 			descriptionCues.dispose()
@@ -339,8 +340,7 @@ public open class NMVideoPlayer(
 			}
 			listsAnnounced = false
 			adoptItemSubtitles()
-			readChapters()
-			emit(VideoEvents.Previews, PreviewsChange((change.item as? VideoPlaylistItem)?.previewSpriteUrl))
+			itemSources.read(change.item)
 		}
 
 		// Launched rather than called: next() suspends, and an event listener
@@ -349,7 +349,7 @@ public open class NMVideoPlayer(
 		// still in flight instead of loading an item into a disposed player.
 		context.on(CoreEvents.Ended) {
 			val ended = item()?.id
-			if (advanceOnEnd) playerScope.launch { advanceFrom(ended) }
+			if (advanceOnEnd && options().autoAdvance) playerScope.launch { advanceFrom(ended) }
 		}
 	}
 
@@ -379,12 +379,7 @@ public open class NMVideoPlayer(
 		sidecarCues.dispose()
 		descriptionCues.dispose()
 
-		val next: List<SubtitleTrack> =
-			(item() as? VideoPlaylistItem)
-				?.subtitles
-				.orEmpty()
-				.filter { !it.url.isNullOrBlank() }
-				.distinctBy { it.url }
+		val next = item().sidecarSubtitles()
 		outgoingSidecarUrls = externalSubtitles.mapNotNull { it.url }.toSet() - next.mapNotNull { it.url }.toSet()
 		externalSubtitles = next
 		return next
@@ -394,6 +389,7 @@ public open class NMVideoPlayer(
 	private var listsAnnounced: Boolean = false
 	private var defaultTracks: Job? = null
 	private var requestedHeight: Int? = null
+	private var initialQuality: Int? = null
 
 	// Everything built from what the engine reports, once it reports it.
 	private fun announceEngineLists() {
@@ -402,6 +398,12 @@ public open class NMVideoPlayer(
 
 		listsAnnounced = true
 		announceLevels()
+		if (qualityLevels().isNotEmpty()) {
+			initialQuality?.let { level ->
+				initialQuality = null
+				quality(level)
+			}
+		}
 		announceAudioTracks()
 		val level = qualityLevels().firstOrNull { it.height == requestedHeight }
 		if (level != null && level != quality()) super.quality(level)
@@ -502,6 +504,11 @@ public open class NMVideoPlayer(
 		onEnd: SegmentEndBehaviour = SegmentEndBehaviour.Advance,
 	): Unit = segments.open(segment, onEnd)
 
+	public suspend fun playSegment(opts: SegmentOptions) {
+		val window = SegmentBoundary("${opts.startSec}-${opts.endSec}", "segment", opts.startSec, opts.endSec)
+		playSegment(window, opts.onEnd)
+	}
+
 	// Stops watching for the end of the current region.
 	//
 	// A chrome dismissing its own "skip intro" button calls this, and so does
@@ -523,28 +530,31 @@ public open class NMVideoPlayer(
 	public var subtitleRenderer: SubtitleRenderer<CharSequence>? = null
 		private set
 
-	private var chapterSource: ChapterSource? = null
-	private var chapterLoad: Job? = null
+	private val itemSources = ItemSources(this, playerScope)
 
-	private fun readChapters() {
-		chapterLoad?.cancel()
-		chapterLoad = adoptItemChapters(chapterSource, playerScope)
-	}
+	public fun thumbnailAt(timeSeconds: Double): SpriteCue? = itemSources.thumbnails.lookup(timeSeconds)
 
+	@Deprecated("Supply subtitleRenderer, chapterSource and subtitleStyleStore in PlayerConfig")
 	public suspend fun setup(
 		config: PlayerConfig,
 		subsystems: VideoSubsystems,
 	): NMVideoPlayer {
 		subtitleRenderer = subsystems.subtitleRenderer
-		subsystems.chapterSource?.let { make -> if (chapterSource == null) chapterSource = make() }
+		itemSources.configure(config.chapterSource ?: subsystems.chapterSource)
 		setup(config)
-		subsystems.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
+		if (config.subtitleStyleStore == null) subsystems.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
 		return this
 	}
 
 	// Overridden so a chain that starts on a video player stays one.
 	override suspend fun setup(config: PlayerConfig): NMVideoPlayer {
+		subtitleRenderer = config.subtitleRenderer ?: subtitleRenderer
+		itemSources.configure(config.chapterSource)
+		initialQuality = config.defaultQuality
+		if (stretching == Stretching.Uniform) aspectRatio(Stretching.fromToken(config.stretching))
+		if (config.theaterDefault) theater(true)
 		super.setup(config)
+		config.subtitleStyleStore?.let { keepSubtitleStyle(it, playerScope) }
 		return this
 	}
 
@@ -631,9 +641,10 @@ public open class NMVideoPlayer(
 			)
 		}
 
-		externalSubtitles = externalSubtitles.filterNot { it.id == track.id } + track
+		val added = options().identifySubtitle(track)
+		externalSubtitles = externalSubtitles.filterNot { it.id == added.id } + added
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
-		return track
+		return added
 	}
 
 	/**
@@ -653,8 +664,7 @@ public open class NMVideoPlayer(
 		refreshItem(next)
 		takeItemSubtitles()
 		emit(CoreEvents.Subtitles, SubtitlesPayload(subtitles()))
-		readChapters()
-		emit(VideoEvents.Previews, PreviewsChange(next.previewSpriteUrl))
+		itemSources.read(next)
 		setDescriptionTrack(descriptionTracks().firstOrNull { it.language == description }?.id)
 		trackDefaults.chooseSubtitleAgain(chosen)
 	}
@@ -705,10 +715,7 @@ public open class NMVideoPlayer(
 
 	override suspend fun dispose(opts: ActionOptions) {
 		super.dispose(opts)
-		if (phase() == PlayerPhase.DISPOSED) {
-			chapterSource?.unload()
-			chapterSource = null
-		}
+		if (phase() == PlayerPhase.DISPOSED) itemSources.release()
 	}
 
 	// One selection, whichever kind of track it is.

@@ -63,6 +63,14 @@ public data class ChromeButtons(
 	// has no such row and the seven there are gated against it; his player
 	// draws it, which is what androidApp() turns on.
 	val autoSkipChapters: Boolean = false,
+	// Null keeps the grouped control set by the host, including changes made with copy().
+	val play: Boolean? = null,
+	val mute: Boolean? = null,
+	val previous: Boolean? = null,
+	val next: Boolean? = null,
+	val chapterPrev: Boolean? = null,
+	val chapterNext: Boolean? = null,
+	val pip: Boolean? = null,
 ) {
 	public companion object {
 		/**
@@ -189,3 +197,5 @@ public data class ChromeButtons(
 			}
 	}
 }
+
+public typealias DesktopUiButtonOptions = ChromeButtons

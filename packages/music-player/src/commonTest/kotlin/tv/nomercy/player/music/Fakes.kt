@@ -149,6 +149,8 @@ internal class TwoTrackBackend :
 	val calls: MutableList<String> = mutableListOf()
 	var fadedForMs: Long = 0
 		private set
+	var primedAtMs: Long = 0
+		private set
 	var canCrossfade: Boolean = true
 
 	override fun supportsCrossfade(): Boolean = canCrossfade
@@ -158,6 +160,7 @@ internal class TwoTrackBackend :
 	}
 
 	override suspend fun primeSecondary(seekMs: Long) {
+		primedAtMs = seekMs
 		calls += "primeSecondary"
 	}
 

@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.plugins.audio
 
 import tv.nomercy.player.core.errors.Severity
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -39,6 +40,18 @@ public abstract class VisualizationPlugin(
 	override val manifest: PluginManifest get() = Manifest
 
 	private var subscription: Subscription? = null
+	private var pauseWhenHidden = false
+	private var hidden = false
+
+	public constructor(spectrum: SpectrumPlugin, options: VisualizationOptions) : this(spectrum) {
+		pauseWhenHidden = options.pauseWhenHidden
+	}
+
+	override fun use() {
+		if (!pauseWhenHidden) return
+		on(CoreEvents.VisibilityHidden) { hidden = true }
+		on(CoreEvents.VisibilityVisible) { hidden = false }
+	}
 
 	// Called for every frame while the visualiser is running. The frame is
 	// already normalised, so an implementation binds to it directly rather than
@@ -55,7 +68,7 @@ public abstract class VisualizationPlugin(
 		subscription =
 			spectrum.onFrame { frame ->
 				latestFrame = frame
-				if (enabled()) renderGuarded(frame)
+				if (enabled() && !hidden) renderGuarded(frame)
 			}
 	}
 

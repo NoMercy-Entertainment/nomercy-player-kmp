@@ -27,6 +27,7 @@ public data class VisualizationOptions(
 	 * behaviour the original does not have.
 	 */
 	val tick: VisualizationTick = VisualizationTick.FRAME,
+	val pauseWhenHidden: Boolean = false,
 )
 
 /** Driven by the canvas plugin's loop, or polled when a frame is asked for. */

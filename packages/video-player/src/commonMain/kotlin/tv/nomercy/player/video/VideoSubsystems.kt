@@ -15,33 +15,22 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.cues.ChapterCues
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.SubtitleRenderer
+import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.item.VideoPlaylistItem
+import tv.nomercy.player.video.thumbnails.ItemThumbnails
+import tv.nomercy.player.core.ports.ChapterSource as ChapterProvider
+import tv.nomercy.player.core.ports.SubtitleStyleStore as StyleStore
 
 /** Where the chapters of an item come from. Given to setup(), it replaces inline chapters and the sidecar. */
-public interface ChapterSource {
-	/** A failure means the item has no chapters. */
-	public suspend fun load(item: PlaylistItem): List<Chapter>
-
-	public fun current(timeSeconds: Double): Chapter?
-
-	public fun all(): List<Chapter>
-
-	public fun unload()
-}
+public interface ChapterSource : ChapterProvider
 
 /** Keeps the viewer's subtitle style from one player to the next. */
-public interface SubtitleStyleStore {
-	public suspend fun load(): SubtitleStyle?
-
-	public suspend fun save(style: SubtitleStyle)
-
-	public suspend fun clear()
-}
+public interface SubtitleStyleStore : StyleStore
 
 /** The video parts `NMVideoPlayer.setup` puts in place of the built-in ones. Null keeps the built-in one. */
 public data class VideoSubsystems(
@@ -51,9 +40,51 @@ public data class VideoSubsystems(
 	val subtitleStyleStore: SubtitleStyleStore? = null,
 )
 
+internal class ItemSources(
+	private val player: NMVideoPlayer,
+	private val scope: CoroutineScope,
+) {
+	val thumbnails = ItemThumbnails()
+	private var chapterSource: ChapterProvider? = null
+	private var chapterLoad: Job? = null
+
+	fun configure(make: (() -> ChapterProvider)?) {
+		if (chapterSource == null) chapterSource = make?.invoke()
+	}
+
+	fun read(item: PlaylistItem?) {
+		chapterLoad?.cancel()
+		chapterLoad = player.adoptItemChapters(chapterSource, scope)
+		thumbnails.read(item, player, scope)
+		player.emit(VideoEvents.Previews, PreviewsChange((item as? VideoPlaylistItem)?.previewSpriteUrl))
+	}
+
+	fun clear() {
+		chapterLoad?.cancel()
+		thumbnails.clear()
+	}
+
+	fun release() {
+		chapterSource?.unload()
+		chapterSource = null
+	}
+}
+
+internal fun PlaylistItem?.sidecarSubtitles(): List<SubtitleTrack> =
+	(this as? VideoPlaylistItem)
+		?.subtitles
+		.orEmpty()
+		.filter { !it.url.isNullOrBlank() }
+		.distinctBy { it.url }
+
+internal fun PlayerConfig.identifySubtitle(track: SubtitleTrack): SubtitleTrack {
+	val generator = idGenerator ?: return track
+	return if (track.id.isBlank()) track.copy(id = "subtitle-runtime-${generator.next()}") else track
+}
+
 // A given source replaces the item's inline chapters and its sidecar file.
 internal fun NMVideoPlayer.adoptItemChapters(
-	source: ChapterSource?,
+	source: ChapterProvider?,
 	scope: CoroutineScope,
 ): Job? {
 	val current: VideoPlaylistItem = item() as? VideoPlaylistItem ?: return null
@@ -72,7 +103,7 @@ internal fun NMVideoPlayer.adoptItemChapters(
 
 private suspend fun NMVideoPlayer.loadChapters(
 	current: VideoPlaylistItem,
-	source: ChapterSource?,
+	source: ChapterProvider?,
 	file: String?,
 ): List<Chapter> =
 	runCatching {
@@ -84,7 +115,7 @@ private suspend fun NMVideoPlayer.loadChapters(
 
 // The stored style comes first, so restoring it does not save it back.
 internal suspend fun NMVideoPlayer.keepSubtitleStyle(
-	store: SubtitleStyleStore,
+	store: StyleStore,
 	scope: CoroutineScope,
 ) {
 	val failed: (Throwable) -> Unit = { rootLogger.warn("[subtitleStyleStore] failed", it) }

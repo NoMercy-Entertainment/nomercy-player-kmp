@@ -9,6 +9,15 @@
 package tv.nomercy.player.core.media
 
 import tv.nomercy.player.core.cues.Cue
+import tv.nomercy.player.core.cues.CueEventPayload
+import tv.nomercy.player.core.cues.CueWindow
+import tv.nomercy.player.core.ports.defaultIdGenerator
+
+public data class CueTrackerOptions(
+	val tolerance: Double = 0.0,
+	val trackerId: String? = null,
+	val historyMax: Int = 32,
+)
 
 /**
  * Which cues a time is inside, and when that changed.
@@ -31,7 +40,16 @@ import tv.nomercy.player.core.cues.Cue
  */
 public class CueTracker<T>(
 	cues: List<Cue<T>> = emptyList(),
+	private val opts: CueTrackerOptions = CueTrackerOptions(),
 ) {
+	private val trackerId by lazy { opts.trackerId ?: "tracker-${defaultIdGenerator().next()}" }
+	private val recent = ArrayDeque<Cue<T>>()
+
+	public fun history(count: Int = opts.historyMax): List<Cue<T>> = recent.take(count.coerceAtLeast(0))
+
+	public fun eventFor(cue: Cue<T>): CueEventPayload =
+		CueEventPayload(trackerId, CueWindow(cue.start, cue.end, cue.payload))
+
 	// Sorted on the way in. A parser is not required to emit in order, and a
 	// caller that had to sort first would be a caller who forgets to.
 	private var ordered: List<Cue<T>> = cues.sortedBy { it.start }
@@ -56,6 +74,7 @@ public class CueTracker<T>(
 	 */
 	public fun load(cues: List<Cue<T>>) {
 		ordered = cues.sortedBy { it.start }
+		recent.clear()
 		current = emptySet()
 	}
 
@@ -70,11 +89,19 @@ public class CueTracker<T>(
 		// Half-open on purpose: a cue ending exactly where the next begins must
 		// not have both showing for one frame. Closed at both ends is the
 		// classic way to get a flicker between every pair of lines.
-		val now: Set<Cue<T>> = ordered.filter { seconds >= it.start && seconds < it.end }.toSet()
+		val now = ordered.filterTo(mutableSetOf()) { seconds >= it.start && seconds < it.end }
+		if (opts.tolerance > 0) {
+			val next = ordered.firstOrNull { it.start > seconds }
+			if (next != null && next.start - seconds <= opts.tolerance) now.add(next)
+		}
 
 		val entered: List<Cue<T>> = now.filterNot { it in current }.sortedBy { it.start }
 		val exited: List<Cue<T>> = current.filterNot { it in now }.sortedBy { it.start }
 
+		entered.forEach { cue ->
+			recent.addFirst(cue)
+			if (recent.size > opts.historyMax) recent.removeAt(recent.lastIndex)
+		}
 		current = now
 		return CueCrossing(entered = entered, exited = exited)
 	}

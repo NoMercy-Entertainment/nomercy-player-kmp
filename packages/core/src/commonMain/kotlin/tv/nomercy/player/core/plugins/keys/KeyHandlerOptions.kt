@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.plugins.keys
 
+import tv.nomercy.player.core.input.KeyCombo
+import tv.nomercy.player.core.input.KeyHandlerScope
+
 /**
  * A combo string to what it does, keyed the way the web keys it.
  *
@@ -55,6 +58,7 @@ public data class KeyHandlerOptions<P>(
 	 * Consulted before any binding fires. Return false to suppress key handling
 	 * entirely — a modal, a chat overlay, a text field.
 	 */
+	@Deprecated("Use `when`")
 	val whenAllowed: ((KeyPress) -> Boolean)? = null,
 	/**
 	 * Least time between consecutive fires, in milliseconds.
@@ -70,7 +74,26 @@ public data class KeyHandlerOptions<P>(
 	 * pause. Off by default: the media keys work.
 	 */
 	val disableMediaControls: Boolean = false,
+	val `when`: ((KeyPress) -> Boolean)? = null,
 ) {
+	public val listenerScope: KeyHandlerScope
+		get() = if (scope == KeyScope.CONTAINER) KeyHandlerScope.Container else KeyHandlerScope.Window
+
+	public fun allows(combo: KeyCombo): Boolean {
+		val gate = `when` ?: whenAllowed ?: return true
+		val parts = combo.canonical.split('+')
+		val modifiers = parts.dropLast(1)
+		return gate(
+			KeyPress(
+				key = parts.last(),
+				alt = "alt" in modifiers,
+				ctrl = "ctrl" in modifiers,
+				meta = "meta" in modifiers,
+				shift = "shift" in modifiers,
+			),
+		)
+	}
+
 	public companion object {
 		public const val DEFAULT_COOLDOWN_MS: Long = 300L
 	}

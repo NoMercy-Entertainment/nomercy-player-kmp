@@ -127,8 +127,8 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeButtons {
 	public static final field $stable I
 	public static final field Companion Ltv/nomercy/player/video/ui/chrome/ChromeButtons$Companion;
 	public fun <init> ()V
-	public fun <init> (ZZZZZZZZZZZZZZZZZZZ)V
-	public synthetic fun <init> (ZZZZZZZZZZZZZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZZZZZZZZZZZZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (ZZZZZZZZZZZZZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Z
 	public final fun component11 ()Z
@@ -141,6 +141,13 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeButtons {
 	public final fun component18 ()Z
 	public final fun component19 ()Z
 	public final fun component2 ()Z
+	public final fun component20 ()Ljava/lang/Boolean;
+	public final fun component21 ()Ljava/lang/Boolean;
+	public final fun component22 ()Ljava/lang/Boolean;
+	public final fun component23 ()Ljava/lang/Boolean;
+	public final fun component24 ()Ljava/lang/Boolean;
+	public final fun component25 ()Ljava/lang/Boolean;
+	public final fun component26 ()Ljava/lang/Boolean;
 	public final fun component3 ()Z
 	public final fun component4 ()Z
 	public final fun component5 ()Z
@@ -148,18 +155,25 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeButtons {
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (ZZZZZZZZZZZZZZZZZZZ)Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeButtons;ZZZZZZZZZZZZZZZZZZZILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
+	public final fun copy (ZZZZZZZZZZZZZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeButtons;ZZZZZZZZZZZZZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAspectRatio ()Z
 	public final fun getAudio ()Z
 	public final fun getAutoSkipChapters ()Z
 	public final fun getCast ()Z
+	public final fun getChapterNext ()Ljava/lang/Boolean;
+	public final fun getChapterPrev ()Ljava/lang/Boolean;
 	public final fun getChapters ()Z
 	public final fun getFullscreen ()Z
+	public final fun getMute ()Ljava/lang/Boolean;
+	public final fun getNext ()Ljava/lang/Boolean;
 	public final fun getPictureInPicture ()Z
+	public final fun getPip ()Ljava/lang/Boolean;
+	public final fun getPlay ()Ljava/lang/Boolean;
 	public final fun getPlayPause ()Z
 	public final fun getPlaylist ()Z
+	public final fun getPrevious ()Ljava/lang/Boolean;
 	public final fun getPreviousNext ()Z
 	public final fun getQuality ()Z
 	public final fun getSeekBack ()Z
@@ -335,16 +349,18 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeGestures {
 public final class tv/nomercy/player/video/ui/chrome/ChromeLayout {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/util/Set;
 	public final fun component3 ()Z
 	public final fun component4 ()Ltv/nomercy/player/video/ui/chrome/VolumeSliderMode;
 	public final fun component5 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;)Ltv/nomercy/player/video/ui/chrome/ChromeLayout;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeLayout;Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeLayout;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Ljava/util/List;)Ltv/nomercy/player/video/ui/chrome/ChromeLayout;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeLayout;Ljava/util/List;Ljava/util/Set;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeLayout;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBreakpoints ()Ljava/util/List;
 	public final fun getButtonOrder ()Ljava/util/List;
 	public final fun getHideTitle ()Z
 	public final fun getPortraitHidden ()Ljava/util/Set;
@@ -461,8 +477,8 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeSlotsKt {
 public final class tv/nomercy/player/video/ui/chrome/ChromeState {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;D)V
-	public synthetic fun <init> (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DIZLjava/lang/Double;)V
+	public synthetic fun <init> (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DIZLjava/lang/Double;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Ltv/nomercy/player/core/ports/QualityLevel;
 	public final fun component11 ()Z
@@ -488,14 +504,17 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeState {
 	public final fun component3 ()D
 	public final fun component30 ()Ltv/nomercy/player/video/ui/chrome/menus/MenuState;
 	public final fun component31 ()D
+	public final fun component32 ()I
+	public final fun component33 ()Z
+	public final fun component34 ()Ljava/lang/Double;
 	public final fun component4 ()D
 	public final fun component5 ()F
 	public final fun component6 ()I
 	public final fun component7 ()Z
 	public final fun component8 ()Ljava/util/List;
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;D)Ltv/nomercy/player/video/ui/chrome/ChromeState;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeState;ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeState;
+	public final fun copy (ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DIZLjava/lang/Double;)Ltv/nomercy/player/video/ui/chrome/ChromeState;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/ChromeState;ZZDDFIZLjava/util/List;Ljava/util/List;Ltv/nomercy/player/core/ports/QualityLevel;ZLjava/util/List;Ltv/nomercy/player/core/ports/AudioTrack;Ljava/util/List;Ltv/nomercy/player/core/ports/SubtitleTrack;FLtv/nomercy/player/video/tv/TvChromeItem;Ljava/util/List;IIZZZLtv/nomercy/player/video/Stretching;Ltv/nomercy/player/core/events/SubtitleStyle;Ljava/lang/String;Ltv/nomercy/player/video/ui/chrome/ChromeError;ZZLtv/nomercy/player/video/ui/chrome/menus/MenuState;DIZLjava/lang/Double;IILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/ChromeState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActiveAudio ()Ltv/nomercy/player/core/ports/AudioTrack;
 	public final fun getActiveQuality ()Ltv/nomercy/player/core/ports/QualityLevel;
@@ -506,12 +525,14 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeState {
 	public final fun getBufferedFraction ()F
 	public final fun getBuffering ()Z
 	public final fun getChapters ()Ljava/util/List;
+	public final fun getDisableClickToPause ()Z
 	public final fun getDurationSeconds ()D
 	public final fun getError ()Ltv/nomercy/player/video/ui/chrome/ChromeError;
 	public final fun getFullscreen ()Z
 	public final fun getHasNext ()Z
 	public final fun getHasPrevious ()Z
 	public final fun getItem ()Ltv/nomercy/player/video/tv/TvChromeItem;
+	public final fun getLiveLagSeconds ()Ljava/lang/Double;
 	public final fun getMenu ()Ltv/nomercy/player/video/ui/chrome/menus/MenuState;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getMuted ()Z
@@ -531,6 +552,7 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeState {
 	public final fun getTheater ()Z
 	public final fun getTimeSeconds ()D
 	public final fun getVolume ()I
+	public final fun getVolumeStep ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -819,17 +841,19 @@ public final class tv/nomercy/player/video/ui/chrome/TooltipHostKt {
 public final class tv/nomercy/player/video/ui/chrome/TouchZonesOptions {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (FJJZZ)V
-	public synthetic fun <init> (FJJZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FJJZZLjava/lang/Long;)V
+	public synthetic fun <init> (FJJZZLjava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()Z
 	public final fun component5 ()Z
-	public final fun copy (FJJZZ)Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;FJJZZILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;
+	public final fun component6 ()Ljava/lang/Long;
+	public final fun copy (FJJZZLjava/lang/Long;)Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;FJJZZLjava/lang/Long;ILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/TouchZonesOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDisableClickToPause ()Z
+	public final fun getDoubleTapThreshold ()Ljava/lang/Long;
 	public final fun getHideDelayMs ()J
 	public final fun getRunWindowMs ()J
 	public final fun getSeekSeconds ()F
@@ -843,7 +867,7 @@ public final class tv/nomercy/player/video/ui/chrome/TouchZonesOverlayKt {
 }
 
 public final class tv/nomercy/player/video/ui/chrome/TransportBarKt {
-	public static final fun TransportBar (Ltv/nomercy/player/video/ui/chrome/ChromeState;Ltv/nomercy/player/video/ui/chrome/ChromeCommands;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;Landroidx/compose/ui/Modifier;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ljava/util/List;Ljava/util/Set;Ltv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TransportBar (Ltv/nomercy/player/video/ui/chrome/ChromeState;Ltv/nomercy/player/video/ui/chrome/ChromeCommands;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;Landroidx/compose/ui/Modifier;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ljava/util/List;Ljava/util/Set;Ltv/nomercy/player/video/ui/chrome/VolumeSliderMode;Ljava/util/List;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class tv/nomercy/player/video/ui/chrome/VideoChromeCommandsKt {
@@ -864,11 +888,18 @@ public final class tv/nomercy/player/video/ui/chrome/VideoUiKind : java/lang/Enu
 
 public final class tv/nomercy/player/video/ui/chrome/VideoUiOptions {
 	public static final field $stable I
-	public fun <init> (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Z)V
-	public synthetic fun <init> (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ltv/nomercy/player/core/device/FormFactor;
 	public final fun component10 ()Ltv/nomercy/player/video/ui/chrome/VolumeSliderMode;
 	public final fun component11 ()Z
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Ljava/util/List;
+	public final fun component17 ()Ljava/util/List;
 	public final fun component2 ()Ltv/nomercy/player/video/ui/chrome/VideoUiKind;
 	public final fun component3 ()Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
 	public final fun component4 ()Ltv/nomercy/player/video/ui/tv/TvChromeStrings;
@@ -877,19 +908,25 @@ public final class tv/nomercy/player/video/ui/chrome/VideoUiOptions {
 	public final fun component7 ()Ljava/util/Set;
 	public final fun component8 ()Ljava/util/List;
 	public final fun component9 ()Z
-	public final fun copy (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;Z)Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;
-	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;
+	public final fun copy (Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;
+	public static synthetic fun copy$default (Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;Ltv/nomercy/player/core/device/FormFactor;Ltv/nomercy/player/video/ui/chrome/VideoUiKind;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/tv/TvChromeStrings;JLjava/util/List;Ljava/util/Set;Ljava/util/List;ZLtv/nomercy/player/video/ui/chrome/VolumeSliderMode;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/video/ui/chrome/VideoUiOptions;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBreakpoints ()Ljava/util/List;
 	public final fun getButtonOrder ()Ljava/util/List;
 	public final fun getButtonPriority ()Ljava/util/List;
 	public final fun getButtons ()Ltv/nomercy/player/video/ui/chrome/ChromeButtons;
+	public final fun getCollapseStages ()Ljava/util/List;
 	public final fun getDisableClickToPause ()Z
 	public final fun getFormFactor ()Ltv/nomercy/player/core/device/FormFactor;
 	public final fun getHideTitle ()Z
+	public final fun getImageBaseUrl ()Ljava/lang/String;
 	public final fun getInactivityMs ()J
 	public final fun getKind ()Ltv/nomercy/player/video/ui/chrome/VideoUiKind;
 	public final fun getPortraitHidden ()Ljava/util/Set;
+	public final fun getSettingsItems ()Ljava/util/List;
+	public final fun getSettingsMenuActions ()Ljava/util/List;
 	public final fun getStrings ()Ltv/nomercy/player/video/ui/tv/TvChromeStrings;
+	public final fun getSubtitleMenuActions ()Ljava/util/List;
 	public final fun getVolumeSlider ()Ltv/nomercy/player/video/ui/chrome/VolumeSliderMode;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1082,6 +1119,15 @@ public final class tv/nomercy/player/video/ui/chrome/menus/SettingsMenuKt {
 	public static final fun SettingsMenu-eKw1uXw (Ltv/nomercy/player/video/ui/chrome/ChromeState;Ltv/nomercy/player/video/ui/chrome/ChromeCommands;Ltv/nomercy/player/video/ui/chrome/menus/MenuState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ltv/nomercy/player/video/ui/chrome/menus/MenuStrings;Ltv/nomercy/player/video/ui/chrome/ChromeButtons;Ltv/nomercy/player/video/ui/chrome/ChromeSlots;FLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class tv/nomercy/player/video/ui/chrome/menus/SettingsToggleItem {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public final fun getGet ()Lkotlin/jvm/functions/Function0;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getSet ()Lkotlin/jvm/functions/Function1;
+}
+
 public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle : java/lang/Enum {
 	public static final field Companion Ltv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle$Companion;
 	public static final field Depressed Ltv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle;
@@ -1098,6 +1144,16 @@ public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle : j
 
 public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle$Companion {
 	public final fun fromToken (Ljava/lang/String;)Ltv/nomercy/player/video/ui/chrome/menus/SubtitleEdgeStyle;
+}
+
+public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleMenuAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnSelect ()Lkotlin/jvm/functions/Function1;
 }
 
 public final class tv/nomercy/player/video/ui/chrome/menus/SubtitleSetting : java/lang/Enum {

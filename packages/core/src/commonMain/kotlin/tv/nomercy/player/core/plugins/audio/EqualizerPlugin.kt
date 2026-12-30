@@ -87,7 +87,7 @@ public open class EqualizerPlugin(
 	// AVAudioEngine's nodes take values and do not hand them back — so a UI
 	// asking "where is this slider" has to be answered from somewhere. This is
 	// that somewhere, and it is written only when the graph is told.
-	private var current: List<EqBand> = EqBands.DEFAULT
+	private var current: List<EqBand> = opts.bands.ifEmpty { EqBands.DEFAULT }.toList()
 
 	private var chosenPreset: String = EqPresets.CUSTOM.name
 
@@ -109,6 +109,12 @@ public open class EqualizerPlugin(
 	// localStorage answers immediately, and its own docblock admits an async
 	// backend restores late there too.
 	override fun use() {
+		val initial = opts.preset?.let { name -> presets().firstOrNull { it.name == name } }
+		if (initial != null) {
+			current = initial.bands
+			chosenPreset = initial.name
+		}
+		if (initial != null || current != EqBands.DEFAULT) snapAll(current, pre)
 		if (opts.persistKey == null || !opts.autoLoad) return
 
 		this.launch {
@@ -161,7 +167,7 @@ public open class EqualizerPlugin(
 
 	// Replacing a built-in keeps its menu position. Removing the override reveals the original.
 	public open fun presets(): List<EqPreset> =
-		(EqPresets.BUILTIN + store.customPresets()).associateBy { it.name }.values.toList()
+		(EqPresets.BUILTIN + opts.presets + store.customPresets()).associateBy { it.name }.values.toList()
 
 	// A curve the listener built, kept under a name and stored with the rest.
 	//

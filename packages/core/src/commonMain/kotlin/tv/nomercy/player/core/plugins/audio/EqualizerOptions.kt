@@ -8,7 +8,9 @@
 
 package tv.nomercy.player.core.plugins.audio
 
+import tv.nomercy.player.core.dsp.EqBand
 import tv.nomercy.player.core.dsp.EqBands
+import tv.nomercy.player.core.dsp.EqPreset
 import tv.nomercy.player.core.dsp.EqSliderValues
 
 public data class EqualizerOptions(
@@ -49,6 +51,9 @@ public data class EqualizerOptions(
 	 * this only smooths the value a listener is actively moving.
 	 */
 	val smoothingTimeConstantSeconds: Double? = null,
+	val bands: List<EqBand> = EqBands.DEFAULT,
+	val preset: String? = null,
+	val presets: List<EqPreset> = emptyList(),
 )
 
 // One key holds the whole equaliser: bands, headroom, the chosen preset and any

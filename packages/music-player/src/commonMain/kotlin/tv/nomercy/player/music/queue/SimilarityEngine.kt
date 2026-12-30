@@ -9,6 +9,7 @@
 package tv.nomercy.player.music.queue
 
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.SimilaritySource
 
 /**
  * Port for "find similar items given a seed item."
@@ -24,7 +25,7 @@ import tv.nomercy.player.core.media.PlaylistItem
  * time pressure, and every consumer that already implemented something else has
  * to move.
  */
-public interface SimilarityEngine<T : PlaylistItem> {
+public interface SimilarityEngine<T : PlaylistItem> : SimilaritySource<T> {
 	/** Human-readable identifier. Used in logging and debug tooling. */
 	public val id: String
 
@@ -38,6 +39,13 @@ public interface SimilarityEngine<T : PlaylistItem> {
 		seed: T,
 		options: SimilarityQuery = SimilarityQuery(),
 	): List<T>
+
+	override suspend fun findSimilar(
+		seed: T,
+		limit: Int?,
+		excludeIds: List<String>,
+		minScore: Double?,
+	): List<T> = findSimilar(seed, SimilarityQuery(limit, excludeIds, minScore))
 }
 
 /** Tuning knobs for a [SimilarityEngine.findSimilar] query. */
@@ -49,3 +57,5 @@ public data class SimilarityQuery(
 	/** Least similarity worth returning, 0 to 1 on the implementation's scale. */
 	val minScore: Double? = null,
 )
+
+public typealias SimilarityQueryOptions = SimilarityQuery

@@ -230,6 +230,7 @@ public class PlayerContext(
 	public var internalDuration: Double = 0.0
 	public var playbackRate: Double = 1.0
 	internal var seekStep: Double = SKIP_SECONDS
+	internal var volumeStep: Int = VOLUME_STEP
 
 	// Latches so itemEndingSoon fires once per item rather than on every time
 	// update inside the window. Cleared by load().
@@ -344,6 +345,7 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	) {
+		if (opts.slot == "next") return prerollItem(item, opts)
 		loadSource(item, opts)
 	}
 
@@ -371,6 +373,7 @@ public class PlayerContext(
 		}
 
 	internal fun endPlayback() {
+		loadFade.finish()
 		seekPosition.clear()
 		playState = PlayState.STOPPED
 		halts++
@@ -390,6 +393,7 @@ public class PlayerContext(
 	// How many loads were asked for so far; a changed count means someone loaded.
 	internal val loadsRequested: Int get() = loadEpoch
 	internal val loadTurn: Mutex = Mutex()
+	internal val loadFade: LoadFade = LoadFade()
 
 	// A beforeLoad listener dropped the last load.
 	internal var isLoadRefused: Boolean = false
@@ -443,20 +447,6 @@ public class PlayerContext(
 		return offers
 			.startOf(item, offer, opts, turn)
 			?.let { start -> signedSource(item, start.url, opts.startingWith(start)) }
-	}
-
-	/** What a later load of [item] will ask for. Null when that is not known before the load. */
-	private fun prerollSourceFor(
-		item: PlaylistItem,
-		opts: LoadOptions,
-	): Pair<String, LoadOptions>? {
-		if ((auth as? ConfigAuthController)?.rewritesUrls == true) return null
-		val effective = withAudioLanguage(item, opts.copy(startPositionMs = startPosition(item, opts)))
-		val offer: SourceOffer =
-			item.offer ?: return item.url.ifBlank { null }?.let { url -> signedNow(item, url, effective) }
-		return offers
-			?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
-			?.let { start -> signedNow(item, start.url, effective.startingWith(start)) }
 	}
 
 	/** The url for a second engine that opens [item] before it plays. Null: there is none before its load. */
@@ -515,10 +505,13 @@ public class PlayerContext(
 		onFailure: (suspend (EngineFailure) -> Boolean)? = null,
 	): Boolean {
 		val turn = LoadTurn(++loadEpoch, kind, halts)
+		loadFade.finish()
 		if (kind == LoadKind.ITEM) loadFailureHandler = onFailure
 		offers?.stopAsking()
 		val opened = duringLoad(turn, opts, playWhenReady) { openSource(item, opts, turn) }
 		if (!opened || turn.number != loadEpoch) return false
+		if (opts.fadeIn > 0) backend?.let { engine -> loadFade.start(engine, opts.fadeIn) }
+		if (turn.number != loadEpoch) return false
 		if (kind == LoadKind.ITEM) announceReady()
 		return turn.number == loadEpoch
 	}
@@ -656,11 +649,25 @@ public class PlayerContext(
 	}
 }
 
+private fun PlayerContext.prerollSourceFor(
+	item: PlaylistItem,
+	opts: LoadOptions,
+): Pair<String, LoadOptions>? {
+	if ((auth as? ConfigAuthController)?.rewritesUrls == true) return null
+	val effective = withAudioLanguage(item, opts.copy(startPositionMs = startPosition(item, opts)))
+	val offer: SourceOffer =
+		item.offer ?: return item.url.ifBlank { null }?.let { url -> signedNow(item, url, effective) }
+	return offers
+		?.versionOf(offer, effective.startSeconds, effective.preferredAudioLanguage)
+		?.let { start -> signedNow(item, start.url, effective.startingWith(start)) }
+}
+
 private fun PlayerContext.startPosition(
 	item: PlaylistItem,
 	opts: LoadOptions,
 ): Long =
 	when {
+		opts.startAt != null && opts.startAt.isSafeSeek() -> (opts.startAt * MILLIS_PER_SECOND).roundToLong()
 		opts.startPositionMs > 0L -> opts.startPositionMs
 		opts.startFresh -> 0L
 		else -> startPositionFor(item)
@@ -689,7 +696,7 @@ private suspend fun PlayerContext.acceptedLoad(
 ): Pair<PlaylistItem, LoadOptions>? {
 	isLoadRefused = false
 	val start = startPosition(item, opts)
-	val offered = start.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND }
+	val offered = start.takeIf { it > 0L || opts.startAt == 0.0 }?.let { it / MILLIS_PER_SECOND }
 	val decision: BeforeDispatchResult<BeforeLoadPayload> =
 		dispatchBefore(CoreEvents.BeforeLoad, BeforeLoadPayload(item, startAt = offered))
 	if (turn.number != loadsRequested) return null
@@ -697,7 +704,7 @@ private suspend fun PlayerContext.acceptedLoad(
 		val selected = decision.data.item
 		val position = if (selected === item) start else startPosition(selected, opts)
 		val change = decision.data.startAt.takeUnless { it == offered }
-		return selected to startingAt(opts.copy(startPositionMs = position), change)
+		return selected to startingAt(opts.copy(startAt = null, startPositionMs = position), change)
 	}
 
 	isLoadRefused = true

@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +31,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import tv.nomercy.player.core.player.DEFAULT_SKIP_PROMPT_MS
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.video.tv.TvChapter
 
 /**
@@ -96,7 +101,7 @@ public object SkipPrompt {
 	 * reading. After that the chapter is suppressed so it does not reappear every
 	 * frame for the rest of the segment.
 	 */
-	public const val VISIBLE_MS: Long = 10_000
+	public const val VISIBLE_MS: Long = DEFAULT_SKIP_PROMPT_MS
 
 	/**
 	 * How close two chapter starts must be to count as the same one.
@@ -222,6 +227,16 @@ public fun SkipButton(
 
 internal const val SKIP_INTRO_TAG = "nm-skip-intro"
 internal const val SKIP_OUTRO_TAG = "nm-skip-outro"
+
+internal class SkipWindow {
+	var visible by mutableStateOf(true)
+		private set
+
+	suspend fun expire(settings: PlayerConfig) {
+		delay(settings.skipPromptMs)
+		visible = false
+	}
+}
 
 // Clear of the transport row, which is what his 120dp bottom inset is for: a
 // prompt sitting on the controls is one a thumb hits while reaching for pause.

@@ -25,8 +25,10 @@ public final class tv/nomercy/player/video/ass/AssSubtitlesPlugin$Companion {
 
 public final class tv/nomercy/player/video/ass/SubtitleOptions {
 	public fun <init> ()V
-	public fun <init> (J)V
-	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JLjava/util/List;I)V
+	public synthetic fun <init> (JLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFontFetchConcurrency ()I
+	public final fun getFonts ()Ljava/util/List;
 	public final fun getWholeFileLimitBytes ()J
 }
 

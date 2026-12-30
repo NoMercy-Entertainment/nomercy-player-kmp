@@ -20,6 +20,17 @@ class DispatchBeforeTest {
 	private val beforePlay = EventKey<BeforeEvent<Int>>("beforePlay")
 
 	@Test
+	fun dispatchOptionsLimitOnlyThisWait() =
+		runTest {
+			val bus = EventEmitter<Any>()
+			bus.on(beforePlay) { event -> event.delay { delay(100) } }
+			val short = DispatchBeforeOptions(timeoutMs = 50)
+			assertEquals(PreventReason.DelayTimeout, bus.dispatchBefore(beforePlay, 5, short).reason)
+			assertEquals(10_000L, DispatchBeforeOptions().timeoutMs)
+			assertFalse(bus.dispatchBefore(beforePlay, 5, DispatchBeforeOptions()).prevented)
+		}
+
+	@Test
 	fun withNoListenersTheActionProceeds() =
 		runTest {
 			val bus = EventEmitter<Any>()

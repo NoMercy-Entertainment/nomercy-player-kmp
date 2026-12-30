@@ -47,7 +47,8 @@ internal class ConfigAuthController(
 			valueOf(value).takeIf { it.isNotEmpty() }?.let { headers[name] = it }
 		}
 
-		return request.copy(headers = headers + request.headers)
+		val prepared = request.copy(headers = headers + request.headers)
+		return config.signRequest?.invoke(url, prepared) ?: prepared
 	}
 
 	override suspend fun mediaHeaders(url: String): Map<String, String> {

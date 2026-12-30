@@ -10,9 +10,13 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.CrossfadeDefaults
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.CrossfadeCurve
+import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.music.queue.SimilarityEngine
 import tv.nomercy.player.music.queue.SimilarityQuery
+import tv.nomercy.player.music.queue.SimilarityQueryOptions
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -31,6 +35,55 @@ class MusicSubsystemsTest {
 	private val track = TestItem(id = "a", url = "https://music.test/a.mp3")
 
 	@Test
+	fun nextSlotLoadsTheSecondaryTrack() =
+		runTest {
+			val engine = TwoTrackBackend()
+			val player = NMMusicPlayer(engine, engine, scope = backgroundScope)
+			player.load(track, LoadOptions(slot = "next"))
+			assertEquals(true, player.isPrepared(track.id))
+			player.dispose()
+		}
+
+	@Test
+	fun theIncomingTrackStartsAtTheRequestedMillisecond() =
+		runTest {
+			val engine = TwoTrackBackend()
+			val player = NMMusicPlayer(engine, engine, scope = backgroundScope)
+			player.setup()
+			assertEquals(0L, CrossfadeOptions().startAt)
+			assertEquals(500L, CrossfadeOptions().copy(startAtMs = 500L).startAt)
+			player.crossfadeToSource(track.url, CrossfadeOptions(startAt = 1_250L))
+			assertEquals(1_250L, engine.primedAtMs)
+			assertEquals(3_000L, engine.fadedForMs)
+			player.dispose()
+		}
+
+	@Test
+	fun theFadeUsesTheSetupDurationAndCurve() =
+		runTest {
+			val engine = TwoTrackBackend()
+			val player = NMMusicPlayer(engine, engine, scope = backgroundScope)
+			val defaults = CrossfadeDefaults(duration = 1.5, curve = CrossfadeCurve.LINEAR)
+			assertEquals(null, PlayerConfig().crossfadeDefaults)
+			player.setup(PlayerConfig(crossfadeDefaults = defaults))
+			player.queue(listOf(track, TestItem("b")))
+			player.crossfadeTo(player.queue().last())
+			assertEquals(1_500L, engine.fadedForMs)
+			assertEquals("crossfade:LINEAR", engine.calls.last())
+			player.dispose()
+		}
+
+	@Test
+	fun aSetupEngineHandlesTheOpeningTrack() =
+		runTest {
+			val player = NMMusicPlayer(FakeMediaBackend(), scope = backgroundScope)
+			assertEquals(null, PlayerConfig().similarityEngine)
+			player.setup(PlayerConfig(playlist = listOf(track), similarityEngine = Echo()))
+			assertEquals(listOf(track, track), player.similar(SimilarityQuery(limit = 2)))
+			player.dispose()
+		}
+
+	@Test
 	fun similarAsksTheGivenEngineAboutTheCurrentItem() =
 		runTest {
 			val player = NMMusicPlayer(FakeMediaBackend(), scope = backgroundScope)
@@ -39,7 +92,8 @@ class MusicSubsystemsTest {
 
 			player.queue(listOf(track))
 
-			assertEquals(listOf("a", "a"), player.similar(SimilarityQuery(limit = 2)).map { it.id })
+			assertEquals(listOf("a"), player.similar(SimilarityQueryOptions()).map { it.id })
+			assertEquals(listOf("a", "a"), player.similar(SimilarityQueryOptions(limit = 2)).map { it.id })
 		}
 
 	@Test

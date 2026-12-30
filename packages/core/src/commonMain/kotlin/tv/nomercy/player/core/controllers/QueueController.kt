@@ -231,7 +231,9 @@ public open class QueueController(
 	// The seam a library uses to normalise an item on the way in — resolving
 	// relative urls, filling a title from metadata. Pass-through in core, which
 	// has nothing to normalise against.
-	protected open fun ingest(item: PlaylistItem): PlaylistItem = item
+	internal var transformPlaylistItem: ((PlaylistItem) -> PlaylistItem)? = null
+
+	protected open fun ingest(item: PlaylistItem): PlaylistItem = transformPlaylistItem?.invoke(item) ?: item
 
 	/** Runs one queue change under the options of its call, which its events read. */
 	internal fun <T> asCalled(

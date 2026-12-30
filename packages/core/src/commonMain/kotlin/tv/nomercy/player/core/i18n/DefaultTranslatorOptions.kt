@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.i18n
 
+import tv.nomercy.player.core.ports.LanguageMatcher
 import tv.nomercy.player.core.ports.TranslationLoader
 
 /**
@@ -25,4 +26,5 @@ public data class DefaultTranslatorOptions(
 	/** What to show for a key nobody translated. Defaults to the key. */
 	val onMissingTranslation: ((key: String, language: String) -> String)? = null,
 	val fallbackLanguage: String? = "en",
+	val languageMatcher: LanguageMatcher = Bcp47FallbackChain,
 )

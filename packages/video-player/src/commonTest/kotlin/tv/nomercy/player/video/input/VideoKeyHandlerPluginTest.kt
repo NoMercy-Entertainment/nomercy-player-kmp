@@ -13,6 +13,8 @@ import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.input.PlayerKey
 import tv.nomercy.player.core.input.keyCombo
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.plugins.keys.KeyHandlerOptions
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.NMVideoPlayer
 import kotlin.test.Test
@@ -38,19 +40,51 @@ class VideoKeyHandlerPluginTest {
 
 	private var clock: Long = 0
 
+	@Test
+	fun aGateCanBlockOnlyTheModifiedPress() {
+		val commands = RecordingPlayerCommands()
+		val options = KeyHandlerOptions<PlayerCommands>(`when` = { !it.shift })
+		val plugin = VideoKeyHandlerPlugin(commands.commands, Device(FormFactor.Desktop), options) { clock }
+		plugin.use()
+		assertFalse(plugin.handle(keyCombo("ArrowRight", shift = true)))
+		assertTrue(plugin.handle(keyCombo("ArrowRight")))
+	}
+
 	// Registered on a real player, because that is what installs the defaults.
 	// A test that called the installer directly would pass on a plugin nobody
 	// could actually use.
 	private suspend fun handler(
 		commands: RecordingPlayerCommands,
 		factor: FormFactor = FormFactor.Desktop,
+		config: PlayerConfig = PlayerConfig(),
 	): VideoKeyHandlerPlugin {
 		val plugin = VideoKeyHandlerPlugin(commands.commands, Device(factor)) { clock }
 		val player = NMVideoPlayer(FakeVideoBackend())
-		player.setup()
+		player.setup(config)
 		player.addPlugin(plugin)
 		return plugin
 	}
+
+	@Test
+	fun disablingShortcutsLeavesCustomBindingsAvailable() =
+		runTest {
+			val commands = RecordingPlayerCommands()
+			val plugin = handler(commands, config = PlayerConfig(disableControls = true))
+			assertTrue(plugin.bindings().isEmpty())
+			plugin.bind("x") { commands.commands.transport.togglePlay() }
+			assertTrue(plugin.handle(keyCombo("x")))
+			assertEquals(listOf("togglePlay"), commands.calls)
+		}
+
+	@Test
+	fun disablingMediaKeysLeavesSpaceAvailable() =
+		runTest {
+			val commands = RecordingPlayerCommands()
+			val plugin = handler(commands, config = PlayerConfig(disableMediaControls = true))
+			assertFalse(plugin.handle(PlayerKey.MediaFastForward))
+			assertTrue(plugin.handle(keyCombo(" ")))
+			assertEquals(listOf("togglePlay"), commands.calls)
+		}
 
 	@Test
 	fun spaceIsPlayAndPauseBecauseItAlwaysHasBeen() =

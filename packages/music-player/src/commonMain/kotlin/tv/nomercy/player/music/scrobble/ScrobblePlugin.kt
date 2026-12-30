@@ -41,6 +41,8 @@ public open class ScrobblePlugin(
 	// is, and so a fleet sharing one clock stamps the same instant.
 	private val clock: Clock = defaultClock(),
 ) : Plugin<ScrobbleRules>() {
+	public constructor(options: ScrobbleOptions) : this(scrobbler = options.scrobbler, rules = options)
+
 	public companion object Manifest : PluginManifest {
 		override val id: String = "scrobble"
 

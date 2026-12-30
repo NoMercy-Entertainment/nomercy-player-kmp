@@ -38,6 +38,8 @@ public final class tv/nomercy/player/music/CrossfadeComplete {
 
 public final class tv/nomercy/player/music/CrossfadeOptions {
 	public fun <init> ()V
+	public fun <init> (JLjava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;)V
+	public synthetic fun <init> (JLjava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;Ljava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;)V
 	public synthetic fun <init> (Ljava/lang/Double;Ltv/nomercy/player/core/ports/CrossfadeCurve;JLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Double;
@@ -50,6 +52,7 @@ public final class tv/nomercy/player/music/CrossfadeOptions {
 	public final fun getAt ()Ljava/lang/Double;
 	public final fun getCurve ()Ltv/nomercy/player/core/ports/CrossfadeCurve;
 	public final fun getDuration ()Ljava/lang/Double;
+	public final fun getStartAt ()J
 	public final fun getStartAtMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -126,6 +129,7 @@ public class tv/nomercy/player/music/NMMusicPlayer : tv/nomercy/player/core/cont
 	public fun isTransitioning ()Z
 	public fun item (Ljava/lang/String;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun item (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun load (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	protected fun movesOnDeviceChange (Z)Z
 	public fun next (Ltv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	protected fun onDeviceChanged (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -340,6 +344,7 @@ public final class tv/nomercy/player/music/input/MusicKeyBindingsKt {
 public class tv/nomercy/player/music/input/MusicKeyHandlerPlugin : tv/nomercy/player/core/input/KeyHandlerPlugin {
 	public static final field Manifest Ltv/nomercy/player/music/input/MusicKeyHandlerPlugin$Manifest;
 	public fun <init> (Ltv/nomercy/player/music/input/MusicCommands;Lkotlin/jvm/functions/Function0;)V
+	public fun <init> (Ltv/nomercy/player/music/input/MusicCommands;Ltv/nomercy/player/core/plugins/keys/KeyHandlerOptions;Lkotlin/jvm/functions/Function0;)V
 	protected fun addDefaults ()V
 	protected final fun getCommands ()Ltv/nomercy/player/music/input/MusicCommands;
 	public fun getManifest ()Ltv/nomercy/player/core/plugin/PluginManifest;
@@ -606,7 +611,8 @@ public final class tv/nomercy/player/music/queue/PlaylistGenerator$DefaultImpls 
 	public static fun previous (Ltv/nomercy/player/music/queue/PlaylistGenerator;Ljava/util/List;I)Ljava/lang/Integer;
 }
 
-public abstract interface class tv/nomercy/player/music/queue/SimilarityEngine {
+public abstract interface class tv/nomercy/player/music/queue/SimilarityEngine : tv/nomercy/player/core/ports/SimilaritySource {
+	public fun findSimilar (Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun findSimilar (Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun findSimilar$default (Ltv/nomercy/player/music/queue/SimilarityEngine;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getId ()Ljava/lang/String;
@@ -703,6 +709,7 @@ public final class tv/nomercy/player/music/scrobble/ScrobbleErrorCodes {
 public class tv/nomercy/player/music/scrobble/ScrobblePlugin : tv/nomercy/player/core/plugin/Plugin {
 	public static final field Manifest Ltv/nomercy/player/music/scrobble/ScrobblePlugin$Manifest;
 	public fun <init> ()V
+	public fun <init> (Ltv/nomercy/player/music/scrobble/ScrobbleRules;)V
 	public fun <init> (Ltv/nomercy/player/music/scrobble/Scrobbler;Ltv/nomercy/player/music/scrobble/ScrobbleRules;Ltv/nomercy/player/core/ports/Clock;)V
 	public synthetic fun <init> (Ltv/nomercy/player/music/scrobble/Scrobbler;Ltv/nomercy/player/music/scrobble/ScrobbleRules;Ltv/nomercy/player/core/ports/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun dispose ()V
@@ -745,15 +752,17 @@ public final class tv/nomercy/player/music/scrobble/ScrobbleReport {
 
 public final class tv/nomercy/player/music/scrobble/ScrobbleRules {
 	public fun <init> ()V
-	public fun <init> (DDD)V
-	public synthetic fun <init> (DDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (DDDLtv/nomercy/player/music/scrobble/Scrobbler;)V
+	public synthetic fun <init> (DDDLtv/nomercy/player/music/scrobble/Scrobbler;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()D
 	public final fun component2 ()D
 	public final fun component3 ()D
-	public final fun copy (DDD)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
-	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/ScrobbleRules;DDDILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
+	public final fun component4 ()Ltv/nomercy/player/music/scrobble/Scrobbler;
+	public final fun copy (DDDLtv/nomercy/player/music/scrobble/Scrobbler;)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
+	public static synthetic fun copy$default (Ltv/nomercy/player/music/scrobble/ScrobbleRules;DDDLtv/nomercy/player/music/scrobble/Scrobbler;ILjava/lang/Object;)Ltv/nomercy/player/music/scrobble/ScrobbleRules;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMinDurationSeconds ()D
+	public final fun getScrobbler ()Ltv/nomercy/player/music/scrobble/Scrobbler;
 	public final fun getThresholdRatio ()D
 	public final fun getThresholdSeconds ()D
 	public fun hashCode ()I

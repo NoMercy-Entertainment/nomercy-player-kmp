@@ -96,6 +96,7 @@ internal fun ChromeBottom(
 						strings = scene.strings,
 						buttons = scene.buttons,
 						priority = scene.layout.priority,
+						breakpoints = scene.layout.breakpoints,
 						portraitHidden = scene.layout.portraitHidden,
 						volumeSlider = scene.layout.volumeSlider,
 						buttonOrder = scene.layout.buttonOrder,

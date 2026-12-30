@@ -57,6 +57,7 @@ import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import tv.nomercy.player.video.ui.chrome.menus.MenuStrings
 import tv.nomercy.player.video.ui.chrome.menus.SettingsMenu
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
+import tv.nomercy.player.video.ui.thumbnails.sourcePreview
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 
 // The whole chrome for a screen somebody touches or points at.
@@ -237,6 +238,7 @@ public data class ChromeLayout(
 	 * leaves the bar in the order the builder made it.
 	 */
 	val buttonOrder: List<ChromeControl> = emptyList(),
+	val breakpoints: List<ChromeBreakpoint> = CHROME_BREAKPOINTS,
 )
 
 // The root, and whichever input this form factor has.
@@ -466,7 +468,13 @@ internal fun ScrubBubble(
 		exit = fadeOut(tween(POP_FADE_MS, easing = POP_EASE)),
 	) {
 		val seconds: Double = held.value
-		val sprite: PreviewSprite? = host.previewSprite
+		val player = scene.player as? NMVideoPlayer
+		val sprite =
+			if (player?.options()?.thumbnailSource != null) {
+				sourcePreview(player, seconds)
+			} else {
+				host.previewSprite
+			}
 		val density = LocalDensity.current
 
 		ScrubPreview(

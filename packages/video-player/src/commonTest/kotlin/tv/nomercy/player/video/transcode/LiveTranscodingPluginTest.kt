@@ -51,6 +51,23 @@ class LiveTranscodingPluginTest {
 	}
 
 	@Test
+	fun theSocketAliasTakesPrecedenceOverTheControlAddress() =
+		runTest {
+			val channel = FakeRealtimeChannel()
+			val player =
+				FakePlayer(
+					scope = backgroundScope,
+					realtime = { url, _ -> if (url == CONTROL_URL) channel else FakeRealtimeChannel() },
+				)
+			assertEquals(null, LiveTranscodingOptions().wsUrl)
+			val options = LiveTranscodingOptions(controlUrl = "wss://example.com/other", wsUrl = CONTROL_URL)
+			val plugin = LiveTranscodingPlugin(options)
+			player.plugins.register(plugin)
+			channel.deliver(RealtimeEvent.MESSAGE, progress(FAR_AHEAD))
+			assertEquals(FAR_AHEAD, plugin.transcodedTo())
+		}
+
+	@Test
 	fun aNewLoadWaitsForTheInitialEncodedBuffer() =
 		runTest {
 			val rig: Rig = rig(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))

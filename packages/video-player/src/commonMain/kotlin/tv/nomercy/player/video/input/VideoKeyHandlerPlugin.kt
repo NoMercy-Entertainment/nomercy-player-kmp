@@ -18,6 +18,7 @@ import tv.nomercy.player.core.input.KeyHandlerScope
 import tv.nomercy.player.core.input.PlayerKey
 import tv.nomercy.player.core.input.keyCombo
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.plugins.keys.KeyHandlerOptions
 
 // What every key does, ported group for group from the web handler.
 //
@@ -49,6 +50,24 @@ public open class VideoKeyHandlerPlugin(
 	disableMediaControls: Boolean = false,
 	nowMs: () -> Long,
 ) : KeyHandlerPlugin<Unit>(nowMs, scope, extend, cooldownMs, gate, disableMediaControls) {
+	public constructor(
+		commands: PlayerCommands,
+		capabilities: DeviceCapabilities,
+		options: KeyHandlerOptions<PlayerCommands>,
+		nowMs: () -> Long,
+	) : this(
+		commands = commands,
+		capabilities = capabilities,
+		scope = options.listenerScope,
+		extend = options.extend,
+		cooldownMs = options.cooldownMs,
+		gate = options::allows,
+		disableMediaControls = options.disableMediaControls,
+		nowMs = nowMs,
+	) {
+		configureBindings(commands, options.bindings)
+	}
+
 	public companion object Manifest : PluginManifest {
 		override val id: String = "key-handler"
 		override val version: String = "2.0.0"

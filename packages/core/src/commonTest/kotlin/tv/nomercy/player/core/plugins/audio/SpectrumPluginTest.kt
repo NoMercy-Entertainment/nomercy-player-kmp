@@ -9,8 +9,11 @@
 package tv.nomercy.player.core.plugins.audio
 
 import tv.nomercy.player.core.dsp.SpectrumHistory
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.testing.FakePlayer
+import tv.nomercy.player.testing.testPlugin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -183,6 +186,24 @@ class SpectrumPluginTest {
 	}
 
 	@Test
+	fun hiddenScreensCanSuspendDrawingWithoutStoppingTheSpectrum() {
+		val graph = FakeDspGraph()
+		val spectrum = SpectrumPlugin(graph)
+		assertFalse(VisualizationOptions().pauseWhenHidden)
+		val visual = CountingVisualization(spectrum, VisualizationOptions(pauseWhenHidden = true))
+		val host = FakePlayer()
+		testPlugin(visual, host) { _, _ ->
+			visual.start()
+			host.emit(CoreEvents.VisibilityHidden, Unit)
+			graph.pushFrame(frameAt(1.0))
+			assertEquals(0, visual.rendered)
+			host.emit(CoreEvents.VisibilityVisible, Unit)
+			graph.pushFrame(frameAt(2.0))
+			assertEquals(1, visual.rendered)
+		}
+	}
+
+	@Test
 	fun aVisualiserStartedTwiceStillRendersEachFrameOnce() {
 		// A view attached, detached and attached again calls start twice, and a
 		// second subscription shows up as a visualiser moving at double speed.
@@ -298,7 +319,8 @@ private const val FRAME_BINS = 8
 
 private class CountingVisualization(
 	spectrum: SpectrumPlugin,
-) : VisualizationPlugin(spectrum) {
+	options: VisualizationOptions = VisualizationOptions(),
+) : VisualizationPlugin(spectrum, options) {
 	companion object Manifest : PluginManifest {
 		override val id: String = "counting-visualization"
 		override val version: String = "1.0.0"

@@ -40,13 +40,13 @@ import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.Platform
+import tv.nomercy.player.core.ports.SimilaritySource
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.music.cast.CastBackend
-import tv.nomercy.player.music.queue.SimilarityEngine
 import tv.nomercy.player.music.queue.SimilarityQuery
 
 // A music player.
@@ -230,6 +230,14 @@ public open class NMMusicPlayer(
 	// crossfadeToSource() holds the second slot from its load to the end of its fade.
 	private var sourcePlanned: Boolean = false
 
+	override suspend fun load(
+		item: PlaylistItem,
+		opts: LoadOptions,
+	) {
+		if (opts.slot == "next" && transitions?.supportsCrossfade() == true) return prepareNext(item)
+		super.load(item, opts)
+	}
+
 	/** Loads [next] into the second slot, silent and paused; null empties the slot. */
 	internal suspend fun prepareNext(next: PlaylistItem?) {
 		if (slotIsTaken() || next?.id == prepared?.item?.id) return
@@ -367,7 +375,10 @@ public open class NMMusicPlayer(
 	public open suspend fun crossfadeTo(
 		next: PlaylistItem,
 		seconds: Double? = null,
-	): Boolean = crossfadeTo(next, CrossfadeOptions(duration = seconds))
+	): Boolean {
+		val curve = options().crossfadeDefaults?.curve ?: CrossfadeCurve.EQUAL_POWER
+		return crossfadeTo(next, CrossfadeOptions(duration = seconds, curve = curve))
+	}
 
 	@Suppress("LongMethod")
 	public open suspend fun crossfadeTo(
@@ -433,7 +444,7 @@ public open class NMMusicPlayer(
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
 		loadAuthorized(engine, urlToFadeTo(context, fade.to))
-		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
+		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAt)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
 		if (generation != crossfadeGeneration) return false
@@ -475,22 +486,10 @@ public open class NMMusicPlayer(
 		generation: Int,
 	) {
 		loadAuthorized(engine, url)
-		engine.primeSecondary(opts.startAtMs)
+		engine.primeSecondary(opts.startAt)
 		if (generation != crossfadeGeneration) return
 
-		val at: Double? = opts.at
-		if (at != null) {
-			val clock: Double? = engine.audioClock()
-			if (clock == null || clock > at) {
-				engine.disposeSecondary()
-				throw stateError(
-					SOURCE_LATE,
-					"crossfadeToSource(): the source was not ready by the planned start.",
-					mapOf("at" to at, "clock" to clock),
-				)
-			}
-		}
-
+		opts.at?.let { engine.checkFadeStart(it) }
 		engine.fadeFor(opts.duration ?: crossfadeSeconds, opts)
 		if (generation != crossfadeGeneration) return
 
@@ -575,8 +574,9 @@ public open class NMMusicPlayer(
 		emit(MusicEvents.BackendChanged, AudioBackendChange(kind))
 	}
 
-	private var similarityEngine: SimilarityEngine<PlaylistItem>? = null
+	private var similarityEngine: SimilaritySource<PlaylistItem>? = null
 
+	@Deprecated("Supply similarityEngine in PlayerConfig")
 	public suspend fun setup(
 		config: PlayerConfig,
 		subsystems: MusicSubsystems,
@@ -609,7 +609,10 @@ public open class NMMusicPlayer(
 
 	/** Tracks like the one that plays. Empty without an engine or an item. */
 	public suspend fun similar(options: SimilarityQuery = SimilarityQuery()): List<PlaylistItem> =
-		item()?.let { seed -> similarityEngine?.findSimilar(seed, options) }.orEmpty()
+		item()
+			?.let { seed ->
+				similarityEngine?.findSimilar(seed, options.limit, options.excludeIds, options.minScore)
+			}.orEmpty()
 
 	// Music defaults, applied where the caller left a gap.
 	//
@@ -621,16 +624,10 @@ public open class NMMusicPlayer(
 	// seconds, and a library that overwrote it at setup would be answering a
 	// question nobody asked.
 	override suspend fun setup(config: PlayerConfig): NMMusicPlayer {
+		similarityEngine = config.similarityEngine ?: similarityEngine
 		super.setup(config)
-		if (crossfadeSeconds <= 0.0) crossfadeSeconds = config.crossfadeTailSeconds
-		if (!transitionChosen) {
-			val filled =
-				CrossfadeTransitionStrategy(
-					leadSeconds = config.crossfadeLeadSeconds,
-					tailSeconds = config.crossfadeTailSeconds,
-				)
-			super.setTransitionStrategy(filled)
-		}
+		if (crossfadeSeconds <= 0.0) crossfadeSeconds = config.crossfadeDefaults?.duration ?: config.crossfadeTailSeconds
+		if (!transitionChosen) super.setTransitionStrategy(config.musicTransition())
 		return this
 	}
 
@@ -678,6 +675,24 @@ private const val ALREADY_TRANSITIONING = "already-transitioning"
 private const val CASTING = "casting"
 
 private const val SOURCE_MOUNT_ID = "nm:source"
+
+private fun PlayerConfig.musicTransition(): TransitionStrategy =
+	CrossfadeTransitionStrategy(
+		leadSeconds = crossfadeLeadSeconds,
+		tailSeconds = crossfadeTailSeconds,
+		curve = crossfadeDefaults?.curve ?: CrossfadeCurve.EQUAL_POWER,
+	)
+
+private fun TransitionBackend.checkFadeStart(at: Double) {
+	val clock = audioClock()
+	if (clock != null && clock <= at) return
+	disposeSecondary()
+	throw stateError(
+		NMMusicPlayer.SOURCE_LATE,
+		"crossfadeToSource(): the source was not ready by the planned start.",
+		mapOf("at" to at, "clock" to clock),
+	)
+}
 
 private suspend fun TransitionBackend.fadeFor(
 	seconds: Double,

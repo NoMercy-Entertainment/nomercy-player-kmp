@@ -23,21 +23,21 @@ import tv.nomercy.player.core.ports.FetchResponse
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
-/** Font files at once, as on web. The video needs the rest of the connection. */
-private const val FONT_DOWNLOADS = 2
-
 private val signingFields = setOf("key", "sig", "signature", "token", "expires", "access_token")
 
 /** The engine owns the bytes. Keep its first cache key but fetch with the latest signature after eviction. */
-internal class FontRequests {
+internal class FontRequests(
+	private val options: SubtitleOptions = SubtitleOptions(),
+) {
 	private val first = mutableMapOf<String, String>()
 	private val latest = mutableMapOf<String, String>()
 	private val names = mutableMapOf<String, List<String>>()
 
 	/** Shared by a load and the one that replaces it. */
-	val downloads = Semaphore(FONT_DOWNLOADS)
+	val downloads = Semaphore(options.fontFetchConcurrency)
 
-	fun sources(fonts: FontSources): FontSources = fonts.copy(urls = fonts.urls.map(::cacheKey))
+	fun sources(fonts: FontSources): FontSources =
+		fonts.copy(urls = (fonts.urls + options.fonts).map(::cacheKey).distinct())
 
 	fun request(key: String): String = latest[key] ?: key
 

@@ -8,10 +8,12 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.player.NetworkState
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.VisibilityState
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CapabilitiesProbe
@@ -58,6 +60,18 @@ private class StubPlatform(
 }
 
 class EnvironmentStateTest {
+	@Test
+	fun setupUsesTheSuppliedNetworkAndVisibilityMonitors() =
+		runTest {
+			val player = ComposedPlayer(platform = StubPlatform())
+			assertEquals(NetworkState.ONLINE, player.networkState())
+			val monitors = StubPlatform(online = false, onScreen = false)
+			player.setup(PlayerConfig(platform = monitors))
+			assertEquals(NetworkState.OFFLINE, player.networkState())
+			assertEquals(VisibilityState.HIDDEN, player.visibilityState())
+			player.dispose()
+		}
+
 	@Test
 	fun theMonitorIsAskedEveryTimeRatherThanCached() {
 		// The whole point of it being a port: connectivity changes while the

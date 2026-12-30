@@ -23,6 +23,30 @@ import kotlin.test.assertTrue
 // the UI is being told the truth about what it is showing.
 class EqualizerPluginTest {
 	@Test
+	fun configuredBandsReachTheGraphWhenInstalled() {
+		val graph = FakeDspGraph()
+		val defaults = EqualizerOptions()
+		assertEquals(EqBands.DEFAULT, defaults.bands)
+		assertEquals(null, defaults.preset)
+		assertEquals(emptyList(), defaults.presets)
+		val options = defaults.copy(bands = EqPresets.ROCK.bands, autoLoad = false)
+		EqualizerPlugin(graph, options).use()
+		assertEquals(EqPresets.ROCK.bands, graph.installedBands)
+	}
+
+	@Test
+	fun theInitialPresetCanReplaceABuiltInCurve() {
+		val graph = FakeDspGraph()
+		val custom = EqPresets.ROCK.copy(bands = EqBands.DEFAULT)
+		val options = EqualizerOptions(preset = custom.name, presets = listOf(custom), autoLoad = false)
+		val equalizer = EqualizerPlugin(graph, options)
+		equalizer.use()
+		assertEquals(custom.name, equalizer.preset())
+		assertEquals(custom.bands, graph.installedBands)
+		assertEquals(1, equalizer.presets().count { it.name == custom.name })
+	}
+
+	@Test
 	fun aPresetIsSentAsOneChange() {
 		val graph = FakeDspGraph()
 		val equalizer = EqualizerPlugin(graph)

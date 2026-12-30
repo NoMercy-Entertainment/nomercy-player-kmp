@@ -358,6 +358,7 @@ private fun SubtitleMenu(
 		// Last, under the tracks the item already carries: anything the host can
 		// add to that list belongs after it, not competing with it.
 		if (extras != null) item { extras(state, commands) }
+		item { HostRows(MenuState.Subtitle, onMenuChange) }
 	}
 }
 

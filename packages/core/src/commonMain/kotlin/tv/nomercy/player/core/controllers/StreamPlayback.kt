@@ -20,7 +20,7 @@ internal class StreamPlayback {
 	private var active: StreamSource? = null
 
 	fun create(options: StreamFactoryOptions): StreamSource? =
-		factories.resolveCustom(options.url, options.contentType)?.create(options)
+		factories.resolveCustom(options.url, options.contentType)?.create(options.copy(registry = factories))
 
 	suspend fun open(
 		engine: MediaBackend,
