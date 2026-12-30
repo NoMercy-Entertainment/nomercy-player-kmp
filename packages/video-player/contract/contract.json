@@ -1,15 +1,25 @@
 {
-  "version": "2.17.0",
+  "version": "2.17.1",
   "provenance": {
-    "version": "2.17.0",
-    "commit": "ad41dbc5",
-    "commitsAheadOfTag": -1,
+    "version": "2.17.1",
+    "commit": "bcab2bc7",
+    "commitsAheadOfTag": 71,
     "dirty": false
   },
   "events": [
     {
       "name": "activity",
       "payload": "{ active: boolean }",
+      "map": "base"
+    },
+    {
+      "name": "audioOutput:changed",
+      "payload": "{ deviceId: string | null }",
+      "map": "base"
+    },
+    {
+      "name": "audioOutputs:changed",
+      "payload": "{ outputs: MediaDeviceInfo[] }",
       "map": "base"
     },
     {
@@ -419,7 +429,7 @@
     },
     {
       "name": "playback:metrics",
-      "payload": "PlaybackMetrics",
+      "payload": "PlaybackSnapshot",
       "map": "base"
     },
     {
@@ -3887,6 +3897,16 @@
       ]
     },
     {
+      "name": "thumbnailAt",
+      "signature": "(timeSeconds: number) => SpriteCue | null",
+      "player": "video",
+      "group": "video/player",
+      "kind": "method",
+      "arities": [
+        1
+      ]
+    },
+    {
       "name": "time",
       "signature": "{\n    (): number;\n    (seconds: number, opts?: ActionOptions): Promise<void>;\n  }",
       "player": "video",
@@ -4194,6 +4214,7 @@
     "equalizer:band/unknown-frequency",
     "libass:engine/crashed",
     "libass:engine/out-of-memory",
+    "libass:track/invalid",
     "plugin:canvas/not-mounted",
     "plugin:lyrics/fetch-failed",
     "plugin:lyrics/no-parser",
@@ -4323,6 +4344,18 @@
       "file": "adapters/platform/IPlatform.ts"
     },
     {
+      "name": "DecodeRestart",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/recovery/decode-restart.ts"
+    },
+    {
+      "name": "DecoderPart",
+      "kind": "type",
+      "area": "adapters",
+      "file": "adapters/recovery/plain-file-fault.ts"
+    },
+    {
       "name": "DefaultPreloadStrategy",
       "kind": "class",
       "area": "adapters",
@@ -4389,6 +4422,12 @@
       "file": "adapters/event-bus/IEventBus.ts"
     },
     {
+      "name": "FaultRecoveryOptions",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/recovery-limits.ts"
+    },
+    {
       "name": "FirehoseHandler",
       "kind": "type",
       "area": "adapters",
@@ -4437,6 +4476,24 @@
       "file": "adapters/media-element/backend-lifecycle-bridge.ts"
     },
     {
+      "name": "HlsFailure",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/hls-fault-recovery.ts"
+    },
+    {
+      "name": "HlsFaultHost",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/hls-fault-recovery.ts"
+    },
+    {
+      "name": "HlsFaultRecovery",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/recovery/hls-fault-recovery.ts"
+    },
+    {
       "name": "HlsHandle",
       "kind": "interface",
       "area": "adapters",
@@ -4447,6 +4504,12 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/media-element/helpers.ts"
+    },
+    {
+      "name": "HlsReadPiece",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/hls-fault-recovery.ts"
     },
     {
       "name": "HlsStreamSource",
@@ -4543,6 +4606,12 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/logger/ILogger.ts"
+    },
+    {
+      "name": "IMediaBackend",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/media-element/IMediaBackend.ts"
     },
     {
       "name": "IMediaList",
@@ -4797,6 +4866,12 @@
       "file": "adapters/quality/source-judge.ts"
     },
     {
+      "name": "MediaBackendEvents",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/media-element/IMediaBackend.ts"
+    },
+    {
       "name": "MediaElementBackend",
       "kind": "class",
       "area": "adapters",
@@ -4837,6 +4912,12 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/media-element/MediaElementBackend.ts"
+    },
+    {
+      "name": "Mp4Facts",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/plain-file-fault.ts"
     },
     {
       "name": "NamedVerdicts",
@@ -4911,6 +4992,24 @@
       "file": "adapters/quality/source-ranking.ts"
     },
     {
+      "name": "PlainFileElement",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/plain-file-fault.ts"
+    },
+    {
+      "name": "PlainFileFault",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/recovery/plain-file-fault.ts"
+    },
+    {
+      "name": "PlainFileHost",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/plain-file-fault.ts"
+    },
+    {
       "name": "PlaybackCapabilities",
       "kind": "interface",
       "area": "adapters",
@@ -4939,6 +5038,12 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/quality/playback-watch.ts"
+    },
+    {
+      "name": "PlaylistRetry",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/playlist-retry.ts"
     },
     {
       "name": "PluginRegistry",
@@ -5007,6 +5112,12 @@
       "file": "adapters/quality/verdicts.ts"
     },
     {
+      "name": "RecoveryLimits",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/recovery-limit-values.ts"
+    },
+    {
       "name": "RequestableSource",
       "kind": "type",
       "area": "adapters",
@@ -5023,6 +5134,12 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/url-resolver/IUrlResolver.ts"
+    },
+    {
+      "name": "Restart",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/decode-restart.ts"
     },
     {
       "name": "Restriction",
@@ -5143,6 +5260,30 @@
       "kind": "interface",
       "area": "adapters",
       "file": "adapters/quality/source-offer.ts"
+    },
+    {
+      "name": "SpriteCue",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/cue-parser/sprite.ts"
+    },
+    {
+      "name": "StallWatch",
+      "kind": "class",
+      "area": "adapters",
+      "file": "adapters/recovery/stall-watch.ts"
+    },
+    {
+      "name": "StallWatchHost",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/stall-watch.ts"
+    },
+    {
+      "name": "Stallable",
+      "kind": "interface",
+      "area": "adapters",
+      "file": "adapters/recovery/stall-watch.ts"
     },
     {
       "name": "StreamCapabilities",
@@ -5331,6 +5472,12 @@
       "file": "adapters/quality/variant-capabilities.ts"
     },
     {
+      "name": "VttCueSettings",
+      "kind": "type",
+      "area": "adapters",
+      "file": "adapters/cue-parser/vtt.ts"
+    },
+    {
       "name": "AudioGraphEvents",
       "kind": "interface",
       "area": "plugins",
@@ -5371,6 +5518,12 @@
       "kind": "type",
       "area": "plugins",
       "file": "plugins/canvas/index.ts"
+    },
+    {
+      "name": "CastBackend",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/cast-sender/castBackend.ts"
     },
     {
       "name": "CastBrand",
@@ -5427,6 +5580,12 @@
       "file": "plugins/cast-sender/index.ts"
     },
     {
+      "name": "CastReceiverSettings",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/cast-sender/choices.ts"
+    },
+    {
       "name": "CastRemoteChange",
       "kind": "type",
       "area": "plugins",
@@ -5473,6 +5632,24 @@
       "kind": "interface",
       "area": "plugins",
       "file": "plugins/cast-sender/index.ts"
+    },
+    {
+      "name": "DrmEvents",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/drm/index.ts"
+    },
+    {
+      "name": "DrmOptions",
+      "kind": "type",
+      "area": "plugins",
+      "file": "plugins/drm/index.ts"
+    },
+    {
+      "name": "DrmPlugin",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/drm/index.ts"
     },
     {
       "name": "EmbedCommand",
@@ -5649,6 +5826,12 @@
       "file": "plugins/mixer/index.ts"
     },
     {
+      "name": "ProtectedOutput",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/drm/protected-output.ts"
+    },
+    {
       "name": "SliderRange",
       "kind": "interface",
       "area": "plugins",
@@ -5689,6 +5872,18 @@
       "kind": "class",
       "area": "plugins",
       "file": "plugins/tab-leader/index.ts"
+    },
+    {
+      "name": "V1CompatMethods",
+      "kind": "interface",
+      "area": "plugins",
+      "file": "plugins/v1-compat.ts"
+    },
+    {
+      "name": "V1CompatPlugin",
+      "kind": "class",
+      "area": "plugins",
+      "file": "plugins/v1-compat.ts"
     },
     {
       "name": "VisualizationEvents",
@@ -5877,6 +6072,12 @@
       "file": "types/config.ts"
     },
     {
+      "name": "FrameCount",
+      "kind": "interface",
+      "area": "types",
+      "file": "types/stream.ts"
+    },
+    {
       "name": "IPlayer",
       "kind": "interface",
       "area": "types",
@@ -5887,6 +6088,12 @@
       "kind": "interface",
       "area": "types",
       "file": "types/player.ts"
+    },
+    {
+      "name": "LiveSyncOptions",
+      "kind": "interface",
+      "area": "types",
+      "file": "types/stream.ts"
     },
     {
       "name": "LoadOptions",
@@ -5913,6 +6120,12 @@
       "file": "types/metrics.ts"
     },
     {
+      "name": "PlaybackSnapshot",
+      "kind": "type",
+      "area": "types",
+      "file": "types/metrics.ts"
+    },
+    {
       "name": "PlayerConstructorId",
       "kind": "type",
       "area": "types",
@@ -5929,6 +6142,12 @@
       "kind": "type",
       "area": "types",
       "file": "types/player.ts"
+    },
+    {
+      "name": "PlayingLevel",
+      "kind": "interface",
+      "area": "types",
+      "file": "types/stream.ts"
     },
     {
       "name": "PluginAdvisory",
@@ -6055,6 +6274,12 @@
       "kind": "interface",
       "area": "types",
       "file": "types/player.ts"
+    },
+    {
+      "name": "WithOptions",
+      "kind": "interface",
+      "area": "types",
+      "file": "types/plugin.ts"
     }
   ],
   "abilities": {
