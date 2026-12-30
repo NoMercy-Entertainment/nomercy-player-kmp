@@ -132,24 +132,11 @@ class LineRecoveryTest {
 			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
 			testScheduler.runCurrent()
 
-			assertEquals(ReasonCode.SERVER_ERROR, errors.single().reason)
-			assertEquals(Part.LINE.id, errors.single().context["part"])
-			assertEquals(
-				"video/avc",
-				errors
-					.single()
-					.facts
-					?.source
-					?.mimeType,
-			)
-			assertEquals(
-				503,
-				errors
-					.single()
-					.facts
-					?.platform
-					?.httpStatus,
-			)
+			val error = errors.single()
+			assertEquals(ReasonCode.SERVER_ERROR, error.reason)
+			assertEquals(Part.LINE.id, error.context["part"])
+			assertEquals("video/avc", error.facts?.source?.mimeType)
+			assertEquals(503, error.facts?.platform?.httpStatus)
 		}
 
 	// system-setup/diagnostics-lines-complete

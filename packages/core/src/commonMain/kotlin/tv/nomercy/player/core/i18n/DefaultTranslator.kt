@@ -83,7 +83,7 @@ public class DefaultTranslator(
 
 	override fun language(): String = selectedLanguage ?: DEFAULT_LANGUAGE
 
-	override suspend fun language(lang: String) = selectLanguage(lang, startup = false)
+	override suspend fun language(lang: String): Unit = selectLanguage(lang, startup = false)
 
 	internal suspend fun startLanguage(lang: String) = selectLanguage(lang, startup = true)
 
