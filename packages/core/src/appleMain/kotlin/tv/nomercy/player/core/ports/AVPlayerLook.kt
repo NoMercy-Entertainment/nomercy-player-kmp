@@ -20,8 +20,12 @@ import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
 import platform.AVFoundation.AVAsset
+import platform.AVFoundation.AVErrorDecoderNotFound
 import platform.AVFoundation.AVErrorMediaTypeKey
+import platform.AVFoundation.AVFoundationErrorDomain
+import platform.AVFoundation.AVKeyValueStatusLoaded
 import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
@@ -36,13 +40,16 @@ import platform.AVFoundation.nominalFrameRate
 import platform.AVFoundation.outputObscuredDueToInsufficientExternalProtection
 import platform.AVFoundation.rate
 import platform.AVFoundation.tracks
+import platform.AVFoundation.tracksWithMediaType
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.Foundation.NSError
+import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSUnderlyingErrorKey
 import platform.Foundation.NSValue
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.ApplePlaybackLook
+import tv.nomercy.player.core.device.decoder
 
 /** What the player shows now, for the watching of playback. */
 internal fun AVPlayer.look(seconds: Double): ApplePlaybackLook {
@@ -73,18 +80,37 @@ internal fun appleError(
 	error: NSError?,
 	item: AVPlayerItem? = null,
 	audioOnly: Boolean = false,
+	logged: AppleLogEntry? = appleLog(item).lastOrNull(),
 ): AppleError {
-	val logged: AVPlayerItemErrorLogEvent? = item?.errorLog()?.events?.lastOrNull() as? AVPlayerItemErrorLogEvent
-	val under: NSError? = error?.userInfo?.get(NSUnderlyingErrorKey) as? NSError
-	val media = error?.userInfo?.get(AVErrorMediaTypeKey) ?: under?.userInfo?.get(AVErrorMediaTypeKey)
+	val causes = generateSequence(error) { it.userInfo[NSUnderlyingErrorKey] as? NSError }.take(MAX_CAUSES).toList()
+	val cause = causes.firstOrNull { it.domain == NSURLErrorDomain } ?: error
+	val media = causes.firstNotNullOfOrNull { it.userInfo[AVErrorMediaTypeKey] as? String }
+	val under = causes.firstOrNull { it !== cause }
 	return AppleError(
-		domain = error?.domain,
-		code = error?.code ?: 0L,
-		httpStatus = logged?.errorStatusCode?.toInt() ?: 0,
-		text = error?.localizedDescription,
+		domain = cause?.domain ?: logged?.domain,
+		code = cause?.code ?: logged?.code ?: 0L,
+		httpStatus = logged?.status() ?: 0,
+		text = cause?.localizedDescription,
 		underlying = under?.let { "${it.domain} ${it.code}" },
-		mediaType = media as? String ?: AVMediaTypeAudio.takeIf { audioOnly },
+		mediaType = media ?: AVMediaTypeAudio.takeIf { audioOnly },
 	)
+}
+
+private const val MAX_CAUSES = 8
+
+internal fun onlySoundTrack(
+	audioTracks: Int,
+	videoTracks: Int,
+): Boolean = audioTracks == 1 && videoTracks == 0
+
+internal fun AppleError.withTrackEvidence(asset: AVAsset): AppleError {
+	val missing = domain == AVFoundationErrorDomain && code == AVErrorDecoderNotFound
+	if (!missing || decoder() != null) return this
+	if (loadStateOf(asset, "tracks").first != AVKeyValueStatusLoaded) return this
+	val audio = asset.tracksWithMediaType(AVMediaTypeAudio)
+	val video = asset.tracksWithMediaType(AVMediaTypeVideo)
+	val sound = onlySoundTrack(audio.size, video.size)
+	return if (sound) copy(mediaType = AVMediaTypeAudio) else this
 }
 
 /** The item's error log, oldest first. */

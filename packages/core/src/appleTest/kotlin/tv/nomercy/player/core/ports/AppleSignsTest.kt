@@ -21,13 +21,26 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private val SKIPPED = AppleLogEntry("CoreMediaErrorDomain", -12938, "HTTP 404: File not found")
+internal val SKIPPED = AppleLogEntry("CoreMediaErrorDomain", -12938, "HTTP 404: File not found")
 private val GONE = AppleLogEntry("CoreMediaErrorDomain", -12668, "HTTP 410")
 private val UNREACHED = AppleLogEntry(NSURLErrorDomain, -1004, "Could not connect to the server.")
 
 /** The entries are what AVPlayer logged for the testbed's fault sources. */
 class AppleSignsTest {
 	private val signs = AppleSigns()
+
+	@Test
+	fun aMissingPieceInTheLastErrorCommentNamesTheSource() {
+		val failure = appleFailure(appleError(null, logged = SKIPPED))
+		assertEquals(404, failure.httpStatus)
+		assertEquals(ReasonCode.SOURCE_MISSING, failure.reason)
+	}
+
+	@Test
+	fun unknownOrMixedTracksDoNotProveASoundFailure() {
+		assertFalse(onlySoundTrack(1, 1))
+		assertFalse(onlySoundTrack(0, 0))
+	}
 
 	@Test
 	fun eachNewCurrentRenditionUsesTheOnlyVisibleIndex() {
