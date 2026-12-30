@@ -102,6 +102,10 @@ public final class tv/nomercy/player/music/ui/MusicIconsKt {
 	public static final fun MusicIconButton (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class tv/nomercy/player/music/ui/MusicRemoteKt {
+	public static final fun getLocalMusicFocusRing ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class tv/nomercy/player/music/ui/MusicScrubberKt {
 	public static final fun MusicScrubber (Ltv/nomercy/player/music/ui/MusicChromeState;Ltv/nomercy/player/music/ui/MusicCommands;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalMusicLiveLabel ()Landroidx/compose/runtime/ProvidableCompositionLocal;

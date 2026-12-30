@@ -26,10 +26,11 @@ public fun VisualizerWindowKeys(
 	val current = rememberUpdatedState(cycle)
 	DisposableEffect(window) {
 		val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
-		val dispatcher = KeyEventDispatcher { event ->
-			val belongs = event.component === window || window.isAncestorOf(event.component)
-			belongs && !event.isConsumed && event.dispatchCycle(current.value)
-		}
+		val dispatcher =
+			KeyEventDispatcher { event ->
+				val belongs = event.component === window || window.isAncestorOf(event.component)
+				belongs && !event.isConsumed && event.dispatchCycle(current.value)
+			}
 		manager.addKeyEventDispatcher(dispatcher)
 		onDispose { manager.removeKeyEventDispatcher(dispatcher) }
 	}

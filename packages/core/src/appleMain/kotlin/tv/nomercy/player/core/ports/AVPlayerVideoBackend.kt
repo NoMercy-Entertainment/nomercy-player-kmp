@@ -405,6 +405,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	/** Where the pending load should begin, applied once its item is in the player. */
 	@Volatile private var pendingStartMs: Long = 0L
+
 	@Volatile private var pendingAudioLanguage: String? = null
 
 	// Set by the audio backend; a tap lives on one item's mix, so every new item needs its own.

@@ -45,10 +45,11 @@ class ScreensaverRemoteTest {
 		runSkikoComposeUiTest(size = Size(960f, 540f)) {
 			setContent {
 				val window = Modifier.screensaverKeyGate(showing) { showing = false }
-				val root = window.onPreviewKeyEvent { event ->
-					delivered.add(event.type)
-					false
-				}
+				val root =
+					window.onPreviewKeyEvent { event ->
+						delivered.add(event.type)
+						false
+					}
 				NMTvPlayerView(fixture.controller, fixture.transport, fixture.content, fixture.strings, root)
 			}
 			val play = onNodeWithContentDescription(fixture.strings.play)

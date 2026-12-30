@@ -27,7 +27,8 @@ internal class DesktopAudioInput : AudioInputRouter {
 	private val input = DataLine.Info(TargetDataLine::class.java, format)
 
 	private fun devices() =
-		AudioSystem.getMixerInfo()
+		AudioSystem
+			.getMixerInfo()
 			.filter { AudioSystem.getMixer(it).isLineSupported(input) }
 			.associateBy { it.toString() }
 

@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video
 
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayerConfig
@@ -61,9 +62,9 @@ class SidecarSelectionIsAnnouncedTest {
 			assertEquals(listOf<Double?>(null), seen)
 		}
 
-	private suspend fun ready(): NMVideoPlayer {
+	private suspend fun TestScope.ready(): NMVideoPlayer {
 		val engine = FakeVideoBackend()
-		val player = NMVideoPlayer(engine, engine)
+		val player = NMVideoPlayer(engine, engine, scope = backgroundScope)
 		player.setup(PlayerConfig())
 		// An item, because addSubtitleTrack attaches to the one playing and
 		// refuses when there is none.

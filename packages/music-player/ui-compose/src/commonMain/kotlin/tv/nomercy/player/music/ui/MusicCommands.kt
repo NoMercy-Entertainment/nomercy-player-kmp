@@ -64,8 +64,7 @@ public fun musicCommandsOf(
 // Every call is launched because half the player's transport suspends and a
 // button press does not. The scope is the caller's, so the coroutines go when
 // the screen goes.
-internal fun MusicCommands.seekStep(): Double =
-	if (this is PlayerMusicCommands) seekStep else SKIP_SECONDS
+internal fun MusicCommands.seekStep(): Double = if (this is PlayerMusicCommands) seekStep else SKIP_SECONDS
 
 private class PlayerMusicCommands(
 	private val player: NMMusicPlayer,

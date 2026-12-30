@@ -8,15 +8,19 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
 
+/** The best track in [language]. A track of the same region wins; without one, "en" also takes "en-US". */
 public fun matchAudioTrack(
 	tracks: List<AudioTrack>,
 	language: String,
 	label: String? = null,
 	maxOutputChannels: Int = Int.MAX_VALUE,
 ): AudioTrack? {
-	val matches = tracks.filter { it.candidate?.playable != false && sameLanguageTag(it.language, language) }
+	val wanted = normalizeLanguage(language) ?: return null
+	val spoken = tracks.filter { it.candidate?.playable != false && normalizeLanguage(it.language) == wanted }
+	val matches = spoken.filter { sameLanguageTag(it.language, language) }.ifEmpty { spoken }
 	val explicit = matches.singleOrNull { it.label == label && it.label.isNotBlank() }
 	if (explicit != null) return explicit
 	val candidates =

@@ -21,6 +21,7 @@ class AudioInputRouterTest {
 	private class Inputs : AudioInputRouter {
 		val active = mutableListOf<String>()
 		val closed = mutableListOf<String>()
+
 		override fun audioInputs(): Map<String, String> = mapOf("mic" to "Microphone", "usb" to "USB")
 
 		override fun inputPermissionGranted(): Boolean = true

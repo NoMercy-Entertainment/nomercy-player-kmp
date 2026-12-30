@@ -27,7 +27,11 @@ internal class AndroidAudioInput(
 	private val context: Context,
 ) : AudioInputRouter {
 	private fun devices(): List<AudioDeviceInfo> =
-		context.getSystemService(AudioManager::class.java)?.getDevices(AudioManager.GET_DEVICES_INPUTS)?.toList().orEmpty()
+		context
+			.getSystemService(AudioManager::class.java)
+			?.getDevices(AudioManager.GET_DEVICES_INPUTS)
+			?.toList()
+			.orEmpty()
 
 	override fun audioInputs(): Map<String, String> = devices().associate { it.id.toString() to it.productName.toString() }
 
@@ -52,13 +56,15 @@ internal class AndroidAudioInput(
 
 	private fun open(device: AudioDeviceInfo): AudioRecord {
 		val format =
-			AudioFormat.Builder()
+			AudioFormat
+				.Builder()
 				.setSampleRate(INPUT_RATE)
 				.setChannelMask(AudioFormat.CHANNEL_IN_MONO)
 				.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
 				.build()
 		val recorder =
-			AudioRecord.Builder()
+			AudioRecord
+				.Builder()
 				.setAudioSource(MediaRecorder.AudioSource.MIC)
 				.setAudioFormat(format)
 				.build()

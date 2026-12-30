@@ -167,12 +167,13 @@ class TvRemoteFlowTest {
 		}
 
 	private fun ComposeUiTest.ending() {
-		feedback = ChromeState(
-			timeSeconds = 520.0,
-			durationSeconds = 600.0,
-			queueSize = 2,
-			chapters = listOf(TvChapter(510.0, "ED"), TvChapter(570.0, "Scene")),
-		)
+		feedback =
+			ChromeState(
+				timeSeconds = 520.0,
+				durationSeconds = 600.0,
+				queueSize = 2,
+				chapters = listOf(TvChapter(510.0, "ED"), TvChapter(570.0, "Scene")),
+			)
 		controller.dismissPreScreen()
 		controller.onKey(PlayerKey.Right)
 		mount()
@@ -207,13 +208,14 @@ class TvRemoteFlowTest {
 	@Test
 	fun openingAndEndingShareThePillAndClearTheBarOnOppositeSides() =
 		runSkikoComposeUiTest(size = screen) {
-			feedback = ChromeState(
-				timeSeconds = 10.0,
-				durationSeconds = 600.0,
-				queueIndex = 1,
-				queueSize = 3,
-				chapters = listOf(TvChapter(0.0, "OP"), TvChapter(90.0, "Scene")),
-			)
+			feedback =
+				ChromeState(
+					timeSeconds = 10.0,
+					durationSeconds = 600.0,
+					queueIndex = 1,
+					queueSize = 3,
+					chapters = listOf(TvChapter(0.0, "OP"), TvChapter(90.0, "Scene")),
+				)
 			controller.dismissPreScreen()
 			mount()
 			val opening = onNodeWithText(strings.skipIntro)

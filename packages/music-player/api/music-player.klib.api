@@ -683,6 +683,7 @@ open class tv.nomercy.player.music.connect/MusicConnectPlugin : tv.nomercy.playe
         final fun <get-activeDeviceId>(): kotlin/String? // tv.nomercy.player.music.connect/MusicConnectPlugin.activeDeviceId.<get-activeDeviceId>|<get-activeDeviceId>(){}[0]
     final var lastAppliedSeq // tv.nomercy.player.music.connect/MusicConnectPlugin.lastAppliedSeq|{}lastAppliedSeq[0]
         final fun <get-lastAppliedSeq>(): kotlin/Long // tv.nomercy.player.music.connect/MusicConnectPlugin.lastAppliedSeq.<get-lastAppliedSeq>|<get-lastAppliedSeq>(){}[0]
+        final fun <set-lastAppliedSeq>(kotlin/Long) // tv.nomercy.player.music.connect/MusicConnectPlugin.lastAppliedSeq.<set-lastAppliedSeq>|<set-lastAppliedSeq>(kotlin.Long){}[0]
 
     final fun startPlayback(kotlin/String, kotlin/String, kotlin/String) // tv.nomercy.player.music.connect/MusicConnectPlugin.startPlayback|startPlayback(kotlin.String;kotlin.String;kotlin.String){}[0]
     final suspend fun syncClock() // tv.nomercy.player.music.connect/MusicConnectPlugin.syncClock|syncClock(){}[0]

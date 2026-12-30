@@ -8,15 +8,18 @@
 
 package tv.nomercy.player.music.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
@@ -30,12 +33,17 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 
+/** The line around the control the remote is on. An app gives its own. */
+public val LocalMusicFocusRing: ProvidableCompositionLocal<BorderStroke> =
+	staticCompositionLocalOf { BorderStroke(2.dp, Color.White) }
+
 @Composable
 internal fun Modifier.musicRemote(round: Boolean = false): Modifier {
 	val focus = LocalFocusManager.current
+	val ring = LocalMusicFocusRing.current
 	var focused by remember { mutableStateOf(false) }
 	val shape = if (round) CircleShape else RoundedCornerShape(8.dp)
-	val target = if (focused) border(2.dp, Color.White, shape) else this
+	val target = if (focused) border(ring, shape) else this
 	return target.onFocusChanged { focused = it.isFocused }.onPreviewKeyEvent { event ->
 		val direction = event.direction()
 		direction != null && focus.moveFocus(direction)

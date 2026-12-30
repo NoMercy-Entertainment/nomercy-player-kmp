@@ -108,6 +108,7 @@ class AudioFocusPluginTest {
 			val local = wire().player
 			val remote = wire().player
 			remote.castState(CastState.CONNECTED)
+
 			fun target() = ProcessPlaybackOwner.volumeKeyTarget(local, remote)
 			assertEquals(remote, target())
 			local.play()

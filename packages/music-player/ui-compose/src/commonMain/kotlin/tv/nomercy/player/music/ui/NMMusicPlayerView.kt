@@ -58,12 +58,13 @@ public fun NMMusicPlayerView(
 
 	var expanded by remember { mutableStateOf(false) }
 	var opened by remember { mutableStateOf(false) }
-	val remote = modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-		val back = event.key == Key.Back || event.key == Key.Escape
-		val collapse = expanded && back
-		if (collapse && event.type == KeyEventType.KeyDown) expanded = false
-		collapse
-	}
+	val remote =
+		modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+			val back = event.key == Key.Back || event.key == Key.Escape
+			val collapse = expanded && back
+			if (collapse && event.type == KeyEventType.KeyDown) expanded = false
+			collapse
+		}
 	Box(modifier = remote) {
 		AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
 			val expand = {

@@ -44,6 +44,17 @@ class MainAudioPickTest {
 	}
 
 	@Test
+	fun theSameRegionWinsAndAnotherRegionStillCounts() {
+		val american = AudioTrack("us", "en-US", "English")
+		val british = AudioTrack("gb", "en-GB", "English")
+		val dutch = AudioTrack("nl", "nl", "Nederlands")
+		assertEquals(british, matchAudioTrack(listOf(dutch, american, british), "en-GB"))
+		assertEquals(american, matchAudioTrack(listOf(dutch, american), "en"))
+		assertEquals(american, matchAudioTrack(listOf(dutch, american), "en-GB"))
+		assertNull(matchAudioTrack(listOf(dutch), "en"))
+	}
+
+	@Test
 	fun aCommentaryOrDescriptionTrackIsNeverPickedWhileAMainTrackExists() {
 		val shuffled = listOf(commentary, description, surroundEac3, stereoAac)
 		val byRole = listOf(commentary.copy(label = "English", isCommentaryRole = true), stereoAac)
