@@ -16,6 +16,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import android.view.KeyEvent
+import android.view.ViewConfiguration
+import androidx.core.content.IntentCompat
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -162,7 +166,45 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 			if (!isAppShown) triggerNotificationUpdate()
 			return START_STICKY
 		}
+		if (intent?.action == Intent.ACTION_MEDIA_BUTTON && headsetPress(intent)) return START_STICKY
 		return super.onStartCommand(intent, flags, startId)
+	}
+
+	private var pendingPress: Runnable? = null
+	private var pressedPlayer: Player? = null
+
+	private fun headsetPress(intent: Intent): Boolean {
+		val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+		val player = sessions.transport?.player
+		if (key?.keyCode != KeyEvent.KEYCODE_HEADSETHOOK || player == null) return false
+		if (key.action != KeyEvent.ACTION_DOWN || key.repeatCount != 0) return true
+		val twice = pressedPlayer === player
+		cancelPress()
+		val canSkip = player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) && player.hasNextMediaItem()
+		if (twice && canSkip) {
+			player.seekToNextMediaItem()
+		} else {
+			waitForSecondPress(player)
+		}
+		return true
+	}
+
+	private fun waitForSecondPress(player: Player) {
+		pressedPlayer = player
+		val toggle = Runnable {
+			cancelPress()
+			if (sessions.transport?.player === player && player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+				if (player.playWhenReady) player.pause() else player.play()
+			}
+		}
+		pendingPress = toggle
+		mainHandler.postDelayed(toggle, ViewConfiguration.getDoubleTapTimeout().toLong())
+	}
+
+	private fun cancelPress() {
+		pendingPress?.let { mainHandler.removeCallbacks(it) }
+		pendingPress = null
+		pressedPlayer = null
 	}
 
 	// Only ever runs when Media3 has NOT promoted in time on its own.
@@ -340,6 +382,7 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 	}
 
 	override fun onDestroy() {
+		cancelPress()
 		// Same guard as reconcile's, for the same reason: removeSession throws
 		// "session not found" when the session was already torn down by another
 		// path, and a throw here is fatal — the phone restarted on a play press

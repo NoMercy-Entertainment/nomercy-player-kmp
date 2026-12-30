@@ -9,6 +9,8 @@
 package tv.nomercy.player.core.ports
 
 import androidx.media3.session.LibraryResult
+import tv.nomercy.player.core.errors.AuthError
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import kotlin.coroutines.cancellation.CancellationException
 
 /** The answer of [block]; when it throws, an error result, and [onFailed] gets the cause. */
@@ -20,6 +22,12 @@ internal suspend fun <T : Any> libraryAnswer(
 		block()
 	} catch (cancel: CancellationException) {
 		throw cancel
+	} catch (cause: AuthError) {
+		onFailed(cause)
+		val expired = cause.code == CoreErrorCodes.UNAUTHENTICATED
+		LibraryResult.ofError(
+			if (expired) LibraryResult.RESULT_ERROR_SESSION_AUTHENTICATION_EXPIRED else LibraryResult.RESULT_ERROR_UNKNOWN,
+		)
 	} catch (
 		@Suppress("TooGenericExceptionCaught") cause: Throwable,
 	) {

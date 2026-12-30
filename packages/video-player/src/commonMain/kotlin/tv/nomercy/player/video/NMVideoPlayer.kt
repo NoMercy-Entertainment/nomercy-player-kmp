@@ -45,6 +45,7 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
 import tv.nomercy.player.core.ports.VideoBackend
 import tv.nomercy.player.core.ports.subtitleKindOf
+import tv.nomercy.player.video.cast.VideoCastPlugin
 import tv.nomercy.player.video.item.SidecarTracksInput
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
@@ -274,6 +275,7 @@ public open class NMVideoPlayer(
 		on(CoreEvents.Dispose) { unregister(this) }
 		on(CoreEvents.BackendStalled) { emit(VideoEvents.Stalled, Unit) }
 
+		if (castSender is VideoCastPlugin) castSender.followReceiverLoss(this)
 		videoBridge.onLiveChanged = { liveSignal.refresh() }
 		context.onItemLoaded = { liveSignal.refresh() }
 		backend?.let { videoBridge.attach(it) }

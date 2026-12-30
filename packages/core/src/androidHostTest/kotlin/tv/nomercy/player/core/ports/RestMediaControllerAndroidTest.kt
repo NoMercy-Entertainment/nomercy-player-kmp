@@ -39,6 +39,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @UnstableApi
@@ -192,7 +193,10 @@ class RestMediaControllerAndroidTest {
 	@Test
 	fun musicKeepsPlayingWhenTheLastActivityStops() =
 		runTest {
+			// Robolectric replaces the application between tests but keeps the process-wide player context.
+			PlatformEnvironment.reset()
 			captureApplicationContext(application)
+			assertSame(application, PlatformEnvironment.requireContext().androidContext)
 			val activity = Robolectric.buildActivity(Activity::class.java).setup()
 			try {
 				withMusic { player, _ ->

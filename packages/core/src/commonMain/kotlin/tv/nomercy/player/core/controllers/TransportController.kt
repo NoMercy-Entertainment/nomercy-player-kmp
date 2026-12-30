@@ -326,6 +326,14 @@ public class TransportController(
 		if (!seconds.isSafeSeek()) return false
 		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
+		return finishSeek(outcome, opts)
+	}
+
+	private suspend fun finishSeek(
+		outcome: BeforeDispatchResult<SeekPosition>,
+		opts: ActionOptions,
+	): Boolean {
+		if (closing) return false
 		if (outcome.prevented) {
 			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome.reason, opts.source))
 		}
@@ -336,16 +344,22 @@ public class TransportController(
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
 			ctx.offers?.seek(resolved)
-			ctx.backend?.let { engine ->
-				val previous = engine.currentTime()
-				val settled = ctx.seekPosition.current == null && previous == resolved
-				val request = ctx.seekPosition.begin(resolved, from = previous)
-				engine.currentTime(resolved)
-				if (engine.currentTime() != previous || settled) ctx.seekPosition.finish(request)
-			}
+			if (!closing) seekEngine(resolved)
 		}
-		ctx.emit(CoreEvents.Seeked, SeekPosition(resolved, opts.source))
-		return true
+		if (!closing) ctx.emit(CoreEvents.Seeked, SeekPosition(resolved, opts.source))
+		return !closing
+	}
+
+	private val closing: Boolean
+		get() = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
+
+	private fun seekEngine(resolved: Double) {
+		val engine = ctx.backend ?: return
+		val previous = engine.currentTime()
+		val settled = ctx.seekPosition.current == null && previous == resolved
+		val request = ctx.seekPosition.begin(resolved, from = previous)
+		engine.currentTime(resolved)
+		if (engine.currentTime() != previous || settled) ctx.seekPosition.finish(request)
 	}
 
 	private suspend fun advanceTo(
@@ -384,6 +398,7 @@ public class TransportController(
 
 		if (announce) ctx.transitionPhase(PlayerPhase.SEEKING)
 		doSeek()
+		if (closing) return
 
 		// Seeking off the end LEAVES the end, and nothing here did that.
 		//

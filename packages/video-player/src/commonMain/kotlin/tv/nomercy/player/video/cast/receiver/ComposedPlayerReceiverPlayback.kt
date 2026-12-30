@@ -11,7 +11,6 @@ package tv.nomercy.player.video.cast.receiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugins.cast.CastTrack
@@ -58,7 +57,7 @@ public class ComposedPlayerReceiverPlayback(
 
 	private suspend fun launch(command: ReceiverCommand.Launch) {
 		// The player reads an item's subtitle files from its queue, so the load goes through it.
-		val item: PlaylistItem = player.takeQueue(command)
+		val item = player.takeQueue(command) ?: return
 		player.item(item.id, LoadOptions(startPositionMs = command.positionMs, autoplay = command.autoplay))
 		val chosen: String = command.subtitle?.url ?: return
 		player.subtitle(player.subtitles().firstOrNull { samePlace(it.url.orEmpty(), chosen) })

@@ -620,6 +620,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	@Volatile private var cachedAudioTrack: AudioTrack? = null
 
 	private val rungLog = RungLog()
+	private var underrunAtMs: Long? = null
 
 	private var videoDecoderName: String? = null
 
@@ -631,6 +632,18 @@ public class ExoPlayerVideoBackend internal constructor(
 	// sees it. The renderer's input format is the rung that plays.
 	private val rungListener: AnalyticsListener =
 		object : AnalyticsListener {
+			override fun onAudioUnderrun(
+				eventTime: AnalyticsListener.EventTime,
+				bufferSize: Int,
+				bufferSizeMs: Long,
+				elapsedSinceLastFeedMs: Long,
+			) {
+				if (player.isPlaying && underrunAtMs == null) {
+					underrunAtMs = player.currentPosition
+					bus.emit(CanonicalBackendEvent.STALLED)
+				}
+			}
+
 			override fun onVideoInputFormatChanged(
 				eventTime: AnalyticsListener.EventTime,
 				format: Format,
@@ -2319,6 +2332,15 @@ public class ExoPlayerVideoBackend internal constructor(
 		engine.prefetcher.prefetch(manifest, audio, seconds, windowSeconds)
 	}
 
+	// A short underrun can recover without ExoPlayer changing isPlaying.
+	private fun checkAudioProgress() {
+		val stalled = underrunAtMs ?: return
+		if (player.currentPosition > stalled && player.isPlaying) {
+			underrunAtMs = null
+			bus.emit(CanonicalBackendEvent.PLAYING)
+		}
+	}
+
 	private fun startTicking() {
 		if (ticker?.isActive == true) return
 		ticker =
@@ -2327,12 +2349,14 @@ public class ExoPlayerVideoBackend internal constructor(
 					delay(TIME_UPDATE_INTERVAL_MS)
 					if (seeks.current != null) continue
 					refreshCache()
+					checkAudioProgress()
 					bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
 				}
 			}
 	}
 
 	private fun stopTicking() {
+		underrunAtMs = null
 		ticker?.cancel()
 		ticker = null
 	}

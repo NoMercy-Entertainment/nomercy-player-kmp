@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.plugins.cast
 
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.drm.DrmPlugin
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.redacted
@@ -233,9 +234,25 @@ public open class CastSenderPlugin(
 	}
 
 	// The receiver fetches from another device: every address goes to it whole.
-	private suspend fun CastMediaInfo.addressed(): CastMediaInfo {
-		val shown: CastMediaMetadata? = metadata?.addressedImages()
-		return copy(contentId = receiverUrl(contentId), metadata = shown)
+	private suspend fun CastMediaInfo.addressed(): CastMediaInfo? {
+		val address = receiverUrl(contentId)
+		if (!canSend(address)) return null
+		return copy(contentId = address, metadata = metadata?.addressedImages())
+	}
+
+	private fun canSend(address: String): Boolean {
+		val player = attachedHost as? ComposedPlayer
+		val protection = player?.getPlugin(DrmPlugin.id)
+		val needsLicense = protection is DrmPlugin && protection.enabled() && protection.options.scheme.keySystem != null
+		val defaultReceiver = session is GoogleCastSession && session.usesDefaultReceiver
+		val reason =
+			when {
+				address.trimStart().substringBefore(':', "").lowercase() in LOCAL_SCHEMES -> "cast-local-address"
+				defaultReceiver && needsLicense -> "cast-license-unsupported"
+				else -> return true
+			}
+		unsupported(reason)
+		return false
 	}
 
 	private suspend fun CastMediaMetadata.addressedImages(): CastMediaMetadata {
@@ -392,7 +409,7 @@ public open class CastSenderPlugin(
 		positionSeconds: Double,
 	) {
 		val remote: CastSession = session ?: return
-		val whole: CastMediaInfo = media.addressed()
+		val whole = media.addressed() ?: return
 		if (whole.contentId == lastSentContentId || whole.contentId == loadingContentId) return
 
 		loadingContentId = whole.contentId
@@ -460,7 +477,12 @@ public open class CastSenderPlugin(
 
 		this.launch {
 			currentAddress = currentMediaInfo()?.contentId?.let { it to receiverUrl(it) }
-			runCatching { attachRemote(receiver) }.onFailure(::report)
+			val address = currentAddress?.second
+			if (address == null || canSend(address)) {
+				runCatching { attachRemote(receiver) }.onFailure(::report)
+			} else {
+				routed = false
+			}
 		}
 	}
 
@@ -601,13 +623,8 @@ public open class CastSenderPlugin(
 	}
 }
 
-/**
- * The item, with whatever the plugin's options say it did not carry.
- *
- * Applied here rather than at every call site, because a caller that forgets the
- * content type sends a receiver a stream it will not recognise and the failure
- * arrives as a blank television.
- */
+private val LOCAL_SCHEMES = setOf("blob", "file", "content", "filesystem", "android.resource")
+
 private fun CastMediaInfo.withDefaultsFrom(
 	opts: CastSenderOptions,
 	fallbackType: String,

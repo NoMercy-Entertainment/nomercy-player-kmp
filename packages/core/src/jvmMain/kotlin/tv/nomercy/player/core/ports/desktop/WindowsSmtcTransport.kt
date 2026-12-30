@@ -50,7 +50,10 @@ public class WindowsSmtcTransport(
 	// Enabled from what is wired rather than all on. A media key that lights up
 	// and does nothing is worse than one that is not offered, because the person
 	// pressing it concludes the application has hung.
+	@Volatile private var currentActions: TransportActions? = null
+
 	override fun setActionHandlers(actions: TransportActions) {
+		currentActions = actions
 		controls.enableButtons(
 			buildSet {
 				if (actions.onPlay != null) add(SmtcButton.PLAY)
@@ -60,7 +63,9 @@ public class WindowsSmtcTransport(
 				if (actions.onPrevious != null) add(SmtcButton.PREVIOUS)
 			},
 		)
-		controls.onButtonPressed { button -> dispatch(button, actions) }
+		controls.onButtonPressed { button ->
+			if (currentActions === actions) dispatch(button, actions)
+		}
 	}
 
 	override fun clear() {
@@ -69,6 +74,7 @@ public class WindowsSmtcTransport(
 	}
 
 	override fun release() {
+		currentActions = null
 		controls.onButtonPressed(null)
 		controls.close()
 	}

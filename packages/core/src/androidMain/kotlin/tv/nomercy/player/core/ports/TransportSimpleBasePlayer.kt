@@ -16,6 +16,7 @@ import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
@@ -73,13 +74,6 @@ internal class TransportSimpleBasePlayer(
 	val isVolumeRemoteNow: Boolean
 		get() = actions.isVolumeRemote?.invoke() == true
 
-	// Recomputed when the handlers change rather than per getState, because
-	// getState runs on every invalidation and the answer only moves when the
-	// plugin rewires. Which commands are in here is what the notification and
-	// the car draw: a command advertised with no handler behind it is a button
-	// that does nothing when pressed.
-	private var available: Player.Commands = commandsFor(actions)
-
 	var skipOffsetMs: Long = DEFAULT_SKIP_OFFSET_MS
 		set(value) {
 			if (field == value) return
@@ -89,10 +83,8 @@ internal class TransportSimpleBasePlayer(
 
 	fun setActions(actions: TransportActions) {
 		this.actions = actions
-		val commands = commandsFor(actions)
-		if (commands == available) return
-		available = commands
-		updates.request()
+		// Revoking a command cannot wait for the next metadata update.
+		onThreadOf(mainHandler) { invalidateState() }
 	}
 
 	// Every setter invalidates rather than pushing. Media3 pulls its state when
@@ -162,7 +154,7 @@ internal class TransportSimpleBasePlayer(
 		val isNews = isPlaying != playing || isWaiting != waiting
 		playing = isPlaying
 		waiting = isWaiting
-		val hasMoved: Boolean = progress.report(isPlaying && !isWaiting, positionMs)
+		val hasMoved = progress.report(isPlaying && !isWaiting, positionMs, playbackRate)
 		val needsUpdate = hasMoved || isNews || changed
 		if (needsUpdate) updates.request()
 	}
@@ -214,10 +206,11 @@ internal class TransportSimpleBasePlayer(
 		val builder =
 			State
 				.Builder()
-				.setAvailableCommands(available)
+				.setAvailableCommands(commandsFor(actions))
 				.setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
 				.setPlaybackState(if (failure == null) mediaStateFor(hasItem, waiting) else Player.STATE_IDLE)
 				.setPlayerError(failure)
+				.setPlaybackParameters(PlaybackParameters(progress.speed.toFloat()))
 				.setContentPositionMs(progress.currentPositionMs())
 				.also { state ->
 					// A session whose volume is LOCAL has its keys handled by the
@@ -404,18 +397,31 @@ internal class TransportSimpleBasePlayer(
 		// android.util at runtime.
 		fun commandIdsFor(actions: TransportActions): List<Int> {
 			val ids = ALWAYS.toMutableList()
-			if (actions.onSkipBackward != null) ids.add(Player.COMMAND_SEEK_BACK)
-			if (actions.onSkipForward != null) ids.add(Player.COMMAND_SEEK_FORWARD)
-			// Declared only when someone wants the presses. Media3 hands a volume
-			// key to the player only if the player says it takes one; otherwise the
-			// platform moves this device's own stream and the press never leaves.
-			if (actions.onVolumeStep != null) {
+			if (actions.onPlay != null || actions.onPause != null) ids.add(Player.COMMAND_PLAY_PAUSE)
+			if (actions.onStop != null) ids.add(Player.COMMAND_STOP)
+			ids.addSeekCommands(actions)
+			if (actions.onVolumeStep != null && actions.isVolumeRemote?.invoke() == true) {
 				ids.add(Player.COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS)
 				ids.add(Player.COMMAND_ADJUST_DEVICE_VOLUME)
 				ids.add(Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS)
 				ids.add(Player.COMMAND_GET_DEVICE_VOLUME)
 			}
 			return ids
+		}
+
+		private fun MutableList<Int>.addSeekCommands(actions: TransportActions) {
+			if (actions.onSeekTo != null) add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+			if (actions.onNext != null) {
+				add(Player.COMMAND_SEEK_TO_NEXT)
+				add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+			}
+			if (actions.onPrevious != null) {
+				add(Player.COMMAND_SEEK_TO_PREVIOUS)
+				add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+			}
+			if (actions.onNext != null || actions.onPrevious != null) add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
+			if (actions.onSkipBackward != null) add(Player.COMMAND_SEEK_BACK)
+			if (actions.onSkipForward != null) add(Player.COMMAND_SEEK_FORWARD)
 		}
 
 		// The playing item and at most the one before and the one after,
@@ -443,21 +449,9 @@ internal class TransportSimpleBasePlayer(
 
 		val ALWAYS: IntArray =
 			intArrayOf(
-				Player.COMMAND_PLAY_PAUSE,
-				Player.COMMAND_STOP,
 				// Media3 drops a car's playFromMediaId before onAddMediaItems
 				// unless the player takes a media item.
 				Player.COMMAND_SET_MEDIA_ITEM,
-				Player.COMMAND_SEEK_TO_NEXT,
-				Player.COMMAND_SEEK_TO_PREVIOUS,
-				// The item-to-item forms of the same two, which some controllers
-				// send in their place, and the pick of a row from the list a car
-				// shows. Without the last one the platform does not offer
-				// skip-to-queue-item and a row in that list does nothing.
-				Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-				Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-				Player.COMMAND_SEEK_TO_MEDIA_ITEM,
-				Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
 				Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
 				Player.COMMAND_GET_METADATA,
 				Player.COMMAND_GET_TIMELINE,

@@ -53,6 +53,8 @@ public open class RemoteVideoController(
 	private var subscription: Job? = null
 	private var connectionId: Long = 0
 	private val failures = CastFailureListeners()
+	internal var onLost: (() -> Unit)? = null
+
 
 	// Hear what goes wrong on the way to the set. The returned function stops listening.
 	public open fun observeFailures(listener: (CastException) -> Unit): () -> Unit = failures.observe(listener)
@@ -69,12 +71,13 @@ public open class RemoteVideoController(
 		subscription = null
 		currentStatus.value = RemoteStatus.CONNECTING
 		try {
-			currentState.value = client.getSession()
+			val session = client.getSession()
+			if (id != connectionId) return
+			currentState.value = session
 		} catch (failure: Throwable) {
 			if (id == connectionId) currentStatus.value = RemoteStatus.DISCONNECTED
 			throw failure
 		}
-		if (id != connectionId) return
 		currentStatus.value = RemoteStatus.CONNECTED
 
 		subscription =
@@ -88,9 +91,14 @@ public open class RemoteVideoController(
 						failures.report(CastException(CastErrorCodes.SESSION_LOST, "cast-stream-lost", lost))
 					}
 				} finally {
-					if (id == connectionId) currentStatus.value = RemoteStatus.DISCONNECTED
+					if (id == connectionId) lostConnection()
 				}
 			}
+	}
+
+	private fun lostConnection() {
+		disconnect()
+		onLost?.invoke()
 	}
 
 	public open fun disconnect() {
@@ -126,17 +134,12 @@ public open class RemoteVideoController(
 						)
 					}
 
-			is RemoteEvent.Playlist ->
-				currentState.value =
-					currentState.value?.copy(
-						playlistActiveIndex = event.playlist.activeIndex,
-						playlistLength = event.playlist.items.size,
-					)
+			is RemoteEvent.Playlist -> currentState.value = currentState.value?.withPlaylist(event.playlist)
 
 			// The set saying it is done with us — switched off, switched input,
 			// or another phone took it. Carrying on would leave a chrome
 			// offering control of something that stopped listening.
-			is RemoteEvent.Device -> if (event.action == DISCONNECTED) disconnect()
+			is RemoteEvent.Device -> if (event.action == DISCONNECTED) lostConnection()
 
 			// Passed up to whoever listens; a failure does not by itself mean the session ended.
 			is RemoteEvent.Failure -> failures.report(failureOf(event.reason))
@@ -212,25 +215,30 @@ public open class RemoteVideoController(
 			reason,
 		)
 
-	// Null for a word this build does not know. Returning a default would draw
-	// a set that is doing something unfamiliar as idle, which is worse than
-	// leaving the last known state up until the next frame corrects it.
-	private fun playbackStateOf(transport: String): RemotePlaybackState? =
-		when (transport) {
-			"playing" -> RemotePlaybackState.PLAYING
-			"paused" -> RemotePlaybackState.PAUSED
-			"buffering" -> RemotePlaybackState.BUFFERING
-			"ended" -> RemotePlaybackState.ENDED
-			"idle" -> RemotePlaybackState.IDLE
-			else -> null
-		}
-
 	private companion object {
 		const val DISCONNECTED = "disconnected"
 
 		// Kotlin exposes this constant as a public JVM field even on a private companion.
 		const val MILLIS_PER_SECOND = 1_000.0
 	}
+}
+
+private fun playbackStateOf(transport: String): RemotePlaybackState? =
+	RemotePlaybackState.entries.firstOrNull { it.name.lowercase() == transport }
+
+private fun RemotePlayerState.withPlaylist(playlist: RemotePlaylist): RemotePlayerState {
+	val selected = playlist.items.getOrNull(playlist.activeIndex)
+	val changed = selected?.id != itemId
+	val kind = RemoteItemKind.entries.firstOrNull { it.name.equals(selected?.kind, ignoreCase = true) }
+	return copy(
+		playlistActiveIndex = playlist.activeIndex,
+		playlistLength = playlist.items.size,
+		itemId = selected?.id.orEmpty(),
+		itemTitle = selected?.title.orEmpty(),
+		itemKind = kind ?: RemoteItemKind.NONE,
+		positionMs = if (changed) 0 else positionMs,
+		durationMs = if (changed) selected?.durationMs ?: 0 else durationMs,
+	)
 }
 
 // Volume, tracks and quality on the television.

@@ -445,16 +445,24 @@ internal class Media3SystemTransport(
 		serviceRefused?.invoke(serviceRefusalReason(failure, Build.VERSION.SDK_INT), failure)
 	}
 
+	private val expireWifi = Runnable {
+		if (wifiLock?.isHeld == true) wifiLock.release()
+	}
+
 	private fun holdLocks(hold: Boolean) {
 		// Guarded on the lock's own view of itself rather than on a flag here.
 		// A wake lock released twice throws, and the state that matters is the
 		// one Android holds.
 		if (hold) {
 			if (wakeLock?.isHeld == false) wakeLock.acquire(WAKE_TIMEOUT_MS)
-			if (wifiLock?.isHeld == false) wifiLock.acquire()
+			if (wifiLock?.isHeld == false) {
+				wifiLock.acquire()
+				mainHandler.postDelayed(expireWifi, WAKE_TIMEOUT_MS)
+			}
 		} else {
 			if (wakeLock?.isHeld == true) wakeLock.release()
-			if (wifiLock?.isHeld == true) wifiLock.release()
+			mainHandler.removeCallbacks(expireWifi)
+			expireWifi.run()
 		}
 	}
 

@@ -21,6 +21,19 @@ import kotlin.test.assertTrue
 class SystemMediaAndroidTest {
 	private val song = NowPlaying(title = "Rain", artist = "Glass Trio", album = "Seasons", durationMs = 90_000)
 
+	@Test
+	fun aTitleUpdateKeepsTheSpeedAndPositionChosenAfterBuffering() {
+		var elapsed = 0L
+		val bridge = TransportSimpleBasePlayer(updateWindowMs = 0, nowMs = { elapsed })
+		bridge.setNowPlaying(song)
+		bridge.setPlayback(TransportPlaybackState.PLAYING, 24_000, 0.0)
+		bridge.setPlayback(TransportPlaybackState.PLAYING, 24_000, 1.5)
+		elapsed = 2_000
+		bridge.setNowPlaying(song.copy(title = "Summer Rain"))
+		assertEquals(1.5f, bridge.playbackParameters.speed)
+		assertEquals(27_000L, bridge.currentPosition)
+	}
+
 	// line-start/android-metadata-resets
 	@Test
 	fun correctingTheTitlePreservesTheRunningClockAndPlayState() {

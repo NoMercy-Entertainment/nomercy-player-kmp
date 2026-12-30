@@ -224,7 +224,7 @@ class CastSenderRemoteTest {
 			testScheduler.runCurrent()
 
 			assertEquals(false, rig.local.playing)
-			assertTrue(240.0 !in rig.local.seekedTo.drop(seeks), "the finished position was restored")
+			assertEquals(listOf(240.0), rig.local.seekedTo.drop(seeks))
 		}
 
 	// casting/blob-source

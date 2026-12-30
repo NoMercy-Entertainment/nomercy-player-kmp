@@ -11,6 +11,7 @@ package tv.nomercy.player.video.cast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.BeforeEvent
 import tv.nomercy.player.core.events.CastTarget
 import tv.nomercy.player.core.events.CoreEvents
@@ -67,6 +68,14 @@ public open class VideoCastPlugin(
 	public open val casting: Boolean get() = controller.status.value == RemoteStatus.CONNECTED
 
 	private var stopListening: List<() -> Unit> = emptyList()
+
+	internal fun followReceiverLoss(player: ComposedPlayer) {
+		player.on(CastSenderEventKeys.DisconnectedOnPlayer) {
+			val sender = this
+			val remote = castState.value
+			if (remote != null && player.getPlugin(id) === sender) launch { player.resumeFrom(sender, remote) }
+		}
+	}
 
 	override fun use() {
 		stopListening = listOf(controller.observeFailures(::surface), waker.observeFailures(::surface))
@@ -130,7 +139,11 @@ public open class VideoCastPlugin(
 
 		controller.connect()
 		val accepted = controller.launch(url, positionSeconds = position)
-		if (!accepted) controller.disconnect()
+		if (accepted) {
+			controller.onLost = { emit(CastSenderEventKeys.Disconnected, Unit) }
+		} else {
+			controller.disconnect()
+		}
 		return accepted
 	}
 
@@ -142,6 +155,7 @@ public open class VideoCastPlugin(
 	// reclaim that restarted the film would be worse than one that resumed
 	// where this device left off.
 	override suspend fun reclaim(): Double? {
+		controller.onLost = null
 		val positionMs: Long? = controller.state.value?.positionMs
 
 		controller.disconnect()
@@ -172,11 +186,13 @@ public open class VideoCastPlugin(
 	}
 
 	public open suspend fun stopCast() {
+		controller.onLost = null
 		controller.stop()
 		controller.disconnect()
 	}
 
 	override fun dispose() {
+		controller.onLost = null
 		stopListening.forEach { it() }
 		stopListening = emptyList()
 		controller.disconnect()
@@ -204,6 +220,20 @@ public open class VideoCastPlugin(
 	// local player, which raises its own before-pause, which without this would
 	// be sent straight back to the set that sent it.
 	private fun shouldRoute(source: String?): Boolean = casting && source != ActionSource.REMOTE
+}
+
+private suspend fun ComposedPlayer.resumeFrom(
+	sender: VideoCastPlugin,
+	remote: RemotePlayerState,
+) {
+	if (sender.status.value != RemoteStatus.DISCONNECTED || sender.castState.value !== remote) return
+	if (remote.itemId.isNotBlank() && remote.itemId != item()?.id) {
+		if (queueIndexOf(remote.itemId) < 0) return
+		item(remote.itemId, autoplay = false)
+	}
+	if (transferTo(null) && remote.playbackState == RemotePlaybackState.PLAYING) {
+		play(ActionOptions(source = ActionSource.REMOTE))
+	}
 }
 
 private const val MILLIS_PER_SECOND = 1_000

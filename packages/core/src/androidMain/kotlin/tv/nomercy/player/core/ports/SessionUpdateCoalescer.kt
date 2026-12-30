@@ -91,27 +91,35 @@ internal class PlaybackProgress(
 	private val nowMs: () -> Long,
 ) {
 	private var playing = false
+	var speed = 1.0
+		private set
 	private var positionMs = 0L
 	private var shownAtMs = 0L
 
 	fun report(
 		playing: Boolean,
 		positionMs: Long,
+		playbackRate: Double = 1.0,
 	): Boolean {
 		val now = nowMs()
-		val expected = if (this.playing) this.positionMs + (now - shownAtMs) else this.positionMs
-		if (playing == this.playing && abs(positionMs - expected) <= DRIFT_MS) return false
+		val nextSpeed = playbackRate.takeIf { it.isFinite() && it > 0 } ?: speed
+		val sameClock = playing == this.playing && nextSpeed == speed
+		if (sameClock && abs(positionMs - at(now)) <= DRIFT_MS) return false
 		this.playing = playing
+		speed = nextSpeed
 		this.positionMs = positionMs
 		shownAtMs = now
 		return true
 	}
 
 	// Where playback is now, for a state built from a skipped report.
-	fun currentPositionMs(): Long = if (playing) positionMs + (nowMs() - shownAtMs) else positionMs
+	fun currentPositionMs(): Long = at(nowMs())
+
+	private fun at(now: Long): Long = if (playing) positionMs + ((now - shownAtMs) * speed).toLong() else positionMs
 
 	fun reset() {
 		playing = false
+		speed = 1.0
 		positionMs = 0L
 		shownAtMs = 0L
 	}
