@@ -106,9 +106,20 @@ private class Film(
 class VideoScenarioTest {
 	@Test
 	fun leavesToARealEngineWhatAScriptedOneCannotJudge() {
-		val left: List<String> = scenariosFor("video").filterNot { it.runsWith(SCRIPTED_ENGINE) }.map { it.id }
+		val left: Set<String> =
+			scenariosFor("video")
+				.filterNot { it.runsWith(SCRIPTED_ENGINE) }
+				.map { it.id }
+				.toSet()
+		val onlyReal: Set<String> =
+			setOf(
+				"line/retries-stop-at-failure",
+				"line/silence-ends-the-title",
+				"queue/direct-load-plays-after-silence",
+				"screen/hdr-only-on-a-plain-screen",
+			)
 
-		assertEquals(listOf("screen/hdr-only-on-a-plain-screen"), left)
+		assertEquals(onlyReal, left)
 	}
 
 	@Test

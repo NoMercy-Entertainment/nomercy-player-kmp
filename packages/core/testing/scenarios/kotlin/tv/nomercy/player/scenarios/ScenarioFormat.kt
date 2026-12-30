@@ -49,8 +49,8 @@ internal class Scenario(
 	fun runsWith(abilities: Set<String>): Boolean = abilities.containsAll(needs)
 }
 
-/** The scripted engine has none of the abilities a scenario can ask for. */
-internal val SCRIPTED_ENGINE: Set<String> = emptySet()
+/** The runner decides when the scripted engine fails; it has no picture and no requests of its own. */
+internal val SCRIPTED_ENGINE: Set<String> = setOf("scripted_engine")
 
 internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.content
 

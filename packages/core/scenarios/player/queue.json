@@ -137,6 +137,7 @@
       "id": "queue/direct-load-recovers",
       "promise": "An item loaded directly, not from the queue, is opened again by recovery too.",
       "players": ["video"],
+      "needs": ["scripted_engine"],
       "history": ["picture/direct-load-recovers"],
       "fault": "playlist-silent-once",
       "queue": ["a"],
@@ -152,6 +153,29 @@
         "never": ["error", "itemFailed"],
         "state": { "waiting": false },
         "opened": ["a", "stream", "stream"]
+      }
+    },
+    {
+      "id": "queue/direct-load-plays-after-silence",
+      "promise": "A title opened directly plays when its first playlist request gets no answer.",
+      "players": ["video"],
+      "needs": ["real_engine"],
+      "fault": "playlist-silent-once",
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "call": "load", "items": ["stream"] },
+        { "engine": "fails", "what": "playlist" },
+        { "engine": "ready" },
+        { "call": "play" },
+        { "engine": "playing" },
+        { "engine": "time", "seconds": 2 }
+      ],
+      "then": {
+        "events": [{ "name": "mediaReady" }, { "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "waiting": false },
+        "requests": { "playlistAtLeast": 2 }
       }
     },
     {

@@ -77,7 +77,7 @@
           "additionalProperties": false,
           "required": ["engine"],
           "properties": {
-            "engine": { "enum": ["ready", "ended", "stalled", "waiting", "playing", "time", "quality", "fails"] },
+            "engine": { "enum": ["ready", "ended", "stalled", "waiting", "playing", "time", "quality", "fails", "itemFailed"] },
             "seconds": { "type": "number", "minimum": 0 },
             "level": { "type": "integer", "minimum": 0 },
             "what": { "enum": ["playlist", "empty_playlist", "piece", "picture", "sound"] },
@@ -131,6 +131,15 @@
         "error": { "$ref": "#/definitions/failure" },
         "warning": { "$ref": "#/definitions/failure" },
         "opened": { "type": "array", "items": { "type": "string" } },
+        "requests": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["playlistAtLeast"],
+          "properties": {
+            "playlistAtLeast": { "type": "integer", "minimum": 1 },
+            "afterItemFailed": { "const": 0 }
+          }
+        },
         "asked": {
           "type": "array",
           "items": {

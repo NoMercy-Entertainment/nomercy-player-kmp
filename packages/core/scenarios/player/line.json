@@ -79,6 +79,7 @@
       "id": "line/no-answer-times-out",
       "promise": "A request that never gets an answer ends after a set time and is reported.",
       "players": ["video"],
+      "needs": ["scripted_engine"],
       "history": ["picture/every-request-times-out", "system-setup/timeout-said-as-timeout"],
       "fault": "playlist-silent",
       "queue": ["stream"],
@@ -106,6 +107,7 @@
       "id": "line/retries-have-a-limit",
       "promise": "A playlist that keeps failing is tried a few times, then the failure is shown.",
       "players": ["video"],
+      "needs": ["scripted_engine"],
       "history": ["picture/retry-has-a-cap"],
       "fault": "playlist-silent",
       "queue": ["stream"],
@@ -128,6 +130,46 @@
         "events": [{ "name": "itemFailed" }],
         "state": { "playing": false },
         "opened": ["stream", "stream", "stream", "stream", "stream", "stream"]
+      }
+    },
+    {
+      "id": "line/silence-ends-the-title",
+      "promise": "If the playlist never answers, the player reports one failure at its recovery limit.",
+      "players": ["video"],
+      "needs": ["real_engine"],
+      "fault": "playlist-silent",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist" },
+        { "engine": "itemFailed" }
+      ],
+      "then": {
+        "events": [{ "name": "backend:error" }, { "name": "error" }, { "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "waiting": false, "item": "stream" },
+        "error": { "code": "core:network/stalled", "reason": "network_unreachable", "part": "line" }
+      }
+    },
+    {
+      "id": "line/retries-stop-at-failure",
+      "promise": "The player retries a silent playlist and stops asking as soon as the title fails.",
+      "players": ["video"],
+      "needs": ["real_engine"],
+      "fault": "playlist-silent",
+      "queue": ["stream"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "fails", "what": "playlist" },
+        { "engine": "itemFailed" },
+        { "wait_seconds": 10 }
+      ],
+      "then": {
+        "events": [{ "name": "backend:error" }, { "name": "error" }, { "name": "itemFailed" }],
+        "never": ["playing"],
+        "state": { "playing": false, "waiting": false, "item": "stream" },
+        "error": { "code": "core:network/stalled", "reason": "network_unreachable", "part": "line" },
+        "requests": { "playlistAtLeast": 2, "afterItemFailed": 0 }
       }
     },
     {

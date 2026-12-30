@@ -2,7 +2,7 @@
   "version": "2.17.0",
   "provenance": {
     "version": "2.17.0",
-    "commit": "c838d5e7",
+    "commit": "eeb2a2b9",
     "commitsAheadOfTag": -1,
     "dirty": false
   },
@@ -630,6 +630,11 @@
     {
       "name": "seekPrevented",
       "payload": "{ reason: PreventedReason; cause?: unknown }",
+      "map": "base"
+    },
+    {
+      "name": "seekStep",
+      "payload": "{ seconds: number }",
       "map": "base"
     },
     {
@@ -2067,6 +2072,17 @@
       "arities": [
         1,
         2
+      ]
+    },
+    {
+      "name": "seekStep",
+      "signature": "{\n    (): number;\n    (seconds: number): void;\n  }",
+      "player": "music",
+      "group": "core/transport",
+      "kind": "accessor",
+      "arities": [
+        0,
+        1
       ]
     },
     {
@@ -3653,6 +3669,17 @@
       "arities": [
         1,
         2
+      ]
+    },
+    {
+      "name": "seekStep",
+      "signature": "{\n    (): number;\n    (seconds: number): void;\n  }",
+      "player": "video",
+      "group": "core/transport",
+      "kind": "accessor",
+      "arities": [
+        0,
+        1
       ]
     },
     {
@@ -6042,6 +6069,14 @@
       {
         "id": "real_screen",
         "meaning": "A real engine draws the picture, so what a screen can show is judged."
+      },
+      {
+        "id": "scripted_engine",
+        "meaning": "The runner controls each engine failure and the recovery clock."
+      },
+      {
+        "id": "real_engine",
+        "meaning": "The playback engine makes its own network requests and decides when to retry."
       }
     ]
   }
