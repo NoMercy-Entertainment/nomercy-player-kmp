@@ -47,8 +47,13 @@ public class TransportController(
 	private val ctx: PlayerContext,
 	private val queue: QueueController,
 ) {
+	init {
+		ctx.resumePlayback = { play() }
+	}
+
 	public suspend fun play(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
+		ctx.reportLog.playRequested()
 		val asked: Int = ctx.halts
 		ctx.pendingPlay = asked
 		try {

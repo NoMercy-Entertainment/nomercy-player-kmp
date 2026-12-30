@@ -193,6 +193,7 @@ public open class MusicConnectPlugin(
 	protected open fun nowMs(): Long = player.now()
 
 	override fun use() {
+		resetSession()
 		on(CoreEvents.BeforePlay) { event -> guard(event, ConnectCommand.PLAY) }
 		on(CoreEvents.BeforePause) { event -> guard(event, ConnectCommand.PAUSE) }
 		on(CoreEvents.BeforeStop) { event -> guard(event, ConnectCommand.STOP) }
@@ -250,79 +251,41 @@ public open class MusicConnectPlugin(
 
 	// What the server said, once the gate has let it through.
 	protected open fun applyServerFrame(frame: MusicPlayerState) {
-		val nextSeq: Long = nextAppliedSeqOrNull(frame.seq, lastAppliedSeq) ?: return
-		lastAppliedSeq = nextSeq
-
-		// Every frame that gets this far, whatever it says about the session —
-		// regardless of this device's own role, and regardless of whether it
-		// carries an item at all. The value is read by whichever device is
-		// about to step a volume it does not own, and it has to be current the
-		// instant that press happens, not only while a track is loaded.
+		lastAppliedSeq = nextAppliedSeqOrNull(frame.seq, lastAppliedSeq) ?: return
 		_remoteVolume.value = frame.volumePercentage
 
-		// No item is the session ending, and it ends everywhere at once. The
-		// device that was playing stops and every other one stops mirroring,
-		// which is why this happens before the role is reconciled — after it,
-		// the device that just stopped being active would take the passive
-		// branch and start following a session that no longer exists.
-		val item: PlaylistItem? = frame.item
-		if (item == null) {
-			endSession(frame)
-			return
-		}
-
-		// A frame carrying an item is the server caught up, whatever its clock
-		// says — the window has done its job and holding it open longer would
-		// only delay a real session end.
+		val item = frame.item ?: return endSession(frame)
 		localStartUntilMs = 0
-
-		val wasActive: Boolean = role == DeviceRole.ACTIVE
+		val wasActive = isActiveDevice
 		activeDeviceId = frame.deviceId
 
-		// This device's own level, applied before the staleness gate below.
-		// Living in applyUniversalSettings meant a frame dropped as stale — one
-		// naming a track this device had already moved past — took the volume
-		// change with it, so a level sent to a device that was mid-advance was
-		// silently discarded (measured on the living-room TV: the phone
-		// addressed SetDeviceVolumeCommand correctly and nothing moved).
+		// A stale track can still carry a new volume for this device.
 		ownVolumeIn(frame, channel.deviceId)?.let { own -> scope.launch { applyOwnVolume(own) } }
 
-		// One coroutine for the whole frame, in order. Two would race: the queue
-		// is written by the settings and read by the load, and a load that
-		// arrived first would look for a track the player has not been given.
 		scope.launch {
-			// Read before the settings rewrite the queue. Afterwards the current
-			// item IS the frame's item, so a track change compared against it
-			// always looks like no change — the engine keeps the old song while
-			// every other device moves on.
-			val heldItemId: String? = player.item()?.id
-
-			// A frame the server sent before it heard this device move on is
-			// dropped whole rather than partly applied. Letting it through to
-			// the settings would rewrite the queue around the song that just
-			// ended, and the next frame would rewrite it back.
-			// Only a device that actually HELD a different track can have been
-			// overtaken by one. A device holding nothing — every mirroring
-			// device, by design, and every device the server is about to
-			// promote — has no track to be overtaken from, and comparing null
-			// against the frame's id made EVERY frame look overtaken. Whenever
-			// the shield window covered it the whole frame was dropped: no
-			// queue, no promotion, no mirror. That is a handoff that produces
-			// silence and a track drawn as live, and a passive device whose
-			// current item never updates.
-			val overtaken: Boolean =
-				heldItemId != null && heldItemId != item.id && !isFadeTarget(item.id)
-			val stale: Boolean = overtaken && advanceShield.precedes(frame.serverTimeMs, nowMs())
-
-			if (!stale) {
+			// Compare before settings replace the queue and move its cursor.
+			val heldItemId = player.item()?.id
+			if (!isStale(frame, item, heldItemId, wasActive)) {
 				applyUniversalSettings(frame)
-				if (role == DeviceRole.ACTIVE) {
+				if (isActiveDevice) {
 					applyActiveFrame(frame, item, justBecameActive = !wasActive, heldItemId = heldItemId)
 				} else {
 					applyPassiveFrame(frame, item)
 				}
 			}
 		}
+	}
+
+	private fun isStale(
+		frame: MusicPlayerState,
+		item: PlaylistItem,
+		heldItemId: String?,
+		wasActive: Boolean,
+	): Boolean {
+		val overtaken = heldItemId != null && heldItemId != item.id && !isFadeTarget(item.id)
+		if (overtaken && advanceShield.precedes(frame.serverTimeMs, nowMs())) return true
+		val stillActive = wasActive && isActiveDevice
+		return stillActive && playingShield.precedes(frame.serverTimeMs, nowMs())
 	}
 
 	// A device that is not playing follows without ever loading anything.
@@ -337,6 +300,7 @@ public open class MusicConnectPlugin(
 		frame: MusicPlayerState,
 		item: PlaylistItem,
 	) {
+		cancelLoadContinuation()
 		val held: Boolean = playingShield.holds(frame.serverTimeMs, nowMs())
 		if (!held) playingShield = null
 
@@ -411,6 +375,14 @@ public open class MusicConnectPlugin(
 			return
 		}
 
+		reconcileTrack(frame, target)
+	}
+
+	private suspend fun reconcileTrack(
+		frame: MusicPlayerState,
+		target: Double,
+	) {
+		if (readySubscription != null) return armLoadContinuation(frame, target)
 		if (abs(player.time() - target) > DRIFT_TOLERANCE_SECONDS) player.time(target, remote)
 		matchPlaybackTo(frame)
 	}
@@ -444,21 +416,8 @@ public open class MusicConnectPlugin(
 		return start != NMMusicPlayer.PreparedStart.MISSING
 	}
 
-	// What happens once the engine has the track.
-	//
-	// The ready arm ends only itself, not the failure arms beside it. MediaReady
-	// says the engine holds a source, never that the bytes behind it arrived —
-	// load() on the real backend (ExoPlayerVideoBackend.load) returns as soon as
-	// prepare() is called and reports a bad response later, off its own loading
-	// thread, once the fetch it started actually completes. Measured live, real
-	// phone, 2026-09-08: a track's MediaReady fired at once and its real 404
-	// surfaced roughly a minute later — so a version of this that let "ready"
-	// retire the failure listeners was deaf to the one failure shape production
-	// hits, and recovery from a genuine stream error never ran at all, first
-	// failure or fifth. The failure arms stay live for the rest of this load's
-	// life and are only replaced by the next armLoadContinuation/
-	// recoverFromLoadFailure call, or torn down deliberately by
-	// cancelLoadContinuation.
+	// Keep the failure listeners after MediaReady. ExoPlayer can still report
+	// a failed download after it accepts the source.
 	private fun armLoadContinuation(
 		frame: MusicPlayerState,
 		seekSeconds: Double,
@@ -737,10 +696,21 @@ public open class MusicConnectPlugin(
 	private fun endSession(frame: MusicPlayerState) {
 		if (frame.deviceId == channel.deviceId && nowMs() < localStartUntilMs) return
 
+		resetSession()
+		scope.launch { player.stop(remote) }
+	}
+
+	private fun resetSession() {
 		activeDeviceId = null
+		lastAppliedSeq = 0
+		playingShield = null
+		advanceShield = null
+		crossfadeTargetId = null
+		localStartUntilMs = 0
+		pauseIntentUntilMs = 0
+		settlingUntilMs = 0
 		cancelLoadContinuation()
 		ticker.clear()
-		scope.launch { player.stop(remote) }
 	}
 
 	// The two settle windows a local command opens.
@@ -753,6 +723,8 @@ public open class MusicConnectPlugin(
 	// track and stopped there, with the session still claiming to play. A pause
 	// is only wanted once the server has caught up.
 	private fun armWindowsFor(command: String) {
+		val changesPlayback = command == ConnectCommand.PLAY || command == ConnectCommand.PAUSE
+		if (isActiveDevice && changesPlayback) playingShield = armed()
 		if (command == ConnectCommand.PAUSE || command == ConnectCommand.STOP) {
 			pauseIntentUntilMs = nowMs() + SETTLEMENT_MS
 		}
@@ -763,22 +735,13 @@ public open class MusicConnectPlugin(
 		}
 	}
 
-	// Optimistic, ahead of the round trip — the same reasoning as the deleted
-	// MusicPlayerStore's own version: flipping activeDeviceId here keeps every
-	// observer keyed off role/isActiveDevice correct immediately, even if the
-	// server's ChangeDevice broadcast is delayed. A later frame naming another
-	// device still demotes normally through applyServerFrame; this only sets
-	// the optimistic starting point, never bypasses that.
-	//
-	// Also arms settlingUntilMs, same as applyActiveFrame does for a
-	// server-driven promotion — without it the confirming frame's own
-	// justBecameActive check reads false, since this flip already happened.
+	// A passive device must wait for the hub to move playback off the other device.
 	private fun claimActiveForLocalPlaybackStart() {
-		settlingUntilMs = nowMs() + SETTLEMENT_MS
-		// A round trip's worth, the same budget the optimistic shield uses, and
-		// for the same reason: it has to survive a bad connection.
-		localStartUntilMs = nowMs() + OPTIMISTIC_SHIELD_MS
-		activeDeviceId = channel.deviceId
+		if (role != DeviceRole.PASSIVE) {
+			settlingUntilMs = nowMs() + SETTLEMENT_MS
+			localStartUntilMs = nowMs() + OPTIMISTIC_SHIELD_MS
+			activeDeviceId = channel.deviceId
+		}
 		scope.launch { channel.changeDevice(channel.deviceId) }
 	}
 

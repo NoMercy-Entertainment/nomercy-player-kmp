@@ -424,12 +424,13 @@ internal suspend fun PlayerContext.loadAgain(
 	kind: LoadKind,
 ): Boolean {
 	val asked = halts
-	val returning = loadFailed && canResume
-	val isLoaded: Boolean = loadSource(item, opts, kind)
+	val returning = loadFailed && canResume && opts.autoplay
+	// A restored line needs permission from Connect before the engine starts.
+	val load = if (returning) opts.copy(autoplay = false) else opts
+	val isLoaded: Boolean = loadSource(item, load, kind, playWhenReady = opts.autoplay)
 	val isStillWanted: Boolean = opts.autoplay && asked == halts
 	if (isLoaded && isStillWanted) {
-		if (returning) transitionPhase(PlayerPhase.STARTING)
-		if (phase != PlayerPhase.PAUSED) backend?.play()
+		if (returning) resumePlayback() else if (phase != PlayerPhase.PAUSED) backend?.play()
 	}
 	return isLoaded
 }

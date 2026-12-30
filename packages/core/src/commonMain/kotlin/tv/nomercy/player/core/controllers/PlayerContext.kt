@@ -77,7 +77,7 @@ public class PlayerContext(
 	public var backend: MediaBackend? = null,
 ) {
 	/** What the report of this player needs from the events that passed. */
-	internal val reportLog: ReportLog = ReportLog().also { log -> emitter.onAll(log::note) }
+	internal val reportLog: ReportLog = ReportLog { playbackItem?.title }.also { log -> emitter.onAll(log::note) }
 
 	internal val ownedScope: Lazy<CoroutineScope> =
 		lazy {
@@ -298,6 +298,7 @@ public class PlayerContext(
 	internal var playedItemId: String? = null
 	internal var gaveUp: Int? = null
 	internal var canResume: Boolean = false
+	internal var resumePlayback: suspend () -> Unit = { backend?.play() }
 	internal val missingTail: MissingTail by lazy { MissingTail(this) }
 	internal var failedOpen: PlaylistItem? = null
 
