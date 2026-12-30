@@ -77,7 +77,7 @@ public object CastTranslations {
 			"plugin.cast-sender.disconnected" to "Verbinding met {device} verbreek",
 			"plugin.cast-sender.error.session-failed" to "Kon nie die uitsaai-sessie begin nie.",
 			"plugin.cast-sender.error.load-failed" to "Die uitsaaitoestel het die media geweier.",
-			"plugin.cast-sender.error.generic" to "\\'n Uitsaaifout het voorgekom.",
+			"plugin.cast-sender.error.generic" to "'n Uitsaaifout het voorgekom.",
 			"plugin.cast-sender.action.connect" to "Gooi",
 			"plugin.cast-sender.action.disconnect" to "Stop uitsaai",
 			"plugin.cast-sender.state.buffering" to "Bufferend",
@@ -135,17 +135,17 @@ public object CastTranslations {
 
 	private fun CA(): Map<String, String> =
 		mapOf(
-			"plugin.cast-sender.unavailable" to "L\\'emissió no està disponible en aquest dispositiu.",
-			"plugin.cast-sender.connecting" to "S\\'està connectant a {device}…",
-			"plugin.cast-sender.connected" to "S\\'està emetent a {device}",
-			"plugin.cast-sender.disconnected" to "S\\'ha desconnectat de {device}",
-			"plugin.cast-sender.error.session-failed" to "No s\\'ha pogut iniciar la sessió de transmissió.",
+			"plugin.cast-sender.unavailable" to "L'emissió no està disponible en aquest dispositiu.",
+			"plugin.cast-sender.connecting" to "S'està connectant a {device}…",
+			"plugin.cast-sender.connected" to "S'està emetent a {device}",
+			"plugin.cast-sender.disconnected" to "S'ha desconnectat de {device}",
+			"plugin.cast-sender.error.session-failed" to "No s'ha pogut iniciar la sessió de transmissió.",
 			"plugin.cast-sender.error.load-failed" to "El dispositiu de transmissió ha rebutjat el contingut.",
-			"plugin.cast-sender.error.generic" to "S\\'ha produït un error de transmissió.",
+			"plugin.cast-sender.error.generic" to "S'ha produït un error de transmissió.",
 			"plugin.cast-sender.action.connect" to "Emetre",
 			"plugin.cast-sender.action.disconnect" to "Atura la transmissió",
 			"plugin.cast-sender.state.buffering" to "Carregant memòria intermèdia",
-			"plugin.cast-sender.state.playing" to "S\\'està reproduint a {device}",
+			"plugin.cast-sender.state.playing" to "S'està reproduint a {device}",
 			"plugin.cast-sender.state.paused" to "En pausa a {device}",
 		)
 
@@ -171,14 +171,14 @@ public object CastTranslations {
 			"plugin.cast-sender.connecting" to "Yn cysylltu â {device}…",
 			"plugin.cast-sender.connected" to "Castio i {device}",
 			"plugin.cast-sender.disconnected" to "Datgysylltwyd o {device}",
-			"plugin.cast-sender.error.session-failed" to "Methwyd dechrau\\'r sesiwn castio.",
-			"plugin.cast-sender.error.load-failed" to "Gwrthododd y ddyfais gastio\\'r cyfrwng.",
+			"plugin.cast-sender.error.session-failed" to "Methwyd dechrau'r sesiwn castio.",
+			"plugin.cast-sender.error.load-failed" to "Gwrthododd y ddyfais gastio'r cyfrwng.",
 			"plugin.cast-sender.error.generic" to "Digwyddodd gwall castio.",
 			"plugin.cast-sender.action.connect" to "Bwrw",
 			"plugin.cast-sender.action.disconnect" to "Stopio castio",
 			"plugin.cast-sender.state.buffering" to "Bwffro",
 			"plugin.cast-sender.state.playing" to "Yn chwarae ar {device}",
-			"plugin.cast-sender.state.paused" to "Wedi\\'i oedi ar {device}",
+			"plugin.cast-sender.state.paused" to "Wedi'i oedi ar {device}",
 		)
 
 	private fun DA(): Map<String, String> =
@@ -327,13 +327,13 @@ public object CastTranslations {
 
 	private fun FR(): Map<String, String> =
 		mapOf(
-			"plugin.cast-sender.unavailable" to "La diffusion n\\'est pas disponible sur cet appareil.",
+			"plugin.cast-sender.unavailable" to "La diffusion n'est pas disponible sur cet appareil.",
 			"plugin.cast-sender.connecting" to "Connexion à {device}…",
 			"plugin.cast-sender.connected" to "Diffusion vers {device}",
 			"plugin.cast-sender.disconnected" to "Déconnecté de {device}",
 			"plugin.cast-sender.error.session-failed" to "Impossible de démarrer la session de diffusion.",
-			"plugin.cast-sender.error.load-failed" to "L\\'appareil de diffusion a refusé le média.",
-			"plugin.cast-sender.error.generic" to "Une erreur de diffusion s\\'est produite.",
+			"plugin.cast-sender.error.load-failed" to "L'appareil de diffusion a refusé le média.",
+			"plugin.cast-sender.error.generic" to "Une erreur de diffusion s'est produite.",
 			"plugin.cast-sender.action.connect" to "Diffusion",
 			"plugin.cast-sender.action.disconnect" to "Arrêter la diffusion",
 			"plugin.cast-sender.state.buffering" to "Mise en mémoire tampon",
@@ -875,9 +875,9 @@ public object CastTranslations {
 			"plugin.cast-sender.connecting" to "Connexion a {device}…",
 			"plugin.cast-sender.connected" to "Difusion cap a {device}",
 			"plugin.cast-sender.disconnected" to "Desconnectat de {device}",
-			"plugin.cast-sender.error.session-failed" to "Impossible d\\'aviar la session de difusion.",
-			"plugin.cast-sender.error.load-failed" to "L\\'aparelh de difusion a refusat lo mèdia.",
-			"plugin.cast-sender.error.generic" to "Una error de difusion s\\'es producha.",
+			"plugin.cast-sender.error.session-failed" to "Impossible d'aviar la session de difusion.",
+			"plugin.cast-sender.error.load-failed" to "L'aparelh de difusion a refusat lo mèdia.",
+			"plugin.cast-sender.error.generic" to "Una error de difusion s'es producha.",
 			"plugin.cast-sender.action.connect" to "Emetre",
 			"plugin.cast-sender.action.disconnect" to "Arrestar la difusion",
 			"plugin.cast-sender.state.buffering" to "Cargament",
@@ -887,9 +887,9 @@ public object CastTranslations {
 
 	private fun PA(): Map<String, String> =
 		mapOf(
-			"plugin.cast-sender.unavailable" to "ਇਸ ਡਿਵਾਈਸ \\'ਤੇ ਕਾਸਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+			"plugin.cast-sender.unavailable" to "ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਕਾਸਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
 			"plugin.cast-sender.connecting" to "{device} ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ…",
-			"plugin.cast-sender.connected" to "{device} \\'ਤੇ ਕਾਸਟ ਹੋ ਰਿਹਾ ਹੈ",
+			"plugin.cast-sender.connected" to "{device} 'ਤੇ ਕਾਸਟ ਹੋ ਰਿਹਾ ਹੈ",
 			"plugin.cast-sender.disconnected" to "{device} ਤੋਂ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ",
 			"plugin.cast-sender.error.session-failed" to "ਕਾਸਟ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।",
 			"plugin.cast-sender.error.load-failed" to "ਕਾਸਟ ਡਿਵਾਈਸ ਨੇ ਮੀਡੀਆ ਅਸਵੀਕਾਰ ਕਰ ਦਿੱਤਾ।",
@@ -897,8 +897,8 @@ public object CastTranslations {
 			"plugin.cast-sender.action.connect" to "ਕਾਸਟ",
 			"plugin.cast-sender.action.disconnect" to "ਕਾਸਟ ਕਰਨਾ ਬੰਦ ਕਰੋ",
 			"plugin.cast-sender.state.buffering" to "ਬਫਰਿੰਗ",
-			"plugin.cast-sender.state.playing" to "{device} \\'ਤੇ ਚੱਲ ਰਿਹਾ ਹੈ",
-			"plugin.cast-sender.state.paused" to "{device} \\'ਤੇ ਰੋਕਿਆ ਗਿਆ",
+			"plugin.cast-sender.state.playing" to "{device} 'ਤੇ ਚੱਲ ਰਿਹਾ ਹੈ",
+			"plugin.cast-sender.state.paused" to "{device} 'ਤੇ ਰੋਕਿਆ ਗਿਆ",
 		)
 
 	private fun PL(): Map<String, String> =

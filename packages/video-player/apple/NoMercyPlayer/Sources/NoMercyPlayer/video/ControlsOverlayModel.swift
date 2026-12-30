@@ -43,13 +43,18 @@ public struct VideoChromeStrings: Sendable {
     public var next: String = "Next"
     public var chapterBack: String = "Previous chapter"
     public var chapterForward: String = "Next chapter"
-    public var mute: String = "Mute / Unmute"
+    public var mute: String = "Mute"
+    public var unmute: String = "Unmute"
     public var fullscreen: String = "Fullscreen"
     public var exitFullscreen: String = "Exit fullscreen"
 
     // The rest of the row, in the browser's wording from desktop-ui/i18n/en.ts.
     public var seekBack: String = "Seek back \(Int(GestureGrid.defaultSeekSeconds)) s"
     public var seekForward: String = "Seek forward \(Int(GestureGrid.defaultSeekSeconds)) s"
+
+    func muteLabel(isMuted: Bool) -> String {
+        isMuted ? unmute : mute
+    }
 
     func forStep(_ seconds: Double) -> Self {
         guard seconds != GestureGrid.defaultSeekSeconds else { return self }

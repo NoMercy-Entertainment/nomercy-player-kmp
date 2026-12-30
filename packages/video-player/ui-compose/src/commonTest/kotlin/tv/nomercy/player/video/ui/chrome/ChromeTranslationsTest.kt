@@ -8,29 +8,64 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import tv.nomercy.player.video.cast.CastTranslations
+import tv.nomercy.player.video.input.InputTranslations
+import tv.nomercy.player.video.input.TvKeyHandlerTranslations
+import tv.nomercy.player.video.session.MediaSessionTranslations
 import tv.nomercy.player.video.ui.tv.tvChromeStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// The table is generated, so what is worth asserting is not its contents but
-// the four ways a lookup can quietly do the wrong thing.
 class ChromeTranslationsTest {
 	@Test
-	fun eachButtonNamesOnlyItsAvailableActionInEveryLanguage() {
+	fun everyVideoLabelIsReadableWithoutDecoding() {
+		ChromeTranslations.available.forEach { locale -> checkLabels(locale, ChromeTranslations.of(locale)) }
+		CastTranslations.available.forEach { locale -> checkLabels(locale, CastTranslations.of(locale)) }
+		TvKeyHandlerTranslations.available.forEach { locale -> checkLabels(locale, TvKeyHandlerTranslations.of(locale)) }
+		MediaSessionTranslations.available.forEach { locale -> checkLabels(locale, MediaSessionTranslations.of(locale)) }
+		checkLabels("all", InputTranslations.ALL)
+		assertEquals("Rapport d'aspect", ChromeTranslations.of("fr")["plugin.desktop-ui.tooltip.aspectRatio"])
+	}
+
+	private fun checkLabels(
+		locale: String,
+		labels: Map<String, String>,
+	) {
+		for ((key, text) in labels) {
+			val message = "$locale $key: $text"
+			assertTrue(text.isNotBlank(), message)
+			assertTrue('\\' !in text, message)
+			assertTrue("&amp;" !in text && "&#39;" !in text, message)
+		}
+	}
+
+	@Test
+	fun muteAndUnmuteReadSeparateWebLabelsInEveryLanguage() {
+		for (locale in ChromeTranslations.available) {
+			val table = ChromeTranslations.of(locale)
+			val labels = tvChromeStrings(locale)
+			assertEquals(table["plugin.desktop-ui.tooltip.mute"], labels.mute, "$locale mute")
+			assertEquals(table["plugin.desktop-ui.tooltip.unmute"], labels.unmute, "$locale unmute")
+			assertTrue(labels.mute != labels.unmute, locale)
+			assertTrue(" / " !in labels.mute && " / " !in labels.unmute, locale)
+		}
+		assertEquals("كتم الصوت", tvChromeStrings("ar").mute)
+		assertEquals("إلغاء كتم الصوت", tvChromeStrings("ar").unmute)
+		assertEquals("Mute", tvChromeStrings("en").mute)
+		assertEquals("Unmute", tvChromeStrings("en").unmute)
+	}
+
+	@Test
+	fun playAndPauseUseTheJoinedWebLabelInEveryLanguage() {
 		for (locale in ChromeTranslations.available) {
 			val labels = tvChromeStrings(locale)
 			val actions = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.play").split(" / ")
 			assertEquals(actions, listOf(labels.play, labels.pause), locale)
 			assertTrue(labels.play != labels.pause, locale)
-			val sound = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.mute").split(" / ")
-			assertEquals(sound, listOf(labels.mute, labels.unmute), locale)
-			assertTrue(labels.mute != labels.unmute, locale)
 		}
 		assertEquals("Play", tvChromeStrings("en").play)
 		assertEquals("Pause", tvChromeStrings("en").pause)
-		assertEquals("Mute", tvChromeStrings("en").mute)
-		assertEquals("Unmute", tvChromeStrings("en").unmute)
 	}
 
 	@Test
