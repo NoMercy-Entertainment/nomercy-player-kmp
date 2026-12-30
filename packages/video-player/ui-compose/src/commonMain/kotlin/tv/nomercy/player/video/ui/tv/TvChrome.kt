@@ -35,6 +35,8 @@ import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.tv.TvTransportState
 import tv.nomercy.player.video.ui.chrome.chromeItemOf
+import tv.nomercy.player.video.ui.chrome.menus.subtitleLabel
+import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
 import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
 import tv.nomercy.player.video.ui.chrome.shownSecond
@@ -88,6 +90,7 @@ public fun rememberTvChrome(
 ): TvChrome {
 	val scope: CoroutineScope = rememberCoroutineScope()
 	val snapshot: PlayerState by player.stateFlow.collectAsState()
+	val locale = rememberChromeLocale()
 
 	// What the scrub bar shows while a viewer is still moving it. Held here
 	// rather than pushed at the player, because the film has not moved yet:
@@ -133,7 +136,10 @@ public fun rememberTvChrome(
 				item = chromeItemOf(snapshot.item),
 				episodes = episodes,
 				audioTracks = player.audioTracks().map { tvTrackOf(it, player.audioTrack()) },
-				subtitleTracks = player.subtitles().map { tvTrackOf(it, player.subtitle()) },
+				subtitleTracks =
+					player.subtitles().mapIndexed { index, track ->
+						tvTrackOf(track, player.subtitle(), subtitleLabel(track, index, locale))
+					},
 			),
 		sprite = previewSprite,
 	)
@@ -163,7 +169,8 @@ internal fun tvTrackOf(
 internal fun tvTrackOf(
 	track: SubtitleTrack,
 	current: SubtitleTrack?,
-): TvTrack = TvTrack(track.id, track.label, track.language, track.id == current?.id)
+	label: String,
+): TvTrack = TvTrack(track.id, label, track.language, track.id == current?.id)
 
 private class PlayerTvCallbacks(
 	private val player: NMVideoPlayer,

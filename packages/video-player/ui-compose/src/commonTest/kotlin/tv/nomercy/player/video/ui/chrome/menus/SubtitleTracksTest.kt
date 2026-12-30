@@ -15,7 +15,6 @@ import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.ui.chrome.RecordingVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class SubtitleTracksTest {
 	// subtitles/list-names-and-order-same-as-native
@@ -36,6 +35,8 @@ class SubtitleTracksTest {
 			try {
 				val rows = player.subtitles().mapIndexed { index, track -> subtitleLabel(track, index, "en") }
 				assertEquals(listOf("Dutch (Full)", "English (Signs)", "English (Full)"), rows)
+				val translated = player.subtitles().mapIndexed { index, track -> subtitleLabel(track, index, "nl") }
+				assertEquals(listOf("Nederlands (Volledig)", "Engels (Tekens)", "Engels (Volledig)"), translated)
 			} finally {
 				player.dispose()
 			}
@@ -43,11 +44,10 @@ class SubtitleTracksTest {
 
 	// subtitles/stream-track-without-language-labeled
 	@Test
-	fun untaggedStreamRowsKeepUsefulNamesOrIdentifyTheirFormat() {
+	fun untaggedStreamRowsKeepUsefulNamesOrShowTheirTrackNumber() {
 		val unnamed = SubtitleTrack("stream-2", "", "", format = "vtt")
 		val named = SubtitleTrack("stream-3", "und", "Commentary")
-		val label = subtitleLabel(unnamed, 1, "en")
-		assertTrue(label.contains("vtt", ignoreCase = true), label)
+		assertEquals("Track 2", subtitleLabel(unnamed, 1, "en"))
 		assertEquals("Commentary", subtitleLabel(named, 2, "en"))
 	}
 }

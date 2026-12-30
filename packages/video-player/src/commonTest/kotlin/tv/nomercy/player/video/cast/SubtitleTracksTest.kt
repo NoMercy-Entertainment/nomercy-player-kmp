@@ -30,6 +30,7 @@ import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.VideoItem
+import tv.nomercy.player.video.cast.receiver.sidecars
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 import tv.nomercy.player.video.preferences.VideoPreferencesScene
@@ -40,7 +41,7 @@ import kotlin.test.assertNotNull
 private const val SERVER = "https://example.com"
 private const val FULL = "English (Full)"
 private const val SIGNS = "English (Signs)"
-private const val STYLE_KEY = "subtitle-style"
+private const val STYLE_KEY = "nmplayer-video-preferences-subtitle-style"
 
 private object Episode : VideoPlaylistItem {
 	override val id = "episode"
@@ -83,10 +84,12 @@ internal class SubtitleTracksTest : VideoPreferencesScene() {
 			val tracks = data.getValue("subtitles").jsonArray
 			val selected = tracks.single { it.jsonObject.getValue("id") == active }.jsonObject
 			assertEquals("en", selected.getValue("language").jsonPrimitive.content)
-			assertEquals("sign", selected.getValue("type").jsonPrimitive.content)
+			assertEquals(SIGNS, selected.getValue("name").jsonPrimitive.content)
 			assertEquals("ass", selected.getValue("format").jsonPrimitive.content)
 			assertEquals("$SERVER/en.sign.ass", selected.getValue("url").jsonPrimitive.content)
 			assertEquals(emptyList(), load.activeTrackIds)
+			val received = assertNotNull(load.sidecars().chosen)
+			assertEquals(Episode.subtitles.single { it.id == "sign" }.copy(id = received.id), received)
 		}
 
 	// subtitles/remote-names-the-exact-track
@@ -105,6 +108,9 @@ internal class SubtitleTracksTest : VideoPreferencesScene() {
 			val room = cast(player)
 			val tracks = listOf(CastTrack(41L, CastTrackType.TEXT, "en", FULL), CastTrack(73L, CastTrackType.TEXT, "en", SIGNS))
 			val receiver = assertNotNull(room.cast.senderEvents)
+			// A new cast starts with the sender's choice. The next report is a TV edit.
+			receiver.onSettings(CastReceiverSettings(tracks = tracks))
+			runCurrent()
 			receiver.onSettings(CastReceiverSettings(tracks = tracks, activeTrackIds = listOf(41L)))
 			runCurrent()
 			assertEquals(full, player.subtitle())
@@ -113,11 +119,14 @@ internal class SubtitleTracksTest : VideoPreferencesScene() {
 			val sent =
 				room.cast.controls
 					.filterIsInstance<GoogleCastControl.ActiveTracks>()
-					.last()
+					.single()
 			assertEquals(listOf(73L), sent.trackIds)
 			receiver.onSettings(CastReceiverSettings(tracks = tracks, activeTrackIds = listOf(73L)))
 			runCurrent()
 			assertEquals(signs, player.subtitle())
+			receiver.onSettings(CastReceiverSettings(tracks = tracks, activeTrackIds = listOf(41L)))
+			runCurrent()
+			assertEquals(full, player.subtitle())
 		}
 
 	// subtitles/account-default-language-reaches-player

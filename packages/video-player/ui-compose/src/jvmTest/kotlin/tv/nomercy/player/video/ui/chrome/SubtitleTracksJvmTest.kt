@@ -11,19 +11,20 @@ package tv.nomercy.player.video.ui.chrome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import tv.nomercy.libass.AssFrame
@@ -39,6 +40,7 @@ import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.subtitles.SubtitleOverlayPlugin
 import tv.nomercy.player.video.ui.chrome.menus.ROW_SUBTITLE
 import tv.nomercy.player.video.ui.chrome.menus.ROW_SUBTITLE_OFF
+import tv.nomercy.player.video.ui.chrome.menus.menuStrings
 import tv.nomercy.player.video.ui.subtitles.ASS_SUBTITLE_TAG
 import tv.nomercy.player.video.ui.subtitles.AssSubtitleLayer
 import tv.nomercy.player.video.ui.subtitles.BurstRenderer
@@ -75,9 +77,10 @@ internal class SubtitleTracksJvmTest : ChromeControlsScene() {
 			pressSettings()
 			onNodeWithTag(ROW_SUBTITLE).performClick()
 			settle()
-			onNodeWithTag(ROW_SUBTITLE_OFF).assertIsDisplayed()
+			val off = menuStrings(Locale.current.toLanguageTag()).subtitlesOff
+			onNodeWithTag(ROW_SUBTITLE_OFF).assertIsDisplayed().assertTextEquals(off)
 			onNodeWithText("Main captions").assertIsDisplayed()
-			onNodeWithText("Off").assertIsDisplayed()
+			onAllNodes(hasText("Off") or hasText(off)).assertCountEquals(1)
 			onNodeWithText("Disabled").assertDoesNotExist()
 		}
 
@@ -111,13 +114,12 @@ internal class SubtitleTracksJvmTest : ChromeControlsScene() {
 
 	// subtitles/ass-obeys-caption-size
 	@Test
-	fun increasingCaptionSizeRepaintsTheHeldAssMask() =
+	fun increasingRendererFontScaleRepaintsTheHeldAssMask() =
 		runComposeUiTest {
 			val renderer = HeldMask()
-			var percent by mutableIntStateOf(100)
 			setContent {
 				Box(Modifier.size(640.dp, 360.dp)) {
-					AssSubtitleLayer(renderer, positionMs = { 0L }, subtitleStyle = SubtitleStyle(fontSize = percent))
+					AssSubtitleLayer(renderer, positionMs = { 0L })
 				}
 			}
 			val layer = onNodeWithTag(ASS_SUBTITLE_TAG)
@@ -125,8 +127,11 @@ internal class SubtitleTracksJvmTest : ChromeControlsScene() {
 			fun painted(x: Int) = layer.captureToImage().toPixelMap()[x, 45].alpha > 0f
 			waitUntil(timeoutMillis = TIMEOUT_MS) { painted(50) }
 			assertFalse(painted(160))
-			percent = 200
+			renderer.fontScale(2.0)
 			waitUntil(timeoutMillis = TIMEOUT_MS) { painted(160) }
+			assertTrue(painted(50))
+			renderer.fontScale(1.0)
+			waitUntil(timeoutMillis = TIMEOUT_MS) { !painted(160) }
 			assertTrue(painted(50))
 		}
 
