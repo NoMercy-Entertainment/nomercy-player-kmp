@@ -85,6 +85,8 @@ class TypeSurfaceConformanceTest {
 		const val JUDGING_PART = "a TypeScript name for a part of the judging"
 		const val NOT_PORTED_JUDGING = "a part of the web's variant judging, not ported"
 		const val WEBGL_CANVAS = "a WebGL2 canvas class"
+		const val WEB_RECOVERY = "a part inside the web's recovery; StreamRecovery and RecoveryLimits here"
+		const val WEB_VERSION_ONE = "the web player's old version 1 names; native never had them"
 
 		// TypeScript's I-prefix on an interface, which Kotlin does not use.
 		val HUNGARIAN_INTERFACE = Regex("^I[A-Z]\\w*$")
@@ -175,6 +177,25 @@ class TypeSurfaceConformanceTest {
 			"FirehoseHandler" to "a Kotlin function type",
 			"IElementFactory" to "no DOM: the app's own UI toolkit builds the views",
 			"MediaListEventMap" to "MediaList.onChange hands over one MediaListChange",
+			"DecoderPart" to WEB_RECOVERY,
+			"FaultRecoveryOptions" to WEB_RECOVERY,
+			"HlsFailure" to WEB_RECOVERY,
+			"HlsFaultHost" to WEB_RECOVERY,
+			"HlsFaultRecovery" to WEB_RECOVERY,
+			"HlsReadPiece" to WEB_RECOVERY,
+			"Mp4Facts" to WEB_RECOVERY,
+			"PlainFileElement" to WEB_RECOVERY,
+			"PlainFileFault" to WEB_RECOVERY,
+			"PlainFileHost" to WEB_RECOVERY,
+			"PlaylistRetry" to WEB_RECOVERY,
+			"Restart" to WEB_RECOVERY,
+			"StallWatchHost" to "the wiring inside the web's StallWatch",
+			"Stallable" to "the wiring inside the web's StallWatch",
+			"MediaBackendEvents" to "the events of a browser media element",
+			"PlaybackSnapshot" to "PlaybackMetrics, whose `custom` holds the counters",
+			"ProtectedOutput" to "browser key sessions; Media3Reasons reads the refusal here",
+			"V1CompatMethods" to WEB_VERSION_ONE,
+			"V1CompatPlugin" to WEB_VERSION_ONE,
 		)
 
 	@Test

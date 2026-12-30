@@ -391,6 +391,7 @@ public final class tv/nomercy/player/music/item/MusicItem : tv/nomercy/player/mu
 	public fun getTitle ()Ljava/lang/String;
 	public fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun snapshot ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -415,6 +416,7 @@ public final class tv/nomercy/player/music/item/MusicPlaylistItem$DefaultImpls {
 	public static fun getMadeWhilePlaying (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ljava/lang/String;
+	public static fun snapshot (Ltv/nomercy/player/music/item/MusicPlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 }
 
 public final class tv/nomercy/player/music/keepalive/KeepAliveAliasesKt {
@@ -647,6 +649,7 @@ public final class tv/nomercy/player/music/queue/TaggedMusicItem$DefaultImpls {
 	public static fun getMadeWhilePlaying (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ljava/lang/String;
+	public static fun snapshot (Ltv/nomercy/player/music/queue/TaggedMusicItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 }
 
 public final class tv/nomercy/player/music/scrobble/NoopScrobbler : tv/nomercy/player/music/scrobble/Scrobbler {

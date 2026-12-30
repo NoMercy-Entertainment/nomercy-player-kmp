@@ -369,6 +369,7 @@ public final class tv/nomercy/player/testing/TestItem : tv/nomercy/player/core/m
 	public fun getTitle ()Ljava/lang/String;
 	public fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun snapshot ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun toString ()Ljava/lang/String;
 }
 

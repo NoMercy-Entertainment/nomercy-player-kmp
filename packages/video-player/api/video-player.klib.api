@@ -2089,7 +2089,6 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     final var subtitleRenderer // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer|{}subtitleRenderer[0]
         final fun <get-subtitleRenderer>(): tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer.<get-subtitleRenderer>|<get-subtitleRenderer>(){}[0]
 
-    final fun clearThumbnails() // tv.nomercy.player.video/NMVideoPlayer.clearThumbnails|clearThumbnails(){}[0]
     final fun thumbnailAt(kotlin/Double): tv.nomercy.player.core.cues/VttSpriteCue? // tv.nomercy.player.video/NMVideoPlayer.thumbnailAt|thumbnailAt(kotlin.Double){}[0]
     final suspend fun playSegment(tv.nomercy.player.video/SegmentOptions) // tv.nomercy.player.video/NMVideoPlayer.playSegment|playSegment(tv.nomercy.player.video.SegmentOptions){}[0]
     final suspend fun setup(tv.nomercy.player.core.player/PlayerConfig, tv.nomercy.player.video/VideoSubsystems): tv.nomercy.player.video/NMVideoPlayer // tv.nomercy.player.video/NMVideoPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig;tv.nomercy.player.video.VideoSubsystems){}[0]

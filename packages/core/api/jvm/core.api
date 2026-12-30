@@ -671,7 +671,6 @@ public final class tv/nomercy/player/core/controllers/TimeController {
 }
 
 public final class tv/nomercy/player/core/controllers/TransportController {
-	public static final field BACKEND_REFUSED Ljava/lang/String;
 	public fun <init> (Ltv/nomercy/player/core/controllers/PlayerContext;Ltv/nomercy/player/core/controllers/QueueController;)V
 	public final fun forward (DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun forward$default (Ltv/nomercy/player/core/controllers/TransportController;DLtv/nomercy/player/core/player/ActionOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -3144,6 +3143,28 @@ public final class tv/nomercy/player/core/events/ActivityPayload {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/core/events/AudioOutputChangedPayload {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltv/nomercy/player/core/events/AudioOutputChangedPayload;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/AudioOutputChangedPayload;Ljava/lang/String;ILjava/lang/Object;)Ltv/nomercy/player/core/events/AudioOutputChangedPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeviceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/events/AudioOutputsChangedPayload {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ltv/nomercy/player/core/events/AudioOutputsChangedPayload;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/events/AudioOutputsChangedPayload;Ljava/util/List;ILjava/lang/Object;)Ltv/nomercy/player/core/events/AudioOutputsChangedPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOutputs ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class tv/nomercy/player/core/events/AudioTrackDescriptor {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3467,6 +3488,8 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public static final field INSTANCE Ltv/nomercy/player/core/events/CoreEvents;
 	public final fun getActivity ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getAll ()Ljava/util/List;
+	public final fun getAudioOutputChanged ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getAudioOutputsChanged ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getAudioTrack ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getAudioTrackPrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getAudioTrackState ()Ltv/nomercy/player/core/events/EventKey;
@@ -5109,6 +5132,7 @@ public final class tv/nomercy/player/core/media/MediaItem : tv/nomercy/player/co
 	public fun getTitle ()Ljava/lang/String;
 	public fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun snapshot ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -5297,6 +5321,7 @@ public abstract interface class tv/nomercy/player/core/media/PlaylistItem {
 	public fun getThemeColor ()Ljava/lang/String;
 	public abstract fun getTitle ()Ljava/lang/String;
 	public abstract fun getUrl ()Ljava/lang/String;
+	public fun snapshot ()Ltv/nomercy/player/core/media/PlaylistItem;
 }
 
 public final class tv/nomercy/player/core/media/PlaylistItem$DefaultImpls {
@@ -5304,6 +5329,7 @@ public final class tv/nomercy/player/core/media/PlaylistItem$DefaultImpls {
 	public static fun getMadeWhilePlaying (Ltv/nomercy/player/core/media/PlaylistItem;)Z
 	public static fun getOffer (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/device/SourceOffer;
 	public static fun getThemeColor (Ltv/nomercy/player/core/media/PlaylistItem;)Ljava/lang/String;
+	public static fun snapshot (Ltv/nomercy/player/core/media/PlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 }
 
 public final class tv/nomercy/player/core/media/QualityDescriptor : java/lang/Comparable {
@@ -10894,7 +10920,7 @@ public final class tv/nomercy/player/core/ports/MpvEditionTitle {
 	public final fun parse (Ljava/lang/String;)Ltv/nomercy/player/core/ports/QualityLevel;
 }
 
-public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/RecoveryLimited, tv/nomercy/player/core/ports/VideoBackend {
+public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/player/core/ports/FrameSourceBackend, tv/nomercy/player/core/ports/PictureBoundary, tv/nomercy/player/core/ports/RecoveryLimited, tv/nomercy/player/core/ports/VideoBackend {
 	public fun <init> ()V
 	public fun audioFocusLost (Z)V
 	public fun audioTrack ()Ltv/nomercy/player/core/ports/AudioTrack;
@@ -10920,6 +10946,7 @@ public final class tv/nomercy/player/core/ports/MpvVideoBackend : tv/nomercy/pla
 	public fun getReportsSources ()Z
 	public fun getVideoCodecOrder ()Ljava/util/List;
 	public fun hdrOnSdrFallback (Ltv/nomercy/player/core/ports/HdrOnSdrFallback;)V
+	public fun holdPictureAt (Ljava/lang/Double;)V
 	public fun isLineAway ()Z
 	public fun isLive ()Z
 	public fun isPrerolled (D)Z
@@ -11096,6 +11123,10 @@ public final class tv/nomercy/player/core/ports/PermissiveCapabilitiesProbe : tv
 	public static final field INSTANCE Ltv/nomercy/player/core/ports/PermissiveCapabilitiesProbe;
 	public fun canDecode (Ltv/nomercy/player/core/ports/DecodeProfile;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun supportedCodecs (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class tv/nomercy/player/core/ports/PictureBoundary {
+	public abstract fun holdPictureAt (Ljava/lang/Double;)V
 }
 
 public abstract interface class tv/nomercy/player/core/ports/PipController {

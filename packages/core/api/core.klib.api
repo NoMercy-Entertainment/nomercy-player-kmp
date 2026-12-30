@@ -1840,6 +1840,8 @@ abstract interface tv.nomercy.player.core.media/PlaylistItem { // tv.nomercy.pla
         open fun <get-offer>(): tv.nomercy.player.core.device/SourceOffer? // tv.nomercy.player.core.media/PlaylistItem.offer.<get-offer>|<get-offer>(){}[0]
     open val themeColor // tv.nomercy.player.core.media/PlaylistItem.themeColor|{}themeColor[0]
         open fun <get-themeColor>(): kotlin/String? // tv.nomercy.player.core.media/PlaylistItem.themeColor.<get-themeColor>|<get-themeColor>(){}[0]
+
+    open fun snapshot(): tv.nomercy.player.core.media/PlaylistItem // tv.nomercy.player.core.media/PlaylistItem.snapshot|snapshot(){}[0]
 }
 
 abstract interface tv.nomercy.player.core.player/BasePlaylistItem { // tv.nomercy.player.core.player/BasePlaylistItem|null[0]
@@ -2252,6 +2254,10 @@ abstract interface tv.nomercy.player.core.ports/NetworkMonitor { // tv.nomercy.p
     abstract fun rttMs(): kotlin/Double? // tv.nomercy.player.core.ports/NetworkMonitor.rttMs|rttMs(){}[0]
     abstract fun subscribe(kotlin/Function1<tv.nomercy.player.core.ports/NetworkSnapshot, kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.ports/NetworkMonitor.subscribe|subscribe(kotlin.Function1<tv.nomercy.player.core.ports.NetworkSnapshot,kotlin.Unit>){}[0]
     abstract fun type(): tv.nomercy.player.core.ports/NetworkType // tv.nomercy.player.core.ports/NetworkMonitor.type|type(){}[0]
+}
+
+abstract interface tv.nomercy.player.core.ports/PictureBoundary { // tv.nomercy.player.core.ports/PictureBoundary|null[0]
+    abstract fun holdPictureAt(kotlin/Double?) // tv.nomercy.player.core.ports/PictureBoundary.holdPictureAt|holdPictureAt(kotlin.Double?){}[0]
 }
 
 abstract interface tv.nomercy.player.core.ports/PipController { // tv.nomercy.player.core.ports/PipController|null[0]
@@ -3965,6 +3971,7 @@ final class <#A: kotlin/Any?> tv.nomercy.player.core.events/BeforeDispatchResult
         final fun <get-prevented>(): kotlin/Boolean // tv.nomercy.player.core.events/BeforeDispatchResult.prevented.<get-prevented>|<get-prevented>(){}[0]
     final val reason // tv.nomercy.player.core.events/BeforeDispatchResult.reason|{}reason[0]
         final fun <get-reason>(): kotlin/String? // tv.nomercy.player.core.events/BeforeDispatchResult.reason.<get-reason>|<get-reason>(){}[0]
+
     final var cause // tv.nomercy.player.core.events/BeforeDispatchResult.cause|{}cause[0]
         final fun <get-cause>(): kotlin/Throwable? // tv.nomercy.player.core.events/BeforeDispatchResult.cause.<get-cause>|<get-cause>(){}[0]
 
@@ -6085,6 +6092,32 @@ final class tv.nomercy.player.core.events/ActivityPayload { // tv.nomercy.player
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.events/ActivityPayload.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.core.events/ActivityPayload.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.core.events/ActivityPayload.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.events/AudioOutputChangedPayload { // tv.nomercy.player.core.events/AudioOutputChangedPayload|null[0]
+    constructor <init>(kotlin/String?) // tv.nomercy.player.core.events/AudioOutputChangedPayload.<init>|<init>(kotlin.String?){}[0]
+
+    final val deviceId // tv.nomercy.player.core.events/AudioOutputChangedPayload.deviceId|{}deviceId[0]
+        final fun <get-deviceId>(): kotlin/String? // tv.nomercy.player.core.events/AudioOutputChangedPayload.deviceId.<get-deviceId>|<get-deviceId>(){}[0]
+
+    final fun component1(): kotlin/String? // tv.nomercy.player.core.events/AudioOutputChangedPayload.component1|component1(){}[0]
+    final fun copy(kotlin/String? = ...): tv.nomercy.player.core.events/AudioOutputChangedPayload // tv.nomercy.player.core.events/AudioOutputChangedPayload.copy|copy(kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.events/AudioOutputChangedPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.events/AudioOutputChangedPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.events/AudioOutputChangedPayload.toString|toString(){}[0]
+}
+
+final class tv.nomercy.player.core.events/AudioOutputsChangedPayload { // tv.nomercy.player.core.events/AudioOutputsChangedPayload|null[0]
+    constructor <init>(kotlin.collections/List<tv.nomercy.player.core.ports/AudioOutput>) // tv.nomercy.player.core.events/AudioOutputsChangedPayload.<init>|<init>(kotlin.collections.List<tv.nomercy.player.core.ports.AudioOutput>){}[0]
+
+    final val outputs // tv.nomercy.player.core.events/AudioOutputsChangedPayload.outputs|{}outputs[0]
+        final fun <get-outputs>(): kotlin.collections/List<tv.nomercy.player.core.ports/AudioOutput> // tv.nomercy.player.core.events/AudioOutputsChangedPayload.outputs.<get-outputs>|<get-outputs>(){}[0]
+
+    final fun component1(): kotlin.collections/List<tv.nomercy.player.core.ports/AudioOutput> // tv.nomercy.player.core.events/AudioOutputsChangedPayload.component1|component1(){}[0]
+    final fun copy(kotlin.collections/List<tv.nomercy.player.core.ports/AudioOutput> = ...): tv.nomercy.player.core.events/AudioOutputsChangedPayload // tv.nomercy.player.core.events/AudioOutputsChangedPayload.copy|copy(kotlin.collections.List<tv.nomercy.player.core.ports.AudioOutput>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.core.events/AudioOutputsChangedPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // tv.nomercy.player.core.events/AudioOutputsChangedPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // tv.nomercy.player.core.events/AudioOutputsChangedPayload.toString|toString(){}[0]
 }
 
 final class tv.nomercy.player.core.events/AudioTrackDescriptor { // tv.nomercy.player.core.events/AudioTrackDescriptor|null[0]
@@ -12399,6 +12432,10 @@ final object tv.nomercy.player.core.errors/CoreErrorCodes { // tv.nomercy.player
 final object tv.nomercy.player.core.events/CoreEvents { // tv.nomercy.player.core.events/CoreEvents|null[0]
     final val Activity // tv.nomercy.player.core.events/CoreEvents.Activity|{}Activity[0]
         final fun <get-Activity>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/ActivityPayload> // tv.nomercy.player.core.events/CoreEvents.Activity.<get-Activity>|<get-Activity>(){}[0]
+    final val AudioOutputChanged // tv.nomercy.player.core.events/CoreEvents.AudioOutputChanged|{}AudioOutputChanged[0]
+        final fun <get-AudioOutputChanged>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/AudioOutputChangedPayload> // tv.nomercy.player.core.events/CoreEvents.AudioOutputChanged.<get-AudioOutputChanged>|<get-AudioOutputChanged>(){}[0]
+    final val AudioOutputsChanged // tv.nomercy.player.core.events/CoreEvents.AudioOutputsChanged|{}AudioOutputsChanged[0]
+        final fun <get-AudioOutputsChanged>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/AudioOutputsChangedPayload> // tv.nomercy.player.core.events/CoreEvents.AudioOutputsChanged.<get-AudioOutputsChanged>|<get-AudioOutputsChanged>(){}[0]
     final val AudioTrack // tv.nomercy.player.core.events/CoreEvents.AudioTrack|{}AudioTrack[0]
         final fun <get-AudioTrack>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/AudioTrackPayload> // tv.nomercy.player.core.events/CoreEvents.AudioTrack.<get-AudioTrack>|<get-AudioTrack>(){}[0]
     final val AudioTrackPrevented // tv.nomercy.player.core.events/CoreEvents.AudioTrackPrevented|{}AudioTrackPrevented[0]

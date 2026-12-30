@@ -82,7 +82,6 @@ public class tv/nomercy/player/video/NMVideoPlayer : tv/nomercy/player/core/cont
 	public fun aspectRatio (Ltv/nomercy/player/video/Stretching;)V
 	public fun clearMessage ()V
 	public fun clearSegment ()V
-	public final fun clearThumbnails ()V
 	public fun cycleAspectRatio ()V
 	public fun cycleAudioTracks ()V
 	public fun cycleSubtitles (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1259,6 +1258,7 @@ public final class tv/nomercy/player/video/item/VideoPlaylistItem$DefaultImpls {
 	public static fun getThumbnail (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getVideoFileId (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
 	public static fun getVideoType (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ljava/lang/String;
+	public static fun snapshot (Ltv/nomercy/player/video/item/VideoPlaylistItem;)Ltv/nomercy/player/core/media/PlaylistItem;
 	public static fun withSidecarTracks (Ltv/nomercy/player/video/item/VideoPlaylistItem;Ltv/nomercy/player/video/item/SidecarTracksInput;)Ltv/nomercy/player/video/item/VideoPlaylistItem;
 }
 
