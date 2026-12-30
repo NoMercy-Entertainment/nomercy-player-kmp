@@ -29,7 +29,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import androidx.media3.ui.PlayerView
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +45,9 @@ import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowSurfaceView
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
+import androidx.compose.ui.test.v2.runComposeUiTest as runQueuedComposeUiTest
 
 // Amlogic television boxes give a screen capture a gray stub for a SurfaceView; a texture is captured.
 @OptIn(ExperimentalTestApi::class)
@@ -138,6 +142,34 @@ class PlayerSurfaceCapturableAndroidTest {
 			assertIs<SurfaceView>(view.videoSurfaceView)
 			assertSame(player, view.player)
 			assertEquals(POSITION_MS to false, player.currentPosition to player.playWhenReady)
+		}
+
+	// lifetime/unmount
+	@Test
+	fun aViewClosedDuringLoadingStaysDetachedWhenTheEngineIsReady() =
+		runQueuedComposeUiTest {
+			val engine = ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build()
+			val surface = VideoSurface(engine)
+			val visible = mutableStateOf(true)
+			try {
+				setContent { if (visible.value) HostedSurface(surface) }
+				waitForIdle()
+				val view = mountedViews().single()
+				assertSame(engine, view.player)
+				runOnIdle {
+					engine.setMediaSource(SilenceMediaSource(5_000_000L))
+					engine.prepare()
+					assertEquals(Player.STATE_BUFFERING, engine.playbackState)
+					visible.value = false
+				}
+				waitForIdle()
+				assertNull(view.player)
+				waitUntil(timeoutMillis = 5_000) { engine.playbackState == Player.STATE_READY }
+				assertNull(view.player)
+				assertEquals(emptyList(), mountedViews())
+			} finally {
+				engine.release()
+			}
 		}
 
 	@Test

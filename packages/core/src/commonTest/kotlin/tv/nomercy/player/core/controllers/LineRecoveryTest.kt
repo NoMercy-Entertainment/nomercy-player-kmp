@@ -25,6 +25,8 @@ import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.PlaybackErrorSink
+import tv.nomercy.player.core.ports.SystemTransport
 import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.fakes.FakeAudioFocusPort
 import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
@@ -156,12 +158,23 @@ class LineRecoveryTest {
 		}
 
 	// system-setup/reconnect-resumes-on-bus
+	// events-and-options/error-cleared
 	@Test
-	fun reconnectAnnouncesPlayAgainAndRestoresTheSystemSession() =
+	fun reconnectAnnouncesPlayAgainAndClearsTheReportedSessionError() =
 		runTest {
 			val player = open()
 			val system = FakeSystemTransport()
-			player.addPlugin(MediaSessionPlugin(PlayerTransportCommands(player, this)) { system })
+			val errors = mutableListOf<String?>()
+			val listener =
+				object : SystemTransport by system, PlaybackErrorSink {
+					override var playbackError: String?
+						get() = system.playbackError
+						set(value) {
+							system.playbackError = value
+							errors += value
+						}
+				}
+			player.addPlugin(MediaSessionPlugin(PlayerTransportCommands(player, this)) { listener })
 			player.play()
 			backend.fire(CanonicalBackendEvent.CAN_PLAY)
 			val changes = mutableListOf<PlayState>()
@@ -170,6 +183,8 @@ class LineRecoveryTest {
 			player.on(CoreEvents.Play) { changes += player.playState() }
 			loseConnection(player)
 			assertEquals(TransportPlaybackState.STOPPED, system.lastState)
+			assertTrue(errors.last().orEmpty().isNotBlank())
+			errors.clear()
 
 			player.context.emit(CoreEvents.NetworkOnline, Unit)
 			testScheduler.runCurrent()
@@ -177,6 +192,7 @@ class LineRecoveryTest {
 			assertEquals(listOf(Unit), requests, "Connect listens to BeforePlay")
 			assertEquals(listOf(PlayState.PLAYING), changes)
 			assertEquals(TransportPlaybackState.PLAYING, system.lastState)
+			assertTrue(null in errors)
 			assertEquals(null, system.playbackError)
 		}
 
