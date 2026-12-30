@@ -193,14 +193,10 @@ public class PlayerContext(
 		}
 	}
 
-	// Why the picture is not moving, when it is not moving.
-	//
-	// A chrome shows different things for these: a spinner over a black frame
-	// while a source loads, a spinner over the last frame while a seek lands,
-	// and — the one that matters — a stall badge when the buffer ran dry
-	// mid-playback, which is the difference between "wait a moment" and "your
-	// connection is not keeping up".
+	// A pause hides a stall without feeding the engine. Resume reveals it
+	// unless data arrived meanwhile. Opening a source still shows loading.
 	public var bufferState: BufferState = BufferState.IDLE
+		get() = if (playState == PlayState.PAUSED && field == BufferState.STALLED) BufferState.IDLE else field
 		set(value) {
 			if (field == value) return
 			field = value
