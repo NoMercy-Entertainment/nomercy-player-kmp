@@ -177,7 +177,7 @@ internal class LineTrackSelectionTest : LineSelectionRig() {
 		assertEquals(high, select(queue(high).take(1)))
 	}
 
-	/** The order of Media3: a piece ends, the queue is looked at, the next piece is picked. */
+	// quality/fast-replace
 	@Test
 	fun theLowPiecesAreReplacedBeforeABetterNextPieceHidesThem() {
 		measure(680_000)
@@ -185,7 +185,17 @@ internal class LineTrackSelectionTest : LineSelectionRig() {
 		repeat(6) {
 			measure(3_280_000)
 			val pieces: List<MediaChunk> = queue(low)
-			if (adaptive.evaluateQueueSize(0L, pieces) < pieces.size) return
+			val kept = adaptive.evaluateQueueSize(0L, pieces)
+			if (kept < pieces.size) {
+				assertEquals(2, kept)
+				val retained = pieces.take(kept)
+				val next = select(retained)
+				assertEquals(high, next)
+				val rebuilt = retained + queue(next).drop(kept)
+				assertEquals(listOf(360, 360, 720, 720, 720, 720), rebuilt.map { it.trackFormat.height })
+				assertEquals(rebuilt.size, adaptive.evaluateQueueSize(0L, rebuilt))
+				return
+			}
 			assertEquals(low, select(pieces), "a better piece came behind the low ones")
 		}
 		fail("the low pieces stayed")

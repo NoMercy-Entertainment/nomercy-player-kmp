@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome.menus
 
+import tv.nomercy.player.core.i18n.languageDisplayName
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.SubtitleTrack
 import kotlin.test.Test
@@ -26,6 +27,15 @@ import kotlin.test.assertEquals
 // between two rows both called "und" where the browser offers a spelled-out
 // language and a numbered track.
 class TrackLabelTest {
+	// tracks/invalid-language
+	@Test
+	fun aMalformedTagStaysVisibleWithoutNamingTheWrongLanguage() {
+		val tag = "en--US"
+		val track = audio("", tag)
+		val name = languageDisplayName(track.language, "en")
+		assertEquals(null to tag, name to audioLabel(track, 0, "en"))
+	}
+
 	private fun audio(
 		label: String,
 		language: String,
