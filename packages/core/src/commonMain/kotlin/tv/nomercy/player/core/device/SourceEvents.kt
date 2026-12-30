@@ -56,6 +56,5 @@ public data class SourceSwitched(
 	internal fun withDetails(
 		file: String?,
 		judgments: Map<Part, Verdict>?,
-	): SourceSwitched =
-		copy(fileId = file ?: fileId).also { it.verdicts = judgments?.toMap() ?: verdicts }
+	): SourceSwitched = copy(fileId = file ?: fileId).also { it.verdicts = judgments?.toMap() ?: verdicts }
 }

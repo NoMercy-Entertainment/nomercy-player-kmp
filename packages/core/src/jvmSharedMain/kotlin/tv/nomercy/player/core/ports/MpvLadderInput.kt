@@ -11,6 +11,8 @@ package tv.nomercy.player.core.ports
 import tv.nomercy.player.core.device.MeasuredFailure
 import tv.nomercy.player.core.device.ReasonCode
 
+internal const val AUTOMATIC_EDITION = "auto"
+
 // The ladder samples cache speed every poll. Other readers still get mpv's instantaneous rate.
 internal class MpvLadderInput(
 	private val backend: VideoBackend,
@@ -51,7 +53,7 @@ internal class MpvLadderInput(
 		// An edition write resets the demuxer. Reapply a pin only when its index changes.
 		if (level != null && index == selectedEdition) return
 		selectedEdition = index
-		if (index != null || level == null) select(index?.toString() ?: "auto")
+		if (index != null || level == null) select(index?.toString() ?: AUTOMATIC_EDITION)
 	}
 
 	@Synchronized

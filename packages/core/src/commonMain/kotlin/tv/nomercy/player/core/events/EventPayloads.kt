@@ -44,7 +44,10 @@ public data class TimeUpdate(
 	}
 }
 
-internal fun remainingSeconds(duration: Double, position: Double): Double = (duration - position).coerceAtLeast(0.0)
+internal fun remainingSeconds(
+	duration: Double,
+	position: Double,
+): Double = (duration - position).coerceAtLeast(0.0)
 
 // Everything a progress bar needs, from one call at one instant.
 //

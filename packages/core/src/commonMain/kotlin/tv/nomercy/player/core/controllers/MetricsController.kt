@@ -71,17 +71,18 @@ public class MetricsController(
 	// else happened to write a metric would stand still during the exact stretch
 	// a stalled player is being asked about.
 	public fun metrics(): PlaybackMetrics =
-		counters.copy(
-			sessionDurationMs = startedAt?.let { now() - it } ?: 0L,
-			// A stall still in progress counts. Adding it only when it ends would
-			// leave the one number a viewer is staring at — how long have I been
-			// waiting — at zero for exactly as long as the wait lasts.
-			bufferingSeconds = counters.bufferingSeconds + inFlightWaitSeconds(),
-			custom = custom.toMap(),
-		).also {
-			it.joinTimeMs = joinTimeMs
-			it.decoderStalls = decoderStalls.takeIf { count -> count > 0 }
-		}
+		counters
+			.copy(
+				sessionDurationMs = startedAt?.let { now() - it } ?: 0L,
+				// A stall still in progress counts. Adding it only when it ends would
+				// leave the one number a viewer is staring at — how long have I been
+				// waiting — at zero for exactly as long as the wait lasts.
+				bufferingSeconds = counters.bufferingSeconds + inFlightWaitSeconds(),
+				custom = custom.toMap(),
+			).also {
+				it.joinTimeMs = joinTimeMs
+				it.decoderStalls = decoderStalls.takeIf { count -> count > 0 }
+			}
 
 	/**
 	 * A stall started.

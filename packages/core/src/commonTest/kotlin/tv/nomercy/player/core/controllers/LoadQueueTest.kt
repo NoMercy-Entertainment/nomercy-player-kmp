@@ -16,8 +16,8 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
-import tv.nomercy.player.core.events.PlaylistErrorPayload
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.PlaylistErrorPayload
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.FetchResponse

@@ -445,9 +445,10 @@ internal class Media3SystemTransport(
 		serviceRefused?.invoke(serviceRefusalReason(failure, Build.VERSION.SDK_INT), failure)
 	}
 
-	private val expireWifi = Runnable {
-		if (wifiLock?.isHeld == true) wifiLock.release()
-	}
+	private val expireWifi =
+		Runnable {
+			if (wifiLock?.isHeld == true) wifiLock.release()
+		}
 
 	private fun holdLocks(hold: Boolean) {
 		// Guarded on the lock's own view of itself rather than on a flag here.

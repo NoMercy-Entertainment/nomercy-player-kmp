@@ -60,7 +60,6 @@ public open class RemoteVideoController(
 	private val failures = CastFailureListeners()
 	internal var onLost: (() -> Unit)? = null
 
-
 	// Hear what goes wrong on the way to the set. The returned function stops listening.
 	public open fun observeFailures(listener: (CastException) -> Unit): () -> Unit = failures.observe(listener)
 

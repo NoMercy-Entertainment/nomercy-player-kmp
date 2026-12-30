@@ -1703,7 +1703,10 @@ public open class ComposedPlayer(
 	// which is the honest answer for an audio-only backend rather than a menu
 	// with nothing in it.
 	public open fun qualityLevels(includeUnsupported: Boolean = false): List<QualityLevel> =
-		video?.qualityLevels().orEmpty().filter { includeUnsupported || it.supported }
+		video
+			?.qualityLevels()
+			.orEmpty()
+			.filter { includeUnsupported || it.supported }
 			.mapIndexed { index, level -> level.atIndex(index) }
 
 	public open fun quality(): QualityLevel? = video?.quality()

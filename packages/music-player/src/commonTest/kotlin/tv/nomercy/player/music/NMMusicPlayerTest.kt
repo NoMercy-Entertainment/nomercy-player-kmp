@@ -126,7 +126,10 @@ class NMMusicPlayerTest {
 			val starts = mutableListOf<Long>()
 			val backend =
 				object : SilentBackend() {
-					override suspend fun load(url: String, opts: LoadOptions) {
+					override suspend fun load(
+						url: String,
+						opts: LoadOptions,
+					) {
 						starts += opts.startPositionMs
 						super.load(url, opts)
 					}

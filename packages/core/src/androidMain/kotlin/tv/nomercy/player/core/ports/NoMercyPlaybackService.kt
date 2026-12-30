@@ -191,12 +191,13 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 
 	private fun waitForSecondPress(player: Player) {
 		pressedPlayer = player
-		val toggle = Runnable {
-			cancelPress()
-			if (sessions.transport?.player === player && player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
-				if (player.playWhenReady) player.pause() else player.play()
+		val toggle =
+			Runnable {
+				cancelPress()
+				if (sessions.transport?.player === player && player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+					if (player.playWhenReady) player.pause() else player.play()
+				}
 			}
-		}
 		pendingPress = toggle
 		mainHandler.postDelayed(toggle, ViewConfiguration.getDoubleTapTimeout().toLong())
 	}

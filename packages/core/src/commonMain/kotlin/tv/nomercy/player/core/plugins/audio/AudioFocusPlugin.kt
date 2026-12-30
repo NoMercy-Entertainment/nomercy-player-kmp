@@ -138,7 +138,7 @@ public open class AudioFocusPlugin(
 			when (change) {
 				is FocusChange.Lost ->
 					arbiter.onFocusLost(change.kind).also {
-					if (change.kind == FocusLossKind.PERMANENT) abandon()
+						if (change.kind == FocusLossKind.PERMANENT) abandon()
 					}
 				FocusChange.Gained -> arbiter.onFocusGained()
 			}

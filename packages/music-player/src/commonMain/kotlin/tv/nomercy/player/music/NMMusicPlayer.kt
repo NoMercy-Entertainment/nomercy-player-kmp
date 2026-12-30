@@ -550,7 +550,10 @@ public open class NMMusicPlayer(
 		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}
 
-	private fun refuse(reason: String?, cause: Throwable? = null): Boolean {
+	private fun refuse(
+		reason: String?,
+		cause: Throwable? = null,
+	): Boolean {
 		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason, cause))
 		return false
 	}
