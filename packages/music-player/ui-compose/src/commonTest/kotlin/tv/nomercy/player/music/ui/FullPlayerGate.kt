@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.test.swipeRight
 import tv.nomercy.player.core.player.RepeatState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +35,7 @@ abstract class FullPlayerGate {
 	private val strings = MusicStrings()
 
 	private class Recording : MusicCommands {
-		var lastSeek: Double? = null
+		val seeks = mutableListOf<Double>()
 		var lastQueueIndex: Int? = null
 		var lastShuffled: Boolean? = null
 		var lastRepeat: RepeatState? = null
@@ -48,7 +47,7 @@ abstract class FullPlayerGate {
 		override fun previous() = Unit
 
 		override fun seekTo(seconds: Double) {
-			lastSeek = seconds
+			seeks += seconds
 		}
 
 		override fun setVolume(percent: Int) = Unit
@@ -89,18 +88,23 @@ abstract class FullPlayerGate {
 		waitForIdle()
 	}
 
+	// seek/release-once
 	@Test
-	fun draggingTheScrubberMovesTheTrackOnRelease() {
-		// On release, not during. Seeking on every pixel is the seek storm the
-		// engine answers by stalling, and the track a listener is hunting for
-		// never settles long enough to be recognised.
+	fun draggingOnlySeeksOnceAtRelease() {
 		runComposeUiTest {
 			renderFull()
 
-			onNodeWithTag(SCRUBBER_TAG).performTouchInput { swipeRight() }
+			val bar = onNodeWithTag(SCRUBBER_TAG)
+			bar.performTouchInput {
+				down(centerLeft)
+				moveTo(centerRight)
+				moveTo(center)
+			}
 			waitForIdle()
-
-			assertTrue(commands.lastSeek != null && commands.lastSeek!! > 0.0)
+			assertTrue(commands.seeks.isEmpty())
+			bar.performTouchInput { up() }
+			waitForIdle()
+			assertEquals(listOf(LENGTH / 2), commands.seeks)
 		}
 	}
 
