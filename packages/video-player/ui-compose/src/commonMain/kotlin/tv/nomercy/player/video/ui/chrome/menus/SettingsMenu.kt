@@ -263,7 +263,7 @@ private fun AspectRatioMenu(
 	}
 }
 
-private fun aspectLabel(
+internal fun aspectLabel(
 	mode: Stretching,
 	strings: MenuStrings,
 ): String =
@@ -508,7 +508,7 @@ internal const val SUBTITLE_PROPERTY_TAG = "nm-subtitle-property"
 // Stretching.entries would read the same and is not: the enum's order is the
 // cycle order and this is the menu's, and pinning it here means a value added
 // to the enum has to be given a label rather than appearing unlabelled.
-private val ASPECT_RATIOS =
+internal val ASPECT_RATIOS =
 	listOf(
 		Stretching.Uniform,
 		Stretching.Fill,

@@ -92,7 +92,7 @@ public fun rememberChromeState(
 // the player, and mirroring four of them here would be a second copy to keep in
 // step with the first.
 @Composable
-private fun rememberViewModeRevision(player: NMVideoPlayer): Int {
+internal fun rememberViewModeRevision(player: NMVideoPlayer): Int {
 	var revision: Int by remember(player) { mutableStateOf(0) }
 
 	// Named one at a time rather than looped over a list of keys: the key's type
@@ -115,6 +115,7 @@ private fun rememberViewModeRevision(player: NMVideoPlayer): Int {
 				player.on(CoreEvents.StreamsReady) { revision += 1 },
 				player.on(CoreEvents.AudioTrack) { revision += 1 },
 				player.on(CoreEvents.Subtitle) { revision += 1 },
+				player.on(CoreEvents.SubtitleStyle) { revision += 1 },
 			)
 
 		onDispose { subscriptions.forEach { it.dispose() } }

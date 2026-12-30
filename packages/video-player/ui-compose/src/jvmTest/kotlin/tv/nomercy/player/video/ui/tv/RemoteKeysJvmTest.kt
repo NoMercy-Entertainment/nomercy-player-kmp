@@ -74,7 +74,11 @@ class RemoteKeysJvmTest {
 			NMTvPlayerView(
 				controller = controller,
 				transport = TvTransportState(isPlaying = !opening, timeSeconds = 60.0, durationSeconds = 300.0),
-				content = TvChromeContent(item = TvChromeItem(title = "Short film")),
+				content =
+					TvChromeContent(
+						item = TvChromeItem(title = "Short film"),
+						subtitleTracks = listOf(TvTrack("en", "English")),
+					),
 				strings = strings,
 			)
 		}
@@ -101,7 +105,7 @@ class RemoteKeysJvmTest {
 		runComposeUiTest {
 			openPlayer(opening = true)
 			val root = onNodeWithTag(ROOT_TAG)
-			onNodeWithContentDescription(strings.resume).requestFocus()
+			onNodeWithContentDescription(strings.play).requestFocus()
 			root.performKeyInput { keyDown(Key.DirectionCenter) }
 			waitForIdle()
 			val whileHeld = actions.toList()
@@ -183,9 +187,10 @@ class RemoteKeysJvmTest {
 				press(Key.Escape)
 			}
 			press(Key.DirectionCenter)
-			val expected = listOf("pause", "pause", "toggle")
+			val expected = listOf("pause", "play", "pause", "play", "toggle")
 			assertEquals(expected, actions)
 			runOnIdle { controller.openDialog(TvDialog.Subtitle) }
+			onNodeWithTag(SUBTITLE_TAG).assertExists()
 			press(Key.Escape)
 			assertEquals(TvDialog.None, controller.ui.value.dialog)
 			assertTrue(controller.ui.value.preScreenVisible)

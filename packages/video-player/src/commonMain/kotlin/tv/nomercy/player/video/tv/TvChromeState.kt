@@ -26,7 +26,7 @@ public data class TvChromeUi(
 // Only one at a time, which is why this is an enum and not a set of booleans.
 // Two dialogs open at once is not a state anybody designed; it is what happens
 // when six flags are set independently.
-public enum class TvDialog { None, PreScreen, Episodes, Language, Subtitle, SubtitleSearch }
+public enum class TvDialog { None, PreScreen, Episodes, Language, Subtitle, SubtitleSearch, Settings }
 
 // What the chrome asks the player to do.
 //

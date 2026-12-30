@@ -8,30 +8,27 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.episodeLabel
 import tv.nomercy.player.video.tv.showTitle
 
-// What is playing, and the two lists a viewer opens from here.
-//
-// The title logic is not in this file. It is a pure function with its own tests,
-// because the branching behind an episode label is where an extraction goes
-// wrong quietly and a widget is the worst place to find that out.
 @Composable
 public fun TvTopBar(
 	item: TvChromeItem?,
@@ -40,45 +37,55 @@ public fun TvTopBar(
 	modifier: Modifier = Modifier,
 	onFocusChanged: (Boolean) -> Unit = {},
 ) {
+	val theme = tvTheme
+	val scene = LocalTvScene.current
+	val screens = LocalTvScreens.current
+	val gradient = theme.topGradient
 	Row(
-		modifier = modifier.fillMaxWidth().padding(BAR_PADDING).testTag(TV_TOP_BAR_TAG),
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.background(gradient)
+				.padding(vertical = theme.edge)
+				.padding(start = theme.edge, end = theme.play)
+				.testTag(TV_TOP_BAR_TAG)
+				.onFocusChanged { onFocusChanged(it.hasFocus) }
+				.focusGroup(),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.SpaceBetween,
 	) {
-		Column {
-			BasicText(
-				text = showTitle(item, strings.loading),
-				style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
-			)
-
-			// Only where there is one. An empty line still takes its height, so a
-			// film would carry a gap under its own name for no reason.
-			val subtitle: String = episodeLabel(item)
-			if (subtitle.isNotEmpty()) {
-				BasicText(text = subtitle, style = TextStyle(color = Color.White, fontSize = SUBTITLE_SIZE))
-			}
+		if (scene != null && TvPart.SETTINGS in screens.order) {
+			TvIconButton(FluentIcons.Settings, strings.settings, { onOpen(TvDialog.Settings) })
 		}
+		if (scene != null && LocalTvFeedback.current.hasNext) {
+			TvIconButton(FluentIcons.Next, strings.next, scene.controller.callbacks::next)
+		}
+		if (scene == null) {
+			TvIconButton(FluentIcons.Playlist, strings.episodes, { onOpen(TvDialog.Episodes) })
+			TvIconButton(FluentIcons.Subtitles, strings.subtitles, { onOpen(TvDialog.Subtitle) })
+		}
+		Spacer(Modifier.weight(1f))
+		TitleBlock(item, strings, Modifier.fillMaxWidth(TITLE_WIDTH))
+	}
+}
 
-		Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
-			TvIconButton(
-				icon = FluentIcons.Playlist,
-				description = strings.episodes,
-				onClick = { onOpen(TvDialog.Episodes) },
-				onFocused = onFocusChanged,
-			)
-			TvIconButton(
-				icon = FluentIcons.Subtitles,
-				description = strings.subtitles,
-				onClick = { onOpen(TvDialog.Subtitle) },
-				onFocused = onFocusChanged,
-			)
+@Composable
+internal fun TitleBlock(
+	item: TvChromeItem?,
+	strings: TvChromeStrings,
+	modifier: Modifier,
+) {
+	Column(
+		modifier.heightIn(min = tvTheme.button),
+		verticalArrangement = Arrangement.Center,
+		horizontalAlignment = Alignment.End,
+	) {
+		BasicText(showTitle(item, strings.loading), style = tvTheme.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		val subtitle = episodeLabel(item)
+		if (subtitle.isNotBlank()) {
+			BasicText(subtitle, style = tvTheme.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
 		}
 	}
 }
 
 internal const val TV_TOP_BAR_TAG = "tv-top-bar"
-
-private val BAR_PADDING = 24.dp
-private val BUTTON_GAP = 8.dp
-private val TITLE_SIZE = 28.sp
-private val SUBTITLE_SIZE = 18.sp
+internal const val TITLE_WIDTH = 0.75f

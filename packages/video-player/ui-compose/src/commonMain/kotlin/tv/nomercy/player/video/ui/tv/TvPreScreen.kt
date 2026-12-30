@@ -8,33 +8,34 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.episodeLabel
 import tv.nomercy.player.video.tv.showTitle
 
-// What a viewer sees when they press back, and before they press play.
-//
-// It is a menu rather than a dialog: pressing back from watching lands here, so
-// it is also the last thing between them and leaving. That is why resume takes
-// focus — it is the one option somebody who pressed back by accident wants, and
-// it should be one press away.
 @Composable
 public fun TvPreScreen(
 	content: TvChromeContent,
@@ -42,62 +43,79 @@ public fun TvPreScreen(
 	actions: TvPreScreenActions,
 	modifier: Modifier = Modifier,
 ) {
-	val resume: FocusRequester = remember { FocusRequester() }
-
-	LaunchedEffect(Unit) { resume.requestFocus() }
-
-	Column(
-		modifier =
-			modifier
-				.fillMaxSize()
-				.background(SCRIM)
-				.padding(SCREEN_PADDING)
-				.testTag(PRE_SCREEN_TAG),
-		verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+	val theme = tvTheme
+	Row(
+		modifier
+			.fillMaxSize()
+			.background(theme.scrim)
+			.padding(theme.edge)
+			.testTag(PRE_SCREEN_TAG),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(theme.edge),
 	) {
-		BasicText(
-			text = showTitle(content.item, strings.loading),
-			style = TextStyle(color = Color.White, fontSize = TITLE_SIZE),
-		)
-
-		val subtitle: String = episodeLabel(content.item)
-		if (subtitle.isNotEmpty()) {
-			BasicText(text = subtitle, style = TextStyle(color = Color.LightGray, fontSize = SUBTITLE_SIZE))
+		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(theme.medium)) {
+			BasicText(showTitle(content.item, strings.loading), style = theme.show)
+			if (content.episodes.size > 1) {
+				BasicText("${content.episodes.size} ${strings.episodes}", style = theme.subtitle)
+			}
+			val subtitle = episodeLabel(content.item)
+			if (subtitle.isNotBlank()) BasicText(subtitle, style = theme.large)
+			content.item?.description?.let {
+				BasicText(it, style = theme.message, maxLines = 4, overflow = TextOverflow.Ellipsis)
+			}
+			StartActions(content, strings, actions, Modifier.width(theme.menu))
 		}
-
-		TvMenuItem(label = strings.resume, focusRequester = resume, onSelect = actions.resume)
-
-		TvMenuItem(label = strings.restart, onSelect = actions.restart)
-
-		// Only where there is more than one. A film with a single entry showing
-		// an episode list is a row that opens onto itself.
-		if (content.episodes.size > 1) {
-			TvMenuItem(label = strings.episodes, onSelect = { actions.open(TvDialog.Episodes) })
-		}
-
-		if (content.audioTracks.size > 1) {
-			TvMenuItem(label = strings.language, onSelect = { actions.open(TvDialog.Language) })
-		}
-
-		// Offered even with nothing in it, because the list is where searching
-		// online lives and a film with no subtitles is exactly when somebody
-		// wants that.
-		TvMenuItem(label = strings.subtitles, onSelect = { actions.open(TvDialog.Subtitle) })
 	}
 }
 
-/**
- * What the start menu can do, as one value.
- *
- * Grouped rather than passed as three lambdas beside the content and the
- * strings, because they are one thing — the menu's verbs — and threading them
- * separately is what pushed this composable past a readable parameter list.
- *
- * All three go through the controller rather than to the engine. Starting
- * playback is only half of what Resume MEANS; the other half is this screen
- * getting out of the way, and a row wired straight to the engine did the first
- * and never the second.
- */
+@Composable
+private fun StartActions(
+	content: TvChromeContent,
+	strings: TvChromeStrings,
+	actions: TvPreScreenActions,
+	modifier: Modifier,
+) {
+	val resume = remember { FocusRequester() }
+	val screens = LocalTvScreens.current
+	val scene = LocalTvScene.current
+	val standalone = scene == null
+	val play = if (standalone) strings.resume else strings.play
+	LaunchedEffect(resume) { resume.requestFocus() }
+	Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(tvTheme.gap)) {
+		StartButton(play, TvGlyph.Play.image(), actions.resume, Modifier.focusRequester(resume))
+		StartButton(strings.restart, TvGlyph.Restart.image(), actions.restart)
+		if (screens.available(TvPart.LANGUAGES, content)) {
+			StartButton(strings.language, TvGlyph.Globe.image(), { actions.open(TvDialog.Language) })
+		}
+		val separate = standalone || !screens.available(TvPart.LANGUAGES, content)
+		val subtitles = standalone || screens.available(TvPart.SUBTITLES, content, scene?.controller?.hasSearch == true)
+		if (separate && subtitles) {
+			StartButton(strings.subtitles, FluentIcons.SubtitlesHover, { actions.open(TvDialog.Subtitle) })
+		}
+		if (screens.available(TvPart.EPISODES, content)) {
+			StartButton(strings.episodes, TvGlyph.Playlist.image(), { actions.open(TvDialog.Episodes) })
+		}
+	}
+}
+
+@Composable
+private fun StartButton(
+	label: String,
+	icon: ImageVector,
+	activate: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val theme = tvTheme
+	TvChoice(TvRowLabel(label), activate, modifier) {
+		Image(
+			icon,
+			null,
+			Modifier.padding(end = theme.small).size(theme.icon),
+			colorFilter = ColorFilter.tint(theme.foreground),
+		)
+	}
+}
+
 public class TvPreScreenActions(
 	public val resume: () -> Unit,
 	public val restart: () -> Unit,
@@ -105,9 +123,3 @@ public class TvPreScreenActions(
 )
 
 internal const val PRE_SCREEN_TAG = "tv-pre-screen"
-
-private val SCRIM = Color(red = 0f, green = 0f, blue = 0f, alpha = 0.9f)
-private val SCREEN_PADDING = 48.dp
-private val ROW_GAP = 4.dp
-private val TITLE_SIZE = 34.sp
-private val SUBTITLE_SIZE = 20.sp

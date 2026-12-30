@@ -9,24 +9,44 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import tv.nomercy.player.video.tv.TvChapter
+import tv.nomercy.player.video.tv.TvTransportState
+import tv.nomercy.player.video.ui.chrome.scrubTarget
 
-// The progress bar, with the chapter breaks marked on it.
-//
-// The breaks are what make it worth drawing at all on a television: a viewer
-// scrubbing with a remote is aiming at a chapter, and a plain bar gives them
-// nothing to aim at.
+@Composable
+internal fun DetachedProgress(
+	state: TvTransportState,
+	modifier: Modifier,
+) {
+	val theme = tvTheme
+	val insets = modifier.fillMaxSize().padding(horizontal = theme.transport, vertical = theme.edge)
+	Box(insets, Alignment.BottomCenter) {
+		TvChapterProgressBar(state.timeSeconds, state.durationSeconds, state.chapters, Modifier.fillMaxWidth())
+	}
+}
+
 @Composable
 public fun TvChapterProgressBar(
 	timeSeconds: Double,
@@ -34,49 +54,75 @@ public fun TvChapterProgressBar(
 	chapters: List<TvChapter>,
 	modifier: Modifier = Modifier,
 ) {
-	val progress: Float = progressOf(timeSeconds, durationSeconds)
-
+	val theme = tvTheme
+	val scene = LocalTvScene.current
+	val progress = progressOf(timeSeconds, durationSeconds)
+	val buffered = LocalTvFeedback.current.bufferedFraction.coerceIn(0f, 1f)
+	val cuts = chapterCuts(chapters, durationSeconds)
+	val track = if (cuts.isEmpty()) theme.track else theme.chapter
 	Canvas(
 		modifier =
 			modifier
-				.height(BAR_HEIGHT)
+				.height(theme.icon)
 				.testTag(TV_PROGRESS_TAG)
-				// Reported rather than only drawn, so a test can ask where the bar
-				// is and a screen reader can say it.
-				.semantics {
-					progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-				},
+				.seekInput(scene, durationSeconds)
+				.semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
 	) {
-		drawRect(color = TRACK, size = size)
-		drawRect(color = FILL, size = Size(size.width * progress, size.height))
+		val radius = theme.gap.toPx()
+		val top = center.y - radius
+		val thumb = size.width * progress
+		val gap = theme.gap.toPx()
+		var start = 0f
+		for (end in cuts.sorted() + 1f) {
+			val right = size.width * end - if (end < 1f) gap else 0f
+			if (right > start) {
+				val bounds = Rect(start, top, right, center.y + radius)
+				val path = Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(radius))) }
+				clipPath(path) {
+					drawRect(track)
+					drawRect(theme.buffered, size = Size(size.width * buffered, size.height))
+					drawRect(theme.secondary, size = Size(thumb, size.height))
+				}
+			}
+			start = size.width * end
+		}
+		drawCircle(theme.foreground, theme.small.toPx(), Offset(thumb, center.y))
+	}
+}
 
-		// Drawn last so a marker sitting under the playhead is still visible;
-		// a break the fill has covered is a break a viewer cannot aim at.
-		for (chapter in chapters) {
-			val at: Float = progressOf(chapter.startSeconds, durationSeconds)
-			if (at <= 0f || at >= 1f) continue
-
-			drawRect(
-				color = MARKER,
-				topLeft = Offset(size.width * at, 0f),
-				size = Size(MARKER_WIDTH_PX, size.height),
-			)
+private fun Modifier.seekInput(
+	scene: TvScene?,
+	duration: Double,
+): Modifier {
+	val callbacks = scene?.controller?.callbacks ?: return this
+	return pointerInput(callbacks, duration) {
+		detectTapGestures { point ->
+			scrubTarget(point.x / size.width, duration)?.let { callbacks.seek(it.toFloat()) }
+		}
+	}.pointerInput(callbacks, duration) {
+		var preview: Float? = null
+		detectHorizontalDragGestures(
+			onDragStart = { preview = null },
+			onDragCancel = { callbacks.overrideTime(null) },
+			onDragEnd = {
+				preview?.let(callbacks::seek)
+				callbacks.overrideTime(null)
+			},
+		) { change, _ ->
+			preview = scrubTarget(change.position.x / size.width, duration)?.toFloat()
+			callbacks.overrideTime(preview)
 		}
 	}
 }
 
-// Zero rather than a division by zero, which is what a live stream is: the
-// duration is unknown and a bar has nothing to fill against.
+private fun chapterCuts(
+	chapters: List<TvChapter>,
+	duration: Double,
+): List<Float> = chapters.map { progressOf(it.startSeconds, duration) }.filter { it > 0f && it < 1f }
+
 private fun progressOf(
 	seconds: Double,
 	duration: Double,
 ): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
 
 internal const val TV_PROGRESS_TAG = "tv-progress-bar"
-
-private val BAR_HEIGHT = 6.dp
-private const val MARKER_WIDTH_PX = 2f
-
-private val TRACK = Color(0x40FFFFFF)
-private val FILL = Color(0xFFFFFFFF)
-private val MARKER = Color(0xFF000000)

@@ -8,14 +8,18 @@
 
 package tv.nomercy.player.video.ui.tv
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,8 +30,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.input.PlayerKey
 import tv.nomercy.player.video.tv.TvChromeContent
@@ -35,18 +37,10 @@ import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvChromeUi
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvTransportState
-import tv.nomercy.player.video.ui.chrome.ChromeErrorOverlay
+import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.PluginOverlayContributions
-import tv.nomercy.player.video.ui.chrome.rememberPlayerError
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
-// The whole television chrome, over whatever is drawing the picture.
-//
-// It owns the state machine and nothing else: the widgets are given state and
-// callbacks, the surface is the caller's, and every key that is not the chrome's
-// is handed back. That last part is what the implementation this replaces got
-// wrong — it consumed presses it had no use for, and a television stopped
-// responding to its own remote.
 @Composable
 public fun NMTvPlayerView(
 	controller: TvChromeController,
@@ -54,21 +48,7 @@ public fun NMTvPlayerView(
 	content: TvChromeContent,
 	strings: TvChromeStrings,
 	modifier: Modifier = Modifier,
-	/**
-	 * The decoded sheet the seek strip is drawn from.
-	 *
-	 * Nothing could supply one before, which made the television the one surface
-	 * with no seek preview at all: the arrows moved a clock over the picture while
-	 * the same scrub on a phone showed the scene being hunted for.
-	 */
 	sprite: PreviewSprite? = null,
-	/**
-	 * Reaches a plugin's [ComposeChromeContribution], the same as the phone
-	 * and desktop chrome. Null draws nothing here — the state machine and its
-	 * widgets take state and callbacks rather than a player everywhere else in
-	 * this file, and a caller that has not wired a player through yet gets the
-	 * television it had before this parameter existed rather than a crash.
-	 */
 	player: ComposedPlayer? = null,
 	onUnhandledKey: (PlayerKey) -> Boolean = { false },
 	surface: @Composable () -> Unit = {},
@@ -76,8 +56,6 @@ public fun NMTvPlayerView(
 	TvPlayerFrame(TvScene(controller, transport, content, strings, sprite, player), modifier, onUnhandledKey, surface)
 }
 
-// The view with one more layer: what the drop-in draws over the chrome, inside
-// the focused root so the focus watchdog counts a host's button as its own.
 @Composable
 internal fun TvPlayerFrame(
 	scene: TvScene,
@@ -88,11 +66,9 @@ internal fun TvPlayerFrame(
 ) {
 	val controller: TvChromeController = scene.controller
 	val ui: TvChromeUi by controller.ui.collectAsState()
+	val screens = LocalTvScreens.current
 	val root: FocusRequester = remember { FocusRequester() }
 
-	// Not a one-shot request. Something else taking focus and not giving it back
-	// is a remote that has stopped working, and on a television there is no
-	// pointer to recover with. See TvFocusWatchdog.
 	var rootHasFocus: Boolean by remember { mutableStateOf(false) }
 
 	TvFocusWatchdog(root) { rootHasFocus }
@@ -104,110 +80,176 @@ internal fun TvPlayerFrame(
 				.testTag(ROOT_TAG)
 				.focusRequester(root)
 				.onFocusChanged { rootHasFocus = it.hasFocus }
-				.focusable()
-				// The chrome first, then the bindings. A press the chrome wants is
-				// about what is on screen; anything else is about the film, and one
-				// it wants neither of stays with the platform.
 				.onKeyEvent { event ->
 					val key: PlayerKey? = playerKeyOf(event)
-					key != null && (controller.onKey(key) || onUnhandledKey(key))
-				},
+					key != null && (scene.handle(key, screens) || onUnhandledKey(key))
+				}.focusable(),
 	) {
-		surface()
-
-		TvChromeLayers(ui, scene)
-		over()
-		scene.player?.let { rememberPlayerError(it) }?.let { error ->
-			ChromeErrorOverlay(error, Modifier.align(Alignment.Center))
+		TvPicture(scene, ui, surface) {
+			TvChromeLayers(ui, scene)
+			over()
 		}
 	}
 }
 
-// The layers over the picture, and which of them is up.
-//
-// Its own function so the view above stays the wiring: focus, keys, and the
-// surface.
-//
-// The three visibility conditions are his TvUiPlugin's, and they are not one
-// rule with the bars on the same side of it. The TOP bar is `controlsVisible &&
-// !seekMode` and the BOTTOM bar is `controlsVisible || seekMode` — the transport
-// row stays under the seek strip while a viewer scrubs, because it is where the
-// clock and the chapter bar are. Hiding it with the title was the port reading
-// "controls or scrubber, never both" off its own earlier draft: a viewer stepping
-// through thumbnails had no idea what time any of them was.
+internal val LocalTvScene = compositionLocalOf<TvScene?> { null }
+
+internal data class TvScene(
+	val controller: TvChromeController,
+	val transport: TvTransportState,
+	val content: TvChromeContent,
+	val strings: TvChromeStrings,
+	val sprite: PreviewSprite?,
+	val player: ComposedPlayer?,
+) {
+	fun handle(
+		key: PlayerKey,
+		screens: TvScreens,
+	): Boolean {
+		val state = controller.ui.value
+		val horizontal = key == PlayerKey.Left || key == PlayerKey.Right
+		val canSeek = TvPart.SEEK_STRIP in screens.order && transport.durationSeconds > 0
+		if (horizontal && !canSeek) return false
+		if (key == PlayerKey.Back && screens.exitsDirectly(state)) {
+			controller.callbacks.exitPlayer()
+			return true
+		}
+		return controller.onKey(key)
+	}
+}
+
+private fun TvScreens.exitsDirectly(ui: TvChromeUi): Boolean {
+	val watching = ui.dialog == TvDialog.None && !ui.controlsVisible
+	return watching && TvPart.START !in order
+}
+
 @Composable
 private fun TvChromeLayers(
 	ui: TvChromeUi,
 	scene: TvScene,
 ) {
-	val undisturbed: Boolean = ui.dialog == TvDialog.None
-
-	AnimatedVisibility(visible = undisturbed && ui.controlsVisible && !ui.seekMode) {
-		TvTopBarLayer(scene)
+	val screens = LocalTvScreens.current
+	val feedback = screens.feedback ?: playerFeedback(scene)
+	val commands = tvCommands(scene)
+	LaunchedEffect(ui, screens, scene.content) {
+		if (ui.preScreenVisible && TvPart.START !in screens.order) scene.controller.dismissPreScreen()
+		if (ui.seekMode && TvPart.SEEK_STRIP !in screens.order) scene.controller.cancelSeek()
+		val dialog = ui.dialog.part()
+		if (dialog != null && !screens.available(dialog, scene.content, scene.controller.hasSearch)) {
+			scene.controller.onBack()
+		}
 	}
-
-	AnimatedVisibility(visible = undisturbed && (ui.controlsVisible || ui.seekMode)) {
-		TvBottomBarLayer(scene)
-	}
-
-	AnimatedVisibility(visible = ui.seekMode) {
-		TvSeekLayer(scene)
-	}
-
-	// Additive rather than replacing, and drawn regardless of the three
-	// visibility conditions above — a cast banner or a skip-intro button is
-	// not part of the transport chrome those gate.
-	PluginOverlayContributions(scene.player)
-
-	AnimatedVisibility(visible = ui.preScreenVisible) {
-		TvPreScreen(
-			content = scene.content,
-			strings = scene.strings,
-			actions =
-				TvPreScreenActions(
-					resume = scene.controller::resume,
-					restart = scene.controller::restart,
-					open = scene.controller::openDialog,
-				),
-			modifier = Modifier.tvSafeArea(),
-		)
-	}
-
-	TvChromeDialogs(ui.dialog, scene)
-}
-
-@Composable
-private fun TvTopBarLayer(scene: TvScene) {
-	Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
-		TvTopBar(
-			item = scene.content.item,
-			strings = scene.strings,
-			onOpen = scene.controller::openDialog,
-			onFocusChanged = scene.controller::setTopBarFocus,
-			modifier = Modifier.align(Alignment.TopCenter),
-		)
-	}
-}
-
-@Composable
-private fun TvBottomBarLayer(scene: TvScene) {
-	Box(modifier = Modifier.fillMaxSize().tvSafeArea()) {
-		TvBottomBar(
-			state = scene.transport,
-			callbacks = scene.controller.callbacks,
-			strings = scene.strings,
-			modifier = Modifier.align(Alignment.BottomCenter),
-		)
-	}
-}
-
-// The strip, held clear of the transport row underneath it.
-@Composable
-private fun TvSeekLayer(scene: TvScene) {
-	Box(
-		modifier = Modifier.fillMaxSize().tvSafeArea().padding(bottom = SEEK_BOTTOM_INSET),
-		contentAlignment = Alignment.BottomCenter,
+	CompositionLocalProvider(
+		LocalTvScene provides scene,
+		LocalTvFeedback provides feedback,
+		LocalTvCommands provides commands,
 	) {
+		for (name in screens.order) {
+			key(name) {
+				TvTransition(name, screens.visible(name, ui, feedback)) {
+					TvSlot(name) { modifier -> TvLayer(name, scene, ui, modifier) }
+				}
+			}
+		}
+	}
+}
+
+private fun TvDialog.part(): String? =
+	when (this) {
+		TvDialog.None -> null
+		TvDialog.PreScreen -> TvPart.START
+		TvDialog.Episodes -> TvPart.EPISODES
+		TvDialog.Language -> TvPart.LANGUAGES
+		TvDialog.Subtitle -> TvPart.SUBTITLES
+		TvDialog.SubtitleSearch -> TvPart.SUBTITLE_SEARCH
+		TvDialog.Settings -> TvPart.SETTINGS
+	}
+
+private fun TvScreens.visible(
+	name: String,
+	ui: TvChromeUi,
+	feedback: ChromeState,
+): Boolean {
+	val watching = ui.dialog == TvDialog.None && !ui.preScreenVisible
+	val controls = watching && ui.controlsVisible
+	val strip = watching && ui.seekMode
+	val transport = controls || strip
+	return when (name) {
+		TvPart.TOP_BAR -> controls && !strip
+		TvPart.BOTTOM_BAR -> transport
+		TvPart.CHAPTER_PROGRESS -> detachedProgress(transport)
+		TvPart.SEEK_STRIP -> strip
+		TvPart.START -> ui.preScreenVisible || ui.dialog == TvDialog.PreScreen
+		TvPart.VOLUME -> ui.volumeIndicatorVisible
+		TvPart.MESSAGE -> !feedback.message.isNullOrBlank() && feedback.error == null
+		TvPart.ERROR -> feedback.error != null
+		TvPart.CENTER_OVERLAY -> true
+		else -> isPanel(name, ui)
+	}
+}
+
+private fun TvScreens.detachedProgress(show: Boolean): Boolean {
+	val detached = TvPart.BOTTOM_BAR !in order || TvPart.BOTTOM_BAR in parts
+	return show && detached
+}
+
+private fun isPanel(
+	name: String,
+	ui: TvChromeUi,
+): Boolean = name !in TvPart.defaults || name == ui.dialog.part()
+
+@Composable
+private fun TvLayer(
+	name: String,
+	scene: TvScene,
+	ui: TvChromeUi,
+	modifier: Modifier,
+) {
+	val controller = scene.controller
+	val safe = modifier.tvSafeArea()
+	when (name) {
+		TvPart.TOP_BAR ->
+			TvTopBar(scene.content.item, scene.strings, controller::openDialog, safe, controller::setTopBarFocus)
+		TvPart.BOTTOM_BAR -> BottomLayer(scene, ui.seekMode, safe)
+		TvPart.CHAPTER_PROGRESS -> DetachedProgress(scene.transport, safe)
+		TvPart.SEEK_STRIP -> SeekLayer(scene, safe)
+		TvPart.CENTER_OVERLAY ->
+			Box(modifier.fillMaxSize(), Alignment.Center) { PluginOverlayContributions(scene.player) }
+		TvPart.START ->
+			TvPreScreen(
+				scene.content,
+				scene.strings,
+				TvPreScreenActions(controller::resume, controller::restart, controller::openDialog),
+				safe,
+			)
+		TvPart.VOLUME -> VolumeLayer(scene.strings, safe)
+		TvPart.MESSAGE -> MessageLayer(safe)
+		TvPart.ERROR -> ErrorLayer(scene, safe)
+		else -> TvPanel(name, scene, safe)
+	}
+}
+
+@Composable
+private fun BottomLayer(
+	scene: TvScene,
+	seeking: Boolean,
+	modifier: Modifier,
+) {
+	val play = remember { FocusRequester() }
+	LaunchedEffect(seeking) {
+		if (!seeking) play.requestFocus()
+	}
+	Box(modifier.fillMaxWidth(), Alignment.BottomCenter) {
+		TvBottomBar(scene.transport, scene.controller.callbacks, scene.strings, playFocusRequester = play)
+	}
+}
+
+@Composable
+private fun SeekLayer(
+	scene: TvScene,
+	modifier: Modifier,
+) {
+	Box(modifier.fillMaxWidth().padding(bottom = tvTheme.seekInset), Alignment.BottomCenter) {
 		TvSeekContainer(
 			state = scene.transport,
 			callbacks = scene.controller.callbacks,
@@ -219,63 +261,4 @@ private fun TvSeekLayer(scene: TvScene) {
 	}
 }
 
-// The five things every layer needs, carried together.
-//
-// They are one thing — what the chrome is showing — and passing them as five
-// arguments through three functions is where one of them ends up stale in a
-// layer nobody looked at.
-internal data class TvScene(
-	val controller: TvChromeController,
-	val transport: TvTransportState,
-	val content: TvChromeContent,
-	val strings: TvChromeStrings,
-	val sprite: PreviewSprite?,
-	val player: ComposedPlayer?,
-)
-
-@Composable
-private fun TvChromeDialogs(
-	dialog: TvDialog,
-	scene: TvScene,
-) {
-	val safeArea: Modifier = Modifier.tvSafeArea()
-	val content: TvChromeContent = scene.content
-	val strings: TvChromeStrings = scene.strings
-	val controller: TvChromeController = scene.controller
-
-	when (dialog) {
-		TvDialog.Episodes ->
-			TvEpisodesDialog(
-				episodes = content.episodes,
-				onSelect = { controller.chooseEpisode(it) },
-				title = strings.episodes,
-				modifier = safeArea,
-			)
-
-		TvDialog.Language ->
-			TvTrackDialog(
-				tracks = content.audioTracks,
-				onSelect = { controller.chooseAudioTrack(it) },
-				title = strings.language,
-				tag = AUDIO_TAG,
-				modifier = safeArea,
-			)
-
-		TvDialog.Subtitle ->
-			TvSubtitleDialog(
-				tracks = content.subtitleTracks,
-				strings = strings,
-				onSelect = { controller.chooseSubtitleTrack(it) },
-				onSearchOnline = { controller.searchSubtitlesOnline() },
-				modifier = safeArea,
-			)
-
-		TvDialog.None, TvDialog.PreScreen, TvDialog.SubtitleSearch -> Unit
-	}
-}
-
 internal const val ROOT_TAG = "nm-tv-root"
-
-// `.padding(bottom = 132.dp)` on his seek layer, which is what holds the strip
-// clear of the transport row that stays visible underneath it.
-private val SEEK_BOTTOM_INSET: Dp = 132.dp

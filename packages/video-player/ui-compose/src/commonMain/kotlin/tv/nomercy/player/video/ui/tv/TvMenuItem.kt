@@ -8,36 +8,42 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 
-// A row in any of the lists a viewer opens from the chrome.
-//
-// One widget for all of them, because a television list is the same thing every
-// time: a label, sometimes a second line, whether it is the current choice, and
-// a visible focus. Four separate implementations is how three of them end up
-// with a focus treatment nobody can see.
 @Composable
 public fun TvMenuItem(
 	label: String,
@@ -47,43 +53,91 @@ public fun TvMenuItem(
 	isCurrent: Boolean = false,
 	focusRequester: FocusRequester? = null,
 ) {
-	var focused: Boolean by remember { mutableStateOf(false) }
-	val activation = remember(focused) { Activation() }
-	val labelColour: Color = if (focused) Color.Black else Color.White
-	val detailColour: Color = if (focused) Color.DarkGray else Color.LightGray
-	val rowColour: Color = if (focused) Color.White else Color.Transparent
-	val text: String = if (isCurrent) "$CURRENT_MARK $label" else label
+	val row = TvRowLabel(label, detail, isCurrent)
+	val target = focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier
+	TvChoice(row, onSelect, modifier.then(target))
+}
 
-	Column(
+internal class TvRowLabel(
+	val label: String,
+	val detail: String? = null,
+	val isCurrent: Boolean = false,
+)
+
+@Composable
+internal fun TvChoice(
+	row: TvRowLabel,
+	onSelect: () -> Unit,
+	modifier: Modifier = Modifier,
+	leading: (@Composable () -> Unit)? = null,
+) {
+	val theme = tvTheme
+	var focused by remember { mutableStateOf(false) }
+	val handle = menuKeys(focused, onSelect)
+	val shape = RoundedCornerShape(theme.medium)
+	val border = if (focused) Modifier.border(theme.border, theme.outlineColor, shape) else Modifier
+	val fill =
+		when {
+			row.isCurrent -> theme.selection
+			focused -> theme.highlight
+			else -> theme.clear
+		}
+	Row(
 		modifier =
 			modifier
 				.fillMaxWidth()
-				.background(rowColour)
-				.padding(ITEM_PADDING)
-				.then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+				.then(border)
+				.background(fill, shape)
 				.onFocusChanged { focused = it.isFocused }
-				.focusable()
-				.onKeyEvent { event -> activation.handle(event, onSelect) }
-				// Both, because a reader has to announce which one is already
-				// chosen and a test has to find the row by what it says.
+				.onPreviewKeyEvent(handle)
 				.semantics {
-					contentDescription = label
-					selected = isCurrent
-				},
+					contentDescription = row.label
+					selected = row.isCurrent
+				}.clickable(onClick = onSelect)
+				.heightIn(min = theme.row)
+				.padding(horizontal = theme.medium, vertical = theme.small),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
-		BasicText(text = text, style = TextStyle(color = labelColour, fontSize = LABEL_SIZE))
-
-		if (detail != null) {
-			BasicText(text = detail, style = TextStyle(color = detailColour, fontSize = DETAIL_SIZE))
+		leading?.invoke()
+		ChoiceLabel(row, Modifier.weight(1f))
+		if (row.isCurrent) {
+			val tint = ColorFilter.tint(theme.foreground)
+			Image(FluentIcons.Checkmark, null, Modifier.size(theme.icon), colorFilter = tint)
 		}
 	}
 }
 
-// A mark rather than a colour. Colour alone is the one distinction a viewer with
-// no colour vision cannot make, and this is the row telling them what they are
-// already listening to.
-private const val CURRENT_MARK = "•"
+@Composable
+private fun ChoiceLabel(
+	row: TvRowLabel,
+	modifier: Modifier,
+) {
+	Column(modifier) {
+		BasicText(row.label, style = tvTheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		row.detail?.let { BasicText(it, style = tvTheme.subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+	}
+}
 
-private val ITEM_PADDING = 16.dp
-private val LABEL_SIZE = 20.sp
-private val DETAIL_SIZE = 14.sp
+@Composable
+internal fun menuKeys(
+	focused: Boolean,
+	select: () -> Unit,
+): (KeyEvent) -> Boolean {
+	val focus = LocalFocusManager.current
+	val activation = remember(focused) { Activation() }
+	return { event ->
+		val direction =
+			when (event.key) {
+				Key.DirectionUp -> FocusDirection.Up
+				Key.DirectionDown -> FocusDirection.Down
+				Key.DirectionLeft -> FocusDirection.Left
+				Key.DirectionRight -> FocusDirection.Right
+				else -> null
+			}
+		if (direction != null && event.type == KeyEventType.KeyDown) {
+			focus.moveFocus(direction)
+		} else {
+			activation.handle(event, select)
+		}
+	}
+}
