@@ -3436,6 +3436,7 @@ public final class tv/nomercy/player/core/events/CoreEvents {
 	public final fun getPausePrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPhase ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPlay ()Ltv/nomercy/player/core/events/EventKey;
+	public final fun getPlayPending ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPlayPrevented ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPlaybackMetrics ()Ltv/nomercy/player/core/events/EventKey;
 	public final fun getPlaybackRate ()Ltv/nomercy/player/core/events/EventKey;

@@ -14,6 +14,7 @@ import platform.AVFoundation.AVMediaTypeAudio
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorNotConnectedToInternet
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.emptyPlaylistFailure
 import tv.nomercy.player.scenarios.Engine
 import tv.nomercy.player.scenarios.Fact
 import tv.nomercy.player.scenarios.Said
@@ -31,13 +32,16 @@ class AvPlayerSaysTest {
 	private fun assertSays(
 		fact: Fact,
 		error: AppleError,
+	): Unit = assertSays(fact, appleFailure(error))
+
+	private fun assertSays(
+		fact: Fact,
+		failure: EngineFailure,
 	) {
 		val said: Said = Engine.AVPLAYER.says.getValue(fact)
-		val failure: EngineFailure = appleFailure(error)
-
 		assertEquals(
 			listOf(said.word, said.status, said.reason, said.part),
-			listOf(failure.code, failure.httpStatus, failure.reason, failure.facts?.part),
+			listOf(failure.code, failure.httpStatus, failure.reason, failure.facts?.part ?: failure.part),
 		)
 	}
 
@@ -46,9 +50,10 @@ class AvPlayerSaysTest {
 		assertSays(Fact("playlist", status = 403), AppleError(CORE_MEDIA, -12660L, httpStatus = 403))
 	}
 
+	// The backend reads the playlist itself and never gives an empty one to AVPlayer.
 	@Test
 	fun aPlaylistWithoutPieces() {
-		assertSays(Fact("empty_playlist"), AppleError(CORE_MEDIA, -12646L))
+		assertSays(Fact("empty_playlist"), emptyPlaylistFailure())
 	}
 
 	@Test

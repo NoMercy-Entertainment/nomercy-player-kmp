@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 
 private const val NOT_LOADED = "loading failed"
 private const val LOADING_FAILED = -13
-private const val NOTHING_TO_PLAY = -16
 private const val DAMAGED_CLIP_LINES = 21
 
 /** The real mapping of mpv yields what the scripted engine of the scenarios says. */
@@ -28,10 +27,15 @@ class MpvSaysTest {
 		error: Int,
 		line: String?,
 	) {
-		val said: Said = Engine.MPV.says.getValue(fact)
 		val cause: MpvLogCause? = line?.let { causeOfMpvLog("ffmpeg", it) }
-		val failure: EngineFailure = mpvFailure(NOT_LOADED, error, cause)
+		assertSays(fact, mpvFailure(NOT_LOADED, error, cause))
+	}
 
+	private fun assertSays(
+		fact: Fact,
+		failure: EngineFailure,
+	) {
+		val said: Said = Engine.MPV.says.getValue(fact)
 		assertEquals(
 			listOf(said.word, said.status, said.reason, said.part),
 			listOf(failure.code, failure.httpStatus, failure.reason, failure.part),
@@ -43,9 +47,10 @@ class MpvSaysTest {
 		assertSays(Fact("playlist", status = 403), LOADING_FAILED, "http: HTTP error 403 Forbidden")
 	}
 
+	// The backend reads the playlist itself and never gives an empty one to mpv.
 	@Test
 	fun aPlaylistWithoutPieces() {
-		assertSays(Fact("empty_playlist"), NOTHING_TO_PLAY, line = null)
+		assertSays(Fact("empty_playlist"), emptyPlaylistFailure())
 	}
 
 	@Test

@@ -10,6 +10,7 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
@@ -49,8 +50,7 @@ class MusicScenarioTest {
 			player.play()
 			val track = TestItem("track")
 			player.load(track)
-			val error = EngineFailure("media/decode-fatal-all", 0).apply { isFinal = true }
-			backend.fire(CanonicalBackendEvent.ERROR, error)
+			backend.fire(CanonicalBackendEvent.ERROR, EngineFailure(CoreErrorCodes.MEDIA_ABSENT, 404))
 			testScheduler.runCurrent()
 			player.togglePlayback()
 

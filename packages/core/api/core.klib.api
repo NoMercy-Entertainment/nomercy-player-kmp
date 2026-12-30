@@ -11467,6 +11467,8 @@ final object tv.nomercy.player.core.events/CoreEvents { // tv.nomercy.player.cor
         final fun <get-Phase>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/PhaseChange> // tv.nomercy.player.core.events/CoreEvents.Phase.<get-Phase>|<get-Phase>(){}[0]
     final val Play // tv.nomercy.player.core.events/CoreEvents.Play|{}Play[0]
         final fun <get-Play>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/PlaySource> // tv.nomercy.player.core.events/CoreEvents.Play.<get-Play>|<get-Play>(){}[0]
+    final val PlayPending // tv.nomercy.player.core.events/CoreEvents.PlayPending|{}PlayPending[0]
+        final fun <get-PlayPending>(): tv.nomercy.player.core.events/EventKey<kotlin/Boolean> // tv.nomercy.player.core.events/CoreEvents.PlayPending.<get-PlayPending>|<get-PlayPending>(){}[0]
     final val PlayPrevented // tv.nomercy.player.core.events/CoreEvents.PlayPrevented|{}PlayPrevented[0]
         final fun <get-PlayPrevented>(): tv.nomercy.player.core.events/EventKey<tv.nomercy.player.core.events/PreventedAction> // tv.nomercy.player.core.events/CoreEvents.PlayPrevented.<get-PlayPrevented>|<get-PlayPrevented>(){}[0]
     final val PlaybackMetrics // tv.nomercy.player.core.events/CoreEvents.PlaybackMetrics|{}PlaybackMetrics[0]

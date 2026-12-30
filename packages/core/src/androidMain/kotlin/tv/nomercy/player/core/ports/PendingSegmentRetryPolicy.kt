@@ -92,10 +92,11 @@ internal class PendingSegmentRetryPolicy(
 
 	private fun waitFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
 		val source = pieces.now()
-		val started = pieces.canPlay
-		val wait = PendingSegment.waitMs(source, info.errorCount, info.loadEventInfo.loadDurationMs, started)
-		val canLosePiece = started || source.isMadeNow
-		if (wait == C.TIME_UNSET && canLosePiece) {
+		// Only a piece of a playlist has a track format; without one it is the whole file that is missing.
+		val opensWholeFile = !pieces.canPlay && !source.isMadeNow && info.mediaLoadData.trackFormat == null
+		if (opensWholeFile) return C.TIME_UNSET
+		val wait = PendingSegment.waitMs(source, info.errorCount, info.loadEventInfo.loadDurationMs)
+		if (wait == C.TIME_UNSET) {
 			pieces.lose(info.mediaLoadData)
 			if (pieces.deferTail()) return RETRY_CAP_MS
 		}
@@ -147,10 +148,9 @@ internal object PendingSegment {
 		now: SourceNow,
 		errorCount: Int,
 		elapsedMs: Long,
-		canPlay: Boolean,
 	): Long {
 		val isOver: Boolean =
-			if (now.isMadeNow) elapsedMs >= now.waitSeconds * MILLIS else !canPlay || errorCount > FINISHED_RETRIES
+			if (now.isMadeNow) elapsedMs >= now.waitSeconds * MILLIS else errorCount > FINISHED_RETRIES
 		return if (isOver) C.TIME_UNSET else (errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
 	}
 
