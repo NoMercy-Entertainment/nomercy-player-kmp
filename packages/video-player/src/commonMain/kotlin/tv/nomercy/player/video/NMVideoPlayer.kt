@@ -24,6 +24,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.media.normalizeLanguage
 import tv.nomercy.player.core.media.sameLanguageTag
 import tv.nomercy.player.core.player.ActionOptions
+import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
@@ -344,8 +345,14 @@ public open class NMVideoPlayer(
 		// The scope is the player's own, so a dispose cancels an advance that is
 		// still in flight instead of loading an item into a disposed player.
 		context.on(CoreEvents.Ended) {
-			if (advanceOnEnd) playerScope.launch { next() }
+			val ended = item()?.id
+			if (advanceOnEnd) playerScope.launch { advanceFrom(ended) }
 		}
+	}
+
+	/** Moves on by itself, unless another title was picked as this one ended. */
+	private suspend fun advanceFrom(ended: String?) {
+		if (item()?.id == ended) next(ActionOptions(source = ActionSource.AUTO_ADVANCE))
 	}
 
 	// Match the new file before the queue announces its active index.

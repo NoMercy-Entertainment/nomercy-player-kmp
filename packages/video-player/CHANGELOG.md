@@ -44,6 +44,8 @@
 
 ### Fixed
 
+- With `RepeatState.ONE`, a video starts again when it ends. It moved on to the next title.
+- A title picked as another one ends is no longer skipped by the automatic next.
 - Resuming a live transcode waits for the encoder to buffer past the requested start.
 - Closely spaced time updates no longer trigger the same segment boundary twice.
 - Restoring audio or subtitles no longer overrides a later selection.

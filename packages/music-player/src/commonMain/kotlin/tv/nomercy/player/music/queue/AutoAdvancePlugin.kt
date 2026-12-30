@@ -117,14 +117,17 @@ public open class AutoAdvancePlugin(
 			advancing || music?.isStartingPrepared() == true -> Unit
 			else -> {
 				advancing = true
-				launch { advanceAfterEnd() }
+				val ended = player.item()?.id
+				launch { advanceAfterEnd(ended) }
 			}
 		}
 	}
 
-	private suspend fun advanceAfterEnd() {
+	private suspend fun advanceAfterEnd(ended: String?) {
 		try {
-			if (!startPrepared()) advance()
+			// A track picked as this one ended wins.
+			val isPicked = player.item()?.id != ended
+			if (!isPicked && !startPrepared()) advance()
 			runHandlers { endedHandlers.forEach { h -> h() } }
 		} catch (failure: PlayerError) {
 			// A next track that cannot load must not escape this launch and crash the host.

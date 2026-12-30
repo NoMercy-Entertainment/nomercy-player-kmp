@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- A track picked as another one ends is no longer skipped by the automatic next.
 - A flat equalizer leaves audio samples unchanged.
 - `audioTrack()` reports the playing track when known. Listen for `audioTrack` when it changes.
 - Crossfade failures keep their original error code.
