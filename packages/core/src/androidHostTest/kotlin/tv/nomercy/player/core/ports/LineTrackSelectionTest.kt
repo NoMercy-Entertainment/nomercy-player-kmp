@@ -42,13 +42,11 @@ private const val PIECE_US = 3_200_000L
 
 /** A playlist with three variants on a line that starts fast and drops to 250 kbit/s. */
 @OptIn(UnstableApi::class)
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
-class LineTrackSelectionTest {
-	private var nowMs: Long = 0L
-	private val source: DataSource = PlaceholderDataSource.INSTANCE
-	private val request: DataSpec = DataSpec.Builder().setUri("https://example.com/piece.m4s").build()
-	private val meter: LineMeter =
+internal abstract class LineSelectionRig {
+	protected var nowMs: Long = 0L
+	protected val source: DataSource = PlaceholderDataSource.INSTANCE
+	protected val request: DataSpec = DataSpec.Builder().setUri("https://example.com/piece.m4s").build()
+	protected val meter: LineMeter =
 		LineMeter(
 			average =
 				DefaultBandwidthMeter
@@ -58,16 +56,16 @@ class LineTrackSelectionTest {
 			startBitrateLimit = { 5_000_000 },
 			nowMs = { nowMs },
 		)
-	private val small: Format = variant(1_000_000)
-	private val middle: Format = variant(4_000_000)
-	private val large: Format = variant(20_000_000)
-	private val selection = LineTrackSelection(TrackGroup(small, middle, large), intArrayOf(0, 1, 2), meter, meter)
-	private val low: Format = variant(580_000, 360)
-	private val medium: Format = variant(1_200_000, 540)
-	private val high: Format = variant(2_390_000, 720)
-	private val group = TrackGroup(low, medium, high)
-	private var metered: Boolean = false
-	private val adaptive = LineTrackSelection(group, intArrayOf(0, 1, 2), meter, meter) { metered }
+	protected val small: Format = variant(1_000_000)
+	protected val middle: Format = variant(4_000_000)
+	protected val large: Format = variant(20_000_000)
+	protected val selection = LineTrackSelection(TrackGroup(small, middle, large), intArrayOf(0, 1, 2), meter, meter)
+	protected val low: Format = variant(580_000, 360)
+	protected val medium: Format = variant(1_200_000, 540)
+	protected val high: Format = variant(2_390_000, 720)
+	protected val group = TrackGroup(low, medium, high)
+	protected var metered: Boolean = false
+	protected val adaptive = LineTrackSelection(group, intArrayOf(0, 1, 2), meter, meter) { metered }
 
 	private fun variant(
 		bitrate: Int,
@@ -83,7 +81,7 @@ class LineTrackSelectionTest {
 			.setAverageBitrate(bitrate)
 			.build()
 
-	private fun load(
+	protected fun load(
 		bytesPerStep: Int,
 		forMs: Int,
 	) {
@@ -94,9 +92,9 @@ class LineTrackSelectionTest {
 		}
 	}
 
-	private fun finishLoad() = meter.onTransferEnd(source, request, true)
+	protected fun finishLoad() = meter.onTransferEnd(source, request, true)
 
-	private fun measure(bitrate: Int) {
+	protected fun measure(bitrate: Int) {
 		load(bitrate / 80, forMs = 3_000)
 		finishLoad()
 	}
@@ -113,7 +111,7 @@ class LineTrackSelectionTest {
 			.setAverageBitrate(format.averageBitrate)
 			.build()
 
-	private fun queue(
+	protected fun queue(
 		format: Format,
 		completed: Boolean = true,
 	): List<MediaChunk> =
@@ -130,7 +128,7 @@ class LineTrackSelectionTest {
 			}
 		}
 
-	private fun select(
+	protected fun select(
 		pieces: List<MediaChunk>,
 		availableUs: Long = C.TIME_UNSET,
 	): Format {
@@ -138,11 +136,18 @@ class LineTrackSelectionTest {
 		adaptive.updateSelectedTrack(0L, pieces.size * PIECE_US, availableUs, pieces, iterators)
 		return adaptive.selectedFormat
 	}
+}
 
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+internal class LineTrackSelectionTest : LineSelectionRig() {
+	// quality/no-upgrade, quality/wait-to-upgrade
 	@Test
-	fun threePiecesOnTheSteadyLineReach720p() {
+	fun theSameSpeedReaches720pOnlyOnceEnoughVideoIsBuffered() {
 		measure(3_280_000)
 		assertEquals(medium, select(emptyList()))
+		assertEquals(medium, select(queue(medium).take(1)))
 		assertEquals(high, select(queue(medium).take(3)))
 	}
 
@@ -226,7 +231,12 @@ class LineTrackSelectionTest {
 		select(pieces, availableUs = 30_000_000L)
 		assertEquals(pieces.size, adaptive.evaluateQueueSize(0L, pieces))
 	}
+}
 
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+internal class LinePieceCancellationTest : LineSelectionRig() {
 	private fun letsGoOf(
 		format: Format,
 		secondsAhead: Long,

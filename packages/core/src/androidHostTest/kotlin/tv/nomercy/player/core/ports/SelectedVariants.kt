@@ -28,7 +28,7 @@ private const val ANY_BITRATE = 100_000_000
 
 /** A renderer with a decoder chip that plays every variant. */
 @OptIn(UnstableApi::class)
-private object EveryVideo : RendererCapabilities {
+internal object EveryVideo : RendererCapabilities {
 	override fun getName(): String = "video"
 
 	override fun getTrackType(): Int = C.TRACK_TYPE_VIDEO

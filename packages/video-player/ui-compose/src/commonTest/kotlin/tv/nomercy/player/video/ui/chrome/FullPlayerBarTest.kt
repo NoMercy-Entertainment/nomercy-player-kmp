@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import tv.nomercy.player.video.tv.TvChapter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,6 +26,20 @@ import kotlin.test.assertTrue
 // drop-in uses, at a width where nothing is dropped for room.
 class FullPlayerBarTest {
 	private val full: ChromeButtons = ChromeButtons.forKind(VideoUiKind.Full)
+
+	// tracks/chapters
+	@Test
+	fun bothChapterJumpsAppearOnlyAfterChaptersArrive() {
+		val jumps = listOf(ChromeControl.CHAPTER_PREV, ChromeControl.CHAPTER_NEXT)
+
+		fun drawn(state: ChromeState) =
+			visibleControls(widthDp = 1920, contentHidden = state::lacksContentFor, enabled = full::allows)
+				.filter { it in jumps }
+
+		val cues = listOf(TvChapter(0.0, "Opening"), TvChapter(90.0, "Episode"))
+		assertEquals(emptyList(), drawn(ChromeState()))
+		assertEquals(jumps.toSet(), drawn(ChromeState(chapters = cues)).toSet())
+	}
 
 	// Everything the content supports. The gates that hide a control for missing
 	// content are not what is being measured here.
