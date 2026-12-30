@@ -13,8 +13,10 @@ import kotlinx.coroutines.runBlocking
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemAccessLogEvent
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerItemVideoOutput
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.accessLog
+import platform.AVFoundation.addOutput
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.preferredPeakBitRate
 import platform.AVFoundation.timeControlStatus
@@ -30,22 +32,25 @@ import kotlin.time.TimeSource
 private const val PIECE_SECONDS = PIECE_MS / 1_000.0
 private const val HALFWAY = PIECES * PIECE_SECONDS / 2
 private const val LAST_PICTURE = PIECES * PIECE_SECONDS - 0.5
-private const val CLIMB_SECONDS = 3 * PIECE_SECONDS
+
+// Apple's own choice: 720 came at 3.25 s on a fresh player, at 16.0 s after slow lines.
+private const val CLIMB_SECONDS = 6 * PIECE_SECONDS
 private const val MAX_SWITCHES = 4
 private const val SAMPLE_SECONDS = 0.05
 private const val TIMEOUT_MS = 180_000L
 private val viewerPick = QualityLevel(height = LOW, bitrate = LOW_RATE, codec = "avc1")
 
-// The starting rungs and three-piece climb come from LineTrackSelectionTest.
-// Keep the Android expectations until the simulator supplies a measured exception.
+// The lines come from LineTrackSelectionTest. AVPlayer picks its own first rung, Android starts
+// at 540. Fresh: 540 on iPhone, 720 on Apple TV. After a slow line: 360 on both.
 @OptIn(ExperimentalForeignApi::class)
 class AVPlayerLineTest {
 	@Test
-	fun fastStartsAt540AndReaches720WithinThreePieces() =
+	fun fastOnlyClimbsAndReaches720WithinSixPieces() =
 		measure(QualityLine.FAST) {
 			until(LAST_PICTURE)
 			checkClimb()
-			assertEquals(listOf(MIDDLE, HIGH), heights)
+			assertEquals(heights.sorted(), heights)
+			assertEquals(HIGH, heights.last())
 		}
 
 	@Test
@@ -62,7 +67,9 @@ class AVPlayerLineTest {
 		measure(QualityLine.DROP) {
 			until(LAST_PICTURE)
 			checkClimb()
-			assertEquals(HIGH, heightAt(HALFWAY - PIECE_SECONDS))
+			// The line drops when the later half is asked for, ahead of the picture:
+			// AVPlayer showed 360 at 44.75 s on Apple TV and at 48.0 s on iPhone.
+			assertEquals(HIGH, heightAt(HALFWAY - 2 * PIECE_SECONDS))
 			assertEquals(LOW, heights.last())
 			assertTrue(switches <= MAX_SWITCHES)
 		}
@@ -88,10 +95,9 @@ class AVPlayerLineTest {
 	@Test
 	fun viewerPickKeeps360OnTheFastLine() =
 		measure(QualityLine.FAST) {
-			pickLow()
+			val beforePick = pickLow()
 			until(LAST_PICTURE)
-			assertEquals(LOW, heights.last())
-			assertEquals(1, heights.count { it == LOW })
+			assertEquals(listOf(LOW), heights.drop(beforePick))
 			assertEquals(LOW_RATE.toDouble(), item.preferredPeakBitRate)
 		}
 
@@ -148,6 +154,9 @@ private class Playback(
 
 	fun awaitReady() {
 		while (engine.avPlayer.currentItem?.status != AVPlayerItemStatusReadyToPlay) tick()
+		// AVPlayer never starts a video-only HLS title that nothing takes pictures from.
+		// On the simulator a layer outside a window does not count, a video output does.
+		item.addOutput(AVPlayerItemVideoOutput(pixelBufferAttributes = null))
 	}
 
 	fun until(seconds: Double) {
@@ -172,16 +181,18 @@ private class Playback(
 		}
 	}
 
-	fun pickLow() {
+	// Answers how many rungs had played before the pick.
+	fun pickLow(): Int {
 		until(CLIMB_SECONDS)
 		assertEquals(HIGH, heights.last())
+		val beforePick = changes.size
 		engine.quality(viewerPick)
 		until(HALFWAY)
 		assertEquals(LOW, heights.last())
+		return beforePick
 	}
 
 	fun checkClimb() {
-		assertEquals(MIDDLE, heights.first())
 		val higher = changes.first { it.height > MIDDLE }
 		assertTrue(higher.seconds <= CLIMB_SECONDS, "$higher missed $CLIMB_SECONDS s")
 	}
