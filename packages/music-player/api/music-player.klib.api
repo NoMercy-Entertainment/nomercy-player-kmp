@@ -99,14 +99,6 @@ abstract interface tv.nomercy.player.music.item/MusicPlaylistItem : tv.nomercy.p
         open fun <get-link>(): kotlin/String? // tv.nomercy.player.music.item/MusicPlaylistItem.link.<get-link>|<get-link>(){}[0]
 }
 
-abstract interface tv.nomercy.player.music.keepalive/KeepAliveTone { // tv.nomercy.player.music.keepalive/KeepAliveTone|null[0]
-    abstract val isRunning // tv.nomercy.player.music.keepalive/KeepAliveTone.isRunning|{}isRunning[0]
-        abstract fun <get-isRunning>(): kotlin/Boolean // tv.nomercy.player.music.keepalive/KeepAliveTone.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
-
-    abstract fun start() // tv.nomercy.player.music.keepalive/KeepAliveTone.start|start(){}[0]
-    abstract fun stop() // tv.nomercy.player.music.keepalive/KeepAliveTone.stop|stop(){}[0]
-}
-
 abstract interface tv.nomercy.player.music.lyrics/LyricsSource { // tv.nomercy.player.music.lyrics/LyricsSource|null[0]
     abstract suspend fun fetch(kotlin/String): kotlin/String? // tv.nomercy.player.music.lyrics/LyricsSource.fetch|fetch(kotlin.String){}[0]
 }
@@ -262,16 +254,9 @@ final class tv.nomercy.player.music.item/MusicItem : tv.nomercy.player.music.ite
     final fun toString(): kotlin/String // tv.nomercy.player.music.item/MusicItem.toString|toString(){}[0]
 }
 
-final class tv.nomercy.player.music.keepalive/KeepAliveGate { // tv.nomercy.player.music.keepalive/KeepAliveGate|null[0]
-    constructor <init>(tv.nomercy.player.music.keepalive/KeepAliveTone, kotlinx.coroutines/CoroutineDispatcher = ...) // tv.nomercy.player.music.keepalive/KeepAliveGate.<init>|<init>(tv.nomercy.player.music.keepalive.KeepAliveTone;kotlinx.coroutines.CoroutineDispatcher){}[0]
+final class tv.nomercy.player.music.keepalive/KeepAliveGate : tv.nomercy.player.core.plugins.keepalive/KeepAliveGate { // tv.nomercy.player.music.keepalive/KeepAliveGate|null[0]
+    constructor <init>(tv.nomercy.player.core.plugins.keepalive/KeepAliveTone, kotlinx.coroutines/CoroutineDispatcher = ...) // tv.nomercy.player.music.keepalive/KeepAliveGate.<init>|<init>(tv.nomercy.player.core.plugins.keepalive.KeepAliveTone;kotlinx.coroutines.CoroutineDispatcher){}[0]
 
-    final val active // tv.nomercy.player.music.keepalive/KeepAliveGate.active|{}active[0]
-        final fun <get-active>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // tv.nomercy.player.music.keepalive/KeepAliveGate.active.<get-active>|<get-active>(){}[0]
-
-    final fun attachPlayback(kotlinx.coroutines.flow/StateFlow<kotlin/Boolean>, kotlinx.coroutines.flow/StateFlow<kotlin/Boolean>) // tv.nomercy.player.music.keepalive/KeepAliveGate.attachPlayback|attachPlayback(kotlinx.coroutines.flow.StateFlow<kotlin.Boolean>;kotlinx.coroutines.flow.StateFlow<kotlin.Boolean>){}[0]
-    final fun dispose() // tv.nomercy.player.music.keepalive/KeepAliveGate.dispose|dispose(){}[0]
-    final fun setForegrounded(kotlin/Boolean) // tv.nomercy.player.music.keepalive/KeepAliveGate.setForegrounded|setForegrounded(kotlin.Boolean){}[0]
-    final fun setUserEnabled(kotlin/Boolean) // tv.nomercy.player.music.keepalive/KeepAliveGate.setUserEnabled|setUserEnabled(kotlin.Boolean){}[0]
     final fun setVideoPlaying(kotlin/Boolean) // tv.nomercy.player.music.keepalive/KeepAliveGate.setVideoPlaying|setVideoPlaying(kotlin.Boolean){}[0]
 
     final object Companion { // tv.nomercy.player.music.keepalive/KeepAliveGate.Companion|null[0]
@@ -669,15 +654,13 @@ final class tv.nomercy.player.music/MusicSubsystems { // tv.nomercy.player.music
     final fun toString(): kotlin/String // tv.nomercy.player.music/MusicSubsystems.toString|toString(){}[0]
 }
 
-open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/CastSenderPlugin { // tv.nomercy.player.music.cast/CastSenderPlugin|null[0]
+open class tv.nomercy.player.music.cast/CastSenderPlugin : tv.nomercy.player.core.plugins.cast/RoutingCastSenderPlugin { // tv.nomercy.player.music.cast/CastSenderPlugin|null[0]
     constructor <init>(tv.nomercy.player.music/NMMusicPlayer, kotlinx.coroutines/CoroutineScope, tv.nomercy.player.core.plugins.cast/CastSession?, tv.nomercy.player.core.plugins.cast/CastSenderOptions = ...) // tv.nomercy.player.music.cast/CastSenderPlugin.<init>|<init>(tv.nomercy.player.music.NMMusicPlayer;kotlinx.coroutines.CoroutineScope;tv.nomercy.player.core.plugins.cast.CastSession?;tv.nomercy.player.core.plugins.cast.CastSenderOptions){}[0]
 
     open fun currentMediaInfo(): tv.nomercy.player.core.plugins.cast/CastMediaInfo? // tv.nomercy.player.music.cast/CastSenderPlugin.currentMediaInfo|currentMediaInfo(){}[0]
     open fun defaultContentType(): kotlin/String // tv.nomercy.player.music.cast/CastSenderPlugin.defaultContentType|defaultContentType(){}[0]
-    open fun detachRemote(kotlin/Boolean) // tv.nomercy.player.music.cast/CastSenderPlugin.detachRemote|detachRemote(kotlin.Boolean){}[0]
+    open fun installOutput(kotlin/Function1<tv.nomercy.player.core.plugins.cast/CastBackend, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // tv.nomercy.player.music.cast/CastSenderPlugin.installOutput|installOutput(kotlin.Function1<tv.nomercy.player.core.plugins.cast.CastBackend,kotlin.Unit>){}[0]
     open fun nowPlayingMetadata(tv.nomercy.player.core.plugins.session/MediaSessionMetadata): tv.nomercy.player.core.plugins.cast/CastMediaMetadata // tv.nomercy.player.music.cast/CastSenderPlugin.nowPlayingMetadata|nowPlayingMetadata(tv.nomercy.player.core.plugins.session.MediaSessionMetadata){}[0]
-    open fun routesPlayback(): kotlin/Boolean // tv.nomercy.player.music.cast/CastSenderPlugin.routesPlayback|routesPlayback(){}[0]
-    open suspend fun attachRemote(tv.nomercy.player.core.plugins.cast/CastRemoteSession) // tv.nomercy.player.music.cast/CastSenderPlugin.attachRemote|attachRemote(tv.nomercy.player.core.plugins.cast.CastRemoteSession){}[0]
 }
 
 open class tv.nomercy.player.music.connect/MusicConnectPlugin : tv.nomercy.player.core.plugin/Plugin<kotlin/Unit> { // tv.nomercy.player.music.connect/MusicConnectPlugin|null[0]
@@ -897,14 +880,6 @@ final object tv.nomercy.player.music.connect/ConnectCommand { // tv.nomercy.play
         final fun <get-STOP>(): kotlin/String // tv.nomercy.player.music.connect/ConnectCommand.STOP.<get-STOP>|<get-STOP>(){}[0]
 }
 
-final object tv.nomercy.player.music.keepalive/NoKeepAliveTone : tv.nomercy.player.music.keepalive/KeepAliveTone { // tv.nomercy.player.music.keepalive/NoKeepAliveTone|null[0]
-    final val isRunning // tv.nomercy.player.music.keepalive/NoKeepAliveTone.isRunning|{}isRunning[0]
-        final fun <get-isRunning>(): kotlin/Boolean // tv.nomercy.player.music.keepalive/NoKeepAliveTone.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
-
-    final fun start() // tv.nomercy.player.music.keepalive/NoKeepAliveTone.start|start(){}[0]
-    final fun stop() // tv.nomercy.player.music.keepalive/NoKeepAliveTone.stop|stop(){}[0]
-}
-
 final object tv.nomercy.player.music.lyrics/LyricsErrorCodes { // tv.nomercy.player.music.lyrics/LyricsErrorCodes|null[0]
     final const val FETCH_FAILED // tv.nomercy.player.music.lyrics/LyricsErrorCodes.FETCH_FAILED|{}FETCH_FAILED[0]
         final fun <get-FETCH_FAILED>(): kotlin/String // tv.nomercy.player.music.lyrics/LyricsErrorCodes.FETCH_FAILED.<get-FETCH_FAILED>|<get-FETCH_FAILED>(){}[0]
@@ -1016,7 +991,7 @@ final val tv.nomercy.player.music.scrobble/Scrobbled // tv.nomercy.player.music.
 final fun tv.nomercy.player.music.input/musicCommandsOf(tv.nomercy.player.music/NMMusicPlayer, kotlinx.coroutines/CoroutineScope): tv.nomercy.player.music.input/MusicCommands // tv.nomercy.player.music.input/musicCommandsOf|musicCommandsOf(tv.nomercy.player.music.NMMusicPlayer;kotlinx.coroutines.CoroutineScope){}[0]
 final fun tv.nomercy.player.music.input/nextRepeatState(tv.nomercy.player.core.player/RepeatState): tv.nomercy.player.core.player/RepeatState // tv.nomercy.player.music.input/nextRepeatState|nextRepeatState(tv.nomercy.player.core.player.RepeatState){}[0]
 final fun tv.nomercy.player.music.input/nextShuffleState(tv.nomercy.player.core.player/ShuffleState): tv.nomercy.player.core.player/ShuffleState // tv.nomercy.player.music.input/nextShuffleState|nextShuffleState(tv.nomercy.player.core.player.ShuffleState){}[0]
-final fun tv.nomercy.player.music.keepalive/defaultKeepAliveTone(): tv.nomercy.player.music.keepalive/KeepAliveTone // tv.nomercy.player.music.keepalive/defaultKeepAliveTone|defaultKeepAliveTone(){}[0]
+final fun tv.nomercy.player.music.keepalive/defaultKeepAliveTone(): tv.nomercy.player.core.plugins.keepalive/KeepAliveTone // tv.nomercy.player.music.keepalive/defaultKeepAliveTone|defaultKeepAliveTone(){}[0]
 final fun tv.nomercy.player.music/defaultAudioBackend(): tv.nomercy.player.core.ports/AudioBackend // tv.nomercy.player.music/defaultAudioBackend|defaultAudioBackend(){}[0]
 final fun tv.nomercy.player.music/nmMusicPlayer(kotlin/String = ..., tv.nomercy.player.core.ports/AudioBackend? = ..., tv.nomercy.player.core.ports/Storage? = ..., tv.nomercy.player.core.ports/Fetcher? = ..., tv.nomercy.player.core.ports/Platform = ...): tv.nomercy.player.music/NMMusicPlayer // tv.nomercy.player.music/nmMusicPlayer|nmMusicPlayer(kotlin.String;tv.nomercy.player.core.ports.AudioBackend?;tv.nomercy.player.core.ports.Storage?;tv.nomercy.player.core.ports.Fetcher?;tv.nomercy.player.core.ports.Platform){}[0]
 final suspend fun tv.nomercy.player.music.connect/connectMusic(tv.nomercy.player.core.controllers/ComposedPlayer, tv.nomercy.player.music.connect/MusicConnectChannel, kotlinx.coroutines/CoroutineScope, kotlin/Boolean = ...): tv.nomercy.player.music.connect/MusicConnectPlugin // tv.nomercy.player.music.connect/connectMusic|connectMusic(tv.nomercy.player.core.controllers.ComposedPlayer;tv.nomercy.player.music.connect.MusicConnectChannel;kotlinx.coroutines.CoroutineScope;kotlin.Boolean){}[0]

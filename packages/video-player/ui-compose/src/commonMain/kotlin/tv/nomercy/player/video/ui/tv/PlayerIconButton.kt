@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.ui.chrome.ControlTooltip
 import tv.nomercy.player.video.ui.chrome.rememberTooltipVisible
 

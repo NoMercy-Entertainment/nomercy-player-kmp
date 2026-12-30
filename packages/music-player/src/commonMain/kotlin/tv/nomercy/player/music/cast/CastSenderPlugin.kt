@@ -9,50 +9,26 @@
 package tv.nomercy.player.music.cast
 
 import kotlinx.coroutines.CoroutineScope
-import tv.nomercy.player.core.plugin.PlayerTransportCommands
-import tv.nomercy.player.core.plugin.PlayerVolumeCommands
+import tv.nomercy.player.core.plugins.cast.CastBackend
 import tv.nomercy.player.core.plugins.cast.CastMediaInfo
 import tv.nomercy.player.core.plugins.cast.CastMediaMetadata
-import tv.nomercy.player.core.plugins.cast.CastRemoteSession
 import tv.nomercy.player.core.plugins.cast.CastSenderOptions
 import tv.nomercy.player.core.plugins.cast.CastSession
+import tv.nomercy.player.core.plugins.cast.RoutingCastSenderPlugin
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.music.NMMusicPlayer
 import tv.nomercy.player.music.item.MusicPlaylistItem
-import tv.nomercy.player.core.plugins.cast.CastSenderPlugin as BaseCastSenderPlugin
 
-/**
- * Music cast sender: the core plugin, routing playback through a [CastBackend]
- * so the receiver is the only output and the player's own transport, keys and
- * media session reach it. The port of the web music player's `CastSenderPlugin`.
- */
 public open class CastSenderPlugin(
 	private val player: NMMusicPlayer,
 	private val scope: CoroutineScope,
 	session: CastSession?,
 	opts: CastSenderOptions = CastSenderOptions(),
-) : BaseCastSenderPlugin(
-		PlayerTransportCommands(player, scope),
-		PlayerVolumeCommands(player, scope),
-		session,
-		opts,
-	) {
-	private var castBackend: CastBackend? = null
-	private var unwrapBackend: (() -> Unit)? = null
-
-	override fun routesPlayback(): Boolean = true
-
-	override suspend fun attachRemote(remote: CastRemoteSession) {
-		unwrapBackend = player.wrapBackend { inner -> CastBackend(inner, scope).also { castBackend = it } }
-		castBackend?.attach(remote)
-	}
-
-	override fun detachRemote(resume: Boolean) {
-		castBackend?.detach(resume)
-		unwrapBackend?.invoke()
-		castBackend = null
-		unwrapBackend = null
-	}
+) : RoutingCastSenderPlugin(player, scope, session, opts) {
+	override fun installOutput(bind: (CastBackend) -> Unit): () -> Unit =
+		player.wrapBackend { inner ->
+			CastBackend(inner, scope, silenceLocalOutput = false).also(bind)
+		}
 
 	// The track's cover goes with the load, read in the web sender's order.
 	override fun currentMediaInfo(): CastMediaInfo? =

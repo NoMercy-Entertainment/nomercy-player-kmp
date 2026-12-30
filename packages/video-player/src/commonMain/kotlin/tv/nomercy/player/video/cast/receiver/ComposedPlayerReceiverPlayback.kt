@@ -16,9 +16,9 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.plugins.cast.CastTrack
 import tv.nomercy.player.core.plugins.cast.CastTrackType
+import tv.nomercy.player.core.plugins.cast.RemoteQualityLevel
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.QualityLevel
-import tv.nomercy.player.video.cast.RemoteQualityLevel
 
 // P22b Task 3 — the real ReceiverPlayback, wired to the same ComposedPlayer
 // every other surface drives, not to the deprecated app engine TvControlServer

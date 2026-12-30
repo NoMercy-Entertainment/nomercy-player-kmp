@@ -14,7 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.core.controllers.routeThrough
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.stateError
 import tv.nomercy.player.core.events.CoreEvents
@@ -48,6 +48,7 @@ import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.item.SidecarTracksInput
 import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
+import tv.nomercy.player.video.thumbnails.SpriteCue
 
 // The index of the track whose language tag answers to [target], or null.
 //
@@ -250,18 +251,7 @@ public open class NMVideoPlayer(
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {
 		val inner: VideoBackend = context.backend as? VideoBackend ?: return {}
-		val outer: VideoBackend = wrap(inner)
-		bridge.detach(inner)
-		context.backend = outer
-		bridge.attach(outer)
-
-		return {
-			if (context.backend === outer) {
-				bridge.detach(outer)
-				context.backend = inner
-				bridge.attach(inner)
-			}
-		}
+		return routeThrough(inner, wrap(inner))
 	}
 
 	init {

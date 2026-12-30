@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.format.formatSeconds
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
 import tv.nomercy.player.video.ui.chrome.ChromeTranslations

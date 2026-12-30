@@ -8,24 +8,9 @@
 
 package tv.nomercy.player.video
 
+import tv.nomercy.player.core.events.AudioTrackDescriptor
 import tv.nomercy.player.core.media.QualityDescriptor
 
-// The payloads only a video player has. Everything else a video player emits is
-// a core event with a core payload, which is the point of the split: the video
-// library adds a surface, it does not restate one.
-
-// How the picture is fitted to the surface it is drawn on.
-//
-// The web's four, with the web's tokens, in the web's cycle order. One of them
-// was called UniformFill here and carried the token "uniformFill", which is the
-// Compose name for the same fitting — cover-crop, aspect preserved — and not the
-// name the contract uses. A consumer moving code from the browser wrote
-// 'exactfit' and got an exception from fromToken telling it the token was
-// unknown, on a value the player supports.
-//
-// The order is the cycle order too, because cycleAspectRatio walks the entries
-// and the web walks ['uniform', 'fill', 'exactfit', 'none']. Pressing A twice on
-// one player and twice on the other has to land on the same picture.
 public enum class Stretching(
 	public val token: String,
 ) {
@@ -49,16 +34,11 @@ public data class AspectRatioChange(
 // One selectable audio track. Descriptor-keyed rather than index-keyed: an
 // engine reorders its track list between loads and an index taken before a
 // reload points at something else afterwards.
-public data class AudioTrack(
-	val id: String,
-	val language: String? = null,
-	val label: String? = null,
-	val channels: Int? = null,
-	val codec: String? = null,
-)
+@Deprecated("Use tv.nomercy.player.core.events.AudioTrackDescriptor")
+public typealias AudioTrack = tv.nomercy.player.core.events.AudioTrackDescriptor
 
 public data class AudioTracksChange(
-	val tracks: List<AudioTrack>,
+	val tracks: List<AudioTrackDescriptor>,
 )
 
 // The ladder, using core's QualityDescriptor rather than a second type that

@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import tv.nomercy.player.core.events.SubtitleStyle
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.ui.chrome.AutoSkipPreference

@@ -15,11 +15,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.ports.FetchOptions
 import tv.nomercy.player.core.ports.UrlCategory
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.thumbnails.spriteFrameHeight
 import tv.nomercy.player.video.thumbnails.spriteFrameWidth
 

@@ -12,23 +12,21 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.device.mediaElementFailure
 
-/**
- * One `<audio>` element, driven as a [MediaBackend].
- *
- * The browser half of what `ExoPlayerVideoBackend` and `MpvVideoBackend` are on
- * the other platforms: a single engine that plays one thing. Crossfade needs two
- * of these, which is [Html5AudioBackend]'s job — the same split the Android
- * audio backend makes, for the same reason. One element cannot keep decoding an
- * outgoing track while an incoming one starts.
- *
- * The canonical event vocabulary IS the media element's own event names, so
- * unlike ExoPlayer's state integers there is no mapper here.
- */
 @Suppress("TooManyFunctions")
-public class Html5MediaBackend internal constructor(
-	internal val element: JsAudioElement,
+public open class Html5MediaBackend protected constructor(
+	internal val element: JsMediaElement,
+	private val beforeReset: () -> Unit,
+	private val requestLoad: () -> String?,
 ) : MediaBackend {
 	public constructor() : this(jsCreateAudioElement())
+
+	private constructor(audio: JsMediaElement) : this(audio, {}, {
+		audio.load()
+		null
+	}) {
+		audio.preload = "auto".toJsString()
+		audio.crossOrigin = "anonymous".toJsString()
+	}
 
 	private val bus = StringEventBus()
 	private val listeners: MutableList<Pair<String, (JsAny) -> Unit>> = mutableListOf()
@@ -36,18 +34,12 @@ public class Html5MediaBackend internal constructor(
 	private var released: Boolean = false
 	private var loadStarted: Boolean = false
 	private var hadError: Boolean = false
+	private var loadRefusal: String? = null
 
 	/** Where the pending load should begin, applied once the element has metadata. */
 	private var pendingStartSeconds: Double? = null
 
 	init {
-		// The element is never in the document, so nothing tells the browser
-		// this is worth buffering ahead of a play() — without it the first
-		// track of a session starts on an empty buffer.
-		element.preload = "auto".toJsString()
-		// Media on a NoMercy server is a different origin from the receiver
-		// page and is fetched with a token, so the request has to be a CORS one.
-		element.crossOrigin = "anonymous".toJsString()
 		wireElementEvents()
 	}
 
@@ -61,9 +53,10 @@ public class Html5MediaBackend internal constructor(
 		loadStarted = true
 		bus.emit(CanonicalBackendEvent.LOAD_START)
 
-		jsResetAudioElement(element)
+		beforeReset()
+		jsResetMediaElement(element)
 		element.src = url.toJsString()
-		element.load()
+		loadRefusal = requestLoad()
 
 		// Held until the element has metadata. A currentTime written while the
 		// element is still empty is discarded by every engine, so a resumed
@@ -89,7 +82,7 @@ public class Html5MediaBackend internal constructor(
 	override fun release() {
 		if (released) return
 		released = true
-		jsResetAudioElement(element)
+		jsResetMediaElement(element)
 		for ((type, listener) in listeners) element.removeEventListener(type.toJsString(), listener)
 		listeners.clear()
 		bus.clear()
@@ -131,14 +124,9 @@ public class Html5MediaBackend internal constructor(
 
 	override fun seekableRanges(): List<TimeRange> = element.seekable.toRangeList()
 
-	private fun JsAudioTimeRanges.toRangeList(): List<TimeRange> =
+	private fun JsMediaTimeRanges.toRangeList(): List<TimeRange> =
 		(0 until length).map { index -> TimeRange(jsAudioRangeStart(this, index), jsAudioRangeEnd(this, index)) }
 
-	/**
-	 * A media element measures nothing it will tell anyone about. Zero is
-	 * [MediaBackend]'s own honest answer for "this engine does not measure",
-	 * not a stand-in for a number that exists somewhere.
-	 */
 	override fun bandwidthEstimate(): Int = 0
 
 	override fun state(): BackendState =
@@ -166,7 +154,7 @@ public class Html5MediaBackend internal constructor(
 		fn: (Any?) -> Unit,
 	): Unit = bus.off(event, fn)
 
-	private fun track(
+	protected fun track(
 		type: String,
 		emit: String = type,
 		payload: (JsAny) -> Any? = { null },
@@ -179,6 +167,7 @@ public class Html5MediaBackend internal constructor(
 	private fun wireElementEvents() {
 		track(CanonicalBackendEvent.LOAD_START)
 		track(CanonicalBackendEvent.LOADED_METADATA) {
+			loadRefusal = null
 			pendingStartSeconds?.let { seconds ->
 				element.currentTime = seconds
 				pendingStartSeconds = null
@@ -195,7 +184,7 @@ public class Html5MediaBackend internal constructor(
 		track(CanonicalBackendEvent.PAUSE)
 		track("error", emit = CanonicalBackendEvent.ERROR) {
 			hadError = true
-			mediaElementFailure(element.error?.code, element.error?.message?.toString())
+			mediaElementFailure(element.error?.code, element.error?.message?.toString() ?: loadRefusal)
 		}
 		track(CanonicalBackendEvent.ENDED)
 	}

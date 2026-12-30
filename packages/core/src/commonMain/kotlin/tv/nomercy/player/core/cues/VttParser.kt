@@ -35,12 +35,10 @@ public data class VttCueSettings(
 	val size: Int? = null,
 )
 
-// A thumbnail, and where to find it inside the sheet.
-//
-// Sprite sheets are how a scrubber preview stays cheap: one image for a whole
-// film, and each cue names a rectangle in it. Fetching a file per thumbnail
-// would be thousands of requests for one drag of a progress bar.
-public data class SpriteCue(
+@Deprecated("Use tv.nomercy.player.core.cues.VttSpriteCue")
+public typealias SpriteCue = tv.nomercy.player.core.cues.VttSpriteCue
+
+public data class VttSpriteCue(
 	val start: Double,
 	val end: Double,
 	val url: String,
@@ -228,12 +226,12 @@ private fun parsePercent(raw: String): Int? {
 public fun parseVttSprite(
 	text: String,
 	baseUrl: String? = null,
-): List<SpriteCue> = parseVtt(text).mapNotNull { spriteFrom(it, baseUrl) }
+): List<VttSpriteCue> = parseVtt(text).mapNotNull { spriteFrom(it, baseUrl) }
 
 private fun spriteFrom(
 	cue: VttCue,
 	baseUrl: String?,
-): SpriteCue? {
+): VttSpriteCue? {
 	// Anchored, and the whole body has to be the reference. Searching for the
 	// fragment and splitting what followed accepted a cue with trailing text
 	// after the rectangle, and accepted a negative width or height — neither of
@@ -246,7 +244,7 @@ private fun spriteFrom(
 	val (x, y) = rectangle.take(2)
 	val (width, height) = rectangle.takeLast(2)
 
-	return SpriteCue(
+	return VttSpriteCue(
 		start = cue.start,
 		end = cue.end,
 		url = resolveAgainst(fields[1], baseUrl),

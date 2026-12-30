@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
@@ -26,6 +25,7 @@ import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.tv.TvEpisode
 import tv.nomercy.player.video.ui.chrome.AutoSkipPreference
 import tv.nomercy.player.video.ui.chrome.ChromeBackdropSlot

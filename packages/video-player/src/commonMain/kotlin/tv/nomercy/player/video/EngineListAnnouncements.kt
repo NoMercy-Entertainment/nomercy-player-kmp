@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video
 
+import tv.nomercy.player.core.events.AudioTrackDescriptor
 import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.QualityDescriptor
 import tv.nomercy.player.core.ports.QualityLevel
@@ -42,7 +43,7 @@ internal fun NMVideoPlayer.announceAudioTracks() {
 		VideoEvents.AudioTracks,
 		AudioTracksChange(
 			tracks.map { track ->
-				AudioTrack(
+				AudioTrackDescriptor(
 					id = track.id,
 					language = track.language,
 					label = track.label,

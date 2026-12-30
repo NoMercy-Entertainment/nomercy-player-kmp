@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
+import tv.nomercy.player.core.controllers.routeThrough
 import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
@@ -31,6 +32,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugins.cast.CastBackend
 import tv.nomercy.player.core.ports.ALWAYS_MIXED
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
@@ -46,7 +48,6 @@ import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
-import tv.nomercy.player.music.cast.CastBackend
 import tv.nomercy.player.music.queue.SimilarityQuery
 
 // A music player.
@@ -555,18 +556,7 @@ public open class NMMusicPlayer(
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (MediaBackend) -> MediaBackend): () -> Unit {
 		val inner: MediaBackend = backend() ?: return {}
-		val outer: MediaBackend = wrap(inner)
-		bridge.detach(inner)
-		context.backend = outer
-		bridge.attach(outer)
-
-		return {
-			if (context.backend === outer) {
-				bridge.detach(outer)
-				context.backend = inner
-				bridge.attach(inner)
-			}
-		}
+		return routeThrough(inner, wrap(inner))
 	}
 
 	@InternalPlayerApi

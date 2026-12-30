@@ -21,10 +21,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.LocalPlayerBounds
-import tv.nomercy.player.video.ui.tv.FluentIcons
 
 // The web's category list, in the web's order, with the glyph each row carries.
 //

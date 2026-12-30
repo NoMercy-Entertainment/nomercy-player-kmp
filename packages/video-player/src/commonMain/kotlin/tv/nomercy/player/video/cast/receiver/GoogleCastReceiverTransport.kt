@@ -19,16 +19,8 @@ import tv.nomercy.player.core.plugins.cast.castCredentialsRequest
 import tv.nomercy.player.core.plugins.cast.castErrorMessage
 import tv.nomercy.player.core.plugins.cast.parseCastCredentials
 
-/**
- * The app's side of a cast's sign-in: take the data, switch server or user when it
- * has to, and answer whether playing may start.
- */
-public fun interface CastSignIn {
-	public suspend fun signIn(
-		credentials: CastCredentials,
-		load: GoogleCastLoad?,
-	): Boolean
-}
+@Deprecated("Use tv.nomercy.player.core.plugins.cast.CastSignIn")
+public typealias CastSignIn = tv.nomercy.player.core.plugins.cast.CastSignIn
 
 /**
  * Google Cast as a [ReceiverTransport]: a web page or a phone casts to the
@@ -41,7 +33,7 @@ public fun interface CastSignIn {
 public class GoogleCastReceiverTransport(
 	private val tv: GoogleCastTv,
 	private val scope: CoroutineScope,
-	private val signIn: CastSignIn? = null,
+	private val signIn: tv.nomercy.player.core.plugins.cast.CastSignIn? = null,
 ) : ReceiverTransport {
 	private var commandHandler: ((String, ReceiverCommand) -> ReceiverOutcome)? = null
 	private var disconnectHandler: ((String) -> Unit)? = null
@@ -163,7 +155,7 @@ public class GoogleCastReceiverTransport(
 		credentials: CastCredentials,
 		load: GoogleCastLoad?,
 	): Boolean {
-		val handler: CastSignIn = signIn ?: return true
+		val handler: tv.nomercy.player.core.plugins.cast.CastSignIn = signIn ?: return true
 		return withTimeoutOrNull(CAST_ANSWER_MS) { handler.signIn(credentials, load) } ?: false
 	}
 

@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.ThumbnailSource

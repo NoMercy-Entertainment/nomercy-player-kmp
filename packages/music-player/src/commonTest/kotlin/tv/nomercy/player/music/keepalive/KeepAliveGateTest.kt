@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.plugins.keepalive.KeepAlivePlugin
+import tv.nomercy.player.testing.FakePlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,6 +43,22 @@ class KeepAliveGateTest {
 			isRunning = false
 		}
 	}
+
+	@Test
+	fun removingThePluginStopsTheIdleTone() =
+		runTest {
+			val tone = FakeTone()
+			val gate = KeepAliveGate(tone, StandardTestDispatcher(testScheduler))
+			val plugin = KeepAlivePlugin(gate, MutableStateFlow(true), MutableStateFlow(true))
+			val player = FakePlayer(scope = backgroundScope)
+			player.plugins.register(plugin)
+
+			advanceTimeBy(KeepAliveGate.IDLE_THRESHOLD_MS + 1)
+			assertTrue(tone.isRunning)
+
+			player.plugins.remove(plugin.id)
+			assertFalse(tone.isRunning)
+		}
 
 	@Test
 	fun passiveDeviceMirroringRemotePlaybackKeepsToneRunning() =

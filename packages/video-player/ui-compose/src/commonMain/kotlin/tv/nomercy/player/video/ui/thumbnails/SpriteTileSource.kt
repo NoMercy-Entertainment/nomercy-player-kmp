@@ -10,7 +10,7 @@ package tv.nomercy.player.video.ui.thumbnails
 
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.CoroutineScope
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.video.thumbnails.SpriteCue
 
 // Hands out one scrub-preview frame at a time.
 //

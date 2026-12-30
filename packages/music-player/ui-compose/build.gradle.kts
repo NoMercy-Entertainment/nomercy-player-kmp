@@ -46,6 +46,7 @@ kotlin {
 
 	sourceSets {
 		commonMain.dependencies {
+			api(project(":core:ui-compose"))
 			api(project(":music-player"))
 			implementation(libs.compose.runtime)
 			implementation(libs.compose.foundation)

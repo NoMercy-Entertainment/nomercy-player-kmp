@@ -68,6 +68,7 @@ kotlin {
 
 	sourceSets {
 		commonMain.dependencies {
+			api(project(":core:ui-compose"))
 			api(project(":video-player"))
 			implementation(libs.compose.runtime)
 			implementation(libs.compose.foundation)

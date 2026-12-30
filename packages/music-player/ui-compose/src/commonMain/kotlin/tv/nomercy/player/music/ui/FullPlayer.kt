@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.ui.FluentIcons
 
 // The player a listener opens to choose something.
 //

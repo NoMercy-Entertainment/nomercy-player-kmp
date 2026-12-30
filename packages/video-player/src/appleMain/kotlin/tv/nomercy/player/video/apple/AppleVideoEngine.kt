@@ -22,12 +22,12 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugins.cast.DEFAULT_TV_PORT
 import tv.nomercy.player.core.ports.AVPlayerVideoBackend
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.NMVideoPlayer
-import tv.nomercy.player.video.cast.DEFAULT_TV_PORT
 import tv.nomercy.player.video.cast.videoCastPlugin
 import tv.nomercy.player.video.launchThenCancel
 

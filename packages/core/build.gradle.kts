@@ -631,7 +631,10 @@ kotlin {
 			kotlin.srcDir(generateKitVersion)
 			dependencies {
 				implementation(libs.kotlinx.coroutines.core)
-				implementation(libs.kotlinx.serialization.json)
+				api(libs.kotlinx.serialization.json)
+				api(libs.ktor.client.core)
+				implementation(libs.ktor.client.content.negotiation)
+				implementation(libs.ktor.serialization.kotlinx.json)
 				// A backend's callbacks arrive on whatever thread the engine
 				// uses — VLCJ's native thread, AVPlayer's main queue — and
 				// kotlin.synchronized does not exist in commonMain.
@@ -669,6 +672,8 @@ kotlin {
 		}
 		androidMain.dependencies {
 			implementation(libs.androidx.startup)
+			implementation(libs.gms.play.services.cast.framework)
+			implementation(libs.androidx.mediarouter)
 			// The Android engine. Media3 is what every Android client
 			// already uses, and reimplementing its buffering would be
 			// worse than anything gained.

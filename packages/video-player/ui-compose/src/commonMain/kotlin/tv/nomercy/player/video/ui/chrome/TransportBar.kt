@@ -35,11 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.format.formatSeconds
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.nextChapterStart
 import tv.nomercy.player.video.tv.previousChapterStart
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import tv.nomercy.player.video.ui.rememberDeviceCapabilities
-import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 
