@@ -32,7 +32,6 @@ import kotlin.test.assertEquals
 
 private const val NOT_WARNED = """event {"name":"warning"} did not come in order; "warning" came with []"""
 private const val PLAYLIST = "https://media.example.com/stream/master.m3u8"
-private const val FILE = "https://media.example.com/a.mp4"
 private const val NOT_MISSED = "warning should be core:stream/media-absent / source_missing / server, got []"
 private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
 
@@ -45,16 +44,10 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		mapOf(
 			// QueueController.kt:161, an item picked before ready is never loaded.
 			"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
-			// StreamRecovery exhausts its budget before the sixth open in this timed script.
+			// Each engine has its own retry ladder.
 			"line/retries-have-a-limit EXO" to listOf(retryDifference(3)),
 			"line/retries-have-a-limit AVPLAYER" to listOf(retryDifference(2)),
 			"line/retries-have-a-limit MPV" to listOf(retryDifference(2)),
-			// FailureRecovery.reloadTarget selects the queue over the directly loaded item.
-			"queue/direct-load-recovers" to
-				listOf(
-					"""event {"name":"mediaReady"} did not come in order; "mediaReady" came with []""",
-					"should have opened [$FILE, $PLAYLIST, $PLAYLIST], opened [$FILE, $PLAYLIST, $FILE]",
-				),
 			// Only ExoPlayerVideoBackend.kt marks a lost piece; the Apple and mpv backends do not.
 			"server/one-piece-missing AVPLAYER" to listOf(NOT_WARNED, NOT_MISSED),
 			"server/one-piece-missing MPV" to listOf(NOT_WARNED, NOT_MISSED),

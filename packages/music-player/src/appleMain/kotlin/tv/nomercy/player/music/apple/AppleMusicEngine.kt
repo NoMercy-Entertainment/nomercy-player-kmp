@@ -168,7 +168,7 @@ public class AppleMusicEngine(
 	}
 
 	public fun togglePlayPause() {
-		scope.launch { if (player.state().playState == PlayState.PLAYING) player.pause() else player.play() }
+		scope.launch { player.togglePlayback() }
 	}
 
 	public fun seek(seconds: Double) {

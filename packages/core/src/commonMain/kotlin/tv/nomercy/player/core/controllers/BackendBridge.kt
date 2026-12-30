@@ -177,11 +177,7 @@ public class BackendBridge(
 			ctx.emit(
 				CoreEvents.BackendLoading,
 				BackendLoadingPayload(
-					url =
-						ctx.queue
-							.current()
-							?.url
-							.orEmpty(),
+					url = ctx.playbackItem?.url.orEmpty(),
 					kind = BACKEND_KIND,
 				),
 			)
@@ -600,7 +596,7 @@ public class BackendBridge(
 			failure?.reason,
 			failure?.httpStatus ?: 0,
 			recovery.hasPlayed,
-			ctx.loadedItem?.url,
+			ctx.playbackItem?.url,
 		)
 
 	// Only when it was going, and only when it is not just the item finishing.
@@ -624,11 +620,7 @@ public class BackendBridge(
 		ctx.emit(
 			CoreEvents.BackendLoaded,
 			BackendLoadedPayload(
-				url =
-					ctx.queue
-						.current()
-						?.url
-						.orEmpty(),
+				url = ctx.playbackItem?.url.orEmpty(),
 				kind = BACKEND_KIND,
 				duration = backend.publicDuration(),
 			),
@@ -675,7 +667,7 @@ public class BackendBridge(
 		val active: (Any?) -> Unit = { data ->
 			val stopped: Boolean = ctx.phase == PlayerPhase.STOPPED && ctx.engineItem == null
 			val disposing: Boolean = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
-			val inactive = stopped || disposing || ctx.blocksAfterFailure(event)
+			val inactive = stopped || disposing || ctx.ignoresEngineEvent(event)
 			if (!inactive) handler(data)
 		}
 		backend.on(event, active)

@@ -31,7 +31,7 @@ class SignInRecoveryTest {
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
 	private var renewals: Int = 0
 
-	private suspend fun TestScope.playing(clock: Clock = defaultClock()) {
+	private suspend fun TestScope.playing(clock: Clock = defaultClock()): ComposedPlayer {
 		val player =
 			object : ComposedPlayer(backend = backend, scope = backgroundScope, clock = clock) {
 				override suspend fun refreshAuth(): Boolean {
@@ -45,7 +45,23 @@ class SignInRecoveryTest {
 		player.play()
 		backend.fire(CanonicalBackendEvent.CAN_PLAY)
 		runCurrent()
+		return player
 	}
+
+	@Test
+	fun renewalReopensTheDirectStreamOverTheQueue() =
+		runTest {
+			val player = playing()
+			val stream = TestItem("stream")
+			player.load(stream)
+			player.play()
+			backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			runCurrent()
+			refuse()
+
+			assertEquals(1, renewals)
+			assertEquals(listOf(stream.url, stream.url), backend.loadedUrls.takeLast(2))
+		}
 
 	private fun TestScope.refuse() {
 		val failure = EngineFailure("ERROR_CODE_IO_BAD_HTTP_STATUS", httpStatus = 401, ReasonCode.ACCESS_DENIED)

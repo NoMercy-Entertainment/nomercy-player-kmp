@@ -8,8 +8,11 @@
 
 package tv.nomercy.player.core.controllers
 
+import tv.nomercy.player.core.errors.CoreErrorCodes
+import tv.nomercy.player.core.errors.MediaFormatError
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
@@ -44,7 +47,8 @@ internal fun PlayerContext.stopFailedLoad(
 	if (wasPlaying && item?.id == playedItemId) emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))
 }
 
-internal fun PlayerContext.blocksAfterFailure(event: String): Boolean {
+internal fun PlayerContext.ignoresEngineEvent(event: String): Boolean {
+	if (replacingSource) return true
 	val returning = event == CanonicalBackendEvent.PLAYING && canResume
 	return loadFailed && !returning
 }
@@ -58,12 +62,34 @@ internal fun PlayerContext.resumeFailedLoad() {
 	announceEnginePlay()
 }
 
+internal fun PlayerContext.emitItemFailed(
+	item: PlaylistItem,
+	cause: Throwable,
+	ending: PlayerErrorEvent? = null,
+	mayResume: Boolean = false,
+) {
+	// The thrown load and the engine's own error can both name one failed load.
+	val current = playbackItem
+	if (current != null && item.id != current.id) return
+	if (loadFailed) return
+	stopFailedLoad(item, mayResume)
+	val error: PlayerError =
+		cause as? PlayerError ?: MediaFormatError(
+			code = CoreErrorCodes.LOAD_FAILED,
+			message = "${CoreErrorCodes.LOAD_FAILED}: ${cause.message ?: "The media failed to load."}",
+			cause = cause,
+			context = mapOf("id" to item.id),
+		)
+	emit(CoreEvents.Error, ending ?: error.asEvent())
+	emit(CoreEvents.ItemFailed, ItemFailed(item, error))
+}
+
 internal fun PlayerContext.failCurrent(
 	ending: PlayerErrorEvent,
 	engine: EngineFailure?,
 ) {
 	if (loadFailed) return
-	val item = queue.current() ?: engineItem
+	val item = playbackItem
 	if (item == null) return emit(CoreEvents.Error, ending)
 	val reason: Map<String, Any?> = ending.reason?.let { mapOf("reason" to it.id) }.orEmpty()
 	emitItemFailed(

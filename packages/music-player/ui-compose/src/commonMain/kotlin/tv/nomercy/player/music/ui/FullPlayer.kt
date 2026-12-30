@@ -166,7 +166,7 @@ private fun PlayPause(
 	MusicIconButton(
 		icon = control.icon,
 		description = control.description,
-		onClick = { commands.setPlaying(!state.playing) },
+		onClick = { commands.togglePlayback(state.playing) },
 		modifier = Modifier.testTag(FULL_PLAY_PAUSE_TAG),
 	)
 }

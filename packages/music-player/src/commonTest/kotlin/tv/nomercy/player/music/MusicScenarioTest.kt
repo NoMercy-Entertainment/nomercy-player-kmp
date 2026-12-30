@@ -10,6 +10,9 @@ package tv.nomercy.player.music
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.music.item.MusicPlaylistItem
 import tv.nomercy.player.scenarios.BUGS_OF_EVERY_PLAYER
 import tv.nomercy.player.scenarios.ScenarioPlayer
@@ -17,8 +20,11 @@ import tv.nomercy.player.scenarios.ScenarioSource
 import tv.nomercy.player.scenarios.ScriptedAudioBackend
 import tv.nomercy.player.scenarios.checkScenarios
 import tv.nomercy.player.scenarios.text
+import tv.nomercy.player.testing.FakeAudioBackend
 import tv.nomercy.player.testing.FakeStorage
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private class ScenarioTrack(
 	override val source: JsonObject,
@@ -31,6 +37,27 @@ private class ScenarioTrack(
 }
 
 class MusicScenarioTest {
+	@Test
+	fun aDirectTrackOwnsItsFailureAndReplay() =
+		runTest {
+			val backend = FakeAudioBackend()
+			val player = NMMusicPlayer(backend = backend, scope = backgroundScope, storage = FakeStorage())
+			val failed = mutableListOf<String>()
+			player.on(CoreEvents.ItemFailed) { failed += it.item.id }
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+			val track = TestItem("track")
+			player.load(track)
+			val error = EngineFailure("media/decode-fatal-all", 0).apply { isFinal = true }
+			backend.fire(CanonicalBackendEvent.ERROR, error)
+			testScheduler.runCurrent()
+			player.togglePlayback()
+
+			assertEquals(listOf(track.id), failed)
+			assertEquals(listOf(track.url, track.url), backend.loadedUrls.takeLast(2))
+		}
+
 	@Test
 	fun theSharedScenarios() =
 		runTest {

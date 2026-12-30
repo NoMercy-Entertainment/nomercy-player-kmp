@@ -127,6 +127,33 @@ class ItemFailedTest {
 	}
 
 	@Test
+	fun aDirectStreamOwnsItsEngineFailure() =
+		runTest {
+			val rig = playing("a")
+			rig.player.load(TestItem("stream"))
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			assertEquals(listOf("stream"), rig.failed.map { it.item.id })
+			assertEquals(1, rig.backend.stopCount)
+		}
+
+	@Test
+	fun toggleAfterAThrownOpenRetriesThatStream() =
+		runTest {
+			val rig = playing("a")
+			val stream = TestItem("stream")
+			rig.backend.rejection = IllegalStateException("missing")
+			assertFailsWith<PlayerError> { rig.player.load(stream) }
+			rig.backend.rejection = null
+			rig.player.togglePlayback()
+
+			assertEquals(stream.url, rig.backend.loadedUrls.last())
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
+			assertEquals(listOf(stream.id), rig.failed.map { it.item.id })
+		}
+
+	@Test
 	fun aBackendRejectionCarriesItsPlayerError() =
 		runTest {
 			val rig: Rig = rig("a")
@@ -425,12 +452,15 @@ class ItemFailedTest {
 			runCurrent()
 			val second = launch { rig.player.load(TestItem("b")) }
 			runCurrent()
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
 			hold.complete(Unit)
 			pump()
 			first.join()
 			second.join()
 
 			assertEquals(emptyList(), rig.failed)
+			assertEquals("b", rig.player.context.loadedItemId)
+			assertEquals(0, rig.backend.stopCount)
 		}
 
 	@Test
@@ -472,6 +502,26 @@ class ItemFailedTest {
 					.single()
 					.error.context["httpStatus"],
 			)
+		}
+
+	@Test
+	fun aLateSignInFailureFromNextLeavesTheNewStreamPlaying() =
+		runTest {
+			val rig = playing("a", "b")
+			val renewal = CompletableDeferred<Boolean>()
+			rig.player.context.authRefresher = { renewal.await() }
+			rig.backend.fail("b", EngineFailure(CoreErrorCodes.UNAUTHENTICATED, 401))
+			rig.player.next()
+			pump()
+			val stream = TestItem("stream")
+			rig.player.load(stream)
+			rig.player.play()
+			renewal.complete(false)
+			pump()
+
+			assertEquals(emptyList(), rig.failed)
+			assertEquals(stream.id, rig.player.context.loadedItemId)
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
 		}
 
 	@Test

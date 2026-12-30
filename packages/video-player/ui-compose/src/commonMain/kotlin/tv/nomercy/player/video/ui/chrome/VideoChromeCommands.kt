@@ -26,17 +26,11 @@ import tv.nomercy.player.video.VideoEvents
 import tv.nomercy.player.video.ui.chrome.menus.MenuState
 import kotlin.math.abs
 
-// What the chrome's controls do, against an actual player.
-//
-// Two of these methods do not reach the player at all: opening a menu is the
-// chrome's own business, and the bar cannot draw one over itself because it does
-// not know how large the surface is. They go back to the assembly instead, which
-// is the thing that does.
-//
-// The width is the ChromeCommands contract, which is four interfaces a widget
-// picks from rather than one a host implements from a checklist. Collapsing them
-// here to satisfy a counter would put a scrubber, a volume slider and a track
-// menu behind one method taking a verb.
+// A host with its own commands accepts explicit actions based on the button it drew.
+internal fun ChromeCommands.togglePlayback(showingPause: Boolean) {
+	if (this is VideoChromeCommands) togglePlayback() else setPlaying(!showingPause)
+}
+
 @Suppress("TooManyFunctions")
 internal class VideoChromeCommands(
 	private val player: NMVideoPlayer,
@@ -65,6 +59,10 @@ internal class VideoChromeCommands(
 		scope.launch {
 			if (deltaSeconds >= 0f) player.forward(magnitude) else player.rewind(magnitude)
 		}
+	}
+
+	fun togglePlayback() {
+		scope.launch { player.togglePlayback() }
 	}
 
 	override fun setPlaying(playing: Boolean) {

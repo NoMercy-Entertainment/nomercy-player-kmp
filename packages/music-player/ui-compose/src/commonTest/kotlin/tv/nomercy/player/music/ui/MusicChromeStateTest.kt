@@ -8,7 +8,10 @@
 
 package tv.nomercy.player.music.ui
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
@@ -24,6 +27,23 @@ import kotlin.test.assertTrue
 // against a length nobody knows is a bar that is either always full or always
 // empty, and neither looks like an error.
 class MusicChromeStateTest {
+	@Test
+	fun theMusicButtonPausesAPendingPlay() =
+		runTest {
+			val player = NMMusicPlayer(scope = backgroundScope)
+			player.setup()
+			val gate = CompletableDeferred<Unit>()
+			player.on(CoreEvents.BeforePlay) { event -> event.delay { gate.await() } }
+			launch { player.play() }
+			testScheduler.runCurrent()
+			musicCommandsOf(player, this).togglePlayback(showingPause = false)
+			testScheduler.runCurrent()
+			gate.complete(Unit)
+			testScheduler.runCurrent()
+
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
+
 	@Test
 	fun selectingTheFirstQueueRowUsesThePlayersOneBasedPosition() =
 		runTest {

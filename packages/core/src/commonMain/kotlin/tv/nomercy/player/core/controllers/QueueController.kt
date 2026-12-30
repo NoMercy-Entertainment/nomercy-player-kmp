@@ -178,7 +178,7 @@ public open class QueueController(
 
 		val startedIn: Int = ++epoch
 		val asked: Int = ctx.halts
-		if (!ctx.loadQuietly(chosen, opts.copy(autoplay = false))) return
+		if (!ctx.loadQuietly(chosen, opts.copy(autoplay = false), playWhenReady = autoplay)) return
 		ctx.announceReady()
 		val isWanted: Boolean = startedIn == epoch && asked == ctx.halts
 		if (autoplay && isWanted) transport?.play()

@@ -60,6 +60,11 @@ public protocol VideoEngine: AnyObject {
     func selectSubtitle(_ option: TrackOption?)
 }
 
+@MainActor
+protocol PlaybackToggle {
+    func togglePlayback(onFailure: @escaping (PlayerChromeError) -> Void)
+}
+
 /// The engine, as SwiftUI can observe it.
 ///
 /// A projection and a forwarder, and nothing else. No playback decision is made
@@ -96,12 +101,11 @@ public final class EngineVideoPlayer<Engine: VideoEngine>: VideoChromePlayer {
         }
     }
 
-    /// Read off the engine rather than remembered. A player that pauses itself —
-    /// the end of a track, an interruption, another app taking audio focus —
-    /// leaves a remembered flag lying, and a button that lies about what the
-    /// player is doing is worse than no button.
+    /// Only the engine knows whether a play request is still opening.
     public func togglePlayPause() {
-        if isPlaying {
+        if let transport = engine as? PlaybackToggle {
+            transport.togglePlayback { [weak self] failure in self?.error = failure }
+        } else if isPlaying {
             engine.pause()
         } else {
             engine.play()

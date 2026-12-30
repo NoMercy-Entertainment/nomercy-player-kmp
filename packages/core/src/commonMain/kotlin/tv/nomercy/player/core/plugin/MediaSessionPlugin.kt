@@ -13,6 +13,7 @@ import tv.nomercy.player.core.controllers.asEvent
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.plugins.session.MediaImage
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
@@ -85,6 +86,7 @@ public open class MediaSessionPlugin(
 		wire(opened)
 
 		on(CoreEvents.Item) { change -> startItem(change.item) }
+		on(CoreEvents.BackendLoading) { openingTitle() }
 		// The rows either side of the playing one change when the queue does,
 		// with no item change to carry them.
 		on(CoreEvents.QueueMutated) { if (announced != null) pushNeighbours() }
@@ -130,7 +132,7 @@ public open class MediaSessionPlugin(
 			durationMs = newDurationMs
 			val isNews: Boolean = changed || live() != pushedLive
 			if (firstTickForItem || isNews) {
-				item()?.let { pushNowPlaying(it) }
+				playbackItem()?.let { pushNowPlaying(it) }
 			}
 		}
 		on(CoreEvents.Seek) { position ->
@@ -156,7 +158,7 @@ public open class MediaSessionPlugin(
 		// their hearing — which is the common order, because the player is
 		// built and started and the session plugin is one line further down.
 		// Without this the lock screen stays empty until the track changes.
-		item()?.let { announce(it) }
+		playbackItem()?.let { announce(it) }
 	}
 
 	override fun dispose() {
@@ -203,7 +205,7 @@ public open class MediaSessionPlugin(
 		val shown: NowPlaying = announced ?: return
 		target.setNowPlaying(shown)
 		target.setQueueNeighbours(announcedNeighbours.first, announcedNeighbours.second)
-		item()?.let { target.setCustomButtons(customButtonsFor(it)) }
+		playbackItem()?.let { target.setCustomButtons(customButtonsFor(it)) }
 		sendPlayback(target)
 	}
 
@@ -242,9 +244,29 @@ public open class MediaSessionPlugin(
 	private var lastState: TransportPlaybackState = TransportPlaybackState.STOPPED
 	private var failureText: String? = null
 
+	private fun playbackItem(): PlaylistItem? = (attachedHost as? ComposedPlayer)?.context?.playbackItem ?: item()
+
+	private fun openingTitle() {
+		if (isPassivelyMirroring()) return
+		val context = (attachedHost as? ComposedPlayer)?.context ?: return
+		val title = context.playbackItem ?: return
+		if (title.id != item()?.id) startItem(title)
+		if (context.wantsPlayback) {
+			setWaiting(true)
+			settle(TransportPlaybackState.PLAYING)
+		}
+	}
+
+	private fun withdrawPlay() {
+		val player = attachedHost as? ComposedPlayer ?: return
+		if (isPassivelyMirroring() || player.context.playState == PlayState.PLAYING) return
+		if (lastState == TransportPlaybackState.PLAYING) settle(TransportPlaybackState.PAUSED)
+	}
+
 	private fun listenForSessionEnd() {
+		on(CoreEvents.PlayPrevented) { withdrawPlay() }
 		on(CoreEvents.ItemFailed) { failure ->
-			val current = item()
+			val current = playbackItem()
 			if (current == null || current.id == failure.item.id) failed(failure.error.asEvent())
 		}
 		on(CoreEvents.Fatal, ::failed)
@@ -297,7 +319,7 @@ public open class MediaSessionPlugin(
 	 *  button state changed without the item changing. */
 	protected fun refreshCustomButtons() {
 		val opened: SystemTransport = liveTransport() ?: return
-		val current: PlaylistItem = item() ?: return
+		val current: PlaylistItem = playbackItem() ?: return
 		opened.setCustomButtons(customButtonsFor(current))
 	}
 

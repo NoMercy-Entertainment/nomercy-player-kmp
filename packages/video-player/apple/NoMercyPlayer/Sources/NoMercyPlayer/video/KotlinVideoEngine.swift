@@ -25,6 +25,7 @@ import NoMercyVideoPlayer
 public final class KotlinVideoEngine: VideoEngine {
 
     private let engine: AppleVideoEngine
+    private var toggles: [UUID: Task<Void, Never>] = [:]
 
     public var avPlayer: AVPlayer { engine.avPlayer }
 
@@ -48,6 +49,29 @@ public final class KotlinVideoEngine: VideoEngine {
     /// fails on the Mac.
     public convenience init() {
         self.init(engine: AppleVideoEngine(backend: AVPlayerVideoBackend()))
+    }
+
+    deinit {
+        for task in toggles.values { task.cancel() }
+    }
+
+    func togglePlayback(onFailure: @escaping (PlayerChromeError) -> Void) {
+        let id = UUID()
+        toggles[id] = Task { [weak self, player] in
+            defer { self?.toggles[id] = nil }
+            let options = ActionOptions(source: nil, silent: false, autoplay: false)
+            do {
+                try await player.togglePlayback(opts: options)
+            } catch is CancellationError {
+                return
+            } catch {
+                onFailure(PlayerChromeError(
+                    code: CoreErrorCodes.shared.CLEANUP_FAILED,
+                    message: error.localizedDescription,
+                    fatal: false
+                ))
+            }
+        }
     }
 
     public func observe(_ onState: @escaping (VideoEngineState) -> Void) {
@@ -130,3 +154,5 @@ public final class KotlinVideoEngine: VideoEngine {
         return state
     }
 }
+
+extension KotlinVideoEngine: PlaybackToggle {}

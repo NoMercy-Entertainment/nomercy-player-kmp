@@ -22,6 +22,7 @@ import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.Stretching
@@ -194,13 +195,12 @@ public fun PlayerControls(
 	)
 }
 
-// One decision in one place, so the button, the D-pad and the remote cannot
-// disagree about what "toggle" means.
+// Ignore a press from a disposed view. Only the player knows about a pending play.
 public suspend fun togglePlayback(
 	player: ComposedPlayer,
 	state: PlayerState,
 ) {
-	if (state.playState == PlayState.PLAYING) player.pause() else player.play()
+	if (state.phase != PlayerPhase.DISPOSED) player.togglePlayback()
 }
 
 // The engine's own picture of itself, for a caller that wants the toggle

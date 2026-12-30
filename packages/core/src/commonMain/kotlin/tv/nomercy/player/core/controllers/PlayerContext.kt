@@ -33,7 +33,6 @@ import tv.nomercy.player.core.events.BeforeMutationPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventEmitter
 import tv.nomercy.player.core.events.EventKey
-import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.events.LoadPreventedPayload
 import tv.nomercy.player.core.events.MutationPreventedPayload
 import tv.nomercy.player.core.events.PhaseChange
@@ -53,6 +52,7 @@ import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
+import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.report.ReportLog
@@ -92,7 +92,7 @@ public class PlayerContext(
 		key: EventKey<T>,
 		data: T,
 	) {
-		if (key == CoreEvents.Fatal) stopFailedLoad(queue.current() ?: engineItem)
+		if (key == CoreEvents.Fatal) stopFailedLoad(playbackItem)
 		emitter.emit(key, data)
 	}
 
@@ -255,7 +255,7 @@ public class PlayerContext(
 		get() = offers?.held?.session?.playing is RequestableSource
 
 	// Set while next() has a load in flight; claims an engine failure that carries a status.
-	internal var loadFailureHandler: (suspend (tv.nomercy.player.core.ports.EngineFailure) -> Boolean)? = null
+	internal var loadFailureHandler: (suspend (EngineFailure) -> Boolean)? = null
 
 	// The player's refreshAuth, so a load can refresh without holding the player.
 	internal var authRefresher: (suspend () -> Boolean)? = null
@@ -286,12 +286,6 @@ public class PlayerContext(
 	// that has something loaded from one that has nothing.
 	public var loadedItemId: String? = null
 
-	// The item itself, not only its id.
-	//
-	// Recovery reloads what was playing, and it used to find that through
-	// queue.current() alone — so an item handed straight to load() had nothing
-	// to come back to and could not be recovered at all. The id was already
-	// kept here; the item is what a reload needs.
 	public var loadedItem: PlaylistItem? = null
 		private set
 
@@ -308,6 +302,10 @@ public class PlayerContext(
 	public val engineItem: PlaylistItem?
 		get() = loadingItem ?: loadedItem
 
+	// A thrown open leaves the previous item mounted. Only the failed title can be retried.
+	internal val playbackItem: PlaylistItem?
+		get() = failedOpen ?: engineItem ?: queue.current()
+
 	/** Called when the engine holds another item, by a load or by a second engine that took over. */
 	public var onItemLoaded: () -> Unit = {}
 
@@ -317,22 +315,14 @@ public class PlayerContext(
 		if (loadedItemId == item.id) loadedItem = item
 	}
 
-	// Whether the engine is holding an item the cursor has already moved off.
-	//
-	// advanceTo() moves the cursor before the media, so for the length of a
-	// mount the OUTGOING source is still attached and still reporting its own
-	// position. Reading those as the incoming item's position is how one
-	// episode's end position gets written against the next one.
-	//
-	// False until the first load: a caller driving an engine without ever
-	// going through load() has no loaded item to be stale against, and its
-	// position updates must keep flowing.
-	//
-	// True after a stop: an engine keeps its last position, and the queue is empty.
+	// A direct load can leave the cursor on another item. Only a later move makes the position stale.
+	private var cursorAtLoad: String? = null
+
 	internal fun mediaIsStale(): Boolean {
 		if (phase == PlayerPhase.STOPPED) return true
 		val current: PlaylistItem? = queue.current()
-		return loadedItemId != null && current != null && current.id != loadedItemId
+		if (current == null || current.id == cursorAtLoad) return false
+		return loadedItemId != null && current.id != loadedItemId
 	}
 
 	// The load has settled by the time this returns: the engine holds the source
@@ -361,8 +351,20 @@ public class PlayerContext(
 	// Loads run one at a time in call order; a call that a newer one replaced
 	// is dropped when its turn comes, so the engine ends on the latest item.
 	private var loadEpoch: Int = 0
+	private var engineLoad: Int = 0
+	internal val replacingSource: Boolean get() = loadTurn.isLocked && engineLoad != loadEpoch
 	private var opening: Job? = null
 	internal var halts: Int = 0
+	internal var pendingPlay: Int? = null
+	private var autoplayAt: Int? = null
+
+	internal val wantsPlayback: Boolean
+		get() {
+			if (loadFailed) return false
+			if (pendingPlay == halts) return true
+			if (loadTurn.isLocked) return autoplayAt == halts
+			return playState == PlayState.PLAYING || (isOpening && autoplayAt == halts)
+		}
 
 	internal fun endPlayback() {
 		playState = PlayState.STOPPED
@@ -427,30 +429,6 @@ public class PlayerContext(
 		emitItemFailed(item, cause)
 	}
 
-	/** Emits itemFailed; a cause that is no PlayerError is wrapped as core:media/load-failed. */
-	internal fun emitItemFailed(
-		item: PlaylistItem,
-		cause: Throwable,
-		ending: PlayerErrorEvent? = null,
-		mayResume: Boolean = false,
-	) {
-		// The thrown load and the engine's own error can both name one failed load.
-		val current = queue.current() ?: engineItem
-		if (current == null || item.id == current.id) {
-			if (loadFailed) return
-			stopFailedLoad(item, mayResume)
-		}
-		val error: PlayerError =
-			cause as? PlayerError ?: MediaFormatError(
-				code = CoreErrorCodes.LOAD_FAILED,
-				message = "${CoreErrorCodes.LOAD_FAILED}: ${cause.message ?: "The media failed to load."}",
-				cause = cause,
-				context = mapOf("id" to item.id),
-			)
-		emit(CoreEvents.Error, ending ?: error.asEvent())
-		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
-	}
-
 	/** Null: a newer load came while the server was asked for a source. */
 	private suspend fun sourceFor(
 		item: PlaylistItem,
@@ -504,8 +482,7 @@ public class PlayerContext(
 	public fun itemSwappedIn(item: PlaylistItem) {
 		gaveUp = null
 		failedOpen = null
-		loadedItemId = item.id
-		loadedItem = item
+		rememberLoaded(item)
 		// The incoming item gets its own ending-soon warning: a swap is no load, which is what cleared it.
 		itemEndingSoonEmitted = false
 		offers?.swappedIn(item)
@@ -535,8 +512,12 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 		kind: LoadKind = LoadKind.ITEM,
+		playWhenReady: Boolean = opts.autoplay,
+		onFailure: (suspend (EngineFailure) -> Boolean)? = null,
 	): Boolean {
 		val turn = LoadTurn(++loadEpoch, kind)
+		if (kind == LoadKind.ITEM) loadFailureHandler = onFailure
+		autoplayAt = halts.takeIf { playWhenReady }
 		offers?.stopAsking()
 		return loadTurn.withLock {
 			if (turn.number != loadEpoch) false else openSource(item, opts, turn)
@@ -568,8 +549,13 @@ public class PlayerContext(
 		val (selected, resolved) = acceptedLoad(requested, opts, turn) ?: return false
 
 		failedOpen = null
-		if (turn.kind == LoadKind.ITEM) playedItemId = null
+		// A retry still owes the first open its readiness announcement.
+		if (turn.kind == LoadKind.ITEM) {
+			playedItemId = null
+			isReadyOwed = false
+		}
 		loadingItem = selected
+		engineLoad = turn.number
 		val isStarted: Boolean =
 			try {
 				startEngine(selected, resolved, turn)
@@ -579,12 +565,27 @@ public class PlayerContext(
 		val obsolete: Boolean = gaveUp == turn.number || turn.number != loadEpoch
 		if (!isStarted || obsolete) return false
 
-		loadedItemId = selected.id
-		loadedItem = selected
+		rememberLoaded(selected)
+		settleAutoplay(resolved)
 		itemEndingSoonEmitted = false
 		if (turn.kind == LoadKind.ITEM) offers?.loaded()
 		onItemLoaded()
 		return true
+	}
+
+	// The engine may apply autoplay only when its suspended load returns.
+	private fun settleAutoplay(opts: LoadOptions) {
+		if (!opts.autoplay) {
+			autoplayAt = null
+		} else if (autoplayAt != halts) {
+			backend?.pause()
+		}
+	}
+
+	private fun rememberLoaded(item: PlaylistItem) {
+		loadedItemId = item.id
+		loadedItem = item
+		cursorAtLoad = queue.current()?.id
 	}
 
 	// Every way an item can fail to start is announced here, once. False: a newer load came.
@@ -727,13 +728,11 @@ private fun thrownByLoad(
 		context = mapOf("id" to item.id),
 	)
 
-internal val PlayerContext.isLoadOpenWithoutSource: Boolean get() = loadedItemId == null && loadTurn.isLocked
-
 internal fun PlayerContext.rememberAudioLanguage(language: String) {
 	chosenAudioLanguage = language.takeUnless { it.isBlank() || it.equals("und", ignoreCase = true) }
 }
 
 // Queues behind every load asked for so far.
 internal suspend fun PlayerContext.awaitOpenLoad() {
-	while (isLoadOpenWithoutSource) loadTurn.withLock {}
+	while (loadTurn.isLocked) loadTurn.withLock {}
 }

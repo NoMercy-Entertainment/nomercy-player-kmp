@@ -200,18 +200,15 @@ internal class FailureRecovery(
 		return true
 	}
 
-	// What there is to reload, if anything. No scope means nothing can be
-	// scheduled, and no current item means there is nothing to schedule.
-	// The queue's item when there is a queue, and otherwise whatever was
-	// actually loaded. An app that hands an item straight to load() had no
-	// recovery at all, because current() answers null for it.
-	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
+	// Without a scope there is nowhere to schedule a retry.
+	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.playbackItem
 
 	// Frames are flowing again, so the retries that got here are spent budget
 	// rather than a running total.
 	fun progressed() {
 		policy.progressed()
-		ctx.playedItemId = reloadTarget()?.id
+		// Some engines signal readiness inside load, before the new title is mounted.
+		if (!ctx.loadTurn.isLocked) ctx.playedItemId = reloadTarget()?.id
 	}
 
 	private var signInTries = 0

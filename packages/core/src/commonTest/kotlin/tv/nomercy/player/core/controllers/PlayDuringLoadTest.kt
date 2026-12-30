@@ -17,7 +17,12 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.plugin.MediaSessionPlugin
+import tv.nomercy.player.core.plugin.PlayerTransportCommands
+import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.TransportPlaybackState
+import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
 import tv.nomercy.player.testing.FakeMediaBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,6 +37,7 @@ private class OpeningBackend : FakeMediaBackend() {
 		opts: LoadOptions,
 	) {
 		asked++
+		fire(CanonicalBackendEvent.LOAD_START)
 		opened.await()
 		super.load(url, opts)
 	}
@@ -60,6 +66,120 @@ class PlayDuringLoadTest {
 		val play = launch(start = CoroutineStart.UNDISPATCHED) { transport.play() }
 		return load to play
 	}
+
+	@Test
+	fun toggleWithdrawsPlayWaitingForALoad() =
+		runTest {
+			val (load, play) = loadThenPlay()
+			val toggle = launch(start = CoroutineStart.UNDISPATCHED) { transport.togglePlayback() }
+			backend.opened.complete(Unit)
+			load.join()
+			play.join()
+			toggle.join()
+
+			assertEquals(0, backend.playCount)
+			assertEquals(PlayState.PAUSED, ctx.playState)
+			transport.togglePlayback()
+			assertEquals(1, backend.playCount)
+		}
+
+	private suspend fun TestScope.toggleWhileOpening(
+		autoplay: Boolean,
+		toggles: Int,
+	) {
+		queue.queue(items("a"))
+		val opening = launch(start = CoroutineStart.UNDISPATCHED) { queue.item("a", autoplay) }
+		val presses = List(toggles) { launch(start = CoroutineStart.UNDISPATCHED) { transport.togglePlayback() } }
+		backend.opened.complete(Unit)
+		opening.join()
+		presses.forEach { it.join() }
+		assertEquals(1, backend.asked)
+	}
+
+	@Test
+	fun togglePausesADirectAutoplayLoad() =
+		runTest {
+			val opening =
+				launch(start = CoroutineStart.UNDISPATCHED) {
+					ctx.load(items("a").single(), LoadOptions(autoplay = true))
+				}
+			val press = launch(start = CoroutineStart.UNDISPATCHED) { transport.togglePlayback() }
+			backend.opened.complete(Unit)
+			opening.join()
+			press.join()
+
+			assertEquals(PlayState.PAUSED, ctx.playState)
+			assertEquals(0, backend.playCount)
+		}
+
+	@Test
+	fun toggleCancelsQueueAutoplay() =
+		runTest {
+			toggleWhileOpening(autoplay = true, toggles = 1)
+			assertEquals(0, backend.playCount)
+			assertEquals(PlayState.PAUSED, ctx.playState)
+		}
+
+	@Test
+	fun twoTogglesRestoreAutoplayOnce() =
+		runTest {
+			toggleWhileOpening(autoplay = true, toggles = 2)
+			assertEquals(1, backend.pauseCount)
+			assertEquals(1, backend.playCount)
+		}
+
+	@Test
+	fun toggleRequestsPlayWhenAutoplayIsOff() =
+		runTest {
+			// The preceding title still says playing until the engine announces the new source.
+			ctx.playState = PlayState.PLAYING
+			toggleWhileOpening(autoplay = false, toggles = 1)
+			assertEquals(1, backend.playCount)
+		}
+
+	private suspend fun TestScope.withSession(system: FakeSystemTransport): ComposedPlayer {
+		val player = ComposedPlayer(backend, scope = backgroundScope)
+		player.setup()
+		player.addPlugin(MediaSessionPlugin(PlayerTransportCommands(player, this)) { system })
+		player.queue(items("a"))
+		return player
+	}
+
+	@Test
+	fun theSessionOffersPauseWhileOpeningAndHonorsIt() =
+		runTest {
+			val system = FakeSystemTransport()
+			val player = withSession(system)
+			val opening = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+			val requested = system.lastState
+			val rate = system.lastPlaybackRate
+			system.simulateOsAction("pause")
+			testScheduler.runCurrent()
+			backend.opened.complete(Unit)
+			opening.join()
+
+			assertEquals(TransportPlaybackState.PLAYING, requested)
+			assertEquals(0.0, rate)
+			assertEquals(TransportPlaybackState.PAUSED, system.lastState)
+			assertEquals(0, backend.playCount)
+		}
+
+	@Test
+	fun toggleCancelsPlayFromTheMediaSession() =
+		runTest {
+			val system = FakeSystemTransport()
+			val player = withSession(system)
+			system.simulateOsAction("play")
+			testScheduler.runCurrent()
+			assertEquals(1, backend.asked)
+			val press = launch(start = CoroutineStart.UNDISPATCHED) { player.togglePlayback() }
+			backend.opened.complete(Unit)
+			press.join()
+			testScheduler.runCurrent()
+
+			assertEquals(0, backend.playCount)
+			assertEquals(PlayState.PAUSED, player.stateFlow.value.playState)
+		}
 
 	@Test
 	fun stopDuringTheFirstLoadWithdrawsPlayAndReadiness() =

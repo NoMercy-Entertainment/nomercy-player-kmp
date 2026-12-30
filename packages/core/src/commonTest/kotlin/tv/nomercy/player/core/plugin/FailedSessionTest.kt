@@ -213,6 +213,43 @@ class FailedSessionTest {
 		}
 
 	@Test
+	fun aDirectFailureStopsTheSessionAndTheMediaKeyReopensTheStream() =
+		runTest {
+			open()
+			val stream = TestItem("stream", title = "Live")
+			player.load(stream)
+			fail(CoreErrorCodes.MEDIA_ABSENT, 404)
+			assertEquals(TransportPlaybackState.STOPPED, transport.lastState)
+			assertTrue(transport.playbackError.orEmpty().isNotBlank())
+			assertEquals(stream.title, transport.lastNowPlaying?.title)
+
+			transport.simulateOsAction("play")
+			testScheduler.runCurrent()
+			assertEquals(listOf(stream.url, stream.url), backend.loadedUrls.takeLast(2))
+			assertEquals(TransportPlaybackState.PLAYING, transport.lastState)
+		}
+
+	@Test
+	fun aRefusedQueueAutoplayWithdrawsThePendingSessionPlay() =
+		runTest {
+			open()
+			player.on(CoreEvents.BeforePlay) { it.preventDefault() }
+			player.item(second.id)
+
+			assertEquals(TransportPlaybackState.PAUSED, transport.lastState)
+			assertEquals(second.title, transport.lastNowPlaying?.title)
+		}
+
+	@Test
+	fun togglePausesAfterThePlayRequestBeforeTheFirstFrame() =
+		runTest {
+			open()
+			player.togglePlayback()
+			assertEquals(TransportPlaybackState.PAUSED, transport.lastState)
+			assertEquals(PlayState.PAUSED, player.stateFlow.value.playState)
+		}
+
+	@Test
 	fun pauseDuringOpeningStopsTheSystemClockAndStopClearsTheTitle() =
 		runTest {
 			val session = open()
