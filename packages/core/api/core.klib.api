@@ -10327,6 +10327,7 @@ open class tv.nomercy.player.core.controllers/QueueController { // tv.nomercy.pl
     final fun index(): kotlin/Int // tv.nomercy.player.core.controllers/QueueController.index|index(){}[0]
     final fun isItemSubtitleAnnouncement(tv.nomercy.player.core.events/SubtitlePayload): kotlin/Boolean // tv.nomercy.player.core.controllers/QueueController.isItemSubtitleAnnouncement|isItemSubtitleAnnouncement(tv.nomercy.player.core.events.SubtitlePayload){}[0]
     final fun item(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.item|item(){}[0]
+    final fun moveCursor(kotlin/Int) // tv.nomercy.player.core.controllers/QueueController.moveCursor|moveCursor(kotlin.Int){}[0]
     final fun peekNext(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.peekNext|peekNext(){}[0]
     final fun peekPrevious(): tv.nomercy.player.core.media/PlaylistItem? // tv.nomercy.player.core.controllers/QueueController.peekPrevious|peekPrevious(){}[0]
     final fun queue(): kotlin.collections/List<tv.nomercy.player.core.media/PlaylistItem> // tv.nomercy.player.core.controllers/QueueController.queue|queue(){}[0]

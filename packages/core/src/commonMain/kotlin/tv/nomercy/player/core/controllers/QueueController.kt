@@ -159,7 +159,7 @@ public open class QueueController(
 		val index: Int = ctx.queue.indexOf(id)
 		if (index < 0) return
 
-		if (!ctx.guardMutation("current", listOf(id))) return
+		if (!mayChoose(id)) return
 
 		select(index)
 		loadSelected(autoplay, opts)
@@ -196,7 +196,7 @@ public open class QueueController(
 		// The reference passes the ZERO-based index here, not the one-based
 		// argument, so a listener reading args sees the same number on both
 		// entry points.
-		if (!ctx.guardMutation("current", listOf(position - 1))) return
+		if (!mayChoose(position - 1)) return
 
 		select(position - 1)
 		openSelected(autoplay = true)
@@ -206,8 +206,10 @@ public open class QueueController(
 	@InternalPlayerApi
 	public fun moveCursor(index: Int) {
 		val isInQueue: Boolean = index in 0 until ctx.queue.length()
-		if (isInQueue && ctx.guardMutation("current", listOf(index))) ctx.queue.setCurrent(index)
+		if (isInQueue && mayChoose(index)) ctx.queue.setCurrent(index)
 	}
+
+	private fun mayChoose(target: Any): Boolean = ctx.guardMutation("current", listOf(target))
 
 	private fun openSelected(autoplay: Boolean) {
 		val owner: CoroutineScope = scope ?: ctx.ownedScope.value

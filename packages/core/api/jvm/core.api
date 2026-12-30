@@ -550,6 +550,7 @@ public class tv/nomercy/player/core/controllers/QueueController {
 	public final fun item ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun item (Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun item$default (Ltv/nomercy/player/core/controllers/QueueController;Ljava/lang/String;ZLtv/nomercy/player/core/ports/LoadOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun moveCursor (I)V
 	public final fun peekNext ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun peekPrevious ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun playItem (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
