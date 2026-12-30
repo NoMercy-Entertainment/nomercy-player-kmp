@@ -175,7 +175,7 @@ private fun perform(
 		// wrong: a cold tap on a phone always finds them hidden, so the middle of
 		// the picture silently did nothing.
 		TouchAction.TOGGLE_PLAYBACK ->
-			if (!options.disableClickToPause) commands.setPlaying(!state.playing)
+			if (!options.disableClickToPause) commands.togglePlayback(state.playing)
 
 		TouchAction.TOGGLE_FULLSCREEN -> commands.setFullscreen(!state.fullscreen)
 

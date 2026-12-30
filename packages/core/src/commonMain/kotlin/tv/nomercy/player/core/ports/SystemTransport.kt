@@ -10,6 +10,11 @@ package tv.nomercy.player.core.ports
 
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
 
+/** A system that can show the viewer's sentence with the next playback state. */
+internal interface PlaybackErrorSink {
+	var playbackError: String?
+}
+
 // The operating system's own transport: a lock screen, a notification, a car's
 // steering wheel, a keyboard's play key.
 //

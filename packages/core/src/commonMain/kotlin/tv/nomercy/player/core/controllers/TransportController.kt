@@ -48,6 +48,18 @@ public class TransportController(
 	public suspend fun play(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
 		val asked: Int = ctx.halts
+		ctx.pendingPlay = asked
+		try {
+			playWhenReady(opts, asked)
+		} finally {
+			if (ctx.pendingPlay == asked) ctx.pendingPlay = null
+		}
+	}
+
+	private suspend fun playWhenReady(
+		opts: ActionOptions,
+		asked: Int,
+	) {
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
@@ -91,7 +103,7 @@ public class TransportController(
 
 	/** False: the load left nothing to play, or a pause or stop came while waiting for it. */
 	private suspend fun waitForOpenLoad(opts: ActionOptions): Boolean {
-		if (!ctx.isLoadOpenWithoutSource) return true
+		if (!ctx.loadTurn.isLocked) return true
 		val asked: Int = ctx.halts
 		ctx.awaitOpenLoad()
 		val isWanted: Boolean = asked == ctx.halts
@@ -111,7 +123,8 @@ public class TransportController(
 	private suspend fun loadCurrentItemIfTheEngineHasNothing(): LoadStart {
 		if (ctx.loadedItemId != null) return LoadStart.NOT_NEEDED
 		if (ctx.queue.length() > 0 && ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
-		val item: PlaylistItem = ctx.queue.current() ?: ctx.failedOpen ?: return LoadStart.NOT_NEEDED
+		val item: PlaylistItem? = ctx.playbackItem
+		if (item == null) return if (ctx.phase == PlayerPhase.STOPPED) LoadStart.REFUSED else LoadStart.NOT_NEEDED
 		return if (ctx.loadQuietly(item)) LoadStart.LOADED else LoadStart.REFUSED
 	}
 
@@ -152,7 +165,7 @@ public class TransportController(
 	}
 
 	public suspend fun togglePlayback(opts: ActionOptions = ActionOptions()) {
-		if (ctx.playState == PlayState.PLAYING) pause(opts) else play(opts)
+		if (ctx.wantsPlayback) pause(opts) else play(opts)
 	}
 
 	// Where the repeat modes live. ONE reloads the same item without moving the
@@ -188,7 +201,7 @@ public class TransportController(
 		run: Advance,
 		failure: EngineFailure,
 	): Boolean {
-		val item: PlaylistItem = ctx.queue.current() ?: return false
+		val item: PlaylistItem = ctx.playbackItem ?: return false
 		// A 401 the refresh repairs is no failure; every other outcome is one.
 		val retried: Boolean = failure.code == CoreErrorCodes.UNAUTHENTICATED && refreshAndRetry(run, item)
 		if (!retried) reportFailed(item, failure)
@@ -213,6 +226,7 @@ public class TransportController(
 					mapOf("httpStatus" to failure.httpStatus, "id" to item.id, "reason" to failure.reason?.id) +
 						failure.factsContext(),
 			),
+			mayResume = failure.mayResume,
 		)
 	}
 
@@ -242,9 +256,12 @@ public class TransportController(
 		if (run.refreshes >= (ctx.auth?.retryAfterRefresh() ?: 1)) return false
 
 		run.refreshes += 1
-		if (ctx.authRefresher?.invoke() == false) return false
-
-		loadAndPlay(item, run.opts, LoadOptions(startFresh = true), run)
+		val load = ctx.loadsRequested
+		val renewed = ctx.authRefresher?.invoke()
+		if (load == ctx.loadsRequested) {
+			if (renewed == false) return false
+			loadAndPlay(item, run.opts, LoadOptions(startFresh = true), run)
+		}
 		return true
 	}
 
@@ -340,9 +357,9 @@ public class TransportController(
 		run: Advance? = null,
 	) {
 		run?.tried?.add(item.id)
-		ctx.loadFailureHandler = run?.let { { failure: EngineFailure -> answer(it, failure) } }
+		val handler: (suspend (EngineFailure) -> Boolean)? = run?.let { { failure -> answer(it, failure) } }
 		val asked: Int = ctx.halts
-		if (!ctx.loadQuietly(item, load)) return
+		if (!ctx.loadQuietly(item, load, playWhenReady = true, onFailure = handler)) return
 		ctx.announceReady()
 		if (asked == ctx.halts) play(opts)
 	}

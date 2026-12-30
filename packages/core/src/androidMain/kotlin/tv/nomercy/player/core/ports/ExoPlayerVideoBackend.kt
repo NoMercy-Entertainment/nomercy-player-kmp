@@ -74,7 +74,7 @@ import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.factsOf
-import tv.nomercy.player.core.device.factsWithoutPicture
+import tv.nomercy.player.core.device.factsWithoutTrack
 import tv.nomercy.player.core.device.isNameUnknown
 import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.isProtectedMp4
@@ -110,14 +110,14 @@ private fun isConnectionFailure(error: PlaybackException): Boolean =
 		error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
 // A refusal, a fault that stays, or an outage the ladder was already spent on.
-private fun isBeyondReload(
+private fun EngineFailure.setRecovery(
 	error: PlaybackException,
-	status: Int,
 	reconnects: Int,
-): Boolean =
-	status == SourceOutage.HTTP_FORBIDDEN ||
-		isPermanentSourceFault(error) ||
-		(reconnects > 0 && SourceOutage.isTransient(error.errorCode))
+) {
+	val permanent = isPermanentSourceFault(error) || httpStatus == SourceOutage.HTTP_FORBIDDEN
+	if (permanent) mayResume = false
+	isFinal = permanent || (reconnects > 0 && SourceOutage.isTransient(error.errorCode))
+}
 
 // The Android engine, over Media3.
 //
@@ -171,6 +171,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	) : this(context, scope, equaliser, null)
 
 	private val bus = StringEventBus()
+	private val decoderEvents = ExoDecoderEvents(bus)
 	private val playingLevel = PlayingLevel(bus)
 
 	@Volatile private var startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT
@@ -339,8 +340,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	public val isPlaybackIntended: Boolean
 		get() = runCatching { screenHold.wantsToPlay }.getOrDefault(false)
 
-	// Once per player. A tracks change fires on every rung switch and a
-	// viewer does not need the same refusal repeated for the whole film.
+	// A rendition switch repeats the tracks, but a retry needs its own answer.
 	private var reportedUnsupported: Boolean = false
 
 	// Whether a video output surface exists yet, and therefore whether
@@ -792,7 +792,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					bus.emit(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED, null)
 				}
 				sourceEvents.tracksChanged(tracks)
-				reportUnsupportedVideo(tracks)
+				reportUnsupportedTrack(tracks)
 			}
 
 			private fun chosenVideoFormat(tracks: Tracks): Format? =
@@ -804,30 +804,19 @@ public class ExoPlayerVideoBackend internal constructor(
 						}
 					}.firstOrNull()
 
-			// A stream this device cannot decode is SILENT in Media3: the
-			// renderer is dropped, the audio plays on, and nothing is thrown.
-			// Measured on an SM-A137F against an HEVC Main10 rung — four
-			// `NoSupport [codec.profileLevel, hvc1.2.4.L120.B0]` lines in
-			// logcat, no ExoPlaybackException, and a black picture the viewer
-			// has no explanation for.
-			private fun reportUnsupportedVideo(tracks: Tracks) {
-				val video: List<Tracks.Group> = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
-				if (video.isEmpty()) return
-				// Every rung refused, not merely the one that was picked: a
-				// manifest with a playable alternative is an ABR decision, and
-				// reporting that would cry wolf on every adaptive stream.
-				val anyPlayable: Boolean =
-					video.any { group ->
-						(0 until group.length).any { index -> group.isTrackSupported(index) }
-					}
-				if (anyPlayable || reportedUnsupported) return
+			// Media3 can drop one renderer and keep the other running without throwing.
+			private fun reportUnsupportedTrack(tracks: Tracks) {
+				if (reportedUnsupported) return
+				val refused = unsupportedTrack(tracks) ?: return
 
 				reportedUnsupported = true
-				val reason: ReasonCode = sourceEvents.reasonWithoutPicture()
+				val sound = refused.type == C.TRACK_TYPE_AUDIO
+				val reason = if (sound) ReasonCode.SOUND_CODEC_MISSING else sourceEvents.reasonWithoutPicture()
 				val failure = EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, reason)
 				val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
-				val moment: FailureMoment = failureMoment(video.first().getTrackFormat(0), seconds)
-				failure.facts = factsWithoutPicture(reason, moment, deviceHost)
+				val moment: FailureMoment = failureMoment(refused.getTrackFormat(0), seconds)
+				failure.facts = factsWithoutTrack(reason, moment, deviceHost)
+				failure.part = failure.facts?.part
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -961,7 +950,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				retryingSource = null
 				val failure: EngineFailure = terminalFailureFor(cause, status)
 				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
-				failure.isFinal = isBeyondReload(cause, status, networkRetryAttempt)
+				failure.setRecovery(cause, networkRetryAttempt)
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -974,8 +963,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				val playlist = (player.currentManifest as? HlsManifest)?.mediaPlaylist ?: return
 				val namesNoPiece: Boolean = playlist.segments.isEmpty() && playlist.trailingParts.isEmpty()
 				if (!playlist.hasEndTag || !namesNoPiece) return
-				player.stop()
-				bus.emit(CanonicalBackendEvent.ERROR, emptyPlaylistFailure())
+				refuseAsUnplayable(emptyPlaylistFailure())
 			}
 
 			// The cues of whichever text track is selected, as the engine
@@ -1008,10 +996,15 @@ public class ExoPlayerVideoBackend internal constructor(
 	override fun presentedTime(): Double? = frames.timeAt(System.nanoTime())
 
 	init {
-		player.addListener(engineListener)
-		player.addAnalyticsListener(rungListener)
+		attachListeners()
 		installFrameListener()
 		handshake.start()
+	}
+
+	private fun attachListeners() {
+		player.addListener(engineListener)
+		player.addAnalyticsListener(rungListener)
+		player.addAnalyticsListener(decoderEvents)
 	}
 
 	// Retire the old clock before the transition. Queue the new listener
@@ -1418,20 +1411,17 @@ public class ExoPlayerVideoBackend internal constructor(
 		previous.release()
 	}
 
+	private fun clearPlayRequest() {
+		screenHold.drop()
+		player.playWhenReady = false
+	}
+
 	private fun loadFresh(
 		url: String,
 		opts: LoadOptions,
 	) {
-		// Silence the outgoing item the instant a switch is decided, not once
-		// the incoming one is ready. TransportController.advanceTo() moves the
-		// queue cursor and fires the chrome's loading state before this runs
-		// (see its own comment on that ordering) — with playWhenReady left
-		// alone here, the OLD item's audio/video kept rendering under that
-		// spinner for as long as the new source took to buffer, seconds on an
-		// HLS episode change. The subsequent play(opts) call re-arms it once
-		// the new item is actually ready.
-		screenHold.drop()
-		player.playWhenReady = false
+		// Silence the outgoing item while the next source opens.
+		clearPlayRequest()
 		pictureWatch.settle()
 		waitingPreroll = null
 		discardStandby()
@@ -1497,6 +1487,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		toldDamage = false
 		readIndex = false
 		announcedCanPlay = false
+		reportedUnsupported = false
 		refusedAsUnplayable = false
 		// A new source is a new session: the rungs the previous one spent say
 		// nothing about whether this one can be fetched.
@@ -1592,7 +1583,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			resetOutageLadder()
 			positionBeforeNetworkLoss = 0L
 			// The film is over, so the panel is free to go back to its own mode.
-			screenHold.drop()
+			clearPlayRequest()
 			handshake.clearSoon()
 			playbackWatch.stop()
 			changeTimeline { player.stop() }
@@ -1792,6 +1783,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun detachEngine() {
 		player.removeListener(engineListener)
 		player.removeAnalyticsListener(rungListener)
+		player.removeAnalyticsListener(decoderEvents)
 		player.clearVideoFrameMetadataListener(frames.listener)
 		frames.reset()
 	}
@@ -1804,8 +1796,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		trackSelector = selector
 		player = next.player
 		applyPicture()
-		player.addListener(engineListener)
-		player.addAnalyticsListener(rungListener)
+		attachListeners()
 		player.setVideoFrameMetadataListener(frames.listener)
 		playbackWatch.restart()
 	}
@@ -2069,20 +2060,15 @@ public class ExoPlayerVideoBackend internal constructor(
 			// one branch where the colours are knowingly wrong.
 			HdrDecision.PlayUnconverted -> Unit
 
-			HdrDecision.Refuse -> refuseAsUnplayable()
+			HdrDecision.Refuse -> refuseAsUnplayable(EngineFailure(CoreErrorCodes.HDR_UNPLAYABLE, 0, ReasonCode.SCREEN_NO_HDR))
 		}
 	}
 
-	// No SDR rung, no conversion, and a consumer who chose not to show it wrong.
-	//
-	// Stopped as well as reported, because an error nothing acts on would leave
-	// the washed-out picture on screen next to a message saying it cannot be
-	// shown.
-	private fun refuseAsUnplayable() {
+	// Stop can deliver the same timeline again. Claim the refusal before stopping.
+	private fun refuseAsUnplayable(failure: EngineFailure) {
 		if (refusedAsUnplayable) return
 		refusedAsUnplayable = true
 		player.stop()
-		val failure = EngineFailure(CoreErrorCodes.HDR_UNPLAYABLE, httpStatus = 0, ReasonCode.SCREEN_NO_HDR)
 		bus.emit(CanonicalBackendEvent.ERROR, failure)
 	}
 

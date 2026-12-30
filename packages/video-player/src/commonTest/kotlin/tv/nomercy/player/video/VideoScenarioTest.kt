@@ -31,13 +31,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val NOT_WARNED = """event {"name":"warning"} did not come in order; "warning" came with []"""
-private const val DAMAGED = "core:media/decode-fatal-all / source_corrupt / container"
-private const val UNNAMED = "got [media/decode-fatal-all /"
 private const val PLAYLIST = "https://media.example.com/stream/master.m3u8"
-private const val OPENED_TWICE = "should have opened [$PLAYLIST], opened [$PLAYLIST, $PLAYLIST]"
-private const val EMPTY = "error should be core:media/empty-playlist / source_corrupt / container, $UNNAMED"
 private const val NOT_MISSED = "warning should be core:stream/media-absent / source_missing / server, got []"
 private const val SOUND = "core:media/decode-fatal-all / measured_decode_error"
+
+private fun retryDifference(opened: Int): String =
+	"should have opened ${List(6) { PLAYLIST }}, opened ${List(opened) { PLAYLIST }}"
 
 /** Known bugs of the video player. A fixed bug fails the test. */
 private val KNOWN_BUGS: Map<String, List<String>> =
@@ -45,23 +44,18 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 		mapOf(
 			// QueueController.kt:161, an item picked before ready is never loaded.
 			"queue/starts-at-saved-place" to listOf("seconds should be 25, is 0"),
-			// AppleFailures.kt, MpvVideoBackend.kt: no final mark, so the empty playlist is loaded again.
-			"container/empty-playlist AVPLAYER" to
-				listOf("$EMPTY unexplained_error / null, media/decode-fatal-all / unexplained_error / null]", OPENED_TWICE),
-			"container/empty-playlist MPV" to
-				listOf(
-					"error should be core:media/empty-playlist / source_corrupt / container, got " +
-						"[$DAMAGED, $DAMAGED]",
-					OPENED_TWICE,
-				),
+			// Each engine has its own retry ladder.
+			"line/retries-have-a-limit EXO" to listOf(retryDifference(3)),
+			"line/retries-have-a-limit AVPLAYER" to listOf(retryDifference(2)),
+			"line/retries-have-a-limit MPV" to listOf(retryDifference(2)),
 			// Only ExoPlayerVideoBackend.kt marks a lost piece; the Apple and mpv backends do not.
 			"server/one-piece-missing AVPLAYER" to listOf(NOT_WARNED, NOT_MISSED),
 			"server/one-piece-missing MPV" to listOf(NOT_WARNED, NOT_MISSED),
-			// AppleFailures.kt, a sound that cannot be decoded is blamed on the picture decoder.
+			// The scripted AVError names no track. Only the two reports before shutdown remain.
 			"sound_decoder/broken-sound AVPLAYER" to
 				listOf(
 					"error should be $SOUND / sound_decoder, got " +
-						"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
+						"[$SOUND / video_decoder, $SOUND / video_decoder]",
 				),
 			// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
 			"video_decoder/damaged-place MPV" to

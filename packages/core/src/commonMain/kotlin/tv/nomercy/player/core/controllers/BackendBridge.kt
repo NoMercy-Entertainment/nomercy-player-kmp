@@ -58,6 +58,12 @@ private const val PERCENT = 100.0
 
 private const val UNKNOWN_ENGINE = "unknown"
 
+internal fun PlayerContext.announceEnginePlay() {
+	if (playState == PlayState.PLAYING) return
+	playState = PlayState.PLAYING
+	emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+}
+
 private val VIDEO_SIZE_MOMENTS: List<String> =
 	listOf(
 		CanonicalBackendEvent.VIDEO_SIZE,
@@ -171,11 +177,7 @@ public class BackendBridge(
 			ctx.emit(
 				CoreEvents.BackendLoading,
 				BackendLoadingPayload(
-					url =
-						ctx.queue
-							.current()
-							?.url
-							.orEmpty(),
+					url = ctx.playbackItem?.url.orEmpty(),
 					kind = BACKEND_KIND,
 				),
 			)
@@ -183,8 +185,9 @@ public class BackendBridge(
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
 			if (!finishAtGap(backend, ended = true)) {
-				ctx.transitionPhase(PlayerPhase.ENDED)
 				if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
+				ctx.bufferState = BufferState.IDLE
+				ctx.transitionPhase(PlayerPhase.ENDED)
 				ctx.emit(CoreEvents.Ended, Unit)
 			}
 		}
@@ -537,7 +540,11 @@ public class BackendBridge(
 		val handler = ctx.loadFailureHandler ?: return false
 		val launcher = scope ?: return false
 		ctx.bufferState = BufferState.IDLE
-		launcher.launch { if (!handler(failure)) announceUnclaimed(backend, failure) }
+		val load = ctx.loadsRequested
+		launcher.launch {
+			val current = load == ctx.loadsRequested && !ctx.loadFailed
+			if (current && !handler(failure)) announceUnclaimed(backend, failure)
+		}
 		return true
 	}
 
@@ -581,8 +588,7 @@ public class BackendBridge(
 						failure.factsContext(),
 				reason = failure?.reason,
 			)
-		ctx.emit(CoreEvents.Error, ending)
-		ctx.failCurrent(ending)
+		ctx.failCurrent(ending, failure)
 	}
 
 	private fun codeOfUnnamed(failure: EngineFailure?): String =
@@ -590,17 +596,8 @@ public class BackendBridge(
 			failure?.reason,
 			failure?.httpStatus ?: 0,
 			recovery.hasPlayed,
-			ctx.loadedItem?.url,
+			ctx.playbackItem?.url,
 		)
-
-	// Only when it was not already going. An engine repeats itself and a chrome
-	// that redraws on every repeat flickers for nothing.
-	private fun announcePlay() {
-		if (ctx.playState == PlayState.PLAYING) return
-
-		ctx.playState = PlayState.PLAYING
-		ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
-	}
 
 	// Only when it was going, and only when it is not just the item finishing.
 	//
@@ -623,11 +620,7 @@ public class BackendBridge(
 		ctx.emit(
 			CoreEvents.BackendLoaded,
 			BackendLoadedPayload(
-				url =
-					ctx.queue
-						.current()
-						?.url
-						.orEmpty(),
+				url = ctx.playbackItem?.url.orEmpty(),
 				kind = BACKEND_KIND,
 				duration = backend.publicDuration(),
 			),
@@ -642,12 +635,11 @@ public class BackendBridge(
 	// mirroring it, and the other devices on the account.
 	private fun attachTransport(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.PLAYING) {
-			val isAgain: Boolean = ctx.takePlaysAgain()
+			ctx.resumeFailedLoad()
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
 			start.enginePlaying(backend)
-			if (isAgain) ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 			finishAtGap(backend)
 		}
 
@@ -664,7 +656,7 @@ public class BackendBridge(
 
 		// The other half of the same bridge, for a start the player did not ask
 		// for — focus coming back, or that same media key.
-		listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
+		listen(backend, CanonicalBackendEvent.PLAY) { ctx.announceEnginePlay() }
 	}
 
 	private fun listen(
@@ -675,7 +667,8 @@ public class BackendBridge(
 		val active: (Any?) -> Unit = { data ->
 			val stopped: Boolean = ctx.phase == PlayerPhase.STOPPED && ctx.engineItem == null
 			val disposing: Boolean = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
-			if (!stopped && !disposing) handler(data)
+			val inactive = stopped || disposing || ctx.ignoresEngineEvent(event)
+			if (!inactive) handler(data)
 		}
 		backend.on(event, active)
 		handlers.add(event to active)

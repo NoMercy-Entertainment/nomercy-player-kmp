@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports.fakes
 
 import tv.nomercy.player.core.ports.NowPlaying
+import tv.nomercy.player.core.ports.PlaybackErrorSink
 import tv.nomercy.player.core.ports.SystemTransport
 import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
@@ -18,7 +19,10 @@ import tv.nomercy.player.core.ports.TransportPlaybackState
 // Standing in for four real ones. What a test can check here is the half of the
 // conversation the plugin owns — what it pushes and when — because the other
 // half is a lock screen, and nothing on a build machine has one of those.
-class FakeSystemTransport : SystemTransport {
+class FakeSystemTransport :
+	SystemTransport,
+	PlaybackErrorSink {
+	override var playbackError: String? = null
 	var refuse: ((String, Throwable) -> Unit)? = null
 
 	override fun onServiceRefused(onRefused: (reason: String, cause: Throwable) -> Unit) {

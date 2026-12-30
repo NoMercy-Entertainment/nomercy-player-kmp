@@ -266,7 +266,7 @@ private fun TransportControlButton(
 			PlayerIconButton(
 				icon = transport.icon,
 				description = transport.description,
-				onClick = { commands.setPlaying(!state.playing) },
+				onClick = { commands.togglePlayback(state.playing) },
 				modifier = Modifier.testTag(PLAY_PAUSE_TAG),
 			)
 		}

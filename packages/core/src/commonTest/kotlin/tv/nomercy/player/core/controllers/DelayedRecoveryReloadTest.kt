@@ -38,6 +38,38 @@ class DelayedRecoveryReloadTest {
 	private val networkDrop = "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED"
 
 	@Test
+	fun aDirectRetryWithoutAnotherLoadStartAnnouncesReadinessOnce() =
+		runTest {
+			val stream = TestItem("stream")
+			val backend =
+				object : FakeMediaBackend() {
+					override suspend fun load(
+						url: String,
+						opts: LoadOptions,
+					) {
+						if (url == stream.url && url !in loadedUrls) {
+							loadedUrls += url
+							fire(CanonicalBackendEvent.LOAD_START)
+						} else {
+							super.load(url, opts)
+						}
+					}
+				}
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+			var ready = 0
+			player.on(CoreEvents.MediaReady) { ready++ }
+			player.load(stream)
+			backend.fire(CanonicalBackendEvent.ERROR, networkDrop)
+			advanceTimeBy(StreamRecovery.FIRST_RETRY_DELAY_MS + 1)
+
+			assertEquals(listOf(stream.url, stream.url), backend.loadedUrls.takeLast(2))
+			assertEquals(1, ready)
+		}
+
+	@Test
 	fun aNetworkFailureReloadsTheSameItemAtThePositionItDiedOn() =
 		runTest {
 			val backend = FakeMediaBackend()

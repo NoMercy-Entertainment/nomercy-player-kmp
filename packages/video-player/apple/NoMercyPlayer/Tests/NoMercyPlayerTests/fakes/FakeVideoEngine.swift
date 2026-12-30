@@ -16,7 +16,7 @@ import AVFoundation
 /// engine announce something the chrome has to react to, which is the half a
 /// recording stand-in cannot do.
 @MainActor
-final class FakeVideoEngine: VideoEngine {
+class FakeVideoEngine: VideoEngine {
 
     let avPlayer = AVPlayer()
 

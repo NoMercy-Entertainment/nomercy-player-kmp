@@ -45,6 +45,19 @@ class ExoQualityListTest {
 			.build()
 
 	@Test
+	fun onlyAnAudioCodecWithNoPlayableAlternativeFailsTheTitle() {
+		val format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).build()
+		val audio = TrackGroup(format)
+		val missing = Tracks.Group(audio, false, intArrayOf(C.FORMAT_UNSUPPORTED_SUBTYPE), booleanArrayOf(false))
+		val playable = Tracks.Group(audio, false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(true))
+		val video = Tracks.Group(TrackGroup(rung(1_000_000)), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(true))
+
+		assertEquals(missing, unsupportedTrack(Tracks(listOf(video, missing))))
+		assertEquals(null, unsupportedTrack(Tracks(listOf(video, missing, playable))))
+		assertEquals(null, unsupportedTrack(Tracks(listOf(video))))
+	}
+
+	@Test
 	fun theDecoderReportsOnlyChangesInTheVisibleList() {
 		val first = rung(4_000_000)
 		val hidden = rung(6_000_000)

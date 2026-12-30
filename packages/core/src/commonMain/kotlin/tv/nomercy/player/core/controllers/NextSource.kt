@@ -316,8 +316,7 @@ internal class NextSource(
 		val ending: PlayerErrorEvent =
 			offer.oneMore?.copy(severity = Severity.ERROR)
 				?: offer.nothingLeft().asEvent().copy(reason = ReasonCode.NOTHING_LEFT)
-		ctx.emit(CoreEvents.Error, ending)
-		ctx.failCurrent(ending)
+		ctx.failCurrent(ending, engine)
 	}
 }
 

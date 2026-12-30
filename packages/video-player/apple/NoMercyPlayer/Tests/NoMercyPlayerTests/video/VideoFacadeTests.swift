@@ -40,6 +40,25 @@ final class VideoFacadeTests: XCTestCase {
         }
     }
 
+    private final class OpeningEngine: FakeVideoEngine, PlaybackToggle {
+        private(set) var wantsPlay = true
+
+        func togglePlayback(onFailure: @escaping (PlayerChromeError) -> Void) {
+            wantsPlay.toggle()
+        }
+    }
+
+    func testToggleCanPauseWhileTheFirstFrameIsStillPending() {
+        let engine = OpeningEngine()
+        let facade = EngineVideoPlayer(engine: engine)
+        XCTAssertFalse(facade.isPlaying)
+
+        facade.togglePlayPause()
+
+        XCTAssertFalse(engine.wantsPlay)
+        XCTAssertEqual(engine.playCount, 0)
+    }
+
     func testAControlReachesTheEngine() {
         let engine = FakeVideoEngine()
         let facade = EngineVideoPlayer(engine: engine)

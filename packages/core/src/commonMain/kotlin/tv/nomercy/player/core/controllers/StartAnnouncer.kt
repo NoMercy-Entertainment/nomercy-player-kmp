@@ -37,7 +37,6 @@ internal class StartAnnouncer(
 		hasToldPlaying = false
 		heldAt = null
 		ctx.isOpening = true
-		ctx.isReadyOwed = false
 	}
 
 	fun forgetEngine() {

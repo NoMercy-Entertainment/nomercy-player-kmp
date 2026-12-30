@@ -40,6 +40,7 @@ internal fun unnamedFailureCode(
 		reason in CANNOT_PLAY_HERE || reason == ReasonCode.SOURCE_CORRUPT -> CoreErrorCodes.DECODE_FATAL_ALL
 		reason == ReasonCode.ACCESS_DENIED && httpStatus == HTTP_FORBIDDEN -> CoreErrorCodes.FORBIDDEN
 		reason == ReasonCode.SERVER_ERROR -> CoreErrorCodes.STREAM_SERVER_ERROR
+		reason == ReasonCode.SOURCE_MISSING -> CoreErrorCodes.MEDIA_ABSENT
 		else -> UNCLASSIFIED_ENGINE_FAILURE
 	}
 

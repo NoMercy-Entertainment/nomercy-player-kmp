@@ -29,6 +29,13 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Recovery and replay reopen the title you loaded even when another title is selected in the queue.
+- Pressing pause while a title opens keeps it paused when it is ready.
+- Android warns when Media3 skips a sound or picture sample that is too large for the decoder.
+- A missing file fails on the first request unless it is still being made or was already playing.
+- A failed title reports its error once.
+- Playback resumes automatically when the engine recovers from a lost connection.
+- A failed title stops playback and the lock screen shows the error on Android.
 - Pausing hides the waiting circle until you resume, but keeps it visible while a title opens.
 - The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
 - `beforeLoad` now includes the saved start position that the engine will use.

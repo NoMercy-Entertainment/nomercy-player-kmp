@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -26,6 +27,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.emptyPlaylistFailure
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -50,6 +52,7 @@ class ItemFailedTest {
 
 		// Holds the load of item "a" until released, then rejects it.
 		var holdA: CompletableDeferred<Unit>? = null
+		var repeatFailure = false
 
 		override suspend fun load(
 			url: String,
@@ -71,6 +74,7 @@ class ItemFailedTest {
 			}
 			loadedUrls += url
 			fire(CanonicalBackendEvent.ERROR, failure)
+			if (repeatFailure) fire(CanonicalBackendEvent.ERROR, failure)
 		}
 	}
 
@@ -121,6 +125,33 @@ class ItemFailedTest {
 	private class RefreshingAuth : AuthController() {
 		override suspend fun refresh(): Boolean = true
 	}
+
+	@Test
+	fun aDirectStreamOwnsItsEngineFailure() =
+		runTest {
+			val rig = playing("a")
+			rig.player.load(TestItem("stream"))
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			pump()
+
+			assertEquals(listOf("stream"), rig.failed.map { it.item.id })
+			assertEquals(1, rig.backend.stopCount)
+		}
+
+	@Test
+	fun toggleAfterAThrownOpenRetriesThatStream() =
+		runTest {
+			val rig = playing("a")
+			val stream = TestItem("stream")
+			rig.backend.rejection = IllegalStateException("missing")
+			assertFailsWith<PlayerError> { rig.player.load(stream) }
+			rig.backend.rejection = null
+			rig.player.togglePlayback()
+
+			assertEquals(stream.url, rig.backend.loadedUrls.last())
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
+			assertEquals(listOf(stream.id), rig.failed.map { it.item.id })
+		}
 
 	@Test
 	fun aBackendRejectionCarriesItsPlayerError() =
@@ -249,11 +280,56 @@ class ItemFailedTest {
 	@Test
 	fun aLineThatComesBackSaysPlayAgain() =
 		runTest {
+			val rig = playing("a")
+			val outage = EngineFailure(STALLED_CODE, 0, ReasonCode.NETWORK_UNREACHABLE)
+			outage.isFinal = true
+			rig.backend.fire(CanonicalBackendEvent.ERROR, outage)
+			pump()
+			assertEquals(0, rig.backend.stopCount)
+			rig.backend.fire(CanonicalBackendEvent.PLAYING)
+			rig.backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(listOf("pause", "itemFailed a", "play"), rig.said)
+		}
+
+	@Test
+	fun anEmptyPlaylistReportedDuringErrorDeliveryFailsOnlyOnce() =
+		runTest {
+			val rig = playing("a")
+			val failure = emptyPlaylistFailure()
+			val errors = mutableListOf<String>()
+			rig.player.on(CoreEvents.Error) {
+				errors += it.code
+				if (errors.size == 1) rig.backend.fire(CanonicalBackendEvent.ERROR, failure)
+			}
+			rig.backend.fire(CanonicalBackendEvent.ERROR, failure)
+			assertEquals(listOf(failure.code), errors)
+			assertEquals(1, rig.failed.size)
+		}
+
+	@Test
+	fun aThrownLoadAndALateEngineFailureGiveOneErrorAndOneFailedItem() =
+		runTest {
+			val rig = rig("a")
+			val errors = mutableListOf<String>()
+			rig.player.on(CoreEvents.Error) { errors += it.code }
+			rig.backend.rejection = PlayerError(CoreErrorCodes.MEDIA_ABSENT, scope = ErrorScope.core())
+			assertFailsWith<PlayerError> { rig.player.load(TestItem("a")) }
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
+			assertEquals(listOf(CoreErrorCodes.MEDIA_ABSENT), errors)
+			assertEquals(1, rig.failed.size)
+		}
+
+	@Test
+	fun aFinalFailureNeedsANewPlayBeforeTheEngineCanPlayAgain() =
+		runTest {
 			val rig: Rig = playing("a")
 			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
 			pump()
 			rig.said.clear()
 
+			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
+			assertEquals(emptyList(), rig.said)
+			rig.player.play()
 			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
 			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
 
@@ -376,12 +452,15 @@ class ItemFailedTest {
 			runCurrent()
 			val second = launch { rig.player.load(TestItem("b")) }
 			runCurrent()
+			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
 			hold.complete(Unit)
 			pump()
 			first.join()
 			second.join()
 
 			assertEquals(emptyList(), rig.failed)
+			assertEquals("b", rig.player.context.loadedItemId)
+			assertEquals(0, rig.backend.stopCount)
 		}
 
 	@Test
@@ -389,6 +468,7 @@ class ItemFailedTest {
 		runTest {
 			val rig: Rig = rig("a", "b", "c")
 			rig.player.load(TestItem("a"))
+			rig.backend.repeatFailure = true
 			rig.backend.fail("b", EngineFailure(CoreErrorCodes.MEDIA_ABSENT, 404))
 
 			rig.player.next()
@@ -422,6 +502,26 @@ class ItemFailedTest {
 					.single()
 					.error.context["httpStatus"],
 			)
+		}
+
+	@Test
+	fun aLateSignInFailureFromNextLeavesTheNewStreamPlaying() =
+		runTest {
+			val rig = playing("a", "b")
+			val renewal = CompletableDeferred<Boolean>()
+			rig.player.context.authRefresher = { renewal.await() }
+			rig.backend.fail("b", EngineFailure(CoreErrorCodes.UNAUTHENTICATED, 401))
+			rig.player.next()
+			pump()
+			val stream = TestItem("stream")
+			rig.player.load(stream)
+			rig.player.play()
+			renewal.complete(false)
+			pump()
+
+			assertEquals(emptyList(), rig.failed)
+			assertEquals(stream.id, rig.player.context.loadedItemId)
+			assertEquals(PlayState.PLAYING, rig.player.context.playState)
 		}
 
 	@Test

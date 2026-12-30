@@ -15,6 +15,7 @@ import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
@@ -51,6 +52,7 @@ internal class TransportSimpleBasePlayer(
 
 	private var playing: Boolean = false
 	private var waiting: Boolean = false
+	private var failure: PlaybackException? = null
 	private var durationMs: Long = 0
 	private var isLive: Boolean = false
 	private var metadata: MediaMetadata = MediaMetadata.EMPTY
@@ -147,7 +149,13 @@ internal class TransportSimpleBasePlayer(
 		state: TransportPlaybackState,
 		positionMs: Long,
 		playbackRate: Double = 1.0,
+		errorMessage: String? = null,
 	) {
+		val message = errorMessage.takeIf { state == TransportPlaybackState.STOPPED }
+		val changed = failure?.message != message
+		if (changed) {
+			failure = message?.let { PlaybackException(it, null, PlaybackException.ERROR_CODE_UNSPECIFIED) }
+		}
 		val isPlaying = state == TransportPlaybackState.PLAYING
 		val isWaiting = isPlaying && playbackRate <= 0.0
 		// The position gate cannot see paused turning into a wait: neither one moves.
@@ -155,7 +163,8 @@ internal class TransportSimpleBasePlayer(
 		playing = isPlaying
 		waiting = isWaiting
 		val hasMoved: Boolean = progress.report(isPlaying && !isWaiting, positionMs)
-		if (hasMoved || isNews) updates.request()
+		val needsUpdate = hasMoved || isNews || changed
+		if (needsUpdate) updates.request()
 	}
 
 	// The inbound half of the volume conversation — see
@@ -189,6 +198,7 @@ internal class TransportSimpleBasePlayer(
 		previousItem = null
 		nextItem = null
 		hasItem = false
+		failure = null
 		playing = false
 		waiting = false
 		progress.reset()
@@ -206,7 +216,8 @@ internal class TransportSimpleBasePlayer(
 				.Builder()
 				.setAvailableCommands(available)
 				.setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-				.setPlaybackState(mediaStateFor(hasItem, waiting))
+				.setPlaybackState(if (failure == null) mediaStateFor(hasItem, waiting) else Player.STATE_IDLE)
+				.setPlayerError(failure)
 				.setContentPositionMs(progress.currentPositionMs())
 				.also { state ->
 					// A session whose volume is LOCAL has its keys handled by the

@@ -8,6 +8,15 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerState
+import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.ui.togglePlayback
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,6 +24,36 @@ import kotlin.test.assertTrue
 
 class ChromeControlStateTest {
 	private val idle = ChromeControlValues()
+
+	@Test
+	fun theRemotePausesAPendingPlayEvenWithAnIdleSnapshot() =
+		pendingPlay { player, snapshot ->
+			togglePlayback(player, snapshot)
+		}
+
+	@Test
+	fun theVideoButtonPausesAPendingPlay() =
+		pendingPlay { player, snapshot ->
+			val commands: ChromeCommands = VideoChromeCommands(player, this, {}, {}, {})
+			commands.togglePlayback(snapshot.playState == PlayState.PLAYING)
+		}
+
+	private fun pendingPlay(press: suspend CoroutineScope.(NMVideoPlayer, PlayerState) -> Unit) =
+		runTest {
+			val player = NMVideoPlayer(backend = RecordingVideoBackend(), scope = backgroundScope)
+			player.setup()
+			val gate = CompletableDeferred<Unit>()
+			player.on(CoreEvents.BeforePlay) { event -> event.delay { gate.await() } }
+			val snapshot = player.state()
+			launch { player.play() }
+			testScheduler.runCurrent()
+			launch { press(player, snapshot) }
+			testScheduler.runCurrent()
+			gate.complete(Unit)
+			testScheduler.runCurrent()
+
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
 
 	// One rule across eight controls: non-default state gets the filled icon.
 	@Test

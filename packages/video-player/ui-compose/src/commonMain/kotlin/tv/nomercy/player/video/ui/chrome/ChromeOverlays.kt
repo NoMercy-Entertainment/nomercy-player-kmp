@@ -290,7 +290,7 @@ internal fun BoxScope.PointerClickLayer(
 							// clicking the picture to get rid of a menu paused the
 							// film and left the menu where it was — two wrong
 							// answers to one gesture.
-							if (menuOpen) commands.closeMenu() else commands.setPlaying(!state.playing)
+							if (menuOpen) commands.closeMenu() else commands.togglePlayback(state.playing)
 						},
 						onDoubleTap = {
 							onActivity()

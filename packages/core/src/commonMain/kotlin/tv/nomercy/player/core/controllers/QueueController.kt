@@ -178,7 +178,7 @@ public open class QueueController(
 
 		val startedIn: Int = ++epoch
 		val asked: Int = ctx.halts
-		if (!ctx.loadQuietly(chosen, opts.copy(autoplay = false))) return
+		if (!ctx.loadQuietly(chosen, opts.copy(autoplay = false), playWhenReady = autoplay)) return
 		ctx.announceReady()
 		val isWanted: Boolean = startedIn == epoch && asked == ctx.halts
 		if (autoplay && isWanted) transport?.play()
@@ -217,7 +217,7 @@ public open class QueueController(
 			try {
 				if (item() == null) stopEmptyQueue() else loadSelected(autoplay, LoadOptions())
 			} catch (failure: PlayerError) {
-				ctx.emit(CoreEvents.Error, failure.asEvent())
+				if (!ctx.loadFailed) ctx.emit(CoreEvents.Error, failure.asEvent())
 			}
 		}
 	}
@@ -290,6 +290,9 @@ public open class QueueController(
 		item: PlaylistItem?,
 		index: Int,
 	) {
+		val emptied = item == null && ctx.queue.length() == 0
+		val hasSource = ctx.engineItem != null || ctx.failedOpen != null
+		if (emptied && hasSource) openSelected(autoplay = false)
 		if (ctx.mediaIsStale()) {
 			ctx.internalCurrentTime = 0.0
 			ctx.internalDuration = 0.0

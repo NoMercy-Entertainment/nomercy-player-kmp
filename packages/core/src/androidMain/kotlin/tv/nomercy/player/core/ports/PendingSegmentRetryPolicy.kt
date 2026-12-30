@@ -91,8 +91,11 @@ internal class PendingSegmentRetryPolicy(
 		}
 
 	private fun waitFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
-		val wait: Long = PendingSegment.waitMs(pieces.now(), info.errorCount, info.loadEventInfo.loadDurationMs)
-		if (wait == C.TIME_UNSET) {
+		val source = pieces.now()
+		val started = pieces.canPlay
+		val wait = PendingSegment.waitMs(source, info.errorCount, info.loadEventInfo.loadDurationMs, started)
+		val canLosePiece = started || source.isMadeNow
+		if (wait == C.TIME_UNSET && canLosePiece) {
 			pieces.lose(info.mediaLoadData)
 			if (pieces.deferTail()) return RETRY_CAP_MS
 		}
@@ -144,9 +147,10 @@ internal object PendingSegment {
 		now: SourceNow,
 		errorCount: Int,
 		elapsedMs: Long,
+		canPlay: Boolean,
 	): Long {
 		val isOver: Boolean =
-			if (now.isMadeNow) elapsedMs >= now.waitSeconds * MILLIS else errorCount > FINISHED_RETRIES
+			if (now.isMadeNow) elapsedMs >= now.waitSeconds * MILLIS else !canPlay || errorCount > FINISHED_RETRIES
 		return if (isOver) C.TIME_UNSET else (errorCount * RETRY_STEP_MS).coerceAtMost(RETRY_CAP_MS)
 	}
 

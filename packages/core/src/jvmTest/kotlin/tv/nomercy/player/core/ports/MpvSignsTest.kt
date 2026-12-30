@@ -109,11 +109,22 @@ class MpvSignsTest {
 	}
 
 	@Test
+	fun aRefusedCertificateStopsButALostConnectionCanReturn() {
+		val certificate = causeOfMpvLog(FFMPEG, "tls: Creating security context failed (0x80090325)")
+		val offline = causeOfMpvLog(FFMPEG, "tcp: Failed to resolve hostname films.invalid")
+		assertFalse(failedOpen(certificate).mayResume)
+		assertTrue(failedOpen(certificate).isFinal)
+		assertTrue(failedOpen(offline).mayResume)
+	}
+
+	private fun failedOpen(cause: MpvLogCause?): EngineFailure = mpvFailure("loading failed", -13, cause)
+
+	@Test
 	fun aRefusedViewerIsFinal() {
 		val refused = causeOfMpvLog(FFMPEG, "http: HTTP error 403 Forbidden")
 		val missing = causeOfMpvLog(FFMPEG, "http: HTTP error 404 Not Found")
 
-		assertTrue(mpvFailure("loading failed", -13, refused).isFinal)
-		assertFalse(mpvFailure("loading failed", -13, missing).isFinal)
+		assertTrue(failedOpen(refused).isFinal)
+		assertFalse(failedOpen(missing).isFinal)
 	}
 }

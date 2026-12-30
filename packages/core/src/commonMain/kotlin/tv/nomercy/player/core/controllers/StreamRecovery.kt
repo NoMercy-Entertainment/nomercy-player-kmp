@@ -23,6 +23,7 @@ import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.net.HttpStatus
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
@@ -199,18 +200,15 @@ internal class FailureRecovery(
 		return true
 	}
 
-	// What there is to reload, if anything. No scope means nothing can be
-	// scheduled, and no current item means there is nothing to schedule.
-	// The queue's item when there is a queue, and otherwise whatever was
-	// actually loaded. An app that hands an item straight to load() had no
-	// recovery at all, because current() answers null for it.
-	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.queue.current() ?: ctx.loadedItem
+	// Without a scope there is nowhere to schedule a retry.
+	private fun reloadTarget(): PlaylistItem? = if (scope == null) null else ctx.playbackItem
 
 	// Frames are flowing again, so the retries that got here are spent budget
 	// rather than a running total.
 	fun progressed() {
 		policy.progressed()
-		ctx.playedItemId = reloadTarget()?.id
+		// Some engines signal readiness inside load, before the new title is mounted.
+		if (!ctx.loadTurn.isLocked) ctx.playedItemId = reloadTarget()?.id
 	}
 
 	private var signInTries = 0
@@ -219,7 +217,7 @@ internal class FailureRecovery(
 	private val damage = DamageSkips()
 	private val samePlace = SamePlaceReloads()
 	private val missing = MissingPieces()
-	val tail = MissingTail(ctx)
+	val tail = ctx.missingTail
 
 	/** True when the player can step over the piece or finish at its boundary. */
 	fun skipPiece(failure: EngineFailure): Boolean {
@@ -251,6 +249,8 @@ internal class FailureRecovery(
 			failure != null && isExpiredSignIn(failure) -> renewSignIn()
 			failure != null && isDamagedFile(failure, playedItem(), ctx.backend?.duration()) -> skipDamage(failure)
 			failure?.isFinal == true -> false
+			failure?.httpStatus == HttpStatus.INTERNAL_SERVER_ERROR -> false
+			failure?.httpStatus == HttpStatus.NOT_FOUND && !hasPlayed -> false
 			else -> tryRecover(engineWord, failure)
 		}
 
@@ -344,7 +344,8 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		loadsAtSchedule: Int,
 	): Boolean =
-		ctx.loadsRequested == loadsAtSchedule &&
+		!ctx.loadFailed &&
+			ctx.loadsRequested == loadsAtSchedule &&
 			ctx.playState != PlayState.STOPPED &&
 			reloadTarget()?.id == item.id
 
@@ -444,6 +445,7 @@ private fun PlayerContext.announceReloadFailure(cause: Throwable) {
 	val kind: String = backend?.let { it::class.simpleName } ?: "unknown"
 	val code: String = (cause as? PlayerError)?.code ?: CoreErrorCodes.LOAD_FAILED
 	emit(CoreEvents.BackendError, BackendErrorPayload(error = cause.message, kind = kind))
+	if (loadFailed) return
 	emit(
 		CoreEvents.Error,
 		PlayerErrorEvent(

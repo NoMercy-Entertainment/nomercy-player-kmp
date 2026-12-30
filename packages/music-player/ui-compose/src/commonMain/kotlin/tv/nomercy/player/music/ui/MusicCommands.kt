@@ -51,6 +51,10 @@ public interface MusicCommands {
 	public fun playQueueIndex(index: Int)
 }
 
+internal fun MusicCommands.togglePlayback(showingPause: Boolean) {
+	if (this is PlayerMusicCommands) togglePlayback() else setPlaying(!showingPause)
+}
+
 public fun musicCommandsOf(
 	player: NMMusicPlayer,
 	scope: CoroutineScope,
@@ -63,6 +67,10 @@ private class PlayerMusicCommands(
 	private val player: NMMusicPlayer,
 	private val scope: CoroutineScope,
 ) : MusicCommands {
+	fun togglePlayback() {
+		scope.launch { player.togglePlayback() }
+	}
+
 	override fun setPlaying(playing: Boolean) {
 		scope.launch { if (playing) player.play() else player.pause() }
 	}

@@ -118,6 +118,13 @@ class AppleSignsTest {
 	}
 
 	@Test
+	fun anUntrustedServerCertificateCannotResume() {
+		val failure = appleFailure(AppleError(NSURLErrorDomain, -1202))
+		assertTrue(failure.isFinal)
+		assertFalse(failure.mayResume)
+	}
+
+	@Test
 	fun aRefusedViewerIsFinalAndDenied() {
 		val refused = appleFailure(AppleError(NSURLErrorDomain, -1102))
 		val missing = appleFailure(AppleError(NSURLErrorDomain, -1100))

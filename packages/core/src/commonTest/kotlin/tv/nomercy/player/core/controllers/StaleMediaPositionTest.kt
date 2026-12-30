@@ -41,6 +41,19 @@ class StaleMediaPositionTest {
 	}
 
 	@Test
+	fun aDirectStreamCanProgressWithoutMovingTheQueue() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend)
+			player.queue(listOf(TestItem("a")))
+			player.setup()
+			player.play()
+			player.load(TestItem("stream"))
+			backend.tick(position = 12.0, total = 1400.0)
+			assertEquals(12.0, player.time(), playheadTolerance)
+		}
+
+	@Test
 	fun theOutgoingEnginesPositionIsNotPublishedAgainstTheIncomingItem() =
 		runTest {
 			val backend = FakeMediaBackend()

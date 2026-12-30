@@ -251,6 +251,7 @@ private class Run(
 	private fun wrongs(): List<String> {
 		val wrong: MutableList<String> = mutableListOf()
 		val heard = Heard(told)
+		if (scenario.steps.any { factOf(it) != null }) wrong += heard.failureCounts()
 		heard.missing(scenario.events)?.let { wrong += it }
 		val names: Set<String> = told.map { it.name }.toSet()
 		scenario.never.filter { it in names }.forEach { wrong += "\"$it\" came and should not" }
@@ -349,6 +350,14 @@ private fun shown(
 private class Heard(
 	private val told: List<Told>,
 ) {
+	fun failureCounts(): List<String> {
+		if (told.none { it.name in FAILURE_EVENTS }) return emptyList()
+		return FAILURE_EVENTS.mapNotNull { name ->
+			val count = told.count { it.name == name }
+			if (count != 1) "$name came $count times for one failure" else null
+		}
+	}
+
 	private fun fits(
 		expected: JsonObject,
 		one: Told,
@@ -442,7 +451,11 @@ internal fun TestScope.runScenario(
 private fun enginesFor(scenario: Scenario): List<Engine> {
 	val facts: List<Fact> = scenario.steps.mapNotNull(::factOf)
 	if (facts.isEmpty()) return listOf(Engine.EXO)
-	return Engine.entries.filter { engine -> facts.all { it in engine.says } }
+	val engines = Engine.entries.filter { engine -> facts.all { it in engine.says } }
+	if (facts.any { it.what == "playlist" }) {
+		check(engines.size == Engine.entries.size) { "Missing engine for ${scenario.id}" }
+	}
+	return engines
 }
 
 /** All scenarios of one player, against what is known to be wrong. */
