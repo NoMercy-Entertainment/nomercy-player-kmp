@@ -17,7 +17,7 @@ public data class ActivityPayload(
 )
 
 public data class AudioOutputChangedPayload(
-	val deviceId: String? = null,
+	val deviceId: String?,
 )
 
 public data class AudioOutputsChangedPayload(
