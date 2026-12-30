@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import tv.nomercy.player.core.ports.QualityLevel
+import kotlin.math.round
 
 /*
  * The labels that carry a VALUE, not just a name.
@@ -39,7 +40,7 @@ import tv.nomercy.player.core.ports.QualityLevel
 internal fun speedButtonLabel(
 	base: String,
 	rate: Float,
-): String = if (rate == NORMAL_RATE) base else "$base (${trimRate(rate)}$RATE_SUFFIX)"
+): String = if (displayRate(rate) == NORMAL_RATE) base else "$base (${trimRate(rate)}$RATE_SUFFIX)"
 
 /**
  * `applyQualityIcon`: the base label, and what is actually PLAYING after it.
@@ -60,11 +61,11 @@ internal fun qualityButtonLabel(
  * without this a 2× speed reads "2.0×" against the web's "2×" — a difference a parity
  * check on the string would catch and a human would call a typo.
  */
-internal fun trimRate(rate: Float): String {
-	val whole: Int = rate.toInt()
+internal fun trimRate(rate: Float): String = displayRate(rate).toString().removeSuffix(".0")
 
-	return if (rate == whole.toFloat()) whole.toString() else rate.toString()
-}
+private const val RATE_PRECISION = 1000f
+
+internal fun displayRate(rate: Float): Float = round(rate * RATE_PRECISION) / RATE_PRECISION
 
 private const val NORMAL_RATE = 1f
 

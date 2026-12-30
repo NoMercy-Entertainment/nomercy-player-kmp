@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,10 @@ public fun ChapterScrubber(
 				// reachability one.
 				.onSizeChanged { track.width = it.width.toFloat().coerceAtLeast(1f) }
 				.scrubPointers(duration, sprite, scrubGestures(track, commands, report, onScrubbing))
-				.semantics { contentDescription = formatSeconds(track.drag ?: state.timeSeconds) },
+				.semantics {
+					contentDescription = formatSeconds(track.drag ?: state.timeSeconds)
+					if (track.at(0f) == null) disabled()
+				},
 	) {
 		ScrubberBar(state, track, barHeight)
 	}
@@ -210,8 +214,9 @@ private fun Modifier.scrubPointers(
 	duration: Double,
 	sprite: List<SpriteCue>,
 	gestures: ScrubGestures,
-): Modifier =
-	this
+): Modifier {
+	if (scrubTarget(0f, duration) == null) return this
+	return this
 		.pointerInput(duration, sprite) { trackHover(gestures) }
 		.pointerInput(duration, sprite) { detectTapGestures { at -> gestures.tap(at.x) } }
 		.pointerInput(duration, sprite) {
@@ -229,6 +234,7 @@ private fun Modifier.scrubPointers(
 				onDragCancel = { gestures.finish(false) },
 			)
 		}
+}
 
 // A pointer resting on the strip, which has no gesture detector of its own.
 //

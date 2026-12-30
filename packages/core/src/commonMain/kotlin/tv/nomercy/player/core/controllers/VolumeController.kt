@@ -100,7 +100,7 @@ public class VolumeController(
 		// hardware key, a chrome writing 0 — was overwriting the level to come
 		// back to, so unmuting restored the silence instead of the music and the
 		// viewer's only way out was to find the slider with nothing to aim by.
-		if (ctx.volumeState != VolumeState.MUTED) ctx.volumeBeforeMute = target
+		if (target > MIN_VOLUME) ctx.volumeBeforeMute = target
 
 		if (!opts.silent) ctx.emit(CoreEvents.Volume, VolumeChange(target))
 		ctx.backend?.volume(engineGain(target))
@@ -125,12 +125,12 @@ public class VolumeController(
 
 		ctx.loadFade.finish()
 		if (muted) {
-			ctx.volumeBeforeMute = ctx.internalVolume
+			if (ctx.internalVolume > MIN_VOLUME) ctx.volumeBeforeMute = ctx.internalVolume
 			ctx.volumeState = VolumeState.MUTED
 			ctx.backend?.mute()
 		} else {
 			ctx.volumeState = VolumeState.UNMUTED
-			ctx.internalVolume = ctx.volumeBeforeMute
+			ctx.internalVolume = ctx.volumeBeforeMute.coerceAtLeast(MIN_VOLUME + 1)
 			ctx.backend?.unmute()
 			ctx.backend?.volume(engineGain(ctx.internalVolume))
 		}

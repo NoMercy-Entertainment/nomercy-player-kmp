@@ -15,18 +15,29 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 
 /** Selects on the press itself, once, also when focus moves to another row while the key is held. */
-internal class Activation {
+internal class Activation(
+	private val keys: Set<Key> = setOf(Key.DirectionCenter, Key.Enter),
+) {
 	private var held = false
+
+	fun reset() {
+		held = false
+	}
+
+	fun consumeRepeat(event: KeyEvent): Boolean {
+		if (event.key !in keys) return false
+		val pressed = event.type == KeyEventType.KeyDown
+		val repeated = held || isRepeat(event)
+		held = pressed
+		return pressed && repeated
+	}
 
 	fun handle(
 		event: KeyEvent,
 		onSelect: () -> Unit,
 	): Boolean {
-		if (event.key != Key.DirectionCenter && event.key != Key.Enter) return false
-		val pressed = event.type == KeyEventType.KeyDown
-		val isNewPress = pressed && !held && !isRepeat(event)
-		held = pressed
-		if (isNewPress) onSelect()
+		if (event.key !in keys) return false
+		if (!consumeRepeat(event) && held) onSelect()
 		return true
 	}
 }

@@ -132,10 +132,6 @@ private fun SubtitleTrack.hasLanguage(): Boolean = language.isNotBlank() && !lan
 // and a library that tried would be fighting whichever one it guessed wrong
 // about. A chrome listens for the event and does it, then the state here agrees
 // with what the viewer sees.
-// Six domain concepts, each with a getter, a setter and mostly a toggle. The
-// width is the surface a video chrome needs, and splitting it into a
-// ViewModeController the player then forwards to would add a layer whose only
-// job is to be passed through.
 @Suppress("TooManyFunctions")
 public open class NMVideoPlayer(
 	private val backend: MediaBackend? = null,
@@ -219,9 +215,7 @@ public open class NMVideoPlayer(
 	// A video backend is both, so a caller with one says so once.
 	public constructor(video: VideoBackend) : this(video, video)
 
-	private var fullscreenActive: Boolean = false
-	private var pipActive: Boolean = false
-	private var theaterActive: Boolean = false
+	private val modes = ViewModes(this)
 	private var stretching: Stretching = Stretching.Uniform
 	private var rect: VideoRect? = null
 
@@ -278,6 +272,7 @@ public open class NMVideoPlayer(
 		context.onItemLoaded = { liveSignal.refresh() }
 		backend?.let { videoBridge.attach(it) }
 		lifecycle.onCleanup("video events") { backend?.let(videoBridge::detach) }
+		lifecycle.onCleanup("view modes", modes::clear)
 		lifecycle.onCleanup("item tracks") {
 			clearSegment()
 			itemSources.clear()
@@ -423,46 +418,29 @@ public open class NMVideoPlayer(
 	/** True when [track], or off for null, is what the viewer asked for. An engine may still report another one. */
 	internal fun isViewerSubtitle(track: SubtitleTrack?): Boolean = viewerAsk?.let { it.track?.id == track?.id } ?: false
 
-	public open fun fullscreen(): FullscreenState = if (fullscreenActive) FullscreenState.ON else FullscreenState.OFF
+	public open fun fullscreen(): FullscreenState = if (modes.fullscreen) FullscreenState.ON else FullscreenState.OFF
 
 	public open fun fullscreen(state: FullscreenState): Unit = fullscreen(state == FullscreenState.ON)
 
-	public open fun fullscreen(active: Boolean) {
-		if (fullscreenActive == active) return
-		fullscreenActive = active
-		// Leaving fullscreen and entering theater are different intents, and a
-		// chrome cannot be in both. Fullscreen wins because it is the more
-		// specific request.
-		if (active) theaterActive = false
-		emit(VideoEvents.Fullscreen, ViewModeChange(active))
-	}
+	public open fun fullscreen(active: Boolean): Unit = modes.set(VideoEvents.Fullscreen, active)
 
-	public open fun toggleFullscreen(): Unit = fullscreen(!fullscreenActive)
+	public open fun toggleFullscreen(): Unit = fullscreen(!modes.fullscreen)
 
-	public open fun pip(): PipState = if (pipActive) PipState.ON else PipState.OFF
+	public open fun pip(): PipState = if (modes.pip) PipState.ON else PipState.OFF
 
 	public open fun pip(state: PipState): Unit = pip(state == PipState.ON)
 
-	public open fun pip(active: Boolean) {
-		if (pipActive == active) return
-		pipActive = active
-		emit(VideoEvents.Pip, ViewModeChange(active))
-	}
+	public open fun pip(active: Boolean): Unit = modes.set(VideoEvents.Pip, active)
 
-	public open fun togglePip(): Unit = pip(!pipActive)
+	public open fun togglePip(): Unit = pip(!modes.pip)
 
-	public open fun theater(): TheaterState = if (theaterActive) TheaterState.ON else TheaterState.OFF
+	public open fun theater(): TheaterState = if (modes.theater) TheaterState.ON else TheaterState.OFF
 
 	public open fun theater(state: TheaterState): Unit = theater(state == TheaterState.ON)
 
-	public open fun theater(active: Boolean) {
-		if (theaterActive == active) return
-		theaterActive = active
-		if (active) fullscreenActive = false
-		emit(VideoEvents.Theater, ViewModeChange(active))
-	}
+	public open fun theater(active: Boolean): Unit = modes.set(VideoEvents.Theater, active)
 
-	public open fun toggleTheater(): Unit = theater(!theaterActive)
+	public open fun toggleTheater(): Unit = theater(!modes.theater)
 
 	public open fun aspectRatio(): Stretching = stretching
 

@@ -24,6 +24,9 @@ import kotlin.math.floor
 private const val MILLIS_PER_SECOND = 1000
 private const val MIN_WAIT_MS = 8L
 private const val MAX_WAIT_MS = 250L
+private const val CLOCK_TOLERANCE_SECONDS = 0.02
+
+private fun frameSecond(seconds: Double): Double = floor(seconds + CLOCK_TOLERANCE_SECONDS)
 
 // The whole second of the frame on screen, so the time label matches the picture.
 // Only while playing: a paused or seeking label keeps the snapshot time.
@@ -31,10 +34,11 @@ internal fun presentedSecond(
 	player: NMVideoPlayer,
 	snapshot: PlayerState,
 ): Double {
+	if (snapshot.phase == PlayerPhase.ENDED && snapshot.duration > 0) return snapshot.duration
 	val steady: Boolean = snapshot.playState == PlayState.PLAYING && snapshot.phase != PlayerPhase.SEEKING
 	if (!steady) return snapshot.time
 	val presented: Double = player.presentedTime()
-	return if (presented.isFinite() && presented >= 0.0) floor(presented) else snapshot.time
+	return if (presented.isFinite() && presented >= 0.0) frameSecond(presented) else snapshot.time
 }
 
 // A scrub preview, when there is one, beats the frame on screen.
@@ -53,11 +57,12 @@ internal fun rememberPresentedSecondKey(
 	var second: Double by remember(player) { mutableStateOf(Double.NaN) }
 	LaunchedEffect(player, playing) {
 		while (playing) {
-			val t: Double = player.presentedTime()
-			val usable: Boolean = t.isFinite() && t >= 0.0
-			second = if (usable) floor(t) else Double.NaN
+			val frame = player.presentedTime()
+			val usable = frame.isFinite() && frame >= 0.0
+			second = if (usable) frameSecond(frame) else Double.NaN
 			// Wake at the next second boundary, not every frame; the cap bounds drift at speed != 1.
-			val untilNext: Long = if (usable) ((floor(t) + 1 - t) * MILLIS_PER_SECOND).toLong() else MAX_WAIT_MS
+			val remaining = second + 1 - CLOCK_TOLERANCE_SECONDS - frame
+			val untilNext = if (usable) (remaining * MILLIS_PER_SECOND).toLong() else MAX_WAIT_MS
 			delay(untilNext.coerceIn(MIN_WAIT_MS, MAX_WAIT_MS))
 		}
 	}

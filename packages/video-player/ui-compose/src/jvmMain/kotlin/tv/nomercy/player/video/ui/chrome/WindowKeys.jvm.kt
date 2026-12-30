@@ -16,7 +16,9 @@ import tv.nomercy.player.core.input.KeyCombo
 import tv.nomercy.player.core.input.keyCombo
 import java.awt.KeyEventDispatcher
 import java.awt.KeyboardFocusManager
+import java.awt.TextComponent
 import java.awt.event.KeyEvent
+import javax.swing.text.JTextComponent
 
 /**
  * The window's keys, through AWT's focus manager.
@@ -35,29 +37,36 @@ internal actual fun WindowKeyEvents(
 	// current lambda. Keying the effect on `onKey` would re-register on every
 	// recomposition, and this chrome recomposes on the playhead.
 	val current: State<(KeyCombo) -> Boolean> = rememberUpdatedState(onKey)
+	val chrome = LocalChromeFocus.current
 
-	DisposableEffect(enabled) {
+	DisposableEffect(enabled, chrome) {
+		val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
 		// Presses only. AWT reports pressed, released and typed for one stroke,
 		// and acting on all three runs a binding three times — one tap on the
 		// space bar toggling playback back to where it started.
 		val dispatcher =
 			KeyEventDispatcher { event ->
-				when (event.id) {
-					KeyEvent.KEY_PRESSED -> awtKeyCombo(event)?.let(current.value) ?: false
-					else -> false
-				}
+				val press = event.id == KeyEvent.KEY_PRESSED && !event.isConsumed
+				val allowed = press && manager.acceptsShortcuts(chrome)
+				allowed && awtKeyCombo(event)?.let(current.value) == true
 			}
 
 		// The same manager for the add and the remove. It was fetched fresh in
 		// each, and getCurrentKeyboardFocusManager is per app context — a
 		// dispatcher removed from a manager it was never added to stays
 		// registered, and keeps answering keys for a player that is gone.
-		val manager = KeyboardFocusManager.getCurrentKeyboardFocusManager()
 		if (enabled) manager.addKeyEventDispatcher(dispatcher)
 		onDispose {
 			if (enabled) manager.removeKeyEventDispatcher(dispatcher)
 		}
 	}
+}
+
+private fun KeyboardFocusManager.acceptsShortcuts(chrome: ChromeFocus?): Boolean {
+	// Embedded surfaces may have Compose focus without a native focus owner.
+	val target = focusOwner ?: return chrome?.active == true
+	if (target is TextComponent || target is JTextComponent) return false
+	return target.inputMethodRequests == null
 }
 
 /**

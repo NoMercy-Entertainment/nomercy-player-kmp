@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -47,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.video.ui.chrome.ControlTooltip
+import tv.nomercy.player.video.ui.chrome.LocalChromeFocus
 import tv.nomercy.player.video.ui.chrome.rememberTooltipVisible
 
 // A round button on a television.
@@ -133,7 +133,8 @@ public fun PlayerIconButton(
 	var focused: Boolean by remember { mutableStateOf(false) }
 	var pointerFocus: Boolean by remember { mutableStateOf(false) }
 	val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
-	val focus: FocusManager = LocalFocusManager.current
+	val manager = LocalFocusManager.current
+	val chrome = LocalChromeFocus.current?.requester
 	val focusVisible: Boolean = focusRingShows(focused, pointerFocus, focusStyle)
 	val filled: Boolean = focusVisible && focusStyle == PlayerFocusStyle.Filled
 	val hovered: Boolean by interaction.collectIsHoveredAsState()
@@ -186,7 +187,7 @@ public fun PlayerIconButton(
 					enabled = enabled,
 					interactionSource = interaction,
 					indication = null,
-					onClick = pressHandler(onClick, focusStyle, focus),
+					onClick = pressHandler(onClick, focusStyle) { chrome?.requestFocus() ?: manager.clearFocus() },
 				).announcedAs(description, enabled),
 	) {
 		Glyph(
@@ -315,11 +316,11 @@ private fun Glyph(
 private fun pressHandler(
 	onClick: () -> Unit,
 	focusStyle: PlayerFocusStyle,
-	focus: FocusManager,
+	returnFocus: () -> Unit,
 ): () -> Unit =
 	{
 		onClick()
-		if (focusStyle != PlayerFocusStyle.Filled) focus.clearFocus()
+		if (focusStyle != PlayerFocusStyle.Filled) returnFocus()
 	}
 
 private fun Modifier.hoverPaint(

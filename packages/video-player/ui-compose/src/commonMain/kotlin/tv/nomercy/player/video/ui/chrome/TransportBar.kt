@@ -579,6 +579,7 @@ private fun MenuControlButton(
 					tag = SUBTITLES_TAG,
 				),
 				close = commands::closeMenu,
+				checked = state.activeSubtitle != null,
 			)
 
 		// Offered only where there is a choice. One audio track is not a menu,

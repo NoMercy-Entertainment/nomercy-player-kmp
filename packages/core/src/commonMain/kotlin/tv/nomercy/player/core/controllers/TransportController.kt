@@ -71,7 +71,8 @@ public class TransportController(
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
-		startPlayback(opts)
+		val ready = ctx.phase != PlayerPhase.ENDED || seek(0.0, opts)
+		if (ready && asked == ctx.halts) startPlayback(opts)
 	}
 
 	private suspend fun startPlayback(opts: ActionOptions) {

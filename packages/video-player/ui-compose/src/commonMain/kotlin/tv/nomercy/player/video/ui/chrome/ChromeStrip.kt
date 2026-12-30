@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +27,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
+import tv.nomercy.player.core.controllers.ComposedPlayer
 
 // The half of the bottom bar above the controls: `.top-row`, the strip inside
 // it, and the two things that only exist while a position is being hunted.
@@ -139,6 +145,7 @@ private fun StripScrubber(
 	host: ChromeHost,
 	onScrub: (Double?) -> Unit,
 ) {
+	ScrubAudio(scene)
 	ChromeSlotResolution(
 		player = scene.player,
 		slot = tv.nomercy.player.core.plugin.ChromeSlot.Scrubber,
@@ -165,4 +172,23 @@ private fun StripScrubber(
 			)
 		},
 	)
+}
+
+@Composable
+private fun ScrubAudio(scene: ChromeScene) {
+	val ui by scene.controller.ui.collectAsState()
+	val player = scene.player
+	LaunchedEffect(player, ui.scrubbing) {
+		if (ui.scrubbing && player.volume() > 0) player.muteUntilRelease()
+	}
+}
+
+private suspend fun ComposedPlayer.muteUntilRelease() {
+	mute()
+	if (!state().muted) return
+	try {
+		awaitCancellation()
+	} finally {
+		withContext(NonCancellable) { unmute() }
+	}
 }

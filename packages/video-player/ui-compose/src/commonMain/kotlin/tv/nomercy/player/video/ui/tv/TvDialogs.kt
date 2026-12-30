@@ -44,7 +44,7 @@ public fun TvTrackDialog(
 	extraRow: (@Composable () -> Unit)? = null,
 ) {
 	val theme = tvTheme
-	val column = TrackList(title, tracks)
+	val column = TrackList(title, tracks, wrap = extraRow == null)
 	val panel = modifier.fillMaxSize().background(theme.scrim).padding(theme.edge)
 	Box(panel.testTag(tag), Alignment.Center) {
 		TrackColumn(column, onSelect, Modifier.padding(theme.inset), extraRow)

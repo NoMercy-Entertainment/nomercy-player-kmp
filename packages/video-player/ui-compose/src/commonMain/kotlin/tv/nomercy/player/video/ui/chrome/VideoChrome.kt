@@ -28,7 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
@@ -131,7 +130,6 @@ public fun VideoChrome(
 	val scheduler: Scheduler = rememberChromeScheduler()
 
 	var menu: MenuState by remember { mutableStateOf(MenuState.Hidden) }
-	val panel: ShortcutsPanel = rememberShortcutsPanel()
 	// `menu` rides along so the bar's trigger buttons can carry the web's
 	// aria-expanded state — see MenuTriggers.kt.
 	// A failure has its own panel; the band would say it a second time.
@@ -144,6 +142,7 @@ public fun VideoChrome(
 
 	val controller: ChromeController = rememberChromeController(player, scheduler, inactivityMs)
 	val commands: ChromeCommands = rememberVideoCommands(player, autoSkip, clock) { menu = it }
+	val panel = rememberShortcutsPanel(player, commands)
 
 	HoldChromePlugin(player, controller)
 	ChromeBindings(controller, state.playing, menu)
@@ -156,7 +155,7 @@ public fun VideoChrome(
 			TouchZoneInput(state, commands, player::now),
 			gestures,
 			panel,
-			remember { FocusRequester() },
+			remember { ChromeFocus() },
 		)
 
 	val slotContext = ChromeSlotContext(state, commands)
@@ -182,7 +181,7 @@ public fun VideoChrome(
 				onMenuChange = { menu = it },
 			)
 
-			ShortcutsLayer(panel, (input.keys as? TvKeyHandlerPlugin)?.arrowStep() ?: state.seekStep)
+			ShortcutsLayer(panel, (input.keys as? TvKeyHandlerPlugin)?.arrowStep() ?: state.seekStep, input.keys)
 		}
 	}
 }
@@ -256,7 +255,8 @@ private fun ChromeFrame(
 ) {
 	var bounds: Rect by remember { mutableStateOf(Rect.Zero) }
 
-	CompositionLocalProvider(LocalPlayerBounds provides bounds) {
+	val focus = input.focus.takeIf { input.pointerDriven }
+	CompositionLocalProvider(LocalPlayerBounds provides bounds, LocalChromeFocus provides focus) {
 		Box(
 			modifier =
 				modifier
@@ -581,6 +581,7 @@ internal fun rememberPlayerError(player: ComposedPlayer): ChromeError? {
 				},
 				player.on(CoreEvents.Item) { panel = null },
 				player.on(CoreEvents.MediaReady) { panel = null },
+				player.on(CoreEvents.Playing) { panel = null },
 			)
 
 		onDispose { subscriptions.forEach(Subscription::dispose) }

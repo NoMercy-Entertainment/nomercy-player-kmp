@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import tv.nomercy.player.video.ui.chrome.menus.LocalMenuKeyboard
 import tv.nomercy.player.video.ui.chrome.menus.LocalMenuReturnFocus
 import tv.nomercy.player.video.ui.chrome.menus.MenuReturnFocus
@@ -94,6 +96,7 @@ internal class MenuTriggerSpec(
 internal fun MenuTriggerButton(
 	spec: MenuTriggerSpec,
 	close: () -> Unit,
+	checked: Boolean? = null,
 ) {
 	val trigger: MenuTriggerRef = rememberMenuTrigger(spec.open)
 
@@ -115,7 +118,8 @@ internal fun MenuTriggerButton(
 		active = spec.expanded,
 		modifier =
 			(spec.tag?.let { Modifier.testTag(it) } ?: Modifier)
-				.menuTriggerSemantics(spec.expanded, trigger.open, close),
+				.menuTriggerSemantics(spec.expanded, trigger.open, close)
+				.semantics { checked?.let { toggleableState = ToggleableState(it) } },
 	)
 }
 

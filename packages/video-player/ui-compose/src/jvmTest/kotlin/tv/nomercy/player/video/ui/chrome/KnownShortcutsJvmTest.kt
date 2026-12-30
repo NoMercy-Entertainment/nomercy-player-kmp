@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,7 +45,7 @@ internal class KnownShortcutsJvmTest : ChromeControlsScene() {
 	private val present = mutableStateOf(true)
 	private val movie = NMVideoPlayer(backend)
 
-	private fun ComposeUiTest.withHandler(): VideoKeyHandlerPlugin {
+	private fun ComposeUiTest.withHandler(pauseOnHelp: Boolean = true): VideoKeyHandlerPlugin {
 		val player = movie
 		val ready = mutableStateOf(false)
 		setContent {
@@ -63,7 +64,11 @@ internal class KnownShortcutsJvmTest : ChromeControlsScene() {
 				)
 				ready.value = true
 			}
-			if (ready.value && present.value) VideoChrome(player, FormFactor.Desktop)
+			if (ready.value && present.value) {
+				CompositionLocalProvider(LocalPauseOnShortcuts provides pauseOnHelp) {
+					VideoChrome(player, FormFactor.Desktop)
+				}
+			}
 		}
 		waitForIdle()
 		mainClock.autoAdvance = false
@@ -75,6 +80,31 @@ internal class KnownShortcutsJvmTest : ChromeControlsScene() {
 		windowKey(KeyEvent.VK_SLASH, '?', KeyEvent.SHIFT_DOWN_MASK)
 		onNodeWithTag(SHORTCUTS_TAG).assertExists()
 	}
+
+	@Test
+	fun anAppCanKeepPlayingWhileHelpIsOpen() =
+		runComposeUiTest {
+			withHandler(pauseOnHelp = false)
+			openHelp()
+			assertEquals(PlayState.PLAYING, movie.state().playState)
+			windowKey(KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED)
+			assertEquals(PlayState.PLAYING, movie.state().playState)
+		}
+
+	@Test
+	fun closingHelpRestoresOnlyPlaybackItPaused() =
+		runComposeUiTest {
+			val player = mount()
+			openHelp()
+			assertEquals(PlayState.PAUSED, player.state().playState)
+			windowKey(KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED)
+			assertEquals(PlayState.PLAYING, player.state().playState)
+			windowKey(KeyEvent.VK_SPACE, ' ')
+			assertEquals(PlayState.PAUSED, player.state().playState)
+			openHelp()
+			windowKey(KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED)
+			assertEquals(PlayState.PAUSED, player.state().playState)
+		}
 
 	// access-and-input/help-close
 	@Test

@@ -18,7 +18,7 @@ import tv.nomercy.player.video.ui.chrome.ChromeState
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
-class RestSpeedMenuTest {
+abstract class RestSpeedMenuGate {
 	// sound/speed-menu
 	@Test
 	fun onlyTheCurrentSpeedIsSelected() = checkSelection(1.5f, "1.5×")

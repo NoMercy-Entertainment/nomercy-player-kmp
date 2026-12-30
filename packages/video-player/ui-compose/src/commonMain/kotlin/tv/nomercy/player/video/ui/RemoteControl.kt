@@ -19,15 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.player.PlayerState
+import tv.nomercy.player.video.ui.tv.Activation
 
 // Ten feet away, where there is no pointer.
 //
@@ -50,6 +49,7 @@ public fun Modifier.remoteControl(
 		val state: State<PlayerState> = player.stateFlow.collectAsState()
 		val scope: CoroutineScope = rememberCoroutineScope()
 		val requester: FocusRequester = remember { FocusRequester() }
+		val activation = remember(player) { Activation(SELECT_KEYS) }
 
 		// Focus has to land somewhere or the first key press goes nowhere and the
 		// remote appears dead. A TV app that manages its own focus turns this off.
@@ -59,15 +59,10 @@ public fun Modifier.remoteControl(
 
 		this
 			.focusRequester(requester)
-			.focusable()
+			.onFocusChanged { if (!it.isFocused) activation.reset() }
 			.onKeyEvent { event ->
-				// KeyUp, not KeyDown: a held key repeats, and a repeating toggle
-				// flickers a player between playing and paused until the viewer
-				// lets go.
-				val handled: Boolean = event.type == KeyEventType.KeyUp && event.key in SELECT_KEYS
-				if (handled) scope.launch { togglePlayback(player, state.value) }
-				handled
-			}
+				activation.handle(event) { scope.launch { togglePlayback(player, state.value) } }
+			}.focusable()
 	}
 
 private val SELECT_KEYS: Set<Key> = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar)
