@@ -21,17 +21,22 @@ internal class AssFrameHints(
 	private val times = ArrayDeque<Long>()
 	private var queued = false
 	private var attempted = false
-	private var drawnUs: Long? = null
+	private var targetUs: Long? = null
+	private var lastOfferedUs: Long? = null
+	private var presentedUs: Long? = null
 
 	@Synchronized
-	fun waiting(): Boolean = times.isNotEmpty()
+	fun waiting(): Boolean = lastOfferedUs != null
 
 	@Synchronized
 	fun offer(us: Long) {
 		// MediaCodec submits in display order. A backward seek starts a new
 		// sequence even when the previous decoder queue was full.
-		if (times.isNotEmpty() && us < times.last()) clear()
-		if (times.size >= MAX_HINTS || times.lastOrNull() == us) return
+		val previous = lastOfferedUs
+		if (previous == us) return
+		if (previous != null && us < previous) clear()
+		lastOfferedUs = us
+		if (times.size >= MAX_HINTS) return
 		times.addLast(us)
 		schedule()
 	}
@@ -40,7 +45,9 @@ internal class AssFrameHints(
 	fun clear() {
 		times.clear()
 		attempted = false
-		drawnUs = null
+		targetUs = null
+		lastOfferedUs = null
+		presentedUs = null
 	}
 
 	@Synchronized
@@ -53,13 +60,16 @@ internal class AssFrameHints(
 	fun take(leadUs: Long): Long? {
 		queued = false
 		if (leadUs > 0L) skipPassed(leadUs)
-		attempted = times.isNotEmpty()
-		return times.firstOrNull()
+		// After a burst fills the queue, GL still supplies real timestamps for the dropped hints.
+		targetUs = times.firstOrNull() ?: presentedUs.takeIf { waiting() && it != targetUs }
+		attempted = targetUs != null
+		return targetUs
 	}
 
 	// A slow draw skips the pictures that pass the screen before it is done.
 	private fun skipPassed(leadUs: Long) {
-		val readyUs = (drawnUs ?: return) + leadUs
+		// The screen may already have advanced during the previous draw.
+		val readyUs = (targetUs ?: return) + leadUs
 		while (times.size > 1 && times.first() < readyUs) times.removeFirst()
 	}
 
@@ -68,7 +78,9 @@ internal class AssFrameHints(
 	// first hint, do not prepare it again after every earlier frame.
 	@Synchronized
 	fun consume(drawnUs: Long) {
-		this.drawnUs = drawnUs
+		presentedUs = drawnUs
+		if (lastOfferedUs?.let { isDrawn(it, drawnUs) } == true) lastOfferedUs = null
+		if (times.isEmpty()) attempted = false
 		while (times.isNotEmpty() && isDrawn(times.first(), drawnUs)) {
 			times.removeFirst()
 			attempted = false
@@ -83,7 +95,7 @@ internal class AssFrameHints(
 
 	private fun schedule() {
 		val alreadyAsked = queued || attempted
-		if (alreadyAsked || times.isEmpty()) return
+		if (alreadyAsked || !waiting()) return
 		queued = true
 		requestWork()
 	}

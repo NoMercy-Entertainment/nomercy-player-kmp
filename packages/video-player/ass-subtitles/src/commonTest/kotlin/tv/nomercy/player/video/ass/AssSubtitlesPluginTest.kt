@@ -27,7 +27,7 @@ class AssSubtitlesPluginTest {
 	fun replacesTheSelectedFileAndClearsOnOff() =
 		runTest {
 			val requested = mutableListOf<String>()
-			val script = "[Script Info]\n[Events]\n"
+			val script = skeletonAss().trimEnd()
 			val player =
 				object : ComposedPlayer(
 					backend = null,

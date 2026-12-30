@@ -170,7 +170,7 @@ class LargeTrackMemoryTest {
 					fetcher = { _, _ ->
 						attempts++
 						if (attempts == 1) throw OutOfMemoryError("test")
-						FetchResponse(status = OK, body = "[Script Info]\n[Events]\n")
+						FetchResponse(status = OK, body = skeletonAss())
 					},
 				)
 			val plugin = AssSubtitlesPlugin(ByteSinkRenderer())

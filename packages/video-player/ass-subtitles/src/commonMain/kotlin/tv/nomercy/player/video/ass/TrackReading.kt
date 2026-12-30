@@ -40,10 +40,11 @@ internal interface ReadingPorts {
 
 	suspend fun fetch(url: String): FetchResponse
 
+	/** False when the file has dialogue and none of it can be shown. A file without dialogue is only empty. */
 	suspend fun loadTrack(
 		selection: Selection,
 		source: TrackSource,
-	)
+	): Boolean
 
 	/** False once another track was selected or the plugin is gone. */
 	fun selected(selection: Selection): Boolean
@@ -54,7 +55,7 @@ internal interface ReadingPorts {
 	fun reload(selection: Selection)
 
 	/** No subtitle is shown any more. */
-	fun drop()
+	fun drop(failure: Failure?)
 }
 
 /** Puts a selected subtitle into the engine: whole, or in time windows. */
@@ -100,8 +101,8 @@ internal class TrackReading(
 	}
 
 	private suspend fun loadWhole(selection: Selection): Boolean {
-		ports.loadTrack(selection, TrackSource.Url(selection.url))
-		return true
+		if (ports.loadTrack(selection, TrackSource.Url(selection.url))) return true
+		return drop(Failure.TRACK_INVALID)
 	}
 
 	private suspend fun openWindows(
@@ -134,8 +135,12 @@ internal class TrackReading(
 		if (superseded || !ports.selected(selection)) return false
 		close()
 		if (whole.take(selection.url, error, fileBytes)) return loadWhole(selection)
+		return drop(null)
+	}
+
+	private suspend fun drop(failure: Failure?): Boolean {
 		engine.clearTrack()
-		ports.drop()
+		ports.drop(failure)
 		return false
 	}
 

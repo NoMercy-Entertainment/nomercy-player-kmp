@@ -113,6 +113,16 @@ private fun fontFile(url: String): String =
 		.substringAfterLast('/')
 		.lowercase()
 
+private val dialogueKey = "Dialogue:".encodeToByteArray()
+private val lineEnds = setOf('\n'.code.toByte(), '\r'.code.toByte())
+
+/** Stops at the first line, and never copies a large file into text. */
+private fun ByteArray.holdDialogue(): Boolean =
+	(0..size - dialogueKey.size).any { start ->
+		val opensLine = start == 0 || this[start - 1] in lineEnds
+		opensLine && dialogueKey.indices.all { this[start + it] == dialogueKey[it] }
+	}
+
 /** A superseded load and its replacement can both be suspended in the fetcher. */
 internal class TrackFonts(
 	private val requests: FontRequests,
@@ -124,7 +134,12 @@ internal class TrackFonts(
 	private var wanted = emptySet<String>()
 	private val failed = mutableSetOf<String>()
 
+	/** The engine opens a script whose dialogue is all damaged, and then shows nothing. */
+	var hasDialogue = false
+		private set
+
 	suspend fun script(bytes: ByteArray) {
+		hasDialogue = bytes.holdDialogue()
 		if (sources.manifestUrl != null || sources.urls.isNotEmpty()) wanted = DialogueFonts().read(bytes)
 	}
 

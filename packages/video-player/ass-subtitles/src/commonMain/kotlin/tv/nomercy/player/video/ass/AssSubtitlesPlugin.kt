@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ass
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,8 +89,7 @@ public class AssSubtitlesPlugin internal constructor(
 				whole.read(url) { options -> fetch(url, options) }.also { fonts.script(it) }
 			} else {
 				val address = resolveUrl(fonts.request(url), UrlCategory.FONT)
-				val response = fonts.inTurn { fetch(address.href) }
-				fonts.receive(url, fontBytes(response.requireOk(), kind))
+				fonts.receive(url, fontBytes(url) { fonts.inTurn { fetch(address.href) } })
 			}
 		}
 
@@ -133,13 +133,15 @@ public class AssSubtitlesPlugin internal constructor(
 				override suspend fun loadTrack(
 					selection: Selection,
 					source: TrackSource,
-				) {
+				): Boolean {
 					val fonts = TrackFonts(fontRequests, selection.fonts)
-					withContext(fonts) { engine.loadTrack(TrackInput(selection.url, source, fonts.sources)) }
-					if (!selected(selection)) return
+					val loaded = withContext(fonts) { engine.loadTrack(TrackInput(selection.url, source, fonts.sources)) }
+					if (!selected(selection)) return true
+					if (loaded.events == 0 && fonts.hasDialogue) return false
 					val details = fonts.shortfall(engine.loadedFonts)
 					val failure = Failure.FONT_MISSING
 					if (details.isNotEmpty()) report(failure.code, failure.suggestion, context = details)
+					return true
 				}
 
 				override fun selected(selection: Selection): Boolean = current == selection && !disposed
@@ -152,8 +154,9 @@ public class AssSubtitlesPlugin internal constructor(
 					loading = worker.launch { install(selection) }
 				}
 
-				override fun drop() {
+				override fun drop(failure: Failure?) {
 					current = null
+					if (failure != null) report(failure.code, failure.suggestion, Severity.WARNING)
 				}
 			},
 		)
@@ -175,9 +178,12 @@ public class AssSubtitlesPlugin internal constructor(
 	override fun use() {
 		unsubscribe =
 			engine.on { error ->
-				val failure = error.failure
-				val told = whole.hasTold(error.cause)
-				if (!told) report(failure.code, failure.suggestion, Severity.fromToken(failure.severity), error)
+				val cause = error.cause
+				if (!whole.hasTold(cause)) {
+					val failure = error.failure
+					val context = if (cause is FontReadFailure) mapOf("fileName" to cause.fileName) else emptyMap()
+					report(failure.code, failure.suggestion, failure.playerSeverity(), error, context)
+				}
 			}
 		// A list update only changes how the next selection index resolves.
 		// Core sends the active selection after adopting each item's files.
@@ -322,17 +328,35 @@ public class AssSubtitlesPlugin internal constructor(
 /** 10 MiB, the web plugin's default. */
 private const val DEFAULT_WHOLE_FILE_LIMIT_BYTES = 10_485_760L
 
-/** A font or font list. A text answer is only a list; a font must arrive as bytes. */
-private fun fontBytes(
-	response: FetchResponse,
-	kind: AssetKind,
-): ByteArray =
-	response.bytes ?: run {
-		if (kind == AssetKind.Font && response.body.trimStart().firstOrNull() !in listOf('[', '{')) {
-			throw RendererError(Failure.FONT_UNREADABLE)
+private fun Failure.playerSeverity(): Severity =
+	if (this == Failure.TRACK_INVALID) Severity.WARNING else Severity.fromToken(severity)
+
+private class FontReadFailure(
+	url: String,
+	cause: Throwable? = null,
+) : Exception(cause) {
+	val fileName = url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+}
+
+/** The engine requests both the manifest and individual faces as font assets. */
+private suspend fun fontBytes(
+	url: String,
+	fetch: suspend () -> FetchResponse,
+): ByteArray {
+	val response =
+		runCatching { fetch().requireOk() }.getOrElse { cause ->
+			if (cause !is Exception || cause is CancellationException) throw cause
+			throw FontReadFailure(url, cause)
 		}
-		response.body.encodeToByteArray()
-	}
+	return response.fontData(url)
+}
+
+private fun FetchResponse.fontData(url: String): ByteArray {
+	val data = bytes
+	if (data != null && data.isNotEmpty()) return data
+	if (data == null && body.trimStart().firstOrNull() in listOf('[', '{')) return body.encodeToByteArray()
+	throw RendererError(Failure.FONT_UNREADABLE, FontReadFailure(url))
+}
 
 public class SubtitleOptions(
 	/** The limit when time windows fail. A track without windows may use more, as the device's memory allows. */

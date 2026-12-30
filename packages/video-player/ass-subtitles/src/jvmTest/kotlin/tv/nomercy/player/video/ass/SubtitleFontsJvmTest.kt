@@ -140,4 +140,16 @@ class SubtitleFontsJvmTest {
 				assertTrue(hasInk())
 			}
 		}
+
+	@Test
+	fun aTrackWithoutDialogueIsEmptyAndNotBroken() =
+		runTest {
+			val empty = skeletonAss().substringBefore("Dialogue:")
+			withDesktopCaptions(answer = { FetchResponse(200, body = empty) }) {
+				assertTrue(plugin.load(SIGN_TRACK, null))
+				assertFalse(hasInk())
+				assertTrue(warnings.isEmpty(), warnings.toString())
+				assertTrue(errors.isEmpty())
+			}
+		}
 }
