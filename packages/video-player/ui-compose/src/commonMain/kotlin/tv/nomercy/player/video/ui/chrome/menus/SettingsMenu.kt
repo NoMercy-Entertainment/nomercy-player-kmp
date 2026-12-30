@@ -36,6 +36,7 @@ import tv.nomercy.player.core.i18n.languageDisplayName
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.ui.chrome.ChromeButtons
@@ -43,6 +44,7 @@ import tv.nomercy.player.video.ui.chrome.ChromeCommands
 import tv.nomercy.player.video.ui.chrome.ChromeSlot
 import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.ChromeState
+import tv.nomercy.player.video.ui.chrome.ChromeTranslations
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
 import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.ui.chrome.trimRate
@@ -346,7 +348,7 @@ private fun SubtitleMenu(
 			}
 		}
 
-		itemsIndexed(state.subtitleTracks) { index, track ->
+		itemsIndexed(state.subtitleTracks.filterNot { it.isOffEntry }) { index, track ->
 			MenuRow(subtitleLabel(track, index, locale), isCurrent = track == state.activeSubtitle) {
 				commands.selectSubtitleTrack(track)
 				onMenuChange(MenuState.Hidden)
@@ -405,11 +407,36 @@ internal fun audioLabel(
 	locale: String,
 ): String = trackLabel(track.label, track.language, index, locale)
 
+private val OFF_LABELS = setOf("off", "disabled")
+
+private val SubtitleTrack.isOffEntry: Boolean
+	get() {
+		if (url != null || label.trim().lowercase() !in OFF_LABELS) return false
+		return language.isBlank() || language.equals(UNKNOWN_LANGUAGE, ignoreCase = true)
+	}
+
 internal fun subtitleLabel(
 	track: SubtitleTrack,
 	index: Int,
 	locale: String,
-): String = trackLabel(track.label, track.language, index, locale)
+): String {
+	val kind = variantLabel(track.label.trim(), locale) ?: return trackLabel(track.label, track.language, index, locale)
+	val name = trackLanguage(track.language, locale) ?: return kind
+	return "$name ($kind)"
+}
+
+private fun variantLabel(
+	label: String,
+	locale: String,
+): String? {
+	val kind = label.takeIf { it.all(Char::isLetter) }?.let(::subtitleKindOf) ?: return null
+	if (locale.substringBefore('-') == "en") return kind
+	return when (kind) {
+		"Full" -> ChromeTranslations.get(locale, "plugin.desktop-ui.menu.subtitleType.full")
+		"Signs" -> ChromeTranslations.get(locale, "plugin.desktop-ui.menu.subtitleType.sign")
+		else -> kind
+	}
+}
 
 // The chain itself, shared because a subtitle row and an audio row are the same
 // question about two track types - and because the two panes had drifted, one
@@ -423,16 +450,15 @@ private fun trackLabel(
 	val named: String? = label?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
 	if (named != null && !named.equals(language, ignoreCase = true)) return named
 
-	val tag: String? = language?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) }
-	// Named in the CHROME's language, not the operating system's.
-	//
-	// `displayLanguage(tag)` takes no locale, so it answered from the platform
-	// default: a Dutch menu headed `Ondertiteling` listed `English (Full)` and
-	// `Croatian (Full)` on a machine whose OS is English. The locale that picked
-	// the header is the one that must name the rows.
-	val spelled: String? = tag?.let { languageDisplayName(it, locale) }
+	return trackLanguage(language, locale) ?: "Track ${index + 1}"
+}
 
-	return spelled ?: tag ?: "Track ${index + 1}"
+private fun trackLanguage(
+	language: String?,
+	locale: String,
+): String? {
+	val tag = language?.takeIf { it.isNotBlank() && !it.equals(UNKNOWN_LANGUAGE, ignoreCase = true) } ?: return null
+	return languageDisplayName(tag, locale) ?: tag
 }
 
 // libVLC's answer for a track that declares no language, and the value the

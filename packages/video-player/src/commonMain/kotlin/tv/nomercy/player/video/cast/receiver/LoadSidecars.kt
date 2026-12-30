@@ -45,7 +45,9 @@ private fun CastTrack.toSidecar(): Pair<Long, SubtitleTrack>? {
 private fun JsonObject.toSidecar(): Pair<Long, SubtitleTrack>? {
 	val id: Long = text("id")?.toLongOrNull() ?: return null
 	val url: String = text("url") ?: return null
-	return id to subtitle(id, text("language"), text("name"), url)
+	val track = subtitle(id, text("language"), text("name"), url)
+	val format = text("format")?.takeIf { it.isNotBlank() }
+	return id to (format?.let { track.copy(format = it) } ?: track)
 }
 
 private fun subtitle(

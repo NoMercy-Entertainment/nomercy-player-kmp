@@ -9,6 +9,7 @@
 package tv.nomercy.player.video
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.InternalPlayerApi
@@ -289,6 +290,8 @@ public open class NMVideoPlayer(
 		// called by nothing but its own tests, so a progressed episode always
 		// began at zero.
 		context.startPositionFor = { item -> resumePositionMs(item) }
+		val chosenLanguage = context.preferredAudioLanguageFor
+		context.preferredAudioLanguageFor = { item -> chosenLanguage(item) ?: options().defaultAudioLanguage }
 
 		// Once the engine has populated its lists, which is what mediaReady
 		// says. Asking any earlier reads two empty lists and picks nothing.
@@ -402,7 +405,8 @@ public open class NMVideoPlayer(
 		announceAudioTracks()
 		val level = qualityLevels().firstOrNull { it.height == requestedHeight }
 		if (level != null && level != quality()) super.quality(level)
-		defaultTracks = playerScope.launch { trackDefaults.applyDefaultTracks() }
+		// Playing can follow MediaReady on the same stack. Only a suspending guard needs to defer the pick.
+		defaultTracks = playerScope.launch(start = CoroutineStart.UNDISPATCHED) { trackDefaults.applyDefaultTracks() }
 	}
 
 	// Named, because three emptiness checks in one condition is three things a
