@@ -131,7 +131,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private val watchingStarted = TimeSource.Monotonic.markNow()
 	private val seenPicture = AVSeenPicture()
 	private val signs = AppleSigns()
-	private val playingLevel = PlayingLevel(bus)
+	private val rendition = AVPlayerQuality(player, PlayingLevel(bus))
 	internal var audioOnly: Boolean = false
 
 	private val silentChecks = AppleSilentChecks(watching::failed, signs::live)
@@ -226,7 +226,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		refusedAsUnplayable = false
 		watching.newItem()
 		signs.restart(opts.sourceNow.isMadeNow)
-		playingLevel.restart()
+		rendition.playingLevel.restart()
 		cachedDuration = 0.0
 		decodeRestart.forget()
 		// The previous item's last line, taken off the picture before the next
@@ -401,13 +401,11 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	override fun quality(): QualityLevel? = player.currentRendition()
 
-	override fun quality(level: QualityLevel?): Unit = player.limitQuality(level)
+	override fun startBitrateLimit(bitsPerSecond: Int): Unit = rendition.startBitrateLimit(bitsPerSecond)
 
-	public var playableLadder: Collection<QualityDescriptor> = emptyList()
-		set(value) {
-			field = value
-			player.currentItem?.let { capToLadder(it, value) }
-		}
+	override fun quality(level: QualityLevel?): Unit = rendition.select(level)
+
+	public var playableLadder: Collection<QualityDescriptor> by rendition::ladder
 
 	override fun videoSize(): VideoSize? = player.renditionSize()
 
@@ -475,7 +473,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		// Before the player is given the item, so the first cue of a film that
 		// opens on dialogue is not missed while the output is being attached.
 		legible.attach(item)
-		player.replaceCurrentItemWithPlayerItem(item)
+		rendition.attach(item, adaptive = !audioOnly && asset.URL.path?.endsWith(".m3u8", ignoreCase = true) == true)
 		if (pendingStartMs > 0L) {
 			player.seekToTime(CMTimeMakeWithSeconds(pendingStartMs / MILLIS_PER_SECOND, NANOS_PER_SECOND))
 			pendingStartMs = 0L
@@ -493,7 +491,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 			AVPlayerItemStatusReadyToPlay -> {
 				announceReadyOnce()
 				reportSigns(item)
-				if (player.timeControlStatus == AVPlayerTimeControlStatusPlaying) playingLevel.seen(qualityLevels(), 0)
+				if (player.timeControlStatus == AVPlayerTimeControlStatusPlaying) rendition.playing(item)
 			}
 			AVPlayerItemStatusFailed -> reportFailure(item, item.error)
 			else -> Unit
