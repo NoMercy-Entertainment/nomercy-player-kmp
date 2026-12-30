@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.core.ports
 
-import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -21,7 +20,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RestLiveDelayAndroidTest {
-	private val control = DefaultLivePlaybackSpeedControl.Builder().build()
+	private val control = LiveSpeedControl()
 
 	// live/catch-up (both reports)
 	@Test

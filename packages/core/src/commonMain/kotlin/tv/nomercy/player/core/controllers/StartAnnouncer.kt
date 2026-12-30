@@ -83,6 +83,8 @@ internal class StartAnnouncer(
 	/** The engine has read the item far enough for what was waiting on that. */
 	fun engineOpened() {
 		ctx.isOpening = false
+		val pending = ctx.seekPosition.current
+		pending?.whenReady?.invoke()
 		if (!ctx.loadTurn.isLocked) ctx.playPending = false
 		sayReady()
 	}

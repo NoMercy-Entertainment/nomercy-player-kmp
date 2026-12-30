@@ -28,6 +28,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.LostPiece
 import tv.nomercy.player.core.ports.MediaBackend
@@ -164,6 +165,11 @@ internal class FailureRecovery(
 	private val policy: StreamRecovery = StreamRecovery(),
 ) {
 	private var pending: Job? = null
+	private var pendingJump: Job? = null
+
+	init {
+		ctx.on(CoreEvents.Seek) { pendingJump?.cancel() }
+	}
 
 	// Whether the failure was taken over, so the caller knows not to also report
 	// it as the end of the item.
@@ -235,7 +241,7 @@ internal class FailureRecovery(
 			val from = if (buffered > now) minOf(piece.startSeconds, buffered) else now
 			tail.remember(LostPiece(from, maxOf(from, piece.endSeconds)))
 		} else {
-			scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+			scheduleJump(item, next)
 		}
 		return true
 	}
@@ -247,30 +253,38 @@ internal class FailureRecovery(
 	): Boolean =
 		when {
 			failure != null && isExpiredSignIn(failure) -> renewSignIn()
-			failure != null && isDamagedFile(failure, playedItem(), ctx.backend?.duration()) -> skipDamage(failure)
+			failure != null && isDamagedFile(failure, playedItem, ctx.backend?.duration()) -> skipDamage(failure)
 			failure?.isFinal == true -> false
 			failure?.httpStatus == HttpStatus.INTERNAL_SERVER_ERROR -> false
 			failure?.httpStatus == HttpStatus.NOT_FOUND && !hasPlayed -> false
 			else -> tryRecover(engineWord, failure)
 		}
 
-	private fun playedItem(): PlaylistItem? = reloadTarget()?.takeIf { it.id == ctx.playedItemId }
+	private val playedItem: PlaylistItem? get() = reloadTarget()?.takeIf { it.id == ctx.playedItemId }
 
-	val hasPlayed: Boolean get() = playedItem() != null
+	val hasPlayed: Boolean get() = playedItem != null
 
 	private fun isExpiredSignIn(failure: EngineFailure): Boolean =
-		failure.httpStatus == HTTP_UNAUTHORIZED && ctx.authRefresher != null && playedItem() != null
+		failure.httpStatus == HTTP_UNAUTHORIZED && ctx.authRefresher != null && hasPlayed
 
 	/** False: no jump is left, so the error ends the item. */
 	private fun skipDamage(failure: EngineFailure): Boolean {
-		val item: PlaylistItem? = playedItem()
+		val item: PlaylistItem? = playedItem
 		val backend: MediaBackend? = ctx.backend
 		if (item == null || backend == null) return false
 		val at: Double = backend.currentTime()
 		val next: Double = damage.next(item.id, at, backend.duration(), ctx.recoveryLimits()) ?: return false
 		ctx.emit(CoreEvents.Warning, skipWarning(failure, at, next))
-		scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+		scheduleJump(item, next)
 		return true
+	}
+
+	private fun scheduleJump(
+		item: PlaylistItem,
+		next: Double,
+	) {
+		scheduleReload(item, (next * MS_PER_SECOND).roundToLong(), 0L)
+		pendingJump = pending
 	}
 
 	// A load that works again does not give the tries back, a long time without a refusal does.
@@ -282,7 +296,7 @@ internal class FailureRecovery(
 		if (now - lastRefusalMs > seconds * MS_PER_SECOND) signInTries = 0
 		if (signInTries == 0) firstRefusalMs = now
 		lastRefusalMs = now
-		val item: PlaylistItem? = playedItem()
+		val item: PlaylistItem? = playedItem
 		val renew: (suspend () -> Boolean)? = ctx.authRefresher
 		if (item == null || renew == null) return false
 		val wait: Long = if (signInTries == 0) 0L else SIGN_IN_RETRY_SECONDS * MS_PER_SECOND.toLong()
@@ -344,7 +358,8 @@ internal class FailureRecovery(
 		// Read before the load: an engine that loads stops first and says so.
 		val shouldPlay: Boolean = restored || ctx.playState == PlayState.PLAYING
 		try {
-			ctx.loadAgain(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay), LoadKind.SAME_SOURCE)
+			val start = if ((ctx.backend as? LiveStreamBackend)?.isLive() == true) 0L else resumeAtMs
+			ctx.loadAgain(item, LoadOptions(startPositionMs = start, autoplay = shouldPlay), LoadKind.SAME_SOURCE)
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (

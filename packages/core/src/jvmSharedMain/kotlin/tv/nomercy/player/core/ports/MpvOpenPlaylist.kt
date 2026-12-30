@@ -58,6 +58,7 @@ private class PlaylistReading(
 	val pollSeconds: Long,
 	val last: Long?,
 	val empty: Boolean,
+	val awaitingFirstPiece: Boolean,
 )
 
 private const val CACHE_SECONDS = "cache-secs"
@@ -189,7 +190,7 @@ internal class MpvOpenPlaylist(
 			publish(reading.isOpen)
 		}
 
-		return reading?.isOpen != false
+		return reading?.isOpen != false || reading.awaitingFirstPiece
 	}
 
 	private fun publish(open: Boolean) {
@@ -232,6 +233,7 @@ internal class MpvOpenPlaylist(
 			pollSeconds = target?.coerceAtLeast(1L) ?: DEFAULT_POLL_SECONDS,
 			last = lastSequence(lines),
 			empty = onlyVariant && isEmptyPlaylist(text),
+			awaitingFirstPiece = target != null && "#EXT-X-ENDLIST" !in lines,
 		)
 	}
 

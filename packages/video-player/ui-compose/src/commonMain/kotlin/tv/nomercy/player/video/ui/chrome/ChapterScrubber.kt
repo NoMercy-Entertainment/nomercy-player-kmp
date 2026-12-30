@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,8 +84,9 @@ public fun ChapterScrubber(
 	 */
 	onScrub: (Double?) -> Unit = {},
 ) {
-	val duration: Double = state.durationSeconds
-	val track: ScrubTrack = remember(duration) { ScrubTrack(duration) }
+	val duration = state.barRange.duration
+	val start by rememberUpdatedState(state.barRange.start)
+	val track = remember(duration) { ScrubTrack(duration) { start } }
 
 	val report: (Double?) -> Unit = { at ->
 		onPreview(at?.let { frameAt(sprite, it) })
@@ -136,6 +138,7 @@ public fun ChapterScrubber(
 // carried alongside the track through every handler that converts a position.
 private class ScrubTrack(
 	private val duration: Double,
+	private val start: () -> Double,
 ) {
 	var drag: Double? by mutableStateOf(null)
 	var hover: Double? by mutableStateOf(null)
@@ -143,7 +146,7 @@ private class ScrubTrack(
 
 	val hunted: Double? get() = drag ?: hover
 
-	fun at(x: Float): Double? = secondsAt(x, width, duration)
+	fun at(x: Float): Double? = secondsAt(x, width, duration)?.plus(start())
 }
 
 // The five things a pointer on the strip can say.
@@ -314,15 +317,15 @@ private fun ScrubberBar(
 	ChapterProgressBar(
 		state =
 			ChapterBarState(
-				currentSeconds = track.drag ?: state.timeSeconds,
-				duration = state.durationSeconds,
+				currentSeconds = (track.drag ?: state.timeSeconds) - state.barRange.start,
+				duration = state.barRange.duration,
 				bufferedFraction = state.bufferedFraction.toDouble(),
-				chapters = state.chapters.map { Chapter(startTime = it.startSeconds, title = it.title.orEmpty()) },
+				chapters = state.chapters.map { Chapter(it.startSeconds - state.barRange.start, it.title.orEmpty()) },
 				// Null the moment the pointer leaves or the drag ends, which is
 				// `mouseleave` resetting every `.chapter-marker-hover` to scaleX(0).
 				// Left set, the last place a viewer looked stayed lit on the bar and
 				// went on advertising a position nobody was pointing at.
-				hoverSeconds = track.hunted,
+				hoverSeconds = track.hunted?.minus(state.barRange.start),
 			),
 		// Null: this composable owns the gesture and seeks once on release.
 		onSeek = null,

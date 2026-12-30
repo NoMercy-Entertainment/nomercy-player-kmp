@@ -54,8 +54,6 @@ import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
 
-private const val PERCENT = 100.0
-
 private const val UNKNOWN_ENGINE = "unknown"
 
 internal fun PlayerContext.announceEnginePlay() {
@@ -368,7 +366,7 @@ public class BackendBridge(
 		// the remaining eighty seconds of a film playing at full rate.
 		if (ctx.bufferState == BufferState.STALLED) ctx.bufferState = BufferState.IDLE
 
-		val percentage: Double = if (duration <= 0.0) 0.0 else time / duration * PERCENT
+		val percentage: Double = ctx.progressPercent(time, duration)
 
 		// Only time. progress is derived from it and throttled to
 		// progressIntervalMs by TimeController, the same as the reference —

@@ -8,13 +8,16 @@
 
 package tv.nomercy.player.core.ports
 
+import android.media.MediaCodecInfo.CodecProfileLevel
 import okhttp3.HttpUrl
 import okhttp3.mockwebserver.MockResponse
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import tv.nomercy.player.core.device.InstalledDecoders
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,8 +27,14 @@ import kotlin.test.assertTrue
 class KnownLiveRenditionAndroidTest {
 	private val feed = LiveFeed()
 
+	@BeforeTest
+	fun installDecoders() = InstalledDecoders.installHls(CodecProfileLevel.AVCProfileHigh)
+
 	@AfterTest
-	fun close() = feed.close()
+	fun close() {
+		feed.close()
+		InstalledDecoders.forget()
+	}
 
 	// live/refresh-active
 	@Test

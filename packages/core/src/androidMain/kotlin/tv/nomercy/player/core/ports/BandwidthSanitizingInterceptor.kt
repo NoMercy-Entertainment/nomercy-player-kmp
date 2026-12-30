@@ -68,12 +68,16 @@ public class BandwidthSanitizingInterceptor(
 		val original: String = body.string()
 
 		// Report the declaration before narrowing the ladder for this device.
-		MasterPlaylistRewriter.variants(original).takeIf { it.isNotEmpty() }?.let(onVariants)
+		val variants = MasterPlaylistRewriter.variants(original)
+		if (variants.isNotEmpty()) onVariants(variants)
 
 		val narrowed: String = keep?.let { MasterPlaylistRewriter.rewrite(original, it) } ?: original
 		val result = BandwidthSanitizer.sanitize(narrowed, ceiling, floor)
 		result.adjustments.forEach(onAdjusted)
-		onAddresses?.let { tell -> addressesOf(result.playlist, response.request.url.toString())?.let(tell) }
+		// Only the tracker has the previous window required to parse a delta media playlist.
+		if ("#EXT-X-STREAM-INF:" in original) {
+			onAddresses?.let { tell -> addressesOf(result.playlist, response.request.url.toString())?.let(tell) }
+		}
 
 		return response
 			.newBuilder()

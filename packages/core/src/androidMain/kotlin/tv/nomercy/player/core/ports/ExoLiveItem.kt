@@ -8,14 +8,29 @@
 
 package tv.nomercy.player.core.ports
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
+import androidx.media3.exoplayer.LivePlaybackSpeedControl
 import androidx.media3.exoplayer.hls.HlsManifest
 import kotlin.math.roundToLong
 
 private const val MILLIS_PER_SECOND = 1000
 private const val MICROS_PER_SECOND = 1_000_000.0
+
+// An explicit zero overrides the live playlist's default position.
+internal fun initialPosition(startMs: Long): Long = if (startMs > 0) startMs else C.TIME_UNSET
+
+internal class LiveSpeedControl(
+	private val control: LivePlaybackSpeedControl = DefaultLivePlaybackSpeedControl.Builder().build(),
+) : LivePlaybackSpeedControl by control {
+	override fun getAdjustedPlaybackSpeed(
+		liveOffsetUs: Long,
+		bufferedDurationUs: Long,
+	): Float = if (bufferedDurationUs <= 0L) 1f else control.getAdjustedPlaybackSpeed(liveOffsetUs, bufferedDurationUs)
+}
 
 // The first fragment after the failed second, or else the live edge.
 internal fun secondsPast(

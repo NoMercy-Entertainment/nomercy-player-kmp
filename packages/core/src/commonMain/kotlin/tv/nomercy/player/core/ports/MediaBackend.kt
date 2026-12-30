@@ -248,6 +248,9 @@ internal class LatestSeek {
 		val seconds: Double,
 		val oldPlaces: List<Double> = emptyList(),
 	) {
+		var whenReady: (() -> Unit)? = null
+		var onSettled: ((Double) -> Unit)? = null
+
 		/** The engine is still at one of these places. One that never goes to the target is believed after that. */
 		fun isOldPlace(now: Double): Boolean =
 			oldPlaces.any { place ->
@@ -273,11 +276,18 @@ internal class LatestSeek {
 
 	private fun begin(request: Request): Request = request.also { pending.value = it }
 
-	fun finish(request: Request): Boolean = pending.compareAndSet(request, null)
+	fun finish(
+		request: Request,
+		seconds: Double = request.seconds,
+	): Boolean {
+		if (!pending.compareAndSet(request, null)) return false
+		request.onSettled?.invoke(seconds)
+		return true
+	}
 
 	fun accepts(seconds: Double): Boolean {
 		val request = current ?: return true
-		return !request.isOldPlace(seconds) && finish(request)
+		return request.whenReady == null && !request.isOldPlace(seconds) && finish(request, seconds)
 	}
 
 	fun clear() {

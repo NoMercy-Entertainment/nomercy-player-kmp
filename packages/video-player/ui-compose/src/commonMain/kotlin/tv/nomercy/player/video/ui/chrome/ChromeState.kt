@@ -14,6 +14,7 @@ import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.video.Stretching
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeItem
@@ -111,11 +112,10 @@ public data class ChromeState(
 	val disableClickToPause: Boolean = false,
 	val liveLagSeconds: Double? = null,
 ) {
-	// Drawn by the bar and by the scrubber, so it is computed once here. Zero
-	// rather than a division by zero, which is every live stream: the duration
-	// is unknown and a bar has nothing to fill against.
+	internal var barRange: TimeRange = TimeRange(0.0, durationSeconds)
+
 	public val progress: Float
-		get() = if (durationSeconds <= 0.0) 0f else (timeSeconds / durationSeconds).coerceIn(0.0, 1.0).toFloat()
+		get() = barRange.fractionAt(timeSeconds)
 
 	public val hasNext: Boolean get() = queueIndex < queueSize - 1
 

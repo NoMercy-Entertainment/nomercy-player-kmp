@@ -10,12 +10,15 @@ package tv.nomercy.player.core.ports
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.ParserException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import java.io.IOException
 
 /**
  * Waits out a segment that has been promised but not yet written.
@@ -49,6 +52,13 @@ internal class PendingSegmentRetryPolicy(
 	private val allowPendingSegments: Boolean = true,
 	private val pieces: PieceState = PieceState(),
 ) : DefaultLoadErrorHandlingPolicy() {
+	override fun isEligibleForFallback(exception: IOException): Boolean =
+		when (exception) {
+			is ParserException -> exception.dataType == C.DATA_TYPE_MANIFEST
+			is HlsPlaylistTracker.PlaylistStuckException -> true
+			else -> super.isEligibleForFallback(exception)
+		}
+
 	override fun getMinimumLoadableRetryCount(dataType: Int): Int =
 		if (PendingSegment.appliesTo(dataType, allowPendingSegments)) {
 			PENDING_SEGMENT_RETRIES

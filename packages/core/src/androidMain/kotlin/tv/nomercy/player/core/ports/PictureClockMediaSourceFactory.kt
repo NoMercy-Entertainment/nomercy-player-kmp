@@ -14,10 +14,13 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.TimestampAdjuster
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.hls.HlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaChunkExtractor
@@ -27,7 +30,9 @@ import androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory
+import androidx.media3.exoplayer.source.ForwardingTimeline
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.WrappingMediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.ParsingLoadable
 import androidx.media3.extractor.ExtractorInput
@@ -54,12 +59,14 @@ internal class PictureClockMediaSourceFactory(
 		val local: MediaItem.LocalConfiguration = mediaItem.localConfiguration ?: return other.createMediaSource(mediaItem)
 		if (!isHls(local.uri, local.mimeType)) return other.createMediaSource(mediaItem)
 		val renditions = Renditions()
-		return HlsMediaSource
-			.Factory(data)
-			.setExtractorFactory(PictureClockExtractorFactory(renditions))
-			.setPlaylistParserFactory(RenditionReader(renditions))
-			.setLoadErrorHandlingPolicy(errors)
-			.createMediaSource(mediaItem)
+		val source =
+			HlsMediaSource
+				.Factory(ResolvingDataSource.Factory(data, renditions))
+				.setExtractorFactory(PictureClockExtractorFactory(renditions))
+				.setPlaylistParserFactory(RenditionReader(renditions))
+				.setLoadErrorHandlingPolicy(errors)
+				.createMediaSource(mediaItem)
+		return LiveWindowSource(source)
 	}
 
 	private fun isHls(
@@ -68,10 +75,62 @@ internal class PictureClockMediaSourceFactory(
 	): Boolean = Util.inferContentTypeForUriAndMimeType(uri, mimeType) == C.CONTENT_TYPE_HLS
 }
 
-/** The sound renditions of a stream that also has a picture. Empty until its first playlist is read. */
-private class Renditions {
+@OptIn(UnstableApi::class)
+private class LiveWindowSource(
+	source: MediaSource,
+) : WrappingMediaSource(source) {
+	override fun onChildSourceInfoRefreshed(timeline: Timeline) {
+		refreshSourceInfo(
+			object : ForwardingTimeline(timeline) {
+				override fun getWindow(
+					windowIndex: Int,
+					window: Timeline.Window,
+					defaultPositionProjectionUs: Long,
+				): Timeline.Window {
+					super.getWindow(windowIndex, window, defaultPositionProjectionUs)
+					val live = window.liveConfiguration ?: return window
+					val duration = window.durationMs
+					val exceedsWindow = live.maxOffsetMs == C.TIME_UNSET || live.maxOffsetMs > duration
+					if (duration > 0 && exceedsWindow) {
+						window.liveConfiguration = live.buildUpon().setMaxOffsetMs(duration).build()
+					}
+					return window
+				}
+			},
+		)
+	}
+}
+
+@OptIn(UnstableApi::class)
+private class Renditions : ResolvingDataSource.Resolver {
 	@Volatile
 	var sound: Set<String> = emptySet()
+
+	private val unopened = mutableSetOf<Uri>()
+	private var reports = emptyMap<Uri, HlsMediaPlaylist.RenditionReport>()
+
+	@Synchronized
+	fun start(master: HlsMultivariantPlaylist) {
+		unopened.clear()
+		master.variants.mapTo(unopened) { it.url }
+		reports = emptyMap()
+	}
+
+	@Synchronized
+	fun update(playlist: HlsMediaPlaylist) {
+		if (!playlist.serverControl.canBlockReload) return
+		reports = playlist.renditionReports.filterKeys { it in unopened }
+	}
+
+	// Media3 uses reports for a primary change only after it has a snapshot of the destination.
+	@Synchronized
+	override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
+		if (!unopened.remove(dataSpec.uri)) return dataSpec
+		val report = reports[dataSpec.uri] ?: return dataSpec
+		val uri = dataSpec.uri.buildUpon().appendQueryParameter("_HLS_msn", report.lastMediaSequence.toString())
+		if (report.lastPartIndex != C.INDEX_UNSET) uri.appendQueryParameter("_HLS_part", report.lastPartIndex.toString())
+		return dataSpec.withUri(uri.build())
+	}
 }
 
 @OptIn(UnstableApi::class)
@@ -92,6 +151,8 @@ private class RenditionReader(
 		ParsingLoadable.Parser { uri, stream -> parser.parse(uri, stream).also(::note) }
 
 	private fun note(playlist: HlsPlaylist) {
+		if (playlist is HlsMediaPlaylist) renditions.update(playlist)
+		if (playlist is HlsMultivariantPlaylist) renditions.start(playlist)
 		if (playlist !is HlsMultivariantPlaylist || playlist.variants.none { hasPicture(it.format) }) return
 		renditions.sound =
 			playlist.audios
