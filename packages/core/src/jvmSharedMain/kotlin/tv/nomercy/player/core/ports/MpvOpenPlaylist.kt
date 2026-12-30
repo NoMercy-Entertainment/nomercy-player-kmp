@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLConnection
 import java.util.concurrent.Executors
@@ -97,6 +98,7 @@ internal class MpvOpenPlaylist(
 		private set
 
 	@Volatile private var turn: Int = 0
+	private var pending: HttpURLConnection? = null
 
 	private val worker: ScheduledExecutorService =
 		Executors.newSingleThreadScheduledExecutor { runnable ->
@@ -119,6 +121,8 @@ internal class MpvOpenPlaylist(
 	@Synchronized
 	fun stop(): Int {
 		turn += 1
+		pending?.disconnect()
+		pending = null
 		last = null
 		publish(false)
 		return turn
@@ -140,13 +144,13 @@ internal class MpvOpenPlaylist(
 
 		return try {
 			val address = URI(url)
-			val playlist = initial ?: lines(address, options)
+			val playlist = initial ?: lines(address, options, mine)
 			// One empty variant cannot rule out the others. Check its live edge alongside playback.
 			if (beforeOpen && playlist.count { it.startsWith(STREAM_TAG) } > 1) {
 				checkVariants(url, options, mine, playlist)
 				null
 			} else {
-				scheduleNext(url, options, mine, read(address, options, playlist))
+				scheduleNext(url, options, mine, read(address, options, playlist, mine))
 			}
 		} catch (_: IOException) {
 			scheduleNext(url, options, mine, null)
@@ -204,13 +208,14 @@ internal class MpvOpenPlaylist(
 		address: URI,
 		options: LoadOptions,
 		lines: List<String>,
+		mine: Int,
 	): PlaylistReading {
 		val variant = firstVariant(lines) ?: return readingOf(lines)
 
 		val child = address.resolve(variant)
 		if (child.scheme != address.scheme && child.scheme != "https") return readingOf(lines)
 		val onlyVariant = lines.count { it.startsWith(STREAM_TAG) } == 1
-		return readingOf(lines(child, options), onlyVariant)
+		return readingOf(lines(child, options, mine), onlyVariant)
 	}
 
 	private fun firstVariant(lines: List<String>): String? {
@@ -238,6 +243,7 @@ internal class MpvOpenPlaylist(
 	private fun lines(
 		address: URI,
 		options: LoadOptions,
+		mine: Int,
 	): List<String> {
 		val connection: URLConnection = address.toURL().openConnection()
 		connection.connectTimeout = TIMEOUT_MILLIS
@@ -245,6 +251,18 @@ internal class MpvOpenPlaylist(
 		val allowed = options.headersAt(address.toString())
 		for ((name, value) in allowed) connection.setRequestProperty(name, value)
 
-		return connection.playlistLines()
+		if (connection !is HttpURLConnection) return connection.playlistLines()
+		synchronized(this) {
+			if (turn != mine) throw IOException("Playlist replaced")
+			pending = connection
+		}
+		return try {
+			connection.playlistLines()
+		} finally {
+			synchronized(this) {
+				if (pending === connection) pending = null
+			}
+			connection.disconnect()
+		}
 	}
 }

@@ -104,12 +104,12 @@ internal class MpvPlaybackTransitions(
 		bus.emit(CanonicalBackendEvent.AUDIO_SELECTION_APPLIED)
 	}
 
-	fun announceTime() {
+	fun announceTime(caching: Boolean) {
 		val now: Double = backend.property("time-pos")?.toDoubleOrNull() ?: return
 		if (now == lastTime) return
 
 		lastTime = now
-		if (lastPaused == false) announceEdition()
+		if (lastPaused == false && !caching) announceEdition()
 		bus.emit(BackendEvents.TIME_UPDATE, now)
 	}
 

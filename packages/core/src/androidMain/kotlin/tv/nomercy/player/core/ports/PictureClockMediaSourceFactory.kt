@@ -11,6 +11,7 @@ package tv.nomercy.player.core.ports
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.FileTypes
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -123,7 +124,7 @@ private class PictureClockExtractorFactory(
 	): HlsMediaChunkExtractor {
 		val extractor: HlsMediaChunkExtractor =
 			media.createExtractor(
-				uri,
+				extractorHint(uri, responseHeaders),
 				format,
 				muxedCaptionFormats,
 				timestampAdjuster,
@@ -132,6 +133,18 @@ private class PictureClockExtractorFactory(
 				playerId,
 			)
 		return if (format.id in renditions.sound) AfterPictureClock(extractor, timestampAdjuster) else extractor
+	}
+
+	// Media3 recognizes ADTS by suffix but not audio/aac. Only the probe sees the hint.
+	private fun extractorHint(
+		uri: Uri,
+		headers: Map<String, List<String>>,
+	): Uri {
+		if (FileTypes.inferFileTypeFromUri(uri) != FileTypes.UNKNOWN) return uri
+		val type = headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
+		val header = type?.value?.firstOrNull()
+		val mime = header?.substringBefore(';')?.trim()
+		return if (mime.equals("audio/aac", ignoreCase = true)) Uri.withAppendedPath(uri, "part.aac") else uri
 	}
 
 	override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): HlsExtractorFactory {

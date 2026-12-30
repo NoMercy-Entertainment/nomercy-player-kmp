@@ -316,11 +316,16 @@ internal class FailureRecovery(
 	) {
 		pending?.cancel()
 		val loadsAtSchedule: Int = ctx.loadsRequested
+		val previousSeek = ctx.seekPosition.latest
 		pending =
 			scope?.launch {
 				if (wait > 0L) delay(wait)
 				before()
-				if (stillWanted(item, loadsAtSchedule, restored)) reload(item, resumeAtMs, restored)
+				if (stillWanted(item, loadsAtSchedule, restored)) {
+					val sought = ctx.seekPosition.latest?.takeUnless { it === previousSeek }
+					val position = sought?.let { (it.seconds * MS_PER_SECOND).roundToLong() } ?: resumeAtMs
+					reload(item, position, restored)
+				}
 			}
 	}
 

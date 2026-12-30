@@ -64,14 +64,33 @@ internal class LineMeter(
 	val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : BandwidthMeter,
 	TransferListener {
-	private val line = LineRate()
-	private val rates = PieceRates()
+	private var line = LineRate()
+	private var rates = PieceRates()
+	private var lastEstimate = average.bitrateEstimate
+	private var networkEstimate: Long? = null
 	private val transfers = mutableMapOf<DataSource, PieceTransfer>()
 	private val finished = WeakHashMap<Uri, PieceTransfer>()
 	private var replacementRate: Long? = null
 	private var confirmed: MediaChunk? = null
 
-	private fun estimate(): Long? = replacementRate ?: rates.bandwidth?.toLong() ?: line.estimate(average.bitrateEstimate)
+	// Media3 updates its average at transfer end. A change between transfers resets the network.
+	private fun checkNetwork() {
+		val estimate = average.bitrateEstimate
+		if (lastEstimate == estimate) return
+		lastEstimate = estimate
+		networkEstimate = estimate
+		line = LineRate()
+		rates = PieceRates()
+		replacementRate = null
+		finished.clear()
+		transfers.clear()
+	}
+
+	private fun estimate(): Long? {
+		checkNetwork()
+		val measured = replacementRate ?: rates.bandwidth?.toLong() ?: line.estimate(lastEstimate)
+		return measured ?: networkEstimate?.coerceAtMost(startBitrateLimit().toLong())
+	}
 
 	@Synchronized
 	override fun getBitrateEstimate(): Long = estimate() ?: (startBitrateLimit() / BANDWIDTH_SHARE_TO_MOVE_UP).toLong()
@@ -131,6 +150,7 @@ internal class LineMeter(
 		dataSpec: DataSpec,
 		isNetwork: Boolean,
 	) {
+		checkNetwork()
 		average.onTransferStart(source, dataSpec, isNetwork)
 		if (!isNetwork) return
 		val now: Long = nowMs()
@@ -157,7 +177,9 @@ internal class LineMeter(
 		dataSpec: DataSpec,
 		isNetwork: Boolean,
 	) {
+		checkNetwork()
 		average.onTransferEnd(source, dataSpec, isNetwork)
+		lastEstimate = average.bitrateEstimate
 		if (!isNetwork) return
 		line.ended()
 		val transfer = transfers.remove(source) ?: return
@@ -333,6 +355,7 @@ internal class LineTrackSelection(
 	private var candidate: Format? = null
 	private var budget: Long = 0L
 	private val replacements = BufferReplacements()
+	private var deferredTail: MediaChunk? = null
 
 	override fun onPlaybackSpeed(playbackSpeed: Float) {
 		super.onPlaybackSpeed(playbackSpeed)
@@ -352,6 +375,7 @@ internal class LineTrackSelection(
 		current = last?.trackFormat ?: current
 		val sample: BufferSample = meter.sample(bufferedDurationUs.seconds() / speed, last?.durationSeconds() ?: 0.0)
 		up = if (sample.latest == null) BANDWIDTH_SHARE_TO_MOVE_UP else bandwidthShareToMoveUp(sample.seconds)
+		if (last != null && last === deferredTail) up = 0.0
 		stay =
 			when {
 				sample.latest == null -> up
@@ -393,6 +417,7 @@ internal class LineTrackSelection(
 		queue: List<MediaChunk>,
 	): Int {
 		val last: MediaChunk = queue.lastOrNull() ?: return queue.size
+		deferredTail = null
 		if (!onDemand || !last.isLoadCompleted) return queue.size
 		finished(last)
 		val seconds: Double = (last.endTimeUs - playbackPositionUs).seconds() / speed
@@ -429,8 +454,37 @@ internal class LineTrackSelection(
 			) ?: return queue.size
 		val boundary: Int = queue.indexOfFirst { (it.startTimeUs - playbackPositionUs).seconds() / speed >= keep }
 		val safe: Boolean = boundary >= 0 && queue.subList(boundary, queue.size).all { it.canReplaceWith(target) }
-		if (safe) replacements.request(target.height, time)
-		return if (safe) boundary else queue.size
+		if (!safe) return queue.size
+		return if (stillClimbing(sample, target, keep)) {
+			deferredTail = queue.last()
+			queue.size
+		} else {
+			replacements.request(target.height, time)
+			boundary
+		}
+	}
+
+	// Wait for the average to confirm a higher target or an earlier safe replacement boundary.
+	private fun stillClimbing(
+		sample: BufferSample,
+		target: Format,
+		keep: Double,
+	): Boolean {
+		val latest = (sample.latest ?: return false) / speed
+		if (latest <= sample.bandwidth) return false
+		val affordable = latest * bandwidthShareToMoveUp(sample.seconds)
+		val shorter =
+			bufferToKeep(
+				sample.copy(bandwidth = latest),
+				BufferLevel(current?.height ?: 0, current?.bitrate ?: 0),
+				BufferLevel(target.height, target.bitrate),
+			)
+		val higher =
+			(0 until length()).any { index ->
+				val format = getFormat(index)
+				format.height > target.height && format.bitrate <= affordable
+			}
+		return higher || (shorter != null && shorter < keep)
 	}
 
 	private fun MediaChunk.canReplaceWith(target: Format): Boolean {

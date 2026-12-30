@@ -105,6 +105,7 @@ public class BackendBridge(
 
 	// Told each engine that takes over, so the player listens to the device host of that one.
 	internal var onAttached: ((MediaBackend) -> Unit)? = null
+	internal var onDroppedFrames: ((Double) -> Unit)? = null
 
 	private val handlers: MutableList<Pair<String, (Any?) -> Unit>> = mutableListOf()
 
@@ -253,8 +254,14 @@ public class BackendBridge(
 	}
 
 	private fun attachSourceFeedback(backend: MediaBackend) {
+		listen(backend, CanonicalBackendEvent.DROPPED_FRAMES) { count ->
+			if (count is Int) onDroppedFrames?.invoke(count.toDouble())
+		}
 		listen(backend, CanonicalBackendEvent.SOURCE_MEASURED) { payload ->
-			(payload as? MeasuredFailure)?.let { failure -> ctx.nextSource?.measured(failure) }
+			if (payload is MeasuredFailure) {
+				val failure = payload.singleSourceFailure(ctx)
+				if (failure != null) announceFailure(backend, failure) else ctx.nextSource?.measured(payload)
+			}
 		}
 		listen(backend, CanonicalBackendEvent.SOURCE_PLAYED) { payload ->
 			(payload as? PlaybackProof)?.let { proof -> ctx.nextSource?.played(proof) }
@@ -578,18 +585,7 @@ public class BackendBridge(
 
 		val kind: String = backend::class.simpleName ?: UNKNOWN_ENGINE
 		ctx.emit(CoreEvents.BackendError, BackendErrorPayload(error = engineWord, kind = kind))
-		val ending =
-			PlayerErrorEvent(
-				code = named ?: codeOfUnnamed(failure),
-				message = engineWord ?: "the engine reported a failure and did not say which",
-				severity = Severity.ERROR,
-				scope = ErrorScope.backend(kind),
-				context =
-					mapOf("engine" to kind, "reported" to engineWord) +
-						listOfNotNull(failure?.part?.let { "part" to it.id }) +
-						failure.factsContext(),
-				reason = failure?.reason,
-			)
+		val ending = backendError(kind, engineWord, named ?: codeOfUnnamed(failure), failure)
 		ctx.failCurrent(ending, failure)
 	}
 
@@ -691,6 +687,32 @@ public class BackendBridge(
  * the one part of that module the port did not carry over.
  */
 private fun Double.isALength(): Boolean = isFinite() && this > 0.0
+
+private fun MeasuredFailure.singleSourceFailure(ctx: PlayerContext): EngineFailure? {
+	if (reason != ReasonCode.MEASURED_DECODE_ERROR || ctx.offers?.held != null) return null
+	return EngineFailure(CoreErrorCodes.DECODE_FATAL_ALL, 0, reason).also {
+		it.isFinal = true
+		it.part = Part.VIDEO_DECODER
+	}
+}
+
+private fun backendError(
+	kind: String,
+	engineWord: String?,
+	code: String,
+	failure: EngineFailure?,
+): PlayerErrorEvent =
+	PlayerErrorEvent(
+		code = code,
+		message = engineWord ?: "the engine reported a failure and did not say which",
+		severity = Severity.ERROR,
+		scope = ErrorScope.backend(kind),
+		context =
+			mapOf("engine" to kind, "reported" to engineWord) +
+				listOfNotNull(failure?.part?.let { "part" to it.id }) +
+				failure.factsContext(),
+		reason = failure?.reason,
+	)
 
 private fun MediaBackend.publicDuration(): Double = duration().takeIf { it.isALength() } ?: 0.0
 

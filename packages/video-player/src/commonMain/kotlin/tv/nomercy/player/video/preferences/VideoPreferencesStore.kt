@@ -73,7 +73,13 @@ internal class VideoPreferencesStore(
 
 	suspend fun audio(): String? = storage.getJSON(AUDIO, String.serializer())
 
-	suspend fun saveAudio(language: String?) {
+	suspend fun audioLabel(): String? = storage.getJSON(AUDIO_LABEL, String.serializer())
+
+	suspend fun saveAudio(
+		language: String?,
+		label: String? = null,
+	) {
+		write(AUDIO_LABEL, label)
 		write(AUDIO, language)
 	}
 
@@ -151,6 +157,7 @@ private const val VOLUME = "volume"
 private const val MUTED = "muted"
 private const val SUBTITLE = "subtitle"
 private const val AUDIO = "audio"
+private const val AUDIO_LABEL = "audio-label"
 private const val QUALITY = "quality-v2"
 private const val OLD_QUALITY = "quality"
 

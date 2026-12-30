@@ -33,6 +33,8 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.QualityLevel
+import tv.nomercy.player.core.ports.STUCK_PICTURE_CODE
 import tv.nomercy.player.core.ports.factsContext
 import kotlin.math.roundToLong
 
@@ -64,6 +66,19 @@ private fun unnamedMeasure(
 		isFromStart = engine?.isFromStart == true,
 		isStreamUnknown = engine?.part == null,
 	)
+
+/** Duplicate descriptors do not identify which version failed. */
+internal fun List<PlayableSource>.pictureAt(level: QualityLevel): PlayableSource? =
+	singleOrNull { it.video?.height == level.height && it.bitrate == level.bitrate }
+
+private fun HeldOffer.identifyPicture(
+	failure: MeasuredFailure,
+	level: QualityLevel?,
+): MeasuredFailure {
+	if (failure.sourceId.isNotEmpty()) return failure
+	val source = level?.let { start?.sources?.pictureAt(it) } ?: return failure
+	return failure.copy(sourceId = source.id)
+}
 
 /** From the failure of one source until another one plays, or nothing is left. */
 private class Move(
@@ -144,7 +159,9 @@ internal class NextSource(
 		val isStaying: Boolean = isNetworkWord || reason in STAYING_REASONS
 		if (isStaying || !takesOneMore(offer, reason, engine)) return false
 		ctx.bufferState = BufferState.IDLE
-		move(offer, engine?.measured ?: unnamedMeasure(reason, engine, ctx.currentSeconds()), engine)
+		val measured = engine?.measured ?: unnamedMeasure(reason, engine, ctx.currentSeconds())
+		val failure = if (engine?.code == STUCK_PICTURE_CODE) offer.identifyPicture(measured, player.quality()) else measured
+		move(offer, failure, engine)
 		return true
 	}
 

@@ -79,6 +79,7 @@ internal class ExoSourceEvents(
 
 	fun newItem(isPlaylist: Boolean) {
 		variants.newItem(isPlaylist)
+		measuredBitrate = null
 		hasToldRefusals = false
 		hasFailedLoad = false
 		loadingIndex = null

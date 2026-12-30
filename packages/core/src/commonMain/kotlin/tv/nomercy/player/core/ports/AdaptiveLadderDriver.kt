@@ -27,7 +27,8 @@ public class AdaptiveLadderDriver(
 ) {
 	private var paneWidthPx: Int = 0
 	private var paneHeightPx: Int = 0
-	internal var applyQuality: (QualityLevel?) -> Unit = backend::quality
+	private var hadBuffer = false
+	private var climbed = false
 
 	/** AUTO until a viewer chooses, which is the reference's default. */
 	public var mode: QualityMode = QualityMode.AUTO
@@ -53,10 +54,17 @@ public class AdaptiveLadderDriver(
 	}
 
 	/** A viewer's choice. Null hands adaptation back. */
+	internal fun resetAutomatic() {
+		hadBuffer = false
+		climbed = false
+		applied = null
+	}
+
 	public fun choose(level: QualityLevel?) {
+		resetAutomatic()
 		mode = if (level == null) QualityMode.AUTO else QualityMode.MANUAL
 		applied = level
-		applyQuality(level)
+		backend.quality(level)
 	}
 
 	/** Reapplying an edition can interrupt playback. Only switch when the answer changes. */
@@ -65,15 +73,29 @@ public class AdaptiveLadderDriver(
 
 		val levels: List<QualityLevel> = backend.qualityLevels().filter { it.supported }
 		if (levels.isEmpty()) return null
-		val allowed: List<QualityLevel> = AdaptiveLadder.allowed(levels, paneWidthPx, paneHeightPx, displayHdr())
+		val pictures = levels.filter { it.height > 0 }.ifEmpty { levels }
+		val allowed = AdaptiveLadder.allowed(pictures, paneWidthPx, paneHeightPx, displayHdr())
 		val current: QualityLevel? = applied ?: backend.quality()
 		val rate: Double = backend.playbackRate().coerceAtLeast(1.0)
 		val seconds: Double = (backend.buffered() - backend.currentTime()).coerceAtLeast(0.0) / rate
 		// mpv reports cache speed, without a completed piece duration or first-byte time.
 		val sample = BufferSample(seconds, duration = 0.0, wait = 0.0, bandwidth = backend.bandwidthEstimate() / rate)
-		val wanted: QualityLevel? = AdaptiveLadder.pick(allowed, sample, current)
+		val wanted = chooseAutomatic(allowed, sample, current)
+		hadBuffer = hadBuffer || seconds > 0.0
+		climbed = current != null && wanted != null && wanted.height > current.height
 		applied = wanted
-		if (wanted != null && wanted != current) applyQuality(wanted)
+		if (wanted != null && wanted != current) backend.quality(wanted)
 		return applied
+	}
+
+	private fun chooseAutomatic(
+		allowed: List<QualityLevel>,
+		sample: BufferSample,
+		current: QualityLevel?,
+	): QualityLevel? {
+		if (hadBuffer && sample.seconds == 0.0) return allowed.minByOrNull { it.bitrate }
+		val next = AdaptiveLadder.pick(allowed, sample, current) ?: return null
+		val hold = climbed && current != null && next.height > current.height
+		return if (hold && current in allowed) current else next
 	}
 }
