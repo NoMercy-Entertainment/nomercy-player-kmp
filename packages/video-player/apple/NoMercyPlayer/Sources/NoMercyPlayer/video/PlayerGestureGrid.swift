@@ -6,6 +6,7 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+import NoMercyVideoPlayer
 import SwiftUI
 
 /// What a gesture at a place on the picture means.
@@ -34,13 +35,14 @@ public enum GestureAction: Equatable, Sendable {
 /// on the phone changes it.
 public struct GestureGrid: Sendable {
 
+    public static let defaultSeekSeconds = GeneratedPlaybackMethodsKt.SKIP_SECONDS
     public static let columns = 3
     public static let rows = 3
 
     public let seekSeconds: Double
     public let step: Double
 
-    public init(seekSeconds: Double = 10, step: Double = 0.05) {
+    public init(seekSeconds: Double = GestureGrid.defaultSeekSeconds, step: Double = 0.05) {
         self.seekSeconds = seekSeconds
         self.step = step
     }

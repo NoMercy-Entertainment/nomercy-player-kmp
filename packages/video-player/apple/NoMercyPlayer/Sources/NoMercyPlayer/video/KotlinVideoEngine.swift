@@ -119,6 +119,7 @@ public final class KotlinVideoEngine: VideoEngine {
         var state = VideoEngineState()
         state.playing = snapshot.playing
         state.currentTime = snapshot.timeSeconds
+        state.seekStep = snapshot.seekStep
         state.duration = snapshot.durationSeconds
         state.bufferedPercent = snapshot.bufferedFraction
         state.levels = snapshot.qualityLevels.map(optionOf)

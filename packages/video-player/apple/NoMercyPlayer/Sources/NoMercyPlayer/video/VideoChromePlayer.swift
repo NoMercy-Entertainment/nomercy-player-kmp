@@ -78,6 +78,7 @@ public struct PlayerChromeError: Equatable, Sendable {
 public protocol VideoChromePlayer: ObservableObject {
     var isPlaying: Bool { get }
     var currentTime: Double { get }
+    var seekStep: Double { get }
     var duration: Double { get }
     var bufferedPercent: Double { get }
 
@@ -160,9 +161,6 @@ public protocol VideoChromePlayer: ObservableObject {
     func setMuted(_ muted: Bool)
     func setFullscreen(_ fullscreen: Bool)
 
-    /// Ten seconds either way, which is what the web's two seek buttons do and
-    /// what their labels say. A step the consumer could choose would be a step
-    /// that disagrees with the label the library ships.
     func seekBack()
     func seekForward()
 
@@ -206,6 +204,8 @@ public struct ChapterMark: Equatable, Sendable {
 /// makes it appear and do nothing. A button somebody presses to find out it is
 /// dead is worse than a button that was never offered.
 public extension VideoChromePlayer {
+    var seekStep: Double { GestureGrid.defaultSeekSeconds }
+    var gestureGrid: GestureGrid { GestureGrid(seekSeconds: seekStep) }
     var hasNext: Bool { false }
     var hasPrevious: Bool { false }
     var chapters: [ChapterMark] { [] }
@@ -263,7 +263,8 @@ public extension VideoChromePlayer {
     }
 
     func seekForward() {
-        seek(to: min(duration, currentTime + seekStep))
+        let target = currentTime + seekStep
+        seek(to: duration > 0 ? min(duration, target) : target)
     }
 
     func setTheater(_ theater: Bool) {}
@@ -271,12 +272,6 @@ public extension VideoChromePlayer {
     func setRate(_ rate: Double) {}
     func setAspectRatio(_ fitting: AspectFitting) {}
 }
-
-/// The step both seek buttons take, in seconds.
-///
-/// Ten, which is the number in the web's own labels — "Seek back 10 s". A
-/// different step here would make the library's own tooltip a lie.
-private let seekStep: Double = 10
 
 /// How far ahead a boundary must be for forward to jump to it, in seconds, as
 /// desktop-ui/helpers/chapters.ts does. Back has the contract's restart window.

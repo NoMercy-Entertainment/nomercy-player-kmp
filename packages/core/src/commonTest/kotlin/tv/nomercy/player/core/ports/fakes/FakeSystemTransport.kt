@@ -75,6 +75,13 @@ class FakeSystemTransport : SystemTransport {
 
 	private var actions: TransportActions = TransportActions()
 
+	var seekStep: Double? = null
+		private set
+
+	override fun setSeekStep(seconds: Double) {
+		seekStep = seconds
+	}
+
 	override fun setNowPlaying(nowPlaying: NowPlaying) {
 		lastNowPlaying = nowPlaying
 		pushes += "nowPlaying:${nowPlaying.title}"

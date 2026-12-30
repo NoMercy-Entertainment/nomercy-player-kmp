@@ -158,4 +158,6 @@ public interface PluginHost :
 /** What the player was set up with, the web's `player.options`. The defaults for a host with no setup. */
 public interface HostOptions {
 	public fun options(): PlayerConfig = PlayerConfig()
+
+	public fun seekStep(): Double = options().seekStep
 }

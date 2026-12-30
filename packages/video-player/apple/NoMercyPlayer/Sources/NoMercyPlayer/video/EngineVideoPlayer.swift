@@ -18,6 +18,7 @@ import Combine
 public struct VideoEngineState: Equatable, Sendable {
     public var playing: Bool = false
     public var currentTime: Double = 0
+    public var seekStep: Double = GestureGrid.defaultSeekSeconds
     public var duration: Double = 0
     public var bufferedPercent: Double = 0
 
@@ -71,6 +72,7 @@ public final class EngineVideoPlayer<Engine: VideoEngine>: VideoChromePlayer {
 
     @Published public private(set) var isPlaying: Bool = false
     @Published public private(set) var currentTime: Double = 0
+    @Published public private(set) var seekStep: Double = GestureGrid.defaultSeekSeconds
     @Published public private(set) var duration: Double = 0
     @Published public private(set) var bufferedPercent: Double = 0
 
@@ -135,6 +137,7 @@ public final class EngineVideoPlayer<Engine: VideoEngine>: VideoChromePlayer {
     private func apply(_ state: VideoEngineState) {
         isPlaying = state.playing
         currentTime = state.currentTime
+        seekStep = state.seekStep
         duration = state.duration
         bufferedPercent = state.bufferedPercent
 

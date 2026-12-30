@@ -25,6 +25,7 @@ import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.input.TvKeyHandlerPlugin
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
@@ -124,6 +125,7 @@ public fun rememberTvChrome(
 				timeSeconds = shownSecond(preview, player, snapshot),
 				durationSeconds = snapshot.duration,
 				chapters = player.chapters().map(::tvChapterOf),
+				seekStep = (player.getPlugin(TvKeyHandlerPlugin.id) as? TvKeyHandlerPlugin)?.arrowStep() ?: snapshot.seekStep,
 			),
 		content =
 			TvChromeContent(

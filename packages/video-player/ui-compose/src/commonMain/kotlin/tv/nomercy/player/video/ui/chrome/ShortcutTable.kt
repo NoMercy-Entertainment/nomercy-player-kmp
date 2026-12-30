@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.runtime.Composable
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 
 /**
  * The eight groups the web lists, in its order, with its keys.
@@ -24,8 +25,13 @@ import androidx.compose.runtime.Composable
 public fun rememberShortcutGroups(locale: String = rememberChromeLocale()): List<ShortcutGroup> = shortcutGroups(locale)
 
 /** The same table without a composition, for a gate or a test. */
-public fun shortcutGroups(locale: String): List<ShortcutGroup> {
-	val words = ShortcutWords(locale)
+public fun shortcutGroups(locale: String): List<ShortcutGroup> = shortcutGroups(locale, SKIP_SECONDS)
+
+public fun shortcutGroups(
+	locale: String,
+	seekStep: Double,
+): List<ShortcutGroup> {
+	val words = ShortcutWords(locale, seekStep)
 
 	return listOf(
 		playbackGroup(words),
@@ -43,12 +49,13 @@ public fun shortcutGroups(locale: String): List<ShortcutGroup> {
 // rather than repeating the key prefix eight times.
 private class ShortcutWords(
 	private val locale: String,
+	private val seekStep: Double,
 ) {
 	fun label(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.$name")
 
 	fun group(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.group.$name")
 
-	fun tooltip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name")
+	fun tooltip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name", seekStep)
 }
 
 // Shift, Alt and Ctrl all pair with the same arrows, and Shift also carries the

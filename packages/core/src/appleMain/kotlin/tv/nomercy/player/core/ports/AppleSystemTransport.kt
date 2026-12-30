@@ -49,6 +49,7 @@ internal class AppleSystemTransport(
 	private val commands: MPRemoteCommandCenter = MPRemoteCommandCenter.sharedCommandCenter()
 
 	private var actions: TransportActions = TransportActions()
+	private var preferredSeconds: Double = DEFAULT_SKIP_OFFSET_MS / MILLIS_PER_SECOND
 
 	// What was last announced, kept because the centre takes the whole
 	// dictionary every time. Pushing a state without it would blank the title.
@@ -122,8 +123,16 @@ internal class AppleSystemTransport(
 		)
 	}
 
+	override fun setSeekStep(seconds: Double) {
+		preferredSeconds = seconds
+		val intervals = listOf(NSNumber.numberWithDouble(seconds))
+		commands.skipBackwardCommand.preferredIntervals = intervals
+		commands.skipForwardCommand.preferredIntervals = intervals
+	}
+
 	override fun setActionHandlers(actions: TransportActions) {
 		this.actions = actions
+		setSeekStep(preferredSeconds)
 		removeTargets()
 
 		// Enabled only where there is a handler. A command left enabled with
@@ -187,10 +196,9 @@ internal class AppleSystemTransport(
 		targets += command to target
 	}
 
-	// The two interval buttons, which are drawn only where an interval was
-	// offered: MPSkipIntervalCommand with an empty preferredIntervals shows
-	// nothing at all, so the interval is set here rather than left to the
-	// system, and the number on the button is the number the handler is given.
+	internal fun skipOffset(interval: Double?): Long =
+		if (interval != null) playbackMillis(interval) else playbackMillis(preferredSeconds).coerceAtLeast(1L)
+
 	private fun addSkip(
 		command: MPSkipIntervalCommand,
 		handler: ((Long) -> Unit)?,
@@ -198,21 +206,12 @@ internal class AppleSystemTransport(
 		command.enabled = handler != null
 		if (handler == null) return
 
-		command.preferredIntervals =
-			listOf(
-				NSNumber.numberWithDouble(DEFAULT_SKIP_OFFSET_MS / MILLIS_PER_SECOND),
-			)
-
 		val target: Any =
 			command.addTargetWithHandler { event ->
 				val skip: MPSkipIntervalCommandEvent? = event as? MPSkipIntervalCommandEvent
 
-				if (skip == null) {
-					MPRemoteCommandHandlerStatusCommandFailed
-				} else {
-					handler((skip.interval * MILLIS_PER_SECOND).toLong())
-					MPRemoteCommandHandlerStatusSuccess
-				}
+				handler(skipOffset(skip?.interval))
+				MPRemoteCommandHandlerStatusSuccess
 			}
 		targets += command to target
 	}

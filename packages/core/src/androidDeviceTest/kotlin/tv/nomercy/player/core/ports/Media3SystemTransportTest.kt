@@ -194,6 +194,26 @@ class Media3SystemTransportTest {
 	}
 
 	@Test
+	fun theAdvertisedIncrementsAreTheOffsetsOfBothSystemButtons() {
+		onMainThread {
+			val offsets = mutableListOf<Long>()
+			val bridge = TransportSimpleBasePlayer(updateWindowMs = 0)
+			bridge.setActions(TransportActions(onSkipBackward = { offsets += -it }, onSkipForward = { offsets += it }))
+			bridge.setNowPlaying(NowPlaying(title = "Film", durationMs = 100_000))
+			bridge.setPlayback(TransportPlaybackState.PLAYING, 40_000)
+			for (offset in listOf(15_000L, 10_000L, 20_000L)) {
+				bridge.skipOffsetMs = offset
+				assertEquals(offset, bridge.seekBackIncrement)
+				assertEquals(offset, bridge.seekForwardIncrement)
+				bridge.seekBack()
+				bridge.seekForward()
+				assertEquals(listOf(-offset, offset), offsets.takeLast(2))
+			}
+			bridge.release()
+		}
+	}
+
+	@Test
 	fun aSeekFromTheSystemArrivesAsAPositionInMilliseconds() {
 		var seekedTo: Long = -1
 

@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.video.input
 
-import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.format.formatSeconds
@@ -75,14 +74,16 @@ public open class VideoKeyHandlerPlugin(
 		addStopKey()
 	}
 
+	protected fun step(): Double = hostSeekStep(commands.state.seekStep())
+
 	protected open fun addPlaybackKeys() {
 		bindings.bind(keyCombo(" ")) { commands.transport.togglePlay() }
 		bindings.bind(PlayerKey.MediaPlay) { commands.transport.play() }
 		bindings.bind(PlayerKey.MediaPause) { commands.transport.pause() }
 		bindings.bind(PlayerKey.MediaPlayPause) { commands.transport.togglePlay() }
 		bindings.bind(PlayerKey.MediaStop) { commands.transport.stop() }
-		bindings.bind(PlayerKey.MediaRewind) { commands.transport.seekBy(-ARROW_SECONDS) }
-		bindings.bind(PlayerKey.MediaFastForward) { commands.transport.seekBy(ARROW_SECONDS) }
+		bindings.bind(PlayerKey.MediaRewind) { commands.transport.seekBy(-step().toFloat()) }
+		bindings.bind(PlayerKey.MediaFastForward) { commands.transport.seekBy(step().toFloat()) }
 	}
 
 	// Guarded by the form factor rather than by a string sniff. On a television
@@ -92,8 +93,8 @@ public open class VideoKeyHandlerPlugin(
 	protected open fun addNavigationKeys() {
 		val notATelevision: () -> Boolean = { capabilities.formFactor != FormFactor.Tv }
 
-		bindings.bind(PlayerKey.Left, enabled = notATelevision) { commands.transport.seekBy(-ARROW_SECONDS) }
-		bindings.bind(PlayerKey.Right, enabled = notATelevision) { commands.transport.seekBy(ARROW_SECONDS) }
+		bindings.bind(PlayerKey.Left, enabled = notATelevision) { commands.transport.seekBy(-step().toFloat()) }
+		bindings.bind(PlayerKey.Right, enabled = notATelevision) { commands.transport.seekBy(step().toFloat()) }
 	}
 
 	// A phone has hardware volume keys and a television sends its volume to the
@@ -233,9 +234,6 @@ public open class VideoKeyHandlerPlugin(
 		commands.presentation.message("${rate}x")
 	}
 }
-
-// The one a bare arrow or a media key moves by.
-private const val ARROW_SECONDS = SKIP_SECONDS.toFloat()
 
 // Small enough to find a line of dialogue that was missed.
 private const val NUDGE_SECONDS = 3f

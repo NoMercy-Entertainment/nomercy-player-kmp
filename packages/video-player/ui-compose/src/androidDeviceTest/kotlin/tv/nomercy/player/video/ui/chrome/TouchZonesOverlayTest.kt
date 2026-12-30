@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -74,6 +75,29 @@ class TouchZonesOverlayTest {
 			TouchZonesOverlay(state, controller, commands, nowMs = { clock }, options = options)
 		}
 		return controller
+	}
+
+	@Test
+	fun aMountedGestureDetectorUsesTheCurrentDistance() {
+		val step = mutableStateOf(15.0)
+		val controller = ChromeController({ true }, Scheduler { _, _ -> Cancellable { } })
+		compose.setContent {
+			val state = ChromeState(playing = true, seekStep = step.value)
+			TouchZonesOverlay(state, controller, commands, nowMs = { clock })
+		}
+		for (seconds in listOf(15.0, 10.0, 20.0)) {
+			compose.runOnIdle { step.value = seconds }
+			doubleTapAt(RIGHT, MIDDLE)
+			doubleTapAt(LEFT, MIDDLE)
+			assertEquals(listOf(seconds.toFloat(), -seconds.toFloat()), commands.seeks.takeLast(2))
+		}
+	}
+
+	@Test
+	fun anExplicitTenWinsOverThePlayer() {
+		mount(false, ChromeState(seekStep = 15.0), TouchZonesOptions(seekSeconds = 10f))
+		doubleTapAt(RIGHT, MIDDLE)
+		assertEquals(listOf(10f), commands.seeks)
 	}
 
 	@Test

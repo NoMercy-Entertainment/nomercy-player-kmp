@@ -66,24 +66,7 @@ import tv.nomercy.player.video.ui.chrome.rememberChromeStrings
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.ui.thumbnails.SpriteFramePreview
 
-// Scrubbing with a remote.
-//
-// A remote has no scrub bar, only directions, so the position moves in steps and
-// the picture underneath does not move at all until the viewer commits. That is
-// the whole design: what they are looking at while they hunt is a preview, and
-// the film stays where it was until they choose.
-//
-// What they are looking at is the SHEET, laid out as a strip. His TVSeekContainer
-// steps an index across `previewSprite.frames` and commits
-// `frames[selectedIndex].timeSeconds` — one press is one thumbnail, and the
-// viewer picks a picture out of a row of them rather than aiming a clock at a
-// scene they cannot see. A fixed step in seconds is a different interaction
-// wearing the same diff: the strip stops lining up with the presses, and on a
-// sheet generated every ten seconds two presses can land on one thumbnail.
-//
-// Without a sheet there is no strip, so the arrows fall back to a step in
-// seconds. His container renders nothing at all in that case and handles no keys
-// with it — a host that supplied no thumbnails could not scrub on a television.
+// Thumbnails follow the preview position. Only a commit moves playback.
 @Composable
 public fun TvSeekContainer(
 	state: TvTransportState,
@@ -96,10 +79,10 @@ public fun TvSeekContainer(
 	focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
 	val strip: SeekStrip =
-		remember(sprite, state.durationSeconds) {
-			SeekStrip(sprite?.frames.orEmpty(), state.durationSeconds)
+		remember(sprite, state.durationSeconds, state.seekStep) {
+			SeekStrip(sprite?.frames.orEmpty(), state.durationSeconds, state.seekStep)
 		}
-	var cursor: SeekCursor by remember(strip, state.timeSeconds) {
+	var cursor: SeekCursor by remember(sprite, state.timeSeconds) {
 		mutableStateOf(strip.cursorAt(state.timeSeconds))
 	}
 
@@ -286,29 +269,16 @@ internal fun pressFor(
 	}
 }
 
-// The strip the arrows walk, and the only thing that knows whether there is one.
-//
-// Both callers of `stepped` are the same press; which arithmetic it gets is a
-// property of the sheet, not of the key. Deciding that here rather than in the
-// transition table is what keeps the table readable as the six presses it is.
 internal class SeekStrip(
-	internal val frames: List<SpriteCue>,
-	internal val durationSeconds: Double,
+	private val frames: List<SpriteCue>,
+	private val durationSeconds: Double,
+	private val seekStep: Double = SKIP_SECONDS,
 ) {
 	internal fun stepped(
 		cursor: SeekCursor,
 		by: Int,
-	): SeekCursor =
-		if (frames.isEmpty()) {
-			steppedTime(cursor.seconds, by, durationSeconds)
-		} else {
-			steppedFrame(frames, cursor.index, by)
-		}
+	): SeekCursor = cursorAt((cursor.seconds + by * seekStep).coerceIn(0.0, durationSeconds))
 
-	// Where the film actually is, as a place in the strip. frameIndexAt is the
-	// shared lookup the browser and both chromes agree on, including its
-	// hold-the-last-frame tail — which is the same answer his `indexOfLast { … }
-	// .coerceIn(0, lastIndex)` gives on a contiguous sheet.
 	internal fun cursorAt(seconds: Double): SeekCursor = SeekCursor(frameIndexAt(frames, seconds) ?: NO_FRAME, seconds)
 }
 
@@ -327,38 +297,11 @@ internal data class SeekPress(
 
 internal enum class SeekOutcome { MOVED, COMMITTED, CANCELLED, IGNORED }
 
-// One press, one thumbnail. `selectedIndex - 1` and `selectedIndex + 1` coerced
-// into the sheet, and the second is read off the frame itself rather than
-// computed from the step — a sheet's interval is whatever generated it, and a
-// step multiplied by an assumed interval walks away from the picture on screen.
-internal fun steppedFrame(
-	frames: List<SpriteCue>,
-	index: Int,
-	by: Int,
-): SeekCursor {
-	val landed: Int = (index + by).coerceIn(0, frames.lastIndex)
-
-	return SeekCursor(landed, frames[landed].start)
-}
-
-// No sheet, no strip. A remote still has to be able to scrub, so what is left is
-// a fixed step in seconds — and the index goes nowhere, because there is nothing
-// to index.
-internal fun steppedTime(
-	seconds: Double,
-	by: Int,
-	duration: Double,
-): SeekCursor = SeekCursor(NO_FRAME, (seconds + by * STEP_SECONDS).coerceIn(0.0, duration))
-
 internal const val SEEK_TAG = "tv-seek-container"
 
 // No frame under the cursor, which is a sheet that has not arrived rather than a
 // position off the end of one.
 private const val NO_FRAME = -1
-
-// One press, for the sheetless fallback only. The colored buttons on the same
-// remote already cover the long jumps.
-private const val STEP_SECONDS = SKIP_SECONDS
 
 // `itemWidthDp = 280.dp`, from TvUiPlugin.kt where his strip is mounted. The
 // height is not a second number: it comes from what the sheet declares a frame

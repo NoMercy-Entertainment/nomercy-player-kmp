@@ -78,6 +78,7 @@ public class StateController(
 		ctx.on(CoreEvents.Repeat) { recompute() }
 		ctx.on(CoreEvents.Shuffle) { recompute() }
 		ctx.on(CoreEvents.PlaybackRate) { recompute() }
+		ctx.on(CoreEvents.SeekStep) { recompute() }
 		// The buffer, which was the SECOND field this list forgot, in exactly
 		// the way the note above describes. bufferState is in the snapshot and
 		// no buffer event was subscribed, so the flow reported whatever the
@@ -196,6 +197,7 @@ public class StateController(
 			muted = muted,
 			volumeState = ctx.volumeState,
 			playbackRate = ctx.playbackRate,
+			seekStep = ctx.seekStep,
 			item = queue.item(),
 			index = queue.index(),
 			queueLength = queue.queueLength(),

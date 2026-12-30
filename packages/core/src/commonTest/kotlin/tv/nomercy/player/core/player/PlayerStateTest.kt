@@ -30,6 +30,7 @@ class PlayerStateTest {
 		assertEquals(SetupState.NOT_SETUP, state.setupState)
 		assertEquals(100, state.volume)
 		assertEquals(1.0, state.playbackRate)
+		assertEquals(10.0, state.seekStep)
 		assertEquals(0, state.queueLength)
 		assertNull(state.item)
 	}

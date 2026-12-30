@@ -22,10 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState
 import tv.nomercy.player.video.ui.chrome.ChromeTranslations
+import tv.nomercy.player.video.ui.chrome.get
 
 // The transport row along the bottom.
 //
@@ -100,8 +102,13 @@ public fun TvBottomBar(
 //
 // This class used to be the only translations the native chrome had — English,
 // reworded on the way in. Both halves of that were divergence.
-public fun tvChromeStrings(locale: String): TvChromeStrings {
-	fun tip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name")
+public fun tvChromeStrings(locale: String): TvChromeStrings = tvChromeStrings(locale, SKIP_SECONDS)
+
+public fun tvChromeStrings(
+	locale: String,
+	seekStep: Double,
+): TvChromeStrings {
+	fun tip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name", seekStep)
 
 	return TvChromeStrings(
 		play = tip("play"),
@@ -168,16 +175,9 @@ public data class TvChromeStrings(
 	// data class is positional to anyone who constructed one that way and
 	// inserting a field in the middle would silently move their arguments along.
 	val close: String = "Close",
-	// The web bar's labels, wording included, from
-	// desktop-ui/i18n/en.ts. "Seek back 10 s" rather than "Rewind" because
-	// that is what a viewer who has used the web player has read, and the
-	// number in it is the step the button actually takes.
-	//
-	// Appended for the same reason close was: a data class is positional to
-	// anyone who constructed one that way.
 	val previous: String = "Previous",
-	val seekBack: String = "Seek back 10 s",
-	val seekForward: String = "Seek forward 10 s",
+	val seekBack: String = ChromeTranslations.get("en", "plugin.desktop-ui.tooltip.seekBack"),
+	val seekForward: String = ChromeTranslations.get("en", "plugin.desktop-ui.tooltip.seekForward"),
 	val chapterBack: String = "Previous chapter",
 	val chapterForward: String = "Next chapter",
 	val mute: String = "Mute / Unmute",

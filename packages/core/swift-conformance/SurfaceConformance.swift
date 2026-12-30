@@ -29,7 +29,8 @@ enum SurfaceConformance {
         let registry = CoreEvents.shared
         let every: [EventKey] = registry.all
 
-        precondition(every.count == 152, "the base event map should have 152 keys, found \(every.count)")
+        precondition(every.count == 160, "the base event map should have 160 keys, found \(every.count)")
+        precondition(registry.SeekStep.name == "seekStep")
 
         // Play, not play. Kotlin/Native preserves a property's Kotlin name, so
         // the registry reads in Kotlin's convention from Swift. Worth knowing
@@ -66,12 +67,14 @@ enum SurfaceConformance {
             shuffleState: ShuffleState.off,
             bufferState: BufferState.idle,
             networkState: NetworkState.online,
-            castState: CastState.unavailable
+            castState: CastState.unavailable,
+            seekStep: 15
         )
 
         // A SwiftUI view binds to these, so they have to arrive as readable
         // properties rather than as an opaque handle.
         precondition(snapshot.volume == 100)
+        precondition(snapshot.seekStep == 15)
         precondition(snapshot.index == -1)
         precondition(snapshot.item == nil)
     }
@@ -122,6 +125,7 @@ enum SurfaceConformance {
         // what `player.play()` costs an iOS engineer today, written out so the
         // cost is visible rather than described. The fix is an Apple-side facade
         // and it belongs with the SwiftUI chrome, not bolted onto core.
+        let defaults = player.options()
         try await player.setup(config: PlayerConfig(
             baseUrl: nil,
             baseImageUrl: nil,
@@ -147,14 +151,33 @@ enum SurfaceConformance {
             // the ObjC header, so every new PlayerConfig field is a new REQUIRED
             // argument here. This file exists to break loudly when that happens.
             hdrOnSdr: HdrOnSdrFallback.play,
+            startBitrateLimit: defaults.startBitrateLimit,
+            liveSync: defaults.liveSync,
             // MutationGuardsDefault, not MutationGuards.Default. Kotlin/Native
             // restores nesting in Swift for a nested class of a CLASS — which
             // is why ErrorCode.Companion reads that way above — but a sealed
             // interface becomes a protocol, and a protocol has no members to
             // nest under, so its cases flatten to the parent's name plus theirs.
-            mutationGuards: MutationGuardsDefault.shared
+            mutationGuards: MutationGuardsDefault.shared,
+            sourceRequester: nil,
+            videoCodecOrder: [],
+            deviceMoveIntervalMs: defaults.deviceMoveIntervalMs,
+            eventBus: nil,
+            mediaList: nil,
+            cueParserRegistry: nil,
+            streamRegistry: nil,
+            lifecycleRegistry: nil,
+            pluginRegistry: nil,
+            retryPolicy: nil,
+            cast: nil,
+            audioFocus: defaults.audioFocus,
+            auth: nil,
+            seekStep: 15
         ))
+        precondition(player.seekStep() == 15)
         try await player.play(opts: ActionOptions(source: nil, silent: false, autoplay: false))
+        player.seekStep(seconds: 20)
+        precondition(player.seekStep() == 20)
 
         // state_(), not state(). Kotlin/Native renamed it around the stateFlow
         // property, and an iOS engineer reading the header will wonder why.

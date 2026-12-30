@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -60,10 +61,12 @@ class TvSeekContainerTest {
 	private var committed: Float? = null
 	private var cancelled = 0
 
+	private val step = mutableStateOf(10.0)
+
 	private fun render(atSeconds: Double = START) {
 		compose.setContent {
 			TvSeekContainer(
-				state = TvTransportState(isPlaying = false, timeSeconds = atSeconds, durationSeconds = WHOLE_FILM),
+				state = TvTransportState(true, atSeconds, WHOLE_FILM, seekStep = step.value),
 				callbacks = callbacks,
 				onCommit = { committed = it },
 				onCancel = { cancelled += 1 },
@@ -81,6 +84,20 @@ class TvSeekContainerTest {
 			.fetchSemanticsNode()
 			.config[SemanticsProperties.ContentDescription]
 			.first()
+
+	@Test
+	fun changingStepDoesNotResetAnOpenPreview() {
+		step.value = 15.0
+		render()
+		press(Key.DirectionRight)
+		assertEquals("1:15", shown())
+		compose.runOnIdle { step.value = 10.0 }
+		press(Key.DirectionLeft)
+		assertEquals("1:05", shown())
+		compose.runOnIdle { step.value = 20.0 }
+		press(Key.DirectionRight)
+		assertEquals("1:25", shown())
+	}
 
 	@Test
 	fun aSidewaysPressMovesThePreviewRatherThanTheFilm() {

@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.input
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.media.Chapter
 
 // Everything a key press can ask the player to do.
@@ -70,6 +71,8 @@ public interface VideoTransport {
 // with the commands means every host implementing a transport also answers
 // questions it has no reason to be asked.
 public interface VideoState {
+	public fun seekStep(): Double = SKIP_SECONDS
+
 	public fun time(): Double
 
 	public fun duration(): Double

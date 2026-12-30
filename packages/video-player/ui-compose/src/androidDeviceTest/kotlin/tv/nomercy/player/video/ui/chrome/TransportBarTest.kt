@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +37,21 @@ class TransportBarTest {
 		buttons: ChromeButtons = ChromeButtons(),
 	) {
 		compose.setContent { TransportBar(state, commands, strings, buttons = buttons) }
+	}
+
+	@Test
+	fun bothButtonsAndTheirLabelsFollowPlayback() {
+		val step = mutableStateOf(15.0)
+		val buttons = ChromeButtons(seekBack = true, seekForward = true)
+		compose.setContent {
+			TransportBar(ChromeState(playing = true, seekStep = step.value), commands, strings, buttons = buttons)
+		}
+		for (seconds in listOf(15, 10, 20)) {
+			compose.runOnIdle { step.value = seconds.toDouble() }
+			compose.onNodeWithContentDescription("Seek back $seconds s").performClick()
+			compose.onNodeWithContentDescription("Seek forward $seconds s").performClick()
+			assertEquals(listOf(-seconds.toFloat(), seconds.toFloat()), commands.seeks.takeLast(2))
+		}
 	}
 
 	@Test

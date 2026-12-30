@@ -79,6 +79,7 @@ public open class MediaSessionPlugin(
 		val opened: SystemTransport = openTransport()
 		transport = opened
 		wire(opened)
+		followSeekStep()
 
 		on(CoreEvents.Item) { change -> startItem(change.item) }
 		// The rows either side of the playing one change when the queue does,
@@ -191,7 +192,13 @@ public open class MediaSessionPlugin(
 		return reopened
 	}
 
+	private fun followSeekStep() {
+		on(CoreEvents.ConfigResolved) { liveTransport()?.setSeekStep(hostSeekStep()) }
+		on(CoreEvents.SeekStep) { liveTransport()?.setSeekStep(it.seconds) }
+	}
+
 	private fun wire(target: SystemTransport) {
+		target.setSeekStep(hostSeekStep())
 		target.setActionHandlers(handlers())
 		target.onServiceRefused { reason, cause ->
 			report(

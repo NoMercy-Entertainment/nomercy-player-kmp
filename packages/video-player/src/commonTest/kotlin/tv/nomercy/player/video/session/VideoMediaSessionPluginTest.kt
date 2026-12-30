@@ -58,6 +58,13 @@ private class CapturingTransport : SystemTransport {
 
 	override fun setActionHandlers(actions: TransportActions) = Unit
 
+	var interval: Double? = null
+		private set
+
+	override fun setSeekStep(seconds: Double) {
+		interval = seconds
+	}
+
 	override fun clear() = Unit
 
 	override fun release() = Unit
@@ -91,6 +98,24 @@ class VideoMediaSessionPluginTest {
 		player.emit(CoreEvents.Item, ItemChange(item = item, index = 0))
 		return transport.lastNowPlaying
 	}
+
+	@Test
+	fun aVideoSessionPicksUpAnIntervalChangeWhilePlaying() =
+		runTest {
+			val transport = CapturingTransport()
+			val engine = FakeVideoBackend()
+			val player = NMVideoPlayer(engine, engine)
+			player.setup(PlayerConfig(seekStep = 15.0))
+			player.addPlugin(VideoMediaSessionPlugin(SilentCommands(), { transport }, "en"))
+			player.queue(listOf(Episode()))
+			player.play()
+			assertEquals(15.0, transport.interval)
+			player.seekStep(10.0)
+			assertEquals(10.0, transport.interval)
+			player.seekStep(20.0)
+			assertEquals(20.0, transport.interval)
+			player.dispose()
+		}
 
 	@Test
 	fun aSeriesEpisodeReachesTheLockScreenAsTitleShowAndSeason() =

@@ -25,6 +25,8 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+- Set the skip distance at setup or during playback, including on the lock screen.
+
 ### Fixed
 
 - The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.

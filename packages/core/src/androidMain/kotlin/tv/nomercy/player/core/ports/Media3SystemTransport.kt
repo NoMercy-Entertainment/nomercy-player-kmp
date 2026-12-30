@@ -247,6 +247,10 @@ internal class Media3SystemTransport(
 		holdLocks(state == TransportPlaybackState.PLAYING)
 	}
 
+	override fun setSeekStep(seconds: Double) {
+		bridge.skipOffsetMs = playbackMillis(seconds).coerceAtLeast(1L)
+	}
+
 	override fun setActionHandlers(actions: TransportActions) {
 		bridge.setActions(actions)
 	}

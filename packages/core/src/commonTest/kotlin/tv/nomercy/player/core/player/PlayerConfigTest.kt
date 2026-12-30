@@ -19,6 +19,7 @@ class PlayerConfigTest {
 		val config = PlayerConfig()
 
 		assertEquals(100, config.defaultVolume)
+		assertEquals(10.0, config.seekStep)
 		assertEquals(10_000L, config.metricsIntervalMs)
 		assertEquals(5_000L, config.progressIntervalMs)
 		assertEquals(4_000L, config.inactivityMs)

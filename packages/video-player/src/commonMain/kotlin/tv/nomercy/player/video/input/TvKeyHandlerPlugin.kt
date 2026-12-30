@@ -8,7 +8,6 @@
 
 package tv.nomercy.player.video.input
 
-import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.device.DeviceCapabilities
 import tv.nomercy.player.core.input.KeyBindingTable
 import tv.nomercy.player.core.input.KeyCombo
@@ -67,12 +66,14 @@ public open class TvKeyHandlerPlugin(
 
 	override val manifest: PluginManifest get() = Manifest
 
+	public fun arrowStep(): Double = tvOptions.arrowSeekSeconds.takeUnless { it == 0 }?.toDouble() ?: step()
+
 	override fun optionFields(): List<PluginOptionField> =
 		listOf(
 			PluginOptionField.Number(
 				key = "arrowSeekSeconds",
 				label = "Arrow seek (seconds)",
-				value = tvOptions.arrowSeekSeconds.toDouble(),
+				value = arrowStep(),
 				min = MIN_ARROW_SEEK,
 				max = MAX_ARROW_SEEK,
 				apply = { chosen -> tvOptions = tvOptions.copy(arrowSeekSeconds = chosen.toInt()) },
@@ -94,17 +95,14 @@ public open class TvKeyHandlerPlugin(
 		addBookmarkKey()
 	}
 
-	// A shorter step than a keyboard gets. A remote has no modifier keys to pick
-	// a magnitude with, so the one step it does have should be small enough to
-	// land on a line of dialogue; the coloured buttons cover the long jumps.
 	override fun addNavigationKeys() {
 		// Read inside the lambdas, so a step applied after registration is used
 		// on the next press instead of the one captured at bind time.
 		bindings.replace(PlayerKey.Left.asCombo()) {
-			commands.transport.seekBy(-tvOptions.arrowSeekSeconds.toFloat())
+			commands.transport.seekBy(-arrowStep().toFloat())
 		}
 		bindings.replace(PlayerKey.Right.asCombo()) {
-			commands.transport.seekBy(tvOptions.arrowSeekSeconds.toFloat())
+			commands.transport.seekBy(arrowStep().toFloat())
 		}
 	}
 
@@ -170,8 +168,8 @@ public open class TvKeyHandlerPlugin(
 }
 
 public data class TvKeyHandlerOptions(
-	// The colored buttons are there for anything longer.
-	val arrowSeekSeconds: Int = SKIP_SECONDS.toInt(),
+	/** Zero follows the player, including later changes. */
+	val arrowSeekSeconds: Int = 0,
 	val infoDisplayMs: Long = 5_000,
 	/**
 	 * The viewer's language, as a tag [TvKeyHandlerTranslations] is keyed by. The

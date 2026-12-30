@@ -93,6 +93,8 @@ private class PlayerTransport(
 private class PlayerStateReader(
 	private val player: NMVideoPlayer,
 ) : VideoState {
+	override fun seekStep(): Double = player.seekStep()
+
 	override fun time(): Double = player.time()
 
 	override fun duration(): Double = player.duration()

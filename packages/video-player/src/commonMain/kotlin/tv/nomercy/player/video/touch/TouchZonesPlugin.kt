@@ -14,8 +14,8 @@ import tv.nomercy.player.core.plugin.PluginOptionField
 import tv.nomercy.player.video.input.PlayerCommands
 
 public data class TouchZoneOptions(
-	/** How far a double tap seeks. The web's ten seconds. */
-	val seekSeconds: Double = TOUCH_SEEK_SECONDS,
+	/** Zero follows the player, including later changes. */
+	val seekSeconds: Double = 0.0,
 	/** How long after a tap a second one still counts as a double. */
 	val doubleTapWindowMs: Long = DOUBLE_TAP_THRESHOLD_MS,
 )
@@ -64,12 +64,14 @@ public open class TouchZonesPlugin(
 
 	override val options: TouchZoneOptions get() = opts
 
+	private fun step(): Double = opts.seekSeconds.takeUnless { it == 0.0 } ?: hostSeekStep(commands.state.seekStep())
+
 	override fun optionFields(): List<PluginOptionField> =
 		listOf(
 			PluginOptionField.Number(
 				key = "seekSeconds",
 				label = "Double-tap seek (seconds)",
-				value = opts.seekSeconds,
+				value = step(),
 				min = MIN_TOUCH_SEEK,
 				max = MAX_TOUCH_SEEK,
 				apply = { chosen -> opts = opts.copy(seekSeconds = chosen) },
@@ -135,8 +137,8 @@ public open class TouchZonesPlugin(
 
 	private fun perform(action: TouchAction) {
 		when (action) {
-			TouchAction.SEEK_BACK -> commands.transport.seekBy(-opts.seekSeconds.toFloat())
-			TouchAction.SEEK_FORWARD -> commands.transport.seekBy(opts.seekSeconds.toFloat())
+			TouchAction.SEEK_BACK -> commands.transport.seekBy(-step().toFloat())
+			TouchAction.SEEK_FORWARD -> commands.transport.seekBy(step().toFloat())
 			TouchAction.TOGGLE_PLAYBACK -> commands.transport.togglePlay()
 			TouchAction.VOLUME_UP -> commands.volume.volumeUp()
 			TouchAction.VOLUME_DOWN -> commands.volume.volumeDown()

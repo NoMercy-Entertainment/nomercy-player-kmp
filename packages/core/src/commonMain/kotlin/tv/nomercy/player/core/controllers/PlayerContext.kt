@@ -230,6 +230,7 @@ public class PlayerContext(
 	public var internalCurrentTime: Double = 0.0
 	public var internalDuration: Double = 0.0
 	public var playbackRate: Double = 1.0
+	internal var seekStep: Double = SKIP_SECONDS
 
 	// Latches so itemEndingSoon fires once per item rather than on every time
 	// update inside the window. Cleared by load().

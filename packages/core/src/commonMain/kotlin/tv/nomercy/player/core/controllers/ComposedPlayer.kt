@@ -1219,15 +1219,19 @@ public open class ComposedPlayer(
 		return if (translated == CHAPTER_FILLER_KEY) ChapterController.DEFAULT_FILLER_TITLE else translated
 	}
 
+	public override fun seekStep(): Double = time.seekStep
+
+	public fun seekStep(seconds: Double): Unit = time.changeSeekStep(seconds)
+
 	// Skip, clamped at both ends. A rewind landing at a negative position makes
 	// one engine seek to the start and another refuse.
 	public open suspend fun forward(
-		seconds: Double = SKIP_SECONDS,
+		seconds: Double = seekStep(),
 		opts: ActionOptions = ActionOptions(),
 	): Unit = time.forward(seconds, opts)
 
 	public open suspend fun rewind(
-		seconds: Double = SKIP_SECONDS,
+		seconds: Double = seekStep(),
 		opts: ActionOptions = ActionOptions(),
 	): Unit = time.rewind(seconds, opts)
 

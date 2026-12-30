@@ -48,6 +48,7 @@ import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.input.TvKeyHandlerPlugin
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 import tv.nomercy.player.video.input.playerCommandsOf
 import tv.nomercy.player.video.tv.Scheduler
@@ -180,7 +181,7 @@ public fun VideoChrome(
 				onMenuChange = { menu = it },
 			)
 
-			ShortcutsLayer(panel)
+			ShortcutsLayer(panel, (input.keys as? TvKeyHandlerPlugin)?.arrowStep() ?: state.seekStep)
 		}
 	}
 }

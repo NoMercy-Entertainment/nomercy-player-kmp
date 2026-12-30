@@ -11,6 +11,7 @@ package tv.nomercy.player.core.plugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
@@ -371,6 +372,8 @@ public abstract class Plugin<O : Any> {
 
 	// See PluginHost.options.
 	protected fun playerOptions(): PlayerConfig = wired.host.options()
+
+	protected fun hostSeekStep(fallback: Double = SKIP_SECONDS): Double = attachedHost?.seekStep() ?: fallback
 
 	// A port method may be called before a player registered the plugin: the item's own url is left then.
 	protected fun sourceUrl(item: PlaylistItem): String? = wiring?.host?.sourceUrl(item) ?: item.url.ifBlank { null }

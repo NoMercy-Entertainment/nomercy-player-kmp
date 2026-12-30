@@ -11,7 +11,7 @@ package tv.nomercy.player.video.ui.tv
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.tv.TvTrack
@@ -36,13 +36,13 @@ abstract class TvChromeBindingGate {
 		val chrome: () -> TvChrome,
 	)
 
-	private fun ComposeUiTest.mount(): Mounted {
+	private fun ComposeUiTest.mount(config: PlayerConfig = PlayerConfig()): Mounted {
 		val player = NMVideoPlayer(RecordingVideoBackend())
 		var latest: TvChrome? = null
 
 		setContent {
 			LaunchedEffect(player) {
-				player.setup(PlayerConfig())
+				player.setup(config)
 				player.queue(listOf(ChromeTestItem()))
 				player.load(ChromeTestItem())
 			}
@@ -95,6 +95,25 @@ abstract class TvChromeBindingGate {
 			waitForIdle()
 
 			assertNull(mounted.player.subtitle())
+		}
+
+	@Test
+	fun anOpenPreviewGetsTheStepFromThePlayingPlayer() =
+		runComposeUiTest {
+			val mounted = mount(PlayerConfig(seekStep = 15.0))
+			mounted.player.play()
+			mounted
+				.chrome()
+				.controller
+				.callbacks
+				.overrideTime(PREVIEW_SECONDS)
+			for (seconds in listOf(15.0, 10.0, 20.0)) {
+				if (seconds != 15.0) runOnIdle { mounted.player.seekStep(seconds) }
+				waitForIdle()
+				val state = mounted.chrome().transport
+				assertEquals(PREVIEW_SECONDS.toDouble(), state.timeSeconds)
+				assertEquals(seconds, state.seekStep)
+			}
 		}
 
 	@Test

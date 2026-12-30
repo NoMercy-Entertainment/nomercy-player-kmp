@@ -11,6 +11,7 @@ package tv.nomercy.player.video.ui.chrome
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.intl.Locale
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.video.ui.chrome.menus.MenuStrings
 import tv.nomercy.player.video.ui.chrome.menus.menuStrings
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
@@ -52,3 +53,29 @@ public fun rememberChromeStrings(locale: String = rememberChromeLocale()): TvChr
 @Composable
 public fun rememberMenuStrings(locale: String = rememberChromeLocale()): MenuStrings =
 	remember(locale) { menuStrings(locale) }
+
+// The generated labels include four local spellings of ten alongside ASCII.
+private val translatedTen = Regex("10|১০|۱۰|૧૦|၁၀")
+
+internal fun String.withSeekStep(seconds: Double): String {
+	val number = seconds.toString().removeSuffix(".0")
+	if ("{seconds}" in this) return replace("{seconds}", number)
+	return if (seconds == SKIP_SECONDS) this else translatedTen.replace(this, number)
+}
+
+public fun ChromeTranslations.get(
+	locale: String,
+	key: String,
+	seekStep: Double,
+): String {
+	val label = get(locale, key)
+	return when (key) {
+		"plugin.desktop-ui.tooltip.seekBack",
+		"plugin.desktop-ui.tooltip.seekForward",
+		"plugin.desktop-ui.shortcuts.seek10s",
+		"plugin.desktop-ui.shortcuts.seekBackForward",
+		-> label.withSeekStep(seekStep)
+
+		else -> label
+	}
+}
