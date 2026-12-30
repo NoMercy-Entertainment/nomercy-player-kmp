@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.video.cast
 
 import kotlinx.coroutines.test.TestScope
@@ -104,6 +106,29 @@ class VideoCastQueueTest {
 		assertEquals(announcements, announced.size)
 		assertEquals(titles, announced.last())
 	}
+
+	// casting/unplayable-items
+	@Test
+	fun missingAddressesBeforeTheSelectedEpisodeMoveItsIndexBack() =
+		onTelevision { television ->
+			val queue = listOf(episode(1).copy(contentId = ""), episode(2), episode(3))
+			television.load(episode(3).copy(queue = queue, queueIndex = 2))
+
+			assertEquals(listOf("Episode 2", "Episode 3"), television.titles())
+			assertEquals(address(3), television.player.item()?.url)
+			assertEquals(1, television.state().playlistActiveIndex)
+		}
+
+	// casting/empty-transfer
+	@Test
+	fun aQueueWithoutAddressesLeavesNoEpisodeSelected() =
+		onTelevision { television ->
+			val missing = episode(1).copy(contentId = "")
+			television.load(missing.copy(queue = listOf(missing, episode(2).copy(contentId = ""))))
+
+			assertEquals(emptyList(), television.titles())
+			assertEquals(null, television.player.item())
+		}
 
 	// cast-behavior 20
 	@Test

@@ -251,6 +251,29 @@ class MediaRequestsTest {
 			assertEquals("$IMAGES$COVER", player.resolveUrl(COVER, UrlCategory.POSTER).href)
 		}
 
+	// protection/fallback-origin
+	@Test
+	fun aRetryOnAnotherOriginLeavesAuthorizationBehind() =
+		runTest {
+			val backup = "https://backup.example.com"
+			val requests = mutableListOf<Pair<String, String?>>()
+			val player =
+				ComposedPlayer(
+					backend = FakeMediaBackend(),
+					scope = backgroundScope,
+					fetcher = { url, options ->
+						requests += url to options.headers[AUTHORIZATION]
+						FetchResponse(status = if (requests.size == 1) 503 else 200)
+					},
+				)
+			val auth = access.copy(transformUrl = { url -> if (requests.isEmpty()) url else url.replace(SERVER, backup) })
+			player.setup(PlayerConfig(baseUrl = SERVER, auth = auth))
+
+			player.fetch("$SERVER$NEXT_PATH", FetchOptions())
+
+			assertEquals(listOf("$SERVER$NEXT_PATH" to BEARER, "$backup$NEXT_PATH" to null), requests)
+		}
+
 	// system-setup/authless-plugin-fetch
 	@Test
 	fun disablingAuthenticationLeavesBothAttemptsWithoutCredentials() =

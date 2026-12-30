@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import android.media.MediaCodec
+import android.media.MediaDrm
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -48,6 +49,34 @@ class ExoErrorFactsTest {
 		backend.release()
 		shadowOf(Looper.getMainLooper()).idle()
 		return errors.single()
+	}
+
+	private fun assertProtectionError(failure: PlaybackException) {
+		val reported = heardAfter(failure)
+		assertEquals(ReasonCode.SOURCE_PROTECTED, reported.reason)
+		assertTrue(failure.errorCodeName in reported.context["facts"].toString())
+	}
+
+	// protection/key-failure
+	@Test
+	fun aFailedKeyRequestReachesTheAppAsAPlaybackError() {
+		val failure = PlaybackException("key unavailable", null, PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED)
+		assertProtectionError(failure)
+	}
+
+	// protection/license-rejected
+	@Test
+	fun aLicenseRejectedByTheDeviceReachesTheAppAsAPlaybackError() {
+		val rejection = MediaCodec.CryptoException(MediaDrm.ErrorCodes.ERROR_LICENSE_PARSE, "license rejected")
+		val code = PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR
+		assertProtectionError(PlaybackException("cannot install license", rejection, code))
+	}
+
+	// protection/expiry
+	@Test
+	fun aLicenseExpiredByTheEngineReachesTheAppAsAPlaybackError() {
+		val failure = PlaybackException("keys expired", null, PlaybackException.ERROR_CODE_DRM_LICENSE_EXPIRED)
+		assertProtectionError(failure)
 	}
 
 	@Test

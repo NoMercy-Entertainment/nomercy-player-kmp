@@ -12,7 +12,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.AuthConfig
+import tv.nomercy.player.core.ports.AuthHeaderValue
+import tv.nomercy.player.core.ports.FetchOptions
+import tv.nomercy.player.core.ports.FetchResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -142,33 +148,29 @@ class PreviewSpriteLoaderTest {
 			)
 		}
 
+	// protection/preview
 	@Test
-	fun theCallersFetchersAreTheOnesUsed() =
+	fun theAuthenticatedFetchersReceiveTheSheetAndLayoutOnceEach() =
 		runTest {
-			// Not a detail. Both files are behind the same bearer token as the media,
-			// and the moment this reaches for its own client the preview breaks on
-			// every authenticated server while working on the developer's.
-			val asked: MutableList<String> = mutableListOf()
+			val requests = mutableListOf<Pair<String, String?>>()
+			val player =
+				ComposedPlayer(
+					scope = backgroundScope,
+					fetcher = { url, options ->
+						requests += url to options.headers["Authorization"]
+						if (url == SHEET_URL) FetchResponse(200, bytes = SHEET_BYTES) else FetchResponse(200, body = REAL_SPRITE_VTT)
+					},
+				)
+			val auth = AuthConfig(bearerToken = AuthHeaderValue.Literal("preview"), mediaOrigins = { listOf(SHEET_URL) })
+			player.setup(PlayerConfig(auth = auth))
+			val fetch =
+				SpriteFetchers(
+					bytes = { player.fetch(it, FetchOptions()).bytes },
+					text = { player.fetch(it, FetchOptions()).body },
+				)
 
-			loadPreviewSprite(
-				spriteUrl = SHEET_URL,
-				vttUrl = VTT_URL,
-				fetch =
-					SpriteFetchers(
-						bytes = { url ->
-							asked.add(url)
-							SHEET_BYTES
-						},
-						text = { url ->
-							asked.add(url)
-							REAL_SPRITE_VTT
-						},
-					),
-				scope = this,
-				openTiles = fakeTiles,
-			)
-
-			assertEquals(setOf(SHEET_URL, VTT_URL), asked.toSet())
+			assertNotNull(loadPreviewSprite(SHEET_URL, VTT_URL, fetch, this, fakeTiles))
+			assertEquals(listOf(SHEET_URL, VTT_URL).sorted().map { it to "Bearer preview" }, requests.sortedBy { it.first })
 		}
 }
 

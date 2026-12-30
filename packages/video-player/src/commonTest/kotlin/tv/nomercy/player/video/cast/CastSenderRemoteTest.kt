@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: Apache-2.0
 // -----------------------------------------------------------------------------
 
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package tv.nomercy.player.video.cast
 
 import kotlinx.coroutines.CoroutineScope
@@ -109,11 +111,14 @@ class CastSenderRemoteTest {
 
 	private fun TestScope.eager(): CoroutineScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
 
-	private suspend fun TestScope.castingAt(seconds: Double): Rig {
+	private suspend fun TestScope.castingAt(
+		seconds: Double,
+		items: List<VideoItem> = listOf(VideoItem("a"), VideoItem("b")),
+	): Rig {
 		val local = LocalBackend()
 		val player = NMVideoPlayer(local, local, scope = backgroundScope)
 		player.setup()
-		player.queue(listOf(VideoItem("a"), VideoItem("b")))
+		player.queue(items)
 		player.play()
 		player.time(seconds)
 		testScheduler.runCurrent()
@@ -194,6 +199,42 @@ class CastSenderRemoteTest {
 
 			assertEquals(210.0, rig.local.seekedTo.last())
 			assertTrue(rig.local.playing, "a playing receiver came back paused")
+		}
+
+	// casting/first-update
+	@Test
+	fun theLocalClockAndPlayingStateRemainReadableUntilTheReceiverAnswers() =
+		runTest {
+			val rig = castingAt(30.0)
+
+			assertEquals(30.0, rig.player.time(), CLOCK_SLACK_SECONDS)
+			assertEquals(PlayState.PLAYING, rig.player.playState())
+		}
+
+	// casting/finished-return
+	@Test
+	fun aCompletedFilmDoesNotRestartAtTheEndWhenTheReceiverLeaves() =
+		runTest {
+			val rig = castingAt(30.0, listOf(VideoItem("film")))
+			rig.session.report(CastSenderEvents.RemoteState(240.0, CastPlaybackState.ENDED))
+			testScheduler.runCurrent()
+			val seeks = rig.local.seekedTo.size
+
+			rig.session.report(CastSenderEvents.Disconnected)
+			testScheduler.runCurrent()
+
+			assertEquals(false, rig.local.playing)
+			assertTrue(240.0 !in rig.local.seekedTo.drop(seeks), "the finished position was restored")
+		}
+
+	// casting/blob-source
+	@Test
+	fun aSenderOnlyAddressNeverReachesTheReceiver() =
+		runTest {
+			val local = VideoItem("local", url = "blob:https://example.com/00000000-0000-4000-8000-000000000001")
+			val rig = castingAt(0.0, listOf(local))
+
+			assertEquals(null, rig.session.loaded)
 		}
 
 	private companion object {
