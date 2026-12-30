@@ -66,6 +66,7 @@ object ContractShape {
 		setOf(
 			// Native answers whether it happened; web answers nothing, so no web call breaks.
 			"refreshAuth: with 0 argument(s) answers FLAG, web answers [NOTHING]",
+			"audioOutput: with 1 argument(s) answers FLAG, web answers [NOTHING]",
 			"transferTo: with 1 argument(s) answers FLAG, web answers [NOTHING]",
 			"crossfadeTo: with 1 argument(s) answers FLAG, web answers [NOTHING]",
 			"crossfadeTo: with 2 argument(s) answers FLAG, web answers [NOTHING]",

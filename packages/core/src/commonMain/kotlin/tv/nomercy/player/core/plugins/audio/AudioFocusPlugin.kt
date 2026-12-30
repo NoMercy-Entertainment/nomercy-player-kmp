@@ -132,12 +132,11 @@ public open class AudioFocusPlugin(
 		isAwaitingGain = false
 	}
 
-	// Called by whichever platform component detected a headphone or
-	// Bluetooth disconnect — Android's ACTION_AUDIO_BECOMING_NOISY broadcast,
-	// for the one platform that has one. Not routed through [AudioFocusPort]:
-	// becoming-noisy is a route change, not a grant or a loss, and the two
-	// ports would have nothing in common beyond both ending in a pause.
+	// A noisy broadcast can arrive before the list of outputs changes.
+	internal var pauseOnRemoval: () -> Boolean = { true }
+
 	public fun handleBecomingNoisy() {
+		if (!pauseOnRemoval()) return
 		apply(arbiter.onBecomingNoisy())
 	}
 

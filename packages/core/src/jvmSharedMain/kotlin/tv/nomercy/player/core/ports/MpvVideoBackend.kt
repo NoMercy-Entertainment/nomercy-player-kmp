@@ -220,6 +220,12 @@ public class MpvVideoBackend internal constructor(
 
 	@Volatile private var released: Boolean = false
 
+	override val outputRouter: AudioOutputRouter =
+		DesktopAudioRouter(
+			read = { name -> if (released) null else property(name) },
+			write = { name, value -> !released && mpv.mpv_set_property_string(handle, name, value) >= 0 },
+		)
+
 	// The one thing the poll cannot see. Every property a failed open leaves
 	// behind is the value it had before the load — duration zero, eof-reached
 	// false, no picture — so a stream that is broken and a stream that is slow

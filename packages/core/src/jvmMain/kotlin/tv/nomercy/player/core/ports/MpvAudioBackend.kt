@@ -47,6 +47,9 @@ public class MpvAudioBackend internal constructor(
 
 	override val deviceHost: DeviceHost? get() = current.deviceHost
 
+	private val routes = PairedAudioRouter({ current.outputRouter }, { standby?.outputRouter })
+	override val outputRouter: AudioOutputRouter get() = routes
+
 	override val reportsPlayingBeforeOutput: Boolean = true
 
 	private val crossfader = EqualPowerCrossfader()
@@ -135,6 +138,7 @@ public class MpvAudioBackend internal constructor(
 				it.useRecoveryLimits(limits)
 				standby = it
 			}
+		routes.prepareSecondaryOrThrow()
 		next.volume(0f)
 		if (muted) next.mute() else next.unmute()
 		next.load(url, LoadOptions(headers = headers).also { it.headerGate = current.loadGate })
@@ -184,6 +188,7 @@ public class MpvAudioBackend internal constructor(
 		outgoing.stop()
 		current = incoming
 		standby = outgoing
+		routes.swapped()
 		// The new handle announced its track before anyone listened to it.
 		subscriptions.filter { it.first == CanonicalBackendEvent.AUDIO_SELECTION_APPLIED }.forEach { it.second(null) }
 	}

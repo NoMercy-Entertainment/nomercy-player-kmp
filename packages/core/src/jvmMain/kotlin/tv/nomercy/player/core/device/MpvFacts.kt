@@ -30,19 +30,25 @@ internal data class MpvFacts(
 )
 
 /** Asks an mpv handle of its own, so a playing film is never touched. Null: mpv gave no answer. */
-internal fun readMpvFacts(mpv: LibMpv): MpvFacts? {
+internal fun <Value> queryMpv(
+	mpv: LibMpv,
+	read: LibMpv.(MpvHandle) -> Value,
+): Value? {
 	val handle: MpvHandle = mpv.mpv_create() ?: return null
 	return try {
 		for ((name, value) in mpvDecodingOptions) mpv.mpv_set_option_string(handle, name, value)
-		if (mpv.mpv_initialize(handle) < 0) null else mpv.factsOf(handle)
+		if (mpv.mpv_initialize(handle) < 0) null else mpv.read(handle)
 	} finally {
 		mpv.mpv_terminate_destroy(handle)
 	}
 }
 
 /** The facts of the libmpv this computer loads. Null: there is none, or it gave no answer. */
-internal fun machineMpvFacts(): MpvFacts? =
-	if (MpvVideoEngineProvider.isAvailable()) readMpvFacts(LibMpv.load()) else null
+internal fun machineMpvFacts(): MpvFacts? = machineMpv()?.let(::readMpvFacts)
+
+internal fun machineMpv(): LibMpv? = if (MpvVideoEngineProvider.isAvailable()) LibMpv.load() else null
+
+internal fun readMpvFacts(mpv: LibMpv): MpvFacts? = queryMpv(mpv, LibMpv::factsOf)
 
 private fun LibMpv.factsOf(handle: MpvHandle): MpvFacts? {
 	val version: String? = property(handle, "mpv-version")

@@ -11,11 +11,12 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.ports.AudioOutputRouter
 
 /** Changes that come together count as one: the device has to be quiet this long. */
 private const val QUIET_MS = 1_000L
@@ -27,6 +28,7 @@ internal class DeviceRules(
 	/** May this player move now? True: the one that plays is a "no". */
 	val moves: (isRefused: Boolean) -> Boolean,
 	val changed: suspend () -> Unit,
+	val checkOutput: suspend () -> Unit,
 )
 
 /** Asks the device again when its screen, sound output or heat changes, and moves on in the offer. */
@@ -37,20 +39,41 @@ internal class DeviceWatch(
 ) {
 	private var host: DeviceHost? = null
 	private var listening: Job? = null
+	private var router: AudioOutputRouter? = null
+	private var review: Job? = null
 
 	/** Runs for one interval after a move; a better source waits until it ends. */
 	private var rest: Job? = null
 
 	/** Listens to [next] in place of the host before it. Null stops listening. */
-	fun watch(next: DeviceHost?) {
-		if (next === host) return
+	fun watch(
+		next: DeviceHost?,
+		output: AudioOutputRouter? = null,
+	) {
+		if (next === host && output === router) return
 		listening?.cancel()
+		review?.cancel()
 		host = next
-		listening = next?.let { heard -> scope.launch { heard.changes().collectLatest { answer() } } }
+		router = output
+		val sources = listOfNotNull(next?.changes(), output?.changes())
+		if (sources.isEmpty()) return
+		listening =
+			scope.launch {
+				sources.merge().collect {
+					rules.checkOutput()
+					reconsider()
+				}
+			}
+	}
+
+	fun reconsider() {
+		review?.cancel()
+		review = scope.launch { answer() }
 	}
 
 	fun stop() {
 		watch(null)
+		review?.cancel()
 		rest?.cancel()
 	}
 

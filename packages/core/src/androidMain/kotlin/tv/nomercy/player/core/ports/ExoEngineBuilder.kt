@@ -308,7 +308,9 @@ private class EqualiserRenderersFactory(
 				.setEnableFloatOutput(false)
 				.setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
 				.setAudioProcessors(arrayOf(processor))
-		val sink: AudioSink = musicSound?.let { sound -> musicSink(context, builder, processor, sound) } ?: builder.build()
+		val sink: AudioSink =
+			musicSound?.let { sound -> musicSink(context, builder, processor, sound) }
+				?: builder.setAudioOutputProvider(routedTracks.provider).build()
 		return StereoBitstreamDecodingSink(sink)
 	}
 }

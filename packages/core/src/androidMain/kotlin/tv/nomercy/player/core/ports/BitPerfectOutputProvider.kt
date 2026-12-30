@@ -61,7 +61,11 @@ private open class WatchedOutput(
 	private val track: AudioTrack,
 	private val sound: EngineSound,
 ) : ForwardingAudioOutput(output) {
-	private val routing = AudioRouting.OnRoutingChangedListener { sound.judgeAgain() }
+	private val routing =
+		AudioRouting.OnRoutingChangedListener {
+			sound.judgeAgain()
+			sound.routeChanged()
+		}
 
 	init {
 		track.addOnRoutingChangedListener(routing, Handler(Looper.getMainLooper()))

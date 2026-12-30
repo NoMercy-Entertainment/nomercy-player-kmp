@@ -25,12 +25,6 @@ private val WEB_ONLY_METHODS =
 	setOf(
 		"container",
 		"audioContext",
-		// The browser's own output-device picker, Chrome only. No native platform
-		// has a picker to open — routing to a device you already know is
-		// audioOutput(id), which this player has. It used to be spelled
-		// selectAudioOutput(id) here, which is a different method wearing the
-		// contract's name for this one.
-		"selectAudioOutput",
 		// A runtime method-override table. The web needs one because a
 		// mixin-composed player cannot be subclassed; a Kotlin consumer subclasses
 		// and overrides one method (all are open but t, setup and similar).
@@ -137,10 +131,7 @@ class MethodSurfaceConformanceTest {
 
 	@Test
 	fun everyContractMethodOnCoreHasTheWebShape() {
-		// Their shape waits for the separate audio output design.
-		val leftAlone: Set<String> = setOf("audioOutput", "audioOutputs")
-		val checked: Set<String> =
-			contractBaseMethods() - WEB_ONLY_METHODS - NOT_YET_PORTED_METHODS - leftAlone
+		val checked: Set<String> = contractBaseMethods() - WEB_ONLY_METHODS - NOT_YET_PORTED_METHODS
 		val differences: List<String> = ContractShape.differences("video", ComposedPlayer::class, checked)
 
 		assertEquals("", differences.joinToString("\n"), "${differences.size} core method(s) differ in shape")
@@ -230,6 +221,7 @@ class MethodSurfaceConformanceTest {
 				"judge",
 				// PluginHost's answer for a plugin that hands a url to another device.
 				"sourceUrl",
+				"lastAudioOutputResult",
 			)
 	}
 }

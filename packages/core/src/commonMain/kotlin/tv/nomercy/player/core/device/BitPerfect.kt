@@ -119,7 +119,9 @@ private fun BitPerfectRoute.outputBlock(): BitPerfectReason? =
 	when (type) {
 		SoundOutputType.USB -> null
 		SoundOutputType.UNKNOWN -> BitPerfectReason.OUTPUT_NOT_KNOWN
-		SoundOutputType.SPEAKER, SoundOutputType.HDMI, SoundOutputType.BLUETOOTH -> BitPerfectReason.OUTPUT_NOT_USB
+		SoundOutputType.SPEAKER, SoundOutputType.HDMI, SoundOutputType.BLUETOOTH,
+		SoundOutputType.HEADPHONES, SoundOutputType.CAST,
+		-> BitPerfectReason.OUTPUT_NOT_USB
 	}
 
 private fun PlayedSound.formatBlock(): BitPerfectReason? {

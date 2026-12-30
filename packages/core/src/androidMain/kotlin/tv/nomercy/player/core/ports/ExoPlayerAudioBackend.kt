@@ -68,6 +68,9 @@ public class ExoPlayerAudioBackend(
 
 	override val deviceHost: DeviceHost? get() = current.deviceHost
 
+	private val routes = PairedAudioRouter({ current.outputRouter }, { standby?.outputRouter })
+	override val outputRouter: AudioOutputRouter get() = routes
+
 	override val reportsPlayingBeforeOutput: Boolean = true
 
 	private var standby: ExoPlayerVideoBackend? = null
@@ -194,6 +197,7 @@ public class ExoPlayerAudioBackend(
 	) {
 		if (isReleased) return
 		val next: ExoPlayerVideoBackend = standby ?: newStandby()
+		routes.prepareSecondaryOrThrow()
 		next.volume(0f)
 		next.load(url, LoadOptions(headers = headers).also { it.headerGate = current.authHeaders.gate })
 	}
@@ -279,6 +283,7 @@ public class ExoPlayerAudioBackend(
 		retiring.stop()
 		current = incoming
 		standby = retiring
+		routes.swapped()
 		standbyEqualiser?.let { incomingEqualiser ->
 			standbyEqualiser = currentEqualiser
 			currentEqualiser = incomingEqualiser

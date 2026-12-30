@@ -214,6 +214,8 @@ public interface MediaBackend {
 
 	/** The device this engine plays on, for a player whose app hands it no platform. */
 	public val deviceHost: DeviceHost? get() = null
+
+	public val outputRouter: AudioOutputRouter? get() = null
 }
 
 /** The state of an engine or a platform that has no way past the mixer. */

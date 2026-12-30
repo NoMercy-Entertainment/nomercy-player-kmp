@@ -19,6 +19,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugin.LifecycleRegistry
 import tv.nomercy.player.core.plugin.PluginRegistryStore
 import tv.nomercy.player.core.plugins.cast.CastConfig
+import tv.nomercy.player.core.ports.AudioOutputRouter
 import tv.nomercy.player.core.ports.AuthConfig
 import tv.nomercy.player.core.ports.CueParserRegistry
 import tv.nomercy.player.core.ports.DEFAULT_START_BITRATE_LIMIT
@@ -137,6 +138,9 @@ public data class PlayerConfig(
 	/** Who gets the token and the headers of this player. Null: nothing is added to a request. */
 	val auth: AuthConfig? = null,
 	val seekStep: Double = SKIP_SECONDS,
+	val pauseOnOutputLoss: Boolean = audioFocus,
+	/** Omit for the platform route. A factory returning null disables routing. */
+	val audioOutputRouter: (() -> AudioOutputRouter?)? = null,
 ) {
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()

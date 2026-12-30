@@ -36,3 +36,6 @@ public interface Platform {
 }
 
 public expect fun defaultPlatform(): Platform
+
+/** The engine owns its route. A platform shared by two players must never hold either engine. */
+internal interface EnginePlatform : Platform

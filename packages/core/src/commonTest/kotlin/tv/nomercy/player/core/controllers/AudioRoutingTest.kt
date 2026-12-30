@@ -8,12 +8,20 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import tv.nomercy.player.core.device.SoundOutputType
+import tv.nomercy.player.core.device.UnaskedDeviceHost
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.player.AudioTrackState
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AlwaysVisible
 import tv.nomercy.player.core.ports.AudioOutput
 import tv.nomercy.player.core.ports.AudioOutputKind
+import tv.nomercy.player.core.ports.AudioOutputResult
 import tv.nomercy.player.core.ports.AudioOutputRouter
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
@@ -105,6 +113,13 @@ private class StubRouter(
 	private val available: List<AudioOutput>,
 	private val acceptsChoice: Boolean = true,
 ) : AudioOutputRouter {
+	val changes = MutableSharedFlow<Unit>()
+	var pickerResult = AudioOutputResult.NOT_ALLOWED
+
+	override suspend fun selectAudioOutput(): AudioOutputResult = pickerResult
+
+	override fun changes(): MutableSharedFlow<Unit> = changes
+
 	var active: AudioOutput? = available.firstOrNull { it.isDefault }
 		private set
 
@@ -120,7 +135,159 @@ private class StubRouter(
 	}
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AudioRoutingTest {
+	@Test
+	fun openingThePickerIsNotADeviceSelection() =
+		runTest {
+			val router = StubRouter(listOf(SPEAKER, EARBUDS))
+			router.pickerResult = AudioOutputResult.ACCEPTED
+			val player = playerRouting(router)
+			assertEquals(AudioOutputResult.ACCEPTED, player.selectAudioOutput())
+			assertEquals(SPEAKER, player.audioOutput())
+			player.dispose()
+		}
+
+	@Test
+	fun aReplacementEngineGetsOnlyAChoiceThatStillExists() =
+		runTest {
+			val outputs = mutableListOf(SPEAKER, EARBUDS)
+
+			fun engine() =
+				object : FakeMediaBackend() {
+					override val outputRouter: AudioOutputRouter = StubRouter(outputs)
+				}
+			val player = ComposedPlayer(backend = engine(), scope = backgroundScope, storage = InMemoryStorage())
+			assertTrue(player.audioOutput(EARBUDS.id))
+			player.bridge.attach(engine())
+			runCurrent()
+			assertEquals(EARBUDS, player.audioOutput())
+			outputs.remove(EARBUDS)
+			player.bridge.attach(engine())
+			runCurrent()
+			assertEquals(SPEAKER, player.audioOutput())
+			outputs.add(EARBUDS)
+			player.bridge.attach(engine())
+			runCurrent()
+			assertEquals(SPEAKER, player.audioOutput())
+			player.dispose()
+		}
+
+	@Test
+	fun losingAnOutputBeforeSetupClearsThePreferenceWithoutPausing() =
+		runTest {
+			val available = mutableListOf(SPEAKER, EARBUDS)
+			val router = StubRouter(available)
+			val engine = FakeMediaBackend()
+			val player = ComposedPlayer(backend = engine, platform = RoutingPlatform(router), scope = backgroundScope)
+			assertTrue(player.audioOutput(EARBUDS.id))
+			runCurrent()
+			available.remove(EARBUDS)
+			router.changes.emit(Unit)
+			runCurrent()
+			assertEquals(SPEAKER, player.audioOutput())
+			assertEquals(0, engine.pauseCount)
+		}
+
+	@Test
+	fun disconnectPausesPlaybackOnlyWhenConfigured() =
+		runTest {
+			for (pause in listOf(false, true)) {
+				val available = mutableListOf(SPEAKER, EARBUDS)
+				val router = StubRouter(available)
+				val engine = FakeMediaBackend()
+				val player =
+					ComposedPlayer(
+						backend = engine,
+						platform = RoutingPlatform(router),
+						scope = backgroundScope,
+						storage = InMemoryStorage(),
+					)
+				player.setup(PlayerConfig(audioFocus = false, pauseOnOutputLoss = pause))
+				assertTrue(player.audioOutput(EARBUDS.id))
+				player.play()
+				runCurrent()
+				available.remove(EARBUDS)
+				router.changes.emit(Unit)
+				runCurrent()
+				assertEquals(SPEAKER, player.audioOutput())
+				assertEquals(if (pause) 1 else 0, engine.pauseCount)
+				player.dispose()
+			}
+		}
+
+	@Test
+	fun losingAChoiceClearsItAndFollowsThePauseSetting() =
+		runTest {
+			for (pause in listOf(true, false)) {
+				val available = mutableListOf(SPEAKER, EARBUDS)
+				val router = StubRouter(available)
+				val choice = OutputChoice()
+				assertEquals(AudioOutputResult.ACCEPTED, choice.select(router, EARBUDS.id))
+				available.remove(EARBUDS)
+				assertEquals(pause, choice.checkLoss(router, PlayerConfig(pauseOnOutputLoss = pause)))
+				assertEquals(SPEAKER, router.current())
+				assertFalse(choice.checkLoss(router, PlayerConfig()))
+				assertNull(choice.id)
+			}
+		}
+
+	@Test
+	fun changingOutputRequestsAnotherDeviceReview() =
+		runTest {
+			val reviewed = CompletableDeferred<SoundOutputType?>()
+			val facts = UnaskedDeviceHost.soundOutput().copy(type = SoundOutputType.BLUETOOTH)
+			val earbuds = EARBUDS.copy(formats = facts)
+			val player =
+				object : ComposedPlayer(
+					backend = FakeMediaBackend(),
+					platform = RoutingPlatform(StubRouter(listOf(SPEAKER, earbuds))),
+					scope = backgroundScope,
+				) {
+					override suspend fun onDeviceChanged() {
+						reviewed.complete(deviceHost()?.soundOutput()?.type)
+					}
+				}
+			assertTrue(player.audioOutput(EARBUDS.id))
+			assertEquals(SoundOutputType.BLUETOOTH, withTimeout(2_000) { reviewed.await() })
+			player.dispose()
+		}
+
+	@Test
+	fun aPreferenceIsSeparateFromWhatPlays() {
+		val kind: SoundOutputType = AudioOutputKind.HEADPHONES
+		val wired = AudioOutput("3", "Jack", kind, isChosen = true)
+		assertTrue(wired.isChosen)
+		assertFalse(wired.isInUse)
+		assertNull(wired.formats)
+	}
+
+	@Test
+	fun aRefusalHasAReasonAndReachesTheWarningChannel() =
+		runTest {
+			val player = playerRouting(StubRouter(listOf(SPEAKER)))
+			val warnings = mutableListOf<String>()
+			player.on(CoreEvents.Warning) { warnings += it.code }
+			assertFalse(player.audioOutput(EARBUDS.id))
+			assertEquals(AudioOutputResult.GONE, player.lastAudioOutputResult)
+			assertEquals(AudioOutputResult.NOT_ALLOWED, player.selectAudioOutput())
+			assertEquals(listOf("core:policy/audioOutputGone", "core:policy/audioOutputPickerUnsupported"), warnings)
+		}
+
+	@Test
+	fun setupCanReplaceOrRemoveTheRouter() =
+		runTest {
+			val player = playerRouting(StubRouter(listOf(SPEAKER)))
+			player.setup(PlayerConfig(audioOutputRouter = { StubRouter(listOf(EARBUDS)) }))
+			assertTrue(player.audioOutput(EARBUDS.id))
+			assertEquals(EARBUDS, player.audioOutput())
+			player.dispose()
+			val disabled = playerRouting(StubRouter(listOf(SPEAKER)))
+			disabled.setup(PlayerConfig(audioOutputRouter = { null }))
+			assertEquals(emptyList(), disabled.audioOutputs())
+			disabled.dispose()
+		}
+
 	@Test
 	fun subtitleEventOnItemChange() =
 		runTest {
@@ -151,7 +318,7 @@ class AudioRoutingTest {
 		}
 
 	private fun playerRouting(router: AudioOutputRouter?): ComposedPlayer =
-		ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router))
+		ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router), storage = InMemoryStorage())
 
 	@Test
 	fun theOutputsAreWhateverThePlatformFound() =

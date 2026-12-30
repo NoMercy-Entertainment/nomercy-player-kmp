@@ -43,13 +43,13 @@ internal class AndroidSoundRoute(
 	private fun nameOf(device: AudioDeviceInfo): String =
 		listOf(device.type, device.productName, device.encodings?.sorted(), device.channelCounts?.sorted()).toString()
 
-	private fun connectedOutputs(): List<AudioDeviceInfo> =
+	fun connectedOutputs(): List<AudioDeviceInfo> =
 		manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { device -> device.type !in CALL_OUTPUTS }
 
 	/** Older versions only say whether Bluetooth is chosen. Of several other outputs nobody tells which one plays. */
 	private fun connectedDevice(): AudioDeviceInfo? {
 		val (bluetooth: List<AudioDeviceInfo>, others: List<AudioDeviceInfo>) =
-			connectedOutputs().partition { device -> OUTPUT_TYPES[device.type] == SoundOutputType.BLUETOOTH }
+			connectedOutputs().partition { device -> outputKind(device.type) == SoundOutputType.BLUETOOTH }
 		return (if (isBluetoothChosen) bluetooth else others).singleOrNull()
 	}
 }
