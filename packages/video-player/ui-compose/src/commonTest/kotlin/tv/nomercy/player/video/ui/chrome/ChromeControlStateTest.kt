@@ -26,9 +26,10 @@ class ChromeControlStateTest {
 	@Test
 	fun anOpeningPlayOffersPause() {
 		val player = NMVideoPlayer()
-		val opening = PlayerState(playState = PlayState.LOADING)
+		val opening = PlayerState(playState = PlayState.LOADING, playPending = true)
 		assertTrue(chromeStateOf(player, opening, null).playing)
-		assertFalse(chromeStateOf(player, opening.copy(playState = PlayState.PAUSED), null).playing)
+		assertFalse(chromeStateOf(player, PlayerState(playState = PlayState.LOADING), null).playing)
+		assertFalse(chromeStateOf(player, PlayerState(playState = PlayState.PAUSED), null).playing)
 	}
 
 	private val idle = ChromeControlValues()

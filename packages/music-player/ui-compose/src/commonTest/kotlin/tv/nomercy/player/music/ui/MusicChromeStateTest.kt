@@ -30,9 +30,10 @@ import kotlin.test.assertTrue
 class MusicChromeStateTest {
 	@Test
 	fun anOpeningPlayOffersPauseInBothBars() {
-		val opening = PlayerState(playState = PlayState.LOADING)
+		val opening = PlayerState(playState = PlayState.LOADING, playPending = true)
 		assertTrue(musicChromeStateOf(opening, null).playing)
-		assertFalse(musicChromeStateOf(opening.copy(playState = PlayState.PAUSED), null).playing)
+		assertFalse(musicChromeStateOf(PlayerState(playState = PlayState.LOADING), null).playing)
+		assertFalse(musicChromeStateOf(PlayerState(playState = PlayState.PAUSED), null).playing)
 	}
 
 	@Test

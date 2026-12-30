@@ -13,7 +13,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
-import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
@@ -87,7 +86,7 @@ public fun musicChromeStateOf(
 	queue: List<MusicTrack> = emptyList(),
 ): MusicChromeState =
 	MusicChromeState(
-		playing = snapshot.playState == PlayState.PLAYING || snapshot.playState == PlayState.LOADING,
+		playing = snapshot.offersPause,
 		buffering = snapshot.bufferState != BufferState.IDLE,
 		track = track,
 		timeSeconds = snapshot.time,

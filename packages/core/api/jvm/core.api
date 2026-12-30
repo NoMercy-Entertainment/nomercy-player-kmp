@@ -6104,8 +6104,8 @@ public final class tv/nomercy/player/core/player/PlayerPhase$Companion {
 
 public final class tv/nomercy/player/core/player/PlayerState {
 	public fun <init> ()V
-	public fun <init> (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;D)V
-	public synthetic fun <init> (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DZ)V
+	public synthetic fun <init> (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ltv/nomercy/player/core/player/PlayerPhase;
 	public final fun component10 ()D
 	public final fun component11 ()Ltv/nomercy/player/core/media/PlaylistItem;
@@ -6118,6 +6118,7 @@ public final class tv/nomercy/player/core/player/PlayerState {
 	public final fun component18 ()Ltv/nomercy/player/core/player/CastState;
 	public final fun component19 ()D
 	public final fun component2 ()Ltv/nomercy/player/core/player/PlayState;
+	public final fun component20 ()Z
 	public final fun component3 ()Ltv/nomercy/player/core/player/SetupState;
 	public final fun component4 ()D
 	public final fun component5 ()D
@@ -6125,8 +6126,8 @@ public final class tv/nomercy/player/core/player/PlayerState {
 	public final fun component7 ()I
 	public final fun component8 ()Z
 	public final fun component9 ()Ltv/nomercy/player/core/player/VolumeState;
-	public final fun copy (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;D)Ltv/nomercy/player/core/player/PlayerState;
-	public static synthetic fun copy$default (Ltv/nomercy/player/core/player/PlayerState;Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DILjava/lang/Object;)Ltv/nomercy/player/core/player/PlayerState;
+	public final fun copy (Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DZ)Ltv/nomercy/player/core/player/PlayerState;
+	public static synthetic fun copy$default (Ltv/nomercy/player/core/player/PlayerState;Ltv/nomercy/player/core/player/PlayerPhase;Ltv/nomercy/player/core/player/PlayState;Ltv/nomercy/player/core/player/SetupState;DDDIZLtv/nomercy/player/core/player/VolumeState;DLtv/nomercy/player/core/media/PlaylistItem;IILtv/nomercy/player/core/player/RepeatState;Ltv/nomercy/player/core/player/ShuffleState;Ltv/nomercy/player/core/player/BufferState;Ltv/nomercy/player/core/player/NetworkState;Ltv/nomercy/player/core/player/CastState;DZILjava/lang/Object;)Ltv/nomercy/player/core/player/PlayerState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBufferState ()Ltv/nomercy/player/core/player/BufferState;
 	public final fun getBuffered ()D
@@ -6136,7 +6137,9 @@ public final class tv/nomercy/player/core/player/PlayerState {
 	public final fun getItem ()Ltv/nomercy/player/core/media/PlaylistItem;
 	public final fun getMuted ()Z
 	public final fun getNetworkState ()Ltv/nomercy/player/core/player/NetworkState;
+	public final fun getOffersPause ()Z
 	public final fun getPhase ()Ltv/nomercy/player/core/player/PlayerPhase;
+	public final fun getPlayPending ()Z
 	public final fun getPlayState ()Ltv/nomercy/player/core/player/PlayState;
 	public final fun getPlaybackRate ()D
 	public final fun getQueueLength ()I

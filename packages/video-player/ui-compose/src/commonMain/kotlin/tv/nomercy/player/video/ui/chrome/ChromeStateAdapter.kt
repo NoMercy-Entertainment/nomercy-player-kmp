@@ -33,7 +33,6 @@ import tv.nomercy.player.video.item.WatchProgress
 import tv.nomercy.player.video.item.normalizeWatchProgress
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.tv.TvChromeItem
-import tv.nomercy.player.video.ui.offersPause
 import kotlin.math.roundToInt
 
 // The player, as the chrome reads it.

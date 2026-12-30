@@ -16,7 +16,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
-import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.player.RepeatState
@@ -223,7 +222,7 @@ public class AppleMusicEngine(
 	private fun snapshotOf(state: PlayerState): AppleMusicSnapshot {
 		val tracks: List<AppleTrack> = player.queue().map { item: PlaylistItem -> trackOf(item) }
 		return AppleMusicSnapshot(
-			playing = state.playState == PlayState.PLAYING || state.playState == PlayState.LOADING,
+			playing = state.offersPause,
 			positionSeconds = state.time,
 			durationSeconds = state.duration,
 			volume = state.volume,

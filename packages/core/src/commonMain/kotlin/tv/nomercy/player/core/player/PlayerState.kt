@@ -42,4 +42,9 @@ public data class PlayerState(
 	val networkState: NetworkState = NetworkState.ONLINE,
 	val castState: CastState = CastState.UNAVAILABLE,
 	val seekStep: Double = SKIP_SECONDS,
-)
+	// The opening title will play. LOADING alone does not say so: a title can open to wait.
+	val playPending: Boolean = false,
+) {
+	/** The button to show is pause: the title plays, or it opens to play. */
+	val offersPause: Boolean get() = playState == PlayState.PLAYING || playPending
+}

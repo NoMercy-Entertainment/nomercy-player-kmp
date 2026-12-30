@@ -135,6 +135,17 @@ class PlayPendingTest {
 			finish(job)
 			assertEquals(listOf("true", "false", "play", "playing"), heard)
 			assertEquals(PlayState.LOADING, snapshot.playState)
+			assertEquals(true, snapshot.offersPause)
+		}
+
+	@Test
+	fun aTitleThatOpensToWaitOffersPlayTheWholeTime() =
+		runTest {
+			val job = opening(autoplay = false)
+			val snapshot = player.stateFlow.value
+			finish(job)
+			assertEquals(PlayState.LOADING, snapshot.playState)
+			assertEquals(listOf(false, false), listOf(snapshot.offersPause, player.stateFlow.value.offersPause))
 		}
 
 	@Test

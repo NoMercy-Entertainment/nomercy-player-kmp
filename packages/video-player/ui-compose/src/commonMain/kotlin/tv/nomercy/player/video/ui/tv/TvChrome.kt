@@ -42,7 +42,6 @@ import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
 import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
 import tv.nomercy.player.video.ui.chrome.rememberViewModeRevision
 import tv.nomercy.player.video.ui.chrome.shownSecond
-import tv.nomercy.player.video.ui.offersPause
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
 public class TvChrome(

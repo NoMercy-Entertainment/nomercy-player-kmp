@@ -31,7 +31,8 @@
 - Removing the current loaded item opens the next item and preserves pause. Remove any extra call to `next()`.
 - If the current item is last, removing it opens the previous item or stops playback when the queue is empty.
 - Listen for `ready` once at setup and `mediaReady` for each load.
-- `playState()` returns `PlayState.LOADING` while a title opens for playback. Show Pause while the `playPending` event says `true`.
+- `playState()` returns `PlayState.LOADING` while a title opens, also when it opens to wait. Show Pause while `PlayerState.offersPause` is `true`.
+- In Swift, pass `playPending: false` when you create `PlayerState`.
 - Read the resume point in seconds from `beforeLoad.data.startAt`. It now includes saved progress when no explicit start overrides it.
 - For a seek past the known end of a recorded title, use `beforeSeek.data.time` as the target in seconds. It now stops at the end.
 - Match playback failures by `reason`. Unclassified engine failures keep the old `media/decode-fatal-all` code.

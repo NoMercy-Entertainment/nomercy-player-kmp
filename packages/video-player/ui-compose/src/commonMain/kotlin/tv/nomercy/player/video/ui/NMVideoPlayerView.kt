@@ -210,6 +210,3 @@ public fun rememberIsPlaying(player: ComposedPlayer): Boolean {
 	val state: PlayerState by player.stateFlow.collectAsState()
 	return state.playState == PlayState.PLAYING
 }
-
-internal val PlayerState.offersPause: Boolean
-	get() = playState == PlayState.PLAYING || playState == PlayState.LOADING

@@ -18,7 +18,6 @@ import platform.AVFoundation.AVPlayer
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
-import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.plugin.Plugin
@@ -261,7 +260,7 @@ public class AppleVideoEngine(
 	// field. Two mappings that drift are two players.
 	private fun snapshotOf(state: PlayerState): AppleVideoSnapshot =
 		AppleVideoSnapshot(
-			playing = state.playState == PlayState.PLAYING || state.playState == PlayState.LOADING,
+			playing = state.offersPause,
 			// Anything other than idle means the picture is not advancing, which is
 			// the one question a spinner answers.
 			buffering = state.bufferState != BufferState.IDLE,

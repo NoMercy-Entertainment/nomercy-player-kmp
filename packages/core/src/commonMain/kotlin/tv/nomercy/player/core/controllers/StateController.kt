@@ -194,6 +194,7 @@ public class StateController(
 		return PlayerState(
 			phase = ctx.phase,
 			playState = playState(),
+			playPending = ctx.playPending,
 			time = ctx.internalCurrentTime,
 			duration = ctx.internalDuration,
 			buffered = time.buffered(),
