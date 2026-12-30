@@ -88,7 +88,8 @@ public class AssSubtitlesPlugin internal constructor(
 				whole.read(url) { options -> fetch(url, options) }.also { fonts.script(it) }
 			} else {
 				val address = resolveUrl(fonts.request(url), UrlCategory.FONT)
-				fonts.receive(url, fontBytes(fetch(address.href).requireOk(), kind))
+				val response = fonts.inTurn { fetch(address.href) }
+				fonts.receive(url, fontBytes(response.requireOk(), kind))
 			}
 		}
 

@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.ass
 
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -17,8 +19,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import tv.nomercy.libass.FontManifest
 import tv.nomercy.libass.FontSources
 import tv.nomercy.libass.TtfNameParser
+import tv.nomercy.player.core.ports.FetchResponse
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+
+/** Font files at once, as on web. The video needs the rest of the connection. */
+private const val FONT_DOWNLOADS = 2
 
 private val signingFields = setOf("key", "sig", "signature", "token", "expires", "access_token")
 
@@ -27,6 +33,9 @@ internal class FontRequests {
 	private val first = mutableMapOf<String, String>()
 	private val latest = mutableMapOf<String, String>()
 	private val names = mutableMapOf<String, List<String>>()
+
+	/** Shared by a load and the one that replaces it. */
+	val downloads = Semaphore(FONT_DOWNLOADS)
 
 	fun sources(fonts: FontSources): FontSources = fonts.copy(urls = fonts.urls.map(::cacheKey))
 
@@ -98,7 +107,11 @@ internal class FontRequests {
 }
 
 private fun fontFile(url: String): String =
-	url.substringBefore('?').substringBefore('#').substringAfterLast('/').lowercase()
+	url
+		.substringBefore('?')
+		.substringBefore('#')
+		.substringAfterLast('/')
+		.lowercase()
 
 /** A superseded load and its replacement can both be suspended in the fetcher. */
 internal class TrackFonts(
@@ -119,6 +132,8 @@ internal class TrackFonts(
 		if (url != sources.manifestUrl) failed.add(url)
 		return requests.request(url)
 	}
+
+	suspend fun inTurn(download: suspend () -> FetchResponse): FetchResponse = requests.downloads.withPermit { download() }
 
 	fun receive(
 		url: String,
