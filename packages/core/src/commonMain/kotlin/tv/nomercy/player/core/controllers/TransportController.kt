@@ -74,7 +74,8 @@ public class TransportController(
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
 		ctx.expiredPosition()?.let { seek(it, opts) }
-		if (asked == ctx.halts) startPlayback(opts)
+		val ready = ctx.phase != PlayerPhase.ENDED || seek(0.0, opts)
+		if (ready && asked == ctx.halts) startPlayback(opts)
 	}
 
 	private suspend fun startPlayback(opts: ActionOptions) {

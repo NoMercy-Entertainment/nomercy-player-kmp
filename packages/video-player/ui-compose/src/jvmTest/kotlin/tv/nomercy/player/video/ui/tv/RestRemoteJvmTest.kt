@@ -48,7 +48,7 @@ class RestRemoteJvmTest {
 			val chrome = rememberTvChrome(player)
 			LaunchedEffect(player) {
 				player.setup()
-				player.queue(listOf(ChromeTestItem()))
+				player.queue(listOf(ChromeTestItem("first"), ChromeTestItem("second")))
 				player.play()
 				chrome.controller.dismissPreScreen()
 			}
@@ -83,12 +83,12 @@ class RestRemoteJvmTest {
 			onNodeWithTag(ROOT_TAG).performKeyInput { pressKey(Key.DirectionUp) }
 			val destinations =
 				listOf(
-					move(strings.next, Key.DirectionUp),
-					move(strings.episodes, Key.DirectionRight),
-					move(strings.subtitles, Key.DirectionLeft),
-					move(strings.episodes, Key.DirectionDown),
+					move(strings.pause, Key.DirectionUp),
+					move(strings.settings, Key.DirectionRight),
+					move(strings.next, Key.DirectionLeft),
+					move(strings.settings, Key.DirectionDown),
 				)
-			assertEquals(listOf(strings.episodes, strings.subtitles, strings.episodes, strings.next), destinations)
+			assertEquals(listOf(strings.settings, strings.next, strings.settings, strings.pause), destinations)
 		}
 
 	private fun ComposeUiTest.move(

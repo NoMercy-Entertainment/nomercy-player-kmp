@@ -78,6 +78,8 @@ class RestPlaybackKeysTest {
 			backend.fire(CanonicalBackendEvent.ENDED)
 			testScheduler.runCurrent()
 			assertEquals(TransportPlaybackState.STOPPED, system.lastState)
+			assertEquals(backend.durationValue, backend.currentTime())
+			assertEquals(backend.durationValue, player.time())
 
 			pressPlay(player)
 

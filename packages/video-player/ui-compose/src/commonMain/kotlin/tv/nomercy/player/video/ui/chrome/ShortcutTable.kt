@@ -64,6 +64,32 @@ private class ShortcutWords(
 private const val ARROWS = "← / →"
 private const val SHIFT = "Shift"
 
+internal fun List<ShortcutGroup>.boundTo(bindings: Set<String>): List<ShortcutGroup> =
+	mapNotNull { group ->
+		val visible = group.entries.filter { it.isBound(bindings) }
+		if (visible.isEmpty()) null else group.copy(entries = visible)
+	}
+
+private fun ShortcutEntry.isBound(bindings: Set<String>): Boolean {
+	val prefix = if (keys.size > 1) keys.first().lowercase() + "+" else ""
+	val key = keys.last()
+	val canonical =
+		when (key) {
+			"?" -> return true
+			ARROWS -> return prefix + "ArrowLeft" in bindings && prefix + "ArrowRight" in bindings
+			"Space" -> " "
+			"↑" -> "ArrowUp"
+			"↓" -> "ArrowDown"
+			"←" -> "ArrowLeft"
+			"→" -> "ArrowRight"
+			"Esc" -> "Back"
+			"–" -> "-"
+			"F11" -> key
+			else -> key.lowercase()
+		}
+	return prefix + canonical in bindings
+}
+
 private fun playbackGroup(words: ShortcutWords): ShortcutGroup =
 	ShortcutGroup(
 		title = words.group("playback"),

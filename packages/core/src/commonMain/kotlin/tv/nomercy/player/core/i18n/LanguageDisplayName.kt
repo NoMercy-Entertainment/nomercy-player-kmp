@@ -55,7 +55,7 @@ public fun languageDisplayName(
 	code: String?,
 	locale: String,
 ): String? {
-	if (code.isNullOrBlank()) return null
+	if (code.isNullOrBlank() || !LANGUAGE_TAG.matches(code)) return null
 
 	val bcp47: String = ISO3_QUIRKS[code.lowercase()] ?: code
 	val name: String? = platformLanguageName(bcp47, locale)
@@ -69,3 +69,6 @@ public fun languageDisplayName(
 			!answer.equals(code, ignoreCase = true)
 	}
 }
+
+// Platform locale parsers can silently discard a malformed suffix.
+private val LANGUAGE_TAG = Regex("[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*")

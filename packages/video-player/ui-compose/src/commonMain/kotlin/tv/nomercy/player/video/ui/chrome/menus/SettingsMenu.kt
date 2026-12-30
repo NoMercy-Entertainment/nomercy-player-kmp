@@ -46,6 +46,7 @@ import tv.nomercy.player.video.ui.chrome.ChromeSlots
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.ChromeTranslations
 import tv.nomercy.player.video.ui.chrome.LocalChromeSlots
+import tv.nomercy.player.video.ui.chrome.displayRate
 import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.ui.chrome.trimRate
 import tv.nomercy.player.video.ui.rememberDeviceCapabilities
@@ -369,9 +370,12 @@ private fun SpeedMenu(
 	strings: MenuStrings,
 	onMenuChange: (MenuState) -> Unit,
 ) {
+	val current = displayRate(state.rate)
+	val speeds = if (current in SPEEDS) SPEEDS else (SPEEDS + state.rate).sorted()
 	MenuPane {
-		items(SPEEDS) { speed ->
-			MenuRow(speedLabel(speed, strings), isCurrent = speed == state.rate, tag = "$ROW_SPEED_VALUE$speed") {
+		items(speeds) { speed ->
+			val selected = displayRate(speed) == current
+			MenuRow(speedLabel(speed, strings), isCurrent = selected, tag = "$ROW_SPEED_VALUE$speed") {
 				commands.setRate(speed)
 				onMenuChange(MenuState.Hidden)
 			}
@@ -473,7 +477,7 @@ private const val UNKNOWN_LANGUAGE = "und"
 internal fun speedLabel(
 	speed: Float,
 	strings: MenuStrings,
-): String = if (speed == 1f) strings.normalSpeed else "${trimRate(speed)}×"
+): String = if (displayRate(speed) == 1f) strings.normalSpeed else "${trimRate(speed)}×"
 
 // The rates every player offers. Written here rather than asked of the engine,
 // because an engine reports what it can do and this is what a viewer should be

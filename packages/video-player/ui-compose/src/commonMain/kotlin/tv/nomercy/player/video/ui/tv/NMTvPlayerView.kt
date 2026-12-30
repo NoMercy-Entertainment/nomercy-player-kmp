@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.input.PlayerKey
@@ -68,6 +69,7 @@ internal fun TvPlayerFrame(
 	val ui: TvChromeUi by controller.ui.collectAsState()
 	val screens = LocalTvScreens.current
 	val root: FocusRequester = remember { FocusRequester() }
+	val activation = remember(controller) { Activation() }
 
 	var rootHasFocus: Boolean by remember { mutableStateOf(false) }
 
@@ -79,9 +81,12 @@ internal fun TvPlayerFrame(
 				.fillMaxSize()
 				.testTag(ROOT_TAG)
 				.focusRequester(root)
-				.onFocusChanged { rootHasFocus = it.hasFocus }
+				.onFocusChanged {
+					rootHasFocus = it.hasFocus
+					if (!it.hasFocus) activation.reset()
+				}.onPreviewKeyEvent(activation::consumeRepeat)
 				.onKeyEvent { event ->
-					val key: PlayerKey? = playerKeyOf(event)
+					val key = playerKeyOf(event)
 					key != null && (scene.handle(key, screens) || onUnhandledKey(key))
 				}.focusable(),
 	) {

@@ -346,6 +346,10 @@ public final class tv/nomercy/player/video/ui/chrome/ChromeGestures {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class tv/nomercy/player/video/ui/chrome/ChromeInputKt {
+	public static final fun getLocalPauseOnShortcuts ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class tv/nomercy/player/video/ui/chrome/ChromeLayout {
 	public static final field $stable I
 	public fun <init> ()V

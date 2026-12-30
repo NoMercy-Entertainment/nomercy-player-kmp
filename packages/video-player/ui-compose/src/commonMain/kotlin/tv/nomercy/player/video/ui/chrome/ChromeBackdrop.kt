@@ -72,16 +72,12 @@ public fun ChromeBackdrop(
 /**
  * Whether the backdrop should be up, from the app's own condition.
  *
- * `duration <= 0 || time == 0` — not `!isPlaying`. The difference is the whole
- * point: a paused film has a frame on screen and needs no still behind it, while
- * a film that has been asked to play but has not decoded anything yet has
- * nothing, and that is the moment this covers. Reading it as "not playing" would
- * put artwork over the picture every time somebody paused.
+ * A zero duration can be a live stream with a frame already on screen.
  */
 public fun backdropIsVisible(
 	durationSeconds: Double,
 	currentSeconds: Double,
-): Boolean = durationSeconds <= 0.0 || currentSeconds == 0.0
+): Boolean = durationSeconds < 0.0 || currentSeconds == 0.0
 
 internal const val BACKDROP_TAG = "nm-chrome-backdrop"
 

@@ -10,6 +10,7 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -112,7 +117,8 @@ private fun ShortcutsCard(
 			Modifier
 				.widthIn(max = CARD_MAX_WIDTH)
 				.clip(RoundedCornerShape(CARD_RADIUS))
-				.background(CARD_BACKGROUND),
+				.background(CARD_BACKGROUND)
+				.then(cardInput()),
 	) {
 		KeyboardDecoration(
 			modifier =
@@ -145,6 +151,13 @@ private fun ShortcutsCard(
 			)
 		}
 	}
+}
+
+@Composable
+private fun cardInput(): Modifier {
+	val focus = remember { FocusRequester() }
+	LaunchedEffect(focus) { focus.requestFocus() }
+	return Modifier.pointerInput(Unit) { detectTapGestures {} }.focusRequester(focus).focusable()
 }
 
 // `grid-template-columns: repeat(3, 1fr)` with `gap: 28px 60px`.

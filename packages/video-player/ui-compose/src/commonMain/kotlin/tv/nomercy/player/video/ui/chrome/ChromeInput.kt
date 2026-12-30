@@ -10,6 +10,9 @@ package tv.nomercy.player.video.ui.chrome
 
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,10 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import tv.nomercy.player.core.input.KeyCombo
 import tv.nomercy.player.core.input.KeyHandlerScope
 import tv.nomercy.player.core.input.PlayerKey
+import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 
 /**
@@ -36,11 +42,34 @@ public class ShortcutsPanel(
 	public val onDismiss: () -> Unit,
 )
 
-@Composable
-internal fun rememberShortcutsPanel(): ShortcutsPanel {
-	var open: Boolean by remember { mutableStateOf(false) }
+/** Provide false to keep playback running while keyboard help is open. */
+public val LocalPauseOnShortcuts: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
-	return ShortcutsPanel(open = open, onToggle = { open = !open }, onDismiss = { open = false })
+@Composable
+internal fun rememberShortcutsPanel(
+	player: NMVideoPlayer,
+	commands: ChromeCommands,
+): ShortcutsPanel {
+	val pause = LocalPauseOnShortcuts.current
+	var open by remember(player) { mutableStateOf(false) }
+	var resumeItem by remember(player) { mutableStateOf<String?>(null) }
+
+	fun dismiss() {
+		open = false
+		val item = resumeItem ?: return
+		resumeItem = null
+		if (player.item()?.id == item && player.playState() == PlayState.PAUSED) commands.setPlaying(true)
+	}
+
+	fun toggle() {
+		if (open) return dismiss()
+		open = true
+		if (pause && player.playState() == PlayState.PLAYING) {
+			resumeItem = player.item()?.id
+			commands.setPlaying(false)
+		}
+	}
+	return ShortcutsPanel(open, ::toggle, ::dismiss)
 }
 
 /**
@@ -56,19 +85,18 @@ internal class TouchZoneInput(
 	val nowMs: () -> Long,
 )
 
+internal val LocalChromeFocus = compositionLocalOf<ChromeFocus?> { null }
+
+internal class ChromeFocus {
+	val requester = FocusRequester()
+	var active = false
+}
+
 internal class ChromeInput(
 	val keys: VideoKeyHandlerPlugin?,
 	val controller: ChromeController,
 	val zones: TouchZoneInput,
 	val gestures: ChromeGestures?,
-	/**
-	 * `?` — the web's `shortcuts.help`, and Escape to close it again.
-	 *
-	 * Handled here rather than in the key-handler plugin because the plugin acts on
-	 * the PLAYER and this opens a panel: nothing about the playback changes. It was
-	 * bound in neither, so a player with thirty-four shortcuts had no way to tell
-	 * anybody they existed.
-	 */
 	val panel: ShortcutsPanel,
 	/**
 	 * The key handler's focus target, remembered by the caller.
@@ -78,7 +106,7 @@ internal class ChromeInput(
 	 * that was never attached to a node does nothing at all — which would make
 	 * this fix look applied and change nothing.
 	 */
-	val focus: FocusRequester,
+	val focus: ChromeFocus,
 ) {
 	val pointerDriven: Boolean get() = keys != null
 
@@ -96,12 +124,13 @@ internal class ChromeInput(
 			Modifier
 		} else {
 			Modifier
-				.focusRequester(focus)
+				.onFocusChanged { focus.active = it.hasFocus }
+				.focusRequester(focus.requester)
 				.focusable()
 				.pointerActivity(
 					onMove = controller::bumpActivity,
 					onExit = controller::onPointerExit,
-					onPress = { runCatching { focus.requestFocus() } },
+					onPress = { focus.requester.requestFocus() },
 				)
 		}
 
@@ -134,16 +163,18 @@ internal class ChromeInput(
 	fun WindowKeys() {
 		val handler: VideoKeyHandlerPlugin = keys ?: return
 
-		WindowKeyEvents(enabled = handler.scope == KeyHandlerScope.Window) { combo ->
-			handlePress(handler, combo)
+		val window = handler.scope == KeyHandlerScope.Window
+		LaunchedEffect(focus, window, panel.open) {
+			if (window && !panel.open) focus.requester.requestFocus()
 		}
+		WindowKeyEvents(enabled = window) { combo -> handlePress(handler, combo) }
 	}
 
 	private fun handlePress(
 		handler: VideoKeyHandlerPlugin,
 		combo: KeyCombo?,
 	): Boolean {
-		if (combo == null) return false
+		if (combo == null || !handler.enabled()) return false
 
 		controller.bumpActivity()
 
@@ -154,7 +185,7 @@ internal class ChromeInput(
 			return true
 		}
 
-		return handler.handle(combo)
+		return !panel.open && handler.handle(combo)
 	}
 
 	private fun isShortcutsKey(combo: KeyCombo): Boolean = isShortcutsCombo(combo, panel.open)
@@ -170,14 +201,15 @@ internal class ChromeInput(
 internal fun ShortcutsLayer(
 	panel: ShortcutsPanel,
 	seekStep: Double,
+	handler: VideoKeyHandlerPlugin?,
 ) {
-	if (!panel.open) return
+	if (!panel.open || handler == null) return
 
 	val locale: String = rememberChromeLocale()
 
 	ShortcutsOverlay(
 		title = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.title"),
-		groups = shortcutGroups(locale, seekStep),
+		groups = shortcutGroups(locale, seekStep).boundTo(handler.bindings().keys),
 		hint = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.hint"),
 		onDismiss = panel.onDismiss,
 	)

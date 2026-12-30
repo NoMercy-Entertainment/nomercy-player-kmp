@@ -100,6 +100,13 @@ more entry point are not yet decided — check `ChromeSlotResolution`'s own
 call sites in `VideoChrome.kt` for the slots that are wired today (`TopBar`,
 `Transport`, `Scrubber`) before relying on this for `SettingsMenu`.
 
+## Keyboard help
+
+Opening keyboard help pauses a playing video. Closing help resumes the same
+item only if help paused it. To keep playing while the guide is open, wrap
+the player in `CompositionLocalProvider(LocalPauseOnShortcuts provides false)`.
+Import `LocalPauseOnShortcuts` from `tv.nomercy.player.video.ui.chrome`.
+
 ## What's wired where
 
 | | `Overlay`/`SidePanel` (additive) | `TopBar`/`Transport`/`Scrubber` (replaces-aware) | `SettingsMenu` |

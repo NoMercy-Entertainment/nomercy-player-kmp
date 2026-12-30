@@ -32,8 +32,9 @@ class SameNameAsWebVideoTest {
 			assertEquals<Any>(TheaterState.OFF, subject.theater())
 
 			subject.fullscreen(true)
-			subject.pip(true)
 			assertEquals<Any>(FullscreenState.ON, subject.fullscreen())
+			subject.pip(true)
+			assertEquals<Any>(FullscreenState.OFF, subject.fullscreen())
 			assertEquals<Any>(PipState.ON, subject.pip())
 		}
 

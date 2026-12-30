@@ -11,6 +11,8 @@ package tv.nomercy.player.video.ui.chrome
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.video.NMVideoPlayer
 
 // The chrome plugin, if the host registered one, gets the live controller for
@@ -27,5 +29,20 @@ internal fun HoldChromePlugin(
 	DisposableEffect(plugin, controller) {
 		plugin?.controller = controller
 		onDispose { if (plugin?.controller === controller) plugin?.controller = null }
+	}
+	DisposableEffect(player, controller) {
+		var held = false
+
+		fun update(connected: Boolean) {
+			if (held == connected) return
+			held = connected
+			if (held) controller.holdChrome() else controller.releaseChrome()
+		}
+		update(player.castState() == CastState.CONNECTED)
+		val subscription = player.on(CoreEvents.CastState) { update(player.castState() == CastState.CONNECTED) }
+		onDispose {
+			subscription.dispose()
+			update(false)
+		}
 	}
 }

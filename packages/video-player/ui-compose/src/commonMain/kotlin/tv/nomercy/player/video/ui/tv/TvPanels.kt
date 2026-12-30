@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,12 +27,20 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.launch
 import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvTrack
@@ -139,6 +148,7 @@ internal class TrackList(
 	val title: String,
 	val tracks: List<TvTrack>,
 	val initialFocus: Boolean = true,
+	val wrap: Boolean = false,
 )
 
 @Composable
@@ -149,9 +159,11 @@ internal fun TrackColumn(
 	footer: (@Composable () -> Unit)? = null,
 ) {
 	val tracks = column.tracks
-	val focus = remember { FocusRequester() }
+	val targets = remember(tracks) { tracks.map { FocusRequester() } }
 	val current = tracks.indexOfFirst { it.isCurrent }.coerceAtLeast(0)
 	val list = rememberLazyListState(initialFirstVisibleItemIndex = current)
+	val scope = rememberCoroutineScope()
+	val move: (Int) -> Unit = { index -> scope.launch { list.focusTrack(index, targets) } }
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(tvTheme.medium)) {
 		BasicText(column.title, style = tvTheme.message)
 		LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(tvTheme.small)) {
@@ -159,8 +171,9 @@ internal fun TrackColumn(
 				TvMenuItem(
 					track.label,
 					{ select(track.id) },
+					modifier = if (column.wrap) trackTabs(index, tracks.size, move) else Modifier,
 					isCurrent = track.isCurrent,
-					focusRequester = if (index == current) focus else null,
+					focusRequester = targets[index],
 				)
 			}
 			if (footer != null && tracks.isNotEmpty()) item { footer() }
@@ -169,11 +182,32 @@ internal fun TrackColumn(
 	}
 	if (column.initialFocus && tracks.isNotEmpty()) {
 		LaunchedEffect(current) {
-			list.scrollToItem(current)
-			withFrameNanos {}
-			focus.requestFocus()
+			list.focusTrack(current, targets)
 		}
 	}
+}
+
+private fun trackTabs(
+	index: Int,
+	count: Int,
+	move: (Int) -> Unit,
+): Modifier =
+	Modifier.onPreviewKeyEvent { event ->
+		val tab = event.key == Key.Tab && event.type == KeyEventType.KeyDown
+		if (tab) {
+			val step = if (event.isShiftPressed) -1 else 1
+			move((index + step).mod(count))
+		}
+		tab
+	}
+
+private suspend fun LazyListState.focusTrack(
+	index: Int,
+	targets: List<FocusRequester>,
+) {
+	if (layoutInfo.visibleItemsInfo.none { it.index == index }) scrollToItem(index)
+	withFrameNanos {}
+	targets[index].requestFocus()
 }
 
 @Composable
