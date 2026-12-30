@@ -149,7 +149,7 @@ public class ExoPlayerAudioBackend(
 
 	override fun volume(): Float = current.volume()
 
-	override fun volume(value: Float): Unit = current.volume(value)
+	override fun volume(value: Float): Unit = crossfader.volume(current, value)
 
 	override fun mute(): Unit = current.mute()
 

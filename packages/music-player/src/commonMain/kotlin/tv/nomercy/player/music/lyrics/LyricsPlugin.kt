@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.music.lyrics
 
+import kotlinx.coroutines.Job
 import tv.nomercy.player.core.cues.Cue
 import tv.nomercy.player.core.cues.TextPayload
 import tv.nomercy.player.core.events.CoreEvents
@@ -95,6 +96,7 @@ public open class LyricsPlugin(
 	override val options: LyricsOptions get() = opts
 
 	private val tracker = CueTracker<TextPayload>()
+	private var request: Job? = null
 	private var itemGeneration: Long = 0
 
 	// `all` and `current`, because those are the reference's names for these.
@@ -110,16 +112,11 @@ public open class LyricsPlugin(
 
 	override fun use() {
 		on(CoreEvents.Item) { change: ItemChange ->
-			val generation = ++itemGeneration
-			// Cleared first, always. A track whose lyrics fail to arrive must
-			// not leave the previous track's words on the screen, which is a
-			// worse failure than showing none: it is confidently wrong.
-			tracker.load(emptyList())
-			emit(LyricsEvents.Cleared, Unit)
-
+			clear()
+			val generation = itemGeneration
 			val item: PlaylistItem? = change.item
 			if (opts.autoFetch && item != null) {
-				opts.getLyricsUrl(item)?.let { url -> launch { fetchInto(url, generation) } }
+				opts.getLyricsUrl(item)?.let { url -> request = launch { fetchInto(url, generation) } }
 			}
 		}
 
@@ -160,6 +157,8 @@ public open class LyricsPlugin(
 	 */
 	public fun clear() {
 		itemGeneration++
+		request?.cancel()
+		request = null
 		tracker.load(emptyList())
 		emit(LyricsEvents.Cleared, Unit)
 	}

@@ -77,7 +77,7 @@ public class Html5AudioBackend internal constructor(
 
 	override fun volume(): Float = current.volume()
 
-	override fun volume(value: Float): Unit = current.volume(value)
+	override fun volume(value: Float): Unit = crossfader.volume(current, value)
 
 	// Mute is per element, so it follows both elements and the next standby.
 	private var muted: Boolean = false

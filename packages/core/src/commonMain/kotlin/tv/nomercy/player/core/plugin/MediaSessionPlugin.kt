@@ -86,7 +86,7 @@ public open class MediaSessionPlugin(
 		wire(opened)
 		followSeekStep()
 
-		on(CoreEvents.Item) { change -> startItem(change.item) }
+		listenForTitles()
 		on(CoreEvents.BackendLoading) { openingTitle() }
 		// The rows either side of the playing one change when the queue does,
 		// with no item change to carry them.
@@ -134,7 +134,7 @@ public open class MediaSessionPlugin(
 			durationMs = newDurationMs
 			val isNews: Boolean = changed || live() != pushedLive
 			if (firstTickForItem || isNews) {
-				playbackItem()?.let { pushNowPlaying(it) }
+				(incoming ?: playbackItem())?.let { pushNowPlaying(it) }
 			}
 		}
 		on(CoreEvents.Seek) { position ->
@@ -164,6 +164,7 @@ public open class MediaSessionPlugin(
 	}
 
 	override fun dispose() {
+		incoming = null
 		transport?.release()
 		transport = null
 	}
@@ -274,6 +275,27 @@ public open class MediaSessionPlugin(
 		if (lastState == TransportPlaybackState.PLAYING) settle(TransportPlaybackState.PAUSED)
 	}
 
+	private var incoming: PlaylistItem? = null
+
+	private fun listenForTitles() {
+		on(CoreEvents.Item) { change ->
+			incoming = null
+			startItem(change.item)
+		}
+		on(CoreEvents.TransitionStart) { transition ->
+			if (!isPassivelyMirroring()) {
+				incoming = transition.incoming
+				pushNowPlaying(transition.incoming)
+			}
+		}
+		on(CoreEvents.TransitionCancelled) {
+			if (incoming != null) {
+				incoming = null
+				playbackItem()?.let { pushNowPlaying(it) }
+			}
+		}
+	}
+
 	private fun listenForSessionEnd() {
 		on(CoreEvents.PlayPrevented) { withdrawPlay() }
 		on(CoreEvents.ItemFailed) { failure ->
@@ -284,6 +306,7 @@ public open class MediaSessionPlugin(
 		// Only a viewer stop takes the title off the lock screen.
 		on(CoreEvents.Ended) { settle(TransportPlaybackState.STOPPED) }
 		on(CoreEvents.Stop) {
+			incoming = null
 			announced = null
 			failureText = null
 			settle(TransportPlaybackState.STOPPED)

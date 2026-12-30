@@ -81,7 +81,7 @@ public class AVPlayerAudioBackend : AudioBackend {
 
 	override fun volume(): Float = current.volume()
 
-	override fun volume(value: Float): Unit = current.volume(value)
+	override fun volume(value: Float): Unit = crossfader.volume(current, value)
 
 	// Mute is per AVPlayer, so it follows both players and the next standby.
 	private var muted: Boolean = false

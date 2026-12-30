@@ -34,16 +34,35 @@ public class EqualPowerCrossfader(
 
 	private class Ramp(
 		val outgoing: GainSink,
-		val startVolume: Float,
-	)
+		val incoming: GainSink,
+		val fade: Fade,
+	) {
+		var volume = fade.startVolume
+		private var progress = 0.0
+
+		fun applyGains(fraction: Double = progress) {
+			progress = fraction
+			incoming.gain(volume * fade.curve.gain(progress).toFloat())
+			outgoing.gain(volume * fade.curve.gain(1.0 - progress).toFloat())
+		}
+	}
 
 	private var running: Ramp? = null
+
+	internal fun volume(
+		current: MediaBackend,
+		value: Float,
+	) {
+		val ramp = running ?: return current.volume(value)
+		ramp.volume = value
+		ramp.applyGains()
+	}
 
 	/** Ends a running fade where it is: [run] answers false, and the outgoing handle is back at its own volume. */
 	public fun cancel() {
 		val ramp: Ramp = running ?: return
 		running = null
-		ramp.outgoing.gain(ramp.startVolume)
+		ramp.outgoing.gain(ramp.volume)
 	}
 
 	// Ramps [outgoing] down and [incoming] up over [durationMs], then releases
@@ -58,7 +77,7 @@ public class EqualPowerCrossfader(
 		incoming: GainSink,
 		fade: Fade,
 	): Boolean {
-		val ramp = Ramp(outgoing, fade.startVolume)
+		val ramp = Ramp(outgoing, incoming, fade)
 		running = ramp
 		try {
 			// Silence first, so the incoming track cannot be heard at full volume
@@ -68,16 +87,14 @@ public class EqualPowerCrossfader(
 
 			var elapsed: Long = 0
 			while (running === ramp && elapsed < fade.durationMs) {
-				val progress: Double = elapsed.toDouble() / fade.durationMs
-				incoming.gain(fade.startVolume * fade.curve.gain(progress).toFloat())
-				outgoing.gain(fade.startVolume * fade.curve.gain(1.0 - progress).toFloat())
+				ramp.applyGains(elapsed.toDouble() / fade.durationMs)
 
 				delay(stepMs)
 				elapsed += stepMs
 			}
 
 			if (running !== ramp) return false
-			finish(outgoing, incoming, fade.startVolume)
+			finish(outgoing, incoming, ramp.volume)
 			return true
 		} finally {
 			if (running === ramp) running = null
