@@ -18,7 +18,6 @@ import android.os.PowerManager
 import android.util.Log
 import android.view.KeyEvent
 import android.view.ViewConfiguration
-import androidx.core.content.IntentCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -174,7 +173,7 @@ public class NoMercyPlaybackService : MediaLibraryService() {
 	private var pressedPlayer: Player? = null
 
 	private fun headsetPress(intent: Intent): Boolean {
-		val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+		val key = pressedKey(intent)
 		val player = sessions.transport?.player
 		if (key?.keyCode != KeyEvent.KEYCODE_HEADSETHOOK || player == null) return false
 		if (key.action != KeyEvent.ACTION_DOWN || key.repeatCount != 0) return true
@@ -446,6 +445,15 @@ internal fun requestStart(
 	val before = flag.getAndSet(true)
 	runCatching(request).onFailure { flag.set(before) }.getOrThrow()
 }
+
+// Android 13 has the typed call too, but it can throw there; 14 repaired it.
+private fun pressedKey(intent: Intent): KeyEvent? =
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+		intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+	} else {
+		@Suppress("DEPRECATION")
+		intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+	}
 
 // The publish side of the bridge [NoMercyPlaybackService] reads from.
 //

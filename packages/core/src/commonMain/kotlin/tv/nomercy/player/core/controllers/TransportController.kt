@@ -93,9 +93,13 @@ public class TransportController(
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
+		if (hasPlaceToStart(opts) && asked == ctx.halts) startPlayback(opts, automatic)
+	}
+
+	// A position that left the live window moves back into it, and an ended item starts over.
+	private suspend fun hasPlaceToStart(opts: ActionOptions): Boolean {
 		ctx.expiredPosition()?.let { seek(it, opts) }
-		val ready = endedLoad != ctx.loadsRequested || seek(0.0, opts)
-		if (ready && asked == ctx.halts) startPlayback(opts, automatic)
+		return endedLoad != ctx.loadsRequested || seek(0.0, opts)
 	}
 
 	private suspend fun startPlayback(
@@ -408,14 +412,16 @@ public class TransportController(
 		}
 
 		if (outcome.prevented || !outcome.data.time.isSafeSeek()) return false
-		val resolved: Double = ctx.seekTarget(outcome.data.time)
+		return moveUnlessClosing(SeekPosition(ctx.seekTarget(outcome.data.time), opts.source))
+	}
+
+	private suspend fun moveUnlessClosing(position: SeekPosition): Boolean {
 		seekingTransition {
-			ctx.internalCurrentTime = resolved
-			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
-			ctx.offers?.seek(resolved)
+			ctx.internalCurrentTime = position.time
+			ctx.emit(CoreEvents.Seek, position)
+			ctx.offers?.seek(position.time)
 		}
-		if (closing) return false
-		ctx.moveTo(SeekPosition(resolved, opts.source))
+		if (!closing) ctx.moveTo(position)
 		return !closing
 	}
 

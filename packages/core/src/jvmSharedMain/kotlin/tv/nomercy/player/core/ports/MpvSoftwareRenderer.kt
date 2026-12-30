@@ -141,7 +141,9 @@ internal class MpvSoftwareRenderer(
 		val bytes = source.capacity()
 		val buffer = rotated?.takeIf { it.capacity() == bytes } ?: ByteBuffer.allocateDirect(bytes).also { rotated = it }
 		val input = source.order(ByteOrder.nativeOrder()).asIntBuffer()
-		val output = buffer.clear().order(ByteOrder.nativeOrder()).asIntBuffer()
+		// Android before 14 gives a plain Buffer back from `clear`, which has no byte order.
+		buffer.clear()
+		val output = buffer.order(ByteOrder.nativeOrder()).asIntBuffer()
 		val (width, height) = geometry.stored
 		for (y in 0 until height) {
 			for (x in 0 until width) {
