@@ -18,6 +18,28 @@ import XCTest
 @MainActor
 final class VideoFacadeTests: XCTestCase {
 
+    func testButtonsAndDoubleTapsFollowThePlayingEngine() {
+        let engine = FakeVideoEngine()
+        let facade = EngineVideoPlayer(engine: engine)
+        for seconds in [15.0, 10.0, 20.0] {
+            engine.emit {
+                $0.playing = true
+                $0.currentTime = 40
+                $0.duration = 100
+                $0.seekStep = seconds
+            }
+            facade.seekBack()
+            XCTAssertEqual(engine.recordedSeeks.last, 40 - seconds)
+            facade.seekForward()
+            XCTAssertEqual(engine.recordedSeeks.last, 40 + seconds)
+            XCTAssertEqual(facade.gestureGrid.doubleTap(row: 1, column: 0), .seek(-seconds))
+            XCTAssertEqual(facade.gestureGrid.doubleTap(row: 1, column: 2), .seek(seconds))
+            let labels = VideoChromeStrings().forStep(facade.seekStep)
+            XCTAssertEqual(labels.seekBack, "Seek back \(Int(seconds)) s")
+            XCTAssertEqual(labels.seekForward, "Seek forward \(Int(seconds)) s")
+        }
+    }
+
     func testAControlReachesTheEngine() {
         let engine = FakeVideoEngine()
         let facade = EngineVideoPlayer(engine: engine)

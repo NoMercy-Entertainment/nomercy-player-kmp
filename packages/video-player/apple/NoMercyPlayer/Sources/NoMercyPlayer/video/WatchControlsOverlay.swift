@@ -271,13 +271,13 @@ public struct WatchControlsOverlay<Player: VideoChromePlayer>: View {
             Button(action: player.seekBack) {
                 PlayerGlyph(FluentIcons.seekBack)
             }
-            .accessibilityLabel(strings.seekBack)
+            .accessibilityLabel(strings.forStep(player.seekStep).seekBack)
 
         case .seekForward:
             Button(action: player.seekForward) {
                 PlayerGlyph(FluentIcons.seekForward)
             }
-            .accessibilityLabel(strings.seekForward)
+            .accessibilityLabel(strings.forStep(player.seekStep).seekForward)
 
         case .chapterPrev:
             Button(action: player.chapterBack) {

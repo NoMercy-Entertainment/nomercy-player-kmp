@@ -48,8 +48,20 @@ public struct VideoChromeStrings: Sendable {
     public var exitFullscreen: String = "Exit fullscreen"
 
     // The rest of the row, in the browser's wording from desktop-ui/i18n/en.ts.
-    public var seekBack: String = "Seek back 10 s"
-    public var seekForward: String = "Seek forward 10 s"
+    public var seekBack: String = "Seek back \(Int(GestureGrid.defaultSeekSeconds)) s"
+    public var seekForward: String = "Seek forward \(Int(GestureGrid.defaultSeekSeconds)) s"
+
+    func forStep(_ seconds: Double) -> Self {
+        guard seconds != GestureGrid.defaultSeekSeconds else { return self }
+        var labels = self
+        let ten = "10|১০|۱۰|૧૦|၁၀"
+        let value = String(seconds)
+        let number = value.hasSuffix(".0") ? String(value.dropLast(2)) : value
+        labels.seekBack = seekBack.replacingOccurrences(of: ten, with: number, options: .regularExpression)
+        labels.seekForward = seekForward.replacingOccurrences(of: ten, with: number, options: .regularExpression)
+        return labels
+    }
+
     public var aspectRatio: String = "Aspect ratio"
     public var theater: String = "Theater mode"
     public var pictureInPicture: String = "Picture-in-picture"

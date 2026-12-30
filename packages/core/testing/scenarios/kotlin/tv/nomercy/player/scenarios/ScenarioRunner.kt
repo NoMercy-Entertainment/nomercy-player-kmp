@@ -35,6 +35,7 @@ import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.ports.CastSender
@@ -56,6 +57,7 @@ private const val VALUE = "value"
 private const val ITEMS = "items"
 private const val NAME = "name"
 private const val SECONDS = "seconds"
+internal const val SEEK_STEP = "seekStep"
 
 // A playing clock runs on with real time, and by no more than this past the last report.
 private const val CLOCK_CARRY_SECONDS = 0.75
@@ -170,7 +172,7 @@ private class Run(
 
 		act {
 			if (scenario.isSignedIn) player.auth(SignIn())
-			player.setup()
+			player.setup(scenario.seekStep?.let { PlayerConfig(seekStep = it) } ?: PlayerConfig())
 			player.queue(items(scenario.queue))
 			early.forEach { step -> scope.launch { call(step) } }
 			player.ready().await()
@@ -228,8 +230,9 @@ private class Run(
 			"cycleSubtitles" -> built.cycleSubtitles()
 			"audioTrack" -> player.audioTrack(requireNotNull(value).toInt())
 			"restart" -> player.restart()
-			"rewind" -> player.rewind()
-			"forward" -> player.forward()
+			SEEK_STEP -> player.seekStep(requireNotNull(value))
+			"rewind" -> if (value == null) player.rewind() else player.rewind(value)
+			"forward" -> if (value == null) player.forward() else player.forward(value)
 			"previousChapter" -> player.previousChapter()
 			"seekToIndex" -> player.seekToIndex(requireNotNull(value).toInt())
 			"item" -> player.item(requireNotNull(step.text(VALUE)))
@@ -268,6 +271,7 @@ private class Run(
 			"volume" -> player.volume().toString()
 			"muted" -> (player.volumeState() == VolumeState.MUTED).toString()
 			"rate" -> player.playbackRate().toString()
+			SEEK_STEP -> player.seekStep().toString()
 			QUEUE -> player.queue().joinToString(",") { it.id }
 			"duration" -> player.duration().toString()
 			"chapters" -> player.chapters().size.toString()

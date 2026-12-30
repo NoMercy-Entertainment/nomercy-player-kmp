@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.TimeUpdate
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.Clock
@@ -320,6 +321,22 @@ class TimeControllerTest {
 			assertEquals(12.0, rig.ctx.internalCurrentTime)
 			assertTrue(rig.backend.seekedTo.isEmpty())
 			assertTrue(seeks.isEmpty())
+		}
+
+	@Test
+	fun anUnknownDurationDoesNotCapASkipAtTheDefaultStep() =
+		runTest {
+			val rig = TimeRig(TestClock()).ready()
+			rig.time.configure(PlayerConfig(seekStep = 15.0))
+			rig.time.forward()
+			rig.time.rewind()
+			rig.time.configure(PlayerConfig())
+			rig.time.forward()
+			rig.time.changeSeekStep(20.0)
+			rig.time.forward()
+			rig.time.rewind()
+			rig.time.forward(25.0)
+			assertEquals(listOf(15.0, 0.0, 10.0, 30.0, 10.0, 35.0), rig.backend.seekedTo)
 		}
 
 	@Test

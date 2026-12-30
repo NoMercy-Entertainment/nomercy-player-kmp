@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.video.tv
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
+
 // A chapter of a film, as the bar draws it.
 //
 // Its own type rather than the player's, because a bar needs a start and a name
@@ -28,4 +30,5 @@ public data class TvTransportState(
 	val timeSeconds: Double = 0.0,
 	val durationSeconds: Double = 0.0,
 	val chapters: List<TvChapter> = emptyList(),
+	val seekStep: Double = SKIP_SECONDS,
 )

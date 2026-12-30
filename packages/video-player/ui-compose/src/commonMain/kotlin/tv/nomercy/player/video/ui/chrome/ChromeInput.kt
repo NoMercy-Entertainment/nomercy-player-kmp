@@ -167,14 +167,17 @@ internal class ChromeInput(
  * puts the condition next to the thing it conditions.
  */
 @Composable
-internal fun ShortcutsLayer(panel: ShortcutsPanel) {
+internal fun ShortcutsLayer(
+	panel: ShortcutsPanel,
+	seekStep: Double,
+) {
 	if (!panel.open) return
 
 	val locale: String = rememberChromeLocale()
 
 	ShortcutsOverlay(
 		title = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.title"),
-		groups = rememberShortcutGroups(locale),
+		groups = shortcutGroups(locale, seekStep),
 		hint = ChromeTranslations.get(locale, "plugin.desktop-ui.shortcuts.hint"),
 		onDismiss = panel.onDismiss,
 	)

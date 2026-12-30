@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Buttons, keys, double taps, TV previews and labels follow the current skip distance.
+
 ### Fixed
 
 - Resuming a live transcode now waits for the encoder to buffer past the requested start position.

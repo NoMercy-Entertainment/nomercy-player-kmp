@@ -273,8 +273,97 @@
       }
     },
     {
+      "id": "controls/seek-step-setup",
+      "promise": "A 15-second step at setup moves both ways by 15 without announcing a change.",
+      "players": ["video", "music"],
+      "setup": { "seekStep": 15 },
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "rewind" },
+        { "engine": "time", "seconds": 60 },
+        { "call": "forward" }
+      ],
+      "then": {
+        "events": [{ "name": "seek", "with": { "time": 25 } }, { "name": "seek", "with": { "time": 75 } }],
+        "never": ["seekStep"],
+        "state": { "seekStep": 15, "seconds": 75 }
+      }
+    },
+    {
+      "id": "controls/seek-step-live",
+      "promise": "Changing the step from 10 to 20 while playing affects the next skip in both directions.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "forward" },
+        { "call": "seekStep", "value": 20 },
+        { "engine": "time", "seconds": 50 },
+        { "call": "rewind" },
+        { "engine": "time", "seconds": 30 },
+        { "call": "forward" }
+      ],
+      "then": {
+        "events": [
+          { "name": "seek", "with": { "time": 50 } },
+          { "name": "seekStep", "with": { "seconds": 20 } },
+          { "name": "seek", "with": { "time": 30 } },
+          { "name": "seek", "with": { "time": 50 } }
+        ],
+        "state": { "playing": true, "seekStep": 20, "seconds": 50 }
+      }
+    },
+    {
+      "id": "controls/seek-step-explicit",
+      "promise": "An explicit distance overrides the step for that skip alone.",
+      "players": ["video", "music"],
+      "setup": { "seekStep": 15 },
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "rewind", "value": 4 },
+        { "engine": "time", "seconds": 36 },
+        { "call": "forward", "value": 7 },
+        { "engine": "time", "seconds": 43 },
+        { "call": "forward" }
+      ],
+      "then": {
+        "events": [
+          { "name": "seek", "with": { "time": 36 } },
+          { "name": "seek", "with": { "time": 43 } },
+          { "name": "seek", "with": { "time": 58 } }
+        ],
+        "never": ["seekStep"],
+        "state": { "seekStep": 15, "seconds": 58 }
+      }
+    },
+    {
+      "id": "controls/seek-step-refused",
+      "promise": "Repeated and invalid steps are silent and leave the fractional step in force.",
+      "players": ["video", "music"],
+      "setup": { "seekStep": 12.5 },
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "seekStep", "value": 12.5 },
+        { "call": "seekStep", "value": 0 },
+        { "call": "seekStep", "value": -1 },
+        { "call": "forward" }
+      ],
+      "then": {
+        "events": [{ "name": "seek", "with": { "time": 52.5 } }],
+        "never": ["seekStep"],
+        "state": { "seekStep": 12.5, "seconds": 52.5 }
+      }
+    },
+    {
       "id": "controls/skip-without-number",
-      "promise": "Rewind and forward without a number move 10 seconds.",
+      "promise": "With no step configured, rewind and forward without a number move 10 seconds.",
       "players": ["video", "music"],
       "queue": ["a"],
       "steps": [

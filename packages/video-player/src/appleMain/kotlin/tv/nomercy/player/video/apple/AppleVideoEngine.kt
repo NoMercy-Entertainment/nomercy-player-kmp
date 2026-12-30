@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import platform.AVFoundation.AVPlayer
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
@@ -61,6 +62,7 @@ public data class AppleVideoSnapshot(
 	val activeAudio: AudioTrack?,
 	val subtitleTracks: List<SubtitleTrack>,
 	val activeSubtitle: SubtitleTrack?,
+	val seekStep: Double = SKIP_SECONDS,
 )
 
 /**
@@ -269,6 +271,7 @@ public class AppleVideoEngine(
 			volume = state.volume,
 			muted = state.muted,
 			rate = state.playbackRate,
+			seekStep = state.seekStep,
 			queueSize = state.queueLength,
 			queueIndex = state.index,
 			title = state.item?.title,

@@ -22,13 +22,18 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
@@ -37,9 +42,11 @@ import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 import tv.nomercy.player.video.ui.thumbnails.SpriteTileSource
+import tv.nomercy.player.video.ui.tv.tvChromeStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,12 +59,18 @@ import kotlin.test.assertTrue
 // viewer can produce.
 @OptIn(ExperimentalTestApi::class)
 class VideoChromeDesktopTest {
-	private fun ComposeUiTest.mountPlaying(sprite: PreviewSprite? = null): NMVideoPlayer {
-		val player = NMVideoPlayer(RecordingVideoBackend())
+	private fun ComposeUiTest.mountPlaying(
+		sprite: PreviewSprite? = null,
+		backend: RecordingVideoBackend = RecordingVideoBackend(),
+		config: PlayerConfig = PlayerConfig(),
+		buttons: ChromeButtons = ChromeButtons(),
+		formFactor: FormFactor = FormFactor.Desktop,
+	): NMVideoPlayer {
+		val player = NMVideoPlayer(backend)
 
 		setContent {
 			LaunchedEffect(player) {
-				player.setup(PlayerConfig())
+				player.setup(config)
 				player.queue(listOf(ChromeTestItem()))
 				player.load(ChromeTestItem())
 				// Playing, because three of the five autohide rules do nothing
@@ -65,7 +78,13 @@ class VideoChromeDesktopTest {
 				// and a test that left it paused would pass on that instead.
 				player.play()
 			}
-			VideoChrome(player, FormFactor.Desktop, previewSprite = sprite)
+			VideoChrome(
+				player,
+				formFactor,
+				strings = tvChromeStrings("en"),
+				buttons = buttons,
+				previewSprite = sprite,
+			)
 		}
 		waitForIdle()
 
@@ -186,6 +205,57 @@ class VideoChromeDesktopTest {
 			val pixels: PixelMap = onNodeWithTag(SCRUB_FRAME_TAG).captureToImage().toPixelMap()
 			assertEquals(TILE_COLOUR, pixels[pixels.width / 2, pixels.height / 2])
 		}
+
+	@Test
+	fun skipButtonsReadThePlayingPlayersCurrentStep() =
+		runComposeUiTest {
+			checkSkips(FormFactor.Desktop) { seconds, forward ->
+				onNodeWithTag(DESKTOP_CHROME_TAG).performMouseInput { moveTo(center) }
+				settle()
+				val direction = if (forward) "forward" else "back"
+				onNodeWithContentDescription("Seek $direction $seconds s").performClick()
+			}
+		}
+
+	@Test
+	fun doubleTapsReadThePlayingPlayersCurrentStep() =
+		runComposeUiTest {
+			checkSkips(FormFactor.Phone) { _, forward ->
+				val x = if (forward) 0.9f else 0.1f
+				onNodeWithTag(TOUCH_ZONES_TAG).performTouchInput { doubleClick(percentOffset(x, 0.5f)) }
+			}
+		}
+
+	private fun ComposeUiTest.checkSkips(
+		formFactor: FormFactor,
+		press: (Int, Boolean) -> Unit,
+	) {
+		val backend =
+			object : RecordingVideoBackend() {
+				// Hold the decoder on one frame so the player cannot extrapolate between taps.
+				override fun state(): BackendState = BackendState.READY
+
+				override fun currentTime(): Double = 40.0
+			}
+		val player =
+			mountPlaying(
+				backend = backend,
+				config = PlayerConfig(seekStep = 15.0),
+				buttons = ChromeButtons(seekBack = true, seekForward = true),
+				formFactor = formFactor,
+			)
+		for (seconds in listOf(15, 10, 20)) {
+			if (seconds != 15) runOnIdle { player.seekStep(seconds.toDouble()) }
+			settle()
+			assertEquals(PlayState.PLAYING, player.state().playState)
+			press(seconds, true)
+			settle()
+			assertEquals(40.0 + seconds, backend.seeks.last())
+			press(seconds, false)
+			settle()
+			assertEquals(40.0 - seconds, backend.seeks.last())
+		}
+	}
 
 	@Test
 	fun spaceTogglesPlayback() =

@@ -15,17 +15,25 @@ import tv.nomercy.player.core.cues.parseVttSprite
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// What a remote does to the seek strip.
-//
-// The sheet here is FOUR seconds a frame, deliberately. A step in seconds and a
-// step in frames give the same answer on a ten-second sheet, so a sheet at that
-// interval cannot tell the two interactions apart — and telling them apart is
-// the whole subject. Every position below is a number only frame-stepping
-// reaches.
 class TvSeekStripTest {
 	private val frames: List<SpriteCue> = parseVttSprite(FOUR_SECOND_SHEET)
 
-	private val strip = SeekStrip(frames, WHOLE_FILM)
+	private val strip = SeekStrip(frames, WHOLE_FILM, FRAME_SECONDS)
+
+	@Test
+	fun theCursorUsesSecondsEvenWhenThumbnailsHaveAnotherInterval() {
+		for (sheet in listOf(frames, emptyList())) {
+			val initial = SeekStrip(sheet, WHOLE_FILM, 15.0)
+			val moved = initial.stepped(initial.cursorAt(0.0), 1)
+			assertEquals(15.0, moved.seconds)
+			if (sheet.isNotEmpty()) assertEquals(3, moved.index)
+			val standard = SeekStrip(sheet, WHOLE_FILM)
+			val next = standard.stepped(moved, 1)
+			assertEquals(25.0, next.seconds)
+			val changed = SeekStrip(sheet, WHOLE_FILM, 20.0)
+			assertEquals(5.0, changed.stepped(next, -1).seconds)
+		}
+	}
 
 	private fun press(
 		key: Key,
@@ -33,11 +41,7 @@ class TvSeekStripTest {
 	): SeekPress = pressFor(key, KeyEventType.KeyDown, from, strip)
 
 	@Test
-	fun aSidewaysPressMovesOneFrameRatherThanAFixedNumberOfSeconds() {
-		// One press, one thumbnail. A fixed step in seconds walks off the strip
-		// the viewer is looking at: at ten seconds a press on this sheet the
-		// first press would already have skipped two frames, so the picture
-		// under the ring would not be the picture they were shown.
+	fun aStepMatchingTheSheetMovesOneFrame() {
 		val moved: SeekPress = press(Key.DirectionRight, strip.cursorAt(0.0))
 
 		assertEquals(1, moved.cursor.index)
@@ -46,10 +50,7 @@ class TvSeekStripTest {
 	}
 
 	@Test
-	fun theSecondComesOffTheFrameItLandedOnRatherThanFromTheStep() {
-		// Read from the cue, not computed. A sheet's interval is whatever
-		// generated it, and multiplying a step by an assumed one drifts away
-		// from the frames as the presses accumulate.
+	fun repeatedStepsKeepTheSelectedFrameInSync() {
 		var cursor: SeekCursor = strip.cursorAt(0.0)
 
 		repeat(THREE_PRESSES) { cursor = press(Key.DirectionRight, cursor).cursor }
@@ -81,7 +82,7 @@ class TvSeekStripTest {
 	}
 
 	@Test
-	fun committingTakesTheFramesOwnTimeAndNotAStep() {
+	fun committingKeepsThePreviewTime() {
 		var cursor: SeekCursor = strip.cursorAt(0.0)
 		cursor = press(Key.DirectionRight, cursor).cursor
 		cursor = press(Key.DirectionRight, cursor).cursor

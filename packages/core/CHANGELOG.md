@@ -25,6 +25,8 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+- Set the skip distance at setup or during playback, including on the lock screen.
+
 ### Fixed
 
 - Pausing hides the waiting circle until you resume, but keeps it visible while a title opens.

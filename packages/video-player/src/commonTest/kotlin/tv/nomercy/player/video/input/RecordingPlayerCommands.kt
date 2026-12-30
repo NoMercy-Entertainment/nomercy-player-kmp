@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.input
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.media.Chapter
 
 // A player that only remembers what it was asked to do.
@@ -24,6 +25,7 @@ internal class RecordingPlayerCommands(
 	private var position: Double = 0.0,
 	private var length: Double = 0.0,
 	private var fullscreen: Boolean = false,
+	private val step: Double = SKIP_SECONDS,
 ) : VideoTransport,
 	VideoPresentation,
 	VideoVolume,
@@ -115,6 +117,8 @@ internal class RecordingPlayerCommands(
 	}
 
 	override fun rates(): List<Float> = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+	override fun seekStep(): Double = step
 
 	override fun time(): Double = position
 

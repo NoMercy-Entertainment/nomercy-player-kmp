@@ -106,6 +106,7 @@ public struct NMVideoChromeView<Player: VideoChromePlayer>: View {
             SubtitleOverlay(renderer: subtitles)
 
             PlayerGestureGrid(
+                grid: player.gestureGrid,
                 onSingleTap: {
                     visibility.onTapDown()
                     visibility.bumpActivity()

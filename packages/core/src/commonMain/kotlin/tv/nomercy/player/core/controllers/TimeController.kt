@@ -13,6 +13,7 @@ import tv.nomercy.player.core.events.ItemEndingSoon
 import tv.nomercy.player.core.events.PreventedAction
 import tv.nomercy.player.core.events.ProgressPayload
 import tv.nomercy.player.core.events.RateChange
+import tv.nomercy.player.core.events.SeekStepChange
 import tv.nomercy.player.core.events.TimeState
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayState
@@ -111,11 +112,18 @@ public class TimeController(
 	// no position saved at all.
 	private var lastProgressEmit: Long? = null
 
-	// Setup hands over the two numbers a host tunes here.
-	//
-	// Read once rather than looked up per tick: this runs on every position
-	// update the engine sends, and both values are fixed for the session.
+	internal val seekStep: Double get() = ctx.seekStep
+
+	private fun validStep(seconds: Double): Boolean = seconds.isFinite() && seconds > 0.0
+
+	internal fun changeSeekStep(seconds: Double) {
+		if (!validStep(seconds) || seconds == seekStep) return
+		ctx.seekStep = seconds
+		ctx.emit(CoreEvents.SeekStep, SeekStepChange(seconds))
+	}
+
 	public fun configure(config: PlayerConfig) {
+		ctx.seekStep = config.seekStep.takeIf(::validStep) ?: SKIP_SECONDS
 		endingSoonThreshold = config.itemEndingSoonThreshold
 		progressIntervalMs = config.progressIntervalMs
 	}
@@ -347,23 +355,20 @@ public class TimeController(
 	// platform and refuse on another, and a forward skip past the end is a seek
 	// into nothing that some engines answer by ending the item.
 	public suspend fun forward(
-		seconds: Double = SKIP_SECONDS,
+		seconds: Double = seekStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		if (seconds.isSafeSeek()) time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
 	}
 
 	public suspend fun rewind(
-		seconds: Double = SKIP_SECONDS,
+		seconds: Double = seekStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
 		if (seconds.isSafeSeek()) time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
 	}
 
-	// The duration when it is known, and the current position when it is not.
-	// Clamping against zero would make every forward skip a no-op on a live
-	// stream, which is where the duration is most often unknown.
-	private fun endOfItem(): Double = if (duration() > 0.0) duration() else time() + SKIP_SECONDS
+	private fun endOfItem(): Double = duration().takeIf { it > 0.0 } ?: Double.POSITIVE_INFINITY
 
 	public fun playbackRate(): Double = ctx.playbackRate
 

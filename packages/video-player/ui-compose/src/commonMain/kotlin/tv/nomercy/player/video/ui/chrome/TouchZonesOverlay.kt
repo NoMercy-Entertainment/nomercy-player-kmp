@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.video.touch.TOUCH_VOLUME_STEP
 import tv.nomercy.player.video.touch.TouchAction
 import tv.nomercy.player.video.touch.TouchZone
@@ -76,8 +75,9 @@ public fun TouchZonesOverlay(
 
 		when {
 			side != null -> {
-				commands.seekBy(if (side == SeekSide.Back) -options.seekSeconds else options.seekSeconds)
-				run = run.plus(side, options.seekSeconds, nowMs(), options.runWindowMs)
+				val step = options.seekSeconds.takeUnless { it == 0f } ?: live.value.seekStep.toFloat()
+				commands.seekBy(if (side == SeekSide.Back) -step else step)
+				run = run.plus(side, step, nowMs(), options.runWindowMs)
 			}
 
 			action == TouchAction.TOGGLE_CONTROLS -> controller.onSingleTap()
@@ -226,7 +226,8 @@ private fun zoneOf(
 }
 
 public data class TouchZonesOptions(
-	val seekSeconds: Float = SKIP_SECONDS.toFloat(),
+	/** Zero follows the player, including later changes. */
+	val seekSeconds: Float = 0f,
 	// How long a run of taps stays one run. Long enough to tap four times
 	// deliberately, short enough that a later tap is a new gesture.
 	val runWindowMs: Long = 1_000L,

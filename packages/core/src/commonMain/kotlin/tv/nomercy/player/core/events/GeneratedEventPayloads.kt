@@ -232,6 +232,10 @@ public data class QualityStatePayload(
 	val state: String,
 )
 
+public data class SeekStepChange(
+	val seconds: Double,
+)
+
 public data class SetupStartPayload(
 	val container: Any? = null,
 )

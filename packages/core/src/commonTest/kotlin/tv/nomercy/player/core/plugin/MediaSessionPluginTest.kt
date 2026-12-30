@@ -50,13 +50,13 @@ class MediaSessionPluginTest {
 		val commands: RecordingTransportCommands,
 	)
 
-	private suspend fun wire(): Wiring {
+	private suspend fun wire(config: PlayerConfig = PlayerConfig()): Wiring {
 		val transport = FakeSystemTransport()
 		val commands = RecordingTransportCommands()
 		val plugin = MediaSessionPlugin(commands = commands, openTransport = { transport })
 		val player = ComposedPlayer(backend = null)
 
-		player.setup(PlayerConfig())
+		player.setup(config)
 		player.addPlugin(plugin)
 		return Wiring(player, plugin, transport, commands)
 	}
@@ -491,6 +491,21 @@ class MediaSessionPluginTest {
 				listOf("play", "pause", "next", "previous", "stop", "seekTo:30000"),
 				wiring.commands.calls,
 			)
+		}
+
+	@Test
+	fun theSystemGetsTheCurrentStepAndKeepsExplicitOffsets() =
+		runTest {
+			for (initial in listOf(15.0, 10.0)) {
+				val wiring = wire(PlayerConfig(seekStep = initial))
+				assertEquals(initial, wiring.transport.seekStep)
+				wiring.player.play()
+				wiring.player.seekStep(20.0)
+				assertEquals(20.0, wiring.transport.seekStep)
+				wiring.transport.simulateOsSkipBackward(4_000)
+				assertEquals("skipBackward:4000", wiring.commands.calls.last())
+				wiring.player.dispose()
+			}
 		}
 
 	@Test

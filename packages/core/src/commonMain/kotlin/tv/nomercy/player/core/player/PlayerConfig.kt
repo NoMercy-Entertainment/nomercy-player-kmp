@@ -10,6 +10,7 @@ package tv.nomercy.player.core.player
 
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.CROSSFADE_SECONDS
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.device.SourceRequester
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.events.PlayerEventBus
@@ -135,6 +136,7 @@ public data class PlayerConfig(
 	val audioFocus: Boolean = SettingDefaults.AUDIO_FOCUS,
 	/** Who gets the token and the headers of this player. Null: nothing is added to a request. */
 	val auth: AuthConfig? = null,
+	val seekStep: Double = SKIP_SECONDS,
 ) {
 	/** How long the player keeps at a fault before it ends with its reason. A copy() does not carry it. */
 	public var recoveryLimits: RecoveryLimits = RecoveryLimits()

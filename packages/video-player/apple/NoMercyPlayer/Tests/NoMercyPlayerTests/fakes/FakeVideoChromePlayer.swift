@@ -21,6 +21,7 @@ final class FakeVideoChromePlayer: VideoChromePlayer {
 
     @Published private(set) var isPlaying: Bool = false
     @Published private(set) var currentTime: Double = 0
+    @Published var seekStep = GestureGrid.defaultSeekSeconds
     @Published private(set) var duration: Double = 0
     @Published private(set) var bufferedPercent: Double = 0
 

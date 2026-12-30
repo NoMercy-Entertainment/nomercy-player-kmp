@@ -22,6 +22,19 @@ class ShortcutTableTest {
 	private val groups: List<ShortcutGroup> = shortcutGroups("en")
 
 	@Test
+	fun thePlainArrowsChangeAndAltStaysAtTen() {
+		for (seconds in listOf(15, 10, 20)) {
+			val entries = shortcutGroups("en", seconds.toDouble()).flatMap { it.entries }
+			assertEquals("Seek back $seconds s", entries.first { it.keys == listOf("←") }.label)
+			assertEquals("Seek forward $seconds s", entries.first { it.keys == listOf("→") }.label)
+			assertEquals(
+				ChromeTranslations.get("en", "plugin.desktop-ui.shortcuts.seek10s"),
+				entries.first { it.keys.first() == "Alt" }.label,
+			)
+		}
+	}
+
+	@Test
 	fun everyGroupTheWebListsIsHere() {
 		assertEquals(WEB_GROUPS, groups.size)
 	}

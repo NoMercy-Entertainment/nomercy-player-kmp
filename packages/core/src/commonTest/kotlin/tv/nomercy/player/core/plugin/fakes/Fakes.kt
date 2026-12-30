@@ -97,6 +97,10 @@ class FakePluginHost(
 	// registry (rather than a private one of its own) supplies this.
 	private val cueParserResolver: (String, String?) -> CueParser<*>? = { _, _ -> null },
 ) : PluginHost {
+	var step: Double = options().seekStep
+
+	override fun seekStep(): Double = step
+
 	val bus: EventEmitter<Unit> = EventEmitter()
 	val emitted: MutableList<Pair<String, Any?>> = mutableListOf()
 	val reported: MutableList<PlayerError> = mutableListOf()

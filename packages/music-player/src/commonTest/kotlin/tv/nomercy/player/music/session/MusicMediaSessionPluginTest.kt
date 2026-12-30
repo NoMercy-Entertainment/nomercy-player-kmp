@@ -62,6 +62,13 @@ private class CapturingTransport : SystemTransport {
 
 	override fun setActionHandlers(actions: TransportActions) = Unit
 
+	var interval: Double? = null
+		private set
+
+	override fun setSeekStep(seconds: Double) {
+		interval = seconds
+	}
+
 	override fun clear() = Unit
 
 	override fun release() = Unit
@@ -170,6 +177,25 @@ class MusicMediaSessionPluginTest {
 		player.emit(CoreEvents.Item, ItemChange(item = item, index = 0))
 		return transport.lastNowPlaying
 	}
+
+	@Test
+	fun aSessionInstalledBeforeSetupFollowsTheMusicPlayer() =
+		runTest {
+			val transport = CapturingTransport()
+			val engine = TwoTrackBackend()
+			val player = NMMusicPlayer(engine, engine)
+			player.addPlugin(MusicMediaSessionPlugin(SilentCommands()) { transport })
+			assertEquals(10.0, transport.interval)
+			player.setup(PlayerConfig(seekStep = 15.0))
+			assertEquals(15.0, transport.interval)
+			player.queue(listOf(Track()))
+			player.play()
+			player.seekStep(10.0)
+			assertEquals(10.0, transport.interval)
+			player.seekStep(20.0)
+			assertEquals(20.0, transport.interval)
+			player.dispose()
+		}
 
 	@Test
 	fun aTrackReachesTheLockScreenAsNameArtistAlbumAndCover() =

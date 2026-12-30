@@ -36,7 +36,9 @@ internal class Scenario(
 	val error: JsonObject? = then["error"]?.jsonObject
 	val warning: JsonObject? = then["warning"]?.jsonObject
 	val opened: List<String>? = then["opened"]?.let { then.strings("opened") }
-	val isSignedIn: Boolean = (source["setup"] as? JsonObject)?.text("signedIn") == "true"
+	private val setup: JsonObject? = source["setup"] as? JsonObject
+	val isSignedIn: Boolean = setup?.text("signedIn") == "true"
+	val seekStep: Double? = setup?.number(SEEK_STEP)
 
 	/** Each request as its address and whether the sign-in went along. */
 	val asked: List<Pair<String, Boolean>>? =

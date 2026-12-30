@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.player
 
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.media.PlaylistItem
 
 // One immutable snapshot of everything a chrome needs to render the player.
@@ -40,4 +41,5 @@ public data class PlayerState(
 	val bufferState: BufferState = BufferState.IDLE,
 	val networkState: NetworkState = NetworkState.ONLINE,
 	val castState: CastState = CastState.UNAVAILABLE,
+	val seekStep: Double = SKIP_SECONDS,
 )

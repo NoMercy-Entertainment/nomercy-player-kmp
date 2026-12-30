@@ -76,6 +76,8 @@ public interface SystemTransport {
 	// register its commands at startup registers the ones it was given here.
 	public fun setActionHandlers(actions: TransportActions)
 
+	public fun setSeekStep(seconds: Double): Unit = Unit
+
 	/**
 	 * The lego-brick custom buttons drawn beside the standard transport
 	 * controls.

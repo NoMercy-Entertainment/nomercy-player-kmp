@@ -181,6 +181,7 @@ public fun chromeStateOf(
 		subtitleTracks = player.subtitles(),
 		activeSubtitle = player.subtitle(),
 		rate = snapshot.playbackRate.toFloat(),
+		seekStep = snapshot.seekStep,
 		item = item,
 		queue = queue,
 		queueSize = snapshot.queueLength,

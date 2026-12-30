@@ -78,6 +78,13 @@ internal class TransportSimpleBasePlayer(
 	// that does nothing when pressed.
 	private var available: Player.Commands = commandsFor(actions)
 
+	var skipOffsetMs: Long = DEFAULT_SKIP_OFFSET_MS
+		set(value) {
+			if (field == value) return
+			field = value
+			updates.request()
+		}
+
 	fun setActions(actions: TransportActions) {
 		this.actions = actions
 		val commands = commandsFor(actions)
@@ -222,8 +229,8 @@ internal class TransportSimpleBasePlayer(
 				// offered is what the player moves by. Media3's own defaults are
 				// five back and fifteen forward, which would draw two different
 				// numbers for one pair of controls.
-				.setSeekBackIncrementMs(DEFAULT_SKIP_OFFSET_MS)
-				.setSeekForwardIncrementMs(DEFAULT_SKIP_OFFSET_MS)
+				.setSeekBackIncrementMs(skipOffsetMs)
+				.setSeekForwardIncrementMs(skipOffsetMs)
 
 		if (hasItem) {
 			builder.setPlaylist(playlist())
@@ -343,9 +350,9 @@ internal class TransportSimpleBasePlayer(
 			// rather than the position Media3 worked out from it. The player's
 			// own skip clamps at both ends and says it was a skip; an absolute
 			// position it computed for us does neither.
-			Player.COMMAND_SEEK_BACK -> actions.onSkipBackward?.invoke(DEFAULT_SKIP_OFFSET_MS)
+			Player.COMMAND_SEEK_BACK -> actions.onSkipBackward?.invoke(skipOffsetMs)
 
-			Player.COMMAND_SEEK_FORWARD -> actions.onSkipForward?.invoke(DEFAULT_SKIP_OFFSET_MS)
+			Player.COMMAND_SEEK_FORWARD -> actions.onSkipForward?.invoke(skipOffsetMs)
 
 			// Everything else names an item and a position: a scrubber
 			// dragged, a car's jump to a bookmark, a row picked from the list.

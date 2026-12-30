@@ -23,6 +23,12 @@ class SeekAccumulatorTest {
 	private val step = 10f
 
 	@Test
+	fun aFractionalStepStaysVisible() {
+		val run = SeekRun().plus(SeekSide.Forward, 12.5f, nowMs = 0, windowMs = window)
+		assertEquals("+12.5s", run.label)
+	}
+
+	@Test
 	fun oneTapReadsAsOneStep() {
 		val run = SeekRun().plus(SeekSide.Forward, step, nowMs = 0, windowMs = window)
 

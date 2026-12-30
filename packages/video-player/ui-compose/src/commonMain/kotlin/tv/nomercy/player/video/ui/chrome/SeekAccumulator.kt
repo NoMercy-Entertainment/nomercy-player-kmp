@@ -26,11 +26,13 @@ public data class SeekRun(
 
 	// What the indicator reads. Signed, because the sign is the whole message on
 	// a control with no other label.
+	private val distance: String get() = seconds.toString().removeSuffix(".0")
+
 	public val label: String
 		get() =
 			when (side) {
-				SeekSide.Forward -> "+${seconds.toInt()}s"
-				SeekSide.Back -> "-${seconds.toInt()}s"
+				SeekSide.Forward -> "+${distance}s"
+				SeekSide.Back -> "-${distance}s"
 				null -> ""
 			}
 }

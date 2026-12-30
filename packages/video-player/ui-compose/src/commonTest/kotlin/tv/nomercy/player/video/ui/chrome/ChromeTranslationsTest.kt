@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.video.ui.chrome
 
+import tv.nomercy.player.video.ui.tv.tvChromeStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -15,6 +16,36 @@ import kotlin.test.assertTrue
 // The table is generated, so what is worth asserting is not its contents but
 // the four ways a lookup can quietly do the wrong thing.
 class ChromeTranslationsTest {
+	@Test
+	fun aWebLabelCanSupplyTheNumberAsAParameter() {
+		assertEquals("Seek back 20 s", "Seek back {seconds} s".withSeekStep(20.0))
+	}
+
+	@Test
+	fun theFourStepLabelsKeepTheirWordsInEveryLanguage() {
+		val keys = listOf("tooltip.seekBack", "tooltip.seekForward", "shortcuts.seek10s", "shortcuts.seekBackForward")
+		val digits = Regex("""\p{Nd}+""")
+		for (locale in ChromeTranslations.available) {
+			for (suffix in keys) {
+				val key = "plugin.desktop-ui.$suffix"
+				val original = ChromeTranslations.get(locale, key)
+				assertEquals(original, ChromeTranslations.get(locale, key, 10.0))
+				assertTrue(digits.containsMatchIn(original), "$key in $locale")
+				val expected = digits.replace(original, "12.5")
+				assertEquals(expected, ChromeTranslations.get(locale, key, 12.5))
+			}
+		}
+	}
+
+	@Test
+	fun tvLabelsNameTheStepInBothDirections() {
+		for (seconds in listOf(15, 10, 20)) {
+			val strings = tvChromeStrings("en", seconds.toDouble())
+			assertEquals("Seek back $seconds s", strings.seekBack)
+			assertEquals("Seek forward $seconds s", strings.seekForward)
+		}
+	}
+
 	@Test
 	fun everyLocaleTheWebShipsIsHere() {
 		// Eighty files on the web, one of which is the index. A drop below this
