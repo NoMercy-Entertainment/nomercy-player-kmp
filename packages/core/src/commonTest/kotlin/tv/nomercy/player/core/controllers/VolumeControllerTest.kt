@@ -22,17 +22,21 @@ private const val PRE_MUTE = 70
 private const val OUT_OF_RANGE = 500
 
 class VolumeControllerTest {
+	// sound/muted-slider
 	@Test
-	fun theReportedVolumeIsZeroWhileMutedWhateverIsStored() =
+	fun theSliderShowsZeroDuringMuteAndReturnsToTheChosenLevel() =
 		runTest {
 			val rig = Rig()
 			assertEquals(100, rig.volume.volume())
+			rig.volume.volume(PRE_MUTE)
 
 			rig.volume.mute()
 
 			// A slider bound to this shows what is being heard.
 			assertEquals(0, rig.volume.volume())
-			assertEquals(100, rig.ctx.volumeBeforeMute)
+			assertEquals(PRE_MUTE, rig.ctx.volumeBeforeMute)
+			rig.volume.unmute()
+			assertEquals(PRE_MUTE, rig.volume.volume())
 		}
 
 	@Test
@@ -201,8 +205,9 @@ class VolumeControllerTest {
 			assertEquals(1.0f, rig.backend.volumesSet.last())
 		}
 
+	// sound/zero-muted
 	@Test
-	fun droppingToSilenceWhileMutedDoesNotForgetTheLevelToComeBackTo() =
+	fun settingZeroKeepsMuteActiveAndPreservesTheLevelToRestore() =
 		runTest {
 			val rig = Rig()
 			rig.volume.volume(PRE_MUTE)
@@ -210,6 +215,8 @@ class VolumeControllerTest {
 
 			// Ordinary: a hardware key or a chrome writing 0 while already muted.
 			rig.volume.volume(0)
+			assertEquals(VolumeState.MUTED, rig.ctx.volumeState)
+			assertEquals(0, rig.backend.unmuteCount)
 			rig.volume.unmute()
 
 			// The stored level was being overwritten with the 0 that arrived during
@@ -217,6 +224,22 @@ class VolumeControllerTest {
 			// was to find the slider — with nothing coming out to aim by.
 			assertEquals(PRE_MUTE, rig.ctx.internalVolume)
 			assertEquals(VolumeState.UNMUTED, rig.ctx.volumeState)
+		}
+
+	// sound/zero-recover
+	@Test
+	fun unmutingAtZeroRestoresSoundEvenAfterTheLowestLevel() =
+		runTest {
+			val rig = Rig()
+			rig.volume.volume(1)
+			rig.volume.volume(0)
+			rig.volume.mute()
+			assertEquals(0f, rig.backend.volume())
+
+			rig.volume.unmute()
+
+			assertTrue(rig.backend.volume() > 0f, "unmute left the output silent")
+			assertTrue(rig.volume.volume() > 0)
 		}
 
 	@Test

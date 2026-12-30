@@ -38,6 +38,12 @@ class FakeAudioFocusPort(
 		listener = null
 	}
 
+	// A notification already queued by the OS survives listener removal.
+	fun pendingGain(): () -> Unit {
+		val target = checkNotNull(listener)
+		return { target(FocusChange.Gained) }
+	}
+
 	fun simulate(change: FocusChange) {
 		listener?.invoke(change)
 	}

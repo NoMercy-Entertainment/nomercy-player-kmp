@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +30,28 @@ class SessionPublishTest {
 		val bridge = TransportSimpleBasePlayer(updateWindowMs = 0)
 		bridge.setNowPlaying(NowPlaying(title = "Test clip", durationMs = 60_000))
 		return bridge
+	}
+
+	// system-media/failed-clock
+	@Test
+	fun anErrorFreezesBothThePlayheadAndTheBufferedPosition() {
+		val bridge = loaded()
+		bridge.setPlayback(TransportPlaybackState.PLAYING, 8_000)
+		ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+		bridge.setNowPlaying(NowPlaying(title = "Playing", durationMs = 60_000))
+		assertEquals(10_000L, bridge.currentPosition)
+
+		bridge.setPlayback(TransportPlaybackState.STOPPED, 10_000, errorMessage = "Stream interrupted")
+		assertEquals("Stream interrupted", bridge.playerError?.message)
+		assertEquals(10_000L, bridge.currentPosition)
+		val buffered = bridge.bufferedPosition
+
+		ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+		bridge.setNowPlaying(NowPlaying(title = "Updated title", durationMs = 60_000))
+
+		assertEquals(Player.STATE_IDLE, bridge.playbackState)
+		assertEquals(10_000L, bridge.currentPosition)
+		assertEquals(buffered, bridge.bufferedPosition)
 	}
 
 	@Test
