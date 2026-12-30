@@ -32,6 +32,7 @@ internal data class JudgedSource(
 
 	/** Nobody hears it: the output refuses the sound, or its decoder stopped before. */
 	val isSilent: Boolean = isRefused(Part.SOUND_OUTPUT) || verdicts.hasStoppedSoundDecoder()
+	val directSound: Boolean = verdicts[Part.SOUND_OUTPUT]?.reason == ReasonCode.OUTPUT_PASSTHROUGH
 
 	/** Held back by heat, power saving or low memory only: still tried, but late. */
 	val isTooHeavyNow: Boolean = DeviceStrain.entries.any { it.reason == verdicts[Part.VIDEO_DECODER]?.reason }
@@ -76,6 +77,7 @@ internal class SourceOrder(
 			.thenBy { it.verdicts[Part.VIDEO_DECODER]?.reason == ReasonCode.NO_DECODER_CHIP }
 			.thenBy { codecs.indexOf(it.source.video?.codec) }
 			.thenByDescending { it.source.bitrate ?: 0 }
+			.thenByDescending { it.directSound }
 
 	fun rank(judged: List<JudgedSource>): List<JudgedSource> {
 		val groups: Map<OrderGroup, List<JudgedSource>> =
@@ -95,11 +97,15 @@ internal class SourceOrder(
 	companion object {
 		private val JUDGED_PARTS: List<Part> = PICTURE_PARTS + Part.SOUND_OUTPUT
 
-		/** Whether [best] is in a better group than [from]; the order inside one group is no reason to move. */
+		/** A new direct audio route can improve the sound even within the same picture group. */
 		fun beats(
 			best: JudgedSource,
 			from: JudgedSource,
-		): Boolean = !canBeTried(from) || groupOf(best) < groupOf(from)
+		): Boolean {
+			if (!canBeTried(from)) return true
+			val order = groupOf(best).compareTo(groupOf(from))
+			return order < 0 || (order == 0 && best.directSound && !from.directSound)
+		}
 
 		fun canBeTried(judged: JudgedSource): Boolean {
 			val hasPicture: Boolean =

@@ -64,6 +64,8 @@ public open class AudioFocusPlugin(
 
 	// A port may answer "granted" from its standing request while another app still holds a short turn.
 	private var isAwaitingGain: Boolean = false
+	private var requestEpoch = 0
+	private var ducked = false
 
 	override fun use() {
 		val opened: AudioFocusPort = openPort()
@@ -71,32 +73,12 @@ public open class AudioFocusPlugin(
 		outputWatch = opened.watchOutputRemoved(::handleBecomingNoisy)
 
 		on(CoreEvents.Play) { source: PlaySource ->
-			// Claimed on every play, self-initiated resumes included: a grant
-			// that hands this player the speaker back makes it the process's
-			// active sound-maker again, and something else may have started
-			// in the meantime. See ProcessPlaybackOwner for why claiming is
-			// safe to repeat rather than only being the user branch's job.
 			ProcessPlaybackOwner.claim(pause)
-
-			// BACKEND_SETTLE excluded alongside AUDIO_FOCUS — it is the
-			// backend's own transient Pause/Play blip while a seek settles,
-			// not a viewer decision. Reading it as user intent re-requested
-			// real Android audio focus on every seek and, when that
-			// request's own callback paused again (tagged AUDIO_FOCUS,
-			// which by design never auto-resumes), left the transport stuck
-			// paused after a seek that never stopped playing — confirmed
-			// live, real device, 2026-08-12.
-			//
-			// PLATFORM itself is NOT excluded here, deliberately: it also
-			// covers PolicyController's offline-pause (a real, non-transient
-			// pause a viewer would recognise as "paused"), and folding that
-			// into this branch left the arbiter's pausedByUser flag unset —
-			// the next unrelated focus blip (headset unplug, a call ending)
-			// then resumed playback with no network, silently overriding
-			// the offline policy. See BACKEND_SETTLE's own doc.
+			// A seek settling is not a new request for focus.
 			if (isUserDriven(source)) {
 				arbiter.onUserResumed()
-				val answer: FocusRequestResult = opened.request(::onFocusChange)
+				val epoch = requestEpoch
+				val answer = opened.request { change -> if (epoch == requestEpoch) onFocusChange(change) }
 				focusLost(answer != FocusRequestResult.GRANTED || isAwaitingGain)
 			}
 		}
@@ -128,8 +110,11 @@ public open class AudioFocusPlugin(
 	}
 
 	private fun abandon() {
+		requestEpoch++
 		port?.abandon()
 		isAwaitingGain = false
+		arbiter.onUserPaused()
+		if (ducked) apply(FocusAction.SetDuckGain(1f))
 	}
 
 	// A noisy broadcast can arrive before the list of outputs changes.
@@ -153,7 +138,7 @@ public open class AudioFocusPlugin(
 			when (change) {
 				is FocusChange.Lost ->
 					arbiter.onFocusLost(change.kind).also {
-						if (change.kind == FocusLossKind.PERMANENT) port?.abandon()
+					if (change.kind == FocusLossKind.PERMANENT) abandon()
 					}
 				FocusChange.Gained -> arbiter.onFocusGained()
 			}
@@ -165,7 +150,10 @@ public open class AudioFocusPlugin(
 			FocusAction.None -> Unit
 			FocusAction.Pause -> pause()
 			FocusAction.Resume -> resume()
-			is FocusAction.SetDuckGain -> duck(action.gain)
+			is FocusAction.SetDuckGain -> {
+				ducked = action.gain != 1f
+				duck(action.gain)
+			}
 		}
 	}
 }

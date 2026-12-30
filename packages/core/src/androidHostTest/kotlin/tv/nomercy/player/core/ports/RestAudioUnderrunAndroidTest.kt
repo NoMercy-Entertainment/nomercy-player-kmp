@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], shadows = [PacedAudioTrack::class])
 class RestAudioUnderrunAndroidTest {
 	@get:Rule
 	val folder = TemporaryFolder()
@@ -38,19 +38,26 @@ class RestAudioUnderrunAndroidTest {
 		val main = shadowOf(Looper.getMainLooper())
 		try {
 			scope.launch {
-				video.load(source, LoadOptions(autoplay = true))
+				video.load(source, LoadOptions())
+				video.play()
 			}
 			assertTrue(inRealTime(main::idleFor) { video.exoPlayer.isPlaying })
 			var waiting = false
 			video.on(CanonicalBackendEvent.WAITING) { waiting = true }
 			video.on(CanonicalBackendEvent.STALLED) { waiting = true }
+			val before = video.exoPlayer.currentPosition
 			video.exoPlayer.analyticsCollector.onAudioUnderrun(16_384, 43, 120)
 			main.idle()
 			assertTrue(waiting, "the audio buffer emptied without a waiting or stalled event")
+			var recovered = false
+			video.on(CanonicalBackendEvent.PLAYING) { recovered = true }
+			assertTrue(inRealTime(main::idleFor) { recovered }, "the clock stayed stalled after playback advanced")
+			assertTrue(video.exoPlayer.currentPosition > before)
 		} finally {
 			scope.cancel()
 			video.release()
 			main.idle()
+			PlatformEnvironment.reset()
 		}
 	}
 }

@@ -330,6 +330,14 @@ public class TransportController(
 		if (!seconds.isSafeSeek()) return false
 		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
+		return finishSeek(outcome, opts)
+	}
+
+	private suspend fun finishSeek(
+		outcome: BeforeDispatchResult<SeekPosition>,
+		opts: ActionOptions,
+	): Boolean {
+		if (closing) return false
 		if (outcome.prevented) {
 			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome, opts.source))
 		}
@@ -341,9 +349,13 @@ public class TransportController(
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
 			ctx.offers?.seek(resolved)
 		}
+		if (closing) return false
 		ctx.moveTo(SeekPosition(resolved, opts.source))
-		return true
+		return !closing
 	}
+
+	private val closing: Boolean
+		get() = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
 
 	private suspend fun advanceTo(
 		index: Int,
@@ -381,6 +393,7 @@ public class TransportController(
 
 		if (announce) ctx.transitionPhase(PlayerPhase.SEEKING)
 		doSeek()
+		if (closing) return
 
 		// Seeking off the end LEAVES the end, and nothing here did that.
 		//

@@ -15,13 +15,20 @@ import tv.nomercy.player.video.item.VideoPlaylistItem
 import tv.nomercy.player.video.item.WatchProgress
 
 /** Makes the television's queue hold what [command] names, and returns the item of it that plays. */
-internal fun ComposedPlayer.takeQueue(command: ReceiverCommand.Launch): PlaylistItem {
-	val held: List<PlaylistItem> = queue()
-	if (command.queue.isNotEmpty()) {
-		val items: List<PlaylistItem> = command.queue.map { sent -> held.appOwn(sent.url) ?: sent.toItem() }
-		if (items != held) queue(items)
-		return queue()[command.queueIndex.coerceIn(items.indices)]
-	}
+internal fun ComposedPlayer.takeQueue(command: ReceiverCommand.Launch): PlaylistItem? {
+	if (command.queue.isEmpty()) return if (command.url.isBlank()) null else takeSingle(command)
+	val held = queue()
+	val addressed = command.queue.filter { it.url.isNotBlank() }
+	val items = addressed.map { sent -> held.appOwn(sent.url) ?: sent.toItem() }
+	if (items != held) queue(items)
+	if (items.isEmpty()) return null
+	val selected = command.queueIndex.coerceIn(command.queue.indices)
+	val index = command.queue.take(selected).count { it.url.isNotBlank() }
+	return queue()[index.coerceAtMost(items.lastIndex)]
+}
+
+private fun ComposedPlayer.takeSingle(command: ReceiverCommand.Launch): PlaylistItem {
+	val held = queue()
 	val item: ReceiverLaunchItem = command.toItem()
 	val at: Int = held.indexOfFirst { samePlace(it.url, command.url) }
 	if (at < 0) {

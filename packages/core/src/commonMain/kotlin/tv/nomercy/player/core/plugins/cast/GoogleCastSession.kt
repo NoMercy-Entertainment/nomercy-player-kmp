@@ -70,7 +70,10 @@ public class GoogleCastSession(
 
 			override fun onSessionStarting() = starting()
 
-			override fun onSessionFailed(reason: String) = startFailed(reason)
+			override fun onSessionFailed(reason: String) {
+				startWait?.cancel()
+				if (!gaveUp) failed(CastErrorCodes.LAUNCH_FAILED, reason)
+			}
 
 			override fun onSessionEnded(reason: String?) = ended(reason)
 
@@ -121,6 +124,7 @@ public class GoogleCastSession(
 
 	/** Stops discovery and drops every listener. A running session on the receiver plays on. */
 	public fun release() {
+		finishLoad("cast-session-released")
 		if (started) framework.stop()
 		startWait?.cancel()
 		started = false
@@ -130,6 +134,9 @@ public class GoogleCastSession(
 		messageListeners.clear()
 		settingsListeners.clear()
 	}
+
+	internal val usesDefaultReceiver: Boolean
+		get() = (config.receiverApplicationId ?: DEFAULT_CAST_RECEIVER_APP_ID) == DEFAULT_CAST_RECEIVER_APP_ID
 
 	override fun isConnected(): Boolean = connected
 
@@ -171,13 +178,18 @@ public class GoogleCastSession(
 	) {
 		if (!connected) return
 		val number: Int = ++loadNumber
+		pendingAnswer?.complete(null)
 		loading = true
 		heldSeek = null
 		val answer = CompletableDeferred<String?>()
+		pendingAnswer = answer
 
 		val credentials: CastCredentials? = askCredentials()
-		if (number != loadNumber || !connected) return
-		pendingAnswer = answer
+		if (answer.isCompleted) {
+			// A replacement completes normally. A lost session carries its failure.
+			answer.await()
+			return
+		}
 		playing = media.contentId
 		framework.load(media.toLoad(positionSeconds, credentials)) { reason ->
 			answer.complete(reason?.let { scrub(it, secret, "cast-load-failed") })
@@ -185,6 +197,7 @@ public class GoogleCastSession(
 		val result: LoadAnswer? = withTimeoutOrNull(CAST_ANSWER_MS) { LoadAnswer(answer.await()) }
 
 		if (number != loadNumber || !connected) return
+		pendingAnswer = null
 		loading = false
 		if (result == null) throw CastException(CastErrorCodes.NO_ANSWER, "cast-load-no-answer")
 		result.reason?.let { throw CastException(CastErrorCodes.REFUSED, it) }
@@ -275,11 +288,6 @@ public class GoogleCastSession(
 			}
 	}
 
-	private fun startFailed(reason: String) {
-		startWait?.cancel()
-		if (!gaveUp) failed(CastErrorCodes.LAUNCH_FAILED, reason)
-	}
-
 	private fun seek(positionSeconds: Double) {
 		val end: Double = duration ?: Double.MAX_VALUE
 		control(GoogleCastControl.Seek(positionSeconds.coerceIn(0.0, end)))
@@ -314,13 +322,23 @@ public class GoogleCastSession(
 		connected = false
 		device = null
 		duration = null
+		playing = null
+		finishLoad(reason)
+		tell(CastSenderEvents.Disconnected)
+	}
+
+	private fun finishLoad(reason: String?) {
+		loadNumber++
 		loading = false
 		heldSeek = null
-		playing = null
-		// Nothing answers a load once its session is gone.
-		pendingAnswer?.complete(null)
+		val answer = pendingAnswer ?: return
 		pendingAnswer = null
-		tell(CastSenderEvents.Disconnected)
+		if (reason == null) {
+			answer.complete(null)
+		} else {
+			val failure = scrub(reason, secret, "cast-session-lost")
+			answer.completeExceptionally(CastException(CastErrorCodes.SESSION_LOST, failure))
+		}
 	}
 
 	private fun received(

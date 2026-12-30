@@ -104,14 +104,17 @@ public open class MediaSessionPlugin(
 		// and the far side's own position-report cadence.
 		on(CoreEvents.PlayPending, ::pendingPlayback)
 		on(CoreEvents.Play) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PLAYING) }
+		on(CoreEvents.PlaybackRate) {
+			if (!waiting && !isPassivelyMirroring()) push(lastState)
+		}
 		on(CoreEvents.Pause) { pendingPlayback(false) }
 		holdClockDuringWaits()
 		listenForSessionEnd()
 		on(CoreEvents.Duration, ::updateDuration)
 		on(CoreEvents.Time) { update ->
 			positionMs = toMillis(update.time)
-			noteTick(positionMs)
 			updateDuration(update.duration)
+			noteTick(positionMs)
 		}
 		on(CoreEvents.Seek) { position ->
 			positionMs = toMillis(position.time)
@@ -151,8 +154,9 @@ public open class MediaSessionPlugin(
 
 	override fun dispose() {
 		incoming = null
-		transport?.release()
+		val opened = transport
 		transport = null
+		opened?.release()
 	}
 
 	/**
@@ -184,7 +188,7 @@ public open class MediaSessionPlugin(
 
 	private fun wire(target: SystemTransport) {
 		target.setSeekStep(hostSeekStep())
-		target.setActionHandlers(handlers())
+		target.setActionHandlers(handlers(target))
 		target.onServiceRefused { reason, cause ->
 			report(
 				code = "plugin:$id/service-refused",
@@ -309,7 +313,8 @@ public open class MediaSessionPlugin(
 
 	private fun sendPlayback(target: SystemTransport) {
 		if (target is PlaybackErrorSink) target.playbackError = failureText
-		target.setPlaybackState(lastState, positionMs, rateFor(lastState))
+		val position = if (durationMs > 0) positionMs.coerceAtMost(durationMs) else positionMs
+		target.setPlaybackState(lastState, position, rateFor(lastState))
 	}
 
 	/**
@@ -414,7 +419,11 @@ public open class MediaSessionPlugin(
 	}
 
 	private fun rateFor(state: TransportPlaybackState): Double =
-		if (waiting && state == TransportPlaybackState.PLAYING) STALLED_RATE else PLAYING_RATE
+		if (waiting && state == TransportPlaybackState.PLAYING) {
+			STALLED_RATE
+		} else {
+			(attachedHost as? ComposedPlayer)?.playbackRate() ?: PLAYING_RATE
+		}
 
 	private var waiting: Boolean = false
 
@@ -439,7 +448,10 @@ public open class MediaSessionPlugin(
 	// A play does not end a wait; only data or a pause does.
 	private fun settle(state: TransportPlaybackState) {
 		if (state == TransportPlaybackState.PAUSED && failureText != null) return
-		if (state == TransportPlaybackState.PLAYING) failureText = null
+		if (state == TransportPlaybackState.PLAYING) {
+			failureText = null
+			if (announced == null) playbackItem()?.let(::pushNowPlaying)
+		}
 		waiting = state == TransportPlaybackState.PLAYING && (waiting || isAwaitingData)
 		push(state)
 	}
@@ -585,25 +597,27 @@ public open class MediaSessionPlugin(
 		liveTransport()?.setRoutingControllerId(routingControllerId)
 	}
 
-	private fun handlers(): TransportActions =
-		TransportActions(
-			onPlay = commands::play,
-			onPause = commands::pause,
-			onStop = commands::stop,
-			onNext = commands::next,
-			onPrevious = commands::previous,
-			onSeekTo = commands::seekTo,
-			// Wired unconditionally, like next and previous: TransportCommands
-			// defaults both to nothing, so a player that cannot skip registers a
-			// handler that does nothing rather than the platform hiding a control
-			// the web player draws. That is the web plugin's own shape — its
-			// seekbackward and seekforward handlers call optional player methods.
-			onSkipBackward = commands::skipBackward,
-			onSkipForward = commands::skipForward,
-			onVolumeStep = volumeStepHandler(),
-			onVolumeSet = volumeSetHandler(),
-			isVolumeRemote = { volumeIsRemote() },
+	private fun handlers(target: SystemTransport): TransportActions {
+		fun current(): Boolean = target === transport && !target.isReleased
+
+		fun guarded(action: () -> Unit): () -> Unit = { if (current()) action() }
+
+		fun <Value> guardedValue(action: (Value) -> Unit): (Value) -> Unit = { value -> if (current()) action(value) }
+
+		return TransportActions(
+			onPlay = guarded(commands::play),
+			onPause = guarded { commands.pause() },
+			onStop = guarded(commands::stop),
+			onNext = guarded(commands::next),
+			onPrevious = guarded(commands::previous),
+			onSeekTo = guardedValue(commands::seekTo),
+			onSkipBackward = guardedValue(commands::skipBackward),
+			onSkipForward = guardedValue(commands::skipForward),
+			onVolumeStep = volumeStepHandler()?.let(::guardedValue),
+			onVolumeSet = volumeSetHandler()?.let(::guardedValue),
+			isVolumeRemote = { current() && volumeIsRemote() },
 		)
+	}
 }
 
 // The core reports seconds and every one of these systems wants something else.
