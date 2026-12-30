@@ -13,11 +13,26 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import tv.nomercy.player.core.errors.AuthError
+import tv.nomercy.player.core.errors.CoreErrorCodes
 import kotlin.test.assertEquals
 
 /** A car that asks for the library gets an error result, and the cause is kept. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryAnswerTest {
+	// system-media/catalog-auth
+	@Test
+	fun theCarGetsAnExpiredSignInErrorWhenBrowsingRequiresNewCredentials() =
+		runTest {
+			val expired = AuthError(CoreErrorCodes.UNAUTHENTICATED, context = mapOf("httpStatus" to 401))
+			var reported: Throwable? = null
+
+			val answer: LibraryResult<String> = libraryAnswer({ reported = it }) { throw expired }
+
+			assertEquals(expired, reported)
+			assertEquals(LibraryResult.RESULT_ERROR_SESSION_AUTHENTICATION_EXPIRED, answer.resultCode)
+		}
+
 	@Test
 	fun aTreeThatThrowsKeepsItsCause() =
 		runTest {

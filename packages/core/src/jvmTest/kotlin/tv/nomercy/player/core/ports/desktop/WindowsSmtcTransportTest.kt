@@ -8,9 +8,16 @@
 
 package tv.nomercy.player.core.ports.desktop
 
+import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.player.PlayerConfig
+import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.ports.NowPlaying
 import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -146,11 +153,9 @@ class WindowsSmtcTransportTest {
 		assertEquals(listOf(NEXT, PAUSE), pressed)
 	}
 
+	// system-media/unsupported-action
 	@Test
-	fun aKeyWithNoHandlerIsIgnoredRatherThanCrashing() {
-		// The controls can deliver a press for a button we did not enable, and
-		// an exception on the thread Windows called us on takes the process with
-		// it.
+	fun anUnsupportedStopKeyLeavesThePlayKeyWorking() {
 		var played = 0
 		transport.setActionHandlers(TransportActions(onPlay = { played++ }))
 		val handler: (SmtcButton) -> Unit = assertNotNull(controls.handler, "nothing listens for presses")
@@ -158,18 +163,44 @@ class WindowsSmtcTransportTest {
 		handler(SmtcButton.STOP)
 
 		assertEquals(0, played, "a press nobody wired ran another control")
+		assertNotNull(controls.handler)(SmtcButton.PLAY)
+		assertEquals(1, played)
 	}
 
+	// system-media/early-command
 	@Test
-	fun releasingStopsListeningBeforeTheControlsGoAway() {
-		// A handler left attached to a closed set of controls is a callback into
-		// an object that no longer exists.
-		transport.setActionHandlers(TransportActions(onPlay = {}))
+	fun aPlayAcceptedBeforeReleaseStillReachesThePlayer() =
+		runTest {
+			val player = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
+			player.setup(PlayerConfig())
+			player.queue(listOf(TestItem("track")))
+			val sources = mutableListOf<String?>()
+			player.on(CoreEvents.Play) { source -> sources += source.source }
+			val commands = PlayerTransportCommands(player, backgroundScope)
+			transport.setActionHandlers(TransportActions(onPlay = commands::play))
+
+			assertNotNull(controls.handler)(SmtcButton.PLAY)
+			assertEquals(emptyList(), sources)
+			transport.release()
+			testScheduler.runCurrent()
+
+			assertEquals(1, sources.size)
+			player.dispose()
+		}
+
+	// system-media/closed-command
+	@Test
+	fun aKeyDeliveredAfterReleaseCannotRestartPlayback() {
+		var playing = false
+		transport.setActionHandlers(TransportActions(onPlay = { playing = true }))
+		val deliver = assertNotNull(controls.handler)
 
 		transport.release()
+		deliver(SmtcButton.PLAY)
 
 		assertNull(controls.handler)
 		assertEquals(1, controls.closed)
+		assertEquals(false, playing)
 	}
 
 	@Test

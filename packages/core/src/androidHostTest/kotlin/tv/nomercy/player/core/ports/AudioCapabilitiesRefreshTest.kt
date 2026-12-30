@@ -110,6 +110,33 @@ class AudioCapabilitiesRefreshTest {
 		engine.player.release()
 	}
 
+	// sound/release-route
+	@Test
+	fun aRouteChangeAfterReleaseLeavesTheOldAudioSelectionAlone() {
+		shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+		val source = FakeSource(emptySet())
+		val selector = trackSelector(DefaultBandwidthMeter.Builder(context).build())
+		val engine = buildEngine(context, AuthHeaders(), selector, source)
+		try {
+			source.encodings = setOf(C.ENCODING_AC3)
+			source.routeChanged()
+			shadowOf(Looper.getMainLooper()).idle()
+			assertEquals(
+				AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED,
+				selector.parameters.audioOffloadPreferences.audioOffloadMode,
+			)
+		} finally {
+			engine.release()
+		}
+		val released = selector.parameters.audioOffloadPreferences
+
+		source.encodings = emptySet()
+		source.routeChanged()
+		shadowOf(Looper.getMainLooper()).idle()
+
+		assertEquals(released, selector.parameters.audioOffloadPreferences)
+	}
+
 	@Test
 	fun aPhoneNeverClaimsSurround() {
 		val renderers = AudioPassthroughRenderersFactory(context, false, FakeSource(setOf(C.ENCODING_AC3)))

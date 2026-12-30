@@ -155,15 +155,39 @@ class AudioFocusPluginTest {
 			assertTrue(wiring.port.abandoned, "a permanent loss kept the focus request alive")
 		}
 
+	// sound/released-focus
 	@Test
-	fun stoppingAbandonsFocus() =
+	fun aQueuedFocusGrantCannotChangeGainAfterDisposal() =
+		runTest {
+			val wiring = wire()
+			wiring.player.emit(CoreEvents.Play, PlaySource())
+			wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK))
+			assertEquals(0.2f, wiring.duckGains.last())
+			val deliverGain = wiring.port.pendingGain()
+
+			wiring.player.dispose()
+			val atDisposal = wiring.duckGains.toList()
+			deliverGain()
+
+			assertEquals(atDisposal, wiring.duckGains)
+		}
+
+	// sound/stop-ducked
+	@Test
+	fun stoppingWhileDuckedReleasesFocusAndTheNextPlayHasFullGain() =
 		runTest {
 			val wiring: Wiring = wire()
 			wiring.player.emit(CoreEvents.Play, PlaySource())
+			wiring.port.simulate(FocusChange.Lost(FocusLossKind.TRANSIENT_CAN_DUCK))
+			assertEquals(0.2f, wiring.duckGains.last())
 
 			wiring.player.emit(CoreEvents.Stop, PlaySource())
 
 			assertTrue(wiring.port.abandoned, "a deliberate stop left the focus request open")
+			wiring.player.emit(CoreEvents.Play, PlaySource())
+			val gain = wiring.duckGains.last()
+			wiring.player.dispose()
+			assertEquals(1f, gain)
 		}
 
 	@Test

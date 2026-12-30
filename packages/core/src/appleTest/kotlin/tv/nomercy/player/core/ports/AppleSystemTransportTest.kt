@@ -19,14 +19,19 @@ import platform.Foundation.NSURL
 import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.numberWithDouble
 import platform.Foundation.runUntilDate
+import platform.MediaPlayer.MPMediaItemPropertyArtwork
+import platform.MediaPlayer.MPMediaItemPropertyTitle
 import platform.MediaPlayer.MPNowPlayingInfoCenter
 import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.UIKit.UIGraphicsBeginImageContext
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImagePNGRepresentation
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 // The lock screen against the real MPNowPlayingInfoCenter, with the cover
@@ -61,11 +66,42 @@ class AppleSystemTransportTest {
 		)
 		val image = UIGraphicsGetImageFromCurrentImageContext()
 		UIGraphicsEndImageContext()
-		return UIImagePNGRepresentation(image!!)!!
+		return checkNotNull(UIImagePNGRepresentation(checkNotNull(image)))
 	}
 
 	private fun settle() {
-		NSRunLoop.mainRunLoop().runUntilDate(NSDate().dateByAddingTimeInterval(0.5))
+		// The loader enqueues its result on this same queue before the marker.
+		var delivered = false
+		dispatch_async(dispatch_get_main_queue()) { delivered = true }
+		repeat(100) {
+			if (delivered) return
+			NSRunLoop.mainRunLoop().runUntilDate(NSDate().dateByAddingTimeInterval(0.01))
+		}
+		check(delivered) { "The artwork queue did not drain" }
+	}
+
+	// system-media/artwork-race
+	@Test
+	fun aLateCoverCannotReplaceTheNextSongsArtwork() {
+		val downloads = mutableListOf<(NSData?) -> Unit>()
+		val transport = AppleSystemTransport(AppleArtworkLoader { _, done -> downloads += done })
+		val center = MPNowPlayingInfoCenter.defaultCenter()
+		try {
+			transport.setNowPlaying(NowPlaying(title = "Clouds", artworkUrl = "https://example.com/clouds.png"))
+			transport.setNowPlaying(NowPlaying(title = "Rain", artworkUrl = "https://example.com/rain.png"))
+			assertEquals(2, downloads.size)
+			downloads.last()(onePixelPng())
+			settle()
+			val cover = assertNotNull(center.nowPlayingInfo?.get(MPMediaItemPropertyArtwork))
+
+			downloads.first()(onePixelPng())
+			settle()
+
+			assertEquals("Rain", center.nowPlayingInfo?.get(MPMediaItemPropertyTitle))
+			assertEquals(cover, center.nowPlayingInfo?.get(MPMediaItemPropertyArtwork))
+		} finally {
+			transport.release()
+		}
 	}
 
 	@Test
