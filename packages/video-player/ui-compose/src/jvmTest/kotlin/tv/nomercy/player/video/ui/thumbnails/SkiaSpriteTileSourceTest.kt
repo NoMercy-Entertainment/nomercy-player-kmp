@@ -34,6 +34,28 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 class SkiaSpriteTileSourceTest {
 	private val scope = CoroutineScope(Dispatchers.Unconfined)
 
+	// picture/keyframe-preview
+	@Test
+	fun eachPreviewKeepsItsPixelsForTheWholeListedInterval() {
+		val cues =
+			listOf(
+				FRAMES.first().copy(end = 1.25),
+				FRAMES.last().copy(start = 1.25, end = 5.0),
+				FRAMES.first().copy(start = 5.0, end = 6.0),
+			)
+		val tiles = assertNotNull(spriteTileSource(twoTonedSheet(), cues, scope))
+		val preview = PreviewSprite(cues, tiles)
+		try {
+			val times = listOf(0.0, 1.249, 1.25, 3.0, 4.999, 5.0, 5.999)
+			val red = ComposeColor.Red
+			val blue = ComposeColor.Blue
+			val pixels = times.map { seconds -> assertNotNull(preview.frameAt(seconds)).middlePixel() }
+			assertEquals(listOf(red, red, blue, blue, blue, red, red), pixels)
+		} finally {
+			preview.release()
+		}
+	}
+
 	@Test
 	fun eachFrameComesBackWithItsOwnRegionOfTheSheet() {
 		val source: SpriteTileSource? = spriteTileSource(twoTonedSheet(), FRAMES, scope)

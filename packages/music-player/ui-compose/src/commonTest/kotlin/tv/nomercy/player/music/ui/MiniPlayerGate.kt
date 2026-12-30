@@ -8,14 +8,23 @@
 
 package tv.nomercy.player.music.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import tv.nomercy.player.core.player.RepeatState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,12 +88,15 @@ abstract class MiniPlayerGate {
 			onNodeWithContentDescription(strings.play).assertIsDisplayed()
 		}
 
+	// picture/pip-audio
 	@Test
-	fun aPlayingOneOffersPause() =
+	fun aPlayingSongOffersExpandAndPauseWithoutAVideoPopout() =
 		runComposeUiTest {
-			render(MusicChromeState(playing = true))
+			render(MusicChromeState(playing = true, track = MusicTrack(TITLE), queueSize = 1))
 
+			onNodeWithContentDescription(strings.expand).assertIsDisplayed()
 			onNodeWithContentDescription(strings.pause).assertIsDisplayed()
+			onAllNodes(hasClickAction()).assertCountEquals(2)
 		}
 
 	@Test
@@ -100,13 +112,29 @@ abstract class MiniPlayerGate {
 			assertEquals(true, commands.lastPlaying)
 		}
 
+	// picture/audio-poster
 	@Test
-	fun itNamesWhatIsPlaying() =
+	fun theCoverStaysVisibleFromPlayThroughPauseAndResume() =
 		runComposeUiTest {
-			render(MusicChromeState(track = MusicTrack(title = TITLE, artist = ARTIST)))
+			val cover = "https://example.com/cover.jpg"
+			val track = MusicTrack(title = TITLE, artist = ARTIST, artworkUrl = cover)
+			val state = mutableStateOf(MusicChromeState(track = track, durationSeconds = LENGTH))
+			setContent {
+				MiniPlayer(state.value, commands, strings = strings, artwork = { current ->
+					current.track?.artworkUrl?.let { url ->
+						Box(Modifier.fillMaxSize().background(Color.Blue).testTag(url))
+					}
+				})
+			}
 
 			onNodeWithText(TITLE).assertExists()
 			onNodeWithText(ARTIST).assertExists()
+			onNodeWithTag(cover, useUnmergedTree = true).assertIsDisplayed()
+			for ((playing, time) in listOf(true to 0.0, false to HALFWAY, true to (LENGTH - 1))) {
+				runOnIdle { state.value = state.value.copy(playing = playing, timeSeconds = time) }
+				onNodeWithContentDescription(if (playing) strings.pause else strings.play).assertIsDisplayed()
+				onNodeWithTag(cover, useUnmergedTree = true).assertIsDisplayed()
+			}
 		}
 
 	@Test

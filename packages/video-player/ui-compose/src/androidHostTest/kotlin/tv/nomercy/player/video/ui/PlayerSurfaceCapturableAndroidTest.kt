@@ -19,6 +19,11 @@ import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import org.junit.Test
@@ -42,8 +49,11 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowSurfaceView
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 // Amlogic television boxes give a screen capture a gray stub for a SurfaceView; a texture is captured.
 @OptIn(ExperimentalTestApi::class)
@@ -70,13 +80,6 @@ class PlayerSurfaceCapturableAndroidTest {
 	}
 
 	private fun mountedViews(): List<PlayerView> = host?.let(::playerViewsIn).orEmpty()
-
-	private fun playerViewsIn(view: View): List<PlayerView> =
-		when (view) {
-			is PlayerView -> listOf(view)
-			is ViewGroup -> (0 until view.childCount).flatMap { playerViewsIn(view.getChildAt(it)) }
-			else -> emptyList()
-		}
 
 	private fun pausedPlayer(): ExoPlayer =
 		ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build().apply {
@@ -153,6 +156,128 @@ class PlayerSurfaceCapturableAndroidTest {
 
 		assertEquals(before + 1, view.redraws)
 	}
+
+	// picture/one-control-bar
+	@Test
+	fun expandingThePictureAddsNoNativeTransportOverTheHostControls() =
+		runComposeUiTest {
+			val player = pausedPlayer()
+			val surface = VideoSurface(player)
+			var expanded by mutableStateOf(false)
+			try {
+				setContent {
+					host = LocalView.current
+					Box(if (expanded) Modifier.fillMaxSize() else Modifier.size(100.dp)) {
+						PlayerSurface(surface, Modifier.fillMaxSize())
+					}
+				}
+				val width = runOnIdle { mountedViews().single().width }
+				runOnIdle { expanded = true }
+				runOnIdle {
+					val view = mountedViews().single()
+					assertTrue(view.width > width)
+					assertSame(player, view.player)
+					assertFalse(view.useController)
+					assertFalse(view.isControllerFullyVisible)
+				}
+			} finally {
+				runOnIdle { player.release() }
+			}
+		}
+
+	// lifetime/stale-view
+	@Test
+	fun detachingTheOldViewLateKeepsTheReplacementSurfaceActive() =
+		runComposeUiTest {
+			val player = pausedPlayer()
+			val surface = VideoSurface(player)
+			var old by mutableStateOf(true)
+			var replacement by mutableStateOf(false)
+			try {
+				setContent {
+					if (old) HostedSurface(surface)
+					if (replacement) HostedSurface(surface)
+				}
+				val first = runOnIdle { mountedViews().single() }
+				runOnIdle { replacement = true }
+				val second = runOnIdle { mountedViews().single { it !== first } }
+				runOnIdle { old = false }
+				runOnIdle {
+					assertNull(first.player)
+					assertSame(second, mountedViews().single())
+					assertSame(player, second.player)
+					assertTrue(second.isShown)
+					assertEquals(SURFACE_WIDTH, player.surfaceSize.width)
+					assertEquals(SURFACE_HEIGHT, player.surfaceSize.height)
+				}
+			} finally {
+				runOnIdle { player.release() }
+			}
+		}
+
+	// lifetime/surface-swap
+	@Test
+	fun everyDrawDuringASwapShowsEachPlayerOnOnlyOneView() =
+		runComposeUiTest {
+			val first = pausedPlayer()
+			val second = pausedPlayer()
+			val left = VideoSurface(first)
+			val right = VideoSurface(second)
+			var swapped by mutableStateOf(false)
+			val frames = DrawnPlayers(::mountedViews)
+			try {
+				setContent {
+					Row {
+						Box(Modifier.size(100.dp)) { HostedSurface(if (swapped) right else left) }
+						Box(Modifier.size(100.dp)) { HostedSurface(if (swapped) left else right) }
+					}
+				}
+				runOnIdle {
+					assertEquals(listOf(first, second), mountedViews().map { it.player })
+					checkNotNull(host).viewTreeObserver.addOnPreDrawListener(frames)
+					swapped = true
+				}
+				runOnIdle {
+					checkNotNull(host).viewTreeObserver.dispatchOnPreDraw()
+					frames.assertSwapped(first, second)
+				}
+			} finally {
+				runOnIdle {
+					host?.viewTreeObserver?.removeOnPreDrawListener(frames)
+					first.release()
+					second.release()
+				}
+			}
+		}
+}
+
+private fun playerViewsIn(view: View): List<PlayerView> =
+	when (view) {
+		is PlayerView -> listOf(view)
+		is ViewGroup -> (0 until view.childCount).flatMap { playerViewsIn(view.getChildAt(it)) }
+		else -> emptyList()
+	}
+
+private class DrawnPlayers(
+	private val views: () -> List<PlayerView>,
+) : ViewTreeObserver.OnPreDrawListener {
+	private val frames = mutableListOf<List<Player?>>()
+
+	override fun onPreDraw(): Boolean {
+		frames.add(views().map { it.player })
+		return true
+	}
+
+	fun assertSwapped(
+		first: Player,
+		second: Player,
+	) {
+		assertEquals(listOf(second, first), frames.last())
+		frames.forEach { frame ->
+			assertEquals(2, frame.size)
+			assertEquals(setOf(first, second), frame.toSet())
+		}
+	}
 }
 
 private class RedrawCountingView(
@@ -175,7 +300,7 @@ class SurfaceViewWithSurface : ShadowSurfaceView() {
 
 			override fun getSurface(): Surface = surface
 
-			override fun getSurfaceFrame(): Rect = Rect()
+			override fun getSurfaceFrame(): Rect = Rect(0, 0, SURFACE_WIDTH, SURFACE_HEIGHT)
 		}
 
 	@Implementation
@@ -183,4 +308,6 @@ class SurfaceViewWithSurface : ShadowSurfaceView() {
 }
 
 private const val SDK_UNDER_TEST = 34
+private const val SURFACE_WIDTH = 320
+private const val SURFACE_HEIGHT = 180
 private const val POSITION_MS = 90_000L
