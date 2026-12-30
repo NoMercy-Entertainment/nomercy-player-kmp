@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -18,6 +20,7 @@ import platform.AVFoundation.accessLog
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.preferredPeakBitRate
 import platform.AVFoundation.presentationSize
+import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.setPreferredMaximumResolution
 import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
@@ -51,13 +54,69 @@ internal fun AVPlayer.currentRendition(): QualityLevel? {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun AVPlayer.limitQuality(level: QualityLevel?) {
-	val item: AVPlayerItem = currentItem ?: return
-	item.preferredPeakBitRate = level?.bitrate?.toDouble() ?: 0.0
+internal class AVPlayerQuality(
+	private val player: AVPlayer,
+	val playingLevel: PlayingLevel,
+) {
+	private val lock = SynchronizedObject()
+	private var starting = false
+	private var limit = DEFAULT_START_BITRATE_LIMIT
+	var ladder: Collection<QualityDescriptor> = emptyList()
+		set(value) {
+			synchronized(lock) {
+				field = value
+				player.currentItem?.let { applyLimits(it) }
+			}
+		}
+
+	fun startBitrateLimit(bitsPerSecond: Int) {
+		synchronized(lock) { limit = bitsPerSecond.coerceAtLeast(0) }
+	}
+
+	fun attach(
+		item: AVPlayerItem,
+		adaptive: Boolean,
+	) {
+		synchronized(lock) {
+			starting = adaptive && limit > 0
+			if (adaptive) applyLimits(item)
+			player.replaceCurrentItemWithPlayerItem(item)
+		}
+	}
+
+	private fun applyLimits(item: AVPlayerItem) {
+		capToLadder(item, ladder)
+		if (starting) {
+			val ceiling = item.preferredPeakBitRate.takeIf { it > 0 } ?: limit.toDouble()
+			item.preferredPeakBitRate = minOf(ceiling, limit.toDouble())
+		}
+	}
+
+	// The observer runs on its own queue. A viewer can choose the same number
+	// as the startup cap, so comparing bitrates cannot tell who owns the cap.
+	fun playing(item: AVPlayerItem) {
+		val level = player.currentRendition() ?: return
+		synchronized(lock) {
+			if (player.currentItem != item) return
+			if (starting) {
+				starting = false
+				capToLadder(item, ladder)
+			}
+		}
+		playingLevel.seen(listOf(level), 0)
+	}
+
+	fun select(level: QualityLevel?) {
+		synchronized(lock) {
+			starting = false
+			val item = player.currentItem ?: return
+			if (level == null) capToLadder(item, ladder) else item.preferredPeakBitRate = level.bitrate.toDouble()
+		}
+	}
 }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun capToLadder(
+private fun capToLadder(
 	item: AVPlayerItem,
 	ladder: Collection<QualityDescriptor>,
 ) {
