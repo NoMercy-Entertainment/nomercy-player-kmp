@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.music.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,7 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import tv.nomercy.player.core.player.RepeatState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,14 +110,19 @@ abstract class MiniPlayerGate {
 			onNodeWithText(ARTIST).assertExists()
 		}
 
+	// queue/remove-title
 	@Test
-	fun andSaysSoWhenNothingIs() =
+	fun clearingTheTrackRemovesItsTitleAndArtist() =
 		runComposeUiTest {
-			// A row with an empty line reads as something that failed to load. The
-			// honest answer is that there is nothing.
-			render(MusicChromeState())
+			val state = mutableStateOf(MusicChromeState(track = MusicTrack(title = TITLE, artist = ARTIST)))
+			setContent { MiniPlayer(state.value, commands, strings = strings) }
+			onNodeWithText(TITLE).assertIsDisplayed()
+			onNodeWithText(ARTIST).assertIsDisplayed()
 
-			onNodeWithText(strings.nothingPlaying).assertExists()
+			runOnIdle { state.value = MusicChromeState() }
+
+			onNodeWithText(TITLE).assertDoesNotExist()
+			onNodeWithText(strings.nothingPlaying).assertIsDisplayed()
 			onNodeWithTag(ARTIST_TAG).assertDoesNotExist()
 		}
 
