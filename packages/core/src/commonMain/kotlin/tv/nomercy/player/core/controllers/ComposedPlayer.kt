@@ -2304,7 +2304,7 @@ public open class ComposedPlayer(
 		}
 
 		val previous = language()
-		lifecycle.loadLanguage { words.language(lang) }
+		lifecycle.loadLanguage { words.language(outcome.data.lang) }
 		val selected = language()
 		if (selected != previous) context.emit(CoreEvents.Language, LanguagePayload(selected))
 	}

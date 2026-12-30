@@ -256,7 +256,7 @@ public open class NMVideoPlayer(
 		SidecarSubtitleCues(this, playerScope) { getPlugin("ass-subtitles") != null }
 	private val descriptionCues: SidecarSubtitleCues =
 		SidecarSubtitleCues(this, playerScope, CoreEvents.DescriptionCue)
-	private val segments = SegmentWatch(this, playerScope)
+	private val segments = SegmentWatch(this, playerScope, listOf(sidecarCues, descriptionCues))
 
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {

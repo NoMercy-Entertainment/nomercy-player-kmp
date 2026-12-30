@@ -9,6 +9,9 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -29,6 +32,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.PreventedReason
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
@@ -36,6 +40,7 @@ import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.factsContext
 
 private const val MILLIS_PER_SECOND = 1_000.0
+private const val START_GRACE_MS: Long = 5_000
 
 // Play, pause, stop, and moving between items.
 //
@@ -49,17 +54,31 @@ public class TransportController(
 	private val ctx: PlayerContext,
 	private val queue: QueueController,
 ) {
+	private var endedLoad: Int? = null
+
 	init {
 		ctx.resumePlayback = { play() }
+		ctx.on(CoreEvents.Phase) { change ->
+			endedLoad = if (change.to == PlayerPhase.ENDED) ctx.loadsRequested else null
+		}
 	}
 
-	public suspend fun play(opts: ActionOptions = ActionOptions()) {
+	private var confirmation: Job? = null
+
+	public suspend fun play(opts: ActionOptions = ActionOptions()): Unit = requestPlay(opts, automatic = false)
+
+	internal suspend fun playAutomatically(): Unit = requestPlay(ActionOptions(), automatic = true)
+
+	private suspend fun requestPlay(
+		opts: ActionOptions,
+		automatic: Boolean,
+	) {
 		ctx.assertReady()
 		ctx.reportLog.playRequested()
 		val asked: Int = ctx.halts
 		ctx.pendingPlay = asked
 		try {
-			playWhenReady(opts, asked)
+			playWhenReady(opts, asked, automatic)
 		} finally {
 			if (ctx.pendingPlay == asked) ctx.pendingPlay = null
 		}
@@ -68,17 +87,22 @@ public class TransportController(
 	private suspend fun playWhenReady(
 		opts: ActionOptions,
 		asked: Int,
+		automatic: Boolean,
 	) {
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
 		ctx.expiredPosition()?.let { seek(it, opts) }
-		val ready = ctx.phase != PlayerPhase.ENDED || seek(0.0, opts)
-		if (ready && asked == ctx.halts) startPlayback(opts)
+		val ready = endedLoad != ctx.loadsRequested || seek(0.0, opts)
+		if (ready && asked == ctx.halts) startPlayback(opts, automatic)
 	}
 
-	private suspend fun startPlayback(opts: ActionOptions) {
+	private suspend fun startPlayback(
+		opts: ActionOptions,
+		automatic: Boolean,
+	) {
+		confirmation?.cancel()
 		val priorPhase: PlayerPhase = ctx.phase
 		val load = ctx.loadsRequested
 		ctx.playPending = false
@@ -86,16 +110,57 @@ public class TransportController(
 		ctx.transitionPhase(PlayerPhase.STARTING)
 		if (!opts.silent) ctx.emit(CoreEvents.Play, PlaySource(opts.source))
 		try {
-			ctx.backend?.play()
+			val refusal = startRefusal(automatic)
+			if (refusal != null) {
+				refuseStart(load, priorPhase, opts, refusal)
+			} else if (automatic && ctx.phase == PlayerPhase.STARTING) {
+				watchStart(load, opts)
+			}
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
-			if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
-			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(PreventedReason.BACKEND_REFUSED.id, opts.source, cause))
+			refuseStart(load, priorPhase, opts, cause)
 			throw cause
 		}
+	}
+
+	private suspend fun startRefusal(automatic: Boolean): IllegalStateException? =
+		try {
+			ctx.backend?.play()
+			null
+		} catch (canceled: CancellationException) {
+			throw canceled
+		} catch (refusal: IllegalStateException) {
+			if (!automatic) throw refusal
+			refusal
+		}
+
+	private fun watchStart(
+		load: Int,
+		opts: ActionOptions,
+	) {
+		val asked = ctx.halts
+		confirmation =
+			(queue.scope ?: ctx.ownedScope.value).launch {
+				delay(START_GRACE_MS)
+				val pending = ctx.loadsRequested == load && asked == ctx.halts
+				val paused = ctx.phase == PlayerPhase.STARTING && ctx.backend?.state() == BackendState.PAUSED
+				if (pending && paused) refuseStart(load, PlayerPhase.PAUSED, opts)
+			}
+	}
+
+	private fun refuseStart(
+		load: Int,
+		priorPhase: PlayerPhase,
+		opts: ActionOptions,
+		cause: Throwable? = null,
+	) {
+		if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
+		val reason = PreventedReason.BACKEND_REFUSED.id
+		val refused = cause?.let { PreventedAction(reason, opts.source, it) } ?: PreventedAction(reason, opts.source)
+		ctx.emit(CoreEvents.PlayPrevented, refused)
 	}
 
 	private fun undoPlay(

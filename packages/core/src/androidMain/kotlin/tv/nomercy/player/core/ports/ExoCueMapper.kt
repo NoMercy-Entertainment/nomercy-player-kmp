@@ -8,8 +8,15 @@
 
 package tv.nomercy.player.core.ports
 
+import android.graphics.Typeface
 import android.text.Layout
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
+import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
+import androidx.media3.common.text.RubySpan
+import androidx.media3.common.util.UnstableApi
 import tv.nomercy.player.core.events.ALIGN_CENTER
 import tv.nomercy.player.core.events.ALIGN_END
 import tv.nomercy.player.core.events.ALIGN_START
@@ -44,7 +51,7 @@ public object ExoCueMapper {
 		if (plain.isEmpty()) return null
 
 		return SubtitleCue(
-			text = plain,
+			text = if (text is Spanned) text.markup() else plain,
 			plainText = plain,
 			line = linePercentOf(cue),
 			align = alignOf(cue.textAlignment),
@@ -53,11 +60,43 @@ public object ExoCueMapper {
 		)
 	}
 
-	// Only a fractional line converts. Media3's other line type counts text
-	// ROWS from the top or bottom of the viewport, which is a different unit
-	// from a percentage of it and would land a cue at a fifteenth of the height
-	// it asked for. Null hands it back to the layout's own default, which is
-	// where a cue with no instruction belongs.
+	@OptIn(UnstableApi::class)
+	private fun Spanned.markup(): String =
+		buildString {
+			var start = 0
+			var reading: RubySpan? = null
+			while (start < this@markup.length) {
+				val end = nextSpanTransition(start, this@markup.length, Any::class.java)
+				val ruby = getSpans(start, end, RubySpan::class.java).firstOrNull()
+				if (reading !== ruby) {
+					reading?.let { appendReading(it.rubyText) }
+					if (ruby != null) append("<ruby>")
+					reading = ruby
+				}
+				append(styledRun(start, end))
+				start = end
+			}
+			reading?.let { appendReading(it.rubyText) }
+		}
+
+	private fun StringBuilder.appendReading(text: String) {
+		append("<rt>").append(text.escaped()).append("</rt></ruby>")
+	}
+
+	private fun Spanned.styledRun(
+		start: Int,
+		end: Int,
+	): String {
+		val styles = getSpans(start, end, StyleSpan::class.java).fold(0) { flags, span -> flags or span.style }
+		var words = subSequence(start, end).toString().escaped()
+		if (getSpans(start, end, UnderlineSpan::class.java).isNotEmpty()) words = "<u>$words</u>"
+		if (styles and Typeface.ITALIC != 0) words = "<i>$words</i>"
+		if (styles and Typeface.BOLD != 0) words = "<b>$words</b>"
+		return words
+	}
+
+	private fun String.escaped(): String = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
 	private fun linePercentOf(cue: Cue): Double? =
 		if (cue.lineType == Cue.LINE_TYPE_FRACTION) percentOf(cue.line) else null
 

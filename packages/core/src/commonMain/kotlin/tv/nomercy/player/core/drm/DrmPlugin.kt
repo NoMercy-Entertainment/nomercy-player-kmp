@@ -8,7 +8,10 @@
 
 package tv.nomercy.player.core.drm
 
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import tv.nomercy.player.core.errors.stateError
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.FetchOptions
@@ -69,7 +72,17 @@ public open class DrmPlugin(
 
 		val exchange = DrmLicenseExchange(request)
 		val signed = config.customSignRequest?.invoke(exchange) ?: exchange
-		val fetched = fetch(url, FetchOptions(method = "POST", headers = signed.headers, bodyBytes = signed.body))
+		val fetched =
+			coroutineScope {
+				val stop = attachedHost?.on(CoreEvents.Stop) { cancel() }
+				val disposed = attachedHost?.on(CoreEvents.Dispose) { cancel() }
+				try {
+					fetch(url, FetchOptions(method = "POST", headers = signed.headers, bodyBytes = signed.body))
+				} finally {
+					stop?.dispose()
+					disposed?.dispose()
+				}
+			}
 		val response: ByteArray =
 			fetched.bytes ?: throw stateError(
 				DrmErrorCodes.LICENSE_REQUEST_FAILED,

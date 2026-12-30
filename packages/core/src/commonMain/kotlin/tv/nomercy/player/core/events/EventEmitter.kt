@@ -53,6 +53,10 @@ public class EventEmitter<E> {
 
 	// Guards listeners and firehose. Listeners run outside it, on a copy.
 	private val listenersLock: SynchronizedObject = SynchronizedObject()
+	private var closed = false
+	private val pending = ArrayDeque<() -> Unit>()
+	private var delivering = false
+	private var ancestry = emptyList<String>()
 
 	// Called with (eventName, error) when a listener throws. Default is
 	// swallow-and-continue, mirroring the web path's console.error; a host
@@ -317,41 +321,69 @@ public class EventEmitter<E> {
 		}
 	}
 
-	public fun dispatching(): List<String> = synchronized(dispatchLock) { dispatchStack.toList() }
+	internal fun close() {
+		synchronized(listenersLock) {
+			closed = true
+			for ((name, registered) in listeners) {
+				registered.forEach { bus.off(name, it.invoke) }
+			}
+			listeners.clear()
+			firehose.clear()
+		}
+	}
 
-	// removeAt(lastIndex) rather than removeLast(), and this is not a style
-	// preference. On JVM target 21 Kotlin resolves MutableList.removeLast() to
-	// java.util.List.removeLast() from SequencedCollection rather than to its
-	// own extension, and that interface method does not exist on every Android
-	// device the library supports.
-	//
-	// It cannot be gated on an API level either. Two phones both reporting API
-	// 34 disagreed: the one with an updated ART mainline module had the method
-	// and the Android TV box that has never taken a mainline update did not, so
-	// every dispatch on it died with NoSuchMethodError. That is 271 of 697
-	// tests, and in a shipped build it would be the whole event system.
+	public fun dispatching(): List<String> = synchronized(dispatchLock) { ancestry + dispatchStack }
+
 	private fun dispatch(
 		name: String,
 		data: Any?,
 	) {
-		pushDispatch(name)
+		val payload = cleanedEvent(data)
+		synchronized(dispatchLock) {
+			val chain = ancestry + name
+			pending.addLast { deliverInOrder(chain, name, payload) }
+			if (delivering) return
+			delivering = true
+		}
+		drain()
+	}
+
+	private fun drain() {
+		var finished = false
 		try {
-			deliver(name, cleanedEvent(data))
+			var next = takeNext()
+			while (next != null) {
+				next()
+				next = takeNext()
+			}
+			finished = true
 		} finally {
-			// Guarded, because this stack is not the only writer's.
-			//
-			// It threw `Index -1 out of bounds` the moment anything in the
-			// library launched work from inside a listener: the coroutine runs
-			// a dispatch of its own on another thread, the two pushes and pops
-			// interleave, and one of them pops a stack the other already
-			// emptied. That is a crash in the event bus reached through
-			// whatever emitted next — the trace names `subtitle()`, which had
-			// nothing to do with it.
-			//
-			// The stack only backs `dispatching()`, a re-entrancy read for
-			// diagnostics, so an interleaved pop costs a wrong name in a
-			// debug list. Taking the whole bus down for it is the worse trade.
-			popDispatch()
+			if (!finished) abortDispatch()
+		}
+	}
+
+	private fun takeNext(): (() -> Unit)? =
+		synchronized(dispatchLock) {
+			pending.removeFirstOrNull().also { if (it == null) delivering = false }
+		}
+
+	private fun abortDispatch() {
+		synchronized(dispatchLock) {
+			pending.clear()
+			delivering = false
+		}
+	}
+
+	private fun deliverInOrder(
+		chain: List<String>,
+		name: String,
+		payload: Any?,
+	) {
+		synchronized(dispatchLock) { ancestry = chain }
+		try {
+			deliver(name, payload)
+		} finally {
+			synchronized(dispatchLock) { ancestry = emptyList() }
 		}
 	}
 

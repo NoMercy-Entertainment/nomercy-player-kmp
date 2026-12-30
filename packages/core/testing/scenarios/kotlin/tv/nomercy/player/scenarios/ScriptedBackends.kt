@@ -26,7 +26,6 @@ import tv.nomercy.player.testing.FakeVideoBackend
 
 private const val ITEM_SECONDS = 100.0
 private const val PIECE_SECONDS = 6.0
-private const val FIRST_STEP_SECONDS = 0.04
 private const val MILLIS_PER_SECOND = 1000.0
 
 /** The failure a step tells of, or null when the step is something else. */
@@ -88,7 +87,8 @@ internal class ScriptedEngine(
 	// A real engine reports the playhead moving once something comes out.
 	private fun start() {
 		fire(CanonicalBackendEvent.PLAYING, null)
-		time(position + FIRST_STEP_SECONDS)
+		// Only scripted clock steps should consume a progress reporting interval.
+		fire(CanonicalBackendEvent.FIRST_FRAME_RENDERED, null)
 	}
 
 	fun play() {

@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.plugins.audio
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.MuteChange
@@ -77,7 +78,7 @@ public open class VolumeMemoryPlugin(
 	private fun key(): String = opts.persistKey ?: DEFAULT_VOLUME_PERSIST_KEY
 
 	private fun loadPersisted() {
-		this.launch {
+		withStorage {
 			val stored: StoredVolumeState? = storage.getJSON(key(), StoredVolumeState.serializer())
 			if (stored != null) {
 				restoring = true
@@ -89,12 +90,24 @@ public open class VolumeMemoryPlugin(
 	}
 
 	private fun save() {
-		this.launch {
+		withStorage {
 			storage.setJSON(
 				key(),
 				StoredVolumeState(level = currentLevel, muted = currentMuted),
 				StoredVolumeState.serializer(),
 			)
+		}
+	}
+
+	private fun withStorage(action: suspend () -> Unit) {
+		this.launch {
+			try {
+				action()
+			} catch (canceled: CancellationException) {
+				throw canceled
+			} catch (failure: IllegalStateException) {
+				logger.warn("Volume storage unavailable (${failure::class.simpleName})")
+			}
 		}
 	}
 }
