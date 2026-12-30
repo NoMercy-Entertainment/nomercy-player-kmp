@@ -118,14 +118,28 @@ class WindowsSmtcTransportTest {
 		assertEquals(2, SmtcStatus.STOPPED.winrtValue)
 	}
 
+	// access-and-input/revoke-control
 	@Test
-	fun onlyTheButtonsThatAreWiredAreOffered() {
+	fun aRevokedPlayButtonCannotRestartPlaybackFromTheOldFlyout() {
 		// A media key that lights up and does nothing is worse than one that is
 		// not offered, because the person pressing it concludes the application
 		// has hung.
-		transport.setActionHandlers(TransportActions(onPlay = {}, onPause = {}))
+		var playing = false
+		val pause = { playing = false }
+		transport.setActionHandlers(TransportActions(onPlay = { playing = true }, onPause = pause))
 
 		assertEquals(setOf(SmtcButton.PLAY, SmtcButton.PAUSE), controls.enabled)
+		val oldFlyout = assertNotNull(controls.handler)
+		oldFlyout(SmtcButton.PLAY)
+		assertEquals(true, playing)
+		transport.setActionHandlers(TransportActions(onPause = pause))
+		assertEquals(setOf(SmtcButton.PAUSE), controls.enabled)
+		val current = assertNotNull(controls.handler)
+		current(SmtcButton.PAUSE)
+		current(SmtcButton.PLAY)
+		assertEquals(false, playing)
+		oldFlyout(SmtcButton.PLAY)
+		assertEquals(false, playing)
 	}
 
 	@Test

@@ -22,6 +22,9 @@ import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
+import java.awt.Canvas
+import java.awt.KeyboardFocusManager
+import java.awt.event.KeyEvent
 
 @OptIn(ExperimentalTestApi::class)
 internal abstract class ChromeControlsScene {
@@ -61,6 +64,18 @@ internal abstract class ChromeControlsScene {
 		waitForIdle()
 		mainClock.autoAdvance = false
 		return player
+	}
+
+	protected fun ComposeUiTest.windowKey(
+		code: Int,
+		character: Char,
+		modifiers: Int = 0,
+	) {
+		runOnIdle {
+			val event = KeyEvent(Canvas(), KeyEvent.KEY_PRESSED, 1L, modifiers, code, character)
+			KeyboardFocusManager.getCurrentKeyboardFocusManager().dispatchEvent(event)
+		}
+		settle()
 	}
 
 	protected fun ComposeUiTest.settle() {

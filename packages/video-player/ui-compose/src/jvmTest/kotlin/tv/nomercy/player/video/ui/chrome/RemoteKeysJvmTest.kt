@@ -11,7 +11,6 @@ package tv.nomercy.player.video.ui.chrome
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -32,8 +31,6 @@ import tv.nomercy.player.video.input.TvKeyHandlerPlugin
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 import tv.nomercy.player.video.input.playerCommandsOf
 import tv.nomercy.player.video.ui.NMVideoPlayerView
-import java.awt.Canvas
-import java.awt.KeyboardFocusManager
 import java.awt.event.KeyEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,18 +72,6 @@ internal class RemoteKeysJvmTest : ChromeControlsScene() {
 			windowKey(KeyEvent.VK_F, 'f')
 			assertEquals(FullscreenState.OFF, player.fullscreen())
 		}
-
-	private fun ComposeUiTest.windowKey(
-		code: Int,
-		character: Char,
-		modifiers: Int = 0,
-	) {
-		runOnIdle {
-			val event = KeyEvent(Canvas(), KeyEvent.KEY_PRESSED, 1L, modifiers, code, character)
-			KeyboardFocusManager.getCurrentKeyboardFocusManager().dispatchEvent(event)
-		}
-		settle()
-	}
 
 	// system-setup/meta-keys-ignored
 	@Test
