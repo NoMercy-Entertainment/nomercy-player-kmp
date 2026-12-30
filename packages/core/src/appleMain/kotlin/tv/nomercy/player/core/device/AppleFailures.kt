@@ -20,10 +20,12 @@ import platform.AVFoundation.AVErrorMediaServicesWereReset
 import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
+import platform.Foundation.NSURLErrorClientCertificateRequired
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorFileDoesNotExist
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
 import platform.Foundation.NSURLErrorNoPermissionsToReadFile
+import platform.Foundation.NSURLErrorSecureConnectionFailed
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorFacts
 import tv.nomercy.player.core.errors.PlatformAnswer
@@ -59,9 +61,16 @@ internal fun appleFailure(error: AppleError): EngineFailure {
 	val failure: EngineFailure = failureOf("${error.domain} ${error.code}", status, reason, error)
 	val isOfTheDecoder: Boolean = status == 0 && error.domain == AVFoundationErrorDomain
 	failure.isFromStart = isOfTheDecoder && error.code in REFUSED_AT_START_CODES
-	val isRefused: Boolean = error.domain == NSURLErrorDomain && error.code == NSURLErrorNoPermissionsToReadFile
-	failure.isFinal = status == FORBIDDEN_STATUS || (status == 0 && isRefused)
+	val permanent = status == 0 && error.isPermanentRefusal()
+	if (permanent) failure.mayResume = false
+	failure.isFinal = status == FORBIDDEN_STATUS || permanent
 	return failure
+}
+
+private fun AppleError.isPermanentRefusal(): Boolean {
+	val secureFailure = code in NSURLErrorClientCertificateRequired..NSURLErrorSecureConnectionFailed
+	val refused = code == NSURLErrorNoPermissionsToReadFile || code == NSURLErrorHTTPTooManyRedirects
+	return domain == NSURLErrorDomain && (secureFailure || refused)
 }
 
 /** The screen has no HDR and nothing converts the picture, so it is not shown. */

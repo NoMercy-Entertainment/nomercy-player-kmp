@@ -110,14 +110,14 @@ private fun isConnectionFailure(error: PlaybackException): Boolean =
 		error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
 // A refusal, a fault that stays, or an outage the ladder was already spent on.
-private fun isBeyondReload(
+private fun EngineFailure.setRecovery(
 	error: PlaybackException,
-	status: Int,
 	reconnects: Int,
-): Boolean =
-	status == SourceOutage.HTTP_FORBIDDEN ||
-		isPermanentSourceFault(error) ||
-		(reconnects > 0 && SourceOutage.isTransient(error.errorCode))
+) {
+	val permanent = isPermanentSourceFault(error) || httpStatus == SourceOutage.HTTP_FORBIDDEN
+	if (permanent) mayResume = false
+	isFinal = permanent || (reconnects > 0 && SourceOutage.isTransient(error.errorCode))
+}
 
 // The Android engine, over Media3.
 //
@@ -949,7 +949,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				retryingSource = null
 				val failure: EngineFailure = terminalFailureFor(cause, status)
 				failure.lostPiece = engine.pieces.lost?.takeIf { SourceOutage.isMediaAbsentStatus(status) }
-				failure.isFinal = isBeyondReload(cause, status, networkRetryAttempt)
+				failure.setRecovery(cause, networkRetryAttempt)
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -962,8 +962,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				val playlist = (player.currentManifest as? HlsManifest)?.mediaPlaylist ?: return
 				val namesNoPiece: Boolean = playlist.segments.isEmpty() && playlist.trailingParts.isEmpty()
 				if (!playlist.hasEndTag || !namesNoPiece) return
-				player.stop()
-				bus.emit(CanonicalBackendEvent.ERROR, emptyPlaylistFailure())
+				refuseAsUnplayable(emptyPlaylistFailure())
 			}
 
 			// The cues of whichever text track is selected, as the engine
@@ -2055,20 +2054,15 @@ public class ExoPlayerVideoBackend internal constructor(
 			// one branch where the colours are knowingly wrong.
 			HdrDecision.PlayUnconverted -> Unit
 
-			HdrDecision.Refuse -> refuseAsUnplayable()
+			HdrDecision.Refuse -> refuseAsUnplayable(EngineFailure(CoreErrorCodes.HDR_UNPLAYABLE, 0, ReasonCode.SCREEN_NO_HDR))
 		}
 	}
 
-	// No SDR rung, no conversion, and a consumer who chose not to show it wrong.
-	//
-	// Stopped as well as reported, because an error nothing acts on would leave
-	// the washed-out picture on screen next to a message saying it cannot be
-	// shown.
-	private fun refuseAsUnplayable() {
+	// Stop can deliver the same timeline again. Claim the refusal before stopping.
+	private fun refuseAsUnplayable(failure: EngineFailure) {
 		if (refusedAsUnplayable) return
 		refusedAsUnplayable = true
 		player.stop()
-		val failure = EngineFailure(CoreErrorCodes.HDR_UNPLAYABLE, httpStatus = 0, ReasonCode.SCREEN_NO_HDR)
 		bus.emit(CanonicalBackendEvent.ERROR, failure)
 	}
 

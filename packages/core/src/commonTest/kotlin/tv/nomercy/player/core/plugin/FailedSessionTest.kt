@@ -150,6 +150,23 @@ class FailedSessionTest {
 	fun unsupportedSoundCannotAdvanceTheQueue() = runTest { codecFailure(ReasonCode.SOUND_CODEC_MISSING) }
 
 	@Test
+	fun returningServerRestoresTheSessionOnceTheEnginePlays() =
+		runTest {
+			open()
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			val failure = EngineFailure(CoreErrorCodes.STREAM_SERVER_ERROR, 500, ReasonCode.SERVER_ERROR)
+			backend.fire(CanonicalBackendEvent.ERROR, failure)
+			assertStopped()
+			assertTrue(transport.playbackError.orEmpty().isNotBlank())
+			backend.fire(CanonicalBackendEvent.WAITING)
+			assertStopped()
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(TransportPlaybackState.PLAYING, transport.lastState)
+			assertNull(transport.playbackError)
+			assertEquals(listOf(first.url), backend.loadedUrls)
+		}
+
+	@Test
 	fun endingStopsTheClockAndKeepsTheTitle() =
 		runTest {
 			open()

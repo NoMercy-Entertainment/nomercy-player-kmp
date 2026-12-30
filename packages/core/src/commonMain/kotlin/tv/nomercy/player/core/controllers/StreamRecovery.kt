@@ -23,6 +23,7 @@ import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.net.HttpStatus
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Clock
@@ -251,6 +252,8 @@ internal class FailureRecovery(
 			failure != null && isExpiredSignIn(failure) -> renewSignIn()
 			failure != null && isDamagedFile(failure, playedItem(), ctx.backend?.duration()) -> skipDamage(failure)
 			failure?.isFinal == true -> false
+			failure?.httpStatus == HttpStatus.INTERNAL_SERVER_ERROR -> false
+			failure?.httpStatus == HttpStatus.NOT_FOUND && !hasPlayed -> false
 			else -> tryRecover(engineWord, failure)
 		}
 
@@ -445,6 +448,7 @@ private fun PlayerContext.announceReloadFailure(cause: Throwable) {
 	val kind: String = backend?.let { it::class.simpleName } ?: "unknown"
 	val code: String = (cause as? PlayerError)?.code ?: CoreErrorCodes.LOAD_FAILED
 	emit(CoreEvents.BackendError, BackendErrorPayload(error = cause.message, kind = kind))
+	if (loadFailed) return
 	emit(
 		CoreEvents.Error,
 		PlayerErrorEvent(

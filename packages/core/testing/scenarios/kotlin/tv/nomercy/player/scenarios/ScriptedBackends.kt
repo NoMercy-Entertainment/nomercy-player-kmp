@@ -28,7 +28,6 @@ private const val ITEM_SECONDS = 100.0
 private const val PIECE_SECONDS = 6.0
 private const val FIRST_STEP_SECONDS = 0.04
 private const val MILLIS_PER_SECOND = 1000.0
-private val LASTING: Set<String> = setOf("playlist", "empty_playlist", "sound")
 
 /** The failure a step tells of, or null when the step is something else. */
 internal fun factOf(step: JsonObject): Fact? = step.text("what")?.let { Fact(it, step.number("status")?.toInt() ?: 0) }
@@ -149,7 +148,7 @@ internal class ScriptedEngine(
 	private fun fail(step: JsonObject) {
 		val fact: Fact = requireNotNull(factOf(step)) { "A failure says what fails" }
 		val said: Said = requireNotNull(engine.says[fact]) { "${engine.name} has no entry for $fact" }
-		if (fact.what in LASTING) lasting[opened.last()] = said
+		if (fact.lasts()) lasting[opened.last()] = said
 		report(said)
 	}
 

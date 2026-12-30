@@ -300,6 +300,7 @@ public class PlayerContext(
 	// A title that never played fails without a pause.
 	internal var playedItemId: String? = null
 	internal var gaveUp: Int? = null
+	internal var canResume: Boolean = false
 	internal val missingTail: MissingTail by lazy { MissingTail(this) }
 	internal var failedOpen: PlaylistItem? = null
 
@@ -430,12 +431,14 @@ public class PlayerContext(
 	internal fun emitItemFailed(
 		item: PlaylistItem,
 		cause: Throwable,
+		ending: PlayerErrorEvent? = null,
+		mayResume: Boolean = false,
 	) {
 		// The thrown load and the engine's own error can both name one failed load.
 		val current = queue.current() ?: engineItem
 		if (current == null || item.id == current.id) {
 			if (loadFailed) return
-			stopFailedLoad(item)
+			stopFailedLoad(item, mayResume)
 		}
 		val error: PlayerError =
 			cause as? PlayerError ?: MediaFormatError(
@@ -444,6 +447,7 @@ public class PlayerContext(
 				cause = cause,
 				context = mapOf("id" to item.id),
 			)
+		emit(CoreEvents.Error, ending ?: error.asEvent())
 		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
 	}
 

@@ -214,6 +214,7 @@ public class TransportController(
 					mapOf("httpStatus" to failure.httpStatus, "id" to item.id, "reason" to failure.reason?.id) +
 						failure.factsContext(),
 			),
+			mayResume = failure.mayResume,
 		)
 	}
 

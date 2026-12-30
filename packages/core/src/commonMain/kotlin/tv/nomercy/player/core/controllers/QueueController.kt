@@ -217,7 +217,7 @@ public open class QueueController(
 			try {
 				if (item() == null) stopEmptyQueue() else loadSelected(autoplay, LoadOptions())
 			} catch (failure: PlayerError) {
-				ctx.emit(CoreEvents.Error, failure.asEvent())
+				if (!ctx.loadFailed) ctx.emit(CoreEvents.Error, failure.asEvent())
 			}
 		}
 	}

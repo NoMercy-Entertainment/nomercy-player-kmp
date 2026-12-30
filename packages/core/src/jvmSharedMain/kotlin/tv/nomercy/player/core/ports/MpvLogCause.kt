@@ -19,6 +19,8 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.ProtocolException
 import java.net.URL
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 private const val PROBE_TIMEOUT_MS = 3_000
 private const val FIRST_FAILED_STATUS = 400
@@ -29,6 +31,7 @@ internal data class MpvLogCause(
 	val httpStatus: Int?,
 	// The line as mpv wrote it. It can name an address, so it is redacted before it leaves.
 	val line: String,
+	val refusedCertificate: Boolean = false,
 )
 
 // The cause mpv or the address named decides; without one, the error number does.
@@ -39,7 +42,9 @@ internal fun mpvFailure(
 ): EngineFailure {
 	val failure = EngineFailure(message, cause?.httpStatus ?: 0, cause?.reason ?: reasonOfMpvError(error))
 	failure.part = cause?.let { partOf(it.reason) } ?: partOfMpvError(error)
-	failure.isFinal = cause?.httpStatus == HttpStatus.FORBIDDEN
+	val refused = cause?.refusedCertificate == true
+	if (refused) failure.mayResume = false
+	failure.isFinal = refused || cause?.httpStatus == HttpStatus.FORBIDDEN
 	val answer = PlatformAnswer("mpv $error", cause?.line?.let(::redacted), httpStatus = cause?.httpStatus)
 	failure.facts = ErrorFacts(failure.part, answer)
 	return failure
@@ -68,7 +73,9 @@ internal fun probeMpvCause(
 		MpvLogCause(ReasonCode.SERVER_ERROR, null, "probe: redirected too many times")
 	} catch (failure: IOException) {
 		val kind: String = failure::class.java.simpleName
-		MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, "probe: $kind")
+		val causes = generateSequence<Throwable>(failure) { it.cause }
+		val refused = causes.any { it is CertificateException || it is SSLPeerUnverifiedException }
+		MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, "probe: $kind", refused)
 	} finally {
 		connection?.disconnect()
 	}
@@ -89,7 +96,14 @@ internal fun causeOfMpvLog(
 			?.toInt()
 	return when {
 		status != null -> MpvLogCause(reasonOfStatus(status), status, line)
-		UNREACHED.any(line::startsWith) -> MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, line)
+		UNREACHED.any(line::startsWith) -> MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, line, refusedCertificate(line))
 		else -> null
 	}
+}
+
+private const val UNTRUSTED_ROOT = "0x80090325"
+
+private fun refusedCertificate(line: String): Boolean {
+	if (!line.startsWith("tls:")) return false
+	return line.contains(UNTRUSTED_ROOT, ignoreCase = true) || line.contains("certificate", ignoreCase = true)
 }

@@ -92,19 +92,26 @@ class PendingSegmentTest {
 	}
 
 	@Test
+	fun aMissingFinishedFileGetsOneRequestAtOpen() {
+		val finished = SourceNow(isMadeNow = false)
+		val delay = PendingSegment.waitMs(finished, errorCount = 1, elapsedMs = 0L, canPlay = false)
+		assertEquals(C.TIME_UNSET, delay)
+	}
+
+	@Test
 	fun `a finished source asks once more and then gives the piece up`() {
 		val finished = SourceNow(isMadeNow = false)
 
-		assertEquals(1_000L, PendingSegment.waitMs(finished, errorCount = 1, elapsedMs = 0L))
-		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(finished, errorCount = 2, elapsedMs = 1_000L))
+		assertEquals(1_000L, PendingSegment.waitMs(finished, errorCount = 1, elapsedMs = 0L, canPlay = true))
+		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(finished, errorCount = 2, elapsedMs = 1_000L, canPlay = true))
 	}
 
 	@Test
 	fun `a source made now is waited for as long as the line limit`() {
 		val live = SourceNow(isMadeNow = true, waitSeconds = 140)
 
-		assertEquals(3_000L, PendingSegment.waitMs(live, errorCount = 30, elapsedMs = 139_000L))
-		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(live, errorCount = 31, elapsedMs = 140_000L))
+		assertEquals(3_000L, PendingSegment.waitMs(live, errorCount = 30, elapsedMs = 139_000L, canPlay = false))
+		assertEquals(C.TIME_UNSET, PendingSegment.waitMs(live, errorCount = 31, elapsedMs = 140_000L, canPlay = false))
 	}
 
 	@Test

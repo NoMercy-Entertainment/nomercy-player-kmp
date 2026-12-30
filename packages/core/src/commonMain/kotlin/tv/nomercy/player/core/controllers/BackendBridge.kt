@@ -58,6 +58,12 @@ private const val PERCENT = 100.0
 
 private const val UNKNOWN_ENGINE = "unknown"
 
+internal fun PlayerContext.announceEnginePlay() {
+	if (playState == PlayState.PLAYING) return
+	playState = PlayState.PLAYING
+	emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
+}
+
 private val VIDEO_SIZE_MOMENTS: List<String> =
 	listOf(
 		CanonicalBackendEvent.VIDEO_SIZE,
@@ -538,7 +544,11 @@ public class BackendBridge(
 		val handler = ctx.loadFailureHandler ?: return false
 		val launcher = scope ?: return false
 		ctx.bufferState = BufferState.IDLE
-		launcher.launch { if (!handler(failure)) announceUnclaimed(backend, failure) }
+		val load = ctx.loadsRequested
+		launcher.launch {
+			val current = load == ctx.loadsRequested && !ctx.loadFailed
+			if (current && !handler(failure)) announceUnclaimed(backend, failure)
+		}
 		return true
 	}
 
@@ -582,8 +592,7 @@ public class BackendBridge(
 						failure.factsContext(),
 				reason = failure?.reason,
 			)
-		ctx.emit(CoreEvents.Error, ending)
-		ctx.failCurrent(ending)
+		ctx.failCurrent(ending, failure)
 	}
 
 	private fun codeOfUnnamed(failure: EngineFailure?): String =
@@ -593,15 +602,6 @@ public class BackendBridge(
 			recovery.hasPlayed,
 			ctx.loadedItem?.url,
 		)
-
-	// Only when it was not already going. An engine repeats itself and a chrome
-	// that redraws on every repeat flickers for nothing.
-	private fun announcePlay() {
-		if (ctx.playState == PlayState.PLAYING) return
-
-		ctx.playState = PlayState.PLAYING
-		ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
-	}
 
 	// Only when it was going, and only when it is not just the item finishing.
 	//
@@ -643,6 +643,7 @@ public class BackendBridge(
 	// mirroring it, and the other devices on the account.
 	private fun attachTransport(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.PLAYING) {
+			ctx.resumeFailedLoad()
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
@@ -663,7 +664,7 @@ public class BackendBridge(
 
 		// The other half of the same bridge, for a start the player did not ask
 		// for — focus coming back, or that same media key.
-		listen(backend, CanonicalBackendEvent.PLAY) { announcePlay() }
+		listen(backend, CanonicalBackendEvent.PLAY) { ctx.announceEnginePlay() }
 	}
 
 	private fun listen(
@@ -674,7 +675,7 @@ public class BackendBridge(
 		val active: (Any?) -> Unit = { data ->
 			val stopped: Boolean = ctx.phase == PlayerPhase.STOPPED && ctx.engineItem == null
 			val disposing: Boolean = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
-			val inactive = stopped || disposing || ctx.loadFailed
+			val inactive = stopped || disposing || ctx.blocksAfterFailure(event)
 			if (!inactive) handler(data)
 		}
 		backend.on(event, active)

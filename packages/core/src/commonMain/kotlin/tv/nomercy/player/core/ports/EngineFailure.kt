@@ -15,6 +15,7 @@ import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.ERROR_FACTS
 import tv.nomercy.player.core.errors.ErrorFacts
 import tv.nomercy.player.core.events.StreamError
+import tv.nomercy.player.core.net.HttpStatus
 
 /**
  * What an engine reports with [CanonicalBackendEvent.ERROR] when it knows the
@@ -48,6 +49,13 @@ public data class EngineFailure(
 
 	/** The engine knows that loading again does not repair it. */
 	internal var isFinal: Boolean = false
+
+	// A spent retry budget can still leave a live engine waiting for the line.
+	internal var mayResume: Boolean =
+		reason == ReasonCode.NETWORK_UNREACHABLE ||
+			reason == ReasonCode.SERVER_ERROR ||
+			reason == ReasonCode.SERVER_BUSY ||
+			(reason == null && httpStatus >= HttpStatus.INTERNAL_SERVER_ERROR)
 
 	/** The piece of a finished source that is not there. Null when the failure is something else. */
 	internal var lostPiece: LostPiece? = null

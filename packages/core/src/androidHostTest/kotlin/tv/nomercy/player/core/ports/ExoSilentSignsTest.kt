@@ -27,6 +27,7 @@ import org.robolectric.shadows.ShadowLog
 import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -91,6 +92,16 @@ class ExoSilentSignsTest {
 		load(server.url("/stream.m3u8").toString())
 
 		assertTrue(idleUntil { "core:media/empty-playlist" in failures }, "$failures")
+		assertEquals(listOf("core:media/empty-playlist"), failures)
+	}
+
+	@Test
+	fun aMissingPlainFileIsAskedForOnlyOnce() {
+		serve { MockResponse().setResponseCode(404) }
+		load(server.url("/clip.mp4").toString())
+		assertTrue(idleUntil { failures.isNotEmpty() })
+		assertEquals(1, server.requestCount)
+		assertEquals(listOf("core:stream/media-absent"), failures)
 	}
 
 	@Test

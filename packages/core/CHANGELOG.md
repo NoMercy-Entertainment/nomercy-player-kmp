@@ -27,6 +27,9 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- A missing file fails on the first request unless it is still being made or was already playing.
+- A failed title reports its error once.
+- Playback resumes automatically when the engine recovers from a lost connection.
 - A failed title stops playback and the lock screen shows the error on Android.
 - Pausing hides the waiting circle until you resume, but keeps it visible while a title opens.
 - The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
