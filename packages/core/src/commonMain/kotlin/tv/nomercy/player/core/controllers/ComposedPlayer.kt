@@ -142,7 +142,6 @@ import tv.nomercy.player.core.ports.ResolvedUrl
 import tv.nomercy.player.core.ports.Storage
 import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.StreamFactoryOptions
-import tv.nomercy.player.core.ports.StreamRegistry
 import tv.nomercy.player.core.ports.StreamSource
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.core.ports.TimeRange
@@ -445,6 +444,8 @@ public open class ComposedPlayer(
 		(words as? DefaultTranslator)?.onLoadFailed = { tag, failure ->
 			logger.warn("the $tag translations did not load (${failure::class.simpleName})")
 		}
+		context.urls = this
+		plugins.translator = words
 		queue.transport = transport
 		queue.scope = playerScope
 		lifecycle.onCleanup("backend events") { context.backend?.let(bridge::detach) }
@@ -561,36 +562,33 @@ public open class ComposedPlayer(
 	// ── Lifecycle ────────────────────────────────────────────────────────────
 
 	public open suspend fun setup(config: PlayerConfig = PlayerConfig()): ComposedPlayer {
-		// Taken here rather than read from the config on every call, so a later
-		// baseUrl(url) is not silently overruled by the value setup was given.
+		lifecycle.setup(config) {
+			config.language?.takeIf { it.isNotBlank() }?.let { tag ->
+				if (words is DefaultTranslator) words.startLanguage(tag) else words.language(tag)
+			}
+			lifecycle.ensureActive()
+			configure(config)
+		}
+		activity.bumpActivity()
+		return this
+	}
+
+	private suspend fun configure(config: PlayerConfig) {
 		configuredBaseUrl = config.baseUrl
 		configuredImageBaseUrl = config.baseImageUrl
 		configuration = config
-		config.language?.takeIf { it.isNotBlank() }?.let { words.language(it) }
 		adoptAuth(config)
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
 		adoptSubsystems(config)
-		// The registry is what knows which plugin declared what, and the context
-		// is what raises the advisory. Wired here rather than at construction
-		// because a plugin registered later has to be seen: the lambda reads the
-		// live registry on every guarded call, so it always reflects what is
-		// installed and enabled right now.
 		context.advisories = plugins::advisories
 		activity = ActivityController(context, playerScope, config.inactivityMs)
-		// Pushed rather than read back from options() when the engine needs it: the
-		// decision is taken on a tracks change, which can arrive before anything
-		// would have thought to ask, and a backend holding the answer cannot be
-		// caught mid-load without one.
 		video?.hdrOnSdrFallback(config.hdrOnSdr)
 		video?.startBitrateLimit(config.startBitrateLimit)
 		video?.setLiveSync(config.liveSync)
 		video?.videoCodecOrder = config.videoCodecOrder
 		measuredMemory()
 
-		// Before lifecycle.setup, which is what announces `ready`. A host that
-		// queued an item and pressed play from its ready handler would otherwise
-		// be playing through wiring that had not been installed yet.
 		time.configure(config)
 		policy.setup(config)
 		preloading.setup(config)
@@ -604,12 +602,6 @@ public open class ComposedPlayer(
 		lifecycle.onCleanup("activity") { activity.dispose() }
 
 		if (config.audioFocus) mountAudioFocus()
-		lifecycle.setup(config)
-
-		// Controls start visible: the viewer just started a player, which is
-		// activity. This arms the countdown that fades them once playback runs.
-		activity.bumpActivity()
-		return this
 	}
 
 	public open fun ready(): Deferred<Unit> = lifecycle.ready()
@@ -1042,7 +1034,9 @@ public open class ComposedPlayer(
 		category: UrlCategory,
 	): ResolvedUrl {
 		val base: String? = baseFor(category)
-		val fallback: suspend (String) -> ResolvedUrl = { UrlResolution.resolve(it, base) }
+		val fallback: suspend (String) -> ResolvedUrl = { path ->
+			if (category.needsAbsolute) UrlResolution.artwork(path, base) else UrlResolution.resolve(path, base)
+		}
 
 		val resolved: ResolvedUrl =
 			resolver
@@ -1979,10 +1973,13 @@ public open class ComposedPlayer(
 	public open fun resolveCustomStream(
 		url: String,
 		contentType: String? = null,
-	): StreamSource? = streamFactories.resolveCustom(url, contentType)?.create(StreamFactoryOptions(url, contentType))
+	): StreamSource? = context.streams.create(StreamFactoryOptions(url, contentType))
 
-	public var streamFactories: PlayerStreamRegistry = StreamRegistry()
-		internal set
+	public var streamFactories: PlayerStreamRegistry
+		get() = context.streams.factories
+		internal set(value) {
+			context.streams.factories = value
+		}
 
 	public open fun enabledPlugins(): List<Plugin<*>> = plugins.enabledPlugins()
 
@@ -2162,7 +2159,7 @@ public open class ComposedPlayer(
 			return
 		}
 
-		words.language(lang)
+		lifecycle.loadLanguage { words.language(lang) }
 	}
 
 	public open fun addTranslations(bundle: Translations) {

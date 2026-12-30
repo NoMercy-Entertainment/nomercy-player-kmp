@@ -95,6 +95,18 @@ private val ABSOLUTE = Regex("""^[a-zA-Z][a-zA-Z0-9+\-.]*:""")
 private val EXTENSION = Regex("""\.([a-zA-Z0-9]+)$""")
 
 public object UrlResolution {
+	internal fun artwork(
+		url: String,
+		base: String?,
+	): ResolvedUrl {
+		val prefix = base?.trimEnd('/').orEmpty()
+		val folder = prefix.substringAfterLast('/')
+		val path = url.trimStart('/')
+		val hasFolder = prefix.substringAfter("://").contains('/') && folder.isNotEmpty()
+		if (!hasFolder || !path.startsWith("$folder/")) return resolve(url, base)
+		return parse(raw = url, href = prefix.substringBeforeLast('/') + "/" + path)
+	}
+
 	// Joins [url] to [base] and parses the result.
 	//
 	// The base is concatenated, not resolved. Standard resolution drops the

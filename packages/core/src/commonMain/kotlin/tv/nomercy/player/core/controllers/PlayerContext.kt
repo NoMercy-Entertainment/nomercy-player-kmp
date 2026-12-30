@@ -51,6 +51,7 @@ import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.guards
+import tv.nomercy.player.core.plugin.HostUrls
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LatestSeek
@@ -248,6 +249,8 @@ public class PlayerContext(
 	public var shuffleState: ShuffleState = ShuffleState.OFF
 
 	public var auth: AuthController? = null
+	internal var urls: HostUrls? = null
+	internal val streams = StreamPlayback()
 
 	/** Chooses from the offer of an item. A context without a player around it plays the url of an item. */
 	internal var offers: OfferedSources? = null
@@ -381,6 +384,7 @@ public class PlayerContext(
 		loadedItemId = null
 		loadedItem = null
 		opening?.cancel()
+		streams.release()
 	}
 
 	// How many loads were asked for so far; a changed count means someone loaded.
@@ -630,7 +634,7 @@ public class PlayerContext(
 		val url: String = source.first
 		val item: PlaylistItem = wanted.item
 		try {
-			engine.load(url, source.second)
+			streams.open(engine, url, source.second)
 			return true
 		} catch (cause: CancellationException) {
 			throw cause

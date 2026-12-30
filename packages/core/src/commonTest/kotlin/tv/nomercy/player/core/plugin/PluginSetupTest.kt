@@ -119,6 +119,24 @@ class PluginSetupTest {
 			player.dispose()
 		}
 
+	@Test
+	fun aFailedProviderAlsoRemovesTheReaderInstalledDuringUse() =
+		runTest {
+			val player = setupSubject()
+			val reader = NoticeReader()
+			val provider =
+				NoticeProvider {
+					player.plugins.register(reader)
+					error("invalid layout")
+				}
+
+			val failure = assertFailsWith<IllegalStateException> { player.addPlugin(provider) }
+			assertEquals("invalid layout", failure.message)
+			assertNull(player.getPlugin(reader.id))
+			assertNull(player.getPlugin(provider.id))
+			player.dispose()
+		}
+
 	// system-setup/late-plugin-added-registers
 	@Test
 	fun aProviderAddedDuringRegistrationIsUsableWhenReadyFires() =
@@ -305,7 +323,10 @@ class PluginSetupLanguageTest {
 				object : NoticeProvider() {
 					override val manifest =
 						object : PluginManifest by NoticeProvider.Manifest {
-							override val translations = mapOf(LANGUAGE to mapOf("plugin.notice.back" to "Terug"))
+							override val translations =
+								NoticeProvider.translations.mapValues { (_, labels) ->
+									labels + ("plugin.notice.back" to "Terug")
+								}
 						}
 				}
 			player.addPlugin(derived)
@@ -427,6 +448,34 @@ class PluginSetupStreamTest {
 
 			assertEquals(listOf(STREAM_URL), factory.sources.map { it.url })
 			assertEquals(StreamSourceState.READY, factory.sources.single().state())
+			player.dispose()
+		}
+
+	@Test
+	fun anUnclaimedRelativeTrackReachesTheEngineUnderTheMediaBase() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend, scope = backgroundScope)
+			player.registerStream(factory)
+			player.setup(PlayerConfig(baseUrl = "https://example.com/audio"))
+			player.load(TestItem("track", url = "/second.mp3"))
+			assertEquals(listOf("https://example.com/audio/second.mp3"), backend.loadedUrls)
+			assertTrue(factory.sources.isEmpty())
+			player.dispose()
+		}
+
+	@Test
+	fun aClaimedStreamBypassesTheBackendAndIsReleasedOnStop() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend, scope = backgroundScope)
+			player.registerStream(factory)
+			player.setup()
+			player.load(TestItem("stream", url = STREAM_URL))
+			assertTrue(backend.loadedUrls.isEmpty())
+			val source = factory.sources.single()
+			player.stop()
+			assertTrue(source.destroyed)
 			player.dispose()
 		}
 
