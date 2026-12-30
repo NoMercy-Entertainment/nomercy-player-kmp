@@ -1,148 +1,186 @@
 # Changelog — tv.nomercy:nomercy-player-core-kmp
 
-Build your app again with this version.
+## [0.4.0] — 2026-12-30
 
-The published coordinate is `2.0.0-rc.1`. Everything below is unreleased work on top
-of it, and the breaking entries are the ones a consumer has to act on: the KMP trio
-is consumed by `nomercy-app-kmp` and by the acceptance consumers, which resolve the
-published artifact rather than a composite build, so a signature that changes here
-is a compile error there the moment the next version is published.
+### Breaking
 
-Signatures are read from the checked-in `api/` dumps rather than remembered, because
-a Kotlin data class rewrites `copy`, `componentN` and its constructor whenever a
-field is added — those are binary-breaking and source-safe, and they are not listed
-individually. What is listed is what a consumer can actually name.
+- Rebuild your app and its plugins with the new player libraries.
+- If you set `auth.bearerToken`, also set `auth.mediaOrigins`. Without the list, the player sends no bearer token.
+- `setup()` returns the player. Return `ComposedPlayer` from overrides and use a block body for wrappers that return `Unit`.
+- In Kotlin, pass `mutationGuards` by name to `PlayerConfig` and `copy()`. The old position now sets `startBitrateLimit`.
+- In Swift, pass `seekStep: 10.0` when you create `PlayerConfig` or `PlayerState` to keep the default skip distance.
+- In Swift, use `let defaults = player.options()` to fill new `PlayerConfig` arguments such as `liveSync` and `startBitrateLimit`.
+- In Swift, pass `source: nil` for queue events with no caller and `reason: nil` for errors with no known reason.
+- When building tracks in Swift, supply `windows` for subtitles and `sampleRateHz` and `bitDepth` for audio.
+- When building a `QualityLevel` in Swift, pass `supported: true` and `refusal: nil` for a playable level.
+- Read `PlaybackMetrics.droppedFrames` and `totalFrames` as `Double?`. Use `?: 0.0` only if you want to count unknown values as zero.
+- Use `PlayerMediaList<PlaylistItem>` for `PlayerContext.queue` and `backlog`. You can still create both with `MediaList()`.
+- Use `PlayerStreamRegistry` for `ComposedPlayer.streamFactories`. You can still create it with `StreamRegistry()`.
+- The `MpvVideoBackend` constants are private. In Java, use your own constants, such as `1000.0` for `MILLIS_PER_SECOND`.
+- Add `opts: ActionOptions` to overrides of `queue(items)`, queue edits and `seekToIndex()`.
+- Pass the comparator inside `queueSort(comparator)`. A trailing lambda no longer binds to the comparator.
+- Add `opts: LoadOptions` to overrides of `playItem(id)` and `playNow(items, startId)`.
+- In Swift, pass `ActionOptions` for queue edits and `LoadOptions` for `playItem()`, `playNow()` and `QueueController.item()`.
+- In Swift, pass `androidReceiverCompatible: false` and `credentials: nil` to `CastConfig` for the default receiver settings.
+- In Swift, supply a `focusLost` callback to `AudioFocusPlugin`.
+- In Swift, add `sources: []` to `LoadOptions` when you have no source list.
+- Pass `onSignal` by name inside `AuthFetch(...)`. In Swift, pass `policy: nil` for the default retries.
+- `qualityLevels()` hides unsupported levels. Use `qualityLevels(includeUnsupported = true)` to see `supported` and `refusal`.
+- Add `includeUnsupported: Boolean` to `qualityLevels()` overrides. Pass `false` in Swift for playable levels only.
+- `seekToIndex(1)` opens and plays the first item. Use `item(id, autoplay = false)` to open a title paused.
+- Removing the current loaded item opens the next item and preserves pause. Remove any extra call to `next()`.
+- If the current item is last, removing it opens the previous item or stops playback when the queue is empty.
+- Listen for `ready` once at setup and `mediaReady` for each load.
+- `playState()` returns `PlayState.LOADING` while a title opens for playback. Show Pause while the `playPending` event says `true`.
+- Read the resume point in seconds from `beforeLoad.data.startAt`. It now includes saved progress when no explicit start overrides it.
+- For a seek past the known end of a recorded title, use `beforeSeek.data.time` as the target in seconds. It now stops at the end.
+- Match playback failures by `reason`. Unclassified engine failures keep the old `media/decode-fatal-all` code.
 
-**This list is not the verification.** A dump diff cannot tell a rename from a
-changed signature from a deletion — a class that merely gained a member loses its
-old declaration line and reads as removed — and it cannot see whether any consumer
-touches the thing. The check that can fail for the right reason is: publish to
-mavenLocal, bump `nmPlayer` in `nomercy-app-kmp`, and compile the app and the
-acceptance consumers. Until that has run, treat every entry here as a lead, and
-assume the `ui-compose` surface in particular has more movement than is written
-down: it is the module `nomercy-video-player-compose` publishes, it changed more
-than any other during this campaign, and it is not covered below.
+### Added
 
-## [Unreleased]
+- Set `PlayerConfig.seekStep` in seconds or call `seekStep(seconds)` during playback. The default is 10 seconds.
+- Read `seekStep()` or listen for `seekStep` to update controls, including lock screen controls.
+- Supply `eventBus`, `mediaList`, `cueParserRegistry`, `streamRegistry`, `lifecycleRegistry` or `pluginRegistry` at `setup()`.
+- Use `retryPolicy` for requests without their own retry settings.
+- `resolveCustomStream()` uses the most recently registered matching custom factory.
+- Plugins can read `playerOptions()`, `hostSeekStep()`, `live()`, `baseUrl()` and `sourceUrl(item)`.
+- `t()` accepts a plugin or its manifest.
+- `capabilities()` reports what the current device can play. `judge(source)` gives a verdict for each part of a source.
+- `PlaylistItem.offer` lets the player choose a compatible version and try another if it fails. Items with just a `url` still work.
+- After `server_error` or `source_protected`, the player warns and tries one other source if available.
+- Set `videoCodecOrder` to rank codecs for otherwise equal pictures.
+- `sourceRequester` can prepare a version at `startSeconds` or return a new offer with a refusal.
+- `source:chosen` and `source:switched` include `fileId` when available.
+- A refreshed offer skips the failed version even if its ID changes. Other renditions of that file can still play.
+- A switch to another source keeps the playback position, including seeks made while the server prepares it.
+- `source:refused` identifies the failed part when known. `source:switched` explains the switch in `because`.
+- `core:media/nothing-left` gives the reason and the codec when known. An unanswered request can give `system_no_answer`.
+- The player checks the offer again when the screen, audio output or device load changes.
+- `deviceMoveIntervalMs` limits how often the player switches sources after device changes. It defaults to 30 seconds.
+- `MeasuredMemory` remembers startup failures for the same format and output after two different files fail.
+- Supply storage to keep measurements across sessions. A success clears a refusal and the player checks again after seven days.
+- `Verdicts` and `NamedVerdicts` group the results by part. `REASON_CODES` groups reasons by category.
+- `SoundOutputFacts.mixChannels` reports how many channels the mixer keeps.
+- `AudioTrack` reports `sampleRateHz`, `bitDepth` and `isLossless`.
+- `liveSync` controls `targetLatency`, `maxCatchUpRate` and `forwardBuffer` for live streams.
+- Set `madeWhilePlaying = true` on a live transcode so the player waits for segments still being created.
+- Android can catch up to a live stream at up to 1.05 times normal speed when the playlist has program timestamps.
+- `startBitrateLimit` sets the initial video bitrate limit in bits per second. It defaults to 5,000,000.
+- `recoveryLimits` controls how long to retry sign-in, missing data and damaged media. Set it again after `PlayerConfig.copy()`.
+- `playItem()` and `playNow()` accept an ID, an item, a zero-based index or a predicate.
+- `queueAppend()`, `queuePrepend()` and `queueInsert()` accept a single item or a list.
+- `loadQueue(url)` can read a plain playlist without a custom parser.
+- Queue events include `source`. `silent = true` suppresses the individual events, while `queue:mutated` still signals a change.
+- `audioTrack(index)`, `subtitle(index)` and `quality(index)` select by position. You can still pass a track or level.
+- `errorText()` explains errors and warnings in the selected language or the device language.
+- Read `reason`, `part` and `facts` for details. Error events also report `where`, `traceId` and repeat `count` when available.
+- Use `reasonTextKey()`, `reasonOfStatus()` and `partOfReason()` to interpret failures.
+- `PlaybackWatch` tracks silence, black frames and dropped frames when the engine can measure them.
+- `playbackReport().asText()` summarizes device capabilities, offers, switches, errors, events and measurements.
+- `GoogleCastSession` and `AndroidGoogleCast` support sending media to a receiver. Set `cast.receiverApplicationId` to choose the receiver.
+- `GoogleCastLoad` carries the queue, position, artwork, episode details, tracks and active track IDs.
+- Set `cast.androidReceiverCompatible` to use an Android TV receiver and `cast.credentials` to provide sign-in data.
+- The sender follows title changes on the receiver and can change tracks, speed and volume.
+- Use `disconnect(stopReceiver = false)` to leave a Google Cast receiver playing.
+- `CastException` reports a code and reason for a failed connection, command or session.
+- Use `FakeDeviceHost` and `scriptedEngineFailure()` to test device choices and playback failures.
 
-- Pausing while the first title opens still lets the player report when it is ready.
-- Rapid skips count from the last requested position.
-- A title interrupted by a lost connection resumes at its position when the network returns.
-- Pressing play after a title failed halfway goes on where it stopped.
-- The player reports playPending so controls offer Pause while a title opens for playback.
-- Set the skip distance at setup or during playback, including on the lock screen.
+### Changed
+
+- Arrow keys, media keys and system skip buttons now move 10 seconds by default. Set `seekStep = 5.0` for five seconds.
+- `audioFocus` defaults to `true`. Set it to `false` if your app handles calls, competing audio and disconnected headphones.
+- Background playback can release the video decoder while audio continues. Set `pauseWhenHidden = true` to pause instead.
+- `play()` waits for an open load. A later `pause()` or `stop()` takes priority.
+- If a `beforeLoad` listener cancels the load, a waiting `play()` reports `playPrevented` with `nothing-loaded`.
+- A refused `play` emits one `pause` before `playPrevented`. A silent request emits only the refusal.
+- A failure during playback sends `pause` before `itemFailed`. A failed open sends `itemFailed` without `pause`.
+- At the end of a title, `playState()` returns `PlayState.PAUSED` without a `pause` event. `togglePlayback()` replays it.
+- A change in length after opening emits `durationchange`.
+- Android and desktop raise video quality sooner when bandwidth and the buffer allow it.
+- On unmetered connections, Android can replace buffered segments at higher quality for recorded titles in automatic mode.
+- Android waits up to 2,000 ms for a display refresh rate change. Set `screenChangeLimitMs` on the video backend to change the wait.
+- Desktop playback uses hardware decoding when available and can retry a file with software decoding.
+- Windows now uses a build of `libmpv` with HDR conversion support.
+- The player warns about a slow connection after five seconds of accumulated waiting.
+- A frozen picture with data available warns with `core:media/stalled` (`source_corrupt`) after five seconds and fails after 45 seconds by default.
+- Corrupt or unsupported media reports `core:media/decode-fatal-all`. Missing media reports `core:stream/media-absent`.
+- For engine failures without a code, HTTP 403 maps to `core:auth/forbidden` and server errors or redirect loops map to `core:stream/server-error`.
+- A lost connection during playback reports `core:network/stalled`. An unreachable playlist at startup reports `core:stream/playlist`.
+- A receiver refusal reports `cast:command/refused`. Local network and Google Cast send `cast:error`.
+- Replace `transferToExternal()` with `transferTo()` and an `airplay` target to open the system route picker.
+- Replace `pluginList()` with `plugins()`. Access to internals such as `context`, `bridge` and `state` now warns.
 
 ### Fixed
 
-- Recovery and replay reopen the title you loaded even when another title is selected in the queue.
-- Pressing pause while a title opens keeps it paused when it is ready.
-- Android warns when Media3 skips a sound or picture sample that is too large for the decoder.
-- A missing file fails on the first request unless it is still being made or was already playing.
-- A failed title reports its error once.
-- Playback resumes automatically when the engine recovers from a lost connection.
-- A failed title stops playback and the lock screen shows the error on Android.
-- Pausing hides the waiting circle until you resume, but keeps it visible while a title opens.
-- The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
-- `beforeLoad` now includes the saved start position that the engine will use.
-- Subtitle and chapter parsers skip cues with infinite or undefined timestamps.
-- A refreshed offer no longer reopens a failed file under a different source ID.
-- A decoder with an unknown HEVC profile no longer advertises HDR without evidence of 10-bit support.
-- Desktop HLS playback now reports the manifest URL once when the stream opens.
-- Desktop playback reports a source error at the configured limit for consecutive missing segments, even if audio continues.
-- A late play refusal still emits `playPrevented` and leaves the replacement item playing.
-- A refused play now pairs its `play` event with one `pause` before `playPrevented`. Silent requests emit only the refusal.
-- `ready` now fires once at setup. Use `mediaReady` for individual loads.
-- Stopping during a load prevents a late start.
-- Disposing the player stops playback and cancels pending play requests.
-- `seekToIndex()` opens and plays the title, as on web. Before, it only moved the place in the queue.
-- Removing the current item opens the next one, and a paused player stays paused.
-- Opening the current item again emits `item` before its chapter announcement.
-- On Android, startup server errors such as HTTP 500 reach the player without extra Media3 retries.
-- Android asks for a refused or missing playlist once. Before, it asked up to eight times. An expired token is still refreshed.
-- Android waits the time a busy server names before it asks again.
-- The next title starts in the audio language that was picked, also when its tracks have another order.
-- A failure that mpv or a media element does not explain has the reason `unexplained_error`, not an empty one.
-- When no version of a title plays, the error names the codec if the offer names it.
-- `level-switched` and `stream:level-switched` come on Android, Apple and desktop when another quality plays. `level` is the index in `qualityLevels()`.
-- On desktop, a skipped middle segment no longer turns a slightly short title into a missing-media error.
+- `mediaReady` arrives before `playing` even if you call `play()` during a load.
+- Pausing during the first load keeps playback paused and still delivers `mediaReady`.
+- `dispose()` stops playback and cancels pending requests. Stopping during a load prevents a late start.
+- A late `playPrevented` no longer pauses a replacement title.
+- Reopening the current item emits `item` before its chapters.
+- Recovery and replay reopen the loaded title even if the queue points elsewhere.
+- After a connection loss, playback resumes at the interrupted position and emits `play` when the engine recovers.
+- `play()` retries a failed open or resumes a failed title where it stopped.
+- A failure is reported once and reaches the Android lock screen.
+- Live streams can recover from a decode error without ending playback.
+- A decoder error during an outage no longer cuts the connection retry short.
+- Rapid skips start from the last requested position.
+- A paused seek or a one-second jump updates the displayed time immediately.
+- Invalid seek and start times no longer move playback. Live streams keep unknown lengths out of time updates.
+- `time()` stops advancing while buffering and returns zero after `stop()`.
+- Buffering clears on stop, failure or disposal. Pausing hides the spinner after opening and keeps the buffer bar up to date.
+- Audio language follows the viewer's choice across titles even when tracks change order.
+- Subtitle and chapter parsers skip cues with invalid timestamps.
+- `level-switched` and `stream:level-switched` report the playing index in `qualityLevels()` on Android, Apple and desktop.
+- Keyframe-only variants no longer appear as playable qualities.
+- A missing file fails on the first request unless it is still being made or playback already started.
+- The player can skip isolated missing segments, including the first one.
+- When the player skips damage in a file, it warns with `core:media/decode-skip`.
+- If the last segment is missing, buffered video plays up to the gap and can be replayed.
+- An empty finished playlist fails with `core:media/empty-playlist`.
+- An empty DRM license fails with `core:drm/license-empty`. Missing playback keys give `core:media/no-key`.
+- Android starts HLS on slow connections and avoids repeated quality changes on uneven connections.
+- Android uses video timestamps to keep HLS resumes in sync when audio segment lengths are inaccurate.
+- Android reports startup server errors immediately and honors `Retry-After` when a server asks it to wait.
+- Android avoids repeated requests for missing or refused playlists and still refreshes expired sign-in data.
+- Android stops on certificate or cleartext refusals and limits startup retries for unresolved hosts to about 30 seconds.
+- Android warns when the decoder skips an oversized sample and avoids false damage warnings for variable frame rates.
+- Android no longer assumes HDR support for an unknown HEVC profile without evidence of 10-bit decoding.
+- Android player calls that take a `Context` install the application context for that process.
+- Clearing an Android notification no longer stops active playback.
+- If Android refuses to start background playback, the player reports `plugin:media-session/service-refused`.
+- Apple updates `duration()` before sending `duration` and stops reporting a finished stream as live.
 - Apple reports `source_missing` when refused segments cut a finished title short.
-- Apple updates `duration()` before sending `duration`, including when the first length arrives after metadata.
-- Apple reports `core:media/decode-skip` when playback continues after a logged decode error.
-- Apple identifies sound decoder failures and reports `unexplained_error` when the decoder is unknown.
-- Apple and desktop reject an empty finished playlist with `core:media/empty-playlist` before opening it again.
-- An HLS title starts on a slow line on Android, in the quality the line carries. Before, the player could ask for the first piece again and again and show no picture.
-- On an uneven line the quality no longer goes up and down all the time on Android.
-- `time()` stands still while the player waits for data, and is 0 after `stop()`.
-- Buffering clears when playback stops, an item fails, a fatal error occurs or the player closes.
-- Invalid seek and start times no longer move the playhead. The buffer bar keeps updating while paused.
-- Play retries a failed open. A decoder error during a server outage keeps the connection retry time.
-- A missing last segment lets the buffered picture play up to the gap. Seeking back can play that stretch again.
-- Live streams keep an unbounded length out of time updates. Empty DRM licenses fail with `core:drm/license-empty`.
-- Apple reports audio-only decoder failures against sound.
-- The queue methods obey `source` and `silent`: `source` is on the queue event, `silent` sends none. The new `queue:mutated` event follows every change.
-- `audioTrack(index)`, `subtitle(index)` and `quality(index)` pick by position, as on web. The forms that take the track or level stay.
+- Apple identifies audio decoder failures and reports `core:media/decode-skip` when decoding continues after an error.
+- Unknown decoder or engine failures report `unexplained_error`.
+- Desktop HLS sends `stream:manifest-loaded` once with the manifest URL.
+- Desktop playback stops at the configured number of consecutive missing segments even if audio continues.
+- Desktop playback ignores late events from a previous title and avoids false missing-media errors after a skipped middle segment.
+- Desktop retries a failed engine download on a later load.
+- Calls to a released desktop engine no longer hang.
+- Desktop playback sends each request header separately.
+- The Compose event inspector waits for layout before scrolling.
 
-### Breaking (0.4.0)
-- `fullscreen()`, `pip()` and `theater()` answer a named state, as web does, not a `Boolean`. Change `player.fullscreen()` to `player.fullscreen() == FullscreenState.ON` (`PipState`, `TheaterState` likewise).
-- `addSubtitleTrack()` answers the added track, as web does, not `Unit`. A function declared `: Unit = player.addSubtitleTrack(track)` needs a block body.
-- `PlaybackMetrics.droppedFrames` and `totalFrames` are `Double?`: null where the engine cannot count them. Write `?: 0.0` to read them as before.
-- `PlayerContext.queue` and `backlog` are typed `PlayerMediaList`, and `streamFactories` is typed `PlayerStreamRegistry`, because an app can replace them. Change a written `MediaList` or `StreamRegistry` type to the new one.
-- The television's `ReceiverCommand` has two new types, `SetActiveTracks` and `SetPlaybackRate`. An exhaustive `when` over it must handle them.
-- `qualityLevels()` leaves out the renditions this device refuses. `includeUnsupported = true` lists them with the reason.
-- The constants of `MpvVideoBackend` are private.
+### Security
 
-### Added (0.4.0)
-- Queue event payloads: `source`.
-- `QualityLevel`: `supported` and `refusal`.
-- `GoogleCastLoad` and `ReceiverCommand.Launch`: the queue and more. `ReceiverStateEvent`: more state.
-- `PlayerConfig`: `auth` and `audioFocus`. `AuthConfig`: `mediaOrigins`. `PlayerErrorEvent`: `reason`.
+- Set `auth.mediaOrigins` when you set `auth.bearerToken`. Without the list, the player sends no bearer token.
+- Include each extra origin that needs the token. The player includes the origin of `baseUrl` automatically when the list is set.
+- Apple and desktop engines check the initial media URL. Use trusted playlists and media origins.
+- Use `auth.mediaAuthorization` to supply authorization per media URL instead.
+- `PlayerConfig.auth` also applies `headers`, `transformUrl` and `refreshOnUnauthenticated`.
+- Set `recoveryLimits.signInSeconds` to limit sign-in retries during playback. The default is 40 seconds.
+- Error messages, causes, events and playback reports hide sign-in data.
 
-### Changed (0.4.0)
-- `PlayerConfig(auth = ...)` is read: token, headers, address rewrite and refresh. The token goes only to `auth.mediaOrigins`. Apple and desktop engines check the first address only: a variant a playlist names on another origin gets the token from the engine.
-- The subtitle engine is nomercy-libass 0.20.0, from `repo.nomercy.tv`.
-- Some failures now carry the code web gives. The `reason` stays the same, so an app should decide on the reason, not on the code. Old string for each of these was `media/decode-fatal-all`:
-  - A cut-off or corrupt source (`source_corrupt`): now `core:media/decode-fatal-all`.
-  - A format this device cannot play: now `core:media/decode-fatal-all`.
-  - A refused viewer (403, `access_denied`): now `core:auth/forbidden`.
-  - A redirect loop or another server fault (`server_error`): now `core:stream/server-error`.
-  - A line that stops for good during playback (`network_unreachable`): now `core:network/stalled`.
-  - A playlist that never arrived, such as a name not found, a refused certificate or refused plain http: now `core:stream/playlist`.
-  - A failure nobody can name keeps `media/decode-fatal-all`.
-- A refused certificate and refused plain http end at once on Android, with no retry. A server name that is not found while loading ends within about 30 seconds.
-- A slow line is warned about after 5 seconds of waiting added up over the title, as web counts it.
-- A title that gives up while it plays now sends `pause` and then `itemFailed`. If the line comes back and the engine plays on, `play` is sent again.
-- A title that fails while it loads, from an error of the engine, now sends `itemFailed` too and is no longer marked as playing. No `pause` is sent for it.
-- `play()` while a load is still open waits for that load, as in web. A `pause()` or `stop()` during the wait wins, and a load that a `beforeLoad` listener dropped answers `playPrevented` with `nothing-loaded`.
-- A length that changes after the title opened now sends `durationchange`.
-- After a title ends, `playState` is `paused`, not `playing`. No `pause` is sent for it, and `togglePlayback()` plays again.
-- A seek past a known length lands on the end. A live or unknown length is not limited.
-- `CHAPTER_RESTART_SECONDS` (3) is the restart window of `previousChapter()`, unchanged from 0.3.7.
-- Arrow keys, media keys, TV arrows and the system's skip buttons move 10 seconds, the same as `rewind()` without a number. They moved 5.
-- A title whose load a `beforeLoad` listener refused is not played.
-- An `error` frame from a television reaches the app as `cast:command/refused`, and the local-network cast plugin raises `cast:error` like the Google Cast plugin.
-- `transferTo()` with a target of kind `airplay` opens the platform's route picker.
-- The player's internal wiring (`context`, `bridge`, `state` and the like) is marked `@InternalPlayerApi`. Using it warns.
-- Deprecated, still working: `pluginList()` (use `plugins()`), `transferToExternal()` (use `transferTo()`), `message()` and `clearMessage()` (use `MessagePlugin`).
-
-### Changed
-- Automatic video quality rises sooner on Android and desktop when the connection and buffer have room.
-- On unmetered connections, Android can reload the end of the buffer in higher quality. Live streams and viewer picks keep their buffer.
-- `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
+## Changes through 0.3.7
 
 ### Added
-- Music and video players now explain errors and warnings in the viewer's language with `errorText`.
-- A picture that stands while its data is already here is told as a warning `core:media/stalled` (`source_corrupt`) after 5 s and ends with that error after 45 s, as in web.
-- Music: `waiting` and `stalled`, as in web. Video and music raise `stalled` on every engine after 3 s without data.
-- Music: `beforeCrossfade` and `crossfadeStart` carry `durationSeconds`, the same unit as on web.
-- Android: the film waits while the screen changes its refresh rate. `screenChangeLimitMs` on the video backend is the longest wait, 2000 by default.
-- Source offers: `fileId` on a source and on `source:chosen` and `source:switched`; `SoundOutputFacts.mixChannels`; `REASON_CODES`, `reasonTextKey`, `reasonOfStatus`, `Verdicts`, `NamedVerdicts`.
-- Video: `replaceSidecarTracks()` and the `previews` event; a cast of an item with only an offer sends the url of its source.
-- A subtitle the player picks by itself is no longer saved as the choice of the viewer.
+
 - `next()` skips an item that answers 404 or 410 (`itemSkipped` with `{ item, status }`), refreshes auth once on a 401, and raises a fatal error on a live-server 5xx. Android only for now.
 - `TabLeaderPlugin`, as in web core 2.14.1: option `takeOverOnPlay` (a `play()` in a player that does not lead takes the lock; a `remote` play never does), option `scope` (players with the same scope and lock key lead and lose together), and `takeOver()`.
 - `LeaderLock.steal`, `LeaderLockRequest.onStolen` and `TransportCommands.pause(source)`, each with a default, so an existing implementation still compiles.
 
 ### Changed
+
+- `CastSenderOptions.resumeLocalOnDisconnect` now defaults to `true`, matching web core 2.10.1: a viewer whose receiver drops off resumes locally at the receiver's last position. Pass `false` to keep the old behavior.
 - `TabLeaderPlugin`: players in one app now lead together by default. Give each its own `scope` to keep one playing at a time.
 - `TabLeaderPlugin` pauses with source `remote` after losing the lock, pauses a `play` in a player that does not lead, and takes the lock when the screen becomes visible. A player that lost the lock waits in line again.
 
