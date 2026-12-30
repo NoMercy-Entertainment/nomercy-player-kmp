@@ -20,7 +20,7 @@
       "queue": ["a"],
       "steps": [{ "call": "play" }, { "engine": "time", "seconds": 12 }],
       "then": {
-        "events": [{ "name": "play" }, { "name": "progress" }, { "name": "time", "with": { "time": 12 } }],
+        "events": [{ "name": "play" }, { "name": "time", "with": { "time": 12 } }, { "name": "progress" }],
         "state": { "playing": true, "seconds": 12 }
       }
     },

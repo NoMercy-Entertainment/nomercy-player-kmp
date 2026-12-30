@@ -619,6 +619,7 @@ public abstract interface class tv/nomercy/player/music/queue/SimilarityEngine :
 }
 
 public final class tv/nomercy/player/music/queue/SimilarityEngine$DefaultImpls {
+	public static fun findSimilar (Ltv/nomercy/player/music/queue/SimilarityEngine;Ltv/nomercy/player/core/media/PlaylistItem;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/Double;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun findSimilar$default (Ltv/nomercy/player/music/queue/SimilarityEngine;Ltv/nomercy/player/core/media/PlaylistItem;Ltv/nomercy/player/music/queue/SimilarityQuery;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 

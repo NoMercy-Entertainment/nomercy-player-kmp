@@ -75,9 +75,8 @@ abstract class PlaylistRig {
 			shadowOf(Looper.getMainLooper()).idle()
 			server.shutdown()
 		} finally {
+			// The disk stays open: a canceled download may still write its last bytes, as in the app.
 			ReflectionHelpers.setStaticField(holder, "instance", previous)
-			disk.release()
-			database.close()
 		}
 	}
 

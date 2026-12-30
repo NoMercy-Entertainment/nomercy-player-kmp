@@ -90,6 +90,7 @@ internal val errorKeys: Map<String, String> =
 		"core:stream/server-error" to CORE_REASON_SERVER_ERROR,
 		"libass:engine/crashed" to CORE_SUBTITLES_UNAVAILABLE,
 		"libass:engine/out-of-memory" to CORE_SUBTITLES_UNAVAILABLE,
+		"libass:track/invalid" to CORE_SUBTITLES_UNAVAILABLE,
 		"plugin:twitch/clip-unavailable" to CORE_MEDIA_ALL_DECODE_FAILED,
 		"plugin:twitch/stream-unavailable" to CORE_MEDIA_ALL_DECODE_FAILED,
 		"video:media/hdr-unplayable" to "core.reason.screen_no_hdr",
@@ -97,6 +98,11 @@ internal val errorKeys: Map<String, String> =
 		"video:subtitles/windows-failed" to CORE_SUBTITLES_UNAVAILABLE,
 		"core:policy/setSinkIdUnsupported" to "core.policy.outputPickUnavailable",
 		"core:policy/audioOutputPickerUnsupported" to "core.policy.outputPickUnavailable",
+		"core:policy/audioOutputBlocked" to "core.policy.audioOutputBlocked",
+		"core:policy/audioOutputPermissionDenied" to "core.policy.audioOutputPermissionDenied",
+		"core:policy/audioOutputGone" to "core.policy.audioOutputGone",
+		"core:policy/audioOutputFailed" to "core.policy.audioOutputFailed",
+		"core:policy/audioOutputTimeout" to "core.policy.audioOutputTimeout",
 		"plugin:lyrics/fetch-failed" to "core.lyrics.unavailable",
 		"plugin:lyrics/no-parser" to "core.lyrics.unavailable",
 		"core:stream/no-video-track" to "core.media.video",
@@ -166,6 +172,7 @@ internal val playerProblems: Set<String> =
 		"core:lifecycle/pluginsRegistered-failed",
 		"core:lifecycle/streamsReady-failed",
 		"core:lifecycle/authReady-failed",
+		"core:lifecycle/playlistReady-failed",
 		"core:lifecycle/mediaReady-failed",
 	)
 

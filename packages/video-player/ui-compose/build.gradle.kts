@@ -101,6 +101,7 @@ kotlin {
 			}
 		}
 		commonTest.dependencies {
+			implementation(project(":core:testing"))
 			implementation(kotlin("test"))
 			implementation(libs.kotlinx.coroutines.test)
 			implementation(libs.compose.ui.test)

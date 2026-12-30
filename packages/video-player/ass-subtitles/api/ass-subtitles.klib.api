@@ -35,8 +35,12 @@ final class tv.nomercy.player.video.ass/AssSubtitlesPlugin : tv.nomercy.player.c
 }
 
 final class tv.nomercy.player.video.ass/SubtitleOptions { // tv.nomercy.player.video.ass/SubtitleOptions|null[0]
-    constructor <init>(kotlin/Long = ...) // tv.nomercy.player.video.ass/SubtitleOptions.<init>|<init>(kotlin.Long){}[0]
+    constructor <init>(kotlin/Long = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int = ...) // tv.nomercy.player.video.ass/SubtitleOptions.<init>|<init>(kotlin.Long;kotlin.collections.List<kotlin.String>;kotlin.Int){}[0]
 
+    final val fontFetchConcurrency // tv.nomercy.player.video.ass/SubtitleOptions.fontFetchConcurrency|{}fontFetchConcurrency[0]
+        final fun <get-fontFetchConcurrency>(): kotlin/Int // tv.nomercy.player.video.ass/SubtitleOptions.fontFetchConcurrency.<get-fontFetchConcurrency>|<get-fontFetchConcurrency>(){}[0]
+    final val fonts // tv.nomercy.player.video.ass/SubtitleOptions.fonts|{}fonts[0]
+        final fun <get-fonts>(): kotlin.collections/List<kotlin/String> // tv.nomercy.player.video.ass/SubtitleOptions.fonts.<get-fonts>|<get-fonts>(){}[0]
     final val wholeFileLimitBytes // tv.nomercy.player.video.ass/SubtitleOptions.wholeFileLimitBytes|{}wholeFileLimitBytes[0]
         final fun <get-wholeFileLimitBytes>(): kotlin/Long // tv.nomercy.player.video.ass/SubtitleOptions.wholeFileLimitBytes.<get-wholeFileLimitBytes>|<get-wholeFileLimitBytes>(){}[0]
 }

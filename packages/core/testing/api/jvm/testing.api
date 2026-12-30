@@ -98,6 +98,7 @@ public class tv/nomercy/player/testing/FakeMediaBackend : tv/nomercy/player/core
 	public final fun getLoadedOptions ()Ljava/util/List;
 	public final fun getLoadedUrls ()Ljava/util/List;
 	public final fun getMuteCount ()I
+	public fun getOutputRouter ()Ltv/nomercy/player/core/ports/AudioOutputRouter;
 	public final fun getPauseCount ()I
 	public final fun getPlayCount ()I
 	public final fun getRatesSet ()Ljava/util/List;
@@ -259,6 +260,7 @@ public class tv/nomercy/player/testing/FakeVideoBackend : tv/nomercy/player/core
 	public final fun getLevels ()Ljava/util/List;
 	public final fun getLive ()Z
 	public final fun getLiveSyncGiven ()Ltv/nomercy/player/core/ports/LiveSyncOptions;
+	public fun getOutputRouter ()Ltv/nomercy/player/core/ports/AudioOutputRouter;
 	public final fun getPauseCount ()I
 	public fun getPictureBox ()Ltv/nomercy/player/core/ports/VideoSize;
 	public final fun getPlayCount ()I

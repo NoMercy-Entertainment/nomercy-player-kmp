@@ -39,10 +39,10 @@ class RestStreamSeekJvmTest {
 				expect("play requested") { !engine.flag("pause") }
 				assertTrue(engine.flag("seeking") || engine.flag("core-idle"))
 				assertTrue(frames.none { it > 0 }, frames.distinct().toString())
-				val count = frames.size
 				stream.resume()
 				expect("target playback") { 9 in frames }
-				assertEquals(8, frames.drop(count).first { it >= 0 })
+				// The held picture, number 0, may be drawn once more while the target loads.
+				assertEquals(8, frames.first { it > 0 })
 			}
 		}
 

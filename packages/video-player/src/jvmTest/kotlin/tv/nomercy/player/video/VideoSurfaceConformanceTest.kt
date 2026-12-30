@@ -200,6 +200,8 @@ class VideoSurfaceConformanceTest {
 				"lastAudioOutputResult",
 				// The app's ASS engine, handed in at setup; the Compose layer is another module and reads it here.
 				"subtitleRenderer",
+				// The seek preview picture: web reads it inside its own screen, native's screen is another module.
+				"thumbnailAt",
 			)
 	}
 }

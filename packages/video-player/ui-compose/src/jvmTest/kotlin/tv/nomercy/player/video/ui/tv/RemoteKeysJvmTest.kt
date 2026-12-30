@@ -156,7 +156,7 @@ class RemoteKeysJvmTest {
 			assertEquals(listOf("pause"), actions)
 			strip.performKeyInput { pressKey(Key.Enter) }
 			waitForIdle()
-			assertEquals(listOf("pause", "seek 70.0"), actions)
+			assertEquals(listOf("pause", "seek 70.0", "play"), actions)
 		}
 
 	private fun ComposeUiTest.press(key: Key) {

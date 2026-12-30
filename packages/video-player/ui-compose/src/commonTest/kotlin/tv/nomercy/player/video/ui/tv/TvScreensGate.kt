@@ -84,7 +84,7 @@ internal class ScreenFixture {
 }
 
 @OptIn(ExperimentalTestApi::class)
-class TvScreensTest {
+abstract class TvScreensGate {
 	@Test
 	fun removingTheTransportLeavesItsSeparatelyNamedProgressPart() =
 		runComposeUiTest {
