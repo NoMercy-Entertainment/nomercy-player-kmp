@@ -206,6 +206,33 @@ class VideoChromeDesktopTest {
 			assertEquals(TILE_COLOUR, pixels[pixels.width / 2, pixels.height / 2])
 		}
 
+	// seek/silent-scrub
+	@Test
+	fun draggingSilencesTheSelectedTrackUntilRelease() =
+		runComposeUiTest {
+			val backend = RecordingVideoBackend()
+			val player = mountPlaying(backend = backend)
+			val track = RecordingVideoBackend.TRACKS.last()
+			runOnIdle { backend.audioTrack(track) }
+			val volume = player.volume()
+			assertTrue(volume > 0)
+			val bar = onNodeWithTag(SCRUBBER_TAG)
+			bar.performTouchInput {
+				down(percentOffset(0.2f, 0.5f))
+				moveTo(percentOffset(0.7f, 0.5f))
+			}
+			settle()
+			val during = player.volume()
+			val selection = player.audioTrack()
+			bar.performTouchInput { up() }
+			settle()
+			assertTrue(backend.seeks.isNotEmpty())
+			assertEquals(track, selection)
+			assertEquals(track, player.audioTrack())
+			assertEquals(volume, player.volume())
+			assertEquals(0, during)
+		}
+
 	@Test
 	fun skipButtonsReadThePlayingPlayersCurrentStep() =
 		runComposeUiTest {

@@ -8,10 +8,14 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.player.NetworkState
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.VisibilityState
 import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.CapabilitiesProbe
@@ -24,6 +28,7 @@ import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.VisibilityMonitor
 import tv.nomercy.player.core.ports.WakeLock
 import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -58,6 +63,42 @@ private class StubPlatform(
 }
 
 class EnvironmentStateTest {
+	// start/hidden
+	@Test
+	fun aStartDeferredUntilVisibleIsNotReportedAsBlocked() =
+		runTest {
+			val platform = StubPlatform(onScreen = false)
+			val player =
+				ComposedPlayer(
+					backend = FakeMediaBackend(),
+					platform = platform,
+					scope = backgroundScope,
+					storage = InMemoryStorage(),
+				)
+			val visible = CompletableDeferred<Unit>()
+			val outcomes = mutableListOf<String>()
+			player.setup()
+			try {
+				player.on(CoreEvents.BeforePlay) { event ->
+					if (player.visibilityState() == VisibilityState.HIDDEN) event.delay { visible.await() }
+				}
+				player.on(CoreEvents.PlayPrevented) { outcomes += "blocked" }
+				player.on(CoreEvents.Error) { outcomes += it.code }
+				player.on(CoreEvents.Playing) { outcomes += "playing" }
+				player.queue(listOf(TestItem("film", url = "https://example.com/film.mp4")))
+				val request = launch { player.item("film", autoplay = true) }
+				testScheduler.runCurrent()
+				assertEquals(emptyList(), outcomes)
+				platform.onScreen = true
+				visible.complete(Unit)
+				request.join()
+				assertEquals(listOf("playing"), outcomes)
+				assertEquals(PlayState.PLAYING, player.playState())
+			} finally {
+				player.dispose()
+			}
+		}
+
 	@Test
 	fun theMonitorIsAskedEveryTimeRatherThanCached() {
 		// The whole point of it being a port: connectivity changes while the
