@@ -8,13 +8,17 @@
 
 package tv.nomercy.player.core.plugin
 
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.controllers.asEvent
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugins.session.MediaImage
 import tv.nomercy.player.core.plugins.session.MediaSessionEventKeys
 import tv.nomercy.player.core.plugins.session.MediaSessionMetadata
 import tv.nomercy.player.core.ports.CustomTransportButton
 import tv.nomercy.player.core.ports.NowPlaying
+import tv.nomercy.player.core.ports.PlaybackErrorSink
 import tv.nomercy.player.core.ports.SystemTransport
 import tv.nomercy.player.core.ports.TransportActions
 import tv.nomercy.player.core.ports.TransportPlaybackState
@@ -101,6 +105,7 @@ public open class MediaSessionPlugin(
 		on(CoreEvents.Play) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PLAYING) }
 		on(CoreEvents.Pause) { if (!isPassivelyMirroring()) settle(TransportPlaybackState.PAUSED) }
 		holdClockDuringWaits()
+		listenForSessionEnd()
 		on(CoreEvents.Time) { update ->
 			positionMs = toMillis(update.time)
 			noteTick(positionMs)
@@ -142,16 +147,6 @@ public open class MediaSessionPlugin(
 		on(CoreEvents.Seeked) { position ->
 			positionMs = toMillis(position.time)
 			push(lastState)
-		}
-
-		// Ended is the item finishing, which on a queue is followed by the next
-		// one starting. Stop is a viewer closing the player. Both stop, and only
-		// one of them should take the item off the lock screen — clearing on
-		// ended makes a notification blink out between every track.
-		on(CoreEvents.Ended) { push(TransportPlaybackState.STOPPED) }
-		on(CoreEvents.Stop) {
-			push(TransportPlaybackState.STOPPED)
-			liveTransport()?.clear()
 		}
 
 		// What is already playing, for the attach that arrives late.
@@ -209,7 +204,7 @@ public open class MediaSessionPlugin(
 		target.setNowPlaying(shown)
 		target.setQueueNeighbours(announcedNeighbours.first, announcedNeighbours.second)
 		item()?.let { target.setCustomButtons(customButtonsFor(it)) }
-		target.setPlaybackState(lastState, positionMs, rateFor(lastState))
+		sendPlayback(target)
 	}
 
 	/** Claims the system session again, for a host whose other session owner (a cast mirror) released it. */
@@ -245,6 +240,35 @@ public open class MediaSessionPlugin(
 	protected open fun customButtonsFor(item: PlaylistItem): List<CustomTransportButton> = emptyList()
 
 	private var lastState: TransportPlaybackState = TransportPlaybackState.STOPPED
+	private var failureText: String? = null
+
+	private fun listenForSessionEnd() {
+		on(CoreEvents.ItemFailed) { failure ->
+			val current = item()
+			if (current == null || current.id == failure.item.id) failed(failure.error.asEvent())
+		}
+		on(CoreEvents.Fatal, ::failed)
+		// Only a viewer stop takes the title off the lock screen.
+		on(CoreEvents.Ended) { settle(TransportPlaybackState.STOPPED) }
+		on(CoreEvents.Stop) {
+			announced = null
+			failureText = null
+			settle(TransportPlaybackState.STOPPED)
+			liveTransport()?.clear()
+		}
+	}
+
+	private fun failed(failure: PlayerErrorEvent) {
+		if (isPassivelyMirroring()) return
+		val player = attachedHost
+		failureText = if (player is ComposedPlayer) player.errorText(failure) else null
+		settle(TransportPlaybackState.STOPPED)
+	}
+
+	private fun sendPlayback(target: SystemTransport) {
+		if (target is PlaybackErrorSink) target.playbackError = failureText
+		target.setPlaybackState(lastState, positionMs, rateFor(lastState))
+	}
 
 	/**
 	 * What the system transport is currently showing, or null when nothing has
@@ -354,7 +378,7 @@ public open class MediaSessionPlugin(
 
 	private fun push(state: TransportPlaybackState) {
 		lastState = state
-		liveTransport()?.setPlaybackState(state, positionMs, rateFor(state))
+		liveTransport()?.let(::sendPlayback)
 	}
 
 	private fun rateFor(state: TransportPlaybackState): Double =
@@ -367,6 +391,12 @@ public open class MediaSessionPlugin(
 	private var lastTickMs: Long? = null
 
 	private fun startItem(item: PlaylistItem?) {
+		if (!isPassivelyMirroring()) {
+			val failed = failureText != null
+			failureText = null
+			if (item == null || failed) settle(TransportPlaybackState.STOPPED)
+		}
+		if (item == null) announced = null
 		announce(item)
 		if (item == null) return
 		isAwaitingData = true
@@ -376,6 +406,8 @@ public open class MediaSessionPlugin(
 
 	// A play does not end a wait; only data or a pause does.
 	private fun settle(state: TransportPlaybackState) {
+		if (state == TransportPlaybackState.PAUSED && failureText != null) return
+		if (state == TransportPlaybackState.PLAYING) failureText = null
 		waiting = state == TransportPlaybackState.PLAYING && (waiting || isAwaitingData)
 		push(state)
 	}

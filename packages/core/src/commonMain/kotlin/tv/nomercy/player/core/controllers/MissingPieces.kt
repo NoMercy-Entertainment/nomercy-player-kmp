@@ -48,6 +48,7 @@ internal class MissingTail(
 	private var load: Int? = null
 	private var gap: LostPiece? = null
 	private var failed = false
+	val pausedAtGap: Boolean get() = failed && load == ctx.loadsRequested
 	private var lastRefused = false
 
 	// A new try by the viewer takes the source up again, so the gap answers again.

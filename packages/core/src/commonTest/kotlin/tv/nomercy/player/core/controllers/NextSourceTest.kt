@@ -145,6 +145,23 @@ class NextSourceTest {
 	}
 
 	@Test
+	fun anUnsupportedCodecStillLetsAnotherVersionPlay() =
+		runTest {
+			val player = playing(large, small)
+			val failures = mutableListOf<ItemFailed>()
+			player.on(CoreEvents.ItemFailed) { failures += it }
+			val failure = EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, ReasonCode.VIDEO_CODEC_MISSING)
+			failure.part = Part.VIDEO_DECODER
+			engine.fire(CanonicalBackendEvent.ERROR, failure)
+			testScheduler.runCurrent()
+
+			assertEquals("switched v:0 to v:1", steps.last())
+			assertEquals(2, engine.playCount)
+			assertEquals(emptyList(), failures)
+			assertEquals(emptyList(), errors)
+		}
+
+	@Test
 	fun theNextSourceKeepsTheSecondTheTracksTheSpeedAndThePlayState() =
 		runTest {
 			val player = playing(large, small)

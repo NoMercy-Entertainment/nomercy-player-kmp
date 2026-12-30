@@ -92,7 +92,7 @@ public class PlayerContext(
 		key: EventKey<T>,
 		data: T,
 	) {
-		if (key == CoreEvents.Fatal) bufferState = BufferState.IDLE
+		if (key == CoreEvents.Fatal) stopFailedLoad(queue.current() ?: engineItem)
 		emitter.emit(key, data)
 	}
 
@@ -300,8 +300,8 @@ public class PlayerContext(
 	// A title that never played fails without a pause.
 	internal var playedItemId: String? = null
 	internal var gaveUp: Int? = null
+	internal val missingTail: MissingTail by lazy { MissingTail(this) }
 	internal var failedOpen: PlaylistItem? = null
-	internal var pausedForFailure: Int? = null
 
 	/** The item the engine works on: the one a load is opening, else the one it holds. */
 	public val engineItem: PlaylistItem?
@@ -434,13 +434,8 @@ public class PlayerContext(
 		// The thrown load and the engine's own error can both name one failed load.
 		val current = queue.current() ?: engineItem
 		if (current == null || item.id == current.id) {
-			if (gaveUp == loadsRequested) return
-			gaveUp = loadsRequested
-			bufferState = BufferState.IDLE
-			if (item.id != playedItemId) {
-				loadedItemId = null
-				failedOpen = item
-			}
+			if (loadFailed) return
+			stopFailedLoad(item)
 		}
 		val error: PlayerError =
 			cause as? PlayerError ?: MediaFormatError(
@@ -449,7 +444,6 @@ public class PlayerContext(
 				cause = cause,
 				context = mapOf("id" to item.id),
 			)
-		if (item.id == playedItemId) stopSayingPlaying()
 		emit(CoreEvents.ItemFailed, ItemFailed(item, error))
 	}
 
@@ -504,6 +498,8 @@ public class PlayerContext(
 
 	/** The second engine took over with [item], without a load. */
 	public fun itemSwappedIn(item: PlaylistItem) {
+		gaveUp = null
+		failedOpen = null
 		loadedItemId = item.id
 		loadedItem = item
 		// The incoming item gets its own ending-soon warning: a swap is no load, which is what cleared it.

@@ -183,8 +183,9 @@ public class BackendBridge(
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
 			if (!finishAtGap(backend, ended = true)) {
-				ctx.transitionPhase(PlayerPhase.ENDED)
 				if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
+				ctx.bufferState = BufferState.IDLE
+				ctx.transitionPhase(PlayerPhase.ENDED)
 				ctx.emit(CoreEvents.Ended, Unit)
 			}
 		}
@@ -642,12 +643,10 @@ public class BackendBridge(
 	// mirroring it, and the other devices on the account.
 	private fun attachTransport(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.PLAYING) {
-			val isAgain: Boolean = ctx.takePlaysAgain()
 			ctx.playState = PlayState.PLAYING
 			ctx.bufferState = BufferState.IDLE
 			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
 			start.enginePlaying(backend)
-			if (isAgain) ctx.emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 			finishAtGap(backend)
 		}
 
@@ -675,7 +674,8 @@ public class BackendBridge(
 		val active: (Any?) -> Unit = { data ->
 			val stopped: Boolean = ctx.phase == PlayerPhase.STOPPED && ctx.engineItem == null
 			val disposing: Boolean = ctx.phase == PlayerPhase.DISPOSING || ctx.phase == PlayerPhase.DISPOSED
-			if (!stopped && !disposing) handler(data)
+			val inactive = stopped || disposing || ctx.loadFailed
+			if (!inactive) handler(data)
 		}
 		backend.on(event, active)
 		handlers.add(event to active)

@@ -290,6 +290,9 @@ public open class QueueController(
 		item: PlaylistItem?,
 		index: Int,
 	) {
+		val emptied = item == null && ctx.queue.length() == 0
+		val hasSource = ctx.engineItem != null || ctx.failedOpen != null
+		if (emptied && hasSource) openSelected(autoplay = false)
 		if (ctx.mediaIsStale()) {
 			ctx.internalCurrentTime = 0.0
 			ctx.internalDuration = 0.0

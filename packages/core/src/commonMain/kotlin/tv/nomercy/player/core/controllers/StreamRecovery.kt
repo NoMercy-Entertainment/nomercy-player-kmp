@@ -219,7 +219,7 @@ internal class FailureRecovery(
 	private val damage = DamageSkips()
 	private val samePlace = SamePlaceReloads()
 	private val missing = MissingPieces()
-	val tail = MissingTail(ctx)
+	val tail = ctx.missingTail
 
 	/** True when the player can step over the piece or finish at its boundary. */
 	fun skipPiece(failure: EngineFailure): Boolean {
@@ -344,7 +344,8 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		loadsAtSchedule: Int,
 	): Boolean =
-		ctx.loadsRequested == loadsAtSchedule &&
+		!ctx.loadFailed &&
+			ctx.loadsRequested == loadsAtSchedule &&
 			ctx.playState != PlayState.STOPPED &&
 			reloadTarget()?.id == item.id
 

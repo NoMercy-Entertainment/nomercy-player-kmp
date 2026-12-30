@@ -134,6 +134,28 @@ class Media3SystemTransportTest {
 	}
 
 	@Test
+	fun failedSessionShowsTheSentenceAndCanPlayAgain() {
+		onMainThread {
+			val bridge = TransportSimpleBasePlayer(updateWindowMs = 0)
+			var plays = 0
+			val sentence = "Dit bestand staat nu niet op de server."
+			bridge.setActions(TransportActions(onPlay = { plays++ }))
+			bridge.setNowPlaying(NowPlaying(title = "First"))
+			bridge.setPlayback(TransportPlaybackState.PLAYING, 0, 0.0)
+			bridge.setPlayback(TransportPlaybackState.STOPPED, 0, errorMessage = sentence)
+			assertEquals(androidx.media3.common.Player.STATE_IDLE, bridge.playbackState)
+			assertEquals(false, bridge.playWhenReady)
+			assertEquals(sentence, bridge.playerError?.message)
+			assertEquals("First", bridge.mediaMetadata.title.toString())
+			bridge.play()
+			assertEquals(1, plays)
+			bridge.setPlayback(TransportPlaybackState.PLAYING, 0)
+			assertEquals(null, bridge.playerError)
+			assertEquals(androidx.media3.common.Player.STATE_READY, bridge.playbackState)
+		}
+	}
+
+	@Test
 	fun playingIsWhatMedia3CallsReadyAndWanting() {
 		// Media3 has no "playing": it has a ready state and a play-when-ready
 		// flag, and a lock screen showing a pause button is reading both. A

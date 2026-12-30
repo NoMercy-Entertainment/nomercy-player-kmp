@@ -247,13 +247,16 @@ class ItemFailedTest {
 		}
 
 	@Test
-	fun aLineThatComesBackSaysPlayAgain() =
+	fun aFinalFailureNeedsANewPlayBeforeTheEngineCanPlayAgain() =
 		runTest {
 			val rig: Rig = playing("a")
 			rig.backend.fire(CanonicalBackendEvent.ERROR, finalFailure())
 			pump()
 			rig.said.clear()
 
+			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
+			assertEquals(emptyList(), rig.said)
+			rig.player.play()
 			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
 			rig.backend.fire(CanonicalBackendEvent.PLAYING, Unit)
 

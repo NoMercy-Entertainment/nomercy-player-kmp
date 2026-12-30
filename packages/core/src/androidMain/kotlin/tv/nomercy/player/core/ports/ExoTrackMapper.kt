@@ -15,6 +15,22 @@ import androidx.media3.common.Tracks
 import tv.nomercy.player.core.device.DecodeCodec
 import tv.nomercy.player.core.device.ReasonCode
 
+internal fun unsupportedTrack(tracks: Tracks): Tracks.Group? {
+	val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+	val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+	return when {
+		video.isNotEmpty() && video.none { it.isSupported } -> video.first()
+		audio.isNotEmpty() && audio.all { it.lacksAudioDecoder() } -> audio.first()
+		else -> null
+	}
+}
+
+private fun Tracks.Group.lacksAudioDecoder(): Boolean =
+	(0 until length).all { index ->
+		val support = getTrackSupport(index)
+		support == C.FORMAT_UNSUPPORTED_TYPE || support == C.FORMAT_UNSUPPORTED_SUBTYPE
+	}
+
 // Media3's view of a stream, turned into the library's.
 //
 // Pure on purpose: it takes a Tracks snapshot and returns lists, touching no

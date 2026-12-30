@@ -56,6 +56,8 @@ public class StateController(
 		ctx.on(CoreEvents.Play) { recompute() }
 		ctx.on(CoreEvents.Pause) { recompute() }
 		ctx.on(CoreEvents.Stop) { recompute() }
+		ctx.on(CoreEvents.ItemFailed) { recompute() }
+		ctx.on(CoreEvents.Fatal) { recompute() }
 		ctx.on(CoreEvents.Phase) { recompute() }
 		ctx.on(CoreEvents.Volume) { recompute() }
 		ctx.on(CoreEvents.Mute) { recompute() }
@@ -166,7 +168,7 @@ public class StateController(
 	}
 
 	private suspend fun sampleBuffer() {
-		while (ctx.phase == PlayerPhase.PAUSED) {
+		while (ctx.phase == PlayerPhase.PAUSED && !ctx.loadFailed) {
 			delay(BUFFER_SAMPLE_MS)
 			val buffered = time.buffered()
 			if (buffered != mutable.value.buffered) recompute()

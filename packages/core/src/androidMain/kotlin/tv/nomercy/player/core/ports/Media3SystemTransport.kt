@@ -48,7 +48,9 @@ internal class Media3SystemTransport(
 	// exemption. Defaults to the real call this class always made.
 	private val requestForegroundService: (Context, Intent) -> Unit =
 		{ ctx, intent -> ctx.startForegroundService(intent) },
-) : SystemTransport {
+) : SystemTransport,
+	PlaybackErrorSink {
+	override var playbackError: String? = null
 	private val appContext: Context = context.applicationContext
 
 	private val bridge = TransportSimpleBasePlayer()
@@ -194,7 +196,7 @@ internal class Media3SystemTransport(
 		// grace window on startForegroundService() does not wait for one.
 		// ForegroundServiceDidNotStartInTimeException, confirmed live, real
 		// device, 2026-08-12, on an otherwise ordinary first play.
-		bridge.setPlayback(state, positionMs, playbackRate)
+		bridge.setPlayback(state, positionMs, playbackRate, playbackError)
 		if (state == TransportPlaybackState.PLAYING) {
 			// A play arriving while a just-issued stop is still in its grace
 			// window (see [clear]) is the same track resuming, not a new

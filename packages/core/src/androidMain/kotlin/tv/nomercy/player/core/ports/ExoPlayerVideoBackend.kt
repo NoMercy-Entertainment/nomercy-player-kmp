@@ -74,7 +74,7 @@ import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.factsOf
-import tv.nomercy.player.core.device.factsWithoutPicture
+import tv.nomercy.player.core.device.factsWithoutTrack
 import tv.nomercy.player.core.device.isNameUnknown
 import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.isProtectedMp4
@@ -339,8 +339,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	public val isPlaybackIntended: Boolean
 		get() = runCatching { screenHold.wantsToPlay }.getOrDefault(false)
 
-	// Once per player. A tracks change fires on every rung switch and a
-	// viewer does not need the same refusal repeated for the whole film.
+	// A rendition switch repeats the tracks, but a retry needs its own answer.
 	private var reportedUnsupported: Boolean = false
 
 	// Whether a video output surface exists yet, and therefore whether
@@ -792,7 +791,7 @@ public class ExoPlayerVideoBackend internal constructor(
 					bus.emit(CanonicalBackendEvent.SUBTITLE_SELECTION_APPLIED, null)
 				}
 				sourceEvents.tracksChanged(tracks)
-				reportUnsupportedVideo(tracks)
+				reportUnsupportedTrack(tracks)
 			}
 
 			private fun chosenVideoFormat(tracks: Tracks): Format? =
@@ -804,30 +803,19 @@ public class ExoPlayerVideoBackend internal constructor(
 						}
 					}.firstOrNull()
 
-			// A stream this device cannot decode is SILENT in Media3: the
-			// renderer is dropped, the audio plays on, and nothing is thrown.
-			// Measured on an SM-A137F against an HEVC Main10 rung — four
-			// `NoSupport [codec.profileLevel, hvc1.2.4.L120.B0]` lines in
-			// logcat, no ExoPlaybackException, and a black picture the viewer
-			// has no explanation for.
-			private fun reportUnsupportedVideo(tracks: Tracks) {
-				val video: List<Tracks.Group> = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
-				if (video.isEmpty()) return
-				// Every rung refused, not merely the one that was picked: a
-				// manifest with a playable alternative is an ABR decision, and
-				// reporting that would cry wolf on every adaptive stream.
-				val anyPlayable: Boolean =
-					video.any { group ->
-						(0 until group.length).any { index -> group.isTrackSupported(index) }
-					}
-				if (anyPlayable || reportedUnsupported) return
+			// Media3 can drop one renderer and keep the other running without throwing.
+			private fun reportUnsupportedTrack(tracks: Tracks) {
+				if (reportedUnsupported) return
+				val refused = unsupportedTrack(tracks) ?: return
 
 				reportedUnsupported = true
-				val reason: ReasonCode = sourceEvents.reasonWithoutPicture()
+				val sound = refused.type == C.TRACK_TYPE_AUDIO
+				val reason = if (sound) ReasonCode.SOUND_CODEC_MISSING else sourceEvents.reasonWithoutPicture()
 				val failure = EngineFailure(CoreErrorCodes.CODEC_UNSUPPORTED, 0, reason)
 				val seconds: Double = player.currentPosition / MILLIS_PER_SECOND
-				val moment: FailureMoment = failureMoment(video.first().getTrackFormat(0), seconds)
-				failure.facts = factsWithoutPicture(reason, moment, deviceHost)
+				val moment: FailureMoment = failureMoment(refused.getTrackFormat(0), seconds)
+				failure.facts = factsWithoutTrack(reason, moment, deviceHost)
+				failure.part = failure.facts?.part
 				bus.emit(CanonicalBackendEvent.ERROR, failure)
 			}
 
@@ -1418,20 +1406,17 @@ public class ExoPlayerVideoBackend internal constructor(
 		previous.release()
 	}
 
+	private fun clearPlayRequest() {
+		screenHold.drop()
+		player.playWhenReady = false
+	}
+
 	private fun loadFresh(
 		url: String,
 		opts: LoadOptions,
 	) {
-		// Silence the outgoing item the instant a switch is decided, not once
-		// the incoming one is ready. TransportController.advanceTo() moves the
-		// queue cursor and fires the chrome's loading state before this runs
-		// (see its own comment on that ordering) — with playWhenReady left
-		// alone here, the OLD item's audio/video kept rendering under that
-		// spinner for as long as the new source took to buffer, seconds on an
-		// HLS episode change. The subsequent play(opts) call re-arms it once
-		// the new item is actually ready.
-		screenHold.drop()
-		player.playWhenReady = false
+		// Silence the outgoing item while the next source opens.
+		clearPlayRequest()
 		pictureWatch.settle()
 		waitingPreroll = null
 		discardStandby()
@@ -1497,6 +1482,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		toldDamage = false
 		readIndex = false
 		announcedCanPlay = false
+		reportedUnsupported = false
 		refusedAsUnplayable = false
 		// A new source is a new session: the rungs the previous one spent say
 		// nothing about whether this one can be fetched.
@@ -1592,7 +1578,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			resetOutageLadder()
 			positionBeforeNetworkLoss = 0L
 			// The film is over, so the panel is free to go back to its own mode.
-			screenHold.drop()
+			clearPlayRequest()
 			handshake.clearSoon()
 			playbackWatch.stop()
 			changeTimeline { player.stop() }

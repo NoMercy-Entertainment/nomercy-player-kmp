@@ -111,7 +111,8 @@ public class TransportController(
 	private suspend fun loadCurrentItemIfTheEngineHasNothing(): LoadStart {
 		if (ctx.loadedItemId != null) return LoadStart.NOT_NEEDED
 		if (ctx.queue.length() > 0 && ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
-		val item: PlaylistItem = ctx.queue.current() ?: ctx.failedOpen ?: return LoadStart.NOT_NEEDED
+		val item: PlaylistItem? = ctx.queue.current() ?: ctx.failedOpen
+		if (item == null) return if (ctx.phase == PlayerPhase.STOPPED) LoadStart.REFUSED else LoadStart.NOT_NEEDED
 		return if (ctx.loadQuietly(item)) LoadStart.LOADED else LoadStart.REFUSED
 	}
 

@@ -57,11 +57,11 @@ private val KNOWN_BUGS: Map<String, List<String>> =
 			// Only ExoPlayerVideoBackend.kt marks a lost piece; the Apple and mpv backends do not.
 			"server/one-piece-missing AVPLAYER" to listOf(NOT_WARNED, NOT_MISSED),
 			"server/one-piece-missing MPV" to listOf(NOT_WARNED, NOT_MISSED),
-			// AppleFailures.kt, a sound that cannot be decoded is blamed on the picture decoder.
+			// The scripted AVError names no track. Only the two reports before shutdown remain.
 			"sound_decoder/broken-sound AVPLAYER" to
 				listOf(
 					"error should be $SOUND / sound_decoder, got " +
-						"[$SOUND / video_decoder, $SOUND / video_decoder, $SOUND / video_decoder]",
+						"[$SOUND / video_decoder, $SOUND / video_decoder]",
 				),
 			// mpv jumps past damage inside its own playback: no load, so no second `playing` and no new place.
 			"video_decoder/damaged-place MPV" to

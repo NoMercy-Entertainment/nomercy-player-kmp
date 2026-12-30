@@ -69,17 +69,21 @@ private fun isStreamUnnamed(
 	reason == ReasonCode.MEASURED_DECODE_ERROR &&
 		(error as? ExoPlaybackException)?.type != ExoPlaybackException.TYPE_RENDERER
 
-/** ExoPlayer throws nothing for a picture no decoder takes: the tracks say it. */
+/** ExoPlayer can leave a track without a decoder without throwing. */
 @OptIn(UnstableApi::class)
-internal fun factsWithoutPicture(
+internal fun factsWithoutTrack(
 	reason: ReasonCode,
 	moment: FailureMoment,
 	host: DeviceHost,
 ): ErrorFacts =
 	ErrorFacts(
-		// Without a reason that names a part, a missing picture is still about the picture.
 		part = partOf(reason) ?: Part.VIDEO_DECODER,
-		platform = PlatformAnswer(code = "NO_SUPPORTED_VIDEO_TRACK", text = "no video track is supported"),
+		platform =
+			if (reason == ReasonCode.SOUND_CODEC_MISSING) {
+				PlatformAnswer(code = "NO_SUPPORTED_AUDIO_TRACK", text = "no audio track is supported")
+			} else {
+				PlatformAnswer(code = "NO_SUPPORTED_VIDEO_TRACK", text = "no video track is supported")
+			},
 		source = moment.format?.let { sourceOf(it, moment.sourceId) },
 		device = failedDevice(host),
 		atSeconds = moment.atSeconds,
