@@ -99,6 +99,19 @@ private fun sharesPrefix(
 	wanted: String,
 ): Boolean = language.startsWith("$wanted-") || wanted.startsWith("$language-")
 
+private fun NMVideoPlayer.applyAvailableQuality(
+	wanted: QualityLevel?,
+	select: (QualityLevel?) -> Unit,
+) {
+	if (wanted == null) return
+	val levels = qualityLevels()
+	if (levels.isEmpty()) return
+	val level = levels.find { it == wanted } ?: levels.find { it.height == wanted.height }
+	val playing = quality()
+	if (level != null && level != playing) select(level)
+	if (level == null && playing == null) select(null)
+}
+
 // How two tracks from different sources are told apart, the reference's
 // `_subtitleTrackKey`.
 //
@@ -288,16 +301,7 @@ public open class NMVideoPlayer(
 
 		// Once the engine has populated its lists, which is what mediaReady
 		// says. Asking any earlier reads two empty lists and picks nothing.
-		context.on(CoreEvents.MediaReady) {
-			// Launched, because choosing a default track is refusable now and a
-			// before-listener may suspend. An event listener that could suspend
-			// would colour every emitter on this bus.
-			// Only the suspending half is launched. The ladder is published
-			// synchronously, because a consumer building a quality menu from
-			// `levels` should have it by the time mediaReady has finished
-			// dispatching rather than a scheduler tick later.
-			announceEngineLists()
-		}
+		context.on(CoreEvents.MediaReady) { if (listsAnnounced) reconcileQuality() else announceEngineLists() }
 
 		// The item's own subtitle files, registered the moment it becomes the
 		// one playing. Without this a host would have to call addSubtitleTrack
@@ -380,7 +384,7 @@ public open class NMVideoPlayer(
 	// The engine can report empty track and quality lists before mediaReady.
 	private var listsAnnounced: Boolean = false
 	private var defaultTracks: Job? = null
-	private var requestedHeight: Int? = null
+	private var requestedQuality: QualityLevel? = null
 	private var initialQuality: Int? = null
 
 	// Everything built from what the engine reports, once it reports it.
@@ -390,18 +394,17 @@ public open class NMVideoPlayer(
 
 		listsAnnounced = true
 		announceLevels()
-		if (qualityLevels().isNotEmpty()) {
-			initialQuality?.let { level ->
-				initialQuality = null
-				quality(level)
-			}
+		initialQuality?.takeIf { qualityLevels().isNotEmpty() }?.let { level ->
+			initialQuality = null
+			quality(level)
 		}
 		announceAudioTracks()
-		val level = qualityLevels().firstOrNull { it.height == requestedHeight }
-		if (level != null && level != quality()) super.quality(level)
+		reconcileQuality()
 		// Playing can follow MediaReady on the same stack. Only a suspending guard needs to defer the pick.
 		defaultTracks = playerScope.launch(start = CoroutineStart.UNDISPATCHED) { trackDefaults.applyDefaultTracks() }
 	}
+
+	private fun reconcileQuality() = applyAvailableQuality(requestedQuality) { super.quality(it) }
 
 	// Named, because three emptiness checks in one condition is three things a
 	// reader holds at once.
@@ -831,7 +834,7 @@ public open class NMVideoPlayer(
 	//
 	// Null is Auto, here as everywhere else in the ladder API.
 	override fun quality(level: QualityLevel?) {
-		requestedHeight = level?.height
+		requestedQuality = level
 		super.quality(level)
 		val chosen: Int? = level?.let { pick: QualityLevel -> qualityLevels().indexOf(pick).takeIf { it >= 0 } }
 		emit(VideoEvents.QualityRequested, QualityRequest(chosen))

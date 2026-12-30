@@ -67,7 +67,10 @@ internal class MpvWatching(
 	// The decoder and the screen each count the frames they let go.
 	private fun droppedFrames(): Int? {
 		val counts: List<Int> = DROP_COUNTS.mapNotNull { property(it)?.toIntOrNull() }
-		return if (counts.isEmpty()) null else counts.sum()
+		if (counts.isEmpty()) return null
+		val dropped = counts.sum()
+		emit(CanonicalBackendEvent.DROPPED_FRAMES, dropped)
+		return dropped
 	}
 
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()

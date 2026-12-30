@@ -113,6 +113,10 @@ internal fun rememberViewModeRevision(player: NMVideoPlayer): Int {
 				// against the value it was composed with. It read as a selector that
 				// does nothing, and the engine was switching the whole time.
 				player.on(CoreEvents.QualityState) { revision += 1 },
+				player.on(CoreEvents.MediaReady) { revision += 1 },
+				player.on(VideoEvents.Levels) { revision += 1 },
+				player.on(VideoEvents.AudioTracks) { revision += 1 },
+				player.on(CoreEvents.Subtitles) { revision += 1 },
 				player.on(CoreEvents.StreamsReady) { revision += 1 },
 				player.on(CoreEvents.AudioTrack) { revision += 1 },
 				player.on(CoreEvents.Subtitle) { revision += 1 },

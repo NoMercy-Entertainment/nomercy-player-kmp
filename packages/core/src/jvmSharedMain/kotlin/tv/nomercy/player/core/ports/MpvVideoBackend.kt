@@ -254,7 +254,7 @@ public class MpvVideoBackend internal constructor(
 
 	private val watching: MpvWatching =
 		MpvWatching(::property, { picture.hasDrawn }) { event, payload ->
-			if (chip.startsOverFor(payload)) forgetFile() else bus.emit(event, payload)
+			if (chip.startsOverFor(payload)) forgetFile() else bus.emit(event, payload.also(ladderInput::observe))
 		}
 
 	private val picture = MpvPictureWatch(::property, pictureWaitMs)
@@ -542,12 +542,6 @@ public class MpvVideoBackend internal constructor(
 
 	override fun quality(level: QualityLevel?): Unit = ladder.choose(level)
 
-	// An edition switch can reset the demuxer. Never add a seek or cache flush for an upgrade.
-	private fun selectEdition(level: QualityLevel?) {
-		val index: Int = level?.let { wanted -> qualityLevels().indexOf(wanted) } ?: -1
-		mpv.mpv_set_property_string(handle, "edition", if (index >= 0) index.toString() else "auto")
-	}
-
 	/**
 	 * The space the picture is drawn in.
 	 *
@@ -565,9 +559,9 @@ public class MpvVideoBackend internal constructor(
 		ladder.surfaceSize(widthPx, heightPx)
 	}
 
-	private val ladderInput = MpvLadderInput(this, POLL_MS)
+	private val ladderInput = MpvLadderInput(this, POLL_MS) { mpv.mpv_set_property_string(handle, "edition", it) }
 
-	public val ladder: AdaptiveLadderDriver = AdaptiveLadderDriver(ladderInput).apply { applyQuality = ::selectEdition }
+	public val ladder: AdaptiveLadderDriver = ladderInput.driver
 
 	/**
 	 * Where the picture goes, and the only thing that turns a decoding engine
@@ -675,7 +669,7 @@ public class MpvVideoBackend internal constructor(
 				stop()
 				bus.announce("mpv could not open the file in time", stalled)
 			} else {
-				finishPoll(source, paused)
+				finishPoll(source, paused, caching)
 			}
 		} catch (failure: RuntimeException) {
 			bus.emit(BackendEvents.STREAM_ERROR, failure.message)
@@ -687,12 +681,13 @@ public class MpvVideoBackend internal constructor(
 	private fun finishPoll(
 		source: Pair<String, Map<String, String>>?,
 		paused: Boolean,
+		caching: Boolean,
 	) {
 		if (superseded(source)) return
 		transitions.announceSubtitleTracks()
 		transitions.announceAudioTrack()
-		if (seekSettled()) transitions.announceTime()
-		if (!paused) ladder.tick()
+		if (seekSettled()) transitions.announceTime(caching)
+		ladderInput.update(paused)
 		transitions.announceEnd()
 	}
 

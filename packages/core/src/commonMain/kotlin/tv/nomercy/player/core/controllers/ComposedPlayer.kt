@@ -479,6 +479,7 @@ public open class ComposedPlayer(
 				scope = playerScope,
 			)
 		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
+		bridge.onDroppedFrames = { metrics.recordMetric(Metric.DROPPED_FRAMES, it) }
 		bridge.onAttached = { engine ->
 			(engine as? RecoveryLimited)?.useRecoveryLimits { configuration.recoveryLimits }
 			attachOutput(engine)
@@ -1711,13 +1712,11 @@ public open class ComposedPlayer(
 	// per engine — an exact track on two of them and a ceiling on the third —
 	// which is recorded in the divergence gate rather than smoothed over here.
 	public open fun quality(level: QualityLevel?) {
+		val repeated = level != null && level == pinnedQuality
+		if (repeated && quality() == level) return
+		pinnedQuality = level
 		video?.quality(level)
 
-		// Announced, which it was not. audioTrack() directly below records the
-		// choice and emits two events; this recorded nothing and emitted
-		// nothing, and that asymmetry is the whole bug: a quality menu has no
-		// way to learn a rung was picked, so it draws no selection however many
-		// times a viewer chooses one.
 		announceQuality(if (level == null) QualityMode.AUTO else QualityMode.MANUAL)
 	}
 
@@ -1740,6 +1739,7 @@ public open class ComposedPlayer(
 	// one track — so a manual pick read back as AUTO on the next recomposition
 	// and the menu forgot it immediately.
 	private var qualityChoice: QualityMode = QualityMode.AUTO
+	private var pinnedQuality: QualityLevel? = null
 
 	// Whether a rung was chosen or the engine is adapting. A menu showing a
 	// committed selection the viewer never made is worse than showing none.
@@ -1779,7 +1779,7 @@ public open class ComposedPlayer(
 		val at: Int = audioTracks().indexOf(track)
 		if (at >= 0) return pickAudio(at)
 
-		video?.audioTrack(track)
+		selectAudio(track)
 		announceAudio(track)
 	}
 
@@ -1798,8 +1798,23 @@ public open class ComposedPlayer(
 			return
 		}
 
-		announceAudio(audioTracks().getOrNull(outcome.data.id.toInt())?.also { video?.audioTrack(it) })
+		announceAudio(audioTracks().getOrNull(outcome.data.id.toInt())?.also(::selectAudio))
 	}
+
+	private fun selectAudio(track: AudioTrack) {
+		val start = context.offers?.held?.start
+		val sources = start?.sources.orEmpty()
+		val current = quality()?.let { sources.pictureAt(it) }
+		val known = current?.takeIf { it.sound.isNotEmpty() }
+		if (known != null && !known.carries(track)) {
+			val compatible = qualityLevels().filter { sources.pictureAt(it)?.carries(track) == true }
+			compatible.minByOrNull { it.bitrate }?.let { quality(it) }
+		}
+		video?.audioTrack(track)
+	}
+
+	private fun PlayableSource.carries(track: AudioTrack): Boolean =
+		sound.any { it.language.equals(track.language, ignoreCase = true) }
 
 	private fun announceAudio(selected: AudioTrack?) {
 		selected?.let { choice -> context.rememberAudioLanguage(choice.language) }

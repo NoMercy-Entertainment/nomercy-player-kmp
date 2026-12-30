@@ -112,7 +112,8 @@ public open class VideoPreferencesPlugin(
 		}
 		on(CoreEvents.AudioTrack) { payload ->
 			if (!applying) {
-				remember { writeAudio(trackAt(player.audioTracks(), payload.id)?.language) }
+				val track = trackAt(player.audioTracks(), payload.id)
+				remember { writeAudio(track?.language, track?.label) }
 			}
 		}
 
@@ -232,9 +233,12 @@ public open class VideoPreferencesPlugin(
 	// so [cachedAudioLanguage] cannot fall behind the store it mirrors.
 	private suspend fun readAudio(): String? = store.audio().also { cachedAudioLanguage = it }
 
-	private suspend fun writeAudio(language: String?) {
+	private suspend fun writeAudio(
+		language: String?,
+		label: String? = null,
+	) {
 		cachedAudioLanguage = language
-		store.saveAudio(language)
+		store.saveAudio(language, label)
 	}
 
 	/** The caption choice the viewer last made, for the same reason. */
@@ -401,12 +405,15 @@ public open class VideoPreferencesPlugin(
 	private suspend fun restoreAudio(): Boolean {
 		val available: List<AudioTrack> = player.audioTracks()
 		if (available.isEmpty()) return false
-		val wanted: AudioTrack? =
-			readAudio()
-				?.takeUnless { it == player.audioTrack()?.language }
-				?.let { language -> available.firstOrNull { it.language == language } }
-
-		if (wanted != null) {
+		val language = readAudio() ?: return true
+		val label = store.audioLabel()
+		val matches = available.filter { it.language == language }
+		val current = player.audioTrack()
+		val wanted =
+			matches.firstOrNull { it.label == label }
+				?: current?.takeIf { it in matches }
+				?: matches.firstOrNull()
+		if (wanted != null && wanted != current) {
 			applySelection { player.audioTrack(wanted) }
 		}
 		return true

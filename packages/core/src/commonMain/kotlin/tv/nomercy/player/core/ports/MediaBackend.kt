@@ -274,7 +274,14 @@ internal class LatestSeek {
 		return begin(Request(seconds, onItsWay + from))
 	}
 
-	private fun begin(request: Request): Request = request.also { pending.value = it }
+	var latest: Request? = null
+		private set
+
+	private fun begin(request: Request): Request {
+		latest = request
+		pending.value = request
+		return request
+	}
 
 	fun finish(
 		request: Request,
@@ -291,6 +298,7 @@ internal class LatestSeek {
 	}
 
 	fun clear() {
+		latest = null
 		pending.value = null
 	}
 }
