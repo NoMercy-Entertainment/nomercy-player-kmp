@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.ports
 
+import android.os.SystemClock
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tv.nomercy.player.core.device.PlayableSource
@@ -22,6 +24,8 @@ internal data class VariantAddresses(
 /** Which variants of the url that plays belong to the offer of the item. Read on the playback thread as well. */
 internal class OfferedVariants {
 	private var addresses: VariantAddresses? = null
+	private var frozen: String? = null
+	private var retryAfter = 0L
 	private var named: Map<String, PlayableSource> = emptyMap()
 
 	/** What the url may play. Empty: the item has no offer. */
@@ -35,6 +39,7 @@ internal class OfferedVariants {
 	@Synchronized
 	fun newItem(sources: List<PlayableSource>) {
 		addresses = null
+		frozen = null
 		choose(sources)
 	}
 
@@ -57,7 +62,22 @@ internal class OfferedVariants {
 
 	/** Never true when no variant is named: then the playlist is not the one of the offer. */
 	@Synchronized
-	fun isRefused(formatId: String?): Boolean = named.isNotEmpty() && formatId !in named
+	fun isRefused(formatId: String?): Boolean {
+		if (named.isNotEmpty() && formatId !in named) return true
+		val unavailable = frozen ?: return false
+		return SystemClock.elapsedRealtime() < retryAfter && addresses?.byFormatId?.get(formatId) == unavailable
+	}
+
+	// A reconnect creates a new track selection and loses Media3's exclusion of the stuck playlist.
+	@Synchronized
+	fun excludeFrozen(url: String) {
+		val variants = addresses?.byFormatId ?: return
+		val alternative = variants.any { (id, address) -> address != url && (named.isEmpty() || id in named) }
+		if (alternative && url in variants.values) {
+			frozen = url
+			retryAfter = SystemClock.elapsedRealtime() + DefaultLoadErrorHandlingPolicy.DEFAULT_TRACK_EXCLUSION_MS
+		}
+	}
 
 	private fun nameVariants() {
 		val versions: List<SourceVersion> = sources.filterIsInstance<SourceVersion>()

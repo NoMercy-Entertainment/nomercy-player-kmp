@@ -31,6 +31,7 @@ import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.core.ports.factsContext
 
 private const val MILLIS_PER_SECOND = 1_000.0
@@ -71,7 +72,8 @@ public class TransportController(
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
-		startPlayback(opts)
+		ctx.expiredPosition()?.let { seek(it, opts) }
+		if (asked == ctx.halts) startPlayback(opts)
 	}
 
 	private suspend fun startPlayback(opts: ActionOptions) {
@@ -336,15 +338,8 @@ public class TransportController(
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
 			ctx.offers?.seek(resolved)
-			ctx.backend?.let { engine ->
-				val previous = engine.currentTime()
-				val settled = ctx.seekPosition.current == null && previous == resolved
-				val request = ctx.seekPosition.begin(resolved, from = previous)
-				engine.currentTime(resolved)
-				if (engine.currentTime() != previous || settled) ctx.seekPosition.finish(request)
-			}
 		}
-		ctx.emit(CoreEvents.Seeked, SeekPosition(resolved, opts.source))
+		ctx.moveTo(SeekPosition(resolved, opts.source))
 		return true
 	}
 
@@ -424,8 +419,45 @@ public class TransportController(
 	}
 }
 
-// Not before the start, and not past a known end. A live, unknown or still opening length has none.
+private fun PlayerContext.expiredPosition(): Double? {
+	if (phase != PlayerPhase.PAUSED) return null
+	val window = liveWindow() ?: return null
+	return backend?.currentTime()?.takeUnless { it in window }
+}
+
+internal fun PlayerContext.liveWindow(): TimeRange? {
+	if ((backend as? LiveStreamBackend)?.isLive() != true) return null
+	val ranges = backend?.seekableRanges().orEmpty()
+	val range =
+		if (ranges.isEmpty()) {
+			TimeRange(0.0, backend?.duration() ?: 0.0)
+		} else {
+			TimeRange(ranges.first().start, ranges.last().end)
+		}
+	return range.takeIf { it.duration > 0 && it.end.isFinite() }
+}
+
+private fun PlayerContext.moveTo(position: SeekPosition) {
+	val engine = backend ?: return emit(CoreEvents.Seeked, position)
+	val previous = engine.currentTime()
+	val settled = seekPosition.current == null && previous == position.time
+	if (isOpening) {
+		seekPosition.begin(position.time).whenReady = {
+			seekPosition.clear()
+			internalCurrentTime = seekTarget(position.time)
+			moveTo(position.copy(time = internalCurrentTime))
+		}
+		return
+	}
+	val request = seekPosition.begin(position.time, from = previous)
+	request.onSettled = { emit(CoreEvents.Seeked, position.copy(time = it)) }
+	engine.currentTime(position.time)
+	val now = engine.currentTime()
+	if (now != previous || settled) seekPosition.finish(request, now)
+}
+
 private fun PlayerContext.seekTarget(seconds: Double): Double {
+	liveWindow()?.let { return seconds.coerceIn(it.start, it.end) }
 	val length: Double = internalDuration
 	val isLive: Boolean = (backend as? LiveStreamBackend)?.isLive() == true
 	val ends: Boolean = !isOpening && !isLive && length.isFinite() && length > 0.0

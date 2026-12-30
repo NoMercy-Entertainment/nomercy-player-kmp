@@ -10,7 +10,6 @@ package tv.nomercy.player.core.ports
 
 import android.media.MediaCodecInfo.CodecProfileLevel
 import androidx.annotation.OptIn
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -51,9 +50,7 @@ class KnownSegmentAndroidTest : PlaylistRig() {
 
 	@BeforeTest
 	fun installDecoders() {
-		InstalledDecoders.forget()
-		InstalledDecoders.video(MimeTypes.VIDEO_H264, CodecProfileLevel.AVCProfileBaseline, CodecProfileLevel.AVCLevel41)
-		InstalledDecoders.sound(MimeTypes.AUDIO_AAC, CodecProfileLevel.AACObjectLC)
+		InstalledDecoders.installHls(CodecProfileLevel.AVCProfileBaseline)
 	}
 
 	@AfterTest

@@ -36,6 +36,15 @@ private const val MAX_SEEK_SECONDS = 9_007_199_254_740_991.0
 
 internal fun Double.isSafeSeek(): Boolean = absoluteValue <= MAX_SEEK_SECONDS
 
+internal fun PlayerContext.progressPercent(
+	position: Double,
+	total: Double,
+): Double {
+	val window = liveWindow()
+	if (window != null) return ((position - window.start) / window.duration).coerceIn(0.0, 1.0) * PERCENT
+	return if (total > 0.0) position / total * PERCENT else 0.0
+}
+
 // How far the playhead may be carried past the engine's last word.
 //
 // The floor keeps a chatty engine from pinning the carry to nothing between two
@@ -147,7 +156,7 @@ public class TimeController(
 		lastProgressEmit = now
 
 		val total: Double = duration()
-		val percentage: Double = if (total > 0.0) position / total * PERCENT else 0.0
+		val percentage: Double = ctx.progressPercent(position, total)
 		ctx.emit(CoreEvents.Progress, ProgressPayload(position, total, percentage))
 	}
 
@@ -340,8 +349,7 @@ public class TimeController(
 
 	// How far through, as a number a progress bar can bind to directly. Zero
 	// rather than a division by zero before the duration is known.
-	public fun percentage(): Double =
-		if (ctx.internalDuration <= 0.0) 0.0 else ctx.internalCurrentTime / ctx.internalDuration * PERCENT
+	public fun percentage(): Double = ctx.progressPercent(ctx.internalCurrentTime, ctx.internalDuration)
 
 	// A scrubber reports where the viewer let go as a fraction of the bar, and
 	// it cannot know the duration before metadata arrives. Seeking to a
@@ -350,8 +358,10 @@ public class TimeController(
 		percent: Double,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		if (!percent.isSafeSeek() || ctx.internalDuration <= 0.0) return
-		time(ctx.internalDuration * percent.coerceIn(0.0, PERCENT) / PERCENT, opts)
+		if (!percent.isSafeSeek()) return
+		val window = ctx.liveWindow() ?: TimeRange(0.0, ctx.internalDuration)
+		if (window.duration <= 0.0) return
+		time(window.start + window.duration * percent.coerceIn(0.0, PERCENT) / PERCENT, opts)
 	}
 
 	// Skip forward and back by a number of seconds.
@@ -364,17 +374,15 @@ public class TimeController(
 		seconds: Double = seekStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		if (seconds.isSafeSeek()) time((time() + seconds).coerceIn(0.0, endOfItem()), opts)
+		if (seconds.isSafeSeek()) time(time() + seconds, opts)
 	}
 
 	public suspend fun rewind(
 		seconds: Double = seekStep,
 		opts: ActionOptions = ActionOptions(),
 	) {
-		if (seconds.isSafeSeek()) time((time() - seconds).coerceIn(0.0, endOfItem()), opts)
+		if (seconds.isSafeSeek()) time(time() - seconds, opts)
 	}
-
-	private fun endOfItem(): Double = duration().takeIf { it > 0.0 } ?: Double.POSITIVE_INFINITY
 
 	public fun playbackRate(): Double = ctx.playbackRate
 
@@ -399,10 +407,7 @@ public class TimeController(
 			// has not refreshed yet is ordinary at the end of an item, and a
 			// chrome rendering "-3s remaining" looks broken.
 			remaining = (total - position).coerceAtLeast(0.0),
-			// Zero rather than a division by zero, which is the whole of a live
-			// stream: the duration is unknown and a progress bar has nothing to
-			// fill against.
-			percentage = if (total > 0.0) (position / total) * PERCENT else 0.0,
+			percentage = ctx.progressPercent(position, total),
 		)
 	}
 

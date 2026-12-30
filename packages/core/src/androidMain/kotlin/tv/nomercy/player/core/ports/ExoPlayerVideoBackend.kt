@@ -38,6 +38,7 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.hls.HlsManifest
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
@@ -1268,11 +1269,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			return false
 		}
 
-		// Captured on the FIRST failure only. Every later prepare() has already
-		// reset the timeline, so reading it again would resume from zero.
-		if (attempt == 0) {
-			positionBeforeNetworkLoss = runCatching { player.currentPosition }.getOrDefault(0L)
-		}
+		rememberReconnect(error)
 
 		// An outage on THIS device's side is not evidence that the server is
 		// gone, so it must not spend the give-up budget — a two-minute Wi-Fi
@@ -1297,20 +1294,30 @@ public class ExoPlayerVideoBackend internal constructor(
 		return true
 	}
 
+	private fun rememberReconnect(error: PlaybackException) {
+		// Later attempts see a reset timeline. A live offset expires with the old window.
+		if (networkRetryAttempt == 0) {
+			positionBeforeNetworkLoss = if (isLive()) C.TIME_UNSET else player.currentPosition
+		}
+		val stuck = error.cause as? HlsPlaylistTracker.PlaylistStuckException
+		if (stuck != null && !pinnedByCaller) trackSelector.offered.excludeFrozen(stuck.url.toString())
+	}
+
+	private fun prepareReconnect() {
+		if (positionBeforeNetworkLoss == C.TIME_UNSET) changeTimeline { player.seekToDefaultPosition() }
+		player.prepare()
+		if (positionBeforeNetworkLoss > 0) changeTimeline { player.seekTo(positionBeforeNetworkLoss) }
+	}
+
 	private fun reconnect(delayMs: Long) {
 		networkRecoveryJob?.cancel()
 		networkRecoveryJob =
 			main.launch {
 				if (delayMs > 0) delay(delayMs)
 				runCatching {
-					// playWhenReady survives a source error but is cleared by
-					// pause(), so reading it HERE rather than at failure time is
-					// what lets an intervening pause — the viewer's, or an outage
-					// screen's — suppress the auto-resume instead of being
-					// overridden by it.
+					// A pause during the outage cancels the resume.
 					val shouldResume: Boolean = screenHold.wantsToPlay
-					player.prepare()
-					if (positionBeforeNetworkLoss > 0) changeTimeline { player.seekTo(positionBeforeNetworkLoss) }
+					prepareReconnect()
 					if (shouldResume) {
 						// Through the bus, not just the engine. A media session is
 						// published from CanonicalBackendEvent.PLAY; resuming with a
@@ -1492,7 +1499,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		if (!opts.preferredAudioLanguage.isNullOrBlank()) {
 			trackSelector.parameters = withPreferredAudio(trackSelector.buildUponParameters(), opts).build()
 		}
-		player.setMediaItem(followingItem(url, liveSync), opts.startPositionMs.coerceAtLeast(0L))
+		player.setMediaItem(followingItem(url, liveSync), initialPosition(opts.startPositionMs))
 		installFrameListener()
 		// prepare, not play: starting is a separate decision above, and an
 		// engine that started on its own would ignore a refused beforePlay.
@@ -1754,7 +1761,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			setPlaybackSpeed(player.playbackParameters.speed)
 			setVideoSurface(StandbySwap.outputFor(next.engine.usesEffect, next.output.surface))
 			playWhenReady = false
-			setMediaItem(item, targetMs)
+			setMediaItem(item, initialPosition(targetMs))
 			prepare()
 		}
 		standbyTargetMs = targetMs

@@ -22,6 +22,7 @@ import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerState
 import tv.nomercy.player.core.ports.QualityMode
+import tv.nomercy.player.core.ports.TimeRange
 import tv.nomercy.player.video.FullscreenState
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.PipState
@@ -153,25 +154,19 @@ public fun chromeStateOf(
 	message: String? = null,
 	error: ChromeError? = null,
 	queue: List<TvChromeItem> = emptyList(),
-): ChromeState =
-	ChromeState(
+): ChromeState {
+	val window = player.liveRange()
+	val range = window ?: TimeRange(0.0, snapshot.duration)
+	val position = if (window == null) presentedSecond(player, snapshot) else player.time()
+	return ChromeState(
 		playing = snapshot.offersPause,
 		// Anything other than idle means the picture is not advancing, which is the
 		// one question a spinner answers. Naming the three busy states separately
 		// would be three chances to add a fourth and forget this.
 		buffering = snapshot.bufferState != BufferState.IDLE,
-		timeSeconds = presentedSecond(player, snapshot),
+		timeSeconds = position,
 		durationSeconds = snapshot.duration,
-		// The player's own frontier, which is an absolute position on the same
-		// timeline as the duration below it.
-		//
-		// This walked the engine's ranges here instead, because one backend answered
-		// `buffered` with the furthest end out of every range and a bar drawn from it
-		// promised an hour of buffer over a hole. That is fixed where it was wrong —
-		// MediaBackend derives the frontier from the ranges for every engine that
-		// reports them — so a chrome working around it now would be a second walk to
-		// keep in step with the first.
-		bufferedFraction = fractionOf(player.buffered(), snapshot.duration),
+		bufferedFraction = range.fractionAt(player.buffered()),
 		volume = snapshot.volume,
 		muted = snapshot.muted,
 		chapters = player.chapters().map { TvChapter(it.startTime, it.title) },
@@ -186,7 +181,7 @@ public fun chromeStateOf(
 		seekStep = snapshot.seekStep,
 		volumeStep = player.options().volumeStep,
 		disableClickToPause = player.options().disableClickToPause || player.blocksPictureClicks(),
-		liveLagSeconds = player.liveLag(snapshot.time),
+		liveLagSeconds = player.liveLag(position, window),
 		item = item,
 		queue = queue,
 		queueSize = snapshot.queueLength,
@@ -203,14 +198,24 @@ public fun chromeStateOf(
 		subtitleStyle = player.subtitleStyle(),
 		message = message,
 		error = error,
-	)
+	).apply { barRange = range }
+}
 
 private fun NMVideoPlayer.blocksPictureClicks(): Boolean =
 	(getPlugin(VideoUiPlugin.id) as? VideoUiPlugin)?.options?.disableClickToPause == true
 
-internal fun NMVideoPlayer.liveLag(seconds: Double): Double? {
+private fun NMVideoPlayer.liveRange(): TimeRange? {
 	if (!live()) return null
-	val edge = seekable().lastOrNull()?.end ?: return null
+	val ranges = seekable()
+	if (ranges.isEmpty()) return null
+	return TimeRange(ranges.first().start, ranges.last().end)
+}
+
+internal fun NMVideoPlayer.liveLag(
+	seconds: Double,
+	window: TimeRange? = liveRange(),
+): Double? {
+	val edge = window?.end ?: return null
 	return (edge - seconds).takeIf { it.isFinite() && it > options().liveBehindSeconds }
 }
 
@@ -265,9 +270,5 @@ public fun chromeItemOf(item: PlaylistItem?): TvChromeItem? {
 	)
 }
 
-// Zero rather than a division by zero, which is every live stream: the duration
-// is unknown and a bar has nothing to fill against.
-private fun fractionOf(
-	part: Double,
-	whole: Double,
-): Float = if (whole <= 0.0) 0f else (part / whole).coerceIn(0.0, 1.0).toFloat()
+internal fun TimeRange.fractionAt(seconds: Double): Float =
+	if (duration <= 0.0) 0f else ((seconds - start) / duration).coerceIn(0.0, 1.0).toFloat()

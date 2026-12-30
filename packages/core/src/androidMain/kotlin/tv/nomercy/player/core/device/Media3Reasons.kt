@@ -123,6 +123,7 @@ internal fun isPermanentSourceFault(error: PlaybackException): Boolean {
 				(cause is UnknownServiceException && cause.message.orEmpty().startsWith(CLEARTEXT_WORD))
 		}
 	return isRedirectLoop(error) ||
+		error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
 		isRefusedByPolicy ||
 		(error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && isCutShort(error))
 }

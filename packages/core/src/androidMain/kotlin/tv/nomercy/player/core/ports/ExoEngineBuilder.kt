@@ -171,6 +171,7 @@ internal fun buildEngine(
 	val player: ExoPlayer =
 		playerBuilder(context, renderers, selector)
 			.setMediaSourceFactory(media)
+			.setLivePlaybackSpeedControl(LiveSpeedControl())
 			.setLoadControl(loadControlFor(budget))
 			.build()
 	player.addListener(GrowingPlaylist(player, pieces))
