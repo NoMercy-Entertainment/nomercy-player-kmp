@@ -38,6 +38,11 @@ class MusicConnectShieldTest {
 		scope: CoroutineScope,
 		private val clock: TestClocks,
 	) : MusicConnectPlugin(player, channel, scope) {
+		// An app sets this while it plays something the session does not know, such as a radio station.
+		var playsAlone: Boolean = false
+
+		override val role: DeviceRole get() = if (playsAlone) DeviceRole.ACTIVE else super.role
+
 		override fun serverNowMs(): Long = clock.serverMs
 
 		override fun nowMs(): Long = clock.localMs
@@ -52,7 +57,7 @@ class MusicConnectShieldTest {
 		val player: NMMusicPlayer,
 		val backend: ConnectBackend,
 		val channel: FakeMusicConnectChannel,
-		val plugin: MusicConnectPlugin,
+		val plugin: ClockedPlugin,
 		val clock: TestClocks,
 	)
 
@@ -237,5 +242,21 @@ class MusicConnectShieldTest {
 			send(rig, elsewhere(seq = 3, isPlaying = true, serverTimeMs = 999_600))
 
 			assertTrue(rig.plugin.mirror.value.isPlaying, "a shield survived a handoff")
+		}
+
+	@Test
+	fun aPressOutsideTheSessionDoesNotHoldBackItsNextFrame() =
+		runTest {
+			val rig: Rig = rig()
+			rig.plugin.playsAlone = true
+			rig.player.queue(listOf(Track("station")))
+			rig.player.item("station", autoplay = true)
+			testScheduler.runCurrent()
+			assertEquals(1, rig.backend.playCount, "the station did not play")
+
+			rig.plugin.playsAlone = false
+			send(rig, elsewhere(seq = 2, isPlaying = false, serverTimeMs = 999_500))
+
+			assertFalse(rig.plugin.mirror.value.isPlaying, "the paused session still shows as playing")
 		}
 }

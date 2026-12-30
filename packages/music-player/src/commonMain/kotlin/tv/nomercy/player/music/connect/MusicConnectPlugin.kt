@@ -65,8 +65,9 @@ public open class MusicConnectPlugin(
 		private set
 
 	protected var lastAppliedSeq: Long = 0
-	private var ownLevel: Int? = null
 		private set
+
+	private var ownLevel: Int? = null
 
 	private var subscription: Job? = null
 
@@ -697,7 +698,9 @@ public open class MusicConnectPlugin(
 	// is only wanted once the server has caught up.
 	private fun armWindowsFor(command: String) {
 		val changesPlayback = command == ConnectCommand.PLAY || command == ConnectCommand.PAUSE
-		if (isActiveDevice && changesPlayback) playingShield = armed()
+		// By the server's word, not by `role`: an app can play something here that the session never hears about.
+		val holdsSession = resolveRole(activeDeviceId, channel.deviceId) == DeviceRole.ACTIVE
+		if (holdsSession && changesPlayback) playingShield = armed()
 		if (command == ConnectCommand.PAUSE || command == ConnectCommand.STOP) {
 			pauseIntentUntilMs = nowMs() + SETTLEMENT_MS
 		}
