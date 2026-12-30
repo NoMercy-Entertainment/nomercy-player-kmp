@@ -191,9 +191,9 @@
       "queue": ["chapters"],
       "steps": [
         { "call": "play" },
-        { "engine": "time", "seconds": 33.5 },
+        { "engine": "time", "seconds": 35 },
         { "call": "previousChapter" },
-        { "engine": "time", "seconds": 33 },
+        { "engine": "time", "seconds": 31 },
         { "call": "previousChapter" }
       ],
       "then": {
